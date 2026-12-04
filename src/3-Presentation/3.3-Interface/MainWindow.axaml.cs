@@ -42,6 +42,7 @@ public sealed partial class MainWindow : Window
         VersionText.Text = "Version " + DescribeVersion();
         MapArea.HoveredProvinceChanged += OnHoveredProvinceChanged;
         OpacitySlider.PropertyChanged += OnOpacityChanged;
+        FillStyleBox();
         KeyDown += OnKeyDown;
         Opened += OnOpened;
         UpdateButtons();

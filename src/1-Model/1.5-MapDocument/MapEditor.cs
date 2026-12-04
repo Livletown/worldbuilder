@@ -120,7 +120,8 @@ public sealed class MapEditor
         }
 
         List<BorderRecipe> setAside = SetAsideRecipes(before, after);
-        History.AddNew(new HistoryEntry(command.Name, before, after, setAside));
+        List<BorderRecipe> made = KeepMadeRecipes(command);
+        History.AddNew(new HistoryEntry(command.Name, before, after, setAside, made));
         ProvinceChanges changes = ElementStates.Compare(before, after);
         Changed?.Invoke(this, changes);
         return CommandResult.Done(command.Name, changes);
@@ -137,6 +138,11 @@ public sealed class MapEditor
         }
 
         ProvinceChanges changes = Map.RestoreStates(entry.Before);
+        foreach (BorderRecipe recipe in entry.AddedRecipes)
+        {
+            recipes.Remove(recipe.BorderId);
+        }
+
         foreach (BorderRecipe recipe in entry.RemovedRecipes)
         {
             recipes[recipe.BorderId] = recipe;
@@ -162,8 +168,22 @@ public sealed class MapEditor
             recipes.Remove(recipe.BorderId);
         }
 
+        foreach (BorderRecipe recipe in entry.AddedRecipes)
+        {
+            recipes[recipe.BorderId] = recipe;
+        }
+
         Changed?.Invoke(this, changes);
         return entry.Name;
+    }
+
+    /// <summary>Finds the recipe of a border (how its line was generated).</summary>
+    /// <param name="borderId">The border's ID.</param>
+    /// <returns>The recipe, or null when the border has none (drawn exactly, or cut by a later line).</returns>
+    public BorderRecipe? FindRecipe(string borderId)
+    {
+        ArgumentNullException.ThrowIfNull(borderId);
+        return recipes.TryGetValue(borderId, out BorderRecipe? recipe) ? recipe : null;
     }
 
     /// <summary>A read-only picture of the map as it is now (for saving).</summary>
@@ -189,6 +209,25 @@ public sealed class MapEditor
         {
             // Deliberately ignored: the caller rethrows the first error.
         }
+    }
+
+    // Stores the recipes a command made, for borders that exist now.
+    private List<BorderRecipe> KeepMadeRecipes(IMapCommand command)
+    {
+        List<BorderRecipe> kept = new List<BorderRecipe>();
+        if (command is IMakesRecipes maker)
+        {
+            foreach (BorderRecipe recipe in maker.MadeRecipes)
+            {
+                if (Map.HasBorder(recipe.BorderId))
+                {
+                    recipes[recipe.BorderId] = recipe;
+                    kept.Add(recipe);
+                }
+            }
+        }
+
+        return kept;
     }
 
     // Takes out the recipes of borders that the command changed or removed.

@@ -1,0 +1,135 @@
+// StyleRulesTests.cs
+//
+// WHAT: the rules every terrain style must keep, checked on many seeds,
+// roughness values and guide shapes (straight, curved, hand-drawn zigzag,
+// closed loop):
+//   - the line starts and ends exactly at the guide's ends (junctions stay);
+//   - it never crosses itself;
+//   - the same recipe always gives exactly the same line;
+//   - roughness 0 gives the guide itself; a bad roughness is refused.
+//
+// WHY: design document section 4 and decision 8b. A crossing line would
+// break the map; a line that changed between runs would break saved maps.
+
+using System;
+using System.Collections.Generic;
+using FantasyMap.Model.Geometry;
+using FantasyMap.Model.TerrainStyles;
+using Xunit;
+
+namespace FantasyMap.Model.Tests.TerrainStyleTests;
+
+public class StyleRulesTests
+{
+    public static TheoryData<string> StyleNames()
+    {
+        TheoryData<string> data = new TheoryData<string>();
+        foreach (TerrainStyle style in StyleRegistry.Newest())
+        {
+            data.Add(style.Name);
+        }
+
+        return data;
+    }
+
+    /// <summary>Guides of different shapes, in map units.</summary>
+    public static List<List<Position>> Guides()
+    {
+        List<Position> arc = new List<Position>();
+        List<Position> loop = new List<Position>();
+        for (int i = 0; i <= 40; i++)
+        {
+            double angle = PlainMath.Pi * i / 40;
+            arc.Add(new Position(500 - (400 * PlainMath.Cosine(angle)), 300 - (250 * PlainMath.Sine(angle))));
+            double around = 2 * PlainMath.Pi * i / 40;
+            loop.Add(new Position(300 + (200 * PlainMath.Cosine(around)), 300 + (140 * PlainMath.Sine(around))));
+        }
+
+        loop[40] = loop[0];
+        List<Position> zigzag = new List<Position>
+        {
+            new Position(0, 0), new Position(120, 40), new Position(180, -30), new Position(320, 10),
+            new Position(360, 120), new Position(520, 90), new Position(610, 200),
+        };
+        return new List<List<Position>>
+        {
+            new List<Position> { new Position(0, 0), new Position(800, 0) },
+            arc,
+            zigzag,
+            loop,
+        };
+    }
+
+    [Theory]
+    [MemberData(nameof(StyleNames))]
+    public void LinesKeepTheirEndsAndNeverCrossThemselves(string name)
+    {
+        TerrainStyle style = StyleRegistry.FindNewest(name)!;
+        foreach (List<Position> guide in Guides())
+        {
+            foreach (double roughness in new[] { 0.3, 0.6, 1.0 })
+            {
+                for (int seed = 1; seed <= 8; seed++)
+                {
+                    List<Position> line = style.Generate(guide, roughness, seed);
+                    string where = name + " seed " + seed + " roughness " + roughness + " guide of " + guide.Count;
+                    Assert.Equal(guide[0], line[0]);
+                    Assert.Equal(guide[guide.Count - 1], line[line.Count - 1]);
+                    Assert.True(line.Count >= 2, where);
+                    Assert.True(CrossingFinder.FindSelfCrossings(line).Count == 0, "self-crossing: " + where);
+                    for (int i = 1; i < line.Count; i++)
+                    {
+                        Assert.True(double.IsFinite(line[i].X) && double.IsFinite(line[i].Y), where);
+                    }
+                }
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(StyleNames))]
+    public void SameRecipeGivesTheSameLine(string name)
+    {
+        TerrainStyle style = StyleRegistry.FindNewest(name)!;
+        List<Position> guide = Guides()[2];
+        Assert.Equal(style.Generate(guide, 0.7, 123), style.Generate(guide, 0.7, 123));
+        Assert.NotEqual(style.Generate(guide, 0.7, 123), style.Generate(guide, 0.7, 124));
+    }
+
+    [Theory]
+    [MemberData(nameof(StyleNames))]
+    public void RoughnessZeroKeepsTheGuideAndBadRoughnessIsRefused(string name)
+    {
+        TerrainStyle style = StyleRegistry.FindNewest(name)!;
+        List<Position> guide = Guides()[2];
+        Assert.Equal(guide, style.Generate(guide, 0, 5));
+        Assert.Throws<ArgumentException>(() => style.Generate(guide, 1.5, 5));
+        Assert.Throws<ArgumentException>(() => style.Generate(guide, double.NaN, 5));
+        Assert.Throws<ArgumentException>(() => style.Generate(new List<Position> { new Position(0, 0) }, 0.5, 5));
+    }
+
+    [Fact]
+    public void FjordsCutIntoTheRightHandSide()
+    {
+        // Drawn eastward on a y-down screen, the right-hand side is +y.
+        List<Position> guide = new List<Position> { new Position(0, 0), new Position(1000, 0) };
+        int deeperRight = 0;
+        for (int seed = 1; seed <= 10; seed++)
+        {
+            double lowest = 0;
+            double highest = 0;
+            foreach (Position p in StyleRegistry.FindNewest("fjord-coast")!.Generate(guide, 0.5, seed))
+            {
+                lowest = Math.Min(lowest, p.Y);
+                highest = Math.Max(highest, p.Y);
+            }
+
+            if (highest > -lowest * 2)
+            {
+                deeperRight++;
+            }
+        }
+
+        Assert.True(deeperRight >= 9, "fjords went right in only " + deeperRight + " of 10 coasts");
+    }
+}

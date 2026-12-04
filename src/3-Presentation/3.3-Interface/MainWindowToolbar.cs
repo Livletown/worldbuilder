@@ -81,6 +81,7 @@ public sealed partial class MainWindow
         session.MapChanged += (sender, e) => UpdateButtons();
         session.Selection.SelectionChanged += (sender, e) => UpdateButtons();
         session.UseTool(SelectedTool());
+        ApplyStyleChoice();
         UpdateButtons();
     }
 

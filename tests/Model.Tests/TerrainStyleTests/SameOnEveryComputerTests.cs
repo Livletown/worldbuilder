@@ -1,0 +1,53 @@
+// SameOnEveryComputerTests.cs
+//
+// WHAT: generates one line per style from fixed recipes and compares a
+// fingerprint of every bit of every coordinate with a value written here.
+//
+// WHY: CLAUDE.md rule 7 and design document section 4: the same recipe
+// must give exactly the same border on Windows and on macOS, today and in
+// future versions of the app. GitHub runs these tests on both systems
+// (Windows on Intel/AMD processors, macOS on Apple processors), so a
+// difference anywhere shows up as a failing test there.
+//
+// If one of these values ever has to change, a released style has been
+// changed by mistake: make a new style version instead (StyleRegistry).
+
+using System;
+using System.Collections.Generic;
+using FantasyMap.Model.Geometry;
+using FantasyMap.Model.TerrainStyles;
+using Xunit;
+
+namespace FantasyMap.Model.Tests.TerrainStyleTests;
+
+public class SameOnEveryComputerTests
+{
+    [Theory]
+    [InlineData("fjord-coast", 1, 14455032269550031728UL)]
+    [InlineData("smooth-coast", 1, 11381188810494491981UL)]
+    [InlineData("mountain", 1, 2670194835309536043UL)]
+    [InlineData("fragmented-political", 1, 3801362259536050845UL)]
+    [InlineData("river", 1, 15012966852702273169UL)]
+    public void FixedRecipesGiveTheRecordedLines(string name, int version, ulong expected)
+    {
+        TerrainStyle style = StyleRegistry.Find(name, version)!;
+        List<Position> guide = new List<Position>
+        {
+            new Position(10, 20), new Position(400.5, 90.25), new Position(820, -30), new Position(1200, 60),
+        };
+        Assert.Equal(expected, Fingerprint(style.Generate(guide, 0.65, 20261204)));
+    }
+
+    // Mixes the exact bits of every coordinate into one number.
+    private static ulong Fingerprint(List<Position> line)
+    {
+        ulong hash = (ulong)line.Count;
+        foreach (Position p in line)
+        {
+            hash = SeededRandom.Mix(hash ^ (ulong)BitConverter.DoubleToInt64Bits(p.X));
+            hash = SeededRandom.Mix(hash ^ (ulong)BitConverter.DoubleToInt64Bits(p.Y));
+        }
+
+        return hash;
+    }
+}

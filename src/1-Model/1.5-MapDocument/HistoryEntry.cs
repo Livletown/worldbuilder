@@ -1,7 +1,8 @@
 // HistoryEntry.cs
 //
 // WHAT: one step of the undo history: the command's name, the touched
-// elements before and after, and the border recipes the command set aside.
+// elements before and after, the border recipes the command set aside,
+// and the recipes it made (step 5: styled lines).
 //
 // WHY: undo puts "Before" back, redo puts "After" back (ProvinceMap.RestoreStates).
 // Only touched elements are kept, so a step is small whatever the map's size.
@@ -21,7 +22,9 @@ public sealed class HistoryEntry
     /// <param name="before">The touched elements before the command.</param>
     /// <param name="after">The same elements after it.</param>
     /// <param name="removedRecipes">Recipes of borders the command changed or removed (set aside, put back on undo).</param>
-    public HistoryEntry(string name, ElementStates before, ElementStates after, IReadOnlyList<BorderRecipe> removedRecipes)
+    /// <param name="addedRecipes">Recipes the command made (taken out on undo, back on redo); null means none.</param>
+    public HistoryEntry(string name, ElementStates before, ElementStates after, IReadOnlyList<BorderRecipe> removedRecipes,
+        IReadOnlyList<BorderRecipe>? addedRecipes = null)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(before);
@@ -31,6 +34,7 @@ public sealed class HistoryEntry
         Before = before;
         After = after;
         RemovedRecipes = new List<BorderRecipe>(removedRecipes);
+        AddedRecipes = addedRecipes == null ? new List<BorderRecipe>() : new List<BorderRecipe>(addedRecipes);
     }
 
     /// <summary>The command's name.</summary>
@@ -44,4 +48,7 @@ public sealed class HistoryEntry
 
     /// <summary>Recipes set aside because their border changed or disappeared.</summary>
     public IReadOnlyList<BorderRecipe> RemovedRecipes { get; }
+
+    /// <summary>Recipes the command made for the borders it generated.</summary>
+    public IReadOnlyList<BorderRecipe> AddedRecipes { get; }
 }
