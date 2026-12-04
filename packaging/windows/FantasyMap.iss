@@ -2,13 +2,19 @@
 ; (a free, long-lived installer maker: https://jrsoftware.org/isinfo.php).
 ;
 ; The version and folders are passed in by make-windows.ps1:
-;   /DAppVersion=0.0.1 /DSourceDir=<published app> /DOutputDir=<output>
+;   /DAppVersion=0.0.1 /DPublishDir=<published app> /DOutputDir=<output>
 ;
 ; WHY "PrivilegesRequired=lowest": installs for the current user only, so
 ; friends need no administrator password.
 
 #ifndef AppVersion
-  #define AppVersion "0.0.0"
+  #error Pass the version: /DAppVersion=0.0.1
+#endif
+#ifndef PublishDir
+  #error Pass the published app folder: /DPublishDir=...
+#endif
+#ifndef OutputDir
+  #error Pass the output folder: /DOutputDir=...
 #endif
 
 [Setup]
@@ -30,10 +36,11 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-LicenseFile={#SourcePath}\..\..\LICENSE
+; Relative paths are read from this script's folder.
+LicenseFile=..\..\LICENSE
 
 [Files]
-Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\Fantasy Map"; Filename: "{app}\FantasyMap.exe"

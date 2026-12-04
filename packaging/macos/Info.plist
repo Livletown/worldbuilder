@@ -20,6 +20,10 @@
   <string>__VERSION__</string>
   <key>CFBundleShortVersionString</key>
   <string>__VERSION__</string>
+  <!-- Oldest macOS allowed to start the app. Microsoft officially supports
+       .NET 10 on macOS 15 and newer (checked Dec 2026); older versions may work
+       but are untested, so this is kept permissive. Raise it if friends on
+       old Macs report crashes. -->
   <key>LSMinimumSystemVersion</key>
   <string>12.0</string>
   <key>NSHighResolutionCapable</key>

@@ -12,6 +12,10 @@
 // document says a subset "may use 1.5" (the map document), it may also use the
 // rest of set 1, because the map document is made of geometry, styles,
 // attributes and time. Hence "AllOfModel" below.
+//
+// Naming rule: no subset namespace may be the beginning of another (for
+// example "Time" and "Timeline"), because the checking library compares
+// namespaces by their beginning and would mix the two up.
 
 using System.Collections.Generic;
 using System.Linq;
@@ -27,7 +31,8 @@ public sealed record Subset(string Folder, string Namespace, IReadOnlyList<strin
 /// <summary>The whole tree, as a list of subsets.</summary>
 public static class ArchitectureTree
 {
-    // Namespaces, named once so the table below stays readable.
+    // Namespaces of the 14 subsets, named once so the table below stays readable.
+#pragma warning disable CS1591 // the names explain themselves
     public const string Geometry = "FantasyMap.Model.Geometry";
     public const string TerrainStyles = "FantasyMap.Model.TerrainStyles";
     public const string Attributes = "FantasyMap.Model.Attributes";
@@ -42,6 +47,7 @@ public static class ArchitectureTree
     public const string StartupAndWiring = "FantasyMap.AppHost.StartupAndWiring";
     public const string OsServices = "FantasyMap.AppHost.OsServices";
     public const string Settings = "FantasyMap.AppHost.Settings";
+#pragma warning restore CS1591
 
     private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument };
     private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving };

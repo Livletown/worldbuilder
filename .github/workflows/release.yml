@@ -28,10 +28,15 @@ jobs:
           global-json-file: global.json
       - name: Run tests first (never ship a broken build)
         run: dotnet test --configuration Release
-      - name: Install Inno Setup if the machine lacks it
+      # Inno Setup makes the installer. Pinned to 6.7.1, the version GitHub's
+      # Windows machine had preinstalled on 4 Dec 2026; installed only if missing.
+      - name: Make sure Inno Setup 6.7.1 is installed
         shell: pwsh
         run: |
-          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          $have = if (Test-Path $iscc) { (Get-Item $iscc).VersionInfo.ProductVersion } else { "none" }
+          Write-Host "Inno Setup found: $have"
+          if (-not $have.StartsWith("6.7.1")) { choco install innosetup --version 6.7.1 -y --no-progress --allow-downgrade }
       - name: Build installer and zip
         shell: pwsh
         run: |

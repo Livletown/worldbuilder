@@ -16,6 +16,7 @@ using Xunit;
 
 namespace FantasyMap.Architecture.Tests;
 
+/// <summary>Checks the compiled code against the architecture tree.</summary>
 public sealed class LayerRulesTests
 {
     // The compiled program of each set (1 Model, 2 Storage, 3 Presentation, 4 AppHost).
@@ -81,10 +82,13 @@ public sealed class LayerRulesTests
         string[] known = ArchitectureTree.Subsets.Select(s => s.Namespace).ToArray();
 
         // Avalonia generates some helper types at build time (not written by us); only
-        // types whose namespace starts with "FantasyMap" are ours.
         string[] strays = Types.InAssemblies(AllSets).GetTypes()
-            .Where(t => t.Namespace != null && t.Namespace.StartsWith("FantasyMap"))
-            .Where(t => !known.Any(ns => t.Namespace == ns || t.Namespace!.StartsWith(ns + ".")))
+        // types whose namespace starts with "FantasyMap" are ours. A type with NO
+        // namespace at all is also reported, since it would dodge every rule.
+        // (Compiler-made helper types have names starting with "<" and are skipped.)
+            .Where(t => !t.Name.StartsWith("<"))
+            .Where(t => t.Namespace == null || t.Namespace.StartsWith("FantasyMap"))
+            .Where(t => t.Namespace == null || !known.Any(ns => t.Namespace == ns || t.Namespace.StartsWith(ns + ".")))
             .Select(t => t.FullName ?? t.Name)
             .ToArray();
 

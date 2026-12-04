@@ -10,6 +10,7 @@ using Xunit;
 
 namespace FantasyMap.Presentation.Tests;
 
+/// <summary>Tests of the main window.</summary>
 public sealed class MainWindowTests
 {
     [AvaloniaFact]
@@ -17,19 +18,24 @@ public sealed class MainWindowTests
     {
         var window = new MainWindow();
         window.Show();
-
-        Assert.Equal("Fantasy Map", window.Title);
-        TextBlock? versionText = window.FindControl<TextBlock>("VersionText");
-        Assert.NotNull(versionText);
-        Assert.StartsWith("Version ", versionText!.Text);
-
-        window.Close();
+        try
+        {
+            Assert.Equal("Fantasy Map", window.Title);
+            TextBlock? versionText = window.FindControl<TextBlock>("VersionText");
+            Assert.NotNull(versionText);
+            Assert.StartsWith("Version ", versionText!.Text);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [Fact]
     public void Version_has_no_build_suffix()
     {
-        // "0.0.1+abc123" must be shown as "0.0.1".
+        // "0.0.1+abc123" must be shown as "0.0.1". (While testing, the version
+        // read is the test program's; every project shares the same number.)
         string version = MainWindow.DescribeVersion();
         Assert.DoesNotContain("+", version);
         Assert.NotEqual("", version);

@@ -17,7 +17,7 @@ set -euo pipefail
 
 RID="$1"
 VERSION="$2"
-OUT="$3"
+OUT="$(mkdir -p "$3" && cd "$3" && pwd)"   # made absolute, so later "cd" cannot misplace the zip
 
 case "$RID" in
   osx-arm64) LABEL="AppleSilicon" ;;
@@ -27,6 +27,7 @@ esac
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT   # delete the temporary folder however the script ends
 APP="$WORK/Fantasy Map.app"
 
 # 1. Compile and publish.
@@ -50,7 +51,6 @@ else
 fi
 
 # 4. Zip.
-mkdir -p "$OUT"
 ZIP="$OUT/FantasyMap-$VERSION-macOS-$LABEL.zip"
 if command -v ditto >/dev/null 2>&1; then
   ditto -c -k --keepParent "$APP" "$ZIP"

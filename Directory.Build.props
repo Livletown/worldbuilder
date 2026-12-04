@@ -51,7 +51,10 @@
   </PropertyGroup>
 
   <!-- Rules for the application code in src/ only (not the tests). -->
-  <PropertyGroup Condition="$(MSBuildProjectDirectory.Contains('$([System.IO.Path]::DirectorySeparatorChar)src$([System.IO.Path]::DirectorySeparatorChar)'))">
+  <!-- "In src/" means: the project folder starts with <this repository>/src.
+       (Checking only for "/src/" anywhere would also match a clone placed
+       inside some other folder named "src".) -->
+  <PropertyGroup Condition="$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src'))">
     <!-- Produces the XML documentation file. Together with TreatWarningsAsErrors
          this makes a MISSING doc comment on any public type or member a build
          error (warning CS1591), which enforces the "document everything public" rule. -->

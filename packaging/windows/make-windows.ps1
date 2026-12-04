@@ -38,7 +38,7 @@ if (-not $Iscc) {
 }
 if (-not $Iscc) { throw "Inno Setup (ISCC.exe) not found. Install Inno Setup 6." }
 
-& $Iscc "/DAppVersion=$Version" "/DSourceDir=$Publish" "/DOutputDir=$OutputDir" `
+& $Iscc "/DAppVersion=$Version" "/DPublishDir=$Publish" "/DOutputDir=$OutputDir" `
     (Join-Path $RepoRoot "packaging\windows\FantasyMap.iss")
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
 

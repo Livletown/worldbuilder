@@ -32,7 +32,9 @@ public sealed partial class MainWindow : Window
     internal static string DescribeVersion()
     {
         // The "entry assembly" is the program that was launched (FantasyMap.exe).
-        // In tests there is no such program, so we fall back to this library.
+        // If there is none (some tools load the library directly), we fall back
+        // to this library. All projects share one version number, set in
+        // Directory.Build.props, so both give the same answer.
         Assembly assembly = Assembly.GetEntryAssembly() ?? typeof(MainWindow).Assembly;
 
         // InformationalVersion is the <Version> from Directory.Build.props,

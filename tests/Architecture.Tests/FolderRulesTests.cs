@@ -17,6 +17,7 @@ using Xunit;
 
 namespace FantasyMap.Architecture.Tests;
 
+/// <summary>Checks the folders and files on disk against the architecture tree.</summary>
 public sealed class FolderRulesTests
 {
     private static readonly string SrcFolder = Path.Combine(RepositoryRoot.Find(), "src");
@@ -38,6 +39,33 @@ public sealed class FolderRulesTests
         List<string> onDisk = SubsetFoldersOnDisk();
         List<string> inTable = ArchitectureTree.Subsets.Select(s => s.Folder).OrderBy(f => f).ToList();
         Assert.Equal(inTable, onDisk);
+    }
+
+    [Fact]
+    public void The_four_sets_are_exactly_the_four_projects()
+    {
+        // A fifth set folder would not be covered by any rule, so it must be
+        // added to the design, to ArchitectureTree.cs and to this list on purpose.
+        string[] expected = { "1-Model", "2-Storage", "3-Presentation", "4-AppHost" };
+        string[] onDisk = Directory.GetDirectories(SrcFolder).Select(Path.GetFileName).OfType<string>().OrderBy(n => n).ToArray();
+        Assert.Equal(expected, onDisk);
+    }
+
+    [Fact]
+    public void Every_code_file_sits_inside_a_subset_folder()
+    {
+        // Files placed directly in a set folder (e.g. src/1-Model/Foo.cs) would
+        // escape the namespace check below.
+        string[] subsetFolders = ArchitectureTree.Subsets
+            .Select(s => Path.Combine(SrcFolder, s.Folder) + Path.DirectorySeparatorChar)
+            .ToArray();
+        string[] strays = Directory.GetFiles(SrcFolder, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar)
+                     && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
+            .Where(f => !subsetFolders.Any(f.StartsWith))
+            .Select(f => Path.GetRelativePath(SrcFolder, f))
+            .ToArray();
+        Assert.True(strays.Length == 0, "Code files outside every subset folder: " + string.Join(", ", strays));
     }
 
     [Fact]
