@@ -72,14 +72,20 @@ by version 1.0 apps, so such a change needs a major version.
 ## 4. What the app checks when opening a file
 
 Problems are listed with their place, such as `points[1].x` or
-`borders[2] ('bd-x')`. They come in two rounds: first missing or wrong fields;
-once those are fixed, the consistency checks. The checks are:
+`borders[2] ('bd-x')`. They come in three rounds: first missing or wrong
+fields; once those are fixed, the consistency checks; once those pass, the
+shape checks. The consistency checks are:
 missing fields, wrong types, a field written twice, duplicate or empty IDs,
 borders or ring steps naming something that does not exist, rings that do
 not close, odd counts of numbers, numbers that are too large, roughness
 outside 0 to 1, extra fields reusing a known name, text that is not UTF-8.
-Not checked yet (step 2b): crossing borders, and holes lying
-outside their province.
+The shape checks (since step 2b; messages start with "Map shape:") are:
+two points at the same place; borders crossing or touching each other or
+themselves away from a shared junction point; a province whose rings do not
+go exactly round one closed area of the map (for example a hole lying
+outside it); two provinces on the same area. A closed area with no province
+is allowed (for example a lake). Ring directions are not checked: rings may
+be written clockwise or anticlockwise.
 
 ## 5. Saving
 

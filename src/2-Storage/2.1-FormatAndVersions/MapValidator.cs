@@ -18,8 +18,13 @@
 // reading (so a broken file gives a clear message) and before writing (so the
 // app never saves a file it could not open again).
 //
-// NOT CHECKED YET (step 2b, border graph): that borders do not cross, and that
-// holes really lie inside their province.
+// SHAPE CHECKS (step 2b): once everything above is fine, the shapes are
+// checked by the geometry code (ProvinceMap.FindProblems in subset 1.1):
+// no two points at the same place, no borders crossing away from a
+// junction, every province exactly one closed area (so a hole must lie
+// inside its province), no two provinces on the same area. They run only
+// when the first checks pass, because they need borders and rings that
+// make sense.
 
 using System;
 using System.Collections.Generic;
@@ -86,6 +91,14 @@ public static class MapValidator
             CheckId(province.Id, where, placeOfId, problems);
             CheckProvince(province, where, bordersById, problems);
             CheckExtras(province.Extras, FieldNames.KnownInProvince, where, problems);
+        }
+
+        if (problems.Count == 0)
+        {
+            foreach (string problem in ProvinceMap.FindProblems(map.Points, map.Borders, map.Provinces))
+            {
+                problems.Add("Map shape: " + problem);
+            }
         }
 
         return problems;

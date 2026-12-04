@@ -183,6 +183,28 @@ public sealed class ValidationTests
     }
 
     [Fact]
+    public void Crossing_borders_are_refused_as_a_shape_problem()
+    {
+        // The bent border now goes left past x = 0 and crosses border bd-ca.
+        MapFileException error = ReadBroken("\"line\": [5, 5]", "\"line\": [5, 5, -3, 3]");
+        Assert.Single(error.Problems);
+        Assert.StartsWith("Map shape: ", error.Problems[0]);
+        Assert.Contains("'bd-bc'", error.Problems[0]);
+        Assert.Contains("'bd-ca'", error.Problems[0]);
+    }
+
+    [Fact]
+    public void Two_provinces_on_one_area_are_refused_as_a_shape_problem()
+    {
+        string copy = "\"provinces\": [ { \"id\": \"pv-2\", \"name\": \"Copy\", \"rings\": [[ "
+            + "{ \"border\": \"bd-ca\", \"reversed\": true }, { \"border\": \"bd-bc\", \"reversed\": true }, "
+            + "{ \"border\": \"bd-ab\", \"reversed\": true } ]] },";
+        MapFileException error = ReadBroken("\"provinces\": [", copy);
+        Assert.Single(error.Problems);
+        Assert.Contains("cover the same area", error.Problems[0]);
+    }
+
+    [Fact]
     public void The_message_lists_the_problems()
     {
         MapFileException error = ReadBroken("\"x\": 10", "\"x\": null");
