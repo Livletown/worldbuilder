@@ -1,0 +1,67 @@
+<!--
+  Directory.Build.props
+  =====================
+  WHAT: settings shared by EVERY C# project in this repository (MSBuild reads
+  this file automatically for all projects below this folder).
+
+  WHY: keeping the shared settings in one place means each project file stays
+  tiny, and a rule (for example "warnings are errors") cannot be forgotten in
+  one project. Change a setting here and it changes everywhere.
+-->
+<Project>
+
+  <PropertyGroup>
+    <!-- .NET 10 is the long-term support version (supported until Nov 2028).
+         The exact SDK version is pinned in global.json at the repository root. -->
+    <TargetFramework>net10.0</TargetFramework>
+
+    <!-- The app's version. Bump it before tagging a release (see docs/RELEASING.md). -->
+    <Version>0.0.1</Version>
+
+    <!-- Fixed language version, so a newer SDK never changes how code compiles. -->
+    <LangVersion>14.0</LangVersion>
+
+    <!-- "Nullable" makes the compiler track which values may be missing (null),
+         which prevents the most common crash in C# programs. -->
+    <Nullable>enable</Nullable>
+
+    <!-- Implicit usings are OFF on purpose: every file lists the namespaces it
+         uses at its top, so a reader always sees where names come from. -->
+    <ImplicitUsings>disable</ImplicitUsings>
+
+    <!-- Any warning stops the build. Warnings ignored today become bugs tomorrow. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+    <!-- Style rules from .editorconfig are checked during the build, not only in editors. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- Same source code always gives the same binary (helps reproducible builds). -->
+    <Deterministic>true</Deterministic>
+
+    <!-- Pinning: a lock file (packages.lock.json) records the exact version of
+         every package, including indirect ones. In CI the restore refuses any
+         difference from the lock file, so builds stay identical over years. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+
+    <Authors>Alban and contributors</Authors>
+    <Product>Fantasy Map</Product>
+    <Copyright>Licensed under GPL-3.0-or-later</Copyright>
+  </PropertyGroup>
+
+  <!-- Rules for the application code in src/ only (not the tests). -->
+  <PropertyGroup Condition="$(MSBuildProjectDirectory.Contains('$([System.IO.Path]::DirectorySeparatorChar)src$([System.IO.Path]::DirectorySeparatorChar)'))">
+    <!-- Produces the XML documentation file. Together with TreatWarningsAsErrors
+         this makes a MISSING doc comment on any public type or member a build
+         error (warning CS1591), which enforces the "document everything public" rule. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <!-- The computers we build the app for: Windows 64-bit, Apple Silicon Macs,
+         Intel Macs. Set on EVERY src project (not only the app) because a
+         publish for one computer also restores the projects it uses, and their
+         package lock files must already cover that computer type. -->
+    <RuntimeIdentifiers>win-x64;osx-arm64;osx-x64</RuntimeIdentifiers>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,11 @@
+<!--
+  Set 1: Model. "What a map is."
+  Pure C#: no screen, file or operating-system code, and NO project references.
+  Everything else in the app is built on top of this project.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>FantasyMap.Model</RootNamespace>
+    <AssemblyName>FantasyMap.Model</AssemblyName>
+  </PropertyGroup>
+</Project>

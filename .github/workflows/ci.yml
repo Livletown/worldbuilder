@@ -1,0 +1,50 @@
+# ci.yml: "continuous integration".
+#
+# WHAT: on every push and every pull request, GitHub builds the app and runs
+# all tests on a Windows machine and on a Mac. A red cross on GitHub means
+# something broke; a step is never called done while this is red.
+#
+# WHY both systems: the app targets Windows and macOS, and some bugs only
+# appear on one of them.
+#
+# Pinning: each "uses:" line names an exact commit (the long hexadecimal
+# number) of a published GitHub action, with its version in a comment. A
+# version tag can be moved by its owner; a commit cannot.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Get the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the .NET SDK pinned in global.json
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # CI=true (set by GitHub) makes restore refuse any package version that
+      # differs from the packages.lock.json files.
+      - name: Download packages (locked versions)
+        run: dotnet restore
+
+      - name: Build (warnings are errors)
+        run: dotnet build --configuration Release --no-restore
+
+      - name: Run all tests
+        run: dotnet test --configuration Release --no-build

@@ -1,0 +1,14 @@
+<!--
+  App.axaml (subset 3.3 Interface)
+  The application object's look: which visual theme the whole app uses.
+  "Fluent" is Avalonia's standard modern theme; "Default" follows the
+  computer's light or dark setting.
+-->
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="FantasyMap.Presentation.Interface.App"
+             RequestedThemeVariant="Default">
+  <Application.Styles>
+    <FluentTheme />
+  </Application.Styles>
+</Application>

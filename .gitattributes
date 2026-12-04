@@ -1,0 +1,4 @@
+# Line endings: store text with LF in the repository; shell scripts must keep
+# LF even on Windows or macOS refuses to run them.
+* text=auto
+*.sh text eol=lf

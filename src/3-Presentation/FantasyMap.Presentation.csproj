@@ -1,0 +1,26 @@
+<!--
+  Set 3: Presentation. "How a map is seen and edited" (drawing, tools, windows).
+  May use: set 1 (Model). Must NEVER use set 2 (Storage): opening and saving
+  files is wired up by set 4, so the screen code never touches the disk.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>FantasyMap.Presentation</RootNamespace>
+    <AssemblyName>FantasyMap.Presentation</AssemblyName>
+    <!-- Avalonia turns .axaml layout files into C# at build time, with
+         bindings checked by the compiler ("compiled bindings"). -->
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\1-Model\FantasyMap.Model.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Lets the Presentation tests see "internal" members. -->
+    <InternalsVisibleTo Include="FantasyMap.Presentation.Tests" />
+  </ItemGroup>
+</Project>

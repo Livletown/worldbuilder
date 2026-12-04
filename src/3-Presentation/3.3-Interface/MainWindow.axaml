@@ -1,0 +1,24 @@
+<!--
+  MainWindow.axaml (subset 3.3 Interface)
+  The layout of the main window. For step 0 it only shows a welcome text and
+  the version number, so a friend can check which release they installed.
+  The map view (3.1) and the toolbar (3.2) are added in steps 3 and 4.
+-->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FantasyMap.Presentation.Interface.MainWindow"
+        Title="Fantasy Map"
+        Width="1100" Height="750"
+        WindowStartupLocation="CenterScreen">
+  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+    <TextBlock x:Name="WelcomeText"
+               Text="Fantasy Map"
+               FontSize="28"
+               HorizontalAlignment="Center" />
+    <TextBlock Text="Empty map. Drawing tools arrive in a later version."
+               HorizontalAlignment="Center" />
+    <TextBlock x:Name="VersionText"
+               HorizontalAlignment="Center"
+               Opacity="0.6" />
+  </StackPanel>
+</Window>

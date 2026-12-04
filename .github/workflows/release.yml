@@ -1,0 +1,88 @@
+# release.yml: builds the files friends download.
+#
+# WHAT: makes the Windows installer + portable zip and the two macOS apps
+# (Apple Silicon, Intel).
+#   - Run by hand ("Run workflow" button on GitHub): the files appear as
+#     downloadable "artifacts" on the run's page, for testing.
+#   - Pushing a tag such as v0.0.1: the files are also published as a GitHub
+#     Release, the public download page.
+# HOW to release: see docs/RELEASING.md.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Run tests first (never ship a broken build)
+        run: dotnet test --configuration Release
+      - name: Install Inno Setup if the machine lacks it
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Build installer and zip
+        shell: pwsh
+        run: |
+          $version = dotnet msbuild src/4-AppHost/FantasyMap.AppHost.csproj -getProperty:Version
+          ./packaging/windows/make-windows.ps1 -Version $version -OutputDir out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: out/*
+
+  macos:
+    runs-on: macos-15
+    strategy:
+      matrix:
+        rid: [osx-arm64, osx-x64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Run tests first (never ship a broken build)
+        run: dotnet test --configuration Release
+      - name: Build the .app and zip it
+        run: |
+          version=$(dotnet msbuild src/4-AppHost/FantasyMap.AppHost.csproj -getProperty:Version)
+          ./packaging/macos/make-macos.sh ${{ matrix.rid }} "$version" out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-${{ matrix.rid }}
+          path: out/*
+
+  publish:
+    # Only for tags: create the public Release page with all files attached.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the tag matches the version in Directory.Build.props
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+          if [ "v$version" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match version $version"; exit 1
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          files: dist/*
+          body_path: docs/INSTALL.md

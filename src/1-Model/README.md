@@ -1,0 +1,9 @@
+# Set 1: Model
+
+**What it does.** What a map is: shapes, border styles, attributes, history, and the open map document.
+
+**What it may use / must not do.** Pure C#. No screen, file, or operating-system code, and no reference to any other project.
+
+**Why it is built this way.** Keeping the model pure means it can be tested quickly and without a window, and it stays usable if the interface toolkit is ever replaced.
+
+Subsets: 1.1 Geometry, 1.2 Terrain styles, 1.3 Attributes, 1.4 Time, 1.5 Map document.

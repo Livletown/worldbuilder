@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/1-Model/">
+    <Project Path="src/1-Model/FantasyMap.Model.csproj" />
+  </Folder>
+  <Folder Name="/src/2-Storage/">
+    <Project Path="src/2-Storage/FantasyMap.Storage.csproj" />
+  </Folder>
+  <Folder Name="/src/3-Presentation/">
+    <Project Path="src/3-Presentation/FantasyMap.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/src/4-AppHost/">
+    <Project Path="src/4-AppHost/FantasyMap.AppHost.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/Architecture.Tests/">
+    <Project Path="tests/Architecture.Tests/FantasyMap.Architecture.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Presentation.Tests/">
+    <Project Path="tests/Presentation.Tests/FantasyMap.Presentation.Tests.csproj" />
+  </Folder>
+</Solution>

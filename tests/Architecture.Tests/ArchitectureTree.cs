@@ -1,0 +1,79 @@
+// ArchitectureTree.cs
+//
+// WHAT: the architecture tree from the design document, written as data:
+// every subset (folder) of the code, and which other subsets it may use.
+//
+// WHY: the design document says "a node may only use the nodes it is allowed
+// to", but a rule nobody checks is soon broken. The tests in this project read
+// this table and fail if the real code disagrees with it. To change the
+// architecture, change this table ON PURPOSE (and the design document).
+//
+// Interpretation (inferred, written down so it can be revisited): when the
+// document says a subset "may use 1.5" (the map document), it may also use the
+// rest of set 1, because the map document is made of geometry, styles,
+// attributes and time. Hence "AllOfModel" below.
+
+using System.Collections.Generic;
+using System.Linq;
+
+namespace FantasyMap.Architecture.Tests;
+
+/// <summary>One subset of the tree: its folder, its C# namespace, and what it may use.</summary>
+/// <param name="Folder">Path of the folder under src/, for example "1-Model/1.1-Geometry".</param>
+/// <param name="Namespace">The C# namespace of every file in that folder.</param>
+/// <param name="MayUse">Namespaces of the other subsets this one is allowed to use.</param>
+public sealed record Subset(string Folder, string Namespace, IReadOnlyList<string> MayUse);
+
+/// <summary>The whole tree, as a list of subsets.</summary>
+public static class ArchitectureTree
+{
+    // Namespaces, named once so the table below stays readable.
+    public const string Geometry = "FantasyMap.Model.Geometry";
+    public const string TerrainStyles = "FantasyMap.Model.TerrainStyles";
+    public const string Attributes = "FantasyMap.Model.Attributes";
+    public const string Time = "FantasyMap.Model.Time";
+    public const string MapDocument = "FantasyMap.Model.MapDocument";
+    public const string FormatAndVersions = "FantasyMap.Storage.FormatAndVersions";
+    public const string FilesAndSaving = "FantasyMap.Storage.FilesAndSaving";
+    public const string Rendering = "FantasyMap.Presentation.Rendering";
+    public const string EditingTools = "FantasyMap.Presentation.EditingTools";
+    public const string Interface = "FantasyMap.Presentation.Interface";
+    public const string Export = "FantasyMap.Presentation.Export";
+    public const string StartupAndWiring = "FantasyMap.AppHost.StartupAndWiring";
+    public const string OsServices = "FantasyMap.AppHost.OsServices";
+    public const string Settings = "FantasyMap.AppHost.Settings";
+
+    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument };
+    private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving };
+    private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export };
+
+    /// <summary>Every subset of the tree, in tree order.</summary>
+    public static readonly IReadOnlyList<Subset> Subsets = new List<Subset>
+    {
+        // 1 Model: uses nothing outside itself.
+        new("1-Model/1.1-Geometry", Geometry, new string[0]),
+        new("1-Model/1.2-TerrainStyles", TerrainStyles, new[] { Geometry }),
+        new("1-Model/1.3-Attributes", Attributes, new string[0]),
+        new("1-Model/1.4-Time", Time, new[] { Attributes }),
+        new("1-Model/1.5-MapDocument", MapDocument, new[] { Geometry, TerrainStyles, Attributes, Time }),
+
+        // 2 Storage: uses set 1.
+        new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),
+        new("2-Storage/2.2-FilesAndSaving", FilesAndSaving, AllOfModel.Append(FormatAndVersions).ToArray()),
+
+        // 3 Presentation: uses set 1, NEVER set 2.
+        new("3-Presentation/3.1-Rendering", Rendering, AllOfModel),
+        new("3-Presentation/3.2-EditingTools", EditingTools, AllOfModel.Append(Rendering).ToArray()),
+        new("3-Presentation/3.3-Interface", Interface, AllOfModel.Concat(new[] { Rendering, EditingTools }).ToArray()),
+        new("3-Presentation/3.4-Export", Export, AllOfModel.Append(Rendering).ToArray()),
+
+        // 4 Application host: uses sets 1, 2, 3. Startup (4.1) wires everything,
+        // so it may also use 4.2 and 4.3; those two must not use 4.1.
+        new("4-AppHost/4.1-StartupAndWiring", StartupAndWiring,
+            AllOfModel.Concat(AllOfStorage).Concat(AllOfPresentation).Concat(new[] { OsServices, Settings }).ToArray()),
+        new("4-AppHost/4.2-OsServices", OsServices,
+            AllOfModel.Concat(AllOfStorage).Concat(AllOfPresentation).ToArray()),
+        new("4-AppHost/4.3-Settings", Settings,
+            AllOfModel.Concat(AllOfStorage).Concat(AllOfPresentation).ToArray()),
+    };
+}

@@ -1,0 +1,14 @@
+<!--
+  Set 2: Storage. "How a map is kept" (map to text file and back).
+  May use: set 1 (Model) only. The compiler enforces this: there is simply no
+  reference to sets 3 or 4 below.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>FantasyMap.Storage</RootNamespace>
+    <AssemblyName>FantasyMap.Storage</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\1-Model\FantasyMap.Model.csproj" />
+  </ItemGroup>
+</Project>

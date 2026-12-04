@@ -1,0 +1,9 @@
+# 4.1 Startup and wiring
+
+**What it does.** Starts the app (Program.Main) and, from step 1 on, connects the interface to storage.
+
+**What it may use / must not do.** May use: sets 1 to 3, and 4.2 and 4.3.
+
+**Why it is built this way.** Wiring in one place keeps the other sets independent of each other.
+
+Step 0: Program.cs starts Avalonia with the App from 3.3.

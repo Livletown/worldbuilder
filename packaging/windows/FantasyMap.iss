@@ -1,0 +1,46 @@
+; FantasyMap.iss: recipe for the Windows installer, read by Inno Setup
+; (a free, long-lived installer maker: https://jrsoftware.org/isinfo.php).
+;
+; The version and folders are passed in by make-windows.ps1:
+;   /DAppVersion=0.0.1 /DSourceDir=<published app> /DOutputDir=<output>
+;
+; WHY "PrivilegesRequired=lowest": installs for the current user only, so
+; friends need no administrator password.
+
+#ifndef AppVersion
+  #define AppVersion "0.0.0"
+#endif
+
+[Setup]
+; AppId identifies the app across versions, so updates replace the old one.
+; NEVER change it.
+AppId={{3f82c4d8-b870-41bb-9c4b-7b3139b34b2d}
+AppName=Fantasy Map
+AppVersion={#AppVersion}
+AppPublisher=Alban and contributors
+AppPublisherURL=https://github.com/Livletown/worldbuilder
+DefaultDirName={autopf}\Fantasy Map
+DefaultGroupName=Fantasy Map
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+OutputDir={#OutputDir}
+OutputBaseFilename=FantasyMap-{#AppVersion}-Windows-Setup
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+LicenseFile={#SourcePath}\..\..\LICENSE
+
+[Files]
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{autoprograms}\Fantasy Map"; Filename: "{app}\FantasyMap.exe"
+Name: "{autodesktop}\Fantasy Map"; Filename: "{app}\FantasyMap.exe"; Tasks: desktopicon
+
+[Tasks]
+Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
+
+[Run]
+Filename: "{app}\FantasyMap.exe"; Description: "Start Fantasy Map"; Flags: nowait postinstall skipifsilent
