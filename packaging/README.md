@@ -12,5 +12,5 @@ on those systems.
 Unsigned apps work, but each friend clicks through one warning the first
 time; see `docs/INSTALL.md`.
 
-- `windows/make-windows.ps1` and `windows/FantasyMap.iss`: Windows installer (Inno Setup) and zip.
+- `windows/make-windows.ps1` and `windows/Worldbuilder.iss`: Windows installer (Inno Setup) and zip.
 - `macos/make-macos.sh` and `macos/Info.plist`: macOS `.app`, zipped.

@@ -1,7 +1,7 @@
 # make-windows.ps1
 #
-# WHAT: builds the Windows installer (FantasyMap-<version>-Windows-Setup.exe)
-# and a portable zip (unzip anywhere and run FantasyMap.exe, no install).
+# WHAT: builds the Windows installer (Worldbuilder-<version>-Windows-Setup.exe)
+# and a portable zip (unzip anywhere and run Worldbuilder.exe, no install).
 # USAGE: pwsh packaging/windows/make-windows.ps1 -Version 0.0.1 -OutputDir out
 #
 # WHY both: the installer adds a Start-menu entry and an uninstaller; the zip
@@ -28,7 +28,7 @@ Remove-Item (Join-Path $Publish "lib*.pdb") -ErrorAction SilentlyContinue
 
 # 2. Portable zip.
 Compress-Archive -Path (Join-Path $Publish "*") `
-    -DestinationPath (Join-Path $OutputDir "FantasyMap-$Version-Windows-Portable.zip") -Force
+    -DestinationPath (Join-Path $OutputDir "Worldbuilder-$Version-Windows-Portable.zip") -Force
 
 # 3. Installer, with Inno Setup's compiler (ISCC.exe).
 $Iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
@@ -39,7 +39,7 @@ if (-not $Iscc) {
 if (-not $Iscc) { throw "Inno Setup (ISCC.exe) not found. Install Inno Setup 6." }
 
 & $Iscc "/DAppVersion=$Version" "/DPublishDir=$Publish" "/DOutputDir=$OutputDir" `
-    (Join-Path $RepoRoot "packaging\windows\FantasyMap.iss")
+    (Join-Path $RepoRoot "packaging\windows\Worldbuilder.iss")
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
 
 Write-Host "Created installer and zip in $OutputDir"

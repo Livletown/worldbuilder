@@ -6,4 +6,4 @@
 
 **Why it is built this way.** Shared borders mean no gaps or overlaps between provinces and exact SVG export (design doc, decision 6). Rounding errors in line intersection are the main risk of the whole project, so this folder gets the most tests.
 
-Arrives in steps 1, 2a and 2b.
+**What is here now (step 1).** The building blocks only: `Position`, `MapPoint` (junctions), `Border` (a line between two junctions, stored once), `Province` with its rings of `BorderStep`s, `StableIds` (random IDs for merging maps later) and `ExtraFields` (data from newer app versions, kept unchanged). Graph operations arrive in steps 2a and 2b.

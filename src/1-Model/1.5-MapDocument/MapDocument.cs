@@ -1,0 +1,113 @@
+// MapDocument.cs
+//
+// WHAT: one whole map: its points, borders, border recipes and provinces.
+//
+// WHY ONE CLASS: everything else in the app (drawing, saving, editing) needs
+// "the map" as one thing it can be handed.
+//
+// WHY IT HAS NO "CHANGE" METHODS: the rules say a map changes ONLY through
+// commands (named, undoable actions). Commands arrive in step 4. Until then a
+// document is built once, in full (for example by the file reader), and is
+// then only read. Lists given to the constructor are copied, so nobody can
+// change the map behind its back.
+//
+// What this class checks: only that every recipe belongs to an existing
+// border (one recipe at most per border). The full checks (unique IDs, rings
+// that close, and so on) are done by the file format's validator (subset 2.1),
+// which reports precise messages to the user.
+
+using System;
+using System.Collections.Generic;
+
+using FantasyMap.Model.Geometry;
+using FantasyMap.Model.TerrainStyles;
+
+namespace FantasyMap.Model.MapDocument;
+
+/// <summary>
+/// One map. Example: <c>MapDocument.CreateEmpty()</c> gives a map with nothing on it.
+/// </summary>
+public sealed class MapDocument
+{
+    // Recipes by border ID, for quick lookup ("which recipe made border X?").
+    private readonly Dictionary<string, BorderRecipe> recipesByBorderId;
+
+    /// <summary>Creates a map from its parts (all lists are copied).</summary>
+    /// <param name="points">Junction points.</param>
+    /// <param name="borders">Borders between those points.</param>
+    /// <param name="recipes">Recipes, at most one per border. Borders without a recipe are allowed.</param>
+    /// <param name="provinces">Provinces, each described by rings of borders.</param>
+    /// <param name="extras">Map-level fields from newer file versions (null means none).</param>
+    /// <exception cref="ArgumentException">A recipe names a border that does not exist, or two recipes name the same border.</exception>
+    public MapDocument(IEnumerable<MapPoint> points, IEnumerable<Border> borders, IEnumerable<BorderRecipe> recipes,
+        IEnumerable<Province> provinces, ExtraFields? extras = null)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        ArgumentNullException.ThrowIfNull(borders);
+        ArgumentNullException.ThrowIfNull(recipes);
+        ArgumentNullException.ThrowIfNull(provinces);
+
+        Points = new List<MapPoint>(points);
+        Borders = new List<Border>(borders);
+        Recipes = new List<BorderRecipe>(recipes);
+        Provinces = new List<Province>(provinces);
+        Extras = extras ?? ExtraFields.None;
+
+        HashSet<string> borderIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (Border border in Borders)
+        {
+            borderIds.Add(border.Id);
+        }
+
+        recipesByBorderId = new Dictionary<string, BorderRecipe>(StringComparer.Ordinal);
+        foreach (BorderRecipe recipe in Recipes)
+        {
+            if (!borderIds.Contains(recipe.BorderId))
+            {
+                throw new ArgumentException("A recipe names border '" + recipe.BorderId + "', which does not exist.", nameof(recipes));
+            }
+
+            if (recipesByBorderId.ContainsKey(recipe.BorderId))
+            {
+                throw new ArgumentException("Border '" + recipe.BorderId + "' has two recipes.", nameof(recipes));
+            }
+
+            recipesByBorderId.Add(recipe.BorderId, recipe);
+        }
+    }
+
+    /// <summary>All junction points, in file order.</summary>
+    public IReadOnlyList<MapPoint> Points { get; }
+
+    /// <summary>All borders, in file order.</summary>
+    public IReadOnlyList<Border> Borders { get; }
+
+    /// <summary>All border recipes, in file order.</summary>
+    public IReadOnlyList<BorderRecipe> Recipes { get; }
+
+    /// <summary>All provinces, in file order.</summary>
+    public IReadOnlyList<Province> Provinces { get; }
+
+    /// <summary>Map-level fields written by a newer version of the app, kept unchanged.</summary>
+    public ExtraFields Extras { get; }
+
+    /// <summary>Creates a map with nothing on it.</summary>
+    /// <returns>An empty map.</returns>
+    public static MapDocument CreateEmpty()
+    {
+        return new MapDocument(new List<MapPoint>(), new List<Border>(), new List<BorderRecipe>(), new List<Province>());
+    }
+
+    /// <summary>Finds the recipe of a border.</summary>
+    /// <param name="borderId">The border's ID.</param>
+    /// <returns>The recipe, or null if this border has none (for example a line drawn exactly).</returns>
+    public BorderRecipe? FindRecipe(string borderId)
+    {
+        if (recipesByBorderId.TryGetValue(borderId, out BorderRecipe? recipe))
+        {
+            return recipe;
+        }
+
+        return null;
+    }
+}

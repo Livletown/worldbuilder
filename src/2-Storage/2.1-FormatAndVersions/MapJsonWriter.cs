@@ -1,0 +1,188 @@
+// MapJsonWriter.cs
+//
+// WHAT: turns a MapDocument into the text of a map file (format 1.0).
+//
+// RULES IT FOLLOWS (so files are easy to read, compare and share):
+//   - The map is checked first (MapValidator): the app never saves a file it
+//     could not open again.
+//   - Same map, same text, on every computer: elements in document order,
+//     extra fields sorted by name, "\n" line ends (Windows would otherwise
+//     use "\r\n"), numbers in the shortest form that reads back to exactly
+//     the same value (the "R" format of .NET; identical on all systems).
+//   - Readable: two-space indentation; letters such as "é" written as they
+//     are, not as "é" codes.
+//   - Compact lines: a list of positions is written on ONE line as
+//     [x1, y1, x2, y2, ...] instead of one number per line, which would make
+//     files much longer and hard to scroll through.
+//   - Unknown fields (ExtraFields) are written back exactly as they were read.
+//
+// The file layout is described in docs/file-format.md.
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+
+using FantasyMap.Model.Geometry;
+using FantasyMap.Model.MapDocument;
+using FantasyMap.Model.TerrainStyles;
+
+namespace FantasyMap.Storage.FormatAndVersions;
+
+/// <summary>Writes map files. Example: <c>string text = MapJsonWriter.Write(map);</c>.</summary>
+public static class MapJsonWriter
+{
+    /// <summary>Writes a whole map as the text of a map file.</summary>
+    /// <param name="map">The map to write.</param>
+    /// <returns>The file's text (format <see cref="FormatVersion.Current"/>).</returns>
+    /// <exception cref="MapFileException">The map is not consistent (see MapValidator); nothing is written.</exception>
+    public static string Write(MapDocument map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        List<string> problems = MapValidator.FindProblems(map);
+        if (problems.Count > 0)
+        {
+            throw new MapFileException(problems);
+        }
+
+        JsonWriterOptions options = new JsonWriterOptions
+        {
+            Indented = true,
+            NewLine = "\n",
+            // "Unsafe" only matters when JSON is pasted inside a web page's
+            // HTML, which never happens here. It lets "Île" stay readable.
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        };
+
+        using MemoryStream buffer = new MemoryStream();
+        using (Utf8JsonWriter writer = new Utf8JsonWriter(buffer, options))
+        {
+            writer.WriteStartObject();
+            writer.WriteString(FieldNames.Format, FieldNames.FormatMarker);
+            writer.WriteString(FieldNames.FormatVersion, FormatVersion.Current.ToString());
+
+            writer.WriteStartArray(FieldNames.Points);
+            foreach (MapPoint point in map.Points)
+            {
+                WritePoint(writer, point);
+            }
+
+            writer.WriteEndArray();
+
+            writer.WriteStartArray(FieldNames.Borders);
+            foreach (Border border in map.Borders)
+            {
+                WriteBorder(writer, border, map.FindRecipe(border.Id));
+            }
+
+            writer.WriteEndArray();
+
+            writer.WriteStartArray(FieldNames.Provinces);
+            foreach (Province province in map.Provinces)
+            {
+                WriteProvince(writer, province);
+            }
+
+            writer.WriteEndArray();
+
+            WriteExtras(writer, map.Extras);
+            writer.WriteEndObject();
+        }
+
+        // A map file ends with a line end, like most text files.
+        return Encoding.UTF8.GetString(buffer.ToArray()) + "\n";
+    }
+
+    private static void WritePoint(Utf8JsonWriter writer, MapPoint point)
+    {
+        writer.WriteStartObject();
+        writer.WriteString(FieldNames.Id, point.Id);
+        writer.WriteNumber(FieldNames.X, point.Position.X);
+        writer.WriteNumber(FieldNames.Y, point.Position.Y);
+        WriteExtras(writer, point.Extras);
+        writer.WriteEndObject();
+    }
+
+    private static void WriteBorder(Utf8JsonWriter writer, Border border, BorderRecipe? recipe)
+    {
+        writer.WriteStartObject();
+        writer.WriteString(FieldNames.Id, border.Id);
+        writer.WriteString(FieldNames.Start, border.StartPointId);
+        writer.WriteString(FieldNames.End, border.EndPointId);
+        WritePositions(writer, FieldNames.Line, border.InnerLine);
+        if (recipe != null)
+        {
+            writer.WriteStartObject(FieldNames.Recipe);
+            WritePositions(writer, FieldNames.Guide, recipe.Guide);
+            writer.WriteString(FieldNames.Style, recipe.StyleName);
+            writer.WriteNumber(FieldNames.StyleVersion, recipe.StyleVersion);
+            writer.WriteNumber(FieldNames.Roughness, recipe.Roughness);
+            writer.WriteNumber(FieldNames.Seed, recipe.Seed);
+            WriteExtras(writer, recipe.Extras);
+            writer.WriteEndObject();
+        }
+
+        WriteExtras(writer, border.Extras);
+        writer.WriteEndObject();
+    }
+
+    private static void WriteProvince(Utf8JsonWriter writer, Province province)
+    {
+        writer.WriteStartObject();
+        writer.WriteString(FieldNames.Id, province.Id);
+        writer.WriteString(FieldNames.Name, province.Name);
+        writer.WriteStartArray(FieldNames.Rings);
+        foreach (ProvinceRing ring in province.Rings)
+        {
+            writer.WriteStartArray();
+            foreach (BorderStep step in ring.Steps)
+            {
+                writer.WriteStartObject();
+                writer.WriteString(FieldNames.Border, step.BorderId);
+                writer.WriteBoolean(FieldNames.Reversed, step.Reversed);
+                writer.WriteEndObject();
+            }
+
+            writer.WriteEndArray();
+        }
+
+        writer.WriteEndArray();
+        WriteExtras(writer, province.Extras);
+        writer.WriteEndObject();
+    }
+
+    // Writes "name": [x1, y1, x2, y2, ...] on one line. The writer would put
+    // each number on its own line, so the list is built as text and handed
+    // over "raw" (the writer still checks that it is valid JSON).
+    private static void WritePositions(Utf8JsonWriter writer, string name, IReadOnlyList<Position> positions)
+    {
+        StringBuilder text = new StringBuilder("[");
+        for (int i = 0; i < positions.Count; i++)
+        {
+            if (i > 0)
+            {
+                text.Append(", ");
+            }
+
+            text.Append(positions[i].X.ToString("R", CultureInfo.InvariantCulture));
+            text.Append(", ");
+            text.Append(positions[i].Y.ToString("R", CultureInfo.InvariantCulture));
+        }
+
+        text.Append(']');
+        writer.WritePropertyName(name);
+        writer.WriteRawValue(text.ToString());
+    }
+
+    private static void WriteExtras(Utf8JsonWriter writer, ExtraFields extras)
+    {
+        foreach (KeyValuePair<string, string> field in extras.All)
+        {
+            writer.WritePropertyName(field.Key);
+            writer.WriteRawValue(field.Value);
+        }
+    }
+}

@@ -16,6 +16,12 @@
   <Folder Name="/tests/Architecture.Tests/">
     <Project Path="tests/Architecture.Tests/FantasyMap.Architecture.Tests.csproj" />
   </Folder>
+  <Folder Name="/tests/Model.Tests/">
+    <Project Path="tests/Model.Tests/FantasyMap.Model.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Storage.Tests/">
+    <Project Path="tests/Storage.Tests/FantasyMap.Storage.Tests.csproj" />
+  </Folder>
   <Folder Name="/tests/Presentation.Tests/">
     <Project Path="tests/Presentation.Tests/FantasyMap.Presentation.Tests.csproj" />
   </Folder>

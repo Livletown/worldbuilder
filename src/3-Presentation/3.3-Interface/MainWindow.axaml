@@ -7,12 +7,12 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="FantasyMap.Presentation.Interface.MainWindow"
-        Title="Fantasy Map"
+        Title="Worldbuilder"
         Width="1100" Height="750"
         WindowStartupLocation="CenterScreen">
   <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
     <TextBlock x:Name="WelcomeText"
-               Text="Fantasy Map"
+               Text="Worldbuilder"
                FontSize="28"
                HorizontalAlignment="Center" />
     <TextBlock Text="Empty map. Drawing tools arrive in a later version."

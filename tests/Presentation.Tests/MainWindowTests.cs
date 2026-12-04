@@ -20,7 +20,7 @@ public sealed class MainWindowTests
         window.Show();
         try
         {
-            Assert.Equal("Fantasy Map", window.Title);
+            Assert.Equal("Worldbuilder", window.Title);
             TextBlock? versionText = window.FindControl<TextBlock>("VersionText");
             Assert.NotNull(versionText);
             Assert.StartsWith("Version ", versionText!.Text);

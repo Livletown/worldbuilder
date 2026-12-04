@@ -7,13 +7,13 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleName</key>
-  <string>Fantasy Map</string>
+  <string>Worldbuilder</string>
   <key>CFBundleDisplayName</key>
-  <string>Fantasy Map</string>
+  <string>Worldbuilder</string>
   <key>CFBundleIdentifier</key>
   <string>io.github.livletown.worldbuilder</string>
   <key>CFBundleExecutable</key>
-  <string>FantasyMap</string>
+  <string>Worldbuilder</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleVersion</key>

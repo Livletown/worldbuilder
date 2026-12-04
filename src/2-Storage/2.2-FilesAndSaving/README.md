@@ -6,4 +6,4 @@
 
 **Why it is built this way.** Writing to a temporary file first means a crash during saving never corrupts the map.
 
-Arrives in steps 1 and 6.
+**What is here now (step 1).** `SafeFileWriter` (temporary file, flush to disk, swap) and `MapFileStore` (save and open in the background). Autosave, crash recovery and the compressed variant arrive in step 6.

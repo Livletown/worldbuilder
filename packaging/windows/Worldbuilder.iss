@@ -1,4 +1,4 @@
-; FantasyMap.iss: recipe for the Windows installer, read by Inno Setup
+; Worldbuilder.iss: recipe for the Windows installer, read by Inno Setup
 ; (a free, long-lived installer maker: https://jrsoftware.org/isinfo.php).
 ;
 ; The version and folders are passed in by make-windows.ps1:
@@ -21,16 +21,16 @@
 ; AppId identifies the app across versions, so updates replace the old one.
 ; NEVER change it.
 AppId={{3f82c4d8-b870-41bb-9c4b-7b3139b34b2d}
-AppName=Fantasy Map
+AppName=Worldbuilder
 AppVersion={#AppVersion}
 AppPublisher=Alban and contributors
 AppPublisherURL=https://github.com/Livletown/worldbuilder
-DefaultDirName={autopf}\Fantasy Map
-DefaultGroupName=Fantasy Map
+DefaultDirName={autopf}\Worldbuilder
+DefaultGroupName=Worldbuilder
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir={#OutputDir}
-OutputBaseFilename=FantasyMap-{#AppVersion}-Windows-Setup
+OutputBaseFilename=Worldbuilder-{#AppVersion}-Windows-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -43,11 +43,11 @@ LicenseFile=..\..\LICENSE
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Fantasy Map"; Filename: "{app}\FantasyMap.exe"
-Name: "{autodesktop}\Fantasy Map"; Filename: "{app}\FantasyMap.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Worldbuilder"; Filename: "{app}\Worldbuilder.exe"
+Name: "{autodesktop}\Worldbuilder"; Filename: "{app}\Worldbuilder.exe"; Tasks: desktopicon
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 
 [Run]
-Filename: "{app}\FantasyMap.exe"; Description: "Start Fantasy Map"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Worldbuilder.exe"; Description: "Start Worldbuilder"; Flags: nowait postinstall skipifsilent
