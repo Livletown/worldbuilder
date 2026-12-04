@@ -12,8 +12,14 @@
 // together; the drawing itself is MapPainter, the prepared shapes are
 // ProvinceShapes, picking is ProvincePicker, pan and zoom arithmetic is
 // Viewport. The picture is two stacked sheets (MapLayers.cs), so that
-// moving the cursor redraws only the highlight. Drawing tools (step 4) will
-// turn clicks into edits; for now no click changes the map.
+// moving the cursor redraws only the highlight.
+//
+// Editing tools (step 4, subset 3.2) plug in through the Tool property
+// (IMapTool.cs): when a tool is set, the LEFT button goes to the tool and
+// the right or middle button pans; without a tool, any button pans. The
+// tool's marks (stroke, snap marker, selection) are drawn on the top sheet,
+// so drawing a stroke never redraws the map itself. The mouse and keyboard
+// handlers are in MapViewInput.cs (the second half of this class).
 
 using System;
 using Avalonia;
@@ -25,7 +31,7 @@ using FantasyMap.Model.Geometry;
 namespace FantasyMap.Presentation.Rendering;
 
 /// <summary>A control that draws a province map and handles pan, zoom and hover (see the file header).</summary>
-public sealed class MapView : Control
+public sealed partial class MapView : Control
 {
     /// <summary>How much one wheel notch zooms (1.2 = 20 % per notch).</summary>
     public const double ZoomPerNotch = 1.2;
@@ -33,10 +39,12 @@ public sealed class MapView : Control
     private readonly MapPainter painter = new MapPainter();
     private ProvinceShapes? shapes;
     private ProvincePicker? picker;
+    private IMapTool? tool;
     private readonly MapLayer mapLayer;
     private readonly HighlightLayer highlightLayer;
     private bool fittedOnce;
     private Point? dragFrom;
+    private bool toolButtonDown;
 
     // The last cursor position over the view, to pick again after a drag,
     // a zoom or an edit (the province under a still cursor can change).
@@ -71,6 +79,19 @@ public sealed class MapView : Control
 
     /// <summary>The province under the cursor, or null.</summary>
     public string? HoveredProvinceId { get; private set; }
+
+    /// <summary>The editing tool that receives the left button, or null (then every button pans).</summary>
+    public IMapTool? Tool
+    {
+        get { return tool; }
+        set
+        {
+            tool?.Cancel();
+            tool = value;
+            toolButtonDown = false;
+            RedrawOverlay();
+        }
+    }
 
     /// <summary>The painter, to change the colouring (map mode) or read drawing counts.</summary>
     public MapPainter Painter
@@ -129,6 +150,25 @@ public sealed class MapView : Control
         context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
     }
 
+    /// <summary>Redraws only the top sheet: the highlight and the tool's marks (cheap).</summary>
+    public void RedrawOverlay()
+    {
+        highlightLayer.InvalidateVisual();
+    }
+
+    /// <summary>Zooms and pans so that a part of the map fills the view (for example an empty map's drawing area).</summary>
+    /// <param name="box">The part of the map, in map units.</param>
+    public void FitArea(BoundingBox box)
+    {
+        if (Bounds.Width > 0 && Bounds.Height > 0)
+        {
+            fittedOnce = true;
+            Viewport.FitTo(box, Bounds.Width, Bounds.Height, 20);
+            RedrawMap();
+            PickAgain();
+        }
+    }
+
     /// <summary>Redraws the map sheet and the highlight (after a pan, a zoom or an edit).</summary>
     public void RedrawMap()
     {
@@ -159,74 +199,6 @@ public sealed class MapView : Control
     {
         base.OnSizeChanged(e);
         FitIfSized();
-    }
-
-    /// <inheritdoc/>
-    protected override void OnPointerPressed(PointerPressedEventArgs e)
-    {
-        base.OnPointerPressed(e);
-        dragFrom = e.GetPosition(this);
-
-        // "Capture": keep receiving moves even if the cursor leaves the map while dragging.
-        e.Pointer.Capture(this);
-        e.Handled = true;
-    }
-
-    /// <inheritdoc/>
-    protected override void OnPointerMoved(PointerEventArgs e)
-    {
-        base.OnPointerMoved(e);
-        Point here = e.GetPosition(this);
-        lastCursor = here;
-        if (dragFrom != null)
-        {
-            Viewport.Pan(here.X - dragFrom.Value.X, here.Y - dragFrom.Value.Y);
-            dragFrom = here;
-            RedrawMap();
-            return;
-        }
-
-        PickAgain();
-    }
-
-    /// <inheritdoc/>
-    protected override void OnPointerReleased(PointerReleasedEventArgs e)
-    {
-        base.OnPointerReleased(e);
-        dragFrom = null;
-        e.Pointer.Capture(null);
-        PickAgain();
-    }
-
-    /// <inheritdoc/>
-    protected override void OnPointerExited(PointerEventArgs e)
-    {
-        base.OnPointerExited(e);
-        if (dragFrom == null)
-        {
-            lastCursor = null;
-            SetHovered(null);
-        }
-    }
-
-    /// <inheritdoc/>
-    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
-    {
-        base.OnPointerWheelChanged(e);
-        Point here = e.GetPosition(this);
-        lastCursor = here;
-
-        // Delta.Y is +1 per notch away from the user (zoom in), -1 towards.
-        // Touchpads send fractions; Math.Pow turns any amount into a factor.
-        double factor = Math.Pow(ZoomPerNotch, e.Delta.Y);
-        if (factor > 0 && !double.IsInfinity(factor))
-        {
-            Viewport.ZoomAt(new Position(here.X, here.Y), factor);
-            RedrawMap();
-            PickAgain();
-        }
-
-        e.Handled = true;
     }
 
     private void FitIfSized()

@@ -1,8 +1,10 @@
 // MainWindow.axaml.cs (subset 3.3 Interface)
 //
 // WHAT: the code behind MainWindow.axaml. It fills in the version text,
-// builds the demo map once the window is open, and writes the name of the
-// province under the cursor in the status line.
+// builds the demo map once the window is open, writes the name of the
+// province under the cursor in the status line, and answers the toolbar
+// buttons and keyboard shortcuts (the second half, MainWindowToolbar.cs).
+// The editing itself is wired in EditingSession.cs.
 //
 // WHY: showing the version in the window is the simplest way for Alban and his
 // friends to check that they all run the same release. The demo map is built
@@ -14,6 +16,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using FantasyMap.Model.Geometry;
+using FantasyMap.Model.MapDocument;
 
 namespace FantasyMap.Presentation.Interface;
 
@@ -22,6 +25,8 @@ namespace FantasyMap.Presentation.Interface;
 /// </summary>
 public sealed partial class MainWindow : Window
 {
+    private EditingSession? session;
+
     /// <summary>Provinces across in the demo map.</summary>
     public const int DemoColumns = 100;
 
@@ -36,7 +41,16 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         VersionText.Text = "Version " + DescribeVersion();
         MapArea.HoveredProvinceChanged += OnHoveredProvinceChanged;
+        OpacitySlider.PropertyChanged += OnOpacityChanged;
+        KeyDown += OnKeyDown;
         Opened += OnOpened;
+        UpdateButtons();
+    }
+
+    /// <summary>The map being edited, or null while the demo map is being prepared.</summary>
+    public EditingSession? Session
+    {
+        get { return session; }
     }
 
     /// <summary>A task that finishes once the demo map is shown (used by tests to wait for it).</summary>
@@ -55,7 +69,7 @@ public sealed partial class MainWindow : Window
 
             // After "await", we are back on the window's thread, the only one
             // allowed to change what is on screen.
-            MapArea.ShowMap(map);
+            StartSession(new MapEditor(map));
             StatusText.Text = $"Demo map: {map.ProvinceCount:N0} provinces.";
         }
         catch (Exception problem)
@@ -72,9 +86,17 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        StatusText.Text = provinceId == null
-            ? "No province under the cursor."
-            : "Under the cursor: " + MapArea.Map.GetProvince(provinceId).Name;
+        if (provinceId == null)
+        {
+            StatusText.Text = "No province under the cursor.";
+            return;
+        }
+
+        // Provinces drawn by hand have no name yet (names come in step 7).
+        string name = MapArea.Map.GetProvince(provinceId).Name;
+        StatusText.Text = name.Length > 0
+            ? "Under the cursor: " + name
+            : "Under the cursor: a province without a name (" + provinceId + ")";
     }
 
     /// <summary>

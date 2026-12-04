@@ -27,7 +27,9 @@
 //     they stay empty until a line is drawn across them: the pieces of an
 //     area touched by an edit always become provinces.
 // Like BorderGraph, this is a working structure: the app changes it only
-// through commands (step 4).
+// through commands (subset 1.5), which record each edit for undo with
+// StartRecording, StopRecording and RestoreStates (in ProvinceMapUndo.cs,
+// the second half of this class).
 
 using System;
 using System.Collections.Generic;
@@ -38,7 +40,7 @@ namespace FantasyMap.Model.Geometry;
 /// Borders and provinces kept in step (see the file header).
 /// Example: drawing a closed square on an empty map gives one province.
 /// </summary>
-public sealed class ProvinceMap
+public sealed partial class ProvinceMap
 {
     private readonly BorderGraph graph;
     private readonly ProvinceStore store = new ProvinceStore();

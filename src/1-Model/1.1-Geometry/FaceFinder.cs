@@ -167,7 +167,7 @@ internal static class FaceFinder
 
     // Twice the signed area of a walk: the shoelace sum over every segment of
     // every step, without building the outline (faster on big maps).
-    private static double TwiceArea(BorderGraph graph, List<BorderStep> steps)
+    internal static double TwiceArea(BorderGraph graph, List<BorderStep> steps)
     {
         double sum = 0;
         foreach (BorderStep step in steps)
@@ -189,7 +189,8 @@ internal static class FaceFinder
         return sum;
     }
 
-    private static BoundingBox BoxOf(BorderGraph graph, List<BorderStep> steps)
+    // The box round all borders of a walk.
+    internal static BoundingBox BoxOf(BorderGraph graph, List<BorderStep> steps)
     {
         BoundingBox box = graph.BoxOf(steps[0].BorderId);
         foreach (BorderStep step in steps)

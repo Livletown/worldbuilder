@@ -2,7 +2,8 @@
 //
 // WHAT: the two see-through sheets MapView is made of, stacked:
 //   - MapLayer: the map itself (all visible provinces);
-//   - HighlightLayer: only the thick outline round the province under the cursor.
+//   - HighlightLayer: only the thick outline round the province under the
+//     cursor, and the marks of the editing tool (stroke, snap marker, selection).
 //
 // WHY: drawing the whole map takes tens of milliseconds on 10,000
 // provinces (step 3 speed test). Moving the cursor only changes the
@@ -57,5 +58,12 @@ internal sealed class HighlightLayer : Control
     public override void Render(DrawingContext context)
     {
         owner.Painter.PaintHighlight(context, owner.Shapes, owner.Viewport, Bounds.Size, owner.HoveredProvinceId);
+        if (owner.Tool != null)
+        {
+            using (context.PushClip(new Rect(Bounds.Size)))
+            {
+                owner.Tool.PaintOverlay(context, owner.Viewport);
+            }
+        }
     }
 }

@@ -29,6 +29,9 @@ internal sealed class ProvinceStore
     private readonly Dictionary<BorderStep, string> ownerOfSide = new Dictionary<BorderStep, string>();
     private readonly Dictionary<string, Shape> shapes = new Dictionary<string, Shape>(StringComparer.Ordinal);
 
+    /// <summary>While set, Add and Remove record the province's old state in it first (see EditJournal.cs).</summary>
+    public EditJournal? Journal { get; set; }
+
     /// <summary>How many provinces there are.</summary>
     public int Count
     {
@@ -82,8 +85,28 @@ internal sealed class ProvinceStore
     /// <param name="graph">The graph the area was found in.</param>
     /// <param name="province">The province.</param>
     /// <param name="face">The area it covers; its steps have the province on their left.</param>
+    /// <exception cref="InvalidOperationException">When the ID or one of the sides is already taken (nothing is changed then).</exception>
     public void Add(BorderGraph graph, Province province, Face face)
     {
+        // Check everything first, so that a refused province leaves no
+        // half-written entries behind.
+        if (provinces.ContainsKey(province.Id))
+        {
+            throw new InvalidOperationException($"Province '{province.Id}' already exists.");
+        }
+
+        foreach (FaceCycle cycle in face.AllCycles)
+        {
+            foreach (BorderStep step in cycle.Steps)
+            {
+                if (ownerOfSide.ContainsKey(step))
+                {
+                    throw new InvalidOperationException($"A side of border '{step.BorderId}' already belongs to a province.");
+                }
+            }
+        }
+
+        Journal?.RememberProvince(province.Id, null);
         List<BorderStep> sides = new List<BorderStep>();
         foreach (FaceCycle cycle in face.AllCycles)
         {
@@ -104,6 +127,7 @@ internal sealed class ProvinceStore
     /// <param name="provinceId">An existing province's ID.</param>
     public void Remove(string provinceId)
     {
+        Journal?.RememberProvince(provinceId, provinces[provinceId]);
         foreach (BorderStep step in sidesOfProvince[provinceId])
         {
             ownerOfSide.Remove(step);

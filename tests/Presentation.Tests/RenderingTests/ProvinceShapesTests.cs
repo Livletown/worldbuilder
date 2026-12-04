@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using Avalonia.Headless.XUnit;
 using FantasyMap.Model.Geometry;
+using FantasyMap.Model.MapDocument;
 using FantasyMap.Presentation.Interface;
 using FantasyMap.Presentation.Rendering;
 using Xunit;
@@ -87,6 +88,51 @@ public sealed class ProvinceShapesTests
         }
 
         AssertPickingAgrees(map, new ProvincePicker(shapes), random, 1000);
+    }
+
+    [AvaloniaFact]
+    public void After_random_commands_undos_and_redos_the_shapes_match_a_full_rebuild()
+    {
+        // Step 4: undo and redo send their own change reports; the shapes
+        // must follow them exactly as they follow ordinary edits.
+        MapEditor editor = new MapEditor(DemoMap.Build(8, 6));
+        ProvinceShapes shapes = new ProvinceShapes(editor.Map);
+        editor.Changed += (sender, changes) => shapes.Update(changes);
+        Random random = new Random(9);
+        for (int round = 0; round < 40; round++)
+        {
+            int choice = random.Next(5);
+            if (choice == 0)
+            {
+                editor.Undo();
+            }
+            else if (choice == 1)
+            {
+                editor.Redo();
+            }
+            else if (choice == 2)
+            {
+                IReadOnlyList<Province> provinces = editor.Map.Provinces;
+                Province chosen = provinces[random.Next(provinces.Count)];
+                BorderStep side = chosen.Rings[0].Steps[random.Next(chosen.Rings[0].Steps.Count)];
+                string? neighbour = editor.Map.ProvinceOnLeftOf(new BorderStep(side.BorderId, !side.Reversed));
+                if (neighbour != null && neighbour != chosen.Id)
+                {
+                    editor.Execute(new MergeProvincesCommand(chosen.Id, new[] { neighbour }));
+                }
+            }
+            else
+            {
+                double x = 20 + (random.NextDouble() * 700);
+                double y = 20 + (random.NextDouble() * 500);
+                Position[] line = choice == 3
+                    ? Square(x, y, 15 + (random.NextDouble() * 40))
+                    : new[] { new Position(x, y), new Position(x + 150, y + 80), new Position(x + 300, y - 20) };
+                editor.Execute(new DrawLineCommand(line, 0.5));
+            }
+
+            AssertSameAsFresh(editor.Map, shapes);
+        }
     }
 
     [AvaloniaFact]
