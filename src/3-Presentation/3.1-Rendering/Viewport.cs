@@ -20,8 +20,14 @@ public sealed class Viewport
     /// <summary>The smallest allowed scale (pixels per map unit): very far out.</summary>
     public const double MinScale = 1e-4;
 
-    /// <summary>The largest allowed scale: very far in.</summary>
-    public const double MaxScale = 1e4;
+    /// <summary>
+    /// The largest allowed scale: very far in. Not more, because the graphics
+    /// library works with single-precision numbers (about 7 digits): on a map
+    /// 10,000 units wide, a larger scale would put screen positions so far
+    /// out that borders are drawn a pixel or two away from where clicks land
+    /// (measured by the step 3 review at scale 10,000).
+    /// </summary>
+    public const double MaxScale = 1e3;
 
     /// <summary>Creates a viewport showing map position (0, 0) at the top-left corner, 1 pixel per map unit.</summary>
     public Viewport()

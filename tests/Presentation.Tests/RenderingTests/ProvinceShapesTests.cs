@@ -56,7 +56,7 @@ public sealed class ProvinceShapesTests
         {
             HashSet<Position> full = new HashSet<Position>(shapes.OutlinesOf(province.Id)[0]);
             BorderLines lines = new BorderLines(map);
-            List<Position> coarse = ProvinceShapes.RingOutline(province.Rings[0], id => lines.LineAt(id, 3));
+            List<Position> coarse = BorderLines.RingOutline(province.Rings[0], id => lines.LineAt(id, 3));
             Assert.True(coarse.Count >= 4);
             Assert.True(coarse.Count < full.Count);
             Assert.All(coarse, p => Assert.Contains(p, full));
@@ -70,8 +70,16 @@ public sealed class ProvinceShapesTests
         ProvinceMap map = DemoMap.Build(8, 6);
         ProvinceShapes shapes = new ProvinceShapes(map);
         Random random = new Random(5);
+        int[] levels = { -2, 0, 3, 5 };
         for (int round = 0; round < 25; round++)
         {
+            // Make drawable shapes at several levels BEFORE the edit, so a
+            // stale one would be caught below.
+            foreach (Province province in map.Provinces)
+            {
+                shapes.GeometryAt(province.Id, levels[round % levels.Length]);
+            }
+
             ProvinceChanges changes = round % 3 == 2 ? RandomMerge(map, random) : RandomLine(map, random, round % 4 == 1);
             int rebuilt = shapes.Update(changes);
             Assert.True(changes.WasRefused || rebuilt > 0 || ChangedNothing(changes));
@@ -112,6 +120,11 @@ public sealed class ProvinceShapesTests
             for (int i = 0; i < expected.Count; i++)
             {
                 Assert.Equal(expected[i], actual[i]);
+            }
+
+            foreach (int level in new[] { -2, 0, 3, 5 })
+            {
+                Assert.Equal(fresh.GeometryAt(province.Id, level).Bounds, shapes.GeometryAt(province.Id, level).Bounds);
             }
         }
     }

@@ -9,6 +9,7 @@
 // Keeping the results means panning costs nothing, and an edit only
 // recomputes the few borders it touched.
 
+using System;
 using System.Collections.Generic;
 using FantasyMap.Model.Geometry;
 
@@ -61,7 +62,21 @@ internal sealed class BorderLines
 
         if (!byLevel.TryGetValue(level, out List<Position>? line))
         {
-            line = LineSimplifier.Simplify(FullLine(borderId), DetailLevels.ToleranceOf(level));
+            if (byLevel.Count >= DetailLevels.KeptPerShape)
+            {
+                byLevel.Remove(DetailLevels.FarthestFrom(byLevel.Keys, level));
+            }
+
+            List<Position> full = FullLine(borderId);
+            line = LineSimplifier.Simplify(full, DetailLevels.ToleranceOf(level));
+
+            // Zoomed far in, nothing is removed: share the full line rather
+            // than keep a second copy of the same positions.
+            if (line.Count == full.Count)
+            {
+                line = full;
+            }
+
             byLevel.Add(level, line);
         }
 
@@ -74,5 +89,39 @@ internal sealed class BorderLines
     {
         fullLines.Remove(borderId);
         simplified.Remove(borderId);
+    }
+
+    /// <summary>
+    /// Joins the border lines of a ring into one closed outline, each
+    /// junction once (the same rule as the model's own outlines).
+    /// </summary>
+    /// <param name="ring">The ring: border steps walked in order.</param>
+    /// <param name="lineOf">Gives a border's line (full or simplified) in its own direction.</param>
+    /// <returns>A new list of positions; the last one connects back to the first.</returns>
+    public static List<Position> RingOutline(ProvinceRing ring, Func<string, List<Position>> lineOf)
+    {
+        List<Position> outline = new List<Position>();
+        foreach (BorderStep step in ring.Steps)
+        {
+            List<Position> line = lineOf(step.BorderId);
+
+            // Every position but the last: the last is the next step's first.
+            if (step.Reversed)
+            {
+                for (int i = line.Count - 1; i > 0; i--)
+                {
+                    outline.Add(line[i]);
+                }
+            }
+            else
+            {
+                for (int i = 0; i < line.Count - 1; i++)
+                {
+                    outline.Add(line[i]);
+                }
+            }
+        }
+
+        return outline;
     }
 }

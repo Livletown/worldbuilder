@@ -10,6 +10,7 @@ using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using FantasyMap.Presentation.Rendering;
 
 namespace FantasyMap.Presentation.Tests.RenderingTests;
@@ -39,7 +40,13 @@ internal static class MapImages
             byte[] bytes = new byte[4];
             Marshal.Copy(buffer, bytes, 0, 4);
 
-            // Skia's usual pixel layout on desktop computers: blue, green, red, alpha.
+            // The byte order depends on the computer: Skia uses red, green,
+            // blue, alpha on macOS, and blue, green, red, alpha elsewhere.
+            if (image.Format == PixelFormats.Rgba8888)
+            {
+                return Color.FromArgb(bytes[3], bytes[0], bytes[1], bytes[2]);
+            }
+
             return Color.FromArgb(bytes[3], bytes[2], bytes[1], bytes[0]);
         }
         finally

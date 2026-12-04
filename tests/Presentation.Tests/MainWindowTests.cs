@@ -5,6 +5,8 @@
 
 using System.Diagnostics;
 using Avalonia.Controls;
+using Avalonia;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using FantasyMap.Presentation.Interface;
@@ -56,6 +58,16 @@ public sealed class MainWindowTests
             Assert.Equal(MainWindow.DemoColumns * MainWindow.DemoRows, mapView.Shapes!.Count);
             TextBlock? status = window.FindControl<TextBlock>("StatusText");
             Assert.StartsWith("Demo map: ", status!.Text);
+
+            // The map really appears in the window (both drawing sheets work):
+            // the middle of the map area shows a province, not the background.
+            Dispatcher.UIThread.RunJobs();
+            Avalonia.Media.Imaging.WriteableBitmap? frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            RenderingTests.MapImages.Save(frame!, "main-window.png");
+            Avalonia.Point middle = mapView.TranslatePoint(new Avalonia.Point(mapView.Bounds.Width / 2, mapView.Bounds.Height / 2), window)!.Value;
+            Avalonia.Media.Color seen = RenderingTests.MapImages.PixelAt(frame!, (int)middle.X, (int)middle.Y);
+            Assert.False(RenderingTests.MapImages.Near(MapPainter.BackgroundColour, seen), $"saw {seen}");
         }
         finally
         {

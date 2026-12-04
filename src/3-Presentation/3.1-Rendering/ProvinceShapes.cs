@@ -119,6 +119,11 @@ public sealed class ProvinceShapes
         Entry entry = entries[provinceId];
         if (!entry.Geometries.TryGetValue(level, out StreamGeometry? geometry))
         {
+            if (entry.Geometries.Count >= DetailLevels.KeptPerShape)
+            {
+                entry.Geometries.Remove(DetailLevels.FarthestFrom(entry.Geometries.Keys, level));
+            }
+
             geometry = BuildGeometry(entry.Province, level);
             entry.Geometries.Add(level, geometry);
         }
@@ -172,7 +177,7 @@ public sealed class ProvinceShapes
         List<IReadOnlyList<Position>> outlines = new List<IReadOnlyList<Position>>();
         foreach (ProvinceRing ring in province.Rings)
         {
-            outlines.Add(RingOutline(ring, lines.FullLine));
+            outlines.Add(BorderLines.RingOutline(ring, lines.FullLine));
         }
 
         // The box of all rings (the outer ring alone would do on a clean
@@ -240,10 +245,11 @@ public sealed class ProvinceShapes
             context.SetFillRule(FillRule.EvenOdd);
             foreach (ProvinceRing ring in province.Rings)
             {
-                List<Position> outline = RingOutline(ring, borderId => lines.LineAt(borderId, level));
+                List<Position> outline = BorderLines.RingOutline(ring, borderId => lines.LineAt(borderId, level));
 
-                // Fewer than 3 positions encloses nothing: a tiny island
-                // seen from far away. Skipping it draws nothing, as expected.
+                // Fewer than 3 positions encloses nothing. This happens when a
+                // ring of two borders is simplified, far out, into the same
+                // straight segment twice. Both neighbours then skip it alike.
                 if (outline.Count < 3)
                 {
                     continue;
@@ -260,40 +266,6 @@ public sealed class ProvinceShapes
         }
 
         return geometry;
-    }
-
-    /// <summary>
-    /// Joins the border lines of a ring into one closed outline, each
-    /// junction once (the same rule as the model's own outlines).
-    /// </summary>
-    /// <param name="ring">The ring: border steps walked in order.</param>
-    /// <param name="lineOf">Gives a border's line (full or simplified) in its own direction.</param>
-    /// <returns>A new list of positions; the last one connects back to the first.</returns>
-    internal static List<Position> RingOutline(ProvinceRing ring, Func<string, List<Position>> lineOf)
-    {
-        List<Position> outline = new List<Position>();
-        foreach (BorderStep step in ring.Steps)
-        {
-            List<Position> line = lineOf(step.BorderId);
-
-            // Every position but the last: the last is the next step's first.
-            if (step.Reversed)
-            {
-                for (int i = line.Count - 1; i > 0; i--)
-                {
-                    outline.Add(line[i]);
-                }
-            }
-            else
-            {
-                for (int i = 0; i < line.Count - 1; i++)
-                {
-                    outline.Add(line[i]);
-                }
-            }
-        }
-
-        return outline;
     }
 
     // A cell about twice the size of an average province box: most

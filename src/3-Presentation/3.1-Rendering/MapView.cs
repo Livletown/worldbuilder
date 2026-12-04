@@ -11,8 +11,9 @@
 // with a colour, hover. This file only handles input and keeps the pieces
 // together; the drawing itself is MapPainter, the prepared shapes are
 // ProvinceShapes, picking is ProvincePicker, pan and zoom arithmetic is
-// Viewport. Drawing tools (step 4) will turn clicks into edits; for now no
-// click changes the map.
+// Viewport. The picture is two stacked sheets (MapLayers.cs), so that
+// moving the cursor redraws only the highlight. Drawing tools (step 4) will
+// turn clicks into edits; for now no click changes the map.
 
 using System;
 using Avalonia;
@@ -32,17 +33,25 @@ public sealed class MapView : Control
     private readonly MapPainter painter = new MapPainter();
     private ProvinceShapes? shapes;
     private ProvincePicker? picker;
+    private readonly MapLayer mapLayer;
+    private readonly HighlightLayer highlightLayer;
     private bool fittedOnce;
     private Point? dragFrom;
+
+    // The last cursor position over the view, to pick again after a drag,
+    // a zoom or an edit (the province under a still cursor can change).
+    private Point? lastCursor;
 
     /// <summary>Creates an empty map view.</summary>
     public MapView()
     {
-        // The painter fills the whole rectangle with the background colour,
-        // so every part of the control receives mouse events.
         // ClipToBounds keeps the map inside its rectangle.
         ClipToBounds = true;
         Focusable = true;
+        mapLayer = new MapLayer(this);
+        highlightLayer = new HighlightLayer(this);
+        VisualChildren.Add(mapLayer);
+        VisualChildren.Add(highlightLayer);
     }
 
     /// <summary>Raised when the province under the cursor changes; the argument is its ID or null.</summary>
@@ -79,7 +88,7 @@ public sealed class MapView : Control
         fittedOnce = false;
         SetHovered(null);
         FitIfSized();
-        InvalidateVisual();
+        RedrawMap();
     }
 
     /// <summary>Redraws after an edit of the shown map, rebuilding only what changed.</summary>
@@ -93,12 +102,8 @@ public sealed class MapView : Control
         }
 
         shapes.Update(changes);
-        if (HoveredProvinceId != null && !shapes.Has(HoveredProvinceId))
-        {
-            SetHovered(null);
-        }
-
-        InvalidateVisual();
+        RedrawMap();
+        PickAgain();
     }
 
     /// <summary>Zooms and pans so the whole map is visible.</summary>
@@ -108,15 +113,45 @@ public sealed class MapView : Control
         if (box != null && Bounds.Width > 0 && Bounds.Height > 0)
         {
             Viewport.FitTo(box.Value, Bounds.Width, Bounds.Height, 20);
-            InvalidateVisual();
+            RedrawMap();
+            PickAgain();
         }
     }
 
-    /// <summary>Draws the map (called by Avalonia whenever the control needs repainting).</summary>
+    /// <summary>
+    /// Draws a see-through rectangle under the two sheets. It shows nothing,
+    /// but it makes every part of the view receive mouse events (Avalonia
+    /// only sends them where something was drawn).
+    /// </summary>
     /// <param name="context">Where to draw.</param>
     public override void Render(DrawingContext context)
     {
-        painter.Paint(context, shapes, Viewport, Bounds.Size, HoveredProvinceId);
+        context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
+    }
+
+    /// <summary>Redraws the map sheet and the highlight (after a pan, a zoom or an edit).</summary>
+    public void RedrawMap()
+    {
+        mapLayer.InvalidateVisual();
+        highlightLayer.InvalidateVisual();
+    }
+
+    /// <inheritdoc/>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        mapLayer.Measure(availableSize);
+        highlightLayer.Measure(availableSize);
+        return default;
+    }
+
+    /// <inheritdoc/>
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        // Both sheets cover the whole view.
+        Rect all = new Rect(finalSize);
+        mapLayer.Arrange(all);
+        highlightLayer.Arrange(all);
+        return finalSize;
     }
 
     /// <inheritdoc/>
@@ -142,16 +177,16 @@ public sealed class MapView : Control
     {
         base.OnPointerMoved(e);
         Point here = e.GetPosition(this);
+        lastCursor = here;
         if (dragFrom != null)
         {
             Viewport.Pan(here.X - dragFrom.Value.X, here.Y - dragFrom.Value.Y);
             dragFrom = here;
-            InvalidateVisual();
+            RedrawMap();
             return;
         }
 
-        string? under = picker?.FindAtScreen(new Position(here.X, here.Y), Viewport);
-        SetHovered(under);
+        PickAgain();
     }
 
     /// <inheritdoc/>
@@ -160,6 +195,7 @@ public sealed class MapView : Control
         base.OnPointerReleased(e);
         dragFrom = null;
         e.Pointer.Capture(null);
+        PickAgain();
     }
 
     /// <inheritdoc/>
@@ -168,6 +204,7 @@ public sealed class MapView : Control
         base.OnPointerExited(e);
         if (dragFrom == null)
         {
+            lastCursor = null;
             SetHovered(null);
         }
     }
@@ -177,6 +214,7 @@ public sealed class MapView : Control
     {
         base.OnPointerWheelChanged(e);
         Point here = e.GetPosition(this);
+        lastCursor = here;
 
         // Delta.Y is +1 per notch away from the user (zoom in), -1 towards.
         // Touchpads send fractions; Math.Pow turns any amount into a factor.
@@ -184,7 +222,8 @@ public sealed class MapView : Control
         if (factor > 0 && !double.IsInfinity(factor))
         {
             Viewport.ZoomAt(new Position(here.X, here.Y), factor);
-            InvalidateVisual();
+            RedrawMap();
+            PickAgain();
         }
 
         e.Handled = true;
@@ -199,6 +238,18 @@ public sealed class MapView : Control
         }
     }
 
+    // Finds the province under the last cursor position again.
+    private void PickAgain()
+    {
+        string? under = null;
+        if (picker != null && lastCursor != null)
+        {
+            under = picker.FindAtScreen(new Position(lastCursor.Value.X, lastCursor.Value.Y), Viewport);
+        }
+
+        SetHovered(under);
+    }
+
     private void SetHovered(string? provinceId)
     {
         if (provinceId == HoveredProvinceId)
@@ -206,8 +257,9 @@ public sealed class MapView : Control
             return;
         }
 
+        // Only the thin top sheet is redrawn: the map sheet stays as it is.
         HoveredProvinceId = provinceId;
-        InvalidateVisual();
+        highlightLayer.InvalidateVisual();
         HoveredProvinceChanged?.Invoke(this, provinceId);
     }
 }

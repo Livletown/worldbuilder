@@ -101,4 +101,12 @@ public sealed class ViewportTests
         Assert.Equal(8, DetailLevels.ToleranceOf(3));
         Assert.Equal(0.25, DetailLevels.ToleranceOf(-2));
     }
+
+    [Fact]
+    public void Only_a_few_levels_are_kept_and_the_farthest_goes_first()
+    {
+        Assert.Equal(-5, DetailLevels.FarthestFrom(new[] { 2, -5, 1 }, 3));
+        Assert.Equal(-1, DetailLevels.FarthestFrom(new[] { 1, -1 }, 0));
+        Assert.Throws<ArgumentException>(() => DetailLevels.FarthestFrom(new int[0], 0));
+    }
 }

@@ -1,0 +1,61 @@
+// MapLayers.cs
+//
+// WHAT: the two see-through sheets MapView is made of, stacked:
+//   - MapLayer: the map itself (all visible provinces);
+//   - HighlightLayer: only the thick outline round the province under the cursor.
+//
+// WHY: drawing the whole map takes tens of milliseconds on 10,000
+// provinces (step 3 speed test). Moving the cursor only changes the
+// highlight, so only the thin top sheet is redrawn. The map sheet is kept
+// as a ready-made picture (Avalonia's "BitmapCache") and simply copied to
+// the screen, until a pan, a zoom or an edit really changes it.
+// The layers do not react to the mouse: MapView handles all input.
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+
+namespace FantasyMap.Presentation.Rendering;
+
+/// <summary>The bottom sheet of MapView: the map (see the file header).</summary>
+internal sealed class MapLayer : Control
+{
+    private readonly MapView owner;
+
+    /// <summary>Creates the sheet for a map view.</summary>
+    /// <param name="owner">The map view whose map, viewport and painter are drawn.</param>
+    public MapLayer(MapView owner)
+    {
+        this.owner = owner;
+        IsHitTestVisible = false;
+        CacheMode = new BitmapCache();
+    }
+
+    /// <summary>Draws the map (called by Avalonia when this sheet was invalidated).</summary>
+    /// <param name="context">Where to draw.</param>
+    public override void Render(DrawingContext context)
+    {
+        owner.Painter.PaintMap(context, owner.Shapes, owner.Viewport, Bounds.Size);
+    }
+}
+
+/// <summary>The top sheet of MapView: the highlight round the hovered province (see the file header).</summary>
+internal sealed class HighlightLayer : Control
+{
+    private readonly MapView owner;
+
+    /// <summary>Creates the sheet for a map view.</summary>
+    /// <param name="owner">The map view whose hovered province is outlined.</param>
+    public HighlightLayer(MapView owner)
+    {
+        this.owner = owner;
+        IsHitTestVisible = false;
+    }
+
+    /// <summary>Draws the highlight (called by Avalonia when this sheet was invalidated).</summary>
+    /// <param name="context">Where to draw.</param>
+    public override void Render(DrawingContext context)
+    {
+        owner.Painter.PaintHighlight(context, owner.Shapes, owner.Viewport, Bounds.Size, owner.HoveredProvinceId);
+    }
+}

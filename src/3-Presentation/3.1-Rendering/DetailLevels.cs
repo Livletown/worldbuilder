@@ -12,6 +12,7 @@
 // ones at every wheel step (each level is computed once, then kept).
 
 using System;
+using System.Collections.Generic;
 
 namespace FantasyMap.Presentation.Rendering;
 
@@ -82,5 +83,38 @@ public static class DetailLevels
         }
 
         return tolerance;
+    }
+
+    /// <summary>
+    /// How many levels a province or border keeps at once. Zooming crosses
+    /// a level every few wheel notches; keeping every level ever visited
+    /// would let memory grow without end, so the one farthest from the
+    /// current zoom is dropped (it is made again if the user zooms back).
+    /// </summary>
+    public const int KeptPerShape = 3;
+
+    /// <summary>Among kept levels, the one farthest from a level (the one to drop first).</summary>
+    /// <param name="kept">The levels kept now (at least one).</param>
+    /// <param name="current">The level about to be added.</param>
+    /// <returns>The level to drop. Ties: the finer one (it costs the most memory).</returns>
+    public static int FarthestFrom(IEnumerable<int> kept, int current)
+    {
+        int? farthest = null;
+        foreach (int level in kept)
+        {
+            if (farthest == null
+                || Math.Abs(level - current) > Math.Abs(farthest.Value - current)
+                || (Math.Abs(level - current) == Math.Abs(farthest.Value - current) && level < farthest.Value))
+            {
+                farthest = level;
+            }
+        }
+
+        if (farthest == null)
+        {
+            throw new ArgumentException("At least one level must be kept.", nameof(kept));
+        }
+
+        return farthest.Value;
     }
 }

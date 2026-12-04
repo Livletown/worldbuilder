@@ -49,12 +49,20 @@ public sealed partial class MainWindow : Window
 
     private async Task ShowDemoMapAsync()
     {
-        ProvinceMap map = await Task.Run(() => DemoMap.Build(DemoColumns, DemoRows));
+        try
+        {
+            ProvinceMap map = await Task.Run(() => DemoMap.Build(DemoColumns, DemoRows));
 
-        // After "await", we are back on the window's thread, the only one
-        // allowed to change what is on screen.
-        MapArea.ShowMap(map);
-        StatusText.Text = $"Demo map: {map.ProvinceCount:N0} provinces.";
+            // After "await", we are back on the window's thread, the only one
+            // allowed to change what is on screen.
+            MapArea.ShowMap(map);
+            StatusText.Text = $"Demo map: {map.ProvinceCount:N0} provinces.";
+        }
+        catch (Exception problem)
+        {
+            // Never leave "Preparing..." on screen forever: say what went wrong.
+            StatusText.Text = "The demo map could not be shown: " + problem.Message;
+        }
     }
 
     private void OnHoveredProvinceChanged(object? sender, string? provinceId)
