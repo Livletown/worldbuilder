@@ -9,7 +9,11 @@ created when that set gets its first code.
   every folder, namespaces matching folders). The rules table is
   `ArchitectureTree.cs`.
 - `Presentation.Tests`: opens windows invisibly ("headless") and checks them.
-- `Model.Tests`, `Storage.Tests`, `AppHost.Tests`: added in step 1 and later.
+- `Model.Tests`: the map's building blocks (IDs, points, borders, the document).
+- `Storage.Tests`: reading, writing, checking, upgrading and safely saving map
+  files. Every sample map in `samples/` is opened and re-saved here.
+  `TestFiles/` holds special files, such as one from a "future" version.
+- `AppHost.Tests`: added when set 4 gets real code.
 
 **Why.** Alban does not read the code while it is written; these checks are
 how a broken rule or feature gets noticed.

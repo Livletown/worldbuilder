@@ -1,0 +1,61 @@
+// FormatVersion.cs
+//
+// WHAT: the version number of the file format, written "major.minor" (e.g. "1.0").
+//
+// WHY TWO NUMBERS (design document, section 5):
+//   - A MINOR change only ADDS optional fields. An older app can still open
+//     the file, and keeps the fields it does not know (see ExtraFields).
+//   - A MAJOR change breaks old readers. An older app refuses the file with a
+//     message naming the version needed; a newer app upgrades the file step
+//     by step through the migration chain (MigrationChain.cs).
+// This is the same idea as "semantic versioning" used by many long-lived
+// formats and libraries (established practice).
+
+using System;
+using System.Globalization;
+
+namespace FantasyMap.Storage.FormatAndVersions;
+
+/// <summary>
+/// A file format version such as 1.0 or 2.3.
+/// Example: <c>FormatVersion.TryParse("1.2", out FormatVersion v)</c> gives Major 1, Minor 2.
+/// </summary>
+/// <param name="Major">Changes when old apps can no longer read the file.</param>
+/// <param name="Minor">Changes when optional fields are added.</param>
+public readonly record struct FormatVersion(int Major, int Minor)
+{
+    /// <summary>The version this app writes: 1.0.</summary>
+    public static readonly FormatVersion Current = new FormatVersion(1, 0);
+
+    /// <summary>Reads a version written as "major.minor".</summary>
+    /// <param name="text">For example "1.0". Both parts must be whole numbers, 0 or more.</param>
+    /// <param name="version">The version read, or 0.0 when the text is not valid.</param>
+    /// <returns>True when the text is a valid version.</returns>
+    public static bool TryParse(string text, out FormatVersion version)
+    {
+        version = new FormatVersion(0, 0);
+        string[] parts = text.Split('.');
+        if (parts.Length != 2)
+        {
+            return false;
+        }
+
+        // NumberStyles.None: digits only, no signs, spaces or thousands separators.
+        bool majorOk = int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int major);
+        bool minorOk = int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int minor);
+        if (!majorOk || !minorOk)
+        {
+            return false;
+        }
+
+        version = new FormatVersion(major, minor);
+        return true;
+    }
+
+    /// <summary>Writes the version as "major.minor", for example "1.0".</summary>
+    /// <returns>The version as text.</returns>
+    public override string ToString()
+    {
+        return Major.ToString(CultureInfo.InvariantCulture) + "." + Minor.ToString(CultureInfo.InvariantCulture);
+    }
+}

@@ -1,4 +1,4 @@
-# Fantasy Map (worldbuilder)
+# Worldbuilder
 
 A desktop app for drawing fantasy province maps, in the style of Paradox
 strategy games: draw rough borders quickly, let the app turn them into
@@ -8,8 +8,10 @@ attributes that change over time, and view them through map modes.
 For Windows and macOS. Maps are plain text files that stay on your computer
 and can be shared with friends.
 
-**Status:** step 0 of the plan (project skeleton). The app opens an empty
-window; nothing can be drawn yet.
+**Status:** step 1 of the plan (data model and file format). The app opens an
+empty window; nothing can be drawn yet. Sample map files are in
+[samples/](samples/) and the file format is described in
+[docs/file-format.md](docs/file-format.md).
 
 ## Downloading
 See the [Releases](https://github.com/Livletown/worldbuilder/releases) page and

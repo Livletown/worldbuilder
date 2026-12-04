@@ -6,4 +6,6 @@
 
 **Why it is built this way.** If every change goes through a command, every change can be undone and traced; there is no hidden way to modify a map.
 
-Arrives in steps 1 and 4.
+**What is here now (step 1).** `MapDocument`: the whole map, built once and then only read. Commands and undo arrive in step 4; until then nothing can change a map after it is built.
+
+**Name note.** The class and its namespace are both called `MapDocument`. Inside other files, `using Map = FantasyMap.Model.MapDocument.MapDocument;` is sometimes used to make clear the class is meant.

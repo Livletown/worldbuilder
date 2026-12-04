@@ -1,6 +1,6 @@
 # Set 4: Application host
 
-**What it does.** Runs everything on a computer. This project builds the FantasyMap program that users start.
+**What it does.** Runs everything on a computer. This project builds the Worldbuilder program that users start.
 
 **What it may use / must not do.** May use: sets 1, 2 and 3. Nothing uses it.
 

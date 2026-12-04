@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # make-macos.sh
 #
-# WHAT: builds "Fantasy Map.app" for one kind of Mac and zips it.
+# WHAT: builds "Worldbuilder.app" for one kind of Mac and zips it.
 # USAGE: packaging/macos/make-macos.sh <osx-arm64|osx-x64> <version> <output folder>
 #   osx-arm64 = Apple Silicon Macs (M1 and later); osx-x64 = Intel Macs.
 #
@@ -28,7 +28,7 @@ esac
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT   # delete the temporary folder however the script ends
-APP="$WORK/Fantasy Map.app"
+APP="$WORK/Worldbuilder.app"
 
 # 1. Compile and publish.
 dotnet publish "$REPO_ROOT/src/4-AppHost/FantasyMap.AppHost.csproj" \
@@ -41,7 +41,7 @@ rm -f "$WORK"/publish/lib*.pdb
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -R "$WORK/publish/." "$APP/Contents/MacOS/"
 sed "s/__VERSION__/$VERSION/g" "$REPO_ROOT/packaging/macos/Info.plist" > "$APP/Contents/Info.plist"
-chmod +x "$APP/Contents/MacOS/FantasyMap"
+chmod +x "$APP/Contents/MacOS/Worldbuilder"
 
 # 3. Ad-hoc signature (only possible on a Mac).
 if command -v codesign >/dev/null 2>&1; then
@@ -51,10 +51,10 @@ else
 fi
 
 # 4. Zip.
-ZIP="$OUT/FantasyMap-$VERSION-macOS-$LABEL.zip"
+ZIP="$OUT/Worldbuilder-$VERSION-macOS-$LABEL.zip"
 if command -v ditto >/dev/null 2>&1; then
   ditto -c -k --keepParent "$APP" "$ZIP"
 else
-  (cd "$WORK" && zip -qr "$ZIP" "Fantasy Map.app")
+  (cd "$WORK" && zip -qr "$ZIP" "Worldbuilder.app")
 fi
 echo "Created $ZIP"

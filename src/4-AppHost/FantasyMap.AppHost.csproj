@@ -1,14 +1,14 @@
 <!--
   Set 4: Application host. "Runs everything on a computer."
   May use: sets 1, 2 and 3. Nothing uses it. This is the program that starts:
-  its output is the "FantasyMap" executable that users launch.
+  its output is the "Worldbuilder" executable that users launch.
 -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <!-- WinExe = a windowed program (no black console window on Windows). -->
     <OutputType>WinExe</OutputType>
     <RootNamespace>FantasyMap.AppHost</RootNamespace>
-    <AssemblyName>FantasyMap</AssemblyName>
+    <AssemblyName>Worldbuilder</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\1-Model\FantasyMap.Model.csproj" />

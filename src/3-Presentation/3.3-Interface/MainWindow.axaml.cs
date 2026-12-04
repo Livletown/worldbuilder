@@ -31,7 +31,7 @@ public sealed partial class MainWindow : Window
     /// <example><c>DescribeVersion()</c> returns <c>"0.0.1"</c> for the first release.</example>
     internal static string DescribeVersion()
     {
-        // The "entry assembly" is the program that was launched (FantasyMap.exe).
+        // The "entry assembly" is the program that was launched (Worldbuilder.exe).
         // If there is none (some tools load the library directly), we fall back
         // to this library. All projects share one version number, set in
         // Directory.Build.props, so both give the same answer.

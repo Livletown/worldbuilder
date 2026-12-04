@@ -20,7 +20,7 @@ namespace FantasyMap.Architecture.Tests;
 public sealed class LayerRulesTests
 {
     // The compiled program of each set (1 Model, 2 Storage, 3 Presentation, 4 AppHost).
-    // Loaded by name because sets 1 and 2 have no types yet in step 0.
+    // Sets 1 and 2 are loaded by name: it works whatever types they contain.
     private static readonly Assembly[] AllSets =
     {
         Assembly.Load("FantasyMap.Model"),

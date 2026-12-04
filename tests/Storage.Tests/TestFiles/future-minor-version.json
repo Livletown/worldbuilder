@@ -1,0 +1,23 @@
+{
+  "format": "worldbuilder-map",
+  "formatVersion": "1.3",
+  "points": [
+    { "id": "pt-a", "x": 0, "y": 0, "elevation": 120 },
+    { "id": "pt-b", "x": 10, "y": 0 },
+    { "id": "pt-c", "x": 0, "y": 10 }
+  ],
+  "borders": [
+    { "id": "bd-ab", "start": "pt-a", "end": "pt-b", "line": [], "kind": { "navigable": true, "names": ["Old Road", "Vía Vetus"] } },
+    { "id": "bd-bc", "start": "pt-b", "end": "pt-c", "line": [5, 5],
+      "recipe": { "guide": [10, 0, 0, 10], "style": "mountain", "styleVersion": 3, "roughness": 1, "seed": -5, "peakHeight": 2.5 } },
+    { "id": "bd-ca", "start": "pt-c", "end": "pt-a", "line": [] }
+  ],
+  "provinces": [
+    { "id": "pv-1", "name": "Triangle", "rings": [[
+      { "border": "bd-ab", "reversed": false },
+      { "border": "bd-bc", "reversed": false },
+      { "border": "bd-ca", "reversed": false }
+    ]], "population": null }
+  ],
+  "realms": [ { "id": "rl-ash", "name": "Realm of Ash" } ]
+}

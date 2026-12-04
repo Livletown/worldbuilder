@@ -1,0 +1,78 @@
+// StableIds.cs
+//
+// WHAT: makes the IDs of points, borders and provinces, such as
+// "bd-7k2m9q4x1c0z".
+//
+// WHY RANDOM: design document, section 5: "random stable IDs, so two friends'
+// copies can be merged later without collisions". A counter (1, 2, 3...) would
+// give the same numbers to different provinces in two friends' copies.
+//
+// WHY THIS SHAPE: a short prefix says what kind of thing the ID names (handy
+// when reading a file), then 12 random characters. Each character is one of 32
+// symbols, so there are 32^12 (about 1.2 x 10^18) possible IDs. Two maps of
+// 100,000 elements each, merged, have roughly a 1 in 50 million chance that
+// any two IDs are the same ("birthday problem" estimate n^2 / 2N with
+// n = 200,000; inferred). The 32 symbols are
+// Douglas Crockford's base-32 alphabet, which leaves out i, l, o and u so IDs
+// are hard to misread.
+//
+// The random numbers come from the operating system's secure generator,
+// because an ordinary generator started from the clock could repeat itself
+// on two computers.
+
+using System.Security.Cryptography;
+using System.Text;
+
+namespace FantasyMap.Model.Geometry;
+
+/// <summary>Creates random, stable IDs for map elements.</summary>
+public static class StableIds
+{
+    /// <summary>Prefix of point IDs: "pt-".</summary>
+    public const string PointPrefix = "pt-";
+
+    /// <summary>Prefix of border IDs: "bd-".</summary>
+    public const string BorderPrefix = "bd-";
+
+    /// <summary>Prefix of province IDs: "pv-".</summary>
+    public const string ProvincePrefix = "pv-";
+
+    /// <summary>How many random characters follow the prefix.</summary>
+    public const int RandomLength = 12;
+
+    // Crockford's base-32 alphabet (see the file header).
+    private const string Alphabet = "0123456789abcdefghjkmnpqrstvwxyz";
+
+    /// <summary>Makes a new point ID. Example: "pt-3f9k2m7q0x1z".</summary>
+    /// <returns>A new ID, different from every earlier one (with near certainty).</returns>
+    public static string NewPointId()
+    {
+        return NewId(PointPrefix);
+    }
+
+    /// <summary>Makes a new border ID. Example: "bd-0a1b2c3d4e5f".</summary>
+    /// <returns>A new ID.</returns>
+    public static string NewBorderId()
+    {
+        return NewId(BorderPrefix);
+    }
+
+    /// <summary>Makes a new province ID. Example: "pv-zz9y8x7w6v5t".</summary>
+    /// <returns>A new ID.</returns>
+    public static string NewProvinceId()
+    {
+        return NewId(ProvincePrefix);
+    }
+
+    private static string NewId(string prefix)
+    {
+        StringBuilder id = new StringBuilder(prefix);
+        for (int i = 0; i < RandomLength; i++)
+        {
+            int index = RandomNumberGenerator.GetInt32(Alphabet.Length);
+            id.Append(Alphabet[index]);
+        }
+
+        return id.ToString();
+    }
+}
