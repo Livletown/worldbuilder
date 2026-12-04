@@ -1,8 +1,8 @@
 // StyleRulesTests.cs
 //
 // WHAT: the rules every terrain style must keep, checked on many seeds,
-// roughness values and guide shapes (straight, curved, hand-drawn zigzag,
-// closed loop):
+// roughness values and guide shapes (straight, tight hairpins, curved,
+// hand-drawn zigzag, closed loop):
 //   - the line starts and ends exactly at the guide's ends (junctions stay);
 //   - it never crosses itself;
 //   - the same recipe always gives exactly the same line;
@@ -51,9 +51,15 @@ public class StyleRulesTests
             new Position(0, 0), new Position(120, 40), new Position(180, -30), new Position(320, 10),
             new Position(360, 120), new Position(520, 90), new Position(610, 200),
         };
+        // Tight hairpins: the hardest case for crossing repair.
+        List<Position> hairpins = new List<Position>
+        {
+            new Position(0, 0), new Position(10, 50), new Position(20, 0), new Position(30, 50), new Position(40, 0), new Position(50, 50),
+        };
         return new List<List<Position>>
         {
             new List<Position> { new Position(0, 0), new Position(800, 0) },
+            hairpins,
             arc,
             zigzag,
             loop,
@@ -91,7 +97,7 @@ public class StyleRulesTests
     public void SameRecipeGivesTheSameLine(string name)
     {
         TerrainStyle style = StyleRegistry.FindNewest(name)!;
-        List<Position> guide = Guides()[2];
+        List<Position> guide = Guides()[3];
         Assert.Equal(style.Generate(guide, 0.7, 123), style.Generate(guide, 0.7, 123));
         Assert.NotEqual(style.Generate(guide, 0.7, 123), style.Generate(guide, 0.7, 124));
     }
@@ -101,7 +107,7 @@ public class StyleRulesTests
     public void RoughnessZeroKeepsTheGuideAndBadRoughnessIsRefused(string name)
     {
         TerrainStyle style = StyleRegistry.FindNewest(name)!;
-        List<Position> guide = Guides()[2];
+        List<Position> guide = Guides()[3];
         Assert.Equal(guide, style.Generate(guide, 0, 5));
         Assert.Throws<ArgumentException>(() => style.Generate(guide, 1.5, 5));
         Assert.Throws<ArgumentException>(() => style.Generate(guide, double.NaN, 5));

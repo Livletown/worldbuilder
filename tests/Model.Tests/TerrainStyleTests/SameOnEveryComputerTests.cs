@@ -25,7 +25,7 @@ public class SameOnEveryComputerTests
     [Theory]
     [InlineData("fjord-coast", 1, 14455032269550031728UL)]
     [InlineData("smooth-coast", 1, 11381188810494491981UL)]
-    [InlineData("mountain", 1, 2670194835309536043UL)]
+    [InlineData("mountain", 1, 8717672421659936386UL)]
     [InlineData("fragmented-political", 1, 3801362259536050845UL)]
     [InlineData("river", 1, 15012966852702273169UL)]
     public void FixedRecipesGiveTheRecordedLines(string name, int version, ulong expected)

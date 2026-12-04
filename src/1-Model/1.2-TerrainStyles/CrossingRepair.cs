@@ -20,8 +20,10 @@ public static class CrossingRepair
 {
     private const int MaximumRounds = 12;
 
-    // How many positions on each side of a crossing segment are pulled back.
-    private const int Reach = 4;
+    // How many positions on each side of a crossing segment are pulled back
+    // in the first round; each round reaches 2 further, so stubborn knots
+    // (tight hairpins in the guide) are smoothed over a wider stretch.
+    private const int FirstReach = 4;
 
     // Each round keeps this part of a position's distance from its anchor.
     private const double Keep = 0.6;
@@ -47,8 +49,9 @@ public static class CrossingRepair
             bool[] pull = new bool[points.Count];
             foreach (int segment in bad)
             {
-                int from = Math.Max(1, segment - Reach);
-                int to = Math.Min(points.Count - 2, segment + 1 + Reach);
+                int reach = FirstReach + (2 * round);
+                int from = Math.Max(1, segment - reach);
+                int to = Math.Min(points.Count - 2, segment + 1 + reach);
                 for (int k = from; k <= to; k++)
                 {
                     pull[k] = true;
@@ -72,14 +75,23 @@ public static class CrossingRepair
     private static List<Position> RemoveRepeats(List<Position> points)
     {
         List<Position> result = new List<Position> { points[0] };
-        for (int k = 1; k < points.Count; k++)
+        for (int k = 1; k < points.Count - 1; k++)
         {
-            if (points[k] != result[result.Count - 1] || k == points.Count - 1)
+            if (points[k] != result[result.Count - 1])
             {
                 result.Add(points[k]);
             }
         }
 
+        // The last position is the junction and must stay: if the one
+        // before it is the same place, that one goes instead.
+        Position end = points[points.Count - 1];
+        if (result.Count > 1 && result[result.Count - 1] == end)
+        {
+            result.RemoveAt(result.Count - 1);
+        }
+
+        result.Add(end);
         return result;
     }
 }

@@ -11,6 +11,8 @@
 //  1. the stroke's ends are snapped first, exactly as AddLine will snap
 //     them, so the styled line starts and ends on the same junctions;
 //  2. the style generates the final line from the stroke (the "guide");
+//     if it crosses more existing borders than the stroke did, it is
+//     made calmer (BorderCrossingCounter.cs);
 //  3. the final line is added like any drawn line, with a smaller snap
 //     distance so its own fine details are not glued together;
 //  4. if it became exactly one new border, identical to the generated line,
@@ -70,6 +72,13 @@ public sealed class DrawLineCommand : IMapCommand, IMakesRecipes
         get { return style == null ? "Draw line" : "Draw " + style.Style.DisplayName.ToLowerInvariant(); }
     }
 
+    /// <summary>
+    /// The roughness really used by the last Apply: lower than chosen when
+    /// the styled line had to be calmed to stay clear of other borders, 0
+    /// when the stroke was kept as drawn. Null for an unstyled line.
+    /// </summary>
+    public double? UsedRoughness { get; private set; }
+
     /// <inheritdoc/>
     public IReadOnlyList<BorderRecipe> MadeRecipes
     {
@@ -81,6 +90,7 @@ public sealed class DrawLineCommand : IMapCommand, IMakesRecipes
     {
         ArgumentNullException.ThrowIfNull(map);
         madeRecipes.Clear();
+        UsedRoughness = null;
         if (style == null)
         {
             return map.AddLine(line, snapDistance).RefusalReason;
@@ -88,12 +98,36 @@ public sealed class DrawLineCommand : IMapCommand, IMakesRecipes
 
         // 1. Snap the ends now, so the styled line ends where AddLine will end it.
         List<Position> guide = new List<Position>(line);
-        bool closed = guide[0] == guide[guide.Count - 1];
+        // A stroke ending near its own start is closed (as AddLine would do).
+        bool closed = SegmentMath.Distance(guide[0], guide[guide.Count - 1]) <= snapDistance;
         guide[0] = map.FindSnapTarget(guide[0], snapDistance).Where;
         guide[guide.Count - 1] = closed ? guide[0] : map.FindSnapTarget(guide[guide.Count - 1], snapDistance).Where;
 
-        // 2 and 3. Generate and add.
-        List<Position> final = style.Style.Generate(guide, style.Roughness, style.Seed);
+        // 2. Generate. If the styled line crosses more existing borders than
+        //    the stroke itself, it would cut unexpected slivers: halve the
+        //    roughness and try again (3 times), then keep the stroke as drawn.
+        int strokeCrossings = BorderCrossingCounter.Count(map, guide, snapDistance / StyledSnapDivisor);
+        double roughness = style.Roughness;
+        List<Position> final = guide;
+        for (int attempt = 0; attempt < 4 && roughness > 0; attempt++)
+        {
+            List<Position> candidate = style.Style.Generate(guide, roughness, style.Seed);
+            // The line must also not come so close to itself that AddLine
+            // would glue two of its parts together.
+            double gap = 2 * snapDistance / StyledSnapDivisor;
+            if (BorderCrossingCounter.Count(map, candidate, snapDistance / StyledSnapDivisor) <= strokeCrossings
+                && CrossingFinder.FindSelfCrossings(candidate, gap).Count == 0)
+            {
+                final = candidate;
+                break;
+            }
+
+            roughness = attempt < 2 ? roughness / 2 : 0;
+        }
+
+        UsedRoughness = final == guide ? 0 : roughness;
+
+        // 3. Add.
         //    The ends are already exactly on their junctions, so a much
         //    smaller snap distance is used: generated details (a narrow
         //    fjord, two close bends) are often closer together than the
@@ -111,7 +145,7 @@ public sealed class DrawLineCommand : IMapCommand, IMakesRecipes
         {
             if (SameLine(map.FullLine(map.GetBorder(borderId)), final))
             {
-                madeRecipes.Add(new BorderRecipe(borderId, guide, style.Style.Name, style.Style.Version, style.Roughness, style.Seed));
+                madeRecipes.Add(new BorderRecipe(borderId, guide, style.Style.Name, style.Style.Version, UsedRoughness.Value, style.Seed));
             }
         }
 

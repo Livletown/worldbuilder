@@ -46,15 +46,49 @@ public sealed class FjordBuilder
     public List<Position> Build(Position rightCorner, Position leftCorner, Position inland, double depth, int level)
     {
         int steps = level == 0 ? 20 : 12;
-        double stepLength = depth / steps;
+        Position[] right = new Position[steps];
+        Position[] left = new Position[steps];
+        Position[] headings = new Position[steps];
+        Position tip = BuildWalls(rightCorner, leftCorner, inland, depth / steps, right, left, headings);
+
+        // Side arms: where they start (a wall step) and on which side.
+        int armCount = level >= 2 ? 0 : random.NextInt(level == 0 ? 4 : 2);
+        int[] armSteps = new int[armCount];
+        bool[] armOnRight = new bool[armCount];
+        for (int a = 0; a < armCount; a++)
+        {
+            armSteps[a] = 2 + random.NextInt(Math.Max(1, (steps / 2) - 1));
+            armOnRight[a] = random.NextBool();
+        }
+
+        List<Position> outline = new List<Position>();
+        for (int k = 1; k < steps; k++)
+        {
+            outline.Add(right[k]);
+            AddArms(outline, k, armSteps, armOnRight, right, headings, depth, level, k + 1 < steps ? right[k + 1] : tip);
+        }
+
+        outline.Add(tip);
+        for (int k = steps - 1; k >= 1; k--)
+        {
+            Position from = outline[outline.Count - 1];
+            AddArmsBefore(outline, k, armSteps, armOnRight, from, left[k], headings, depth, level);
+            outline.Add(left[k]);
+        }
+
+        return outline;
+    }
+
+    // Walks the centre line and fills the two walls and the headings
+    // (index 0 is the mouth); returns the tip.
+    private Position BuildWalls(Position rightCorner, Position leftCorner, Position inland, double stepLength,
+        Position[] right, Position[] left, Position[] headings)
+    {
+        int steps = right.Length;
         double mouthWidth = SegmentMath.Distance(rightCorner, leftCorner);
         ulong bendKey = random.NextBits();
         double bendOffset = random.NextBetween(0, 10);
 
-        // Centre line and walls.
-        Position[] right = new Position[steps];
-        Position[] left = new Position[steps];
-        Position[] headings = new Position[steps];
         Position centre = SegmentMath.PointAt(rightCorner, leftCorner, 0.5);
         right[0] = rightCorner;
         left[0] = leftCorner;
@@ -77,43 +111,16 @@ public sealed class FjordBuilder
             headings[k] = heading;
         }
 
-        Position tip = Offset(centre, headings[steps - 1], stepLength);
-
-        // Side arms: where they start (a wall step) and on which side.
-        int armCount = level >= 2 ? 0 : random.NextInt(level == 0 ? 4 : 2);
-        int[] armSteps = new int[armCount];
-        bool[] armOnRight = new bool[armCount];
-        for (int a = 0; a < armCount; a++)
-        {
-            armSteps[a] = 2 + random.NextInt(Math.Max(1, (steps / 2) - 1));
-            armOnRight[a] = random.NextBool();
-        }
-
-        List<Position> outline = new List<Position>();
-        for (int k = 1; k < steps; k++)
-        {
-            outline.Add(right[k]);
-            AddArms(outline, k, true, armSteps, armOnRight, right, headings, depth, level, k + 1 < steps ? right[k + 1] : tip);
-        }
-
-        outline.Add(tip);
-        for (int k = steps - 1; k >= 1; k--)
-        {
-            Position from = outline[outline.Count - 1];
-            AddArmsBefore(outline, k, armSteps, armOnRight, from, left[k], headings, depth, level);
-            outline.Add(left[k]);
-        }
-
-        return outline;
+        return Offset(centre, headings[steps - 1], stepLength);
     }
 
     // Side arms on the right wall, between wall step k and the next position.
-    private void AddArms(List<Position> outline, int k, bool onRight, int[] armSteps, bool[] armOnRight,
+    private void AddArms(List<Position> outline, int k, int[] armSteps, bool[] armOnRight,
         Position[] wall, Position[] headings, double depth, int level, Position next)
     {
         for (int a = 0; a < armSteps.Length; a++)
         {
-            if (armSteps[a] == k && armOnRight[a] == onRight)
+            if (armSteps[a] == k && armOnRight[a])
             {
                 Position direction = FjordCoastStyle.Rotate(headings[k], random.NextBetween(0.8, 1.3));
                 double armDepth = depth * random.NextBetween(0.25, 0.55);

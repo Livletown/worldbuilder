@@ -72,8 +72,9 @@ public abstract class TerrainStyle
 
         // Roughness 0.5 is the "typical" look tuned against real references,
         // so the styles work with a strength of 1 there (2 at roughness 1).
-        // If the line cannot be repaired (very tight loops), try again a
-        // quarter calmer, up to 4 times; the last resort is the guide itself.
+        // If the line cannot be repaired (very tight bends in the guide),
+        // try again calmer (60 %, 30 %, then 12 % of the strength); the
+        // last resort is the guide itself.
         double strength = roughness * 2;
         for (int attempt = 0; attempt < 4; attempt++)
         {
@@ -89,7 +90,7 @@ public abstract class TerrainStyle
                 return CrossingFinder.FindSelfCrossings(simple).Count == 0 ? simple : repaired;
             }
 
-            strength *= 0.75;
+            strength *= attempt == 0 ? 0.6 : (attempt == 1 ? 0.5 : 0.4);
         }
 
         return new List<Position>(guide);

@@ -126,6 +126,7 @@ public sealed class PenTool : IMapTool
 
         double snapDistance = ToolSettings.SnapPixels / view.Viewport.Scale;
         CommandResult result;
+        DrawLineCommand command;
         try
         {
             // A fresh seed for every styled line: two coasts drawn alike
@@ -133,7 +134,8 @@ public sealed class PenTool : IMapTool
             BorderStyleChoice? choice = Style == null
                 ? null
                 : new BorderStyleChoice(Style, Math.Clamp(Roughness, 0, 1), Random.Shared.Next());
-            result = editor.Execute(new DrawLineCommand(line, snapDistance, choice));
+            command = new DrawLineCommand(line, snapDistance, choice);
+            result = editor.Execute(command);
         }
         catch (Exception problem)
         {
@@ -143,8 +145,15 @@ public sealed class PenTool : IMapTool
             return;
         }
 
+        string calmer = "";
+        if (result.WasDone && command.UsedRoughness != null && Style != null && command.UsedRoughness < Roughness)
+        {
+            calmer = " Roughness lowered to " + command.UsedRoughness.Value.ToString("0.00")
+                + " so the line does not cut through other borders.";
+        }
+
         StatusMessage?.Invoke(this, result.WasDone
-            ? "Line drawn. " + editor.Map.ProvinceCount.ToString("N0") + " provinces."
+            ? "Line drawn. " + editor.Map.ProvinceCount.ToString("N0") + " provinces." + calmer
             : "Line not drawn: " + result.RefusalReason);
     }
 

@@ -131,4 +131,37 @@ public class StyledDrawingTests
         Assert.Equal(new Position(500, 0), line[0]);
         Assert.Equal(new Position(500, 1000), line[line.Count - 1]);
     }
+
+    [Fact]
+    public void A_styled_line_does_not_cut_through_borders_its_stroke_did_not_cross()
+    {
+        // Review finding: deep fjords used to break through the far side of
+        // a province and create extra slivers. Now the style is calmed instead.
+        for (int seed = 1; seed <= 20; seed++)
+        {
+            MapEditor editor = new MapEditor();
+            List<Position> square = new List<Position>
+            {
+                new Position(0, 0), new Position(1000, 0), new Position(1000, 1000), new Position(0, 1000), new Position(0, 0),
+            };
+            editor.Execute(new DrawLineCommand(square, 2));
+            DrawLineCommand coast = new DrawLineCommand(
+                new List<Position> { new Position(1, 500), new Position(999, 500) }, 3, new BorderStyleChoice(StyleRegistry.FindNewest("fjord-coast")!, 1.0, seed));
+            Assert.True(editor.Execute(coast).WasDone);
+            Assert.Equal(2, editor.Map.ProvinceCount);
+            Assert.Single(coast.MadeRecipes);
+            Assert.Equal(coast.UsedRoughness, coast.MadeRecipes[0].Roughness);
+        }
+    }
+
+    [Fact]
+    public void A_styled_stroke_whose_ends_snap_together_makes_a_closed_province()
+    {
+        MapEditor editor = new MapEditor();
+        DrawLineCommand island = new DrawLineCommand(
+            new List<Position> { new Position(100, 100), new Position(500, 120), new Position(400, 450), new Position(101, 102) }, 3,
+            Choice("smooth-coast", 4));
+        Assert.True(editor.Execute(island).WasDone);
+        Assert.Equal(1, editor.Map.ProvinceCount);
+    }
 }
