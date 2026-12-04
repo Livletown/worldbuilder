@@ -35,7 +35,7 @@
   Merge selected, Undo / Redo with the step's name, Background image...,
   Remove image, a "Map colours" slider), Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z
   (Cmd on Mac), Escape. `EditingSession` connects editor, tools and view.
-- **Tests:** 39 new (294 in total): undo of random edits gives back exactly
+- **Tests:** 38 new (293 in total): undo of random edits gives back exactly
   the same map, element by element, and the map's lookups agree with a
   freshly built map; redo the same; editor rules (history, refusals,
   failures, recipes, limit); pen (closing, snapping marker, clicks, Escape);
