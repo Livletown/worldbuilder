@@ -57,7 +57,9 @@ public sealed class FolderRulesTests
         // Files placed directly in a set folder (e.g. src/1-Model/Foo.cs) would
         // escape the namespace check below.
         string[] subsetFolders = ArchitectureTree.Subsets
-            .Select(s => Path.Combine(SrcFolder, s.Folder) + Path.DirectorySeparatorChar)
+            // GetFullPath turns the "/" in the table into "\" on Windows, so the
+            // comparison below works on every system.
+            .Select(s => Path.GetFullPath(Path.Combine(SrcFolder, s.Folder)) + Path.DirectorySeparatorChar)
             .ToArray();
         string[] strays = Directory.GetFiles(SrcFolder, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar)
