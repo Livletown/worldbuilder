@@ -2,6 +2,8 @@
 //
 // WHAT: checks that a map makes sense as a whole, and lists every problem:
 //   - every ID is non-empty and used only once in the whole map;
+//   - extra fields (from newer versions) are valid JSON and do not reuse the
+//     name of a known field;
 //   - every position is a real, finite number;
 //   - every border starts and ends at points that exist; a loop border
 //     (start = end) has at least 2 inner positions;
@@ -21,6 +23,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Text.Json;
 
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.MapDocument;
@@ -33,76 +36,112 @@ public static class MapValidator
 {
     /// <summary>Checks a whole map.</summary>
     /// <param name="map">The map to check.</param>
-    /// <returns>Every problem found, as sentences; an empty list means the map is fine.</returns>
+    /// <returns>
+    /// Every problem found, as sentences starting with the element's place in
+    /// the file, such as "borders[3] ('bd-x'): its start point 'pt-y' does not
+    /// exist." An empty list means the map is fine.
+    /// </returns>
     public static List<string> FindProblems(MapDocument map)
     {
         ArgumentNullException.ThrowIfNull(map);
         List<string> problems = new List<string>();
-        CheckIds(map, problems);
+        CheckExtras(map.Extras, FieldNames.KnownAtTop, "the top of the file", problems);
+
+        // Remembers which place first used each ID, to name both places of a duplicate.
+        Dictionary<string, string> placeOfId = new Dictionary<string, string>(StringComparer.Ordinal);
 
         Dictionary<string, MapPoint> pointsById = new Dictionary<string, MapPoint>(StringComparer.Ordinal);
-        foreach (MapPoint point in map.Points)
+        for (int i = 0; i < map.Points.Count; i++)
         {
+            MapPoint point = map.Points[i];
+            string where = Place(FieldNames.Points, i, point.Id);
+            CheckId(point.Id, where, placeOfId, problems);
             pointsById.TryAdd(point.Id, point);
-            CheckFinite(point.Position, "point '" + point.Id + "'", problems);
+            CheckFinite(point.Position, where, problems);
+            CheckExtras(point.Extras, FieldNames.KnownInPoint, where, problems);
         }
 
         Dictionary<string, Border> bordersById = new Dictionary<string, Border>(StringComparer.Ordinal);
-        foreach (Border border in map.Borders)
+        for (int i = 0; i < map.Borders.Count; i++)
         {
+            Border border = map.Borders[i];
+            string where = Place(FieldNames.Borders, i, border.Id);
+            CheckId(border.Id, where, placeOfId, problems);
             bordersById.TryAdd(border.Id, border);
-            CheckBorder(border, pointsById, problems);
+            CheckBorder(border, where, pointsById, problems);
+            CheckExtras(border.Extras, FieldNames.KnownInBorder, where, problems);
+
+            BorderRecipe? recipe = map.FindRecipe(border.Id);
+            if (recipe != null)
+            {
+                CheckRecipe(recipe, where + ", recipe", problems);
+                CheckExtras(recipe.Extras, FieldNames.KnownInRecipe, where + ", recipe", problems);
+            }
         }
 
-        foreach (BorderRecipe recipe in map.Recipes)
+        for (int i = 0; i < map.Provinces.Count; i++)
         {
-            CheckRecipe(recipe, problems);
-        }
-
-        foreach (Province province in map.Provinces)
-        {
-            CheckProvince(province, bordersById, problems);
+            Province province = map.Provinces[i];
+            string where = Place(FieldNames.Provinces, i, province.Id);
+            CheckId(province.Id, where, placeOfId, problems);
+            CheckProvince(province, where, bordersById, problems);
+            CheckExtras(province.Extras, FieldNames.KnownInProvince, where, problems);
         }
 
         return problems;
     }
 
-    private static void CheckIds(MapDocument map, List<string> problems)
+    // "borders[3] ('bd-x')": the list, the position in it (counted from 0, as
+    // in the reader's messages) and the ID, so it can be found by searching.
+    private static string Place(string listName, int index, string id)
     {
-        List<string> allIds = new List<string>();
-        foreach (MapPoint point in map.Points)
-        {
-            allIds.Add(point.Id);
-        }
+        return listName + "[" + index + "] ('" + id + "')";
+    }
 
-        foreach (Border border in map.Borders)
+    private static void CheckId(string id, string where, Dictionary<string, string> placeOfId, List<string> problems)
+    {
+        if (id.Length == 0)
         {
-            allIds.Add(border.Id);
+            problems.Add(where + ": the ID is empty.");
         }
-
-        foreach (Province province in map.Provinces)
+        else if (placeOfId.TryGetValue(id, out string? firstPlace))
         {
-            allIds.Add(province.Id);
+            problems.Add(where + ": the ID is already used by " + firstPlace + ".");
         }
-
-        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
-        HashSet<string> reported = new HashSet<string>(StringComparer.Ordinal);
-        foreach (string id in allIds)
+        else
         {
-            if (id.Length == 0)
+            placeOfId.Add(id, where);
+        }
+    }
+
+    // Extra fields come from files, but code could also build them by hand.
+    // A name that is also a known field, or a value that is not JSON, would
+    // make the written file impossible to open again, so both are refused.
+    private static void CheckExtras(ExtraFields extras, IReadOnlyList<string> knownNames, string where, List<string> problems)
+    {
+        foreach (KeyValuePair<string, string> field in extras.All)
+        {
+            foreach (string knownName in knownNames)
             {
-                problems.Add("An element has an empty ID.");
+                if (knownName == field.Key)
+                {
+                    problems.Add(where + ": the extra field '" + field.Key + "' has the name of a known field.");
+                }
             }
-            else if (!seen.Add(id) && reported.Add(id))
+
+            try
             {
-                problems.Add("The ID '" + id + "' is used more than once.");
+                using JsonDocument parsed = JsonDocument.Parse(field.Value);
+            }
+            catch (JsonException)
+            {
+                problems.Add(where + ": the extra field '" + field.Key + "' is not valid JSON.");
             }
         }
     }
 
-    private static void CheckBorder(Border border, Dictionary<string, MapPoint> pointsById, List<string> problems)
+    private static void CheckBorder(Border border, string where, Dictionary<string, MapPoint> pointsById, List<string> problems)
     {
-        string where = "border '" + border.Id + "'";
         if (!pointsById.ContainsKey(border.StartPointId))
         {
             problems.Add(where + ": its start point '" + border.StartPointId + "' does not exist.");
@@ -124,9 +163,8 @@ public static class MapValidator
         }
     }
 
-    private static void CheckRecipe(BorderRecipe recipe, List<string> problems)
+    private static void CheckRecipe(BorderRecipe recipe, string where, List<string> problems)
     {
-        string where = "recipe of border '" + recipe.BorderId + "'";
         if (recipe.Guide.Count < 2)
         {
             problems.Add(where + ": the guide needs at least 2 positions.");
@@ -155,9 +193,8 @@ public static class MapValidator
         }
     }
 
-    private static void CheckProvince(Province province, Dictionary<string, Border> bordersById, List<string> problems)
+    private static void CheckProvince(Province province, string where, Dictionary<string, Border> bordersById, List<string> problems)
     {
-        string where = "province '" + province.Id + "'";
         if (province.Rings.Count == 0)
         {
             problems.Add(where + ": it has no ring of borders around it.");

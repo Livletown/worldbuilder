@@ -42,6 +42,14 @@ LicenseFile=..\..\LICENSE
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+; The app was called "Fantasy Map" up to version 0.0.1. An update installs
+; into the same folder, so the old program and its shortcuts are removed here
+; (otherwise the old shortcut would keep starting the old version).
+[InstallDelete]
+Type: files; Name: "{app}\FantasyMap.exe"
+Type: files; Name: "{autoprograms}\Fantasy Map.lnk"
+Type: files; Name: "{autodesktop}\Fantasy Map.lnk"
+
 [Icons]
 Name: "{autoprograms}\Worldbuilder"; Filename: "{app}\Worldbuilder.exe"
 Name: "{autodesktop}\Worldbuilder"; Filename: "{app}\Worldbuilder.exe"; Tasks: desktopicon

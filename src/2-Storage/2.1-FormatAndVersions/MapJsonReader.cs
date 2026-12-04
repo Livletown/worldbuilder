@@ -11,6 +11,9 @@
 //      or wrong field. Unknown fields are kept (ExtraFields).
 //   5. Check the map's consistency with MapValidator (IDs exist, rings close...).
 //   6. If anything went wrong, throw ONE MapFileException listing every problem.
+//      Problems come in two rounds: if step 4 found any, the file is refused
+//      before step 5, because consistency checks on half-read data would
+//      give confusing messages. Fixing the first round may reveal a second.
 //
 // WHY THE JSON TREE ("JsonNode") INSTEAD OF AUTOMATIC CONVERSION: reading
 // field by field is longer, but every check and every error message is
@@ -55,7 +58,7 @@ public static class MapJsonReader
         CheckFormatAndUpgrade(root, migrations);
 
         List<string> problems = new List<string>();
-        JsonFieldReader top = new JsonFieldReader(root, "file", problems);
+        JsonFieldReader top = new JsonFieldReader(root, "", problems);
 
         List<MapPoint> points = new List<MapPoint>();
         foreach (JsonFieldReader item in ObjectsInList(top, FieldNames.Points, problems))
@@ -70,14 +73,19 @@ public static class MapJsonReader
             borders.Add(ReadBorder(item, recipes, problems));
         }
 
+        // Two borders with the same ID would make the MapDocument refuse their
+        // recipes with a programmer's error. Dropping the second recipe is safe:
+        // the duplicate ID itself is reported by MapValidator, so the file is
+        // refused anyway, with a clear message.
+        recipes = KeepFirstRecipePerBorder(recipes);
+
         List<Province> provinces = new List<Province>();
         foreach (JsonFieldReader item in ObjectsInList(top, FieldNames.Provinces, problems))
         {
             provinces.Add(ReadProvince(item, problems));
         }
 
-        ExtraFields mapExtras = top.Extras(FieldNames.Format, FieldNames.FormatVersion,
-            FieldNames.Points, FieldNames.Borders, FieldNames.Provinces);
+        ExtraFields mapExtras = top.Extras(FieldNames.KnownAtTop);
 
         if (problems.Count > 0)
         {
@@ -92,6 +100,21 @@ public static class MapJsonReader
         }
 
         return map;
+    }
+
+    private static List<BorderRecipe> KeepFirstRecipePerBorder(List<BorderRecipe> recipes)
+    {
+        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+        List<BorderRecipe> kept = new List<BorderRecipe>();
+        foreach (BorderRecipe recipe in recipes)
+        {
+            if (seen.Add(recipe.BorderId))
+            {
+                kept.Add(recipe);
+            }
+        }
+
+        return kept;
     }
 
     private static JsonObject ParseRoot(string text)
@@ -124,7 +147,7 @@ public static class MapJsonReader
     private static void CheckFormatAndUpgrade(JsonObject root, MigrationChain migrations)
     {
         List<string> problems = new List<string>();
-        JsonFieldReader top = new JsonFieldReader(root, "file", problems);
+        JsonFieldReader top = new JsonFieldReader(root, "", problems);
         string marker = top.Text(FieldNames.Format);
         string versionText = top.Text(FieldNames.FormatVersion);
         if (problems.Count > 0)
@@ -134,12 +157,12 @@ public static class MapJsonReader
 
         if (marker != FieldNames.FormatMarker)
         {
-            throw new MapFileException(new[] { "file.format: is '" + marker + "', expected '" + FieldNames.FormatMarker + "'. This is not a map file of this app." });
+            throw new MapFileException(new[] { "format: is '" + marker + "', expected '" + FieldNames.FormatMarker + "'. This is not a map file of this app." });
         }
 
         if (!FormatVersion.TryParse(versionText, out FormatVersion version))
         {
-            throw new MapFileException(new[] { "file.formatVersion: '" + versionText + "' is not a version like \"1.0\"." });
+            throw new MapFileException(new[] { "formatVersion: '" + versionText + "' is not a version like \"1.0\"." });
         }
 
         if (version.Major > migrations.TargetMajor)
@@ -162,7 +185,7 @@ public static class MapJsonReader
         JsonArray list = parent.List(listName);
         for (int i = 0; i < list.Count; i++)
         {
-            string path = (parent.Path == "file" ? "" : parent.Path + ".") + listName + "[" + i + "]";
+            string path = JsonFieldReader.Join(parent.Path, listName) + "[" + i + "]";
             JsonNode? node = list[i];
             if (node == null || node.GetValueKind() != JsonValueKind.Object)
             {
@@ -180,7 +203,7 @@ public static class MapJsonReader
     {
         string id = item.Text(FieldNames.Id);
         Position position = new Position(item.Number(FieldNames.X), item.Number(FieldNames.Y));
-        ExtraFields extras = item.Extras(FieldNames.Id, FieldNames.X, FieldNames.Y);
+        ExtraFields extras = item.Extras(FieldNames.KnownInPoint);
         return new MapPoint(id, position, extras);
     }
 
@@ -191,12 +214,12 @@ public static class MapJsonReader
         string start = item.Text(FieldNames.Start);
         string end = item.Text(FieldNames.End);
         List<Position> line = item.Positions(FieldNames.Line);
-        ExtraFields extras = item.Extras(FieldNames.Id, FieldNames.Start, FieldNames.End, FieldNames.Line, FieldNames.Recipe);
+        ExtraFields extras = item.Extras(FieldNames.KnownInBorder);
 
         JsonObject? recipeObject = item.OptionalObject(FieldNames.Recipe);
         if (recipeObject != null)
         {
-            JsonFieldReader recipe = new JsonFieldReader(recipeObject, item.Path + "." + FieldNames.Recipe, problems);
+            JsonFieldReader recipe = new JsonFieldReader(recipeObject, JsonFieldReader.Join(item.Path, FieldNames.Recipe), problems);
             recipes.Add(new BorderRecipe(
                 id,
                 recipe.Positions(FieldNames.Guide),
@@ -204,7 +227,7 @@ public static class MapJsonReader
                 recipe.WholeNumber(FieldNames.StyleVersion),
                 recipe.Number(FieldNames.Roughness),
                 recipe.WholeNumber(FieldNames.Seed),
-                recipe.Extras(FieldNames.Guide, FieldNames.Style, FieldNames.StyleVersion, FieldNames.Roughness, FieldNames.Seed)));
+                recipe.Extras(FieldNames.KnownInRecipe)));
         }
 
         return new Border(id, start, end, line, extras);
@@ -218,7 +241,7 @@ public static class MapJsonReader
         JsonArray ringList = item.List(FieldNames.Rings);
         for (int r = 0; r < ringList.Count; r++)
         {
-            string ringPath = item.Path + "." + FieldNames.Rings + "[" + r + "]";
+            string ringPath = JsonFieldReader.Join(item.Path, FieldNames.Rings) + "[" + r + "]";
             JsonNode? ringNode = ringList[r];
             if (ringNode == null || ringNode.GetValueKind() != JsonValueKind.Array)
             {
@@ -229,7 +252,7 @@ public static class MapJsonReader
             rings.Add(ReadRing(ringNode.AsArray(), ringPath, problems));
         }
 
-        ExtraFields extras = item.Extras(FieldNames.Id, FieldNames.Name, FieldNames.Rings);
+        ExtraFields extras = item.Extras(FieldNames.KnownInProvince);
         return new Province(id, name, rings, extras);
     }
 
@@ -251,9 +274,9 @@ public static class MapJsonReader
 
             JsonFieldReader step = new JsonFieldReader(stepNode.AsObject(), stepPath, problems);
             steps.Add(new BorderStep(step.Text(FieldNames.Border), step.TrueOrFalse(FieldNames.Reversed)));
-            foreach (KeyValuePair<string, string> unknown in step.Extras(FieldNames.Border, FieldNames.Reversed).All)
+            foreach (KeyValuePair<string, string> unknown in step.Extras(new[] { FieldNames.Border, FieldNames.Reversed }).All)
             {
-                problems.Add(stepPath + "." + unknown.Key + ": ring steps cannot hold other fields");
+                problems.Add(JsonFieldReader.Join(stepPath, unknown.Key) + ": ring steps cannot hold other fields");
             }
         }
 

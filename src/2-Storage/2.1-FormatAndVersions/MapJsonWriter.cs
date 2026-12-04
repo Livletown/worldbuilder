@@ -8,9 +8,12 @@
 //   - Same map, same text, on every computer: elements in document order,
 //     extra fields sorted by name, "\n" line ends (Windows would otherwise
 //     use "\r\n"), numbers in the shortest form that reads back to exactly
-//     the same value (the "R" format of .NET; identical on all systems).
-//   - Readable: two-space indentation; letters such as "é" written as they
-//     are, not as "é" codes.
+//     the same value (both WriteNumber and the "R" format below do this,
+//     identically on all systems, since .NET Core 3.0).
+//   - Readable: two-space indentation; accented letters written as they are
+//     (e with an acute accent stays one letter, not a six-character code).
+//     Known limit: characters outside the basic range, such as emoji, are
+//     still written as codes; the data is the same, only less readable.
 //   - Compact lines: a list of positions is written on ONE line as
 //     [x1, y1, x2, y2, ...] instead of one number per line, which would make
 //     files much longer and hard to scroll through.

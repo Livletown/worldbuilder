@@ -7,6 +7,8 @@
 // reader looks for "borders". The full file layout is described in
 // docs/file-format.md.
 
+using System.Collections.Generic;
+
 namespace FantasyMap.Storage.FormatAndVersions;
 
 /// <summary>Field names used in map files (format 1.x).</summary>
@@ -49,4 +51,23 @@ public static class FieldNames
     public const string Border = "border";
     public const string Reversed = "reversed";
 #pragma warning restore CS1591
+
+    // The fields this version understands, per kind of object. Any other
+    // field is kept as an ExtraField; an ExtraField may never reuse one of
+    // these names (the file would then hold the same field twice).
+
+    /// <summary>Fields known at the top of the file.</summary>
+    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces };
+
+    /// <summary>Fields known in a point.</summary>
+    public static readonly IReadOnlyList<string> KnownInPoint = new[] { Id, X, Y };
+
+    /// <summary>Fields known in a border.</summary>
+    public static readonly IReadOnlyList<string> KnownInBorder = new[] { Id, Start, End, Line, Recipe };
+
+    /// <summary>Fields known in a recipe.</summary>
+    public static readonly IReadOnlyList<string> KnownInRecipe = new[] { Guide, Style, StyleVersion, Roughness, Seed };
+
+    /// <summary>Fields known in a province.</summary>
+    public static readonly IReadOnlyList<string> KnownInProvince = new[] { Id, Name, Rings };
 }

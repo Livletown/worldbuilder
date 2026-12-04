@@ -5,7 +5,7 @@
 //
 // WHY A LIST: the design asks for "precise error messages instead of
 // crashes". Reporting all problems at once, each with its place in the file
-// (for example "borders[3].start"), lets someone fix a hand-edited file in
+// (for example "points[3].x" or "borders[2] ('bd-x')"), lets someone fix a hand-edited file in
 // one go instead of discovering problems one by one.
 
 using System;
@@ -16,7 +16,8 @@ namespace FantasyMap.Storage.FormatAndVersions;
 
 /// <summary>
 /// A map file is not valid. <see cref="Problems"/> lists each problem.
-/// Example problem: "borders[2].start: point 'pt-x' does not exist".
+/// Example problems: "points[1].x: must be a number", or
+/// "borders[2] ('bd-x'): its start point 'pt-y' does not exist.".
 /// </summary>
 public sealed class MapFileException : Exception
 {

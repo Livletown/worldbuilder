@@ -33,6 +33,9 @@ public static class MapFileStore
     // UTF-8 without the optional 3-byte "byte order mark" at the start.
     private static readonly UTF8Encoding Utf8WithoutMark = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
+    // UTF-8 that throws an error on bytes that are not valid UTF-8.
+    private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
     /// <summary>Saves a map safely (see SafeFileWriter), writing in the background.</summary>
     /// <param name="map">The map to save; its text is made before this method returns.</param>
     /// <param name="filePath">The file to create or replace.</param>
@@ -53,13 +56,26 @@ public static class MapFileStore
     /// <returns>The map.</returns>
     /// <exception cref="MapFileException">The file is not a valid map; Problems lists why.</exception>
     /// <exception cref="IOException">The file could not be read (missing, locked...).</exception>
+    /// <exception cref="UnauthorizedAccessException">The user has no permission to read the file.</exception>
     public static Task<MapDocument> LoadAsync(string filePath)
     {
         ArgumentNullException.ThrowIfNull(filePath);
         return Task.Run(() =>
         {
-            // Encoding.UTF8 also accepts files that DO start with a byte order mark.
-            string text = File.ReadAllText(filePath, Encoding.UTF8);
+            string text;
+            try
+            {
+                // Strict UTF-8: a file saved in another encoding by some old
+                // editor is refused, instead of having its accented letters
+                // silently replaced by "?" signs (which saving would make
+                // permanent). A byte order mark at the start is accepted.
+                text = File.ReadAllText(filePath, StrictUtf8);
+            }
+            catch (DecoderFallbackException)
+            {
+                throw new MapFileException(new[] { "The file is not UTF-8 text. Open it in a text editor and save it as \"UTF-8\"." });
+            }
+
             return MapJsonReader.Read(text);
         });
     }

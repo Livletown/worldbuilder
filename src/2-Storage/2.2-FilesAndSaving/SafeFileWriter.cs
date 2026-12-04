@@ -4,14 +4,19 @@
 // write can never leave a half-written, broken file in its place.
 //
 // HOW (a standard technique, used by most editors and databases):
-//   1. Write everything into a temporary file next to the real one
-//      ("map.json.saving").
+//   1. Write everything into a NEW temporary file next to the real one
+//      ("map.json.3f9a...saving", with a random part). Each save gets its own
+//      temporary file, so two saves of the same map at the same moment (for
+//      example an autosave during a manual save) cannot spoil each other's.
 //   2. Ask the operating system to push it to the disk itself (Flush(true)),
 //      not only into its memory cache.
 //   3. Replace the real file with the temporary one in a single rename. On
 //      macOS a rename is atomic (all or nothing; established). On Windows the
 //      replacing rename (MoveFileEx) is all-or-nothing in practice on local
 //      NTFS disks, without a formal guarantee (contested).
+// Limit (established): after a sudden power cut right after saving, the
+// operating system may not yet have recorded the rename, and the PREVIOUS
+// version of the map can come back. It is never a broken mix of both.
 // If anything fails before step 3, the old file is untouched and the
 // temporary file is deleted.
 //
@@ -26,8 +31,13 @@ namespace FantasyMap.Storage.FilesAndSaving;
 /// <summary>Writes files safely (temporary file, then swap).</summary>
 public static class SafeFileWriter
 {
-    /// <summary>Added to the file name for the temporary file: "map.json" becomes "map.json.saving".</summary>
+    /// <summary>Ends the temporary file's name: "map.json" becomes "map.json.(random).saving".</summary>
     public const string TemporarySuffix = ".saving";
+
+    // Only one save at a time inside this app. Saves are rare, so waiting
+    // costs nothing, and Windows can refuse two renames onto the same file
+    // at the same moment.
+    private static readonly object OneSaveAtATime = new object();
 
     /// <summary>
     /// Writes a file safely. Example:
@@ -42,12 +52,21 @@ public static class SafeFileWriter
         ArgumentNullException.ThrowIfNull(writeContent);
 
         string fullPath = Path.GetFullPath(filePath);
-        string temporaryPath = fullPath + TemporarySuffix;
+        // Guid.NewGuid(): 32 random hexadecimal characters, unique in practice.
+        string temporaryPath = fullPath + "." + Guid.NewGuid().ToString("N") + TemporarySuffix;
+        lock (OneSaveAtATime)
+        {
+            WriteThenSwap(fullPath, temporaryPath, writeContent);
+        }
+    }
+
+    private static void WriteThenSwap(string fullPath, string temporaryPath, Action<Stream> writeContent)
+    {
         try
         {
-            // FileMode.Create also overwrites a temporary file left by an
-            // earlier crash. FileShare.None: nobody else may touch it meanwhile.
-            using (FileStream stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            // FileMode.CreateNew: fails rather than touch a file that already
+            // exists. FileShare.None: nobody else may touch it meanwhile.
+            using (FileStream stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 writeContent(stream);
                 stream.Flush(flushToDisk: true);

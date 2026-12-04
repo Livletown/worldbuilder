@@ -48,8 +48,17 @@ internal sealed class JsonFieldReader
         this.problems = problems;
     }
 
-    /// <summary>Where the object is in the file, for example "points[4]".</summary>
+    /// <summary>Where the object is in the file, for example "points[4]" ("" for the top of the file).</summary>
     public string Path { get; }
+
+    /// <summary>
+    /// Joins a place and a field name: ("points[4]", "x") gives "points[4].x";
+    /// ("", "points") gives "points" (the top of the file has no name).
+    /// </summary>
+    public static string Join(string parentPath, string name)
+    {
+        return parentPath.Length == 0 ? name : parentPath + "." + name;
+    }
 
     /// <summary>Reads a required text field. Returns "" if missing or not text.</summary>
     public string Text(string name)
@@ -66,7 +75,16 @@ internal sealed class JsonFieldReader
             return "";
         }
 
-        return node.GetValue<string>();
+        try
+        {
+            return node.GetValue<string>();
+        }
+        catch (InvalidOperationException)
+        {
+            // For example "\ud800": half of a two-part character, which is not real text.
+            AddProblem(name, "contains invalid text (a broken \\u escape)");
+            return "";
+        }
     }
 
     /// <summary>Reads a required number field. Returns 0 if missing or not a number.</summary>
@@ -78,7 +96,7 @@ internal sealed class JsonFieldReader
             return 0;
         }
 
-        return NumberFrom(node, Path + "." + name, problems);
+        return NumberFrom(node, Join(Path, name), problems);
     }
 
     /// <summary>Reads a required whole-number field (32-bit). Returns 0 if missing or wrong.</summary>
@@ -156,9 +174,9 @@ internal sealed class JsonFieldReader
 
         for (int i = 0; i < numbers.Count; i += 2)
         {
-            string itemPath = Path + "." + name + "[" + i + "]";
-            double x = NumberFrom(numbers[i], itemPath, problems);
-            double y = NumberFrom(numbers[i + 1], Path + "." + name + "[" + (i + 1) + "]", problems);
+            string listPath = Join(Path, name);
+            double x = NumberFrom(numbers[i], listPath + "[" + i + "]", problems);
+            double y = NumberFrom(numbers[i + 1], listPath + "[" + (i + 1) + "]", problems);
             positions.Add(new Position(x, y));
         }
 
@@ -186,17 +204,36 @@ internal sealed class JsonFieldReader
     /// Collects every field NOT in <paramref name="knownNames"/>, as raw text,
     /// so it can be written back unchanged (see ExtraFields).
     /// </summary>
-    public ExtraFields Extras(params string[] knownNames)
+    public ExtraFields Extras(IReadOnlyList<string> knownNames)
     {
         List<KeyValuePair<string, string>> extras = new List<KeyValuePair<string, string>>();
         foreach (KeyValuePair<string, JsonNode?> field in source)
         {
-            if (Array.IndexOf(knownNames, field.Key) < 0)
+            bool known = false;
+            foreach (string knownName in knownNames)
+            {
+                if (knownName == field.Key)
+                {
+                    known = true;
+                }
+            }
+
+            if (!known)
             {
                 // A field whose value is null has no node; its raw text is "null".
                 // Other values are written back on one line, without the
                 // file's original spaces and line breaks (same data, tidier).
-                string rawText = field.Value == null ? "null" : field.Value.ToJsonString(RawTextOptions);
+                string rawText;
+                try
+                {
+                    rawText = field.Value == null ? "null" : field.Value.ToJsonString(RawTextOptions);
+                }
+                catch (InvalidOperationException)
+                {
+                    AddProblem(field.Key, "contains invalid text (a broken \\u escape)");
+                    continue;
+                }
+
                 extras.Add(new KeyValuePair<string, string>(field.Key, rawText));
             }
         }
@@ -238,6 +275,6 @@ internal sealed class JsonFieldReader
 
     private void AddProblem(string fieldName, string what)
     {
-        problems.Add(Path + "." + fieldName + ": " + what);
+        problems.Add(Join(Path, fieldName) + ": " + what);
     }
 }

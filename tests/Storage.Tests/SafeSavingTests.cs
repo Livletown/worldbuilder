@@ -41,7 +41,7 @@ public sealed class SafeSavingTests : IDisposable
         Map reopened = await MapFileStore.LoadAsync(path);
 
         Assert.Equal(MapJsonWriter.Write(original), MapJsonWriter.Write(reopened));
-        Assert.False(File.Exists(path + SafeFileWriter.TemporarySuffix));
+        Assert.Single(Directory.GetFiles(folder)); // no temporary file left behind
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public sealed class SafeSavingTests : IDisposable
         }));
 
         Assert.Equal("precious old map", File.ReadAllText(path));
-        Assert.False(File.Exists(path + SafeFileWriter.TemporarySuffix));
+        Assert.Single(Directory.GetFiles(folder)); // the temporary file was deleted
     }
 
     [Fact]
@@ -86,7 +86,38 @@ public sealed class SafeSavingTests : IDisposable
         string path = Path.Combine(folder, "broken.map.json");
         File.WriteAllText(path, "{ \"format\": \"worldbuilder-map\" }");
         MapFileException error = await Assert.ThrowsAsync<MapFileException>(() => MapFileStore.LoadAsync(path));
-        Assert.Contains("file.formatVersion: is missing", error.Problems);
+        Assert.Contains("formatVersion: is missing", error.Problems);
+    }
+
+    [Fact]
+    public async Task Many_saves_of_one_file_at_the_same_time_all_succeed()
+    {
+        string path = Path.Combine(folder, "map.map.json");
+        Map map = TestMaps.Triangle();
+        Task[] saves = new Task[20];
+        for (int i = 0; i < saves.Length; i++)
+        {
+            saves[i] = MapFileStore.SaveAsync(map, path);
+        }
+
+        await Task.WhenAll(saves);
+        Map reopened = await MapFileStore.LoadAsync(path);
+        Assert.Single(reopened.Provinces);
+        Assert.Single(Directory.GetFiles(folder));
+    }
+
+    [Fact]
+    public async Task A_file_that_is_not_utf8_is_refused_rather_than_damaged()
+    {
+        string path = Path.Combine(folder, "latin1.map.json");
+        byte[] utf8 = System.Text.Encoding.UTF8.GetBytes(MinimalFiles.Triangle.Replace("Triangle", "\u00CEle"));
+        File.WriteAllBytes(path, utf8);
+        Assert.NotNull(await MapFileStore.LoadAsync(path)); // proper UTF-8 opens
+
+        byte[] latin1 = System.Text.Encoding.Latin1.GetBytes(MinimalFiles.Triangle.Replace("Triangle", "\u00CEle"));
+        File.WriteAllBytes(path, latin1);
+        MapFileException error = await Assert.ThrowsAsync<MapFileException>(() => MapFileStore.LoadAsync(path));
+        Assert.Contains("not UTF-8", error.Problems[0]);
     }
 
     [Fact]

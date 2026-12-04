@@ -52,10 +52,10 @@ public sealed class ExtraFields
         get { return fields.Count; }
     }
 
-    /// <summary>All fields, sorted by name.</summary>
-    public IEnumerable<KeyValuePair<string, string>> All
+    /// <summary>All fields, sorted by name (a copy: changing it changes nothing here).</summary>
+    public IReadOnlyList<KeyValuePair<string, string>> All
     {
-        get { return fields; }
+        get { return new List<KeyValuePair<string, string>>(fields); }
     }
 
     /// <summary>Looks up one field by name.</summary>

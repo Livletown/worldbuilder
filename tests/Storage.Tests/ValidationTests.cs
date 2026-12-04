@@ -4,6 +4,7 @@
 // Each test starts from the valid triangle file and breaks ONE thing.
 
 using System;
+using System.Collections.Generic;
 
 using FantasyMap.Model.Geometry;
 using FantasyMap.Storage.FormatAndVersions;
@@ -77,7 +78,7 @@ public sealed class ValidationTests
     public void A_duplicate_id_is_refused()
     {
         MapFileException error = ReadBroken("\"id\": \"pt-c\"", "\"id\": \"pt-a\"");
-        Assert.Contains(error.Problems, p => p.Contains("'pt-a' is used more than once"));
+        Assert.Contains(error.Problems, p => p.Contains("points[2] ('pt-a'): the ID is already used by points[0]"));
     }
 
     [Fact]
@@ -143,6 +144,42 @@ public sealed class ValidationTests
     {
         MapFileException error = ReadBroken("\"x\": 10", "\"x\": 10, \"x\": 11");
         Assert.NotEmpty(error.Problems);
+    }
+
+    [Fact]
+    public void Two_borders_with_the_same_id_and_recipes_are_reported_not_crashed()
+    {
+        string text = MinimalFiles.Triangle.Replace("\"id\": \"bd-ab\", \"start\": \"pt-a\", \"end\": \"pt-b\", \"line\": []",
+            "\"id\": \"bd-bc\", \"start\": \"pt-a\", \"end\": \"pt-b\", \"line\": [], \"recipe\": { \"guide\": [0, 0, 1, 1], \"style\": \"river\", \"styleVersion\": 1, \"roughness\": 0, \"seed\": 0 }");
+        MapFileException error = Assert.Throws<MapFileException>(() => MapJsonReader.Read(text));
+        Assert.Contains(error.Problems, p => p.Contains("borders[1] ('bd-bc'): the ID is already used by borders[0]"));
+    }
+
+    [Fact]
+    public void A_broken_escape_in_text_is_reported_not_crashed()
+    {
+        MapFileException error = ReadBroken("\"name\": \"Triangle\"", "\"name\": \"\\ud800\", \"motto\": \"\\ud800\"");
+        Assert.Contains("provinces[0].name: contains invalid text (a broken \\u escape)", error.Problems);
+        Assert.Contains("provinces[0].motto: contains invalid text (a broken \\u escape)", error.Problems);
+    }
+
+    [Fact]
+    public void An_extra_field_with_a_known_name_is_refused_before_saving()
+    {
+        ExtraFields clash = new ExtraFields(new[] { new KeyValuePair<string, string>("id", "\"again\"") });
+        MapPoint point = new MapPoint("pt-a", new Position(0, 0), clash);
+        Map map = new Map(new[] { point }, Array.Empty<Border>(), Array.Empty<Model.TerrainStyles.BorderRecipe>(), Array.Empty<Province>());
+        MapFileException error = Assert.Throws<MapFileException>(() => MapJsonWriter.Write(map));
+        Assert.Contains(error.Problems, p => p.Contains("has the name of a known field"));
+    }
+
+    [Fact]
+    public void An_extra_field_that_is_not_json_is_refused_before_saving()
+    {
+        ExtraFields broken = new ExtraFields(new[] { new KeyValuePair<string, string>("note", "not json") });
+        Map map = new Map(Array.Empty<MapPoint>(), Array.Empty<Border>(), Array.Empty<Model.TerrainStyles.BorderRecipe>(), Array.Empty<Province>(), broken);
+        MapFileException error = Assert.Throws<MapFileException>(() => MapJsonWriter.Write(map));
+        Assert.Contains("the top of the file: the extra field 'note' is not valid JSON.", error.Problems);
     }
 
     [Fact]
