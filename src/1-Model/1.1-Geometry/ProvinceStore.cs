@@ -85,8 +85,27 @@ internal sealed class ProvinceStore
     /// <param name="graph">The graph the area was found in.</param>
     /// <param name="province">The province.</param>
     /// <param name="face">The area it covers; its steps have the province on their left.</param>
+    /// <exception cref="InvalidOperationException">When the ID or one of the sides is already taken (nothing is changed then).</exception>
     public void Add(BorderGraph graph, Province province, Face face)
     {
+        // Check everything first, so that a refused province leaves no
+        // half-written entries behind.
+        if (provinces.ContainsKey(province.Id))
+        {
+            throw new InvalidOperationException($"Province '{province.Id}' already exists.");
+        }
+
+        foreach (FaceCycle cycle in face.AllCycles)
+        {
+            foreach (BorderStep step in cycle.Steps)
+            {
+                if (ownerOfSide.ContainsKey(step))
+                {
+                    throw new InvalidOperationException($"A side of border '{step.BorderId}' already belongs to a province.");
+                }
+            }
+        }
+
         Journal?.RememberProvince(province.Id, null);
         List<BorderStep> sides = new List<BorderStep>();
         foreach (FaceCycle cycle in face.AllCycles)

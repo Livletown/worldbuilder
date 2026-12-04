@@ -51,9 +51,16 @@ public sealed partial class MainWindow
         double width = visible.MaxX - visible.MinX;
         double height = visible.MaxY - visible.MinY;
 
+        if (!(width > 0) || !(height > 0) || !(image.Size.Width > 0) || !(image.Size.Height > 0))
+        {
+            MessageText.Text = "The image could not be placed (empty image or map view).";
+            return;
+        }
+
         // Fit inside the visible box, keeping the image's proportions.
         double scale = Math.Min(width / image.Size.Width, height / image.Size.Height);
         Rect area = new Rect(visible.MinX, visible.MinY, image.Size.Width * scale, image.Size.Height * scale);
+        RemoveBackgroundImage();
         MapArea.Painter.BackgroundImage = image;
         MapArea.Painter.BackgroundImageArea = area;
         if (OpacitySlider.Value > 0.6)
@@ -178,9 +185,22 @@ public sealed partial class MainWindow
         UpdateButtons();
     }
 
+    // Drops the background image and frees its memory (a bitmap holds
+    // memory outside .NET's automatic clean-up until it is disposed).
+    private void RemoveBackgroundImage()
+    {
+        if (MapArea.Painter.BackgroundImage is IDisposable old)
+        {
+            MapArea.Painter.BackgroundImage = null;
+            old.Dispose();
+        }
+
+        MapArea.Painter.BackgroundImage = null;
+    }
+
     private void OnRemoveImageClick(object? sender, RoutedEventArgs e)
     {
-        MapArea.Painter.BackgroundImage = null;
+        RemoveBackgroundImage();
         MapArea.RedrawMap();
         UpdateButtons();
         MessageText.Text = "Background image removed.";
@@ -195,9 +215,18 @@ public sealed partial class MainWindow
         }
     }
 
-    // Undo: Ctrl+Z (Cmd+Z on Mac). Redo: Ctrl+Y, or Ctrl+Shift+Z (Cmd+Shift+Z on Mac).
+    // Escape: clear the selection. Undo: Ctrl+Z (Cmd+Z on Mac).
+    // Redo: Ctrl+Y, or Ctrl+Shift+Z (Cmd+Shift+Z on Mac).
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Escape && session != null)
+        {
+            // Escape: the pen drops its stroke (the map view handles that);
+            // here, the selection is cleared.
+            session.Selection.ClearSelection();
+            return;
+        }
+
         bool command = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
         bool shift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
         if (!command || session == null)

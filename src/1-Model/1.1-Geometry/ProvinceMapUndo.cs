@@ -85,6 +85,7 @@ public sealed partial class ProvinceMap
     /// </summary>
     /// <param name="target">States from StopRecording or CurrentStatesOf, on this map.</param>
     /// <returns>What changed, for the renderer.</returns>
+    /// <exception cref="InvalidOperationException">When a recording is running.</exception>
     public ProvinceChanges RestoreStates(ElementStates target)
     {
         ArgumentNullException.ThrowIfNull(target);

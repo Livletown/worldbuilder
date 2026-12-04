@@ -96,7 +96,7 @@ public sealed class MapEditor
         {
             // A command that fails half-way must not leave half a change:
             // put back everything it touched, then let the error go on.
-            Map.RestoreStates(Map.StopRecording());
+            PutBackAfterFailure();
             throw;
         }
 
@@ -173,6 +173,22 @@ public sealed class MapEditor
         List<BorderRecipe> recipeList = new List<BorderRecipe>(recipes.Values);
         recipeList.Sort((first, second) => string.CompareOrdinal(first.BorderId, second.BorderId));
         return new MapDocument(Map.Points, Map.Borders, recipeList, Map.Provinces, extras);
+    }
+
+    // Puts back what a failed command touched. If even that fails, the
+    // first error matters more (it says what went wrong), so the second
+    // is not allowed to replace it.
+    private void PutBackAfterFailure()
+    {
+        ElementStates before = Map.StopRecording();
+        try
+        {
+            Map.RestoreStates(before);
+        }
+        catch (Exception)
+        {
+            // Deliberately ignored: the caller rethrows the first error.
+        }
     }
 
     // Takes out the recipes of borders that the command changed or removed.

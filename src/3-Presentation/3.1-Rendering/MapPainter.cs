@@ -48,6 +48,7 @@ public sealed class MapPainter
     // One brush per colour, made once: the same few colours are used
     // thousands of times per picture.
     private readonly Dictionary<Color, IBrush> brushes = new Dictionary<Color, IBrush>();
+    private double fillOpacity = 1.0;
 
     /// <summary>The colouring used for fills (the current map mode).</summary>
     public IProvinceColouring Colouring { get; set; } = new DistinctColouring();
@@ -62,7 +63,18 @@ public sealed class MapPainter
     /// How opaque province fills are, from 0 (invisible, only borders) to 1
     /// (solid, the default). Lower it to see a background image through the map.
     /// </summary>
-    public double FillOpacity { get; set; } = 1.0;
+    public double FillOpacity
+    {
+        get { return fillOpacity; }
+        set
+        {
+            fillOpacity = value;
+
+            // Each opacity gives new colours: forget the old brushes, or
+            // dragging the slider would keep thousands of unused ones.
+            brushes.Clear();
+        }
+    }
 
     /// <summary>How many provinces the last picture drew (for tests and speed reports).</summary>
     public int LastDrawnCount { get; private set; }

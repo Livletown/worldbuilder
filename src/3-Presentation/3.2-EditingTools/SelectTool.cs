@@ -2,7 +2,8 @@
 //
 // WHAT: the selection tool: a click selects the province under the cursor
 // (and only it); Shift-click (or Ctrl/Cmd-click) adds it to the selection
-// or takes it out; a click outside every province clears the selection.
+// or takes it out; a click outside every province, or Escape, clears the
+// selection.
 // MergeSelected turns the selection into one MergeProvincesCommand: the
 // first province clicked keeps its ID and name.
 //
@@ -98,18 +99,18 @@ public sealed class SelectTool : IMapTool
     /// <inheritdoc/>
     public void Cancel()
     {
-        // Escape clears the selection.
+        // Nothing to stop: a click is finished as soon as it happens. The
+        // selection is kept, so switching to the pen and back keeps it.
+    }
+
+    /// <summary>Clears the selection (the window calls this on Escape).</summary>
+    public void ClearSelection()
+    {
         if (selected.Count > 0)
         {
             selected.Clear();
             SelectionWasChanged();
         }
-    }
-
-    /// <summary>Clears the selection.</summary>
-    public void ClearSelection()
-    {
-        Cancel();
     }
 
     /// <summary>
@@ -128,7 +129,16 @@ public sealed class SelectTool : IMapTool
         {
             string kept = selected[0];
             MergeProvincesCommand command = new MergeProvincesCommand(kept, selected.GetRange(1, selected.Count - 1));
-            result = editor.Execute(command);
+            try
+            {
+                result = editor.Execute(command);
+            }
+            catch (Exception problem)
+            {
+                // Same as the pen: report, never close the app; the map is unchanged.
+                result = CommandResult.Refused(command.Name, "internal error: " + problem.Message);
+            }
+
             if (result.WasDone)
             {
                 selected.Clear();

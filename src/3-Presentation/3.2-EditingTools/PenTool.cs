@@ -115,7 +115,19 @@ public sealed class PenTool : IMapTool
         }
 
         double snapDistance = ToolSettings.SnapPixels / view.Viewport.Scale;
-        CommandResult result = editor.Execute(new DrawLineCommand(line, snapDistance));
+        CommandResult result;
+        try
+        {
+            result = editor.Execute(new DrawLineCommand(line, snapDistance));
+        }
+        catch (Exception problem)
+        {
+            // A hidden fault in the geometry must not close the app and lose
+            // the map: the editor has already put the map back as it was.
+            StatusMessage?.Invoke(this, "Line not drawn, because of an internal error: " + problem.Message);
+            return;
+        }
+
         StatusMessage?.Invoke(this, result.WasDone
             ? "Line drawn. " + editor.Map.ProvinceCount.ToString("N0") + " provinces."
             : "Line not drawn: " + result.RefusalReason);

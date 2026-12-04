@@ -3,7 +3,8 @@
 // WHAT: drawing in the real main window with (simulated) mouse and keyboard
 // events: a closed stroke with the left button makes a province, Ctrl+Z
 // undoes it, Ctrl+Y redoes it, the right button moves the map instead of
-// drawing, and the toolbar's Undo button follows the history.
+// drawing, the toolbar's Undo button follows the history, and Escape
+// clears the selection.
 //
 // WHY: the other tool tests call the tools directly. This one checks the
 // whole chain a user goes through: window -> map view -> tool -> command ->
@@ -71,6 +72,35 @@ public sealed class WindowDrawingTests
             DrawSquare(window, MouseButton.Right);
             Assert.Empty(window.Session.Editor.Map.Borders);
             Assert.NotEqual(offsetBefore, view.Viewport.OffsetX);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Escape_clears_the_selection_and_switching_tools_keeps_it()
+    {
+        MainWindow window = OpenWithEmptyMap();
+        try
+        {
+            window.Session!.UseTool(ToolChoice.Draw);
+            DrawSquare(window, MouseButton.Left);
+            window.Session.UseTool(ToolChoice.Select);
+            MapView view = window.FindControl<MapView>("MapArea")!;
+            Point inside = ToWindow(window, view, new Position(800, 500));
+            window.MouseDown(inside, MouseButton.Left);
+            window.MouseUp(inside, MouseButton.Left);
+            Assert.Single(window.Session.Selection.Selected);
+
+            window.Session.UseTool(ToolChoice.Draw);
+            window.Session.UseTool(ToolChoice.Select);
+            Assert.Single(window.Session.Selection.Selected);
+
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(window.Session.Selection.Selected);
         }
         finally
         {

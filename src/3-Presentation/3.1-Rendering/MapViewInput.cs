@@ -6,7 +6,8 @@
 //     or middle button drags the map;
 //   - without a tool: any button drags the map;
 //   - mouse wheel (or two-finger scroll): zoom round the cursor;
-//   - Escape: the tool stops what it was doing (for example a stroke).
+//   - Escape: the tool stops what it was doing (for example a stroke);
+//   - mouse lost in the middle of a drag: the drag or stroke is dropped.
 //
 // WHY A SECOND FILE: MapView.cs keeps the map, the sheets and the fitting;
 // this file keeps the input, so each stays short.
@@ -68,14 +69,34 @@ public sealed partial class MapView
         base.OnPointerReleased(e);
         Point here = e.GetPosition(this);
         dragFrom = null;
-        e.Pointer.Capture(null);
+
+        // The tool hears the release BEFORE the capture is let go: letting
+        // go raises "capture lost" (below), which would cancel the stroke.
         if (tool != null && toolButtonDown && e.InitialPressMouseButton == MouseButton.Left)
         {
             toolButtonDown = false;
             tool.Released(new Position(here.X, here.Y));
         }
 
+        e.Pointer.Capture(null);
         PickAgain();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+
+        // The window lost the mouse in the middle of a drag (another window
+        // came to the front, a system dialog opened): the release will never
+        // come. Stop dragging, and drop an unfinished stroke rather than
+        // keep drawing with no button held.
+        dragFrom = null;
+        if (toolButtonDown)
+        {
+            toolButtonDown = false;
+            tool?.Cancel();
+        }
     }
 
     /// <inheritdoc/>
@@ -86,7 +107,9 @@ public sealed partial class MapView
         {
             toolButtonDown = false;
             tool.Cancel();
-            e.Handled = true;
+
+            // Not marked as handled: the window may also react to Escape
+            // (it clears the selection).
         }
     }
 
