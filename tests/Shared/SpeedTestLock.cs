@@ -9,6 +9,9 @@
 // by 28 ms (step 3, first CI run). Speed tests measure time, so they must
 // not share the processor with each other. A "named mutex" is a lock the
 // operating system shares between programs (Windows and macOS both have one).
+// Heavy tests that are not speed tests (the terrain style tests of step 5,
+// which generate hundreds of lines) take the same lock, so they never run
+// beside a speed test either.
 
 using System;
 using System.Threading;

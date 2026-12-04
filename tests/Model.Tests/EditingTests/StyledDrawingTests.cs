@@ -8,10 +8,12 @@
 // WHY: decision 8b (recipe and final line both kept) and CLAUDE.md rule 6
 // (every change undoable).
 
+using System;
 using System.Collections.Generic;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.MapDocument;
 using FantasyMap.Model.TerrainStyles;
+using FantasyMap.Tests.Shared;
 using Xunit;
 
 namespace FantasyMap.Model.Tests.EditingTests;
@@ -135,6 +137,9 @@ public class StyledDrawingTests
     [Fact]
     public void A_styled_line_does_not_cut_through_borders_its_stroke_did_not_cross()
     {
+        // Heavy test: waits until no speed test runs, so it never slows one
+        // down (a speed test failed on macOS CI while this ran beside it).
+        using IDisposable speedLock = SpeedTestLock.Take();
         // Review finding: deep fjords used to break through the far side of
         // a province and create extra slivers. Now the style is calmed instead.
         for (int seed = 1; seed <= 20; seed++)

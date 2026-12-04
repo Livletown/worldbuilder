@@ -15,6 +15,7 @@ using System;
 using System.Collections.Generic;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.TerrainStyles;
+using FantasyMap.Tests.Shared;
 using Xunit;
 
 namespace FantasyMap.Model.Tests.TerrainStyleTests;
@@ -70,6 +71,9 @@ public class StyleRulesTests
     [MemberData(nameof(StyleNames))]
     public void LinesKeepTheirEndsAndNeverCrossThemselves(string name)
     {
+        // Heavy test: waits until no speed test runs, so it never slows one
+        // down (a speed test failed on macOS CI while this ran beside it).
+        using IDisposable speedLock = SpeedTestLock.Take();
         TerrainStyle style = StyleRegistry.FindNewest(name)!;
         foreach (List<Position> guide in Guides())
         {

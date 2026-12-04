@@ -18,6 +18,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using FantasyMap.Model.TerrainStyles;
+using FantasyMap.Tests.Shared;
 using Xunit;
 
 namespace FantasyMap.Model.Tests.TerrainStyleTests;
@@ -27,6 +28,9 @@ public class StyleLabTests
     [Fact]
     public void WritesTheStyleLabPage()
     {
+        // Heavy test: waits until no speed test runs, so it never slows one
+        // down (a speed test failed on macOS CI while this ran beside it).
+        using IDisposable speedLock = SpeedTestLock.Take();
         string path = StyleLabPage.Write();
         string text = File.ReadAllText(path);
         foreach (TerrainStyle style in StyleRegistry.Newest())
@@ -39,6 +43,9 @@ public class StyleLabTests
     [MemberData(nameof(StyleRulesTests.StyleNames), MemberType = typeof(StyleRulesTests))]
     public void EachStyleIsAboutAsRoughAsItsRealReferences(string name)
     {
+        // Heavy test: waits until no speed test runs, so it never slows one
+        // down (a speed test failed on macOS CI while this ran beside it).
+        using IDisposable speedLock = SpeedTestLock.Take();
         TerrainStyle style = StyleRegistry.FindNewest(name)!;
         List<LineMeasures> real = new List<LineMeasures>();
         foreach (ReferenceLine reference in ReferenceLines.Load())
