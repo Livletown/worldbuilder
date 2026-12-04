@@ -33,6 +33,10 @@
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <!-- Runs Avalonia windows invisibly inside tests (MIT). -->
     <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.2.1" />
+    <!-- Avalonia's Skia drawing engine (MIT), so headless tests draw real
+         pictures (map renderer tests and speed measurements). The app gets
+         it through Avalonia.Desktop already. -->
+    <PackageVersion Include="Avalonia.Skia" Version="12.2.1" />
     <!-- Checks which namespace may use which (MIT). Used by tests/Architecture.Tests. -->
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
   </ItemGroup>

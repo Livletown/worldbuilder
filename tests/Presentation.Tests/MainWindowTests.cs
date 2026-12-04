@@ -3,9 +3,12 @@
 // WHAT: checks that the main window opens, has the right title and shows the version.
 // WHY: this is step 0's whole visible result; if it breaks, nothing else can be tried.
 
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
 using FantasyMap.Presentation.Interface;
+using FantasyMap.Presentation.Rendering;
 using Xunit;
 
 namespace FantasyMap.Presentation.Tests;
@@ -24,6 +27,35 @@ public sealed class MainWindowTests
             TextBlock? versionText = window.FindControl<TextBlock>("VersionText");
             Assert.NotNull(versionText);
             Assert.StartsWith("Version ", versionText!.Text);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Main_window_shows_the_demo_map()
+    {
+        var window = new MainWindow();
+        window.Show();
+        try
+        {
+            // The demo map is built in the background; let the window's
+            // thread run until it is shown (at most 60 seconds).
+            Stopwatch watch = Stopwatch.StartNew();
+            while (!window.DemoMapShown.IsCompleted && watch.Elapsed.TotalSeconds < 60)
+            {
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            MapView? mapView = window.FindControl<MapView>("MapArea");
+            Assert.NotNull(mapView);
+            Assert.NotNull(mapView!.Shapes);
+            Assert.Equal(MainWindow.DemoColumns * MainWindow.DemoRows, mapView.Shapes!.Count);
+            TextBlock? status = window.FindControl<TextBlock>("StatusText");
+            Assert.StartsWith("Demo map: ", status!.Text);
         }
         finally
         {

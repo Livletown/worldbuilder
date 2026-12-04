@@ -1,0 +1,71 @@
+// ProvinceColouring.cs
+//
+// WHAT: the colouring module: decides the fill colour of each province.
+// For now there is one way to colour ("each province its own colour");
+// map modes (owner, culture, terrain...) arrive in step 8 as more classes
+// with the same job.
+//
+// WHY: design document, decision 6: "picking and map-mode colouring live
+// behind one separate module". The painter asks only
+// IProvinceColouring.ColourOf, so adding a map mode never touches drawing.
+//
+// The colour comes from the province's ID, not from a random draw, so a
+// province keeps its colour every time the map is opened, on every computer.
+
+using System;
+using Avalonia.Media;
+using FantasyMap.Model.Geometry;
+
+namespace FantasyMap.Presentation.Rendering;
+
+/// <summary>Decides the fill colour of each province (one implementation per map mode).</summary>
+public interface IProvinceColouring
+{
+    /// <summary>The fill colour of a province.</summary>
+    /// <param name="province">The province.</param>
+    /// <returns>Its colour.</returns>
+    Color ColourOf(Province province);
+}
+
+/// <summary>Gives each province its own soft colour, computed from its ID (see the file header).</summary>
+public sealed class DistinctColouring : IProvinceColouring
+{
+    /// <summary>A soft colour from the province's ID: same ID, same colour.</summary>
+    /// <param name="province">The province.</param>
+    /// <returns>A light, not too saturated colour, so borders and names stay readable.</returns>
+    public Color ColourOf(Province province)
+    {
+        ArgumentNullException.ThrowIfNull(province);
+        uint hash = Fnv1a(province.Id);
+
+        // Three independent slices of the hash: hue (0 to 359 degrees),
+        // saturation (35 % to 59 %) and lightness (68 % to 81 %).
+        double hue = hash % 360;
+        double saturation = 0.35 + (((hash / 360) % 25) / 100.0);
+        double lightness = 0.68 + (((hash / 9000) % 14) / 100.0);
+        return new HslColor(1, hue, saturation, lightness).ToRgb();
+    }
+
+    /// <summary>
+    /// The FNV-1a hash of a text: a well-known, simple way to turn text into
+    /// a number that changes completely when one letter changes
+    /// (Fowler, Noll and Vo; http://www.isthe.com/chongo/tech/comp/fnv/).
+    /// Written out here because .NET's own string hash differs on every run.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The 32-bit hash.</returns>
+    internal static uint Fnv1a(string text)
+    {
+        uint hash = 2166136261;
+        foreach (char c in text)
+        {
+            hash ^= c;
+            unchecked
+            {
+                hash *= 16777619;
+            }
+        }
+
+        return hash;
+    }
+}

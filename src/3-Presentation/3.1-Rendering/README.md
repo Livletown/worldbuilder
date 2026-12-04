@@ -2,8 +2,8 @@
 
 **What it does.** Drawing the map: viewport (pan, zoom), province fills and borders through Skia, level of detail, and picking (which province is under the cursor).
 
-**What it may use / must not do.** May use: set 1.
+**What it may use / must not do.** May use: set 1. Must not change the map: it only reads it, and is told about edits through their report (`ProvinceChanges`).
 
-**Why it is built this way.** Picking and map-mode colouring live here behind one module, so a pixel copy for speed can be added later without changing the file format (decision 6).
+**Why it is built this way.** Picking (`ProvincePicker`) and map-mode colouring (`IProvinceColouring`) each live behind one class, so a pixel copy for speed or a new map mode can be added later without changing the file format or the drawing code (decision 6). Shapes are prepared once and only edited provinces are rebuilt (`ProvinceShapes.Update`), so drawing stays fast on 10,000 provinces.
 
-Arrives in step 3.
+**What is here (step 3).** `MapView` (the control: drag to pan, wheel to zoom, hover), `MapPainter` (draws one picture: only visible provinces, borders 1 pixel wide), `Viewport` (pan and zoom arithmetic), `DetailLevels` (zoomed out, borders are simplified with an error under half a pixel), `BorderLines` (each border simplified once and shared by both neighbours, so no gaps), `ProvinceShapes`, `ProvincePicker`, `ProvinceColouring`.
