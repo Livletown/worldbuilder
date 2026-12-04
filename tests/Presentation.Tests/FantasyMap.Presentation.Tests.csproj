@@ -18,4 +18,8 @@
     <PackageReference Include="Avalonia.Headless.XUnit" />
     <PackageReference Include="Avalonia.Skia" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- One helper file shared by both test projects (see its header). -->
+    <Compile Include="..\Shared\SpeedTestLock.cs" Link="Shared\SpeedTestLock.cs" />
+  </ItemGroup>
 </Project>

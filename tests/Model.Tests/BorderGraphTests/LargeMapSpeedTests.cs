@@ -10,10 +10,12 @@
 // it; it only catches a return of that kind of slowness. Precise speed
 // measurements are planned for step 3.
 
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 
 using FantasyMap.Model.Geometry;
+using FantasyMap.Tests.Shared;
 using Xunit;
 
 namespace FantasyMap.Model.Tests.BorderGraphTests;
@@ -23,6 +25,8 @@ public sealed class LargeMapSpeedTests
     [Fact]
     public void A_long_line_across_a_large_map_is_added_in_reasonable_time()
     {
+        // Waits for any other speed test to finish (SpeedTestLock.cs).
+        using IDisposable speedLock = SpeedTestLock.Take();
         BorderGraph graph = BuildLargeMap(72);
         Assert.Equal(10224, graph.BorderCount);
 

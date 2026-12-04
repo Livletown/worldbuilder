@@ -22,6 +22,7 @@ using Avalonia.Media.Imaging;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Presentation.Interface;
 using FantasyMap.Presentation.Rendering;
+using FantasyMap.Tests.Shared;
 using Xunit;
 
 namespace FantasyMap.Presentation.Tests.RenderingTests;
@@ -35,6 +36,8 @@ public sealed class RendererSpeedTests
     [AvaloniaFact]
     public void Renderer_is_fast_enough_on_5000_and_10000_provinces()
     {
+        // Waits for any other speed test to finish (SpeedTestLock.cs).
+        using IDisposable speedLock = SpeedTestLock.Take();
         StringBuilder report = new StringBuilder();
         report.AppendLine("Renderer speed (" + DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             + ", " + Environment.OSVersion + ", image " + Width + "x" + Height + ", Skia on CPU)");

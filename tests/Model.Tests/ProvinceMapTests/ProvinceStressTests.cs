@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 
 using FantasyMap.Model.Geometry;
+using FantasyMap.Tests.Shared;
 using Xunit;
 
 using static FantasyMap.Model.Tests.ProvinceMapTests.ProvinceChecks;
@@ -78,6 +79,8 @@ public sealed class ProvinceStressTests
     [Fact]
     public void Drawing_on_a_map_of_5000_provinces_is_fast_enough()
     {
+        // Waits for any other speed test to finish (SpeedTestLock.cs).
+        using IDisposable speedLock = SpeedTestLock.Take();
         ProvinceMap map = GridMap(72);
         Assert.Equal(71 * 71, map.ProvinceCount);
 
@@ -100,6 +103,8 @@ public sealed class ProvinceStressTests
     [Fact]
     public void Opening_a_map_of_5000_provinces_with_all_checks_is_fast_enough()
     {
+        // Waits for any other speed test to finish (SpeedTestLock.cs).
+        using IDisposable speedLock = SpeedTestLock.Take();
         ProvinceMap built = GridMap(72);
         Stopwatch watch = Stopwatch.StartNew();
         ProvinceMap opened = new ProvinceMap(built.Points, built.Borders, built.Provinces);

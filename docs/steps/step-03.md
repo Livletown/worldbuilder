@@ -55,6 +55,14 @@ pictures per second on the processor (inferred). The model's own edit
 (about 130-185 ms at 10,000 provinces, step 2b) is still the slow part of
 an edit, not the renderer.
 
+## CI note
+The first macOS run failed by 28 ms on an older speed test (a long line on
+a large map, limit 5 s): the new renderer speed test ran at the same time
+in another test program. Speed tests now take a shared lock
+(`tests/Shared/SpeedTestLock.cs`) so they never run together; no limit
+was loosened. A second failure on macOS came from the pixel byte order
+(red-green-blue there, blue-green-red on Windows); the tests now read it.
+
 ## Why it was built this way
 - Shapes are kept in map units and moved by one transform, so panning and
   zooming never rebuild them.
