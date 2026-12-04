@@ -14,7 +14,6 @@
 // Points that existed before the line was drawn are NEVER removed, even with
 // two borders: the user may have placed them on purpose.
 
-using System;
 using System.Collections.Generic;
 
 namespace FantasyMap.Model.Geometry;
@@ -22,16 +21,12 @@ namespace FantasyMap.Model.Geometry;
 /// <summary>Removes useless junctions created by one added line (see the file header).</summary>
 internal static class BorderJoiner
 {
-    /// <summary>Tidies the created junctions.</summary>
+    /// <summary>Tidies the junctions created by the current line, in creation order.</summary>
     /// <param name="graph">The graph.</param>
-    /// <param name="createdPointIds">Junctions created by the current line.</param>
-    /// <param name="rememberBorder">Called with a border ID before that border changes.</param>
-    /// <param name="wasThereBefore">Says whether a border ID existed before the line was added.</param>
-    public static void TidyCreatedPoints(
-        BorderGraph graph, List<string> createdPointIds,
-        Action<string> rememberBorder, Func<string, bool> wasThereBefore)
+    /// <param name="tracker">The record of the current line's changes.</param>
+    public static void TidyCreatedPoints(BorderGraph graph, ChangeTracker tracker)
     {
-        foreach (string pointId in createdPointIds)
+        foreach (string pointId in new List<string>(tracker.CreatedPointIds))
         {
             if (!graph.HasPoint(pointId))
             {
@@ -45,12 +40,14 @@ internal static class BorderJoiner
             }
             else if (degree == 2)
             {
-                IReadOnlyList<string> ids = graph.BorderIdsAt(pointId);
+                List<string> ids = new List<string>(graph.BorderIdsAt(pointId));
                 // ids[0] == ids[1] would be a loop through this point: the
                 // point is then its only junction and must stay.
                 if (ids[0] != ids[1])
                 {
-                    TryJoin(graph, pointId, ids[0], ids[1], rememberBorder, wasThereBefore);
+                    // Ordered by position, not by (random) ID: see GeometricOrder.cs.
+                    GeometricOrder.SortBorders(graph, ids);
+                    TryJoin(graph, pointId, ids[0], ids[1], tracker);
                 }
             }
         }
@@ -59,11 +56,9 @@ internal static class BorderJoiner
     // Joins the two borders meeting at the junction into one. The joined
     // border keeps the ID of one that existed before (if any) AND that
     // border's direction, so a border cut and joined back is unchanged.
-    private static void TryJoin(
-        BorderGraph graph, string junctionId, string idA, string idB,
-        Action<string> rememberBorder, Func<string, bool> wasThereBefore)
+    private static void TryJoin(BorderGraph graph, string junctionId, string idA, string idB, ChangeTracker tracker)
     {
-        bool keepB = !wasThereBefore(idA) && wasThereBefore(idB);
+        bool keepB = !tracker.WasThereBefore(idA) && tracker.WasThereBefore(idB);
         Border kept = graph.GetBorder(keepB ? idB : idA);
         Border other = graph.GetBorder(keepB ? idA : idB);
 
@@ -99,8 +94,8 @@ internal static class BorderJoiner
             return;
         }
 
-        rememberBorder(idA);
-        rememberBorder(idB);
+        tracker.RememberBorder(idA);
+        tracker.RememberBorder(idB);
         graph.RemoveBorder(idA);
         graph.RemoveBorder(idB);
         graph.PutBorder(new Border(kept.Id, newStart, newEnd, inner, kept.Extras));

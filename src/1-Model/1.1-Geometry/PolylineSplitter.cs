@@ -46,12 +46,12 @@ internal static class PolylineSplitter
     /// <param name="cuts">Where to cut, in any order.</param>
     /// <param name="graph">Gives the junction positions.</param>
     /// <param name="tinyDistance">Positions closer than this to the previous one are dropped (no zero-length segments).</param>
-    /// <returns>The pieces in line order, without empty ones (a piece from a
-    /// junction back to itself is kept only if it has at least 2 inner
-    /// positions, because a loop needs them to enclose an area).</returns>
+    /// <returns>The pieces in line order, without empty ones. A piece from a
+    /// junction back to itself with only 1 inner position (a spike) IS
+    /// returned: see <see cref="IsSpike"/>.</returns>
     public static List<LinePiece> Split(IReadOnlyList<Position> line, List<LineCut> cuts, BorderGraph graph, double tinyDistance)
     {
-        List<LineCut> ordered = SortAlongLine(cuts);
+        List<LineCut> ordered = SortAlongLine(cuts, graph);
         List<LinePiece> pieces = new List<LinePiece>();
         for (int k = 0; k + 1 < ordered.Count; k++)
         {
@@ -78,8 +78,11 @@ internal static class PolylineSplitter
                 inner.RemoveAt(inner.Count - 1);
             }
 
+            // A piece from a junction back to itself with no position in
+            // between is nothing; with exactly one, it is a "spike" (out to a
+            // tip and straight back), which the caller turns into a dead end.
             bool isLoop = from.JunctionId == to.JunctionId;
-            if (!isLoop || inner.Count >= 2)
+            if (!isLoop || inner.Count >= 1)
             {
                 pieces.Add(new LinePiece(from.JunctionId, to.JunctionId, inner));
             }
@@ -88,18 +91,38 @@ internal static class PolylineSplitter
         return pieces;
     }
 
+    /// <summary>
+    /// True for a piece that goes from a junction out to one position and
+    /// straight back (for example a line drawn 0,0 to 10,0 and back to 5,0).
+    /// It cannot be a loop (a loop needs 2 inner positions to enclose an
+    /// area), so the caller either makes it a dead-end border to its tip, or drops it.
+    /// </summary>
+    /// <param name="piece">A piece returned by Split.</param>
+    /// <returns>True if it is a spike.</returns>
+    public static bool IsSpike(LinePiece piece)
+    {
+        return piece.StartId == piece.EndId && piece.Inner.Count == 1;
+    }
+
     // Sorts the cuts along the line. The same junction often appears several
     // times in a row (a crossing found once from each of two segments): the
     // pieces between such cuts are loops without inner positions, which Split
     // drops. They are NOT merged beforehand, because a closed line has the
     // same junction at its start and its end, with a real loop in between.
-    private static List<LineCut> SortAlongLine(List<LineCut> cuts)
+    private static List<LineCut> SortAlongLine(List<LineCut> cuts, BorderGraph graph)
     {
         List<LineCut> sorted = new List<LineCut>(cuts);
         sorted.Sort((first, second) =>
         {
-            int byPlace = first.Place.CompareTo(second.Place);
-            return byPlace != 0 ? byPlace : string.CompareOrdinal(first.JunctionId, second.JunctionId);
+            // Two cuts at the same place: order by the junction's position,
+            // not its random ID (see GeometricOrder.cs).
+            int result = first.Place.CompareTo(second.Place);
+            if (result == 0)
+            {
+                result = GeometricOrder.ComparePositions(graph.GetPoint(first.JunctionId).Position, graph.GetPoint(second.JunctionId).Position);
+            }
+
+            return result != 0 ? result : string.CompareOrdinal(first.JunctionId, second.JunctionId);
         });
         return sorted;
     }

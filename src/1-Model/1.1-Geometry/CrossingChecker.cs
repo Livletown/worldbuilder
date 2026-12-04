@@ -29,7 +29,7 @@ internal static class CrossingChecker
         Border border = graph.GetBorder(borderId);
         List<Position> line = graph.FullLine(border);
         BoundingBox box = graph.BoxOf(borderId).Grow(touchDistance);
-        foreach (Border other in graph.Borders)
+        foreach (Border other in graph.BordersInAnyOrder)
         {
             if (!graph.BoxOf(other.Id).Touches(box))
             {
@@ -65,6 +65,11 @@ internal static class CrossingChecker
         Position b = first[i + 1];
         Position c = second[j];
         Position d = second[j + 1];
+        if (!BoundingBox.OfSegment(a, b).Grow(touchDistance).Touches(BoundingBox.OfSegment(c, d)))
+        {
+            return false;  // quick rectangle test: too far apart to touch
+        }
+
         bool touching = SegmentMath.TryCrossing(a, b, c, d, out _)
             || SegmentMath.DistanceToSegment(a, c, d) < touchDistance
             || SegmentMath.DistanceToSegment(b, c, d) < touchDistance

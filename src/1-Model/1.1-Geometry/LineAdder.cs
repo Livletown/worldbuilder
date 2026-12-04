@@ -4,23 +4,19 @@
 // into the network of borders, in five steps.
 //   1. Clean the drawn line (drop repeated positions).
 //   2. Find every contact of the line with the network and with itself
-//      (ContactFinder.cs) and give each contact a junction point. A contact
-//      closer than the snap distance to an existing point, or to a junction
-//      made earlier in this same call, reuses that point ("snapping").
-//      Contacts lying on existing points and borders get their junctions
-//      first, so that the new line snaps to the existing network and not
-//      the other way round.
+//      (ContactFinder.cs) and give each contact a junction point
+//      (JunctionPicker.cs). Contacts lying on existing points and borders get
+//      their junctions first, so the new line snaps to the existing network
+//      and not the other way round.
 //   3. Cut every existing border that was met at its junctions
-//      (PolylineSplitter.cs). The first piece keeps the border's ID. A piece
-//      that would double another border is dropped (see step 4).
+//      (PolylineSplitter.cs). The first piece keeps the border's ID.
 //   4. Cut the new line at its junctions and add the pieces as borders,
-//      except pieces that run along an existing border between the same two
-//      junctions: those would be doubles of a border already there.
+//      except pieces that would double an existing border (DuplicateFinder.cs).
 //   4b. Check the borders just put in for crossings that snapping created,
 //      and put any such border through steps 2 to 4 again (CrossingChecker.cs).
-//   5. Tidy up the junctions made in this call: remove those no border uses,
-//      and join back the two borders at a junction that only they use (it
-//      was only needed for a piece that turned out to be a double).
+//      If crossings remain after several rounds, the whole line is undone
+//      (ChangeTracker.cs): a line is added completely or not at all.
+//   5. Tidy up the junctions made in this call (BorderJoiner.cs).
 //
 // WHY THIS WAY: the classic difficulty of such code is rounding: a crossing
 // computed twice can land at two positions 0.0000001 apart, and the network
@@ -30,11 +26,8 @@
 // computations of the same place always end at the same junction. Existing
 // points are never moved; the new line bends slightly to reach them.
 //
-// Known limits (written down in docs/steps/step-02a.md): a line leaving a
-// junction at a very narrow angle to an existing border follows that border
-// for a short stretch (under about two snap distances); snapping can bend a
-// border by up to the snap distance, which in a very crowded spot could make
-// it touch another one. Step 2b adds checks for such cases.
+// Same drawing, same network: whenever there is a choice, it is made by
+// position (GeometricOrder.cs), never by the random IDs.
 
 using System;
 using System.Collections.Generic;
@@ -44,6 +37,9 @@ namespace FantasyMap.Model.Geometry;
 /// <summary>Adds one line to a <see cref="BorderGraph"/> (see the file header). Used once, then thrown away.</summary>
 internal sealed class LineAdder
 {
+    // Upper limit of check-and-repeat rounds (step 4b).
+    private const int MaxRepairRounds = 10;
+
     private readonly BorderGraph graph;
     private readonly double snapDistance;
 
@@ -51,19 +47,11 @@ internal sealed class LineAdder
     // segments). A millionth of the snap distance: far below anything visible.
     private readonly double tinyDistance;
 
-    // Points that a contact may snap to: existing points near the line, plus
-    // every junction made during this call.
-    private readonly List<MapPoint> snapCandidates = new List<MapPoint>();
-    private readonly List<string> createdPointIds = new List<string>();
+    private readonly ChangeTracker tracker;
+    private readonly JunctionPicker picker;
 
-    // For every border touched by this call: how it was before (null if it is new).
-    private readonly Dictionary<string, Border?> bordersBefore = new Dictionary<string, Border?>(StringComparer.Ordinal);
-
-    // Borders put into the graph by the current InsertLine round.
+    // Borders put into the graph by the current round of steps 2 to 4.
     private readonly List<string> putBorderIds = new List<string>();
-
-    // Upper limit of check-and-repeat rounds (step 4b).
-    private const int MaxRepairRounds = 10;
 
     /// <summary>Prepares to add a line.</summary>
     /// <param name="graph">The graph to change.</param>
@@ -74,6 +62,8 @@ internal sealed class LineAdder
         this.graph = graph;
         this.snapDistance = snapDistance;
         tinyDistance = snapDistance * 1e-6;
+        tracker = new ChangeTracker(graph);
+        picker = new JunctionPicker(graph, tracker, snapDistance);
     }
 
     /// <summary>Throws when a snap distance is not a finite number above 0.</summary>
@@ -95,89 +85,19 @@ internal sealed class LineAdder
         if (line.Count < 2)
         {
             // All positions were on top of each other: a click, not a line.
-            return BuildResult();
+            return tracker.BuildResult(refused: false);
         }
 
-        List<string> touched = InsertLine(line, ExtraFields.None, null);
-        RepairCrossings(touched);
-        BorderJoiner.TidyCreatedPoints(graph, createdPointIds, RememberBorder, WasThereBefore);
-        return BuildResult();
-    }
-
-    // Steps 2 to 4 for one line. Returns the IDs of the borders it put into
-    // the graph (pieces of the line and of the borders it cut).
-    // "extras" and "keepId" are used when a border is put through again by
-    // RepairCrossings: its first piece keeps its ID and extra fields.
-    private List<string> InsertLine(List<Position> line, ExtraFields extras, string? keepId)
-    {
-        putBorderIds.Clear();
-
-        // Step 2: contacts, then one junction per contact, in a fixed order so
-        // that the same drawing always gives the same network.
-        List<Contact> contacts = ContactFinder.FindAll(graph, line, snapDistance);
-        contacts.Sort(CompareContacts);
-        CollectSnapCandidates(line);
-
-        List<LineCut> newLineCuts = new List<LineCut>();
-        SortedDictionary<string, List<LineCut>> borderCuts = new SortedDictionary<string, List<LineCut>>(StringComparer.Ordinal);
-        foreach (Contact contact in contacts)
+        List<string> putIn = InsertLine(line, ExtraFields.None, null);
+        bool clean = RepairCrossings(putIn);
+        if (!clean)
         {
-            string junctionId = JunctionFor(contact.Where);
-            newLineCuts.Add(new LineCut(contact.NewPlace, junctionId));
-            if (contact.Kind == ContactKind.OnItself)
-            {
-                newLineCuts.Add(new LineCut(contact.OtherPlace, junctionId));
-            }
-
-            if (contact.BorderId != null)
-            {
-                if (!borderCuts.ContainsKey(contact.BorderId))
-                {
-                    borderCuts.Add(contact.BorderId, new List<LineCut>());
-                }
-
-                borderCuts[contact.BorderId].Add(new LineCut(contact.OtherPlace, junctionId));
-            }
+            tracker.UndoAll();
+            return tracker.BuildResult(refused: true);
         }
 
-        // Steps 3 and 4.
-        foreach (KeyValuePair<string, List<LineCut>> entry in borderCuts)
-        {
-            SplitExistingBorder(entry.Key, entry.Value);
-        }
-
-        AddNewPieces(line, newLineCuts, extras, keepId);
-        return new List<string>(putBorderIds);
-    }
-
-    // Step 4b: snapping can bend a piece just enough to cross a border that
-    // the drawn line did not cross (see CrossingChecker.cs). Each border put
-    // in by the last round is checked; a failing one is taken out and put
-    // through steps 2 to 4 again. A few rounds always sufficed in the tests;
-    // the limit only guarantees that the loop ends.
-    private void RepairCrossings(List<string> touched)
-    {
-        List<string> toCheck = touched;
-        for (int round = 0; round < MaxRepairRounds && toCheck.Count > 0; round++)
-        {
-            toCheck.Sort(string.CompareOrdinal);
-            List<string> next = new List<string>();
-            foreach (string borderId in toCheck)
-            {
-                if (!graph.HasBorder(borderId) || !CrossingChecker.HasBadContact(graph, borderId, tinyDistance))
-                {
-                    continue;
-                }
-
-                Border border = graph.GetBorder(borderId);
-                List<Position> fullLine = graph.FullLine(border);
-                RememberBorder(borderId);
-                graph.RemoveBorder(borderId);
-                next.AddRange(InsertLine(fullLine, border.Extras, borderId));
-            }
-
-            toCheck = next;
-        }
+        BorderJoiner.TidyCreatedPoints(graph, tracker);
+        return tracker.BuildResult(refused: false);
     }
 
     // Step 1: checks the drawn positions and drops any that repeat the previous one.
@@ -206,9 +126,56 @@ internal sealed class LineAdder
         return line;
     }
 
+    // Steps 2 to 4 for one line. Returns the IDs of the borders it put into
+    // the graph (pieces of the line and of the borders it cut).
+    // "extras" and "keepId" are used when a border is put through again by
+    // RepairCrossings: its first piece keeps its ID and extra fields.
+    private List<string> InsertLine(List<Position> line, ExtraFields extras, string? keepId)
+    {
+        putBorderIds.Clear();
+
+        // Step 2: contacts, sorted, then one junction per contact.
+        List<Contact> contacts = ContactFinder.FindAll(graph, line, snapDistance);
+        contacts.Sort(CompareContacts);
+        picker.PrepareFor(line);
+
+        List<LineCut> newLineCuts = new List<LineCut>();
+        List<string> metBorders = new List<string>();   // in the order first met
+        Dictionary<string, List<LineCut>> borderCuts = new Dictionary<string, List<LineCut>>(StringComparer.Ordinal);
+        foreach (Contact contact in contacts)
+        {
+            string junctionId = picker.JunctionFor(contact.Where);
+            newLineCuts.Add(new LineCut(contact.NewPlace, junctionId));
+            if (contact.Kind == ContactKind.OnItself)
+            {
+                newLineCuts.Add(new LineCut(contact.OtherPlace, junctionId));
+            }
+
+            if (contact.BorderId != null)
+            {
+                if (!borderCuts.ContainsKey(contact.BorderId))
+                {
+                    borderCuts.Add(contact.BorderId, new List<LineCut>());
+                    metBorders.Add(contact.BorderId);
+                }
+
+                borderCuts[contact.BorderId].Add(new LineCut(contact.OtherPlace, junctionId));
+            }
+        }
+
+        // Steps 3 and 4.
+        foreach (string borderId in metBorders)
+        {
+            SplitExistingBorder(borderId, borderCuts[borderId]);
+        }
+
+        AddNewPieces(line, newLineCuts, extras, keepId);
+        return new List<string>(putBorderIds);
+    }
+
     // Order of contacts: by kind (existing points, then existing borders, then
     // the line itself, then its ends), then along the new line, then by
-    // border ID, then along that border.
+    // position. Only contacts at the very same place are left to the IDs.
     private static int CompareContacts(Contact first, Contact second)
     {
         int result = first.Kind.CompareTo(second.Kind);
@@ -219,7 +186,7 @@ internal sealed class LineAdder
 
         if (result == 0)
         {
-            result = string.CompareOrdinal(first.BorderId, second.BorderId);
+            result = GeometricOrder.ComparePositions(first.Where, second.Where);
         }
 
         if (result == 0)
@@ -227,52 +194,59 @@ internal sealed class LineAdder
             result = first.OtherPlace.CompareTo(second.OtherPlace);
         }
 
-        return result;
+        return result != 0 ? result : string.CompareOrdinal(first.BorderId, second.BorderId);
     }
 
-    // The existing points a contact could snap to. A contact lies at most one
-    // snap distance from the line, and its junction at most one more.
-    private void CollectSnapCandidates(List<Position> line)
+    // Step 4b: snapping can bend a piece just enough to cross a border that
+    // the drawn line did not cross (see CrossingChecker.cs). Each border put
+    // in by the last round is checked; a failing one is taken out and put
+    // through steps 2 to 4 again. Returns false if crossings remain after the
+    // last round (the caller then undoes the whole line).
+    private bool RepairCrossings(List<string> putIn)
     {
-        snapCandidates.Clear();
-        BoundingBox area = BoundingBox.Around(line).Grow(2 * snapDistance);
-        foreach (MapPoint point in graph.Points)
+        List<string> toCheck = putIn;
+        for (int round = 0; round <= MaxRepairRounds; round++)
         {
-            if (area.Contains(point.Position))
+            List<string> failing = new List<string>();
+            foreach (string borderId in toCheck)
             {
-                snapCandidates.Add(point);
+                if (graph.HasBorder(borderId) && !failing.Contains(borderId)
+                    && CrossingChecker.HasBadContact(graph, borderId, tinyDistance))
+                {
+                    failing.Add(borderId);
+                }
             }
-        }
-    }
 
-    // The junction for a contact: the nearest candidate point within the snap
-    // distance (ties go to the smaller ID), or else a new point right there.
-    private string JunctionFor(Position where)
-    {
-        MapPoint? best = null;
-        double bestDistance = double.MaxValue;
-        foreach (MapPoint candidate in snapCandidates)
-        {
-            double distance = SegmentMath.Distance(where, candidate.Position);
-            bool nearer = distance < bestDistance
-                || (distance == bestDistance && best != null && string.CompareOrdinal(candidate.Id, best.Id) < 0);
-            if (distance <= snapDistance && nearer)
+            if (failing.Count == 0)
             {
-                best = candidate;
-                bestDistance = distance;
+                return true;
             }
+
+            if (round == MaxRepairRounds)
+            {
+                return false;
+            }
+
+            GeometricOrder.SortBorders(graph, failing);
+            List<string> next = new List<string>();
+            foreach (string borderId in failing)
+            {
+                if (!graph.HasBorder(borderId))
+                {
+                    continue;  // already cut up while repairing another one
+                }
+
+                Border border = graph.GetBorder(borderId);
+                List<Position> fullLine = graph.FullLine(border);
+                tracker.RememberBorder(borderId);
+                graph.RemoveBorder(borderId);
+                next.AddRange(InsertLine(fullLine, border.Extras, borderId));
+            }
+
+            toCheck = next;
         }
 
-        if (best != null)
-        {
-            return best.Id;
-        }
-
-        MapPoint created = new MapPoint(StableIds.NewPointId(), where);
-        graph.AddPoint(created);
-        snapCandidates.Add(created);
-        createdPointIds.Add(created.Id);
-        return created.Id;
+        return false;
     }
 
     // Step 3: cuts one existing border at its junctions. The first piece keeps
@@ -287,93 +261,62 @@ internal sealed class LineAdder
         allCuts.Add(new LineCut(fullLine.Count - 1, border.EndPointId));
         List<LinePiece> pieces = PolylineSplitter.Split(fullLine, allCuts, graph, tinyDistance);
 
-        if (pieces.Count == 1 && IsSameBorder(pieces[0], border))
+        if (pieces.Count == 1 && pieces[0].StartId == border.StartPointId && pieces[0].EndId == border.EndPointId
+            && BorderShapes.SamePositions(pieces[0].Inner, border.InnerLine))
         {
             return;  // Only touched at its own ends: nothing to cut.
         }
 
-        RememberBorder(borderId);
+        tracker.RememberBorder(borderId);
         graph.RemoveBorder(borderId);
-        bool idUsed = false;
+        string? idToKeep = borderId;
         foreach (LinePiece piece in pieces)
         {
-            // Snapping can send a border to a junction and back again (A to B,
-            // then B to A): the second trip would be a double of the first.
-            if (DuplicateFinder.DuplicatesExistingBorder(graph, piece, snapDistance))
+            // A spike of an existing border can only come from snapping
+            // (out to a junction and back): it is dropped. So is a piece that
+            // would double another border (A to B, then B to A).
+            if (PolylineSplitter.IsSpike(piece) || DuplicateFinder.DuplicatesExistingBorder(graph, piece, snapDistance))
             {
                 continue;
             }
 
-            string id = idUsed ? StableIds.NewBorderId() : borderId;
-            idUsed = true;
-            RememberBorder(id);
-            graph.PutBorder(new Border(id, piece.StartId, piece.EndId, piece.Inner, border.Extras));
-            putBorderIds.Add(id);
+            PutPiece(piece, border.Extras, ref idToKeep);
         }
     }
 
-    private static bool IsSameBorder(LinePiece piece, Border border)
-    {
-        return piece.StartId == border.StartPointId && piece.EndId == border.EndPointId
-            && BorderShapes.SamePositions(piece.Inner, border.InnerLine);
-    }
-
-    // Step 4: adds the pieces of the new line that are not doubles.
+    // Step 4: adds the pieces of the new line that are not doubles. A spike
+    // (the user drew out and straight back) becomes a dead end to its tip.
     private void AddNewPieces(List<Position> line, List<LineCut> cuts, ExtraFields extras, string? keepId)
     {
-        foreach (LinePiece piece in PolylineSplitter.Split(line, cuts, graph, tinyDistance))
+        foreach (LinePiece cutPiece in PolylineSplitter.Split(line, cuts, graph, tinyDistance))
         {
-            if (DuplicateFinder.DuplicatesExistingBorder(graph, piece, snapDistance))
+            LinePiece piece = cutPiece;
+            if (PolylineSplitter.IsSpike(piece))
             {
-                continue;
+                string tipId = picker.JunctionFor(piece.Inner[0]);
+                if (tipId == piece.StartId)
+                {
+                    continue;  // the tip is within the snap distance: nothing left
+                }
+
+                piece = new LinePiece(piece.StartId, tipId, new List<Position>());
             }
 
-            string id = keepId ?? StableIds.NewBorderId();
-            keepId = null;
-            RememberBorder(id);
-            graph.PutBorder(new Border(id, piece.StartId, piece.EndId, piece.Inner, extras));
-            putBorderIds.Add(id);
+            if (!DuplicateFinder.DuplicatesExistingBorder(graph, piece, snapDistance))
+            {
+                PutPiece(piece, extras, ref keepId);
+            }
         }
     }
 
-    // Must be called BEFORE a border is changed, removed or created.
-    private void RememberBorder(string borderId)
+    // Puts one piece into the graph as a border. The first piece put takes
+    // the ID to keep (if any); the others get new IDs.
+    private void PutPiece(LinePiece piece, ExtraFields extras, ref string? idToKeep)
     {
-        if (!bordersBefore.ContainsKey(borderId))
-        {
-            bordersBefore.Add(borderId, graph.HasBorder(borderId) ? graph.GetBorder(borderId) : null);
-        }
-    }
-
-    // True if the border existed before this call (touched or not).
-    private bool WasThereBefore(string borderId)
-    {
-        return !bordersBefore.TryGetValue(borderId, out Border? before) || before != null;
-    }
-
-    private AddLineResult BuildResult()
-    {
-        List<string> added = new List<string>();
-        List<string> changed = new List<string>();
-        List<string> removed = new List<string>();
-        foreach (KeyValuePair<string, Border?> entry in bordersBefore)
-        {
-            bool existsNow = graph.HasBorder(entry.Key);
-            if (entry.Value == null && existsNow)
-            {
-                added.Add(entry.Key);
-            }
-            else if (entry.Value != null && !existsNow)
-            {
-                removed.Add(entry.Key);
-            }
-            else if (entry.Value != null && !BorderShapes.HaveSameShape(entry.Value, graph.GetBorder(entry.Key)))
-            {
-                changed.Add(entry.Key);
-            }
-        }
-
-        List<string> addedPoints = createdPointIds.FindAll(graph.HasPoint);
-        return new AddLineResult(added, changed, removed, addedPoints);
+        string id = idToKeep ?? StableIds.NewBorderId();
+        idToKeep = null;
+        tracker.RememberBorder(id);
+        graph.PutBorder(new Border(id, piece.StartId, piece.EndId, piece.Inner, extras));
+        putBorderIds.Add(id);
     }
 }

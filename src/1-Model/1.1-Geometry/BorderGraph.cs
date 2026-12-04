@@ -18,7 +18,7 @@
 // commands (step 4), never directly.
 //
 // Speed: borders keep a bounding box, so a new line is only compared with the
-// borders near it (see BoundingBox.cs).
+// borders near it (see BoundingBox.cs). Snapping rules: SnapFinder.cs.
 
 using System;
 using System.Collections.Generic;
@@ -115,6 +115,21 @@ public sealed class BorderGraph
         }
     }
 
+    /// <summary>
+    /// All points in no particular order, without copying or sorting: for the
+    /// algorithms of this folder, which sort their findings themselves.
+    /// </summary>
+    internal IEnumerable<MapPoint> PointsInAnyOrder
+    {
+        get { return points.Values; }
+    }
+
+    /// <summary>All borders in no particular order, without copying or sorting (see PointsInAnyOrder).</summary>
+    internal IEnumerable<Border> BordersInAnyOrder
+    {
+        get { return borders.Values; }
+    }
+
     /// <summary>True if a point with this ID exists.</summary>
     /// <param name="pointId">The ID to look for.</param>
     /// <returns>True if found.</returns>
@@ -197,63 +212,7 @@ public sealed class BorderGraph
     /// <returns>The snap target; its Kind is None when nothing is near.</returns>
     public SnapTarget FindSnapTarget(Position where, double snapDistance)
     {
-        LineAdder.CheckSnapDistance(snapDistance);
-        SnapTarget best = SnapTarget.Nothing(where);
-        double bestDistance = double.MaxValue;
-
-        // The dictionaries are read in no particular order (no sorting, to
-        // stay fast under a moving mouse), so a tie in distance is broken by
-        // the smaller ID: the answer never depends on the order.
-        foreach (MapPoint point in points.Values)
-        {
-            double distance = SegmentMath.Distance(where, point.Position);
-            if (distance <= snapDistance && IsBetter(distance, point.Id, bestDistance, best.PointId))
-            {
-                best = SnapTarget.ToPoint(point.Position, point.Id);
-                bestDistance = distance;
-            }
-        }
-
-        if (best.Kind == SnapKind.Point)
-        {
-            return best;
-        }
-
-        BoundingBox searchBox = new BoundingBox(where.X, where.Y, where.X, where.Y).Grow(snapDistance);
-        foreach (Border border in borders.Values)
-        {
-            if (!borderBoxes[border.Id].Touches(searchBox))
-            {
-                continue;
-            }
-
-            List<Position> line = FullLine(border);
-            for (int i = 0; i + 1 < line.Count; i++)
-            {
-                double t = SegmentMath.ClosestParameter(where, line[i], line[i + 1]);
-                Position onBorder = SegmentMath.PointAt(line[i], line[i + 1], t);
-                double distance = SegmentMath.Distance(where, onBorder);
-                if (distance <= snapDistance && IsBetter(distance, border.Id, bestDistance, best.BorderId))
-                {
-                    best = SnapTarget.ToBorder(onBorder, border.Id);
-                    bestDistance = distance;
-                }
-            }
-        }
-
-        return best;
-    }
-
-    // True when a candidate is nearer than the best so far, or equally near
-    // with a smaller ID.
-    private static bool IsBetter(double distance, string id, double bestDistance, string? bestId)
-    {
-        if (distance != bestDistance)
-        {
-            return distance < bestDistance;
-        }
-
-        return bestId == null || string.CompareOrdinal(id, bestId) < 0;
+        return SnapFinder.Find(this, where, snapDistance);
     }
 
     /// <summary>

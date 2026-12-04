@@ -20,7 +20,8 @@
 //      which the crossing formula (a) cannot handle.
 //   4. The line crossing or touching itself (a figure 8, a closed loop).
 //
-// Speed: only borders whose bounding box is near the line are examined
+// Speed: only borders whose bounding box is near the line are examined, and
+// for each segment of the line only the borders near that segment
 // (BoundingBox.cs). Comparing segments pair by pair is the simple, slow-ish
 // method; Bentley-Ottmann sweep algorithms are faster but much harder to read
 // and to make robust (de Berg et al., "Computational Geometry", chapter 2).
@@ -72,11 +73,14 @@ internal static class ContactFinder
 
         BoundingBox lineBox = BoundingBox.Around(line).Grow(snapDistance);
         AddPointContacts(graph, line, lineBox, snapDistance, contacts);
-        foreach (Border border in graph.Borders)
+
+        // The order in which borders are visited does not matter: the
+        // contacts are sorted afterwards (LineAdder.CompareContacts).
+        foreach (Border border in graph.BordersInAnyOrder)
         {
             if (graph.BoxOf(border.Id).Touches(lineBox))
             {
-                AddBorderContacts(border.Id, graph.FullLine(border), line, snapDistance, contacts);
+                AddBorderContacts(graph, border, line, snapDistance, contacts);
             }
         }
 
@@ -87,7 +91,7 @@ internal static class ContactFinder
     // Kind 2: existing junction points near the line.
     private static void AddPointContacts(BorderGraph graph, List<Position> line, BoundingBox lineBox, double snapDistance, List<Contact> contacts)
     {
-        foreach (MapPoint point in graph.Points)
+        foreach (MapPoint point in graph.PointsInAnyOrder)
         {
             if (!lineBox.Contains(point.Position))
             {
@@ -96,6 +100,12 @@ internal static class ContactFinder
 
             for (int i = 0; i + 1 < line.Count; i++)
             {
+                // Quick rectangle test first: most points are far from most segments.
+                if (!BoundingBox.OfSegment(line[i], line[i + 1]).Grow(snapDistance).Contains(point.Position))
+                {
+                    continue;
+                }
+
                 double t = SegmentMath.ClosestParameter(point.Position, line[i], line[i + 1]);
                 double distance = SegmentMath.Distance(point.Position, SegmentMath.PointAt(line[i], line[i + 1], t));
                 if (distance <= snapDistance)
@@ -107,18 +117,30 @@ internal static class ContactFinder
     }
 
     // Kind 3: one existing border against the new line, segment by segment.
-    private static void AddBorderContacts(string borderId, List<Position> old, List<Position> line, double snapDistance, List<Contact> contacts)
+    // Each new segment is first compared with the whole border's box, so a
+    // long line drawn across a big map only looks closely at the few borders
+    // each of its segments actually comes near.
+    private static void AddBorderContacts(BorderGraph graph, Border border, List<Position> line, double snapDistance, List<Contact> contacts)
     {
+        string borderId = border.Id;
+        BoundingBox borderBox = graph.BoxOf(borderId);
+        List<Position>? old = null;  // the border's line, read only if needed
         for (int i = 0; i + 1 < line.Count; i++)
         {
             Position a = line[i];
             Position b = line[i + 1];
-            BoundingBox newBox = BoundingBox.Around(new[] { a, b }).Grow(snapDistance);
+            BoundingBox newBox = BoundingBox.OfSegment(a, b).Grow(snapDistance);
+            if (!newBox.Touches(borderBox))
+            {
+                continue;
+            }
+
+            old ??= graph.FullLine(border);
             for (int j = 0; j + 1 < old.Count; j++)
             {
                 Position c = old[j];
                 Position d = old[j + 1];
-                if (!newBox.Touches(BoundingBox.Around(new[] { c, d })))
+                if (!newBox.Touches(BoundingBox.OfSegment(c, d)))
                 {
                     continue;
                 }

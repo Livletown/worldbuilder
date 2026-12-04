@@ -59,6 +59,15 @@ public readonly record struct BoundingBox(double MinX, double MinY, double MaxX,
         return new BoundingBox(minX, minY, maxX, maxY);
     }
 
+    /// <summary>The box around one segment (no list needed, so it is fast in long loops).</summary>
+    /// <param name="a">One end.</param>
+    /// <param name="b">The other end.</param>
+    /// <returns>The smallest box containing both ends.</returns>
+    public static BoundingBox OfSegment(Position a, Position b)
+    {
+        return new BoundingBox(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Max(a.X, b.X), Math.Max(a.Y, b.Y));
+    }
+
     /// <summary>The same box, made larger by a margin on every side.</summary>
     /// <param name="margin">How much to add on each side (for example the snap distance).</param>
     /// <returns>The larger box.</returns>

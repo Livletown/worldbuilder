@@ -25,12 +25,15 @@ public sealed class AddLineResult
     /// <param name="changedBorderIds">Borders that kept their ID but got a new line or new ends.</param>
     /// <param name="removedBorderIds">Borders that no longer exist.</param>
     /// <param name="addedPointIds">Junction points that did not exist before.</param>
+    /// <param name="refused">True when the line could not be added cleanly and nothing was changed.</param>
     public AddLineResult(
         IEnumerable<string> addedBorderIds,
         IEnumerable<string> changedBorderIds,
         IEnumerable<string> removedBorderIds,
-        IEnumerable<string> addedPointIds)
+        IEnumerable<string> addedPointIds,
+        bool refused = false)
     {
+        WasRefused = refused;
         AddedBorderIds = Sorted(addedBorderIds);
         ChangedBorderIds = Sorted(changedBorderIds);
         RemovedBorderIds = Sorted(removedBorderIds);
@@ -48,6 +51,14 @@ public sealed class AddLineResult
 
     /// <summary>Junction points that did not exist before. Existing points are never moved or removed.</summary>
     public IReadOnlyList<string> AddedPointIds { get; }
+
+    /// <summary>
+    /// True when the line could not be added without leaving two borders
+    /// crossing without a junction (a very rare tangle of snapped positions).
+    /// The graph is then left exactly as it was, and the drawing tools can
+    /// ask the user to draw the line again, perhaps zoomed in.
+    /// </summary>
+    public bool WasRefused { get; }
 
     /// <summary>True when the line changed nothing (for example a line drawn exactly over an existing border).</summary>
     public bool ChangedNothing
