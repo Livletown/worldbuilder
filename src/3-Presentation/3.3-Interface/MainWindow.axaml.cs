@@ -1,20 +1,33 @@
 // MainWindow.axaml.cs (subset 3.3 Interface)
 //
-// WHAT: the code behind MainWindow.axaml. For now it only fills in the version text.
+// WHAT: the code behind MainWindow.axaml. It fills in the version text,
+// builds the demo map once the window is open, and writes the name of the
+// province under the cursor in the status line.
 //
 // WHY: showing the version in the window is the simplest way for Alban and his
-// friends to check that they all run the same release.
+// friends to check that they all run the same release. The demo map is built
+// on a background thread (Task.Run) so the window appears at once instead of
+// freezing for the second or so that 5,000 provinces take.
 
+using System;
 using System.Reflection;
+using System.Threading.Tasks;
 using Avalonia.Controls;
+using FantasyMap.Model.Geometry;
 
 namespace FantasyMap.Presentation.Interface;
 
 /// <summary>
-/// The app's main window. In step 0 it shows a welcome text and the version number.
+/// The app's main window: version, the map view (with a demo map) and a status line.
 /// </summary>
 public sealed partial class MainWindow : Window
 {
+    /// <summary>Provinces across in the demo map.</summary>
+    public const int DemoColumns = 100;
+
+    /// <summary>Provinces down in the demo map (100 x 50 = 5,000 provinces).</summary>
+    public const int DemoRows = 50;
+
     /// <summary>
     /// Builds the window from MainWindow.axaml and writes the version number into it.
     /// </summary>
@@ -22,6 +35,46 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         VersionText.Text = "Version " + DescribeVersion();
+        MapArea.HoveredProvinceChanged += OnHoveredProvinceChanged;
+        Opened += OnOpened;
+    }
+
+    /// <summary>A task that finishes once the demo map is shown (used by tests to wait for it).</summary>
+    public Task DemoMapShown { get; private set; } = Task.CompletedTask;
+
+    private void OnOpened(object? sender, EventArgs e)
+    {
+        DemoMapShown = ShowDemoMapAsync();
+    }
+
+    private async Task ShowDemoMapAsync()
+    {
+        try
+        {
+            ProvinceMap map = await Task.Run(() => DemoMap.Build(DemoColumns, DemoRows));
+
+            // After "await", we are back on the window's thread, the only one
+            // allowed to change what is on screen.
+            MapArea.ShowMap(map);
+            StatusText.Text = $"Demo map: {map.ProvinceCount:N0} provinces.";
+        }
+        catch (Exception problem)
+        {
+            // Never leave "Preparing..." on screen forever: say what went wrong.
+            StatusText.Text = "The demo map could not be shown: " + problem.Message;
+        }
+    }
+
+    private void OnHoveredProvinceChanged(object? sender, string? provinceId)
+    {
+        if (MapArea.Map == null)
+        {
+            return;
+        }
+
+        StatusText.Text = provinceId == null
+            ? "No province under the cursor."
+            : "Under the cursor: " + MapArea.Map.GetProvince(provinceId).Name;
     }
 
     /// <summary>

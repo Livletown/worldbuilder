@@ -1,24 +1,28 @@
 <!--
   MainWindow.axaml (subset 3.3 Interface)
-  The layout of the main window. For step 0 it only shows a welcome text and
-  the version number, so a friend can check which release they installed.
-  The map view (3.1) and the toolbar (3.2) are added in steps 3 and 4.
+  The layout of the main window: a thin bar on top (name, version, help),
+  the map filling the rest (MapView, subset 3.1), and a status line at the
+  bottom saying which province is under the cursor.
+  Step 3 shows a made-up demo map (DemoMap.cs); drawing tools arrive in step 4.
 -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:rendering="using:FantasyMap.Presentation.Rendering"
         x:Class="FantasyMap.Presentation.Interface.MainWindow"
         Title="Worldbuilder"
         Width="1100" Height="750"
         WindowStartupLocation="CenterScreen">
-  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
-    <TextBlock x:Name="WelcomeText"
-               Text="Worldbuilder"
-               FontSize="28"
-               HorizontalAlignment="Center" />
-    <TextBlock Text="Empty map. Drawing tools arrive in a later version."
-               HorizontalAlignment="Center" />
-    <TextBlock x:Name="VersionText"
-               HorizontalAlignment="Center"
-               Opacity="0.6" />
-  </StackPanel>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="10,6">
+      <StackPanel Orientation="Horizontal" Spacing="16">
+        <TextBlock x:Name="WelcomeText" Text="Worldbuilder" FontWeight="Bold" />
+        <TextBlock x:Name="VersionText" Opacity="0.6" />
+        <TextBlock Text="Drag to move the map. Mouse wheel to zoom." Opacity="0.8" />
+      </StackPanel>
+    </Border>
+    <Border DockPanel.Dock="Bottom" Padding="10,4">
+      <TextBlock x:Name="StatusText" Text="Preparing the demo map..." />
+    </Border>
+    <rendering:MapView x:Name="MapArea" />
+  </DockPanel>
 </Window>
