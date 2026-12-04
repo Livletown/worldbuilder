@@ -27,7 +27,11 @@ public sealed class ProvinceOpeningTests
 
         Assert.Equal(drawn.ProvinceCount, opened.ProvinceCount);
         AssertConsistent(opened, 1, true);
-        Assert.Same(drawn.Provinces[0], opened.Provinces[0]);  // provinces are kept as given
+        for (int i = 0; i < drawn.ProvinceCount; i++)
+        {
+            Assert.Equal(drawn.Provinces[i].Id, opened.Provinces[i].Id);
+            Assert.Equal(drawn.Provinces[i].Rings.Count, opened.Provinces[i].Rings.Count);
+        }
     }
 
     [Fact]
@@ -38,14 +42,39 @@ public sealed class ProvinceOpeningTests
 
         Assert.Equal("pv-t", opened.FindProvinceAt(new Position(4, 2)));
         Assert.Equal("pv-t", opened.ProvinceOnLeftOf(new BorderStep("bd-ab", false)));
+
+        // The ring is rewritten in the standard direction (FaceCycle.cs), keeping name and ID.
+        Province province = opened.GetProvince("pv-t");
+        Assert.Equal("T", province.Name);
+        Assert.Equal("pv-t", opened.ProvinceOnLeftOf(province.Rings[0].Steps[0]));
+        AssertConsistent(opened, 1, true);
     }
 
     [Fact]
-    public void Areas_without_a_province_are_allowed_and_stay_empty()
+    public void Areas_without_a_province_are_allowed_until_an_edit_touches_them()
     {
         ProvinceMap opened = new ProvinceMap(TrianglePoints(), TriangleBorders(), new Province[0]);
         Assert.Equal(0, opened.ProvinceCount);
         Assert.Null(opened.FindProvinceAt(new Position(4, 2)));
+
+        // A line across the empty area: both pieces become provinces (rule in ProvinceMap.cs).
+        ProvinceChanges changes = opened.AddLine(new[] { new Position(5, -1), new Position(5, 9) }, 1);
+        Assert.Equal(2, changes.AddedProvinceIds.Count);
+    }
+
+    [Fact]
+    public void A_hole_ring_listed_first_is_put_back_in_order()
+    {
+        ProvinceMap drawn = Square(10);
+        Draw(drawn, 3, 3, 6, 3, 6, 6, 3, 6, 3, 3);
+        Province around = At(drawn, 1, 1);
+        Province swapped = new Province(around.Id, "Around", new[] { around.Rings[1], around.Rings[0] });
+        List<Province> provinces = new List<Province> { swapped, At(drawn, 4, 4) };
+
+        ProvinceMap opened = new ProvinceMap(drawn.Points, drawn.Borders, provinces);
+
+        AssertConsistent(opened, 1, true);
+        Assert.Equal(around.Rings[0].Steps, opened.GetProvince(around.Id).Rings[0].Steps);
     }
 
     [Fact]

@@ -130,6 +130,36 @@ public sealed class ProvinceDrawingTests
     }
 
     [Fact]
+    public void A_large_island_does_not_take_the_ID_of_the_province_around_it()
+    {
+        ProvinceMap map = Square(20);
+        string around = map.Provinces[0].Id;
+
+        // The island (area 256) is larger than what is left around it (144).
+        ProvinceChanges changes = Draw(map, 2, 2, 18, 2, 18, 18, 2, 18, 2, 2);
+
+        Assert.Equal(new[] { around }, changes.ChangedProvinceIds);
+        Assert.Equal(around, At(map, 1, 1).Id);
+        Assert.Equal(changes.AddedProvinceIds[0], At(map, 10, 10).Id);
+    }
+
+    [Fact]
+    public void Two_mirror_image_pieces_always_give_the_ID_to_the_same_piece()
+    {
+        // The review of step 2b saw the ID go left or right at random here,
+        // because the two areas differed in their last digit.
+        for (int run = 0; run < 20; run++)
+        {
+            ProvinceMap map = new ProvinceMap();
+            Draw(map, 0.1, 0.1, 10.3, 0.1, 10.3, 7.7, 0.1, 7.7, 0.1, 0.1);
+            Draw(map, -1, 3.9, 11.3, 3.9);
+            string top = At(map, 5, 2).Id;
+            Draw(map, 5.2, -1, 5.2, 8.7);
+            Assert.Equal(top, At(map, 2, 2).Id);  // the piece whose corner comes first by position
+        }
+    }
+
+    [Fact]
     public void An_island_on_a_lake_on_an_island_nests_correctly()
     {
         ProvinceMap map = Square(30);

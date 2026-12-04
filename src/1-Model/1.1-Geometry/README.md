@@ -10,6 +10,6 @@
 
 **Why ExtraFields lives here.** Every kind of element must carry it, and Geometry is the one subset all of them may use. It is plain text the model never reads, so Geometry still knows nothing about files.
 
-Step 2b: `ProvinceMap`, a border graph with its provinces kept in step. Every closed area becomes a province (`FaceFinder.cs` walks round the areas; `FaceLayout.cs` finds which area holds each island). Drawing a line splits the provinces it crosses: the largest piece keeps the ID and name (`ProvinceUpdater.cs`); `MergeProvinces` removes shared borders (`ProvinceMerger.cs`). Opened maps are checked for crossings and provinces that are not one area (`MapChecker.cs`). Ring direction rule: `FaceCycle.cs`.
+Step 2b: `ProvinceMap`, a border graph with its provinces kept in step. Every closed area becomes a province (`FaceFinder.cs` walks round the areas; `FaceLayout.cs` finds which area holds each island). Drawing a line splits the provinces it crosses: one piece keeps the ID and name, normally the largest but never an island drawn inside (`ProvinceUpdater.cs`, `PieceRanking.cs`); `MergeProvinces` removes shared borders (`ProvinceMerger.cs`). Opened maps are checked for crossings and provinces that are not one area (`MapChecker.cs`, `ProvinceMatcher.cs`). Ring direction rule: `FaceCycle.cs`.
 
 **Not yet.** Province names, owners and attributes are edited through commands (steps 4 and 7); simplification for zoomed-out views comes with the renderer (step 3).

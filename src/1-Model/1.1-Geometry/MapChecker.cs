@@ -5,9 +5,11 @@
 //   1. two junction points at exactly the same place;
 //   2. borders crossing or touching each other (or themselves) away from a
 //      shared junction;
+//   0. provinces with a repeated ID, no ring step, or a step naming a
+//      border that does not exist (CheckRingBorders, run first);
 //   3. provinces whose rings do not go exactly round one closed area of the
 //      map (for example a hole lying outside its province), and two
-//      provinces covering the same area.
+//      provinces covering the same area (ProvinceMatcher.cs).
 //
 // WHY: the step 2a report found that a broken map makes adding lines slow
 // and likely to be refused near the broken spot, and province upkeep
@@ -49,7 +51,7 @@ internal static class MapChecker
             return null;  // the areas of a broken graph mean nothing
         }
 
-        return MatchProvinces(graph, provinces, problems);
+        return ProvinceMatcher.Match(graph, provinces, problems);
     }
 
     private static void FindSamePlacePoints(BorderGraph graph, List<string> problems)
@@ -170,113 +172,5 @@ internal static class MapChecker
     private static double High(List<Position> line, int i, bool alongY)
     {
         return alongY ? Math.Max(line[i].Y, line[i + 1].Y) : Math.Max(line[i].X, line[i + 1].X);
-    }
-
-    // Each province must have exactly the borders of one area, and no two
-    // provinces the same area. Comparing sets of border IDs is enough: two
-    // different areas never have the same set of borders.
-    private static Dictionary<string, Face> MatchProvinces(BorderGraph graph, IReadOnlyList<Province> provinces, List<string> problems)
-    {
-        Dictionary<string, List<Face>> facesOfBorder = new Dictionary<string, List<Face>>(StringComparer.Ordinal);
-        Dictionary<Face, HashSet<string>> bordersOfFace = new Dictionary<Face, HashSet<string>>();
-        foreach (Face face in FaceFinder.Find(graph).AllFaces())
-        {
-            HashSet<string> ids = BorderIds(face);
-            bordersOfFace.Add(face, ids);
-            foreach (string id in ids)
-            {
-                if (!facesOfBorder.ContainsKey(id))
-                {
-                    facesOfBorder.Add(id, new List<Face>());
-                }
-
-                facesOfBorder[id].Add(face);
-            }
-        }
-
-        Dictionary<string, Face> matches = new Dictionary<string, Face>(StringComparer.Ordinal);
-        Dictionary<Face, string> provinceOfFace = new Dictionary<Face, string>();
-        foreach (Province province in provinces)
-        {
-            Face? match = FindFace(province, facesOfBorder, bordersOfFace);
-            if (match == null)
-            {
-                problems.Add("Province '" + province.Id + "': its rings do not go exactly round one closed area of the map "
-                    + "(for example a hole lying outside it, or a ring following a loose line).");
-            }
-            else if (provinceOfFace.TryGetValue(match, out string? other))
-            {
-                problems.Add("Provinces '" + other + "' and '" + province.Id + "' cover the same area.");
-            }
-            else
-            {
-                provinceOfFace.Add(match, province.Id);
-                matches.Add(province.Id, match);
-            }
-        }
-
-        return matches;
-    }
-
-    private static Face? FindFace(Province province, Dictionary<string, List<Face>> facesOfBorder, Dictionary<Face, HashSet<string>> bordersOfFace)
-    {
-        HashSet<string> wanted = new HashSet<string>(StringComparer.Ordinal);
-        foreach (ProvinceRing ring in province.Rings)
-        {
-            foreach (BorderStep step in ring.Steps)
-            {
-                wanted.Add(step.BorderId);
-            }
-        }
-
-        if (wanted.Count == 0)
-        {
-            return null;
-        }
-
-        // The area must contain the province's first border, so only the
-        // (at most two) areas along that border need comparing.
-        string firstId = FirstBorderId(province);
-        if (!facesOfBorder.TryGetValue(firstId, out List<Face>? candidates))
-        {
-            return null;  // a border that bounds no area at all (a loose line)
-        }
-
-        foreach (Face candidate in candidates)
-        {
-            if (bordersOfFace[candidate].SetEquals(wanted))
-            {
-                return candidate;
-            }
-        }
-
-        return null;
-    }
-
-    private static string FirstBorderId(Province province)
-    {
-        foreach (ProvinceRing ring in province.Rings)
-        {
-            if (ring.Steps.Count > 0)
-            {
-                return ring.Steps[0].BorderId;
-            }
-        }
-
-        throw new InvalidOperationException("The province has no steps.");
-    }
-
-    private static HashSet<string> BorderIds(Face face)
-    {
-        HashSet<string> ids = new HashSet<string>(StringComparer.Ordinal);
-        foreach (FaceCycle cycle in face.AllCycles)
-        {
-            foreach (BorderStep step in cycle.Steps)
-            {
-                ids.Add(step.BorderId);
-            }
-        }
-
-        return ids;
     }
 }

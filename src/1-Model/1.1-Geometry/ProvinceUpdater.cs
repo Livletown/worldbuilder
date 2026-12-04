@@ -10,9 +10,10 @@
 // each touched area, a position well inside it is taken, and the province
 // that covered that position BEFORE the edit is its "claimant":
 //   - one area claims a province: it keeps that province's ID and name;
-//   - several areas claim the same province (a line cut it in pieces): the
-//     LARGEST piece keeps the ID; the others become new provinces with new
-//     IDs and a copy of the name and of any extra fields;
+//   - several areas claim the same province (a line cut it in pieces): one
+//     piece keeps the ID (chosen by PieceRanking.cs: normally the largest,
+//     but never an island drawn inside another piece); the others become
+//     new provinces with new IDs and a copy of the name and extra fields;
 //   - an area that claims no province (a loop drawn in empty space, or in an
 //     area that had no province) becomes a new province with an empty name.
 // A province claimed by no area any more is removed. This happens only when
@@ -92,81 +93,19 @@ internal static class ProvinceUpdater
     public static ProvinceChanges Apply(BorderGraph graph, ProvinceStore store, List<Face> faces, HashSet<string> affected,
         Func<string, string>? renameClaim, AddLineResult borders, IEnumerable<string> removedPointIds)
     {
-        HashSet<string> mayClaim = new HashSet<string>(affected, StringComparer.Ordinal);
-        foreach (Face face in faces)
-        {
-            foreach (FaceCycle cycle in face.AllCycles)
-            {
-                foreach (BorderStep step in cycle.Steps)
-                {
-                    string? owner = store.OwnerOf(step);
-                    if (owner != null)
-                    {
-                        mayClaim.Add(owner);
-                    }
-                }
-            }
-        }
-
         // 1. Every claim is found while the store still holds the old outlines.
-        Dictionary<string, List<Face>> claims = new Dictionary<string, List<Face>>(StringComparer.Ordinal);
         List<Face> unclaimed = new List<Face>();
-        foreach (Face face in faces)
-        {
-            string? claimant = FindClaimant(graph, store, face, mayClaim);
-            if (claimant != null && renameClaim != null)
-            {
-                claimant = renameClaim(claimant);
-            }
-
-            if (claimant == null)
-            {
-                unclaimed.Add(face);
-            }
-            else
-            {
-                if (!claims.ContainsKey(claimant))
-                {
-                    claims.Add(claimant, new List<Face>());
-                }
-
-                claims[claimant].Add(face);
-            }
-        }
+        Dictionary<string, List<Face>> claims = FindClaims(graph, store, faces, affected, renameClaim, unclaimed);
 
         // 2. Remove every province concerned, remembering it.
-        Dictionary<string, Province> old = new Dictionary<string, Province>(StringComparer.Ordinal);
         HashSet<string> concerned = new HashSet<string>(affected, StringComparer.Ordinal);
         concerned.UnionWith(claims.Keys);
-        foreach (string id in concerned)
-        {
-            if (store.Has(id))
-            {
-                old.Add(id, store.Get(id));
-                store.Remove(id);
-            }
-        }
+        Dictionary<string, Province> old = RemoveAll(store, concerned);
 
-        // 3. Put them back, one per area.
+        // 3. Put them back, one per area; unclaimed areas become new provinces.
         List<string> added = new List<string>();
         List<string> changed = new List<string>();
-        List<string> claimantIds = new List<string>(claims.Keys);
-        claimantIds.Sort(string.CompareOrdinal);
-        foreach (string id in claimantIds)
-        {
-            List<Face> pieces = claims[id];
-            pieces.Sort((first, second) => CompareBySize(graph, first, second));
-            Province before = old[id];
-            store.Add(graph, new Province(id, before.Name, pieces[0].ToRings(), before.Extras), pieces[0]);
-            changed.Add(id);
-            for (int i = 1; i < pieces.Count; i++)
-            {
-                string newId = StableIds.NewProvinceId();
-                store.Add(graph, new Province(newId, before.Name, pieces[i].ToRings(), before.Extras), pieces[i]);
-                added.Add(newId);
-            }
-        }
-
+        PutBack(graph, store, claims, old, added, changed);
         foreach (Face face in unclaimed)
         {
             string newId = StableIds.NewProvinceId();
@@ -186,6 +125,61 @@ internal static class ProvinceUpdater
         return new ProvinceChanges(added, changed, removed, borders, removedPointIds);
     }
 
+    // Which old province each touched area comes from. Areas claiming
+    // nothing are added to "unclaimed".
+    private static Dictionary<string, List<Face>> FindClaims(BorderGraph graph, ProvinceStore store, List<Face> faces,
+        HashSet<string> affected, Func<string, string>? renameClaim, List<Face> unclaimed)
+    {
+        HashSet<string> mayClaim = MayBeClaimed(store, faces, affected);
+        Dictionary<string, List<Face>> claims = new Dictionary<string, List<Face>>(StringComparer.Ordinal);
+        foreach (Face face in faces)
+        {
+            string? claimant = FindClaimant(graph, store, face, mayClaim);
+            if (claimant != null && renameClaim != null)
+            {
+                claimant = renameClaim(claimant);
+            }
+
+            if (claimant == null)
+            {
+                unclaimed.Add(face);
+                continue;
+            }
+
+            if (!claims.ContainsKey(claimant))
+            {
+                claims.Add(claimant, new List<Face>());
+            }
+
+            claims[claimant].Add(face);
+        }
+
+        return claims;
+    }
+
+    // The safety rule of the file header: provinces with a side on a touched
+    // area, or on a changed or removed border.
+    private static HashSet<string> MayBeClaimed(ProvinceStore store, List<Face> faces, HashSet<string> affected)
+    {
+        HashSet<string> mayClaim = new HashSet<string>(affected, StringComparer.Ordinal);
+        foreach (Face face in faces)
+        {
+            foreach (FaceCycle cycle in face.AllCycles)
+            {
+                foreach (BorderStep step in cycle.Steps)
+                {
+                    string? owner = store.OwnerOf(step);
+                    if (owner != null)
+                    {
+                        mayClaim.Add(owner);
+                    }
+                }
+            }
+        }
+
+        return mayClaim;
+    }
+
     private static string? FindClaimant(BorderGraph graph, ProvinceStore store, Face face, HashSet<string> mayClaim)
     {
         Position? inside = PolygonMath.InnerPosition(face.Outlines(graph));
@@ -198,16 +192,41 @@ internal static class ProvinceUpdater
         return claimant != null && mayClaim.Contains(claimant) ? claimant : null;
     }
 
-    // Largest area first; equal areas by the position of the outer walk's
-    // first corner (never by random IDs, see GeometricOrder.cs).
-    private static int CompareBySize(BorderGraph graph, Face first, Face second)
+    private static Dictionary<string, Province> RemoveAll(ProvinceStore store, HashSet<string> ids)
     {
-        int byArea = second.TwiceArea.CompareTo(first.TwiceArea);
-        if (byArea != 0)
+        Dictionary<string, Province> removed = new Dictionary<string, Province>(StringComparer.Ordinal);
+        foreach (string id in ids)
         {
-            return byArea;
+            if (store.Has(id))
+            {
+                removed.Add(id, store.Get(id));
+                store.Remove(id);
+            }
         }
 
-        return GeometricOrder.ComparePositions(first.Outer.Outline(graph)[0], second.Outer.Outline(graph)[0]);
+        return removed;
+    }
+
+    // For each claimed province: the first piece (PieceRanking.cs) keeps the
+    // ID, name and extra fields; the other pieces copy the name and extras.
+    private static void PutBack(BorderGraph graph, ProvinceStore store, Dictionary<string, List<Face>> claims,
+        Dictionary<string, Province> old, List<string> added, List<string> changed)
+    {
+        List<string> claimantIds = new List<string>(claims.Keys);
+        claimantIds.Sort(string.CompareOrdinal);
+        foreach (string id in claimantIds)
+        {
+            List<Face> pieces = claims[id];
+            PieceRanking.Sort(graph, pieces);
+            Province before = old[id];
+            store.Add(graph, new Province(id, before.Name, pieces[0].ToRings(), before.Extras), pieces[0]);
+            changed.Add(id);
+            for (int i = 1; i < pieces.Count; i++)
+            {
+                string newId = StableIds.NewProvinceId();
+                store.Add(graph, new Province(newId, before.Name, pieces[i].ToRings(), before.Extras), pieces[i]);
+                added.Add(newId);
+            }
+        }
     }
 }

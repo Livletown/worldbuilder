@@ -13,14 +13,19 @@
 // The rules, in short (details in the files named):
 //   - A province is one closed area: an outer ring and the rings of its
 //     holes (FaceFinder.cs). Loose lines inside an area belong to no ring.
+//     Every area made or changed by an edit gets a province.
 //   - Drawing a line keeps every untouched province exactly as it was. A
-//     province cut in pieces keeps its ID and name on its largest piece; the
-//     other pieces get new IDs and the same name. A new closed area in
-//     empty space becomes a new province with an empty name
-//     (ProvinceUpdater.cs).
+//     province cut in pieces keeps its ID and name on one piece, normally
+//     the largest (PieceRanking.cs); the other pieces get new IDs and the
+//     same name. A new closed area in empty space becomes a new province
+//     with an empty name (ProvinceUpdater.cs).
 //   - Merging removes the borders the two provinces share; the merged
 //     province keeps the first one's ID and name (ProvinceMerger.cs).
-//   - Opening a map checks it first (MapChecker.cs).
+//   - Opening a map checks it first (MapChecker.cs). Each province's rings
+//     are then rewritten in the standard order and direction. An opened
+//     map may have closed areas without a province (a lake, for example);
+//     they stay empty until a line is drawn across them: the pieces of an
+//     area touched by an edit always become provinces.
 // Like BorderGraph, this is a working structure: the app changes it only
 // through commands (step 4).
 
@@ -55,16 +60,20 @@ public sealed class ProvinceMap
         graph = new BorderGraph(points, borders);
         List<Province> list = new List<Province>(provinces);
         List<string> problems = new List<string>();
-        CheckRingBorders(graph, list, problems);
+        ProvinceMatcher.CheckRingBorders(graph, list, problems);
         Dictionary<string, Face>? faces = problems.Count == 0 ? MapChecker.Check(graph, list, problems) : null;
         if (faces == null || problems.Count > 0)
         {
             throw new ArgumentException("The map has shape problems: " + string.Join(" ", problems), nameof(provinces));
         }
 
+        // Each province gets the rings of its area, in the direction rule of
+        // FaceCycle.cs (outer ring first), whatever order and direction the
+        // file used. ID, name and extra fields are kept.
         foreach (Province province in list)
         {
-            store.Add(graph, province, faces[province.Id]);
+            Face face = faces[province.Id];
+            store.Add(graph, new Province(province.Id, province.Name, face.ToRings(), province.Extras), face);
         }
     }
 
@@ -93,7 +102,7 @@ public sealed class ProvinceMap
         }
 
         List<Province> list = new List<Province>(provinces);
-        CheckRingBorders(checkedGraph, list, problems);
+        ProvinceMatcher.CheckRingBorders(checkedGraph, list, problems);
         if (problems.Count == 0)
         {
             MapChecker.Check(checkedGraph, list, problems);
@@ -261,38 +270,6 @@ public sealed class ProvinceMap
         if (owner != null)
         {
             owners.Add(owner);
-        }
-    }
-
-    // Every province needs a ring step, and every step a border that exists;
-    // the checks of MapChecker need both.
-    private static void CheckRingBorders(BorderGraph graph, List<Province> provinces, List<string> problems)
-    {
-        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (Province province in provinces)
-        {
-            if (!seen.Add(province.Id))
-            {
-                problems.Add("Province ID '" + province.Id + "' appears twice.");
-            }
-
-            int steps = 0;
-            foreach (ProvinceRing ring in province.Rings)
-            {
-                foreach (BorderStep step in ring.Steps)
-                {
-                    steps++;
-                    if (!graph.HasBorder(step.BorderId))
-                    {
-                        problems.Add("Province '" + province.Id + "': border '" + step.BorderId + "' does not exist.");
-                    }
-                }
-            }
-
-            if (steps == 0)
-            {
-                problems.Add("Province '" + province.Id + "' has no border around it.");
-            }
         }
     }
 }
