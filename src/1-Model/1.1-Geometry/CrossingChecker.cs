@@ -58,8 +58,18 @@ internal static class CrossingChecker
         return false;
     }
 
-    // Two segments: first[i]-first[i+1] and second[j]-second[j+1].
-    private static bool IsBadPair(List<Position> first, int i, List<Position> second, int j, double touchDistance)
+    /// <summary>
+    /// True when segment i of the first line and segment j of the second
+    /// meet anywhere other than at a junction both lines end at (also used
+    /// by MapChecker on opened maps).
+    /// </summary>
+    /// <param name="first">The first line (start and end positions are its junctions).</param>
+    /// <param name="i">Segment index in the first line: positions i and i + 1.</param>
+    /// <param name="second">The second line.</param>
+    /// <param name="j">Segment index in the second line.</param>
+    /// <param name="touchDistance">Closer than this counts as touching.</param>
+    /// <returns>True for a forbidden contact.</returns>
+    internal static bool IsBadPair(List<Position> first, int i, List<Position> second, int j, double touchDistance)
     {
         Position a = first[i];
         Position b = first[i + 1];

@@ -11,11 +11,11 @@
 // actual line-adding algorithm is in LineAdder.cs, the calculations in
 // SegmentMath.cs.
 //
-// WHAT IT DOES NOT DO (yet): provinces. Splitting a border changes border IDs
-// that provinces refer to; finding the closed areas between borders and
-// keeping provinces up to date is step 2b. The graph is a working structure:
-// the map document (1.5) is built from it, and later changes go through
-// commands (step 4), never directly.
+// WHAT IT DOES NOT DO: provinces. Splitting a border changes border IDs
+// that provinces refer to; ProvinceMap.cs (step 2b) wraps a graph and keeps
+// its provinces up to date. The graph is a working structure: the map
+// document (1.5) is built from it, and later changes go through commands
+// (step 4), never directly.
 //
 // Speed: borders keep a bounding box, so a new line is only compared with the
 // borders near it (see BoundingBox.cs). Snapping rules: SnapFinder.cs.
@@ -282,5 +282,11 @@ public sealed class BorderGraph
     internal BoundingBox BoxOf(string borderId)
     {
         return borderBoxes[borderId];
+    }
+
+    /// <summary>The borders ending at a point, without copying or sorting (a loop is listed twice).</summary>
+    internal IReadOnlyList<string> BordersAtPointInAnyOrder(string pointId)
+    {
+        return bordersAtPoint[pointId];
     }
 }

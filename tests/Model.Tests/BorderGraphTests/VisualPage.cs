@@ -110,13 +110,13 @@ internal static class VisualPage
     }
 
     // Invariant culture: a dot as decimal separator on every computer.
-    private static string Number(double value)
+    internal static string Number(double value)
     {
         return value.ToString("0.##", CultureInfo.InvariantCulture);
     }
 
     // The repository's top folder: the first folder above the tests that holds global.json.
-    private static string RepositoryFolder()
+    internal static string RepositoryFolder()
     {
         DirectoryInfo? folder = new DirectoryInfo(AppContext.BaseDirectory);
         while (folder != null && !File.Exists(Path.Combine(folder.FullName, "global.json")))
