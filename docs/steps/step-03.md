@@ -27,7 +27,7 @@
     map mode can be added later without touching the rest (decision 6).
 - **3.3 Interface**: the window shows a made-up map of 5,000 provinces
   (`DemoMap`, built in the background) and names the province under the cursor.
-- **Tests:** 39 new (258 in total): pan and zoom arithmetic, simplification
+- **Tests:** 36 new (255 in total): pan and zoom arithmetic, simplification
   error, the spatial index against a plain check, picking against the
   model, partial rebuild equal to a full rebuild after 25 random splits,
   islands and merges (shapes at 4 levels compared), real Skia pixels (each
