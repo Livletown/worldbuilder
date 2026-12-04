@@ -6,6 +6,8 @@
 
 **Why it is built this way.** Shared borders mean no gaps or overlaps between provinces and exact SVG export (design doc, decision 6). Rounding errors in line intersection are the main risk of the whole project, so this folder gets the most tests.
 
-**What is here now (step 1).** The building blocks only: `Position`, `MapPoint` (junctions), `Border` (a line between two junctions, stored once), `Province` with its rings of `BorderStep`s, `StableIds` (random IDs for merging maps later) and `ExtraFields` (data from newer app versions, kept unchanged).
+**What is here now.** Step 1: the building blocks (`Position`, `MapPoint`, `Border`, `Province` with rings of `BorderStep`s, `StableIds`, `ExtraFields`). Step 2a: `BorderGraph`, a changeable network of points and borders. `AddLine` cuts a drawn line and the borders it meets at every crossing, snaps anything closer than the snap distance to one junction, and never doubles a border (algorithm and its 5 steps: `LineAdder.cs`). `FindSnapTarget` tells the drawing tools where a click would land. Plain arithmetic in `SegmentMath.cs`.
 
-**Why ExtraFields lives here.** Every kind of element (points, borders, recipes, provinces, the map) must carry it, and Geometry is the one subset all of them may use. It is plain text the model never reads, so Geometry still knows nothing about files. Graph operations arrive in steps 2a and 2b.
+**Why ExtraFields lives here.** Every kind of element must carry it, and Geometry is the one subset all of them may use. It is plain text the model never reads, so Geometry still knows nothing about files.
+
+**Not yet.** Provinces are not updated when borders are cut: closed-area detection, splitting and merging come in step 2b.
