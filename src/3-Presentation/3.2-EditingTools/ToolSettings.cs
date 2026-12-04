@@ -1,0 +1,31 @@
+// ToolSettings.cs
+//
+// WHAT: the few distances and colours the editing tools share, in one place.
+//
+// WHY: distances are in SCREEN PIXELS, not map units, so the tools feel the
+// same at every zoom: "8 pixels" is a comfortable snapping range for a
+// mouse whether the view shows the whole world or one village. Each tool
+// converts them to map units by dividing by the zoom (Viewport.Scale).
+
+using Avalonia.Media;
+
+namespace FantasyMap.Presentation.EditingTools;
+
+/// <summary>Shared distances (in screen pixels) and colours of the editing tools.</summary>
+public static class ToolSettings
+{
+    /// <summary>A line end this close to a junction or border joins it (and the marker shows it).</summary>
+    public const double SnapPixels = 8.0;
+
+    /// <summary>While drawing, a new position is kept only once the cursor has moved this far.</summary>
+    public const double StrokeStepPixels = 2.0;
+
+    /// <summary>A drawn line is simplified with this tolerance (Douglas-Peucker, LineSimplifier in 1.1).</summary>
+    public const double SimplifyPixels = 0.5;
+
+    /// <summary>The colour of a stroke being drawn and of snap markers.</summary>
+    public static readonly Color StrokeColour = Color.FromRgb(0xC0, 0x39, 0x2B);
+
+    /// <summary>The colour of the outline round selected provinces.</summary>
+    public static readonly Color SelectionColour = Color.FromRgb(0x1F, 0x6F, 0xD1);
+}

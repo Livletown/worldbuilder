@@ -1,9 +1,11 @@
 <!--
   MainWindow.axaml (subset 3.3 Interface)
-  The layout of the main window: a thin bar on top (name, version, help),
-  the map filling the rest (MapView, subset 3.1), and a status line at the
-  bottom saying which province is under the cursor.
-  Step 3 shows a made-up demo map (DemoMap.cs); drawing tools arrive in step 4.
+  The layout of the main window:
+    - top: name and version, then the toolbar (maps, tools, undo and redo,
+      background image to trace over);
+    - bottom: two status lines (the province under the cursor; the last
+      message from a tool, for example why a line was refused);
+    - the map (MapView, subset 3.1) fills the rest.
 -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -13,16 +15,32 @@
         Width="1100" Height="750"
         WindowStartupLocation="CenterScreen">
   <DockPanel>
-    <Border DockPanel.Dock="Top" Padding="10,6">
+    <StackPanel DockPanel.Dock="Top" Margin="10,6" Spacing="6">
       <StackPanel Orientation="Horizontal" Spacing="16">
         <TextBlock x:Name="WelcomeText" Text="Worldbuilder" FontWeight="Bold" />
         <TextBlock x:Name="VersionText" Opacity="0.6" />
-        <TextBlock Text="Drag to move the map. Mouse wheel to zoom." Opacity="0.8" />
+        <TextBlock x:Name="HelpText" Opacity="0.8"
+                   Text="Mouse wheel: zoom. Right-drag: move the map. Ctrl+Z / Ctrl+Y (Cmd on Mac): undo / redo. Esc: cancel." />
       </StackPanel>
-    </Border>
-    <Border DockPanel.Dock="Bottom" Padding="10,4">
+      <WrapPanel Orientation="Horizontal">
+        <Button x:Name="NewMapButton" Content="New empty map" Margin="0,0,6,0" Click="OnNewMapClick" />
+        <Button x:Name="DemoMapButton" Content="Demo map" Margin="0,0,18,0" Click="OnDemoMapClick" />
+        <RadioButton x:Name="MoveToolButton" GroupName="Tools" Content="Move" IsChecked="True" Margin="0,0,6,0" Click="OnToolClick" />
+        <RadioButton x:Name="DrawToolButton" GroupName="Tools" Content="Draw" Margin="0,0,6,0" Click="OnToolClick" />
+        <RadioButton x:Name="SelectToolButton" GroupName="Tools" Content="Select" Margin="0,0,6,0" Click="OnToolClick" />
+        <Button x:Name="MergeButton" Content="Merge selected" Margin="0,0,18,0" Click="OnMergeClick" />
+        <Button x:Name="UndoButton" Content="Undo" Margin="0,0,6,0" Click="OnUndoClick" />
+        <Button x:Name="RedoButton" Content="Redo" Margin="0,0,18,0" Click="OnRedoClick" />
+        <Button x:Name="ImageButton" Content="Background image..." Margin="0,0,6,0" Click="OnImageClick" />
+        <Button x:Name="RemoveImageButton" Content="Remove image" Margin="0,0,12,0" Click="OnRemoveImageClick" />
+        <TextBlock Text="Map colours:" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <Slider x:Name="OpacitySlider" Minimum="0" Maximum="1" Value="1" Width="120" VerticalAlignment="Center" />
+      </WrapPanel>
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Bottom" Margin="10,4">
       <TextBlock x:Name="StatusText" Text="Preparing the demo map..." />
-    </Border>
+      <TextBlock x:Name="MessageText" Opacity="0.8" />
+    </StackPanel>
     <rendering:MapView x:Name="MapArea" />
   </DockPanel>
 </Window>

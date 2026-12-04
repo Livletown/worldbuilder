@@ -165,7 +165,7 @@ public sealed class ProvinceStressTests
 
     // The same grid as the step 2a speed test (LargeMapSpeedTests), with a
     // province in every cell: (size - 1)^2 provinces.
-    private static ProvinceMap GridMap(int size)
+    internal static ProvinceMap GridMap(int size)
     {
         List<MapPoint> points = new List<MapPoint>();
         List<Border> borders = new List<Border>();

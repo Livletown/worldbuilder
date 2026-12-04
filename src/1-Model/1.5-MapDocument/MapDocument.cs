@@ -6,9 +6,9 @@
 // "the map" as one thing it can be handed.
 //
 // WHY IT HAS NO "CHANGE" METHODS: the rules say a map changes ONLY through
-// commands (named, undoable actions). Commands arrive in step 4. Until then a
-// document is built once, in full (for example by the file reader), and is
-// then only read. Lists given to the constructor are copied, so nobody can
+// commands (named, undoable actions). Editing happens in MapEditor
+// (MapEditor.cs), which makes a new MapDocument whenever one is needed (for
+// saving). A document is built once, in full, and is then only read. Lists given to the constructor are copied, so nobody can
 // change the map behind its back.
 //
 // What this class checks: only that every recipe belongs to an existing

@@ -234,10 +234,16 @@ public sealed class BorderGraph
 
     // ----- Low-level changes, used only by the algorithms of this folder. -----
     // They keep the lookup tables (degrees, boxes) in step with the borders.
+    // Each first tells the journal (if one is set) what it is about to
+    // change, so that undo can put it back (EditJournal.cs).
+
+    /// <summary>While set, every change below is recorded in it first (see EditJournal.cs).</summary>
+    internal EditJournal? Journal { get; set; }
 
     /// <summary>Adds a point with no borders yet.</summary>
     internal void AddPoint(MapPoint point)
     {
+        Journal?.RememberPoint(point.Id, null);
         points.Add(point.Id, point);
         bordersAtPoint.Add(point.Id, new List<string>());
     }
@@ -250,6 +256,7 @@ public sealed class BorderGraph
             throw new InvalidOperationException($"Point '{pointId}' is still used by a border.");
         }
 
+        Journal?.RememberPoint(pointId, points[pointId]);
         points.Remove(pointId);
         bordersAtPoint.Remove(pointId);
     }
@@ -257,6 +264,7 @@ public sealed class BorderGraph
     /// <summary>Adds a border, or replaces the border that has the same ID.</summary>
     internal void PutBorder(Border border)
     {
+        Journal?.RememberBorder(border.Id, borders.TryGetValue(border.Id, out Border? old) ? old : null);
         if (borders.ContainsKey(border.Id))
         {
             RemoveBorder(border.Id);
@@ -272,6 +280,7 @@ public sealed class BorderGraph
     internal void RemoveBorder(string borderId)
     {
         Border border = borders[borderId];
+        Journal?.RememberBorder(borderId, border);
         borders.Remove(borderId);
         borderBoxes.Remove(borderId);
         bordersAtPoint[border.StartPointId].Remove(borderId);

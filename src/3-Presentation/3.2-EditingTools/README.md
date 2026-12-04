@@ -1,9 +1,9 @@
 # 3.2 Editing tools
 
-**What it does.** Turning mouse and pen input into map commands: pen tool with snapping feedback, selection, split and merge, style and roughness brush.
+**What it does.** Turns mouse input into map commands. `PenTool`: draw a line (splits provinces, closed loops make new ones) with a snapping marker that shows where the line will join the map. `SelectTool`: click, Shift-click, and merge the selection. `ToolSettings`: shared distances (in screen pixels) and colours.
 
-**What it may use / must not do.** May use: set 1 and 3.1. Changes the map only through commands from 1.5.
+**What it may use / must not do.** May use: set 1 and 3.1. Changes the map only through commands of 1.5 (`MapEditor.Execute`), never by calling `ProvinceMap.AddLine` or `MergeProvinces` itself.
 
-**Why it is built this way.** Tools only translate input into commands; the commands themselves live in the model, so they can be tested without a mouse.
+**Why it is built this way.** Tools only translate input into commands; the commands live in the model, so they can be tested without a mouse, and undo works for every tool without the tool doing anything. Each tool plugs into `MapView` through `IMapTool` (3.1) and draws its marks on the view's top sheet, so drawing a stroke never redraws the map.
 
-Arrives in step 4.
+**Not here yet.** Style and roughness brush (after the terrain style lab, step 5).

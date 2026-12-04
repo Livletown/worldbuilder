@@ -29,6 +29,9 @@ internal sealed class ProvinceStore
     private readonly Dictionary<BorderStep, string> ownerOfSide = new Dictionary<BorderStep, string>();
     private readonly Dictionary<string, Shape> shapes = new Dictionary<string, Shape>(StringComparer.Ordinal);
 
+    /// <summary>While set, Add and Remove record the province's old state in it first (see EditJournal.cs).</summary>
+    public EditJournal? Journal { get; set; }
+
     /// <summary>How many provinces there are.</summary>
     public int Count
     {
@@ -84,6 +87,7 @@ internal sealed class ProvinceStore
     /// <param name="face">The area it covers; its steps have the province on their left.</param>
     public void Add(BorderGraph graph, Province province, Face face)
     {
+        Journal?.RememberProvince(province.Id, null);
         List<BorderStep> sides = new List<BorderStep>();
         foreach (FaceCycle cycle in face.AllCycles)
         {
@@ -104,6 +108,7 @@ internal sealed class ProvinceStore
     /// <param name="provinceId">An existing province's ID.</param>
     public void Remove(string provinceId)
     {
+        Journal?.RememberProvince(provinceId, provinces[provinceId]);
         foreach (BorderStep step in sidesOfProvince[provinceId])
         {
             ownerOfSide.Remove(step);

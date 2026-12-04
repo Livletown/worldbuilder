@@ -1,0 +1,210 @@
+// PenTool.cs
+//
+// WHAT: the pen: press the left button, draw a line, release. The line
+// becomes a DrawLineCommand (subset 1.5): crossing a province splits it, a
+// closed loop makes a new province. Before and while drawing, a marker shows
+// where the line will join the existing map ("snapping feedback"):
+//   - a filled dot: an existing junction will be reused;
+//   - a ring: the line will join an existing border at that place;
+//   - nothing: the line starts or ends freely.
+// A stroke that ends near its own start is closed exactly.
+//
+// WHY: design document, step 4: "Pen tool, snapping feedback". The marker
+// uses the very same rule as the map (ProvinceMap.FindSnapTarget), so what
+// is shown is what happens.
+//
+// Speed: while drawing, only the stroke and the marker are redrawn (the top
+// sheet of MapView); the map changes once, on release.
+
+using System;
+using System.Collections.Generic;
+using Avalonia;
+using Avalonia.Media;
+using FantasyMap.Model.Geometry;
+using FantasyMap.Model.MapDocument;
+using FantasyMap.Presentation.Rendering;
+
+namespace FantasyMap.Presentation.EditingTools;
+
+/// <summary>The pen tool (see the file header).</summary>
+public sealed class PenTool : IMapTool
+{
+    private readonly MapView view;
+    private readonly MapEditor editor;
+
+    // The stroke being drawn, in MAP units (so it stays in place if the view moves).
+    private readonly List<Position> stroke = new List<Position>();
+    private bool drawing;
+    private SnapTarget? snap;
+
+    /// <summary>Creates a pen for one map view and one editor.</summary>
+    /// <param name="view">The view the pen draws in.</param>
+    /// <param name="editor">The editor that receives the commands.</param>
+    public PenTool(MapView view, MapEditor editor)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(editor);
+        this.view = view;
+        this.editor = editor;
+    }
+
+    /// <summary>Raised with a short message for the status line (for example why a line was refused).</summary>
+    public event EventHandler<string>? StatusMessage;
+
+    /// <summary>True while a stroke is being drawn.</summary>
+    public bool IsDrawing
+    {
+        get { return drawing; }
+    }
+
+    /// <summary>What the cursor would snap to now, or null when unknown (no cursor yet).</summary>
+    public SnapTarget? CurrentSnap
+    {
+        get { return snap; }
+    }
+
+    /// <inheritdoc/>
+    public void Pressed(Position screen, bool extend)
+    {
+        stroke.Clear();
+        stroke.Add(view.Viewport.ToMap(screen));
+        drawing = true;
+        UpdateSnap(screen);
+        view.RedrawOverlay();
+    }
+
+    /// <inheritdoc/>
+    public void Moved(Position screen, bool buttonDown)
+    {
+        if (drawing && buttonDown)
+        {
+            // Keep a position only once the cursor has moved a little:
+            // fewer positions, same line.
+            Position last = view.Viewport.ToScreen(stroke[stroke.Count - 1]);
+            if (SegmentMath.Distance(last, screen) >= ToolSettings.StrokeStepPixels)
+            {
+                stroke.Add(view.Viewport.ToMap(screen));
+            }
+        }
+
+        UpdateSnap(screen);
+        view.RedrawOverlay();
+    }
+
+    /// <inheritdoc/>
+    public void Released(Position screen)
+    {
+        if (!drawing)
+        {
+            return;
+        }
+
+        drawing = false;
+        Position end = view.Viewport.ToMap(screen);
+        if (stroke[stroke.Count - 1] != end)
+        {
+            stroke.Add(end);
+        }
+
+        List<Position> line = PrepareLine(stroke, view.Viewport.Scale);
+        stroke.Clear();
+        view.RedrawOverlay();
+        if (line.Count < 2)
+        {
+            return;  // a click without a line: nothing to draw
+        }
+
+        double snapDistance = ToolSettings.SnapPixels / view.Viewport.Scale;
+        CommandResult result = editor.Execute(new DrawLineCommand(line, snapDistance));
+        StatusMessage?.Invoke(this, result.WasDone
+            ? "Line drawn. " + editor.Map.ProvinceCount.ToString("N0") + " provinces."
+            : "Line not drawn: " + result.RefusalReason);
+    }
+
+    /// <inheritdoc/>
+    public void Cancel()
+    {
+        drawing = false;
+        stroke.Clear();
+        snap = null;
+        view.RedrawOverlay();
+    }
+
+    /// <inheritdoc/>
+    public void PaintOverlay(DrawingContext context, Viewport viewport)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(viewport);
+        IBrush brush = new SolidColorBrush(ToolSettings.StrokeColour);
+        Pen pen = new Pen(brush, 2);
+        for (int i = 0; i + 1 < stroke.Count; i++)
+        {
+            Position a = viewport.ToScreen(stroke[i]);
+            Position b = viewport.ToScreen(stroke[i + 1]);
+            context.DrawLine(pen, new Point(a.X, a.Y), new Point(b.X, b.Y));
+        }
+
+        if (snap != null && snap.Value.Kind != SnapKind.None)
+        {
+            Position at = viewport.ToScreen(snap.Value.Where);
+            Point centre = new Point(at.X, at.Y);
+            if (snap.Value.Kind == SnapKind.Point)
+            {
+                context.DrawEllipse(brush, null, centre, 5, 5);
+            }
+            else
+            {
+                context.DrawEllipse(null, pen, centre, 6, 6);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Turns a raw stroke (map units) into the line to draw: closed exactly
+    /// when it ends near its start, then simplified (fewer positions, every
+    /// one dropped within half a pixel of the line kept).
+    /// </summary>
+    /// <param name="raw">The positions of the stroke, in map units.</param>
+    /// <param name="scale">The zoom (pixels per map unit) when it was drawn.</param>
+    /// <returns>The line; fewer than 2 positions when the stroke was only a click.</returns>
+    public static List<Position> PrepareLine(IReadOnlyList<Position> raw, double scale)
+    {
+        ArgumentNullException.ThrowIfNull(raw);
+        List<Position> line = new List<Position>(raw);
+        if (line.Count < 2)
+        {
+            return line;
+        }
+
+        // Closing: the end comes back near the start, and the stroke went
+        // somewhere in between (otherwise it is just a short dash).
+        double snapDistance = ToolSettings.SnapPixels / scale;
+        double farthest = 0;
+        foreach (Position position in line)
+        {
+            farthest = Math.Max(farthest, SegmentMath.Distance(line[0], position));
+        }
+
+        bool endsAtStart = SegmentMath.Distance(line[0], line[line.Count - 1]) <= snapDistance;
+        if (endsAtStart && farthest > 3 * snapDistance)
+        {
+            line[line.Count - 1] = line[0];
+        }
+
+        List<Position> simple = LineSimplifier.Simplify(line, ToolSettings.SimplifyPixels / scale);
+
+        // A stroke that never left its starting pixel is a click.
+        if (simple.Count == 2 && SegmentMath.Distance(simple[0], simple[1]) * scale < 1)
+        {
+            simple.RemoveAt(1);
+        }
+
+        return simple;
+    }
+
+    private void UpdateSnap(Position screen)
+    {
+        double snapDistance = ToolSettings.SnapPixels / view.Viewport.Scale;
+        snap = editor.Map.FindSnapTarget(view.Viewport.ToMap(screen), snapDistance);
+    }
+}

@@ -2,8 +2,10 @@
 
 **What it does.** Windows, panels and controls: the application object and theme, the main window and toolbar, later the province panel, timeline, map-mode switch, legend, search and statistics.
 
-**What it may use / must not do.** May use: set 1, 3.1 and 3.2.
+**What it may use / must not do.** May use: set 1, 3.1 and 3.2. Never Storage (set 2): opening and saving files is wired by the app host (step 6).
 
-**Why it is built this way.** App sets the theme. MainWindow shows the version, the map (MapView from 3.1) and a status line naming the province under the cursor. Until maps can be drawn and opened (steps 4 and 6), it shows a made-up map of 5,000 provinces (`DemoMap.cs`), built in the background so the window opens at once; the renderer's speed tests use the same map.
+**Why it is built this way.** App sets the theme. MainWindow shows the version, the toolbar, the map (MapView from 3.1) and two status lines (the province under the cursor; the last tool message). Its toolbar reactions are in `MainWindowToolbar.cs`. `EditingSession` connects one map's editor (1.5), the tools (3.2) and the view, so "open another map" means "start a new session". At start the window shows a made-up map of 5,000 provinces (`DemoMap.cs`), built in the background so the window opens at once; "New empty map" gives a blank map to draw on.
+
+The background image (to trace over) is shown only while the app runs: whether it is saved inside the map file or beside it is still an open choice.
 
 Layout lives in .axaml files; the matching .axaml.cs file holds the code behind it.

@@ -1,8 +1,12 @@
 // MapPainter.cs
 //
-// WHAT: draws one picture of the map: the background, every visible
-// province filled with its colour and outlined (PaintMap), and a thicker
-// outline round the province under the cursor (PaintHighlight).
+// WHAT: draws one picture of the map: the background, an optional
+// background image to trace over (step 4), every visible province filled
+// with its colour and outlined (PaintMap), and a thicker outline round the
+// province under the cursor (PaintHighlight).
+//
+// Tracing: the image is drawn under the provinces, and FillOpacity makes
+// the province colours see-through so the image shows below them.
 //
 // WHY: kept apart from MapView (which handles the mouse) so that drawing
 // can be tested and timed on its own, for example into an image.
@@ -48,6 +52,18 @@ public sealed class MapPainter
     /// <summary>The colouring used for fills (the current map mode).</summary>
     public IProvinceColouring Colouring { get; set; } = new DistinctColouring();
 
+    /// <summary>An image drawn under the provinces, to trace over, or null for none.</summary>
+    public IImage? BackgroundImage { get; set; }
+
+    /// <summary>Where the background image lies, in map units (its top-left corner and size).</summary>
+    public Rect BackgroundImageArea { get; set; }
+
+    /// <summary>
+    /// How opaque province fills are, from 0 (invisible, only borders) to 1
+    /// (solid, the default). Lower it to see a background image through the map.
+    /// </summary>
+    public double FillOpacity { get; set; } = 1.0;
+
     /// <summary>How many provinces the last picture drew (for tests and speed reports).</summary>
     public int LastDrawnCount { get; private set; }
 
@@ -74,6 +90,15 @@ public sealed class MapPainter
         ArgumentNullException.ThrowIfNull(viewport);
         context.FillRectangle(BrushOf(BackgroundColour), new Rect(size));
         LastDrawnCount = 0;
+        if (BackgroundImage != null)
+        {
+            using (context.PushClip(new Rect(size)))
+            using (context.PushTransform(MapToScreen(viewport)))
+            {
+                context.DrawImage(BackgroundImage, BackgroundImageArea);
+            }
+        }
+
         if (shapes == null)
         {
             return;
@@ -90,7 +115,7 @@ public sealed class MapPainter
         {
             foreach (string provinceId in shapes.Index.FindTouching(visible))
             {
-                IBrush fill = BrushOf(Colouring.ColourOf(shapes.ProvinceOf(provinceId)));
+                IBrush fill = BrushOf(WithOpacity(Colouring.ColourOf(shapes.ProvinceOf(provinceId))));
                 context.DrawGeometry(fill, borderPen, shapes.GeometryAt(provinceId, level));
                 LastDrawnCount++;
             }
@@ -125,6 +150,14 @@ public sealed class MapPainter
     private static Matrix MapToScreen(Viewport viewport)
     {
         return new Matrix(viewport.Scale, 0, 0, viewport.Scale, viewport.OffsetX, viewport.OffsetY);
+    }
+
+    // The colour with FillOpacity applied (alpha 0 = invisible, 255 = solid).
+    private Color WithOpacity(Color colour)
+    {
+        double opacity = Math.Clamp(FillOpacity, 0.0, 1.0);
+        byte alpha = (byte)Math.Round(colour.A * opacity);
+        return Color.FromArgb(alpha, colour.R, colour.G, colour.B);
     }
 
     private IBrush BrushOf(Color colour)
