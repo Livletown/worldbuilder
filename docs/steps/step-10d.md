@@ -91,3 +91,12 @@ suite on Linux: all pass. Picture of the preview:
 3. Click inside to pin a centre, pick "Rough steps" in "Selected centre".
 4. Draw a river across first: the new borders follow it exactly.
 5. Apply, then Undo: one step takes the whole split back.
+
+## Follow-up 0.11.1: softening keeps the map's scale
+
+The project owner noticed that split borders on small provinces had finer
+steps than hand-drawn borders with the same style. Cause: the softening of
+spec 4.5 shrank the piece lengths (sizes ALONG the line) as well as the
+sideways distances. Now only the sideways distances shrink; piece lengths,
+km between turns and fjord mouths stay in km, like every other border.
+Small provinces still get flatter borders, but with the same step sizes.
