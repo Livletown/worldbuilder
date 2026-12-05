@@ -71,3 +71,37 @@ two channel tests in `FeatureBasicsTests.cs`.
 - Switch the computer to dark mode and open a map mode: the legend shows names.
 - Draw a river from the sea into land with "water channel": a straight-sided
   fjord, wide at the sea, pointed inland.
+
+## Second part (version 0.8.2): the "orange after merge" bug
+The project owner sent two map files and two screenshots: two provinces
+turned into orange lone lines. Replaying his map showed that the damage
+came from **moving** a province, before the merge: the left province had
+been moved by about 200 km onto the right one (probably a drag in the Move
+tool meant as a selection; steps 10c joins Select and Move into one tool).
+
+**Cause** (established, reproduced on his map and on a small test map):
+where the moved outline runs within the snap distance along a neighbour's
+border, the border graph keeps one line for both (DuplicateFinder), with
+the moved outline's positions. That shared piece could lie a hair inside
+the neighbour, so the "neighbours win" rule erased it as if it ran through
+the neighbour. The neighbour's ring was left open, the neighbour vanished,
+and its other borders became lone lines.
+
+**Fix** (`ProvinceMover.cs`, `ProvinceMoverPieces.cs`): such a piece is kept
+when the whole piece (its positions and up to 32 points along each segment)
+lies within the snap distance of the neighbour's outline. On his map, 304
+moves at different distances: 30 destroyed the other province before the
+fix, none after. Test: `MoveProvinceTests.A_province_moved_along_a_round_neighbour_never_destroys_it`
+(fails without the fix).
+
+**Known limits** (from the independent review of this part):
+- A neighbour narrower than twice the snap distance (8 screen pixels on
+  each side at the current zoom) can now be cut by a moved province instead
+  of the move being refused.
+- The fix relies on DuplicateFinder having merged the two lines; a piece
+  near a border it did not merge is judged as before.
+- Moving a province so that it only touches a thin strip's edge can leave
+  part of the strip empty; this happened before the fix too (found while
+  testing) and is left for step 10c's move-tool work.
+- A fitted move whose province lands almost entirely on a neighbour can
+  leave a short lone line where the fitted outline did not close an area.
