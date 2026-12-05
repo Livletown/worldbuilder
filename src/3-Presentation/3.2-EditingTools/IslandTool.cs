@@ -9,8 +9,12 @@
 //   - While dragging, a quick preview shows the plain outlines; on release,
 //     the coasts are shown as they will look (style applied), and islands
 //     that would touch existing borders are left out.
-//   - "Re-roll" makes a new random draw; "Apply" adds the islands, as ONE
-//     undo step (AddIslandsCommand, subset 1.7).
+//   - Shift + drag (or Shift-click): ANOTHER island (or group) somewhere
+//     else, the ones placed before stay in the preview (after 0.15.0, the
+//     project owner's request "more than one island at a time"). Ctrl+Z
+//     takes back the last one placed (IUndoesOwnSteps); Escape drops all.
+//   - "Re-roll" makes a new random draw of the last one placed; "Apply"
+//     adds all the islands, as ONE undo step (AddIslandsCommand, 1.7).
 //
 // The preview of a coast is the style's line for that island's random
 // draw; near other borders the command may calm it down (as the pen
@@ -22,8 +26,6 @@
 
 using System;
 using System.Collections.Generic;
-using Avalonia;
-using Avalonia.Media;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.Islands;
 using Worldbuilder.Model.MapDocument;
@@ -32,7 +34,7 @@ using Worldbuilder.Presentation.Rendering;
 namespace Worldbuilder.Presentation.EditingTools;
 
 /// <summary>Adds islands with a preview (see the file header).</summary>
-public sealed class IslandTool : IMapTool
+public sealed partial class IslandTool : IMapTool, IUndoesOwnSteps
 {
     // A press that moves less than this many pixels is a click, not a drag.
     private const double DragPixels = 4;
@@ -40,6 +42,10 @@ public sealed class IslandTool : IMapTool
     private readonly MapView view;
     private readonly MapEditor editor;
     private readonly List<List<Position>> previewCoasts = new List<List<Position>>();
+    // Islands (or groups) placed before the last one (Shift): their centre
+    // and settings, planned again with the map whenever the preview is.
+    private readonly List<(Position Centre, IslandSettings Settings)> earlier = new List<(Position Centre, IslandSettings Settings)>();
+    private readonly List<IslandPlan> earlierPlans = new List<IslandPlan>();
     private IslandSettings settings = new IslandSettings();
     private Position? centre;
     private Position pressedScreen;
@@ -100,23 +106,19 @@ public sealed class IslandTool : IMapTool
     {
         Plan = null;
         previewCoasts.Clear();
+        earlierPlans.Clear();
         if (centre != null)
         {
             try
             {
-                ProvinceMap map = quick ? new ProvinceMap() : editor.Map;
-                Plan = IslandPlanner.Plan(map, centre.Value, settings, ToolSettings.SnapPixels / view.Viewport.Scale);
-                for (int i = 0; i < Plan.Outlines.Count; i++)
+                foreach ((Position Centre, IslandSettings Settings) group in earlier)
                 {
-                    previewCoasts.Add(settings.CoastStyle == null || quick
-                        ? new List<Position>(Plan.Outlines[i])
-                        : settings.CoastStyle.Generate(Plan.Outlines[i], settings.Roughness, Plan.CoastSeed(i)));
+                    // Earlier islands are always planned with the map (not "quick").
+                    earlierPlans.Add(PlanAndPreview(group.Centre, group.Settings, false));
                 }
 
-                if (quick)
-                {
-                    Plan = null;  // never Apply a plan made without the map
-                }
+                IslandPlan plan = PlanAndPreview(centre.Value, settings, quick);
+                Plan = quick ? null : plan;  // never Apply a plan made without the map
             }
             catch (ArgumentException problem)
             {
@@ -126,6 +128,23 @@ public sealed class IslandTool : IMapTool
 
         view.RedrawOverlay();
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    // Plans one group and adds its coasts to the preview. "quick" (while
+    // dragging): planned on an empty map and shown without style, which is
+    // fast enough for every mouse move.
+    private IslandPlan PlanAndPreview(Position where, IslandSettings used, bool quick)
+    {
+        ProvinceMap map = quick ? new ProvinceMap() : editor.Map;
+        IslandPlan plan = IslandPlanner.Plan(map, where, used, ToolSettings.SnapPixels / view.Viewport.Scale);
+        for (int i = 0; i < plan.Outlines.Count; i++)
+        {
+            previewCoasts.Add(used.CoastStyle == null || quick
+                ? new List<Position>(plan.Outlines[i])
+                : used.CoastStyle.Generate(plan.Outlines[i], used.Roughness, plan.CoastSeed(i)));
+        }
+
+        return plan;
     }
 
     /// <summary>Adds the previewed islands, in one undo step.</summary>
@@ -140,10 +159,10 @@ public sealed class IslandTool : IMapTool
 
         // The preview is dropped BEFORE the command runs: the map's change
         // notice would otherwise plan again over the new coasts (OnMapChanged).
-        IslandPlan plan = Plan;
+        List<IslandPlan> plans = new List<IslandPlan>(earlierPlans) { Plan };
         Position? oldCentre = centre;
         centre = null;
-        AddIslandsCommand command = new AddIslandsCommand(plan);
+        AddIslandsCommand command = new AddIslandsCommand(plans);
         CommandResult result = editor.Execute(command);
         if (!result.WasDone)
         {
@@ -153,8 +172,16 @@ public sealed class IslandTool : IMapTool
             return false;
         }
 
+        int islands = 0;
+        foreach (IslandPlan one in plans)
+        {
+            islands += one.Outlines.Count;
+        }
+
+        islands -= command.LeftOut;
         string unsplit = command.UnsplitIslands == 0 ? string.Empty : " " + command.UnsplitIslands + " island(s) were too small for their provinces and stayed whole.";
-        StatusMessage?.Invoke(this, "Added " + plan.Outlines.Count + " island(s), " + command.MadeProvinceIds.Count + " province(s)." + unsplit + " Undo takes it back.");
+        string leftOut = command.LeftOut == 0 ? string.Empty : " " + command.LeftOut + " island(s) touched another one and were left out.";
+        StatusMessage?.Invoke(this, "Added " + islands + " island(s), " + command.MadeProvinceIds.Count + " province(s)." + unsplit + leftOut + " Undo takes it back.");
         Cancel();
         return true;
     }
@@ -174,6 +201,14 @@ public sealed class IslandTool : IMapTool
     /// <inheritdoc/>
     public void Pressed(Position screen, bool extend)
     {
+        // Shift: the island shown so far stays, and another one is placed.
+        if (extend && centre != null)
+        {
+            earlier.Add((centre.Value, settings));
+            settings = settings with { Seed = unchecked(settings.Seed + 7) };
+            StatusMessage?.Invoke(this, (earlier.Count + 1) + " islands or groups placed. Apply adds them all; Ctrl+Z takes back the last one.");
+        }
+
         centre = view.Viewport.ToMap(screen);
         pressedScreen = screen;
         dragging = true;
@@ -226,32 +261,8 @@ public sealed class IslandTool : IMapTool
     public void Cancel()
     {
         centre = null;
+        earlier.Clear();
         dragging = false;
         Replan();
-    }
-
-    /// <inheritdoc/>
-    public void PaintOverlay(DrawingContext context, Viewport viewport)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(viewport);
-        if (centre == null)
-        {
-            return;
-        }
-
-        Pen coast = new Pen(new SolidColorBrush(ToolSettings.StrokeColour), 2);
-        foreach (List<Position> line in previewCoasts)
-        {
-            for (int i = 0; i + 1 < line.Count; i++)
-            {
-                Position a = viewport.ToScreen(line[i]);
-                Position b = viewport.ToScreen(line[i + 1]);
-                context.DrawLine(coast, new Point(a.X, a.Y), new Point(b.X, b.Y));
-            }
-        }
-
-        Position at = viewport.ToScreen(centre.Value);
-        context.DrawEllipse(Brushes.White, new Pen(Brushes.Black, 1.5), new Point(at.X, at.Y), 4, 4);
     }
 }

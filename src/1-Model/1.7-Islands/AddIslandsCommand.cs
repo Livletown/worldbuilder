@@ -3,7 +3,10 @@
 // WHAT: the command "add islands" (step 13): draws the coast of every
 // island of a plan (IslandPlan.cs), then splits each island into its
 // share of provinces. ONE command, so one Undo takes everything back
-// (CLAUDE.md rule 6).
+// (CLAUDE.md rule 6). Several plans (groups placed at different spots,
+// after 0.15.0: "more than one island at a time") are added in order; an
+// island of a later group that an earlier group now covers or touches is
+// left out (counted in LeftOut).
 //
 // HOW:
 //  1. Each coast is drawn exactly as the pen would draw a closed line in
@@ -19,7 +22,9 @@
 //
 // RECIPES (decision 8b): the coasts drawn whole keep their recipe, like a
 // line drawn with the pen; the split's borders keep theirs as the split
-// command decides.
+// command decides. A coast cut by the island's inland borders gives each
+// piece its part of the recipe (RecipePieces.cs, subset 1.5), so a later
+// resize can make the coast's details again instead of stretching them.
 
 using System;
 using System.Collections.Generic;
@@ -31,25 +36,43 @@ using Worldbuilder.Model.TerrainStyles;
 namespace Worldbuilder.Model.Islands;
 
 /// <summary>Adds the islands of a plan. Example: <c>editor.Execute(new AddIslandsCommand(plan))</c>.</summary>
-public sealed class AddIslandsCommand : IMapCommand, IMakesRecipes
+public sealed partial class AddIslandsCommand : IMapCommand, IMakesRecipes
 {
-    private readonly IslandPlan plan;
+    private readonly List<IslandPlan> plans;
+    private IslandPlan plan;  // the plan being added (one of plans)
     private readonly List<BorderRecipe> madeRecipes = new List<BorderRecipe>();
     private readonly Dictionary<string, List<Position>> recipeLines = new Dictionary<string, List<Position>>(StringComparer.Ordinal);
 
     /// <summary>Prepares the command.</summary>
     /// <param name="plan">The plan, from <see cref="IslandPlanner.Plan"/>.</param>
     public AddIslandsCommand(IslandPlan plan)
+        : this(new[] { plan })
     {
-        ArgumentNullException.ThrowIfNull(plan);
-        this.plan = plan;
+    }
+
+    /// <summary>Prepares the command for several groups at once, added in order.</summary>
+    /// <param name="plans">The plans, at least one.</param>
+    /// <exception cref="ArgumentException">No plan.</exception>
+    public AddIslandsCommand(IEnumerable<IslandPlan> plans)
+    {
+        ArgumentNullException.ThrowIfNull(plans);
+        this.plans = new List<IslandPlan>(plans);
+        if (this.plans.Count == 0)
+        {
+            throw new ArgumentException("Give at least one plan.", nameof(plans));
+        }
+
+        plan = this.plans[0];
     }
 
     /// <inheritdoc/>
     public string Name
     {
-        get { return plan.Outlines.Count == 1 ? "Add island" : "Add islands"; }
+        get { return plans.Count == 1 && plan.Outlines.Count == 1 ? "Add island" : "Add islands"; }
     }
+
+    /// <summary>After Apply: how many islands of later groups were left out because earlier groups covered or touched them.</summary>
+    public int LeftOut { get; private set; }
 
     /// <summary>After Apply: the IDs of every province made (all islands, all their provinces).</summary>
     public IReadOnlyList<string> MadeProvinceIds { get; private set; } = new List<string>();
@@ -70,15 +93,53 @@ public sealed class AddIslandsCommand : IMapCommand, IMakesRecipes
         madeRecipes.Clear();
         recipeLines.Clear();
         UnsplitIslands = 0;
-        if (plan.Outlines.Count == 0)
-        {
-            return "No island fits here: each one would cross or cover borders already on the map.";
-        }
-
+        LeftOut = 0;
         HashSet<string> before = ProvinceIds(map);
         int drawn = 0;
+        for (int p = 0; p < plans.Count; p++)
+        {
+            plan = plans[p];
+            string? refused = AddPlan(map, p > 0, ref drawn);
+            if (refused != null)
+            {
+                return refused;
+            }
+        }
+
+        if (drawn == 0)
+        {
+            return LeftOut > 0 || plans.TrueForAll(one => one.Outlines.Count == 0)
+                ? "No island fits here: each one would cross or cover borders already on the map."
+                : "The map refused the islands' coasts.";
+        }
+
+        List<string> made = new List<string>();
+        foreach (Province province in map.Provinces)
+        {
+            if (!before.Contains(province.Id))
+            {
+                made.Add(province.Id);
+            }
+        }
+
+        MadeProvinceIds = made;
+        KeepWholeRecipes(map);
+        return null;
+    }
+
+    // Adds the islands of the current plan; "checkAgain": a later group,
+    // whose islands are checked again against the islands just added.
+    // Null when done, or why the whole command must be refused.
+    private string? AddPlan(ProvinceMap map, bool checkAgain, ref int drawn)
+    {
         for (int i = 0; i < plan.Outlines.Count; i++)
         {
+            if (checkAgain && !IslandPlanner.FitsOnMap(map, plan.Outlines[i], plan.SnapDistance))
+            {
+                LeftOut++;
+                continue;
+            }
+
             string? islandId = DrawCoast(map, plan.Outlines[i], plan.CoastSeed(i));
             if (islandId == null)
             {
@@ -100,22 +161,6 @@ public sealed class AddIslandsCommand : IMapCommand, IMakesRecipes
             }
         }
 
-        if (drawn == 0)
-        {
-            return "The map refused the islands' coasts.";
-        }
-
-        List<string> made = new List<string>();
-        foreach (Province province in map.Provinces)
-        {
-            if (!before.Contains(province.Id))
-            {
-                made.Add(province.Id);
-            }
-        }
-
-        MadeProvinceIds = made;
-        KeepWholeRecipes(map);
         return null;
     }
 
@@ -184,43 +229,6 @@ public sealed class AddIslandsCommand : IMapCommand, IMakesRecipes
         }
 
         return null;
-    }
-
-    // Keeps the recipes, with the line each border had when it was made.
-    private void AddRecipes(ProvinceMap map, IReadOnlyList<BorderRecipe> recipes)
-    {
-        foreach (BorderRecipe recipe in recipes)
-        {
-            madeRecipes.Add(recipe);
-            recipeLines[recipe.BorderId] = map.FullLine(map.GetBorder(recipe.BorderId));
-        }
-    }
-
-    // Drops the recipes of borders that a later line cut or changed (a
-    // coast is cut where the island's inland borders meet it): a recipe
-    // would rebuild the whole coast, not the piece that is left.
-    private void KeepWholeRecipes(ProvinceMap map)
-    {
-        madeRecipes.RemoveAll(recipe => !map.HasBorder(recipe.BorderId)
-            || !SameLine(map.FullLine(map.GetBorder(recipe.BorderId)), recipeLines[recipe.BorderId]));
-    }
-
-    private static bool SameLine(List<Position> first, List<Position> second)
-    {
-        if (first.Count != second.Count)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < first.Count; i++)
-        {
-            if (first[i] != second[i])
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private static HashSet<string> ProvinceIds(ProvinceMap map)

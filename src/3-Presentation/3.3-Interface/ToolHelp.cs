@@ -40,7 +40,7 @@ public static class ToolHelp
         (ToolChoice.City, "City", "C",
             "City: click to add a city; click or drag a city to select or move it. Delete removes the selected one."),
         (ToolChoice.Island, "Island", "I",
-            "Island: press where the island's centre goes and drag outwards (size and direction). Re-roll for another shape, then Apply."),
+            "Island: press where the island's centre goes and drag outwards (size and direction). Shift+drag places another one. Re-roll for another shape, then Apply."),
         (ToolChoice.Background, "Move image", "G",
             "Move image: drag the background image to move it; drag a corner square to resize it (it keeps its proportions)."),
         (ToolChoice.Pan, "Move the view", "H",
