@@ -10,7 +10,8 @@
 //
 // WHY ONE CLASS FOR ALL KINDS: a list of attributes in the file and on
 // screen is one list. Only the parts of the kind mean something: Choices
-// for a category, Scale for a number, YesColour and NoColour for yes/no.
+// for a category, Scale for a number, YesColour and NoColour for yes/no,
+// Levels and Groups for a group family (AttributeDefinitionGroups.cs).
 // The four "Make..." methods build each kind correctly.
 //
 // A definition is never changed: "With..." methods return a changed copy
@@ -26,13 +27,14 @@ namespace FantasyMap.Model.Attributes;
 /// An attribute created by the user (see the file header).
 /// Example: <c>AttributeDefinition.MakeText(StableIds.NewAttributeId(), "Notes")</c>.
 /// </summary>
-public sealed class AttributeDefinition
+public sealed partial class AttributeDefinition
 {
     private static readonly MapColour DefaultYes = new MapColour(0x3C, 0x8D, 0x4F);
     private static readonly MapColour DefaultNo = new MapColour(0xC9, 0xCF, 0xD6);
 
     private AttributeDefinition(string id, string name, AttributeKind kind, IEnumerable<CategoryChoice> choices,
-        NumberScale? scale, MapColour yesColour, MapColour noColour, string? rawJson, ExtraFields? extras)
+        NumberScale? scale, MapColour yesColour, MapColour noColour, string? rawJson, ExtraFields? extras,
+        Family? family = null)
     {
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(name);
@@ -46,6 +48,10 @@ public sealed class AttributeDefinition
         NoColour = noColour;
         RawJson = rawJson;
         Extras = extras ?? ExtraFields.None;
+        Family checkedFamily = family ?? Family.None;
+        CheckFamily(checkedFamily);
+        Levels = checkedFamily.Levels;
+        Groups = checkedFamily.Groups;
     }
 
     /// <summary>The attribute's stable ID, such as "at-4n8q2w6e0r1t".</summary>
@@ -165,7 +171,7 @@ public sealed class AttributeDefinition
     /// <returns>The copy.</returns>
     public AttributeDefinition WithName(string name)
     {
-        return new AttributeDefinition(Id, name, Kind, Choices, Scale, YesColour, NoColour, RawJson, Extras);
+        return new AttributeDefinition(Id, name, Kind, Choices, Scale, YesColour, NoColour, RawJson, Extras, new Family(Levels, Groups));
     }
 
     /// <summary>A copy of a category with other choices.</summary>
@@ -175,7 +181,7 @@ public sealed class AttributeDefinition
     public AttributeDefinition WithChoices(IEnumerable<CategoryChoice> choices)
     {
         RequireKind(AttributeKind.Category);
-        return new AttributeDefinition(Id, Name, Kind, choices, Scale, YesColour, NoColour, RawJson, Extras);
+        return new AttributeDefinition(Id, Name, Kind, choices, Scale, YesColour, NoColour, RawJson, Extras, new Family(Levels, Groups));
     }
 
     /// <summary>A copy of a number attribute with another colour scale.</summary>
@@ -186,7 +192,7 @@ public sealed class AttributeDefinition
     {
         ArgumentNullException.ThrowIfNull(scale);
         RequireKind(AttributeKind.Number);
-        return new AttributeDefinition(Id, Name, Kind, Choices, scale, YesColour, NoColour, RawJson, Extras);
+        return new AttributeDefinition(Id, Name, Kind, Choices, scale, YesColour, NoColour, RawJson, Extras, new Family(Levels, Groups));
     }
 
     /// <summary>A copy of a yes/no attribute with other colours.</summary>
@@ -197,7 +203,7 @@ public sealed class AttributeDefinition
     public AttributeDefinition WithYesNoColours(MapColour yesColour, MapColour noColour)
     {
         RequireKind(AttributeKind.YesNo);
-        return new AttributeDefinition(Id, Name, Kind, Choices, Scale, yesColour, noColour, RawJson, Extras);
+        return new AttributeDefinition(Id, Name, Kind, Choices, Scale, yesColour, noColour, RawJson, Extras, new Family(Levels, Groups));
     }
 
     /// <summary>True when two definitions say exactly the same thing (used to see whether an edit changed anything).</summary>
@@ -208,7 +214,7 @@ public sealed class AttributeDefinition
         ArgumentNullException.ThrowIfNull(other);
         if (Id != other.Id || Name != other.Name || Kind != other.Kind || !Equals(Scale, other.Scale)
             || YesColour != other.YesColour || NoColour != other.NoColour || RawJson != other.RawJson
-            || !ReferenceEquals(Extras, other.Extras) || Choices.Count != other.Choices.Count)
+            || !ReferenceEquals(Extras, other.Extras) || Choices.Count != other.Choices.Count || !SameFamilyAs(other))
         {
             return false;
         }

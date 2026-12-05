@@ -1,7 +1,8 @@
 // AttributeValue.cs
 //
 // WHAT: the value one province has for one attribute: a choice (for a
-// category), a number, a text, or yes/no. A province with no value for an
+// category), a number, a text, yes/no, or (step 7 part B) its own group in
+// a group family. A province with no value for an
 // attribute simply has no AttributeValue for it (no "empty" value object).
 //
 // WHY ONE CLASS FOR FOUR KINDS: the book of values (AttributeBook.cs) can
@@ -40,7 +41,7 @@ public sealed record AttributeValue
     /// <summary>The kind of attribute this value is for.</summary>
     public AttributeKind Kind { get; }
 
-    /// <summary>For a category: the ID of the chosen choice; otherwise null.</summary>
+    /// <summary>For a category: the ID of the chosen choice; for a group family: the ID of the province's own group; otherwise null.</summary>
     public string? ChoiceId { get; }
 
     /// <summary>For a number attribute: the number; otherwise 0.</summary>
@@ -62,6 +63,15 @@ public sealed record AttributeValue
     {
         ArgumentNullException.ThrowIfNull(choiceId);
         return new AttributeValue(AttributeKind.Category, choiceId, 0, null, false, null);
+    }
+
+    /// <summary>A group family value: the province's own (smallest) group; the larger ones follow from the parents.</summary>
+    /// <param name="groupId">The ID of one of the family's groups.</param>
+    /// <returns>The value.</returns>
+    public static AttributeValue FromGroup(string groupId)
+    {
+        ArgumentNullException.ThrowIfNull(groupId);
+        return new AttributeValue(AttributeKind.Groups, groupId, 0, null, false, null);
     }
 
     /// <summary>A number value.</summary>
@@ -118,6 +128,11 @@ public sealed record AttributeValue
         if (Kind == AttributeKind.Category)
         {
             return definition.FindChoice(ChoiceId!) != null;
+        }
+
+        if (Kind == AttributeKind.Groups)
+        {
+            return definition.FindGroup(ChoiceId!) != null;
         }
 
         return true;

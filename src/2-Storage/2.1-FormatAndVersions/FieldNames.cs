@@ -64,12 +64,17 @@ public static class FieldNames
     public const string HighColour = "highColour";
     public const string YesColour = "yesColour";
     public const string NoColour = "noColour";
+    public const string Levels = "levels";
+    public const string Groups = "groups";
+    public const string Level = "level";
+    public const string Parent = "parent";
 
     // The values of "kind".
     public const string KindCategory = "category";
     public const string KindNumber = "number";
     public const string KindText = "text";
     public const string KindYesNo = "yesNo";
+    public const string KindGroups = "groups";
 #pragma warning restore CS1591
 
     // The fields this version understands, per kind of object. Any other
@@ -97,9 +102,15 @@ public static class FieldNames
     /// </summary>
     public static readonly IReadOnlyList<string> KnownInAttribute = new[]
     {
-        Id, Name, Kind, Choices, Low, High, LowColour, HighColour, YesColour, NoColour,
+        Id, Name, Kind, Choices, Low, High, LowColour, HighColour, YesColour, NoColour, Levels, Groups,
     };
 
     /// <summary>Fields known in a choice of a category attribute.</summary>
     public static readonly IReadOnlyList<string> KnownInChoice = new[] { Id, Name, Colour };
+
+    /// <summary>Fields known in a level of a group family (step 7 part B).</summary>
+    public static readonly IReadOnlyList<string> KnownInLevel = new[] { Id, Name };
+
+    /// <summary>Fields known in a group of a group family (step 7 part B).</summary>
+    public static readonly IReadOnlyList<string> KnownInGroup = new[] { Id, Name, Colour, Level, Parent };
 }

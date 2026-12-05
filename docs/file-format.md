@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.2
+# Worldbuilder map file format, version 1.3
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -86,7 +86,7 @@ each becomes a map mode. Four kinds (Alban's choice, 5 December 2026):
   { "id": "at-...", "name": "Coastal", "kind": "yesNo",
     "yesColour": "#3c8d4f", "noColour": "#c9cfd6" } ]
 ```
-- `kind`: `category`, `number`, `text` or `yesNo`. Colours are `"#rrggbb"`.
+- `kind`: `category`, `number`, `text`, `yesNo` or (since 1.3) `groups`. Colours are `"#rrggbb"`.
 - `category`: `choices`, each with its own ID (unique in the whole file), a
   name and a colour. Provinces store the choice's ID, so renaming a choice
   changes one line.
@@ -97,6 +97,25 @@ each becomes a map mode. Four kinds (Alban's choice, 5 December 2026):
   Unknown fields in an attribute or a choice are kept (section 3).
 - An attribute whose `kind` the app does not know (made by a newer
   version) is kept unchanged, with its values, and not shown.
+- `groups` (since 1.3): a group family (2.5.1).
+
+#### 2.5.1 Group families (since 1.3)
+A family of nested groups of whole provinces, all named by the user, for
+example "Geography" with areas inside regions, or "Church" with parishes
+inside dioceses. Families are independent: a diocese may cover parts of two
+regions. Inside one family, groups nest cleanly.
+```json
+{ "id": "at-...", "name": "Geography", "kind": "groups",
+  "levels": [ { "id": "lv-...", "name": "Area" }, { "id": "lv-...", "name": "Region" } ],
+  "groups": [ { "id": "gr-leon", "name": "Léon", "colour": "#c62828", "level": "lv-area", "parent": "gr-brittany" },
+              { "id": "gr-brittany", "name": "Brittany", "colour": "#1565c0", "level": "lv-region" } ] }
+```
+- `levels`: at least one, from the smallest to the largest. Each level is a map mode.
+- `groups`: each on one `level`; `parent` (optional) is the group it lies
+  in and must be on the level just above. So a province is in at most one
+  group per level.
+- Level and group IDs are unique in the whole file. Unknown fields in a
+  level or a group are kept.
 
 ### 2.6 Province values (since 1.2)
 ```json
@@ -106,7 +125,8 @@ each becomes a map mode. Four kinds (Alban's choice, 5 December 2026):
 One entry per attribute the province has a value for (none: no entry, and
 no `values` field at all when the province has no value). A category gives
 one of its choices' IDs; a number a number; a text attribute text; a yes/no
-attribute `true` or `false`. Each key must name an attribute of the file.
+attribute `true` or `false`; a group family (1.3) the ID of the province's
+own, smallest group (its larger groups follow from the parents). Each key must name an attribute of the file.
 When a line cuts a province in two, the new piece gets the values of the
 province it was cut from.
 
@@ -117,21 +137,24 @@ province it was cut from.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.2`), even after opening
+- An app always saves in its own version (today `1.3`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
   `attributes` and province `values`; a 1.0 or 1.1 app keeps them as
   unknown fields (a province it cuts in two gives no values to the new piece).
+  1.3 (step 7 part B) adds the attribute kind `groups`; a 1.2 app keeps such
+  an attribute and its values whole and unchanged, without showing them.
 
 **Rules for future versions.** New fields may be added to the top of the file,
 to points, borders, recipes and provinces. They may NOT be added inside ring
 steps (`{"border", "reversed"}`) or inside number lists: those are refused
 by version 1.0 apps, so such a change needs a major version. The same holds
 inside `background` (refused by 1.1 apps). New fields MAY be added to
-attributes and choices (kept by 1.2 apps), and new attribute kinds may be
-added (kept whole by 1.2 apps), but not inside `values` entries of the
-four kinds above.
+attributes and choices (kept by 1.2 apps), to levels and groups (kept by
+1.3 apps), and new
+attribute kinds may be added (kept whole by 1.2 apps), but not inside
+`values` entries of the kinds above.
 
 ## 4. What the app checks when opening a file
 
@@ -145,7 +168,9 @@ not close, odd counts of numbers, numbers that are too large, roughness
 outside 0 to 1, extra fields reusing a known name, text that is not UTF-8; (1.2) colours
 that are not `"#rrggbb"`, a number scale whose `high` is not above `low`,
 values naming an attribute or a choice that does not exist, values of the
-wrong kind.
+wrong kind; (1.3) a group on a level that does not exist, a parent that is
+not on the level just above, a family without levels, values naming no group
+of their family.
 The shape checks (since step 2b; messages start with "Map shape:") are:
 two points at the same place; borders crossing or touching each other or
 themselves away from a shared junction point; a province whose rings do not

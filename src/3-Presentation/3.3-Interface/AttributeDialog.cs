@@ -1,9 +1,9 @@
 // AttributeDialog.cs (subset 3.3 Interface)
 //
 // WHAT: the window to create or change an attribute: its name, its kind
-// (category, number, text, yes/no; fixed once created), and the kind's
-// settings: the choices with their colours, the number scale, or the
-// yes/no colours. OK checks everything (AttributeDraft.cs) and closes.
+// (category, number, text, yes/no, group family; fixed once created), and
+// the kind's settings: the choices with their colours, the number scale,
+// the yes/no colours, or a family's levels and groups (AttributeDialogFamily.cs). OK checks everything (AttributeDraft.cs) and closes.
 //
 // WHY BUILT IN CODE (no .axaml file): the rows change with the kind and
 // with each added choice, which is easier to follow written as code.
@@ -19,10 +19,10 @@ using FantasyMap.Model.Attributes;
 namespace FantasyMap.Presentation.Interface;
 
 /// <summary>Creates or changes an attribute (see the file header). Example: <c>AttributeDraft? done = await AttributeDialog.AskAsync(window, null);</c>.</summary>
-public sealed class AttributeDialog : Window
+public sealed partial class AttributeDialog : Window
 {
-    private static readonly string[] KindNames = { "Category (choices with colours)", "Number (colour scale)", "Text", "Yes / no" };
-    private static readonly AttributeKind[] Kinds = { AttributeKind.Category, AttributeKind.Number, AttributeKind.Text, AttributeKind.YesNo };
+    private static readonly string[] KindNames = { "Category (choices with colours)", "Number (colour scale)", "Text", "Yes / no", "Group family (nested groups of provinces)" };
+    private static readonly AttributeKind[] Kinds = { AttributeKind.Category, AttributeKind.Number, AttributeKind.Text, AttributeKind.YesNo, AttributeKind.Groups };
 
     private readonly AttributeDraft draft;
     private readonly StackPanel kindArea = new StackPanel { Spacing = 6 };
@@ -32,7 +32,7 @@ public sealed class AttributeDialog : Window
     {
         this.draft = draft;
         Title = draft.IsEditing ? "Change attribute" : "New attribute";
-        Width = 460;
+        Width = 540;
         SizeToContent = SizeToContent.Height;
         MaxHeight = 700;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -61,6 +61,7 @@ public sealed class AttributeDialog : Window
         {
             draft.AddChoice();
             draft.AddChoice();
+            draft.AddLevel(true);
         }
 
         AttributeDialog dialog = new AttributeDialog(draft);
@@ -147,6 +148,10 @@ public sealed class AttributeDialog : Window
         {
             kindArea.Children.Add(MakeColourRow("Yes colour:", draft.YesColourText, text => draft.YesColourText = text));
             kindArea.Children.Add(MakeColourRow("No colour:", draft.NoColourText, text => draft.NoColourText = text));
+        }
+        else if (draft.Kind == AttributeKind.Groups)
+        {
+            FillFamilyArea();
         }
         else
         {

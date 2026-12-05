@@ -2,8 +2,11 @@
 //
 // WHAT: another part of the MainWindow class ("partial class"): the map
 // mode list and the attribute panel (step 7). The list holds "Provinces"
-// (each its own colour) and one entry per attribute the user created;
-// picking one recolours the map. A new attribute is shown at once.
+// (each its own colour) and one entry per attribute the user created, and
+// for a group family one entry per level, largest first ("Geography:
+// Region"); picking one recolours the map. A new attribute is shown at once.
+// While a group level is shown, a click with the Select tool selects the
+// whole group (SelectTool.GroupOf).
 //
 // WHY: Alban's rule (5 December 2026): each attribute the user creates
 // becomes its own map mode automatically. Step 8 adds a legend and quick
@@ -20,9 +23,9 @@ namespace FantasyMap.Presentation.Interface;
 /// <summary>Map modes and the attribute panel of the main window (see the file header).</summary>
 public sealed partial class MainWindow
 {
-    // The attribute of each entry of the map mode list after the first
-    // ("Provinces"), in the same order.
-    private readonly List<string> modeAttributeIds = new List<string>();
+    // The attribute (and, for a group family, the level) of each entry of
+    // the map mode list after the first ("Provinces"), in the same order.
+    private readonly List<(string AttributeId, string? LevelId)> modeEntries = new List<(string AttributeId, string? LevelId)>();
     private bool fillingModes;
     private bool modesConnected;
 
@@ -32,11 +35,16 @@ public sealed partial class MainWindow
     /// <summary>The attribute whose map mode is shown, or null for plain provinces.</summary>
     public string? ShownAttributeId { get; private set; }
 
+    /// <summary>For a group family: the level shown; otherwise null.</summary>
+    public string? ShownLevelId { get; private set; }
+
     /// <summary>Shows the map mode of an attribute, or plain provinces (null).</summary>
     /// <param name="attributeId">The attribute's ID, or null.</param>
-    public void ShowMapMode(string? attributeId)
+    /// <param name="levelId">For a group family: the level (null: its largest level).</param>
+    public void ShowMapMode(string? attributeId, string? levelId = null)
     {
         ShownAttributeId = attributeId;
+        ShownLevelId = levelId;
         FillMapModes();
     }
 
@@ -73,22 +81,36 @@ public sealed partial class MainWindow
     private void FillMapModes()
     {
         fillingModes = true;
-        modeAttributeIds.Clear();
+        modeEntries.Clear();
         List<string> names = new List<string> { "Provinces (each its own colour)" };
         int selected = 0;
         AttributeBook book = session?.Editor.Attributes ?? AttributeBook.Empty;
         foreach (AttributeDefinition attribute in book.Attributes)
         {
-            if (attribute.Kind == AttributeKind.FromNewerApp)
+            string name = attribute.Name.Length > 0 ? attribute.Name : "(no name)";
+            if (attribute.Kind == AttributeKind.Groups)
             {
-                continue;
+                // One entry per level, largest first; the largest is shown when no level is named.
+                for (int i = attribute.Levels.Count - 1; i >= 0; i--)
+                {
+                    GroupLevel level = attribute.Levels[i];
+                    modeEntries.Add((attribute.Id, level.Id));
+                    names.Add(name + ": " + (level.Name.Length > 0 ? level.Name : "(no name)"));
+                    bool shown = attribute.Id == ShownAttributeId && (ShownLevelId == level.Id || ShownLevelId == null);
+                    if (shown && (selected == 0 || modeEntries[selected - 1].AttributeId != attribute.Id))
+                    {
+                        selected = names.Count - 1;
+                    }
+                }
             }
-
-            modeAttributeIds.Add(attribute.Id);
-            names.Add(attribute.Name.Length > 0 ? attribute.Name : "(no name)");
-            if (attribute.Id == ShownAttributeId)
+            else if (attribute.Kind != AttributeKind.FromNewerApp)
             {
-                selected = names.Count - 1;
+                modeEntries.Add((attribute.Id, null));
+                names.Add(name);
+                if (attribute.Id == ShownAttributeId)
+                {
+                    selected = names.Count - 1;
+                }
             }
         }
 
@@ -96,6 +118,12 @@ public sealed partial class MainWindow
         {
             // The shown attribute was deleted (or none was shown).
             ShownAttributeId = null;
+            ShownLevelId = null;
+        }
+        else
+        {
+            // A removed level falls back to the family's largest level.
+            ShownLevelId = modeEntries[selected - 1].LevelId;
         }
 
         MapModeBox.ItemsSource = names;
@@ -112,7 +140,8 @@ public sealed partial class MainWindow
         }
 
         int index = MapModeBox.SelectedIndex;
-        ShownAttributeId = index == 0 ? null : modeAttributeIds[index - 1];
+        ShownAttributeId = index == 0 ? null : modeEntries[index - 1].AttributeId;
+        ShownLevelId = index == 0 ? null : modeEntries[index - 1].LevelId;
         ApplyMapMode();
     }
 
@@ -122,14 +151,37 @@ public sealed partial class MainWindow
         if (ShownAttributeId == null || session == null)
         {
             MapArea.Painter.Colouring = new DistinctColouring();
+            if (session != null)
+            {
+                session.Selection.GroupOf = null;
+            }
         }
         else
         {
             EditingSession shown = session;
-            MapArea.Painter.Colouring = new AttributeColouring(() => shown.Editor.Attributes, ShownAttributeId);
+            MapArea.Painter.Colouring = new AttributeColouring(() => shown.Editor.Attributes, ShownAttributeId, ShownLevelId);
+            session.Selection.GroupOf = ShownLevelId == null ? null : GroupSelector(shown, ShownAttributeId, ShownLevelId);
         }
 
         MapArea.RedrawMap();
+    }
+
+    // For the Select tool: every province of the clicked province's group on the shown level.
+    private static Func<string, IReadOnlyList<string>> GroupSelector(EditingSession shown, string familyId, string levelId)
+    {
+        return provinceId =>
+        {
+            AttributeBook book = shown.Editor.Attributes;
+            AttributeDefinition? family = book.Find(familyId);
+            AttributeValue? value = book.ValueOf(familyId, provinceId);
+            ProvinceGroup? group = family == null || value == null || !value.Fits(family) ? null : family.GroupAtLevel(value.ChoiceId!, levelId);
+            if (group == null)
+            {
+                return new[] { provinceId };
+            }
+
+            return book.ProvincesInGroup(familyId, group.Id).FindAll(shown.Editor.Map.HasProvince);
+        };
     }
 
     // The value of the hovered province in the shown map mode, for the status line ("" for none).
@@ -147,6 +199,6 @@ public sealed partial class MainWindow
         }
 
         AttributeValue? value = session.Editor.Attributes.ValueOf(attribute.Id, provinceId);
-        return "   |   " + attribute.Name + ": " + AttributeColours.Describe(attribute, value);
+        return "   |   " + attribute.Name + ": " + AttributeColours.Describe(attribute, value, ShownLevelId);
     }
 }

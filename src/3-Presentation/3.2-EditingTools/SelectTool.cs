@@ -13,6 +13,11 @@
 //
 // After any change of the map (a command, undo, redo), provinces that no
 // longer exist leave the selection.
+//
+// WHOLE GROUPS (step 7 part B, Alban's choice "nested groups plus
+// selecting"): when the window shows a group level's map mode, it sets
+// GroupOf; a click then selects every province of the clicked group at
+// once (Shift-click adds or removes the whole group).
 
 using System;
 using System.Collections.Generic;
@@ -47,6 +52,13 @@ public sealed class SelectTool : IMapTool
         editor.Changed += OnMapChanged;
     }
 
+    /// <summary>
+    /// When set, a click selects a whole group: given a province's ID, it
+    /// returns every province of the same group (or that province alone when
+    /// it is in no group). Null: one province per click.
+    /// </summary>
+    public Func<string, IReadOnlyList<string>>? GroupOf { get; set; }
+
     /// <summary>Raised when the selection changes.</summary>
     public event EventHandler? SelectionChanged;
 
@@ -70,14 +82,33 @@ public sealed class SelectTool : IMapTool
 
         if (under != null)
         {
-            // With Shift, a second click on a selected province takes it out.
+            // The clicked province first, so it is the one kept by a merge.
+            List<string> clicked = new List<string> { under };
+            if (GroupOf != null)
+            {
+                foreach (string member in GroupOf(under))
+                {
+                    if (member != under)
+                    {
+                        clicked.Add(member);
+                    }
+                }
+            }
+
+            // With Shift, a second click on a selected province (or group) takes it out.
             if (extend && selected.Contains(under))
             {
-                selected.Remove(under);
+                selected.RemoveAll(clicked.Contains);
             }
-            else if (!selected.Contains(under))
+            else
             {
-                selected.Add(under);
+                foreach (string provinceId in clicked)
+                {
+                    if (!selected.Contains(provinceId))
+                    {
+                        selected.Add(provinceId);
+                    }
+                }
             }
         }
 

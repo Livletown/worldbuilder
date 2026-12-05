@@ -1,7 +1,8 @@
 // StableIds.cs
 //
 // WHAT: makes the IDs of points, borders and provinces, such as
-// "bd-7k2m9q4x1c0z", and (since step 7) of attributes and their choices.
+// "bd-7k2m9q4x1c0z", and (since step 7) of attributes and their choices,
+// and of group families' levels and groups.
 //
 // WHY RANDOM: design document, section 5: "random stable IDs, so two friends'
 // copies can be merged later without collisions". A counter (1, 2, 3...) would
@@ -43,6 +44,12 @@ public static class StableIds
     /// <summary>Prefix of the IDs of a category attribute's choices (step 7): "ch-".</summary>
     public const string ChoicePrefix = "ch-";
 
+    /// <summary>Prefix of the IDs of a group family's levels (step 7 part B): "lv-".</summary>
+    public const string LevelPrefix = "lv-";
+
+    /// <summary>Prefix of province group IDs (step 7 part B): "gr-".</summary>
+    public const string GroupPrefix = "gr-";
+
     /// <summary>How many random characters follow the prefix.</summary>
     public const int RandomLength = 12;
 
@@ -82,6 +89,20 @@ public static class StableIds
     public static string NewChoiceId()
     {
         return NewId(ChoicePrefix);
+    }
+
+    /// <summary>Makes a new ID for a level of a group family (step 7 part B). Example: "lv-2c4e6g8j0k1m".</summary>
+    /// <returns>A new ID.</returns>
+    public static string NewLevelId()
+    {
+        return NewId(LevelPrefix);
+    }
+
+    /// <summary>Makes a new province group ID (step 7 part B). Example: "gr-5d7f9h1k3m5p".</summary>
+    /// <returns>A new ID.</returns>
+    public static string NewGroupId()
+    {
+        return NewId(GroupPrefix);
     }
 
     private static string NewId(string prefix)
