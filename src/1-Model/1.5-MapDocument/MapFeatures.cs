@@ -167,8 +167,8 @@ public sealed class MapFeatures
         List<River> newRivers = new List<River>();
         foreach (River river in rivers)
         {
-            anyRecord = anyRecord || river.ChannelRecord != null;
-            newRivers.Add(river.ChannelRecord == null ? river : river.WithEffects(river.Effects, null));
+            anyRecord = anyRecord || river.ShapingRecord != null;
+            newRivers.Add(river.ShapingRecord == null ? river : river.WithEffects(river.Effects, null));
         }
 
         return anyRecord ? new MapFeatures(newRivers, cities) : this;

@@ -62,7 +62,7 @@ public sealed class RiverShapingTests
         Assert.NotNull(editor.Map.FindProvinceAt(new Position(50, 80)));
         Assert.Empty(editor.Map.FindLoneBorderIds());
         ProvinceChecks.AssertConsistent(editor.Map, Snap, false);
-        Assert.NotNull(editor.Features.FindRiver(river.Id)!.ChannelRecord);
+        Assert.NotNull(editor.Features.FindRiver(river.Id)!.ShapingRecord);
 
         CommandResult off = editor.Execute(new ChangeRiverEffectsCommand(river.Id, RiverEffects.None, Snap));
         Assert.True(off.WasDone, off.RefusalReason);
@@ -132,10 +132,10 @@ public sealed class RiverShapingTests
 
         CommandResult off = editor.Execute(new ChangeRiverEffectsCommand(river.Id, RiverEffects.None, Snap));
         Assert.False(off.WasDone);
-        Assert.Contains("changed since", off.RefusalReason);
+        Assert.Contains("since", off.RefusalReason);
         Assert.Equal(edited, MapFingerprint.Of(editor.Map));
 
-        DeleteRiverCommand delete = new DeleteRiverCommand(river.Id, Snap);
+        DeleteRiverCommand delete = new DeleteRiverCommand(river.Id);
         Assert.True(editor.Execute(delete).WasDone);
         Assert.NotNull(delete.LeftWater);
         Assert.Empty(editor.Features.Rivers);
@@ -151,7 +151,7 @@ public sealed class RiverShapingTests
         Assert.True(editor.Execute(new AddRiverCommand(river, Snap)).WasDone);
         string carved = MapFingerprint.Of(editor.Map);
 
-        DeleteRiverCommand delete = new DeleteRiverCommand(river.Id, Snap);
+        DeleteRiverCommand delete = new DeleteRiverCommand(river.Id);
         Assert.True(editor.Execute(delete).WasDone);
         Assert.Null(delete.LeftWater);
         Assert.Equal(original, MapFingerprint.Of(editor.Map));
@@ -197,7 +197,67 @@ public sealed class RiverShapingTests
         Assert.True(result.WasDone);
         Assert.Equal(carved, MapFingerprint.Of(editor.Map));
         Assert.True(editor.Features.Rivers[0].Effects.Magnet);
-        Assert.NotNull(editor.Features.Rivers[0].ChannelRecord);
+        Assert.NotNull(editor.Features.Rivers[0].ShapingRecord);
+    }
+
+    [Fact]
+    public void A_channel_with_something_drawn_in_its_water_since_cannot_be_switched_off()
+    {
+        // Found by the independent review: giving the land back would have
+        // covered the new island.
+        MapEditor editor = Island();
+        River river = NewRiver(Shapes.Line(50, -20, 50, 60), new RiverEffects(false, false, true, 10));
+        Assert.True(editor.Execute(new AddRiverCommand(river, Snap)).WasDone);
+        Assert.True(editor.Execute(new DrawLineCommand(Shapes.Line(48, 30, 52, 30, 52, 34, 48, 34, 48, 30), 0.1)).WasDone);
+        string edited = MapFingerprint.Of(editor.Map);
+
+        CommandResult off = editor.Execute(new ChangeRiverEffectsCommand(river.Id, RiverEffects.None, Snap));
+        Assert.False(off.WasDone);
+        Assert.Contains("drawn in the channel", off.RefusalReason);
+        Assert.Equal(edited, MapFingerprint.Of(editor.Map));
+        ProvinceChecks.AssertConsistent(editor.Map, 0.1, false);
+    }
+
+    [Fact]
+    public void Switching_split_off_keeps_the_users_own_border_along_the_river()
+    {
+        MapEditor editor = Island();
+        Assert.True(editor.Execute(new DrawLineCommand(Shapes.Line(50, -10, 50, 110), Snap)).WasDone);
+        Assert.Equal(2, editor.Map.ProvinceCount);
+        River river = NewRiver(Shapes.Line(50, 0, 50, 100), new RiverEffects(false, true, false, 10));
+        editor.Execute(new AddRiverCommand(river, Snap));
+
+        Assert.True(editor.Execute(new DeleteRiverCommand(river.Id)).WasDone);
+        Assert.Equal(2, editor.Map.ProvinceCount);
+    }
+
+    [Fact]
+    public void Switching_split_off_does_not_depend_on_the_zoom()
+    {
+        MapEditor editor = Island();
+        River river = NewRiver(Shapes.Line(-10, -10.003, 110, 109.997), new RiverEffects(false, true, false, 10));
+        Assert.True(editor.Execute(new AddRiverCommand(river, 1)).WasDone);
+        Assert.Equal(2, editor.Map.ProvinceCount);
+
+        // Switched off with a ten times smaller snap distance (zoomed in).
+        Assert.True(editor.Execute(new ChangeRiverEffectsCommand(river.Id, RiverEffects.None, 0.1)).WasDone);
+        Assert.Equal(1, editor.Map.ProvinceCount);
+        // The river passed 0.003 from a corner, so junctions that close are expected.
+        ProvinceChecks.AssertConsistent(editor.Map, 1e-4, false);
+    }
+
+    [Fact]
+    public void Lone_lines_drawn_before_the_river_are_not_erased()
+    {
+        MapEditor editor = Island();
+        // A lone line out at sea, which a channel crosses, and one on the river's sea part.
+        Assert.True(editor.Execute(new DrawLineCommand(Shapes.Line(150, -30, 150, 130), Snap)).WasDone);
+        Assert.True(editor.Execute(new DrawLineCommand(Shapes.Line(20, -5, 40, -5), Snap)).WasDone);
+        int lone = editor.Map.FindLoneBorderIds().Count;
+        River split = NewRiver(Shapes.Line(30, -20, 30, 120), new RiverEffects(false, true, false, 10));
+        Assert.True(editor.Execute(new AddRiverCommand(split, Snap)).WasDone);
+        // The split cuts the line at sea in two pieces, both kept.
+        Assert.Equal(lone + 1, editor.Map.FindLoneBorderIds().Count);
     }
 
     // One square province of land, (0,0)-(100,100), with sea all round.

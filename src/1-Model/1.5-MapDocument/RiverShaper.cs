@@ -8,9 +8,15 @@
 //     provinces it crosses. Its ends first snap to the map (a coast, a
 //     border), as the pen's lines do, and the river keeps those snapped ends.
 //     Its parts out at sea cut nothing and are erased again (no lone lines).
-//   - off: every border lying exactly along the river is erased; the
-//     provinces on both sides join again (BorderEraser.cs in 1.1). This
-//     works at any time, even after the map was saved and opened again.
+//     Borders that already lay along the river (drawn by the user, for
+//     example with the magnet) are remembered (ShapeRecord.cs).
+//   - off: every border lying exactly along the river is erased, except
+//     those remembered; the provinces on both sides join again
+//     (BorderEraser.cs in 1.1). This also works after the map was opened
+//     again (then nothing is remembered, and every border along it goes).
+//   "Exactly along" uses a tiny distance worked out from the river's own
+//   length (SplitTolerance), never from the zoom, so switching Split off
+//   finds the same borders at any zoom.
 // CHANNEL (the river carves water):
 //   - on: the outline of the channel (ChannelOutline.cs in 1.1: pointed
 //     at an end on land, full width at an end in water) is added
@@ -21,9 +27,13 @@
 //     recorded (an "inner recording") and kept by the river.
 //   - off: the record is put back, which gives back exactly the land that
 //     was there (same provinces, names and values). This is refused when
-//     the shapes around the channel were edited since, or when there is
-//     no record (the map was opened again since): Undo, or the pen and the
-//     eraser, still work then.
+//     the shapes around the channel were edited since, when something was
+//     drawn in its water since, or when there is no record (the map was
+//     opened again since): Undo, or the pen and the eraser, still work then.
+// In both cases only lone lines made by the river itself are erased; lone
+// lines the user drew earlier stay.
+//
+// The split is in a second part of this class, RiverShaperSplit.cs.
 //
 // WHY THESE RULES: Alban's choice (5 December 2026): a water channel for
 // fjords, and the user decides per river. Recording the carving is the
@@ -37,17 +47,17 @@ using FantasyMap.Model.TerrainStyles;
 namespace FantasyMap.Model.MapDocument;
 
 /// <summary>Changes province shapes for a river, and takes the change back (see the file header).</summary>
-internal static class RiverShaper
+internal static partial class RiverShaper
 {
-    // Like DrawLineCommand: the line's own fine details are added with a
-    // much smaller snap distance than the pen's, so they are not glued together.
+    // Like DrawLineCommand: the channel's outline is added with a much
+    // smaller snap distance than the pen's, so its details are not glued together.
     private const double FineSnapDivisor = 100;
 
     /// <summary>Changes the shapes as the river's effects say (nothing when it shapes nothing).</summary>
     /// <param name="map">The map (changed).</param>
     /// <param name="river">The river, with its new effects.</param>
     /// <param name="snapDistance">The pen's snap distance, in map units, above 0.</param>
-    /// <param name="shaped">The river as it is now: with snapped ends (split) or with the channel's record (channel).</param>
+    /// <param name="shaped">The river as it is now, with what it remembers (and, for a split, its snapped ends).</param>
     /// <returns>Null when done; otherwise why not, in plain words.</returns>
     public static string? Shape(ProvinceMap map, River river, double snapDistance, out River shaped)
     {
@@ -68,67 +78,17 @@ internal static class RiverShaper
     /// <summary>Takes back the shape change of the river's CURRENT effects.</summary>
     /// <param name="map">The map (changed).</param>
     /// <param name="river">The river, with the effects it has now.</param>
-    /// <param name="snapDistance">The pen's snap distance, in map units, above 0.</param>
     /// <returns>Null when done (or nothing to take back); otherwise why not, in plain words.</returns>
-    public static string? Unshape(ProvinceMap map, River river, double snapDistance)
+    public static string? Unshape(ProvinceMap map, River river)
     {
         if (river.Effects.Shaping == RiverShaping.Split)
         {
-            List<string> along = BordersAlong(map, river.Line, snapDistance / FineSnapDivisor);
-            if (along.Count > 0)
-            {
-                return map.EraseBorders(along).RefusalReason;
-            }
-
-            return null;
+            return Unsplit(map, river);
         }
 
         if (river.Effects.Shaping == RiverShaping.Channel)
         {
-            if (river.ChannelRecord == null)
-            {
-                return "this channel was carved before the map was last opened, so its land cannot be given back automatically. "
-                    + "Use the pen to draw the land again.";
-            }
-
-            string? refusal = map.PutBackIfUnchanged(river.ChannelRecord.Before, river.ChannelRecord.After);
-            if (refusal != null)
-            {
-                return refusal + " The channel's land cannot be given back automatically: use Undo, or the pen and the eraser.";
-            }
-        }
-
-        return null;
-    }
-
-    private static string? Split(ProvinceMap map, River river, double snapDistance, out River shaped)
-    {
-        List<Position> line = new List<Position>(river.Line);
-        bool closed = line[0] == line[line.Count - 1];
-        line[0] = map.FindSnapTarget(line[0], snapDistance).Where;
-        line[line.Count - 1] = closed ? line[0] : map.FindSnapTarget(line[line.Count - 1], snapDistance).Where;
-        shaped = new River(river.Id, river.Name, line, river.Recipe, river.Effects, river.Extras, null);
-        ProvinceChanges changes = map.AddLine(line, snapDistance / FineSnapDivisor);
-        if (changes.WasRefused)
-        {
-            return changes.RefusalReason;
-        }
-
-        // The parts of the river out at sea cut nothing: they are lone lines
-        // (no province on either side) and are erased again.
-        HashSet<string> lone = new HashSet<string>(map.FindLoneBorderIds(), StringComparer.Ordinal);
-        List<string> atSea = new List<string>();
-        foreach (string borderId in BordersAlong(map, line, snapDistance / FineSnapDivisor))
-        {
-            if (lone.Contains(borderId))
-            {
-                atSea.Add(borderId);
-            }
-        }
-
-        if (atSea.Count > 0)
-        {
-            return map.EraseBorders(atSea).RefusalReason;
+            return Fill(map, river);
         }
 
         return null;
@@ -137,11 +97,14 @@ internal static class RiverShaper
     private static string? Carve(ProvinceMap map, River river, double snapDistance, out River shaped)
     {
         shaped = river.WithEffects(river.Effects, null);
+        double width = river.Effects.ChannelWidth;
         // An end on land narrows to a point (the inner end of a fjord); an
-        // end in water stays full width (its mouth, open to the sea).
-        bool startOnLand = map.FindProvinceAt(river.Line[0]) != null;
-        bool endOnLand = map.FindProvinceAt(river.Line[river.Line.Count - 1]) != null;
-        List<Position> outline = ChannelOutline.Make(river.Line, river.Effects.ChannelWidth, startOnLand, endOnLand);
+        // end in water stays full width (its mouth, open to the sea). The
+        // test is made a little way along the river, not on the end itself,
+        // which may lie exactly on a coast.
+        bool startOnLand = map.FindProvinceAt(NearEnd(river.Line, true, width)) != null;
+        bool endOnLand = map.FindProvinceAt(NearEnd(river.Line, false, width)) != null;
+        List<Position> outline = ChannelOutline.Make(river.Line, width, startOnLand, endOnLand);
         if (outline.Count == 0)
         {
             return "the river is too short for a water channel.";
@@ -164,14 +127,44 @@ internal static class RiverShaper
             // Always ended, also on an error, so the command's own recording
             // goes on (MapEditor then puts everything back).
             ElementStates before = map.StopInnerRecording();
-            shaped = river.WithEffects(river.Effects, new ShapeRecord(before, map.CurrentStatesOf(before)));
+            ElementStates after = map.CurrentStatesOf(before);
+            List<string> untouched = BordersInside(map, outline, after);
+            shaped = river.WithEffects(river.Effects, ShapeRecord.ForChannel(before, after, outline, untouched));
         }
 
         return refusal;
     }
 
+    private static string? Fill(ProvinceMap map, River river)
+    {
+        ShapeRecord? record = river.ShapingRecord;
+        if (record == null || record.Before == null || record.After == null || record.ChannelArea == null)
+        {
+            return "this channel was carved before the map was last opened, so its land cannot be given back automatically. "
+                + "Use the pen to draw the land again.";
+        }
+
+        foreach (string borderId in BordersInside(map, record.ChannelArea, record.After))
+        {
+            if (!record.UntouchedInside.Contains(borderId))
+            {
+                return "Something was drawn in the channel's water since. "
+                    + "The channel's land cannot be given back automatically: use Undo, or the pen and the eraser.";
+            }
+        }
+
+        string? refusal = map.PutBackIfUnchanged(record.Before, record.After);
+        if (refusal != null)
+        {
+            return refusal + " The channel's land cannot be given back automatically: use Undo, or the pen and the eraser.";
+        }
+
+        return null;
+    }
+
     private static string? CarveRecorded(ProvinceMap map, List<Position> outline, double fineSnap)
     {
+        HashSet<string> loneBefore = new HashSet<string>(map.FindLoneBorderIds(), StringComparer.Ordinal);
         ProvinceChanges added = map.AddLine(outline, fineSnap);
         if (added.WasRefused)
         {
@@ -199,13 +192,18 @@ internal static class RiverShaper
             }
         }
 
-        // 2. Borders with water on both sides, inside the channel or on its
-        //    outline, are erased.
+        // 2. NEW lone borders (water on both sides) inside the channel or on
+        //    its outline are erased. Lone lines the user drew before stay.
         List<string> wet = new List<string>();
         foreach (string borderId in map.FindLoneBorderIds())
         {
-            List<Position> line = map.FullLine(map.GetBorder(borderId));
+            if (loneBefore.Contains(borderId))
+            {
+                continue;
+            }
+
             // The middle of the border's middle piece (a line has at least 2 positions).
+            List<Position> line = map.FullLine(map.GetBorder(borderId));
             int half = line.Count / 2;
             Position middle = SegmentMath.PointAt(line[half - 1], line[half], 0.5);
             if (PolygonMath.Contains(channel, middle) || SegmentMath.DistanceToLine(middle, outline) <= fineSnap)
@@ -214,39 +212,44 @@ internal static class RiverShaper
             }
         }
 
-        if (wet.Count > 0)
-        {
-            return map.EraseBorders(wet).RefusalReason;
-        }
-
-        return null;
+        return wet.Count > 0 ? map.EraseBorders(wet).RefusalReason : null;
     }
 
-    // The borders lying exactly along a line: all their positions, and the
-    // middles of their pieces, within "tolerance" of it.
-    private static List<string> BordersAlong(ProvinceMap map, IReadOnlyList<Position> line, double tolerance)
+    // A position a little way along the river from one of its ends.
+    private static Position NearEnd(IReadOnlyList<Position> line, bool atStart, double width)
     {
+        Position end = atStart ? line[0] : line[line.Count - 1];
+        Position next = atStart ? line[1] : line[line.Count - 2];
+        double pieceLength = SegmentMath.Distance(end, next);
+        if (pieceLength <= 0)
+        {
+            return end;
+        }
+
+        double t = Math.Min(0.5, width * 0.01 / pieceLength);
+        return SegmentMath.PointAt(end, next, t);
+    }
+
+    // The borders not named in "recorded" with a position inside the area.
+    private static List<string> BordersInside(ProvinceMap map, IReadOnlyList<Position> area, ElementStates recorded)
+    {
+        List<IReadOnlyList<Position>> outlines = new List<IReadOnlyList<Position>> { area };
+        BoundingBox box = BoundingBox.Around(area);
         List<string> found = new List<string>();
         foreach (Border border in map.Borders)
         {
-            List<Position> positions = map.FullLine(border);
-            // Most borders are far away: their first position already says so.
-            if (SegmentMath.DistanceToLine(positions[0], line) > tolerance)
+            if (recorded.Borders.ContainsKey(border.Id))
             {
                 continue;
             }
 
-            bool along = true;
-            for (int i = 1; i < positions.Count && along; i++)
+            foreach (Position position in map.FullLine(border))
             {
-                Position middle = SegmentMath.PointAt(positions[i - 1], positions[i], 0.5);
-                along = SegmentMath.DistanceToLine(positions[i], line) <= tolerance
-                    && SegmentMath.DistanceToLine(middle, line) <= tolerance;
-            }
-
-            if (along)
-            {
-                found.Add(border.Id);
+                if (box.Contains(position) && PolygonMath.Contains(outlines, position))
+                {
+                    found.Add(border.Id);
+                    break;
+                }
             }
         }
 

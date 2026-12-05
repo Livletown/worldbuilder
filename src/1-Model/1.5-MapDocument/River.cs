@@ -10,8 +10,8 @@
 // own ID: the recipe of a river and of a border hold the same things, and
 // the file writes them the same way.
 //
-// A river whose water channel is carved also keeps the record of that
-// carving in memory (ShapeRecord.cs), to fill the channel again later.
+// A river that changed shapes (a split, a water channel) also remembers, in
+// memory only, what it needs to take that change back (ShapeRecord.cs).
 //
 // A river is never changed: the With... methods make a new one. That keeps
 // undo simple (MapFeatures.cs).
@@ -35,10 +35,10 @@ public sealed class River
     /// <param name="recipe">How the line was generated (its BorderId is the river's ID), or null when drawn exactly.</param>
     /// <param name="effects">Its effects on the provinces.</param>
     /// <param name="extras">Fields from a newer app version, kept unchanged (null means none).</param>
-    /// <param name="channelRecord">The record of its carved channel (in memory only), or null.</param>
+    /// <param name="shapingRecord">What it remembers about the shapes it changed (in memory only), or null.</param>
     /// <exception cref="ArgumentException">Fewer than 2 positions, a recipe of another ID, or an unusable channel width.</exception>
     public River(string id, string name, IEnumerable<Position> line, BorderRecipe? recipe, RiverEffects effects,
-        ExtraFields? extras = null, ShapeRecord? channelRecord = null)
+        ExtraFields? extras = null, ShapeRecord? shapingRecord = null)
     {
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(name);
@@ -61,7 +61,7 @@ public sealed class River
         Recipe = recipe;
         Effects = effects;
         Extras = extras ?? ExtraFields.None;
-        ChannelRecord = channelRecord;
+        ShapingRecord = shapingRecord;
     }
 
     /// <summary>The river's ID.</summary>
@@ -83,25 +83,27 @@ public sealed class River
     public ExtraFields Extras { get; }
 
     /// <summary>
-    /// The record of the carved water channel, to fill it again (in memory
-    /// only; null when there is no channel, or after the map was opened again).
+    /// What the river remembers about the shapes it changed (its carved
+    /// channel, or the borders along it before it split), to take the change
+    /// back exactly (in memory only; null when it shapes nothing, or after
+    /// the map was opened again).
     /// </summary>
-    public ShapeRecord? ChannelRecord { get; }
+    public ShapeRecord? ShapingRecord { get; }
 
     /// <summary>The same river with another name.</summary>
     /// <param name="name">The new name.</param>
     /// <returns>A new river.</returns>
     public River WithName(string name)
     {
-        return new River(Id, name, Line, Recipe, Effects, Extras, ChannelRecord);
+        return new River(Id, name, Line, Recipe, Effects, Extras, ShapingRecord);
     }
 
     /// <summary>The same river with other effects and channel record.</summary>
     /// <param name="effects">The new effects.</param>
-    /// <param name="channelRecord">The record of the carved channel, or null.</param>
+    /// <param name="shapingRecord">What it remembers about the shapes it changed, or null.</param>
     /// <returns>A new river.</returns>
-    public River WithEffects(RiverEffects effects, ShapeRecord? channelRecord)
+    public River WithEffects(RiverEffects effects, ShapeRecord? shapingRecord)
     {
-        return new River(Id, Name, Line, Recipe, effects, Extras, channelRecord);
+        return new River(Id, Name, Line, Recipe, effects, Extras, shapingRecord);
     }
 }

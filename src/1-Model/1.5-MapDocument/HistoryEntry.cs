@@ -37,10 +37,6 @@ public sealed class HistoryEntry
         IReadOnlyList<BorderRecipe>? addedRecipes, AttributeBook attributesBefore, AttributeBook attributesAfter,
         MapFeatures featuresBefore, MapFeatures featuresAfter)
     {
-        ArgumentNullException.ThrowIfNull(featuresBefore);
-        ArgumentNullException.ThrowIfNull(featuresAfter);
-        FeaturesBefore = featuresBefore;
-        FeaturesAfter = featuresAfter;
         ArgumentNullException.ThrowIfNull(attributesBefore);
         ArgumentNullException.ThrowIfNull(attributesAfter);
         ArgumentNullException.ThrowIfNull(name);
@@ -54,6 +50,10 @@ public sealed class HistoryEntry
         AddedRecipes = addedRecipes == null ? new List<BorderRecipe>() : new List<BorderRecipe>(addedRecipes);
         AttributesBefore = attributesBefore;
         AttributesAfter = attributesAfter;
+        ArgumentNullException.ThrowIfNull(featuresBefore);
+        ArgumentNullException.ThrowIfNull(featuresAfter);
+        FeaturesBefore = featuresBefore;
+        FeaturesAfter = featuresAfter;
     }
 
     /// <summary>The command's name.</summary>

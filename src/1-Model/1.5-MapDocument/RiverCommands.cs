@@ -12,9 +12,10 @@
 //     edited since), the river is still deleted and the water stays: the
 //     command says so in LeftWater.
 //
-// WHY A SNAP DISTANCE IN EVERY COMMAND: a river that cuts provinces joins
-// the map like a pen line, with the pen's snap distance (which depends on
-// the zoom, so the tool gives it).
+// WHY A SNAP DISTANCE IN ADDING AND CHANGING: a river that cuts provinces
+// joins the map like a pen line, with the pen's snap distance (which
+// depends on the zoom, so the tool gives it). Taking a change back never
+// depends on the zoom (RiverShaper.cs).
 
 using System;
 using FantasyMap.Model.Geometry;
@@ -119,10 +120,10 @@ public sealed class ChangeRiverEffectsCommand : IFeatureCommand
             && (effects.Shaping != RiverShaping.Channel || river.Effects.ChannelWidth == effects.ChannelWidth);
         if (sameShapes)
         {
-            return FeatureEdit.Done(features.WithRiver(river.WithEffects(effects, river.ChannelRecord)));
+            return FeatureEdit.Done(features.WithRiver(river.WithEffects(effects, river.ShapingRecord)));
         }
 
-        string? refusal = RiverShaper.Unshape(map, river, snapDistance);
+        string? refusal = RiverShaper.Unshape(map, river);
         if (refusal != null)
         {
             return FeatureEdit.Refused(RiverCommandRules.Capitalised(refusal));
@@ -139,22 +140,18 @@ public sealed class ChangeRiverEffectsCommand : IFeatureCommand
 }
 
 /// <summary>
-/// Deletes a river. Example: <c>editor.Execute(new DeleteRiverCommand(river.Id, 2.0))</c>.
+/// Deletes a river. Example: <c>editor.Execute(new DeleteRiverCommand(river.Id))</c>.
 /// </summary>
 public sealed class DeleteRiverCommand : IFeatureCommand
 {
     private readonly string riverId;
-    private readonly double snapDistance;
 
     /// <summary>Prepares the command.</summary>
     /// <param name="riverId">The river.</param>
-    /// <param name="snapDistance">The pen's snap distance in map units, above 0.</param>
-    public DeleteRiverCommand(string riverId, double snapDistance)
+    public DeleteRiverCommand(string riverId)
     {
         ArgumentNullException.ThrowIfNull(riverId);
-        RiverCommandRules.CheckSnapDistance(snapDistance);
         this.riverId = riverId;
-        this.snapDistance = snapDistance;
     }
 
     /// <inheritdoc/>
@@ -166,6 +163,9 @@ public sealed class DeleteRiverCommand : IFeatureCommand
     /// <summary>
     /// After Apply: why the river's water channel had to stay (the land
     /// around it was edited since), or null when everything was taken back.
+    /// Commands usually hold no result, but here the deletion is done AND
+    /// the user must be told that the water stayed: the tool reads this
+    /// after running the command, to write it in the status line.
     /// </summary>
     public string? LeftWater { get; private set; }
 
@@ -181,7 +181,7 @@ public sealed class DeleteRiverCommand : IFeatureCommand
             return FeatureEdit.Refused("This river no longer exists.");
         }
 
-        string? refusal = RiverShaper.Unshape(map, river, snapDistance);
+        string? refusal = RiverShaper.Unshape(map, river);
         if (refusal != null)
         {
             if (river.Effects.Shaping != RiverShaping.Channel)

@@ -4,7 +4,8 @@
 // (simulated) mouse and keyboard events: a river drawn as a water channel
 // carves a fjord into an island, the side panel switches it off again, a
 // click adds a city, dragging moves it, the Delete key removes it, Ctrl+Z
-// brings it back, and the pen follows a magnet river. A picture of the
+// brings it back, leaving the City tool unselects, and the pen follows a
+// magnet river. A picture of the
 // result is saved for the step report.
 //
 // WHY: as WindowDrawingTests: the whole chain a user goes through
@@ -93,6 +94,15 @@ public sealed class RiverAndCityToolTests
             Assert.Null(session.Features.SelectedId);
 
             window.KeyPressQwerty(PhysicalKey.Z, RawInputModifiers.Control);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Single(session.Editor.Features.Cities);
+
+            // Leaving the City tool unselects; Delete then removes nothing.
+            Click(window, new Position(700, 650));
+            Assert.NotNull(session.Features.SelectedId);
+            session.UseTool(ToolChoice.Draw);
+            Assert.Null(session.Features.SelectedId);
+            window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
             Dispatcher.UIThread.RunJobs();
             Assert.Single(session.Editor.Features.Cities);
         }

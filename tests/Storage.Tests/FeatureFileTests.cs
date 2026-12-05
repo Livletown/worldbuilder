@@ -75,7 +75,7 @@ public sealed class FeatureFileTests
         string saved = MapJsonWriter.Write(editor.ToDocument());
         Map reopened = MapJsonReader.Read(saved);
         Assert.True(reopened.Features.Rivers[0].Effects.Channel);
-        Assert.Null(reopened.Features.Rivers[0].ChannelRecord);
+        Assert.Null(reopened.Features.Rivers[0].ShapingRecord);
         // The carved land is saved as ordinary shapes: the fjord stays water.
         Assert.Equal(saved, MapJsonWriter.Write(reopened));
     }

@@ -91,9 +91,14 @@ public sealed class CityTool : IMapTool
         bool moved = SegmentMath.Distance(view.Viewport.ToScreen(start), screen) >= 3;
         if (dragged != null)
         {
-            if (moved)
+            // The city may be gone (Delete or Ctrl+Z while the button was down).
+            City? city = editor.Features.FindCity(dragged);
+            if (moved && city == null)
             {
-                City city = editor.Features.FindCity(dragged)!;
+                StatusMessage?.Invoke(this, "Not moved: this city no longer exists.");
+            }
+            else if (moved && city != null)
+            {
                 Position target = new Position(city.Position.X + end.X - start.X, city.Position.Y + end.Y - start.Y);
                 Report(editor.Execute(new MoveCityCommand(dragged, target)), "City moved.");
             }

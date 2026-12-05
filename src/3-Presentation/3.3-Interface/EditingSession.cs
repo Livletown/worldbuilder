@@ -118,6 +118,13 @@ public sealed class EditingSession
     public void UseTool(ToolChoice choice)
     {
         CurrentTool = choice;
+        // The selected river or city is only shown (and deletable) with the
+        // River and City tools: leaving them unselects it.
+        if (choice != ToolChoice.River && choice != ToolChoice.City)
+        {
+            Features.Select(null);
+        }
+
         if (choice == ToolChoice.Draw)
         {
             view.Tool = Pen;
@@ -210,15 +217,24 @@ public sealed class EditingSession
 
         CommandResult result;
         string? leftWater = null;
-        if (Features.SelectedRiver != null)
+        try
         {
-            DeleteRiverCommand command = new DeleteRiverCommand(id, SnapDistance);
-            result = Editor.Execute(command);
-            leftWater = command.LeftWater;
+            if (Features.SelectedRiver != null)
+            {
+                DeleteRiverCommand command = new DeleteRiverCommand(id);
+                result = Editor.Execute(command);
+                leftWater = command.LeftWater;
+            }
+            else
+            {
+                result = Editor.Execute(new DeleteCityCommand(id));
+            }
         }
-        else
+        catch (Exception problem)
         {
-            result = Editor.Execute(new DeleteCityCommand(id));
+            // A hidden fault must not close the app: the editor has put the map back.
+            StatusMessage?.Invoke(this, "Not deleted, because of an internal error: " + problem.Message);
+            return;
         }
 
         string message = result.WasDone ? "Deleted." : "Not deleted: " + result.RefusalReason;

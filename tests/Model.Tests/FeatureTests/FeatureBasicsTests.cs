@@ -80,7 +80,7 @@ public sealed class FeatureBasicsTests
         Assert.Equal("Draw river", editor.History.NextUndoName);
         Assert.True(editor.Execute(new RenameFeatureCommand(river.Id, "Aulne")).WasDone);
         Assert.Equal("Aulne", editor.Features.Rivers[0].Name);
-        Assert.True(editor.Execute(new DeleteRiverCommand(river.Id, 1)).WasDone);
+        Assert.True(editor.Execute(new DeleteRiverCommand(river.Id)).WasDone);
         Assert.Empty(editor.Features.Rivers);
         Assert.Equal(provinceSteps, editor.Map.Borders.Count);
         Assert.Equal(1, editor.Map.ProvinceCount);
@@ -97,8 +97,8 @@ public sealed class FeatureBasicsTests
         Map document = editor.ToDocument();
         Assert.Single(document.Features.Rivers);
         Assert.Single(document.Features.Cities);
-        Assert.Null(document.Features.Rivers[0].ChannelRecord);
-        Assert.NotNull(editor.Features.Rivers[0].ChannelRecord);
+        Assert.Null(document.Features.Rivers[0].ShapingRecord);
+        Assert.NotNull(editor.Features.Rivers[0].ShapingRecord);
 
         // Opened again: switching the channel off is refused with a clear reason.
         MapEditor reopened = new MapEditor(document);

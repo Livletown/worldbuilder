@@ -230,9 +230,10 @@ public sealed partial class MainWindow
         {
             // Delete (or Backspace, the Mac's delete key): removes the
             // selected river or city, unless the key is typing in a box.
-            if ((e.Key == Key.Delete || e.Key == Key.Back) && session != null && e.Source is not TextBox)
+            bool featureTool = session != null && (session.CurrentTool == ToolChoice.River || session.CurrentTool == ToolChoice.City);
+            if ((e.Key == Key.Delete || e.Key == Key.Back) && featureTool && e.Source is not TextBox)
             {
-                session.DeleteSelectedFeature();
+                session!.DeleteSelectedFeature();
                 e.Handled = true;
             }
 
