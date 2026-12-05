@@ -1,7 +1,8 @@
 // MapDocument.cs
 //
 // WHAT: one whole map: its points, borders, border recipes and provinces,
-// and (since step 6) where its background image is.
+// (since step 6) where its background image is, and (since step 7) its
+// attributes and the provinces' values.
 //
 // WHY ONE CLASS: everything else in the app (drawing, saving, editing) needs
 // "the map" as one thing it can be handed.
@@ -13,13 +14,15 @@
 // change the map behind its back.
 //
 // What this class checks: only that every recipe belongs to an existing
-// border (one recipe at most per border). The full checks (unique IDs, rings
+// border (one recipe at most per border), and that attribute values belong
+// to existing provinces. The full checks (unique IDs, rings
 // that close, and so on) are done by the file format's validator (subset 2.1),
 // which reports precise messages to the user.
 
 using System;
 using System.Collections.Generic;
 
+using FantasyMap.Model.Attributes;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.TerrainStyles;
 
@@ -40,9 +43,14 @@ public sealed class MapDocument
     /// <param name="provinces">Provinces, each described by rings of borders.</param>
     /// <param name="extras">Map-level fields from newer file versions (null means none).</param>
     /// <param name="background">The background image to trace over, or null for none.</param>
-    /// <exception cref="ArgumentException">A recipe names a border that does not exist, or two recipes name the same border.</exception>
+    /// <param name="attributes">The attributes and the provinces' values, or null for none.</param>
+    /// <exception cref="ArgumentException">
+    /// A recipe names a border that does not exist, two recipes name the same border,
+    /// or a value belongs to a province that does not exist.
+    /// </exception>
     public MapDocument(IEnumerable<MapPoint> points, IEnumerable<Border> borders, IEnumerable<BorderRecipe> recipes,
-        IEnumerable<Province> provinces, ExtraFields? extras = null, BackgroundImage? background = null)
+        IEnumerable<Province> provinces, ExtraFields? extras = null, BackgroundImage? background = null,
+        AttributeBook? attributes = null)
     {
         ArgumentNullException.ThrowIfNull(points);
         ArgumentNullException.ThrowIfNull(borders);
@@ -55,6 +63,8 @@ public sealed class MapDocument
         Provinces = new List<Province>(provinces);
         Extras = extras ?? ExtraFields.None;
         Background = background;
+        Attributes = attributes ?? AttributeBook.Empty;
+        CheckValuesBelongToProvinces();
 
         HashSet<string> borderIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (Border border in Borders)
@@ -97,6 +107,9 @@ public sealed class MapDocument
     /// <summary>The background image to trace over (its file name and place), or null for none.</summary>
     public BackgroundImage? Background { get; }
 
+    /// <summary>The attributes the user created and the provinces' values (step 7).</summary>
+    public AttributeBook Attributes { get; }
+
     /// <summary>
     /// A copy of this map with another background image (the elements are shared,
     /// not copied again: a document is never changed, so sharing is safe).
@@ -105,7 +118,7 @@ public sealed class MapDocument
     /// <returns>The new document.</returns>
     public MapDocument WithBackground(BackgroundImage? background)
     {
-        return new MapDocument(Points, Borders, Recipes, Provinces, Extras, background);
+        return new MapDocument(Points, Borders, Recipes, Provinces, Extras, background, Attributes);
     }
 
     /// <summary>Creates a map with nothing on it.</summary>
@@ -126,5 +139,25 @@ public sealed class MapDocument
         }
 
         return null;
+    }
+
+    private void CheckValuesBelongToProvinces()
+    {
+        HashSet<string> provinceIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (Province province in Provinces)
+        {
+            provinceIds.Add(province.Id);
+        }
+
+        foreach (AttributeDefinition attribute in Attributes.Attributes)
+        {
+            foreach (string provinceId in Attributes.ValuesOf(attribute.Id).Keys)
+            {
+                if (!provinceIds.Contains(provinceId))
+                {
+                    throw new ArgumentException("A value of attribute '" + attribute.Name + "' belongs to province '" + provinceId + "', which does not exist.");
+                }
+            }
+        }
     }
 }

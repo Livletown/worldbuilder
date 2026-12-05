@@ -6,4 +6,4 @@
 
 **Why it is built this way.** The version rules (major.minor, migrations, keeping fields it does not understand) let friends on different app versions share maps without losing data.
 
-**Where to start reading.** `MapJsonReader.cs` (file to map), `MapJsonWriter.cs` (map to file), `MapValidator.cs` (does the map make sense), `MigrationChain.cs` + `KnownMigrations.cs` (upgrading old files), `BackgroundJson.cs` (the optional "background" field, format 1.1). The file layout itself is described in `docs/file-format.md`.
+**Where to start reading.** `MapJsonReader.cs` (file to map), `MapJsonWriter.cs` (map to file), `MapValidator.cs` (does the map make sense), `MigrationChain.cs` + `KnownMigrations.cs` (upgrading old files), `BackgroundJson.cs` (the optional "background" field, format 1.1), `AttributesJson.cs` and `ProvinceValuesJson.cs` (the attributes the user created and each province's values, format 1.2, step 7; attributes of a kind made by a newer app are kept unchanged), `MapValidatorAttributes.cs` (unique attribute and choice IDs). The file layout itself is described in `docs/file-format.md`.

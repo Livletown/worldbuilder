@@ -6,7 +6,8 @@
 //   - lone borders (lines with no province on either side) and loose ends,
 //     so the screen can show lines that still need closing;
 //   - the border under a position, and erasing borders (the eraser);
-//   - moving a province, optionally fitting it to its neighbours.
+//   - moving a province, optionally fitting it to its neighbours;
+//   - (step 7) renaming a province.
 //
 // WHY A SEPARATE FILE: ProvinceMap.cs holds the core (drawing and merging)
 // and is near the 300-line limit. The algorithms themselves are in
@@ -42,6 +43,31 @@ public sealed partial class ProvinceMap
     public int BorderCountAt(string pointId)
     {
         return graph.DegreeOf(pointId);
+    }
+
+    /// <summary>
+    /// Gives a province a new name (step 7). Only its name changes. Call it
+    /// only through a command (RenameProvinceCommand in 1.5), for undo.
+    /// </summary>
+    /// <param name="provinceId">The province's ID.</param>
+    /// <param name="name">The new name; may be empty (a province without a name).</param>
+    /// <returns>Null when renamed; otherwise why not, in plain words.</returns>
+    public string? RenameProvince(string provinceId, string name)
+    {
+        ArgumentNullException.ThrowIfNull(provinceId);
+        ArgumentNullException.ThrowIfNull(name);
+        if (!store.Has(provinceId))
+        {
+            return "This province no longer exists.";
+        }
+
+        if (store.Get(provinceId).Name == name)
+        {
+            return "The province already has this name.";
+        }
+
+        store.Rename(provinceId, name);
+        return null;
     }
 
     /// <summary>Finds a junction point by ID.</summary>

@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.1
+# Worldbuilder map file format, version 1.2
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -15,13 +15,15 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `borders` | list | Border lines between points (2.2). |
 | `provinces` | list | Provinces (2.3). |
 | `background` | object | Optional, since 1.1: the background image (2.4). |
+| `attributes` | list | Optional, since 1.2: the attributes the user created (2.5). Written right after `formatVersion`. |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
 ## 2. Elements
 
 Every ID must be unique in the whole file. The app makes random IDs such as
-`"bd-7k2m9q4x1c0z"` (prefix `pt-`, `bd-` or `pv-`, then 12 random characters),
+`"bd-7k2m9q4x1c0z"` (prefix `pt-`, `bd-`, `pv-`, `at-` for attributes or
+`ch-` for choices, then 12 random characters),
 so two friends' copies can be merged later. Any non-empty text is accepted.
 
 ### 2.1 Point
@@ -51,6 +53,7 @@ so two friends' copies can be merged later. Any non-empty text is accepted.
 ```
 - `rings[0]` is the outer edge; further rings are holes (a lake, or another
   province inside).
+- `values` (optional, since 1.2): the province's attribute values (2.6).
 - A ring is a closed walk: each step follows a border forwards
   (`"reversed": false`, start to end) or backwards; each step ends where the
   next begins, and the last ends where the first began.
@@ -70,6 +73,43 @@ so two friends' copies can be merged later. Any non-empty text is accepted.
 - To share a map with its image, send both files. A map whose image is
   missing still opens, without the picture.
 
+### 2.5 Attributes (since 1.2)
+No attribute is built in: the user creates them (Alban's rule, step 7), and
+each becomes a map mode. Four kinds (Alban's choice, 5 December 2026):
+```json
+"attributes": [
+  { "id": "at-...", "name": "Culture", "kind": "category",
+    "choices": [ { "id": "ch-...", "name": "Breton", "colour": "#3a7bd5" } ] },
+  { "id": "at-...", "name": "Population", "kind": "number",
+    "low": 0, "high": 100000, "lowColour": "#ffffff", "highColour": "#1b5e20" },
+  { "id": "at-...", "name": "Notes", "kind": "text" },
+  { "id": "at-...", "name": "Coastal", "kind": "yesNo",
+    "yesColour": "#3c8d4f", "noColour": "#c9cfd6" } ]
+```
+- `kind`: `category`, `number`, `text` or `yesNo`. Colours are `"#rrggbb"`.
+- `category`: `choices`, each with its own ID (unique in the whole file), a
+  name and a colour. Provinces store the choice's ID, so renaming a choice
+  changes one line.
+- `number`: provinces with `low` or less get `lowColour`, `high` or more get
+  `highColour`, and values in between a blend; `high` must be above `low`.
+- `text`: no colour fields (the map shows "has a text" in one colour).
+- Fields of another kind (for example `choices` in a number) are refused.
+  Unknown fields in an attribute or a choice are kept (section 3).
+- An attribute whose `kind` the app does not know (made by a newer
+  version) is kept unchanged, with its values, and not shown.
+
+### 2.6 Province values (since 1.2)
+```json
+"values": { "at-culture": "ch-breton", "at-population": 12000,
+            "at-notes": "Founded in 1066.", "at-coastal": true }
+```
+One entry per attribute the province has a value for (none: no entry, and
+no `values` field at all when the province has no value). A category gives
+one of its choices' IDs; a number a number; a text attribute text; a yes/no
+attribute `true` or `false`. Each key must name an attribute of the file.
+When a line cuts a province in two, the new piece gets the values of the
+province it was cut from.
+
 ## 3. Versions and compatibility
 
 - **Minor** version (1.0 to 1.1): only adds optional fields. Older apps open
@@ -77,16 +117,21 @@ so two friends' copies can be merged later. Any non-empty text is accepted.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.1`), even after opening
+- An app always saves in its own version (today `1.2`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
-  app keeps `background` as an unknown field.
+  app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
+  `attributes` and province `values`; a 1.0 or 1.1 app keeps them as
+  unknown fields (a province it cuts in two gives no values to the new piece).
 
 **Rules for future versions.** New fields may be added to the top of the file,
 to points, borders, recipes and provinces. They may NOT be added inside ring
 steps (`{"border", "reversed"}`) or inside number lists: those are refused
 by version 1.0 apps, so such a change needs a major version. The same holds
-inside `background` (refused by 1.1 apps).
+inside `background` (refused by 1.1 apps). New fields MAY be added to
+attributes and choices (kept by 1.2 apps), and new attribute kinds may be
+added (kept whole by 1.2 apps), but not inside `values` entries of the
+four kinds above.
 
 ## 4. What the app checks when opening a file
 
@@ -97,7 +142,10 @@ shape checks. The consistency checks are:
 missing fields, wrong types, a field written twice, duplicate or empty IDs,
 borders or ring steps naming something that does not exist, rings that do
 not close, odd counts of numbers, numbers that are too large, roughness
-outside 0 to 1, extra fields reusing a known name, text that is not UTF-8.
+outside 0 to 1, extra fields reusing a known name, text that is not UTF-8; (1.2) colours
+that are not `"#rrggbb"`, a number scale whose `high` is not above `low`,
+values naming an attribute or a choice that does not exist, values of the
+wrong kind.
 The shape checks (since step 2b; messages start with "Map shape:") are:
 two points at the same place; borders crossing or touching each other or
 themselves away from a shared junction point; a province whose rings do not

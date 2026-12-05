@@ -25,6 +25,7 @@ public static class FieldNames
     public const string Borders = "borders";
     public const string Provinces = "provinces";
     public const string Background = "background";
+    public const string Attributes = "attributes";
 
     // Shared by several elements.
     public const string Id = "id";
@@ -51,6 +52,24 @@ public static class FieldNames
     public const string Rings = "rings";
     public const string Border = "border";
     public const string Reversed = "reversed";
+    public const string Values = "values";
+
+    // An attribute (step 7, format 1.2). "id" and "name" are shared above.
+    public const string Kind = "kind";
+    public const string Choices = "choices";
+    public const string Colour = "colour";
+    public const string Low = "low";
+    public const string High = "high";
+    public const string LowColour = "lowColour";
+    public const string HighColour = "highColour";
+    public const string YesColour = "yesColour";
+    public const string NoColour = "noColour";
+
+    // The values of "kind".
+    public const string KindCategory = "category";
+    public const string KindNumber = "number";
+    public const string KindText = "text";
+    public const string KindYesNo = "yesNo";
 #pragma warning restore CS1591
 
     // The fields this version understands, per kind of object. Any other
@@ -58,7 +77,7 @@ public static class FieldNames
     // these names (the file would then hold the same field twice).
 
     /// <summary>Fields known at the top of the file.</summary>
-    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background };
+    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, Attributes };
 
     /// <summary>Fields known in a point.</summary>
     public static readonly IReadOnlyList<string> KnownInPoint = new[] { Id, X, Y };
@@ -70,5 +89,17 @@ public static class FieldNames
     public static readonly IReadOnlyList<string> KnownInRecipe = new[] { Guide, Style, StyleVersion, Roughness, Seed };
 
     /// <summary>Fields known in a province.</summary>
-    public static readonly IReadOnlyList<string> KnownInProvince = new[] { Id, Name, Rings };
+    public static readonly IReadOnlyList<string> KnownInProvince = new[] { Id, Name, Rings, Values };
+
+    /// <summary>
+    /// Fields known in an attribute, whatever its kind. A field of another
+    /// kind (for example "choices" in a number attribute) is refused, not kept.
+    /// </summary>
+    public static readonly IReadOnlyList<string> KnownInAttribute = new[]
+    {
+        Id, Name, Kind, Choices, Low, High, LowColour, HighColour, YesColour, NoColour,
+    };
+
+    /// <summary>Fields known in a choice of a category attribute.</summary>
+    public static readonly IReadOnlyList<string> KnownInChoice = new[] { Id, Name, Colour };
 }

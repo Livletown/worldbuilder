@@ -9,6 +9,7 @@
 //     (start = end) has at least 2 inner positions;
 //   - every recipe has a guide of at least 2 positions, a style name, a style
 //     version of 1 or more, and a roughness from 0 to 1;
+//   - (step 7) attributes and their choices: see MapValidatorAttributes.cs;
 //   - every province has at least one ring; every ring has at least one step,
 //     follows borders that exist, and closes (each step ends where the next
 //     one starts, and the last step ends where the first one started).
@@ -37,7 +38,7 @@ using FantasyMap.Model.TerrainStyles;
 namespace FantasyMap.Storage.FormatAndVersions;
 
 /// <summary>Finds consistency problems in a map.</summary>
-public static class MapValidator
+public static partial class MapValidator
 {
     /// <summary>Checks a whole map.</summary>
     /// <param name="map">The map to check.</param>
@@ -54,6 +55,8 @@ public static class MapValidator
 
         // Remembers which place first used each ID, to name both places of a duplicate.
         Dictionary<string, string> placeOfId = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        CheckAttributes(map.Attributes, placeOfId, problems);
 
         Dictionary<string, MapPoint> pointsById = new Dictionary<string, MapPoint>(StringComparer.Ordinal);
         for (int i = 0; i < map.Points.Count; i++)

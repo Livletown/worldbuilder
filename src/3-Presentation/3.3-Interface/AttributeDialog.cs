@@ -1,0 +1,211 @@
+// AttributeDialog.cs (subset 3.3 Interface)
+//
+// WHAT: the window to create or change an attribute: its name, its kind
+// (category, number, text, yes/no; fixed once created), and the kind's
+// settings: the choices with their colours, the number scale, or the
+// yes/no colours. OK checks everything (AttributeDraft.cs) and closes.
+//
+// WHY BUILT IN CODE (no .axaml file): the rows change with the kind and
+// with each added choice, which is easier to follow written as code.
+// Colours are typed as "#rrggbb", with a small square showing the colour.
+
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
+using FantasyMap.Model.Attributes;
+
+namespace FantasyMap.Presentation.Interface;
+
+/// <summary>Creates or changes an attribute (see the file header). Example: <c>AttributeDraft? done = await AttributeDialog.AskAsync(window, null);</c>.</summary>
+public sealed class AttributeDialog : Window
+{
+    private static readonly string[] KindNames = { "Category (choices with colours)", "Number (colour scale)", "Text", "Yes / no" };
+    private static readonly AttributeKind[] Kinds = { AttributeKind.Category, AttributeKind.Number, AttributeKind.Text, AttributeKind.YesNo };
+
+    private readonly AttributeDraft draft;
+    private readonly StackPanel kindArea = new StackPanel { Spacing = 6 };
+    private readonly TextBlock problemText = new TextBlock { Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap };
+
+    private AttributeDialog(AttributeDraft draft)
+    {
+        this.draft = draft;
+        Title = draft.IsEditing ? "Change attribute" : "New attribute";
+        Width = 460;
+        SizeToContent = SizeToContent.Height;
+        MaxHeight = 700;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+
+        StackPanel content = new StackPanel { Margin = new Thickness(16), Spacing = 10 };
+        content.Children.Add(new TextBlock { Text = "Name (for example Culture, Population, Coastal):" });
+        TextBox nameBox = new TextBox { Text = draft.Name };
+        nameBox.TextChanged += (sender, e) => draft.Name = nameBox.Text ?? "";
+        content.Children.Add(nameBox);
+        content.Children.Add(MakeKindRow());
+        content.Children.Add(kindArea);
+        content.Children.Add(problemText);
+        content.Children.Add(MakeButtons());
+        Content = new ScrollViewer { Content = content };
+        FillKindArea();
+    }
+
+    /// <summary>Shows the window and waits for OK or Cancel.</summary>
+    /// <param name="owner">The main window.</param>
+    /// <param name="existing">The attribute to change, or null to create one.</param>
+    /// <returns>The checked draft after OK, or null after Cancel.</returns>
+    public static async Task<AttributeDraft?> AskAsync(Window owner, AttributeDefinition? existing)
+    {
+        AttributeDraft draft = existing == null ? new AttributeDraft() : AttributeDraft.From(existing);
+        if (existing == null)
+        {
+            draft.AddChoice();
+            draft.AddChoice();
+        }
+
+        AttributeDialog dialog = new AttributeDialog(draft);
+        bool? ok = await dialog.ShowDialog<bool?>(owner);
+        return ok == true ? draft : null;
+    }
+
+    private Control MakeKindRow()
+    {
+        StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        row.Children.Add(new TextBlock { Text = "Kind:", VerticalAlignment = VerticalAlignment.Center });
+        ComboBox kindBox = new ComboBox { ItemsSource = KindNames, SelectedIndex = System.Array.IndexOf(Kinds, draft.Kind) };
+        if (draft.IsEditing)
+        {
+            // An attribute cannot change its kind (its values would no longer fit).
+            kindBox.IsEnabled = false;
+        }
+
+        kindBox.SelectionChanged += (sender, e) =>
+        {
+            if (kindBox.SelectedIndex >= 0)
+            {
+                draft.Kind = Kinds[kindBox.SelectedIndex];
+                FillKindArea();
+            }
+        };
+        row.Children.Add(kindBox);
+        return row;
+    }
+
+    private Control MakeButtons()
+    {
+        StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
+        Button ok = new Button { Content = "OK", IsDefault = true };
+        ok.Click += (sender, e) =>
+        {
+            string? problem = draft.FindProblem();
+            problemText.Text = problem ?? "";
+            if (problem == null)
+            {
+                Close(true);
+            }
+        };
+        Button cancel = new Button { Content = "Cancel", IsCancel = true };
+        cancel.Click += (sender, e) => Close(false);
+        row.Children.Add(ok);
+        row.Children.Add(cancel);
+        return row;
+    }
+
+    // The settings of the chosen kind, rebuilt when the kind or the list of choices changes.
+    private void FillKindArea()
+    {
+        kindArea.Children.Clear();
+        if (draft.Kind == AttributeKind.Category)
+        {
+            kindArea.Children.Add(new TextBlock { Text = "Choices (name and colour):" });
+            foreach (ChoiceDraft choice in draft.Choices)
+            {
+                kindArea.Children.Add(MakeChoiceRow(choice));
+            }
+
+            Button add = new Button { Content = "Add a choice" };
+            add.Click += (sender, e) =>
+            {
+                draft.AddChoice();
+                FillKindArea();
+            };
+            kindArea.Children.Add(add);
+        }
+        else if (draft.Kind == AttributeKind.Number)
+        {
+            kindArea.Children.Add(new TextBlock { Text = "Values at or below the low end get the low colour; at or above the high end, the high colour.", TextWrapping = TextWrapping.Wrap });
+            kindArea.Children.Add(MakeTextRow("Low end:", draft.LowText, text => draft.LowText = text));
+            kindArea.Children.Add(MakeColourRow("Low colour:", draft.LowColourText, text => draft.LowColourText = text));
+            kindArea.Children.Add(MakeTextRow("High end:", draft.HighText, text => draft.HighText = text));
+            kindArea.Children.Add(MakeColourRow("High colour:", draft.HighColourText, text => draft.HighColourText = text));
+        }
+        else if (draft.Kind == AttributeKind.YesNo)
+        {
+            kindArea.Children.Add(MakeColourRow("Yes colour:", draft.YesColourText, text => draft.YesColourText = text));
+            kindArea.Children.Add(MakeColourRow("No colour:", draft.NoColourText, text => draft.NoColourText = text));
+        }
+        else
+        {
+            kindArea.Children.Add(new TextBlock { Text = "Text is shown in the side panel. On the map, provinces with a text get one colour.", TextWrapping = TextWrapping.Wrap });
+        }
+    }
+
+    private Control MakeChoiceRow(ChoiceDraft choice)
+    {
+        StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        TextBox nameBox = new TextBox { Text = choice.Name, Width = 180, PlaceholderText = "Name, e.g. Breton" };
+        nameBox.TextChanged += (sender, e) => choice.Name = nameBox.Text ?? "";
+        row.Children.Add(nameBox);
+        row.Children.Add(MakeColourEditor(choice.ColourText, text => choice.ColourText = text));
+        Button remove = new Button { Content = "Remove" };
+        remove.Click += (sender, e) =>
+        {
+            draft.Choices.Remove(choice);
+            FillKindArea();
+        };
+        row.Children.Add(remove);
+        return row;
+    }
+
+    private static Control MakeTextRow(string label, string text, System.Action<string> changed)
+    {
+        StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        row.Children.Add(new TextBlock { Text = label, Width = 90, VerticalAlignment = VerticalAlignment.Center });
+        TextBox box = new TextBox { Text = text, Width = 140 };
+        box.TextChanged += (sender, e) => changed(box.Text ?? "");
+        row.Children.Add(box);
+        return row;
+    }
+
+    private static Control MakeColourRow(string label, string text, System.Action<string> changed)
+    {
+        StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        row.Children.Add(new TextBlock { Text = label, Width = 90, VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(MakeColourEditor(text, changed));
+        return row;
+    }
+
+    // A "#rrggbb" box and a small square that shows the colour as it is typed.
+    private static Control MakeColourEditor(string text, System.Action<string> changed)
+    {
+        StackPanel editor = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        Border swatch = new Border { Width = 22, Height = 22, BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1) };
+        TextBox box = new TextBox { Text = text, Width = 90 };
+        box.TextChanged += (sender, e) =>
+        {
+            changed(box.Text ?? "");
+            ShowSwatch(swatch, box.Text);
+        };
+        ShowSwatch(swatch, text);
+        editor.Children.Add(box);
+        editor.Children.Add(swatch);
+        return editor;
+    }
+
+    private static void ShowSwatch(Border swatch, string? text)
+    {
+        swatch.Background = MapColour.TryParse(text?.Trim(), out MapColour colour)
+            ? new SolidColorBrush(Color.FromRgb(colour.Red, colour.Green, colour.Blue))
+            : Brushes.Transparent;
+    }
+}

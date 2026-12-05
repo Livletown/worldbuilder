@@ -85,8 +85,11 @@ public sealed class LayerRulesTests
         string[] strays = Types.InAssemblies(AllSets).GetTypes()
         // types whose namespace starts with "FantasyMap" are ours. A type with NO
         // namespace at all is also reported, since it would dodge every rule.
-        // (Compiler-made helper types have names starting with "<" and are skipped.)
-            .Where(t => !t.Name.StartsWith("<"))
+        // (Compiler-made helper types have names starting with "<" and are
+        // skipped, with the types nested in them, such as
+        // "<PrivateImplementationDetails>+__StaticArrayInitTypeSize=16",
+        // made for a constant array since step 7.)
+            .Where(t => !t.Name.StartsWith("<") && !(t.FullName ?? "").StartsWith("<"))
             .Where(t => t.Namespace == null || t.Namespace.StartsWith("FantasyMap"))
             .Where(t => t.Namespace == null || !known.Any(ns => t.Namespace == ns || t.Namespace.StartsWith(ns + ".")))
             .Select(t => t.FullName ?? t.Name)

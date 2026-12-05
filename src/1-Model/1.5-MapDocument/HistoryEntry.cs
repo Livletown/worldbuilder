@@ -2,13 +2,18 @@
 //
 // WHAT: one step of the undo history: the command's name, the touched
 // elements before and after, the border recipes the command set aside,
-// and the recipes it made (step 5: styled lines).
+// and the recipes it made (step 5: styled lines), and (step 7) the
+// attribute book before and after.
 //
 // WHY: undo puts "Before" back, redo puts "After" back (ProvinceMap.RestoreStates).
 // Only touched elements are kept, so a step is small whatever the map's size.
+// The attribute books are never changed (AttributeBook.cs) and share most of
+// their memory, so keeping two per step is cheap; for a step that did not
+// touch attributes, both are the same object.
 
 using System;
 using System.Collections.Generic;
+using FantasyMap.Model.Attributes;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.TerrainStyles;
 
@@ -23,8 +28,10 @@ public sealed class HistoryEntry
     /// <param name="after">The same elements after it.</param>
     /// <param name="removedRecipes">Recipes of borders the command changed or removed (set aside, put back on undo).</param>
     /// <param name="addedRecipes">Recipes the command made (taken out on undo, back on redo); null means none.</param>
+    /// <param name="attributesBefore">The attribute book before the command; null means the empty book.</param>
+    /// <param name="attributesAfter">The attribute book after it; null means the same as before.</param>
     public HistoryEntry(string name, ElementStates before, ElementStates after, IReadOnlyList<BorderRecipe> removedRecipes,
-        IReadOnlyList<BorderRecipe>? addedRecipes = null)
+        IReadOnlyList<BorderRecipe>? addedRecipes = null, AttributeBook? attributesBefore = null, AttributeBook? attributesAfter = null)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(before);
@@ -35,6 +42,8 @@ public sealed class HistoryEntry
         After = after;
         RemovedRecipes = new List<BorderRecipe>(removedRecipes);
         AddedRecipes = addedRecipes == null ? new List<BorderRecipe>() : new List<BorderRecipe>(addedRecipes);
+        AttributesBefore = attributesBefore ?? AttributeBook.Empty;
+        AttributesAfter = attributesAfter ?? AttributesBefore;
     }
 
     /// <summary>The command's name.</summary>
@@ -51,4 +60,10 @@ public sealed class HistoryEntry
 
     /// <summary>Recipes the command made for the borders it generated.</summary>
     public IReadOnlyList<BorderRecipe> AddedRecipes { get; }
+
+    /// <summary>The attributes and values before the command (put back by undo).</summary>
+    public AttributeBook AttributesBefore { get; }
+
+    /// <summary>The attributes and values after the command (put back by redo).</summary>
+    public AttributeBook AttributesAfter { get; }
 }
