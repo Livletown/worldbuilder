@@ -25,12 +25,15 @@ public sealed class FjordChannel
     private const int Pieces = 4;
     private readonly FjordSettings settings;
     private readonly SeededRandom random;
+    private readonly double lineLength;
 
     /// <summary>Creates the fjord rule.</summary>
     /// <param name="settings">The fjord settings.</param>
     /// <param name="random">Random numbers of their own (a separate stream of the recipe's seed).</param>
-    public FjordChannel(FjordSettings settings, SeededRandom random)
+    /// <param name="lineLength">Length of the line followed, km (no fjord may end past it).</param>
+    public FjordChannel(FjordSettings settings, SeededRandom random, double lineLength)
     {
+        this.lineLength = lineLength;
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(random);
         this.settings = settings;
@@ -55,6 +58,11 @@ public sealed class FjordChannel
 
         double depth = outToSea + (rules.MaxDistance * settings.Length * random.NextBetween(0.5, 1.5));
         double width = settings.MouthWidth * random.NextBetween(0.6, 1.4);
+        if (s + width > lineLength - rules.PieceLength)
+        {
+            // Too close to the end: the fjord would end past the line.
+            return null;
+        }
 
         // 1. The centre line: from the middle of the mouth, toward the land,
         //    turning a little at each joint. Heading 0 = straight inland;

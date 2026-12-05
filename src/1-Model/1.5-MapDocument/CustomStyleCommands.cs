@@ -27,8 +27,11 @@ public sealed class SaveCustomStyleCommand : IFeatureCommand
     private readonly string displayName;
     private readonly WalkSettings settings;
 
+    // The style's name: the edited style's, or a new one made once here, so redo gives the same name.
+    private readonly string newName;
+
     /// <summary>Prepares the command.</summary>
-    /// <param name="existingName">The style being edited (for example "custom-2"), or null for a new style.</param>
+    /// <param name="existingName">The style being edited (for example "custom-7k2m9q4x1c0z"), or null for a new style.</param>
     /// <param name="displayName">The name people see, for example "Desert border".</param>
     /// <param name="settings">All its settings.</param>
     public SaveCustomStyleCommand(string? existingName, string displayName, WalkSettings settings)
@@ -36,6 +39,7 @@ public sealed class SaveCustomStyleCommand : IFeatureCommand
         ArgumentNullException.ThrowIfNull(displayName);
         ArgumentNullException.ThrowIfNull(settings);
         this.existingName = existingName;
+        newName = existingName ?? StableIds.NewCustomStyleId();
         this.displayName = displayName.Trim();
         this.settings = settings;
     }
@@ -58,7 +62,7 @@ public sealed class SaveCustomStyleCommand : IFeatureCommand
             return FeatureEdit.Refused("A border style needs a name.");
         }
 
-        string name = existingName ?? features.NextCustomStyleName();
+        string name = newName;
         int version = 1;
         if (existingName != null)
         {
@@ -84,13 +88,13 @@ public sealed class SaveCustomStyleCommand : IFeatureCommand
     }
 }
 
-/// <summary>Deletes a custom style (every version). Example: <c>editor.Execute(new DeleteCustomStyleCommand("custom-2"))</c>.</summary>
+/// <summary>Deletes a custom style (every version). Example: <c>editor.Execute(new DeleteCustomStyleCommand(style.Name))</c>.</summary>
 public sealed class DeleteCustomStyleCommand : IFeatureCommand
 {
     private readonly string styleName;
 
     /// <summary>Prepares the command.</summary>
-    /// <param name="styleName">The style's name, for example "custom-2".</param>
+    /// <param name="styleName">The style's name, for example "custom-7k2m9q4x1c0z".</param>
     public DeleteCustomStyleCommand(string styleName)
     {
         ArgumentNullException.ThrowIfNull(styleName);

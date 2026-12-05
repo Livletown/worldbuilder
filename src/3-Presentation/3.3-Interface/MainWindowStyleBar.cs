@@ -28,6 +28,13 @@ public sealed partial class MainWindow
     // The styles in the list, in the same order, after "Exact".
     private readonly List<TerrainStyle> listedStyles = new List<TerrainStyle>();
 
+    // The editor whose custom styles are listed, and the notice handler given to it.
+    private MapEditor? styleEditor;
+    private System.EventHandler? styleHandler;
+
+    // The custom styles last listed (to skip rebuilding the list when a river or city changes).
+    private IReadOnlyList<WalkStyle>? listedCustomStyles;
+
     // Fills the list once, when the window opens.
     private void FillStyleBox()
     {
@@ -42,14 +49,40 @@ public sealed partial class MainWindow
     // list follows every later change (new, edited or deleted style, undo).
     private void ConnectCustomStyles(MapEditor editor)
     {
-        editor.FeaturesChanged += (sender, e) =>
+        if (styleEditor != null && styleHandler != null)
         {
-            if (session != null && session.Editor == editor)
+            styleEditor.FeaturesChanged -= styleHandler;
+        }
+
+        styleEditor = editor;
+        styleHandler = (sender, e) =>
+        {
+            if (!SameStyles(listedCustomStyles, editor.Features.CustomStyles))
             {
                 RefreshStyleList();
             }
         };
+        editor.FeaturesChanged += styleHandler;
         RefreshStyleList();
+    }
+
+    // True when two lists hold the same style versions (the same objects, in order).
+    private static bool SameStyles(IReadOnlyList<WalkStyle>? first, IReadOnlyList<WalkStyle> second)
+    {
+        if (first == null || first.Count != second.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < first.Count; i++)
+        {
+            if (!ReferenceEquals(first[i], second[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     // Rebuilds the list, keeping the chosen style when it still exists.
@@ -61,6 +94,7 @@ public sealed partial class MainWindow
         if (session != null)
         {
             listedStyles.AddRange(session.Editor.Features.NewestCustomStyles());
+            listedCustomStyles = session.Editor.Features.CustomStyles;
         }
 
         List<string> names = new List<string> { "Exact (as drawn)" };
@@ -187,7 +221,7 @@ public sealed partial class MainWindow
         CommandResult result = session.Editor.Execute(command);
         if (!result.WasDone)
         {
-            MessageText.Text = "Not saved: " + result.RefusalReason;
+            MessageText.Text = result.CommandName + " not done: " + result.RefusalReason;
             return;
         }
 

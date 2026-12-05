@@ -4,7 +4,7 @@
 // map file (format 1.5, step 6c): the custom border styles the user made.
 // Example (one version of one style):
 //   "borderStyles": [
-//     { "name": "custom-1", "version": 1, "displayName": "Desert border",
+//     { "name": "custom-7k2m9q4x1c0z", "version": 1, "displayName": "Desert border",
 //       "big":   { "shape": "square", "pieceLength": 56, "maxDistance": 20,
 //                  "cornerVariety": 11, "acuteShare": 0.18, "widestTurn": 45 },
 //       "small": { "shape": "none", ... },
@@ -24,6 +24,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using FantasyMap.Model.MapDocument;
 using FantasyMap.Model.TerrainStyles;
 
 namespace FantasyMap.Storage.FormatAndVersions;
@@ -168,9 +169,9 @@ internal static class CustomStylesJson
             return null;
         }
 
-        if (!name.StartsWith("custom-", StringComparison.Ordinal) || !int.TryParse(name.Substring(7), out int number) || number < 1 || version < 1)
+        if (!MapFeatures.IsCustomStyleName(name) || version < 1)
         {
-            problems.Add(path + ": a custom style is named \"custom-\" and a number, with a version of 1 or more.");
+            problems.Add(path + ": a custom style is named \"custom-\" and small letters or digits, with a version of 1 or more.");
             return null;
         }
 

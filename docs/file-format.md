@@ -217,6 +217,12 @@ attributes and choices (kept by 1.2 apps), to levels and groups (kept by
 1.3 apps), to rivers and cities (kept by 1.4 apps), and new
 attribute kinds may be added (kept whole by 1.2 apps), but not inside
 `values` entries of the kinds above.
+Inside `borderStyles` entries (and their `big`, `small`, `twist`,
+`fjords` objects) NOTHING may be added, and no new `shape` word, without a
+major version: a 1.5 app does not keep unknown fields there and refuses
+unknown shapes, because a style whose meaning changed silently would break
+the rule that a style version never changes. A new kind of style should
+instead go in a new top-level list.
 
 ## 4. What the app checks when opening a file
 

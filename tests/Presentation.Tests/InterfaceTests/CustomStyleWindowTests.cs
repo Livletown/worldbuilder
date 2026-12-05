@@ -37,7 +37,7 @@ public sealed class CustomStyleWindowTests
             Assert.Equal(7, window.ListedStyles.Count);
             Assert.Equal("Desert", window.ListedStyles[6].DisplayName);
 
-            Assert.True(editor.Execute(new SaveCustomStyleCommand("custom-1", "Desert sand", WalkStyles.Smooth)).WasDone);
+            Assert.True(editor.Execute(new SaveCustomStyleCommand(window.ListedStyles[6].Name, "Desert sand", WalkStyles.Smooth)).WasDone);
             Assert.Equal(7, window.ListedStyles.Count);
             Assert.Equal(2, window.ListedStyles[6].Version);
 

@@ -105,6 +105,16 @@ public static class StableIds
     /// <summary>The start of every city ID (step 7b).</summary>
     public const string CityPrefix = "ct-";
 
+    /// <summary>The start of every custom border style's name (step 6c).</summary>
+    public const string CustomStylePrefix = "custom-";
+
+    /// <summary>Makes a new custom border style name (step 6c). Example: "custom-7k2m9q4x1c0z".</summary>
+    /// <returns>A new name, never used before (with near certainty), so a deleted style's name is never given to another one.</returns>
+    public static string NewCustomStyleId()
+    {
+        return NewId(CustomStylePrefix);
+    }
+
     /// <summary>Makes a new river ID (step 7b). Example: "rv-7k2m9q4x1c0z".</summary>
     /// <returns>A new ID.</returns>
     public static string NewRiverId()

@@ -6,8 +6,8 @@
 //    generation", Computer Graphics and Image Processing 3, 1974): each
 //    piece is replaced by its points at 1/4 and 3/4; repeated, the corners
 //    become smooth bends.
-//  - CutLoops: wherever a line crosses itself, keeps the shortcut and drops
-//    the loop. The project owner (5 December 2026): "make river twists disappear
+//  - CutLoops: where a line crosses itself in a small loop, keeps the
+//    shortcut and drops the loop. The project owner (5 December 2026): "make river twists disappear
 //    whenever there is a crossing (it's a shortcut for water, like in real
 //    life)", which is how a real meander is cut off into an oxbow lake;
 //    and "apply the same rules as river for two fjords meeting".
@@ -47,10 +47,17 @@ public static class LineTidying
         return current;
     }
 
-    /// <summary>Removes every loop: where two pieces cross, the line jumps from the crossing straight on.</summary>
+    /// <summary>
+    /// Removes small loops: where two pieces cross, the line jumps from the
+    /// crossing straight on, but only when the two pieces belong to places
+    /// of the guide at most maxAnchorSpan km apart. A bigger loop would cut
+    /// off a real part of the user's stroke (a U-shaped bay, for example),
+    /// so it is left for the caller to retry or repair.
+    /// </summary>
     /// <param name="line">The line.</param>
-    /// <returns>A new line that does not cross itself, same ends.</returns>
-    public static List<WalkPoint> CutLoops(List<WalkPoint> line)
+    /// <param name="maxAnchorSpan">The largest loop to cut, measured along the guide, km.</param>
+    /// <returns>A new line without such small loops, same ends.</returns>
+    public static List<WalkPoint> CutLoops(List<WalkPoint> line, double maxAnchorSpan)
     {
         ArgumentNullException.ThrowIfNull(line);
         List<WalkPoint> current = new List<WalkPoint>(line);
@@ -67,6 +74,11 @@ public static class LineTidying
             {
                 for (int j = i + 2; j + 1 < current.Count; j++)
                 {
+                    if (System.Math.Abs(current[j].Anchor - current[i].Anchor) > maxAnchorSpan)
+                    {
+                        continue;
+                    }
+
                     WalkPoint? crossing = Crossing(current[i], current[i + 1], current[j], current[j + 1]);
                     if (crossing != null)
                     {

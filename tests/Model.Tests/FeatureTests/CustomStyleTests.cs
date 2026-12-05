@@ -1,9 +1,10 @@
 // CustomStyleTests.cs
 //
 // WHAT: tests of custom border styles (step 6c): saving a new style makes
-// "custom-1" version 1; editing adds version 2 and keeps version 1; deleting
-// removes every version; each is one undo step; bad values are refused; a
-// custom style draws lines like a built-in one.
+// version 1 under a new "custom-..." name; editing adds version 2 and keeps
+// version 1; deleting removes every version and its name is never given
+// again; each is one undo step; bad values are refused; a custom style
+// draws lines like a built-in one.
 //
 // WHY: the map changes only through named, undoable commands (CLAUDE.md,
 // rule 6), and a style version never changes (design document section 4).
@@ -25,22 +26,27 @@ public sealed class CustomStyleTests
         Assert.True(editor.Execute(new SaveCustomStyleCommand(null, "Desert", WalkStyles.NoisyFractured)).WasDone);
         Assert.Equal("New border style", editor.History.NextUndoName);
         WalkStyle first = editor.Features.NewestCustomStyles()[0];
-        Assert.Equal("custom-1", first.Name);
+        Assert.True(MapFeatures.IsCustomStyleName(first.Name));
         Assert.Equal(1, first.Version);
         Assert.Equal("Desert", first.DisplayName);
 
-        Assert.True(editor.Execute(new SaveCustomStyleCommand("custom-1", "Desert sand", WalkStyles.Smooth)).WasDone);
+        Assert.True(editor.Execute(new SaveCustomStyleCommand(first.Name, "Desert sand", WalkStyles.Smooth)).WasDone);
         Assert.Single(editor.Features.NewestCustomStyles());
         Assert.Equal(2, editor.Features.NewestCustomStyles()[0].Version);
-        Assert.NotNull(editor.Features.FindCustomStyle("custom-1", 1));
+        Assert.NotNull(editor.Features.FindCustomStyle(first.Name, 1));
         Assert.Equal(2, editor.Features.CustomStyles.Count);
 
         Assert.True(editor.Execute(new SaveCustomStyleCommand(null, "Marsh", WalkStyles.River)).WasDone);
-        Assert.Equal("custom-2", editor.Features.NewestCustomStyles()[1].Name);
+        string second = editor.Features.NewestCustomStyles()[1].Name;
+        Assert.NotEqual(first.Name, second);
 
-        Assert.True(editor.Execute(new DeleteCustomStyleCommand("custom-1")).WasDone);
+        Assert.True(editor.Execute(new DeleteCustomStyleCommand(first.Name)).WasDone);
         Assert.Single(editor.Features.CustomStyles);
-        Assert.Equal("custom-3", editor.Features.NextCustomStyleName());
+
+        // A deleted style's name is never given to a new style: recipes naming it keep their meaning.
+        Assert.True(editor.Execute(new SaveCustomStyleCommand(null, "Forest", WalkStyles.Smooth)).WasDone);
+        Assert.DoesNotContain(editor.Features.CustomStyles, style => style.Name == first.Name && style.DisplayName == "Forest");
+        editor.Undo();
 
         editor.Undo();
         Assert.Equal(3, editor.Features.CustomStyles.Count);
@@ -60,8 +66,11 @@ public sealed class CustomStyleTests
         Assert.False(editor.Execute(new SaveCustomStyleCommand(null, "  ", WalkStyles.Smooth)).WasDone);
         WalkSettings bad = new WalkSettings { Big = WalkStyles.Smooth.Big with { PieceLength = 0 } };
         Assert.False(editor.Execute(new SaveCustomStyleCommand(null, "Bad", bad)).WasDone);
-        Assert.False(editor.Execute(new SaveCustomStyleCommand("custom-9", "Missing", WalkStyles.Smooth)).WasDone);
-        Assert.False(editor.Execute(new DeleteCustomStyleCommand("custom-9")).WasDone);
+        Assert.False(editor.Execute(new SaveCustomStyleCommand("custom-missing", "Missing", WalkStyles.Smooth)).WasDone);
+        Assert.False(editor.Execute(new DeleteCustomStyleCommand("custom-missing")).WasDone);
+        Assert.False(MapFeatures.IsCustomStyleName("custom-"));
+        Assert.False(MapFeatures.IsCustomStyleName("custom-A1"));
+        Assert.False(MapFeatures.IsCustomStyleName("custom- 1"));
         Assert.Empty(editor.Features.CustomStyles);
         Assert.Throws<System.ArgumentException>(() => MapFeatures.Empty.WithCustomStyle(new WalkStyle("mine", 1, "Mine", WalkStyles.Smooth)));
     }
@@ -78,6 +87,6 @@ public sealed class CustomStyleTests
         };
         DrawLineCommand draw = new DrawLineCommand(ring, 2, new BorderStyleChoice(style, 0.5, 3));
         Assert.True(editor.Execute(draw).WasDone);
-        Assert.Contains(editor.ToDocument().Recipes, recipe => recipe.StyleName == "custom-1" && recipe.StyleVersion == 1);
+        Assert.Contains(editor.ToDocument().Recipes, recipe => recipe.StyleName == style.Name && recipe.StyleVersion == 1);
     }
 }

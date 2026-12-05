@@ -100,7 +100,7 @@ public class WalkStyleTests
         // Every corner is marked as fjord (so the small layer skips it), the
         // tip is past the line on the land side, and the fjord ends back at
         // the coast, further along.
-        FjordChannel channel = new FjordChannel(WalkStyles.Fjords.Fjords!, new SeededRandom(3, 2));
+        FjordChannel channel = new FjordChannel(WalkStyles.Fjords.Fjords!, new SeededRandom(3, 2), 1000);
         List<LocalStep>? fjord = null;
         for (int tries = 0; tries < 50 && fjord == null; tries++)
         {
@@ -115,6 +115,58 @@ public class WalkStyleTests
     }
 
     [Fact]
+    public void LowerRoughnessGivesACalmerLine()
+    {
+        // Each sideways distance is multiplied by roughness x 2, so the
+        // farthest point from a straight line grows with the roughness.
+        foreach (string name in new[] { "smooth", "river", "noisy-fractured", "fjords" })
+        {
+            TerrainStyle style = StyleRegistry.FindNewest(name)!;
+            double calm = FarthestFromStraight(style, 0.1);
+            double typical = FarthestFromStraight(style, 0.5);
+            double rough = FarthestFromStraight(style, 1.0);
+            Assert.True(calm < typical && typical < rough, name + ": " + calm + " " + typical + " " + rough);
+        }
+    }
+
+    [Fact]
+    public void AUShapedStrokeIsNotCutShort()
+    {
+        // Two 600 km arms, 40 km apart. Only small loops may be cut off, so
+        // the border still goes all the way round the bay.
+        List<Position> u = new List<Position> { new Position(0, 0), new Position(600, 0), new Position(600, 40), new Position(0, 40) };
+        foreach (string name in new[] { "river", "fjords" })
+        {
+            for (int seed = 1; seed <= 6; seed++)
+            {
+                List<Position> line = StyleRegistry.FindNewest(name)!.Generate(u, 0.5, seed);
+                double farthest = 0;
+                foreach (Position p in line)
+                {
+                    farthest = Math.Max(farthest, p.X);
+                }
+
+                Assert.True(farthest > 500, name + " seed " + seed + " reached only x = " + farthest);
+            }
+        }
+    }
+
+    [Fact]
+    public void ALongStrokeStaysStyledAtFullRoughness()
+    {
+        // 5000 km: tiny knots are cut and the walk is retried, so the line
+        // keeps its style instead of falling back to the bare stroke.
+        foreach (string name in new[] { "noisy-fractured", "smooth-fractured", "river", "fjords" })
+        {
+            for (int seed = 1; seed <= 3; seed++)
+            {
+                List<Position> line = StyleRegistry.FindNewest(name)!.Generate(Straight(5000), 1.0, seed);
+                Assert.True(line.Count > 100, name + " seed " + seed + ": only " + line.Count + " positions");
+            }
+        }
+    }
+
+    [Fact]
     public void LoopsAreCutAtTheCrossing()
     {
         // A line that loops: (0,0) (10,0) (10,10) (5,10) (5,-10) (20,-10).
@@ -123,10 +175,13 @@ public class WalkStyleTests
             new WalkPoint(0, 0, 0), new WalkPoint(10, 0, 1), new WalkPoint(10, 10, 2),
             new WalkPoint(5, 10, 3), new WalkPoint(5, -10, 4), new WalkPoint(20, -10, 5),
         };
-        List<WalkPoint> cut = LineTidying.CutLoops(line);
+        List<WalkPoint> cut = LineTidying.CutLoops(line, 10);
         Assert.Equal(new[] { 0.0, 5, 5, 20 }, cut.ConvertAll(p => p.X));
         Assert.Equal(new[] { 0.0, 0, -10, -10 }, cut.ConvertAll(p => p.Y));
         Assert.Equal(0.5, cut[1].Anchor, 9);
+
+        // A loop spanning more of the guide than allowed is left alone.
+        Assert.Equal(line, LineTidying.CutLoops(line, 2));
     }
 
     [Fact]
@@ -211,6 +266,20 @@ public class WalkStyleTests
         }
 
         html.Append("\"/>");
+    }
+
+    private static double FarthestFromStraight(TerrainStyle style, double roughness)
+    {
+        double sum = 0;
+        for (int seed = 1; seed <= 8; seed++)
+        {
+            foreach (Position p in style.Generate(Straight(700), roughness, seed))
+            {
+                sum += Math.Abs(p.Y);
+            }
+        }
+
+        return sum;
     }
 
     private static double MaxSide(List<LocalStep> steps)

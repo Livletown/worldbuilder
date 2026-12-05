@@ -9,11 +9,14 @@
 // custom style adds a new version; borders drawn with the old version
 // still name it in their recipe, so their recipe still means what it did.
 //
-// Names: "custom-1", "custom-2", ... (never reused within a map); the name
-// people see is the style's DisplayName, which the user chooses.
+// Names: "custom-" and 12 random characters (StableIds.NewCustomStyleId), so
+// a deleted style's name is never given to a new style: recipes that name
+// it keep meaning the deleted style. The name people see is the style's
+// DisplayName, which the user chooses.
 
 using System;
 using System.Collections.Generic;
+using FantasyMap.Model.Geometry;
 using FantasyMap.Model.TerrainStyles;
 
 namespace FantasyMap.Model.MapDocument;
@@ -21,8 +24,8 @@ namespace FantasyMap.Model.MapDocument;
 /// <summary>The custom border styles of a map (see the file header).</summary>
 public sealed partial class MapFeatures
 {
-    /// <summary>The start of every custom style's name, for example "custom-3".</summary>
-    public const string CustomNamePrefix = "custom-";
+    /// <summary>The start of every custom style's name, for example "custom-7k2m9q4x1c0z".</summary>
+    public const string CustomNamePrefix = StableIds.CustomStylePrefix;
 
     private readonly List<WalkStyle> customStyles;
 
@@ -54,7 +57,7 @@ public sealed partial class MapFeatures
     }
 
     /// <summary>Finds one version of a custom style.</summary>
-    /// <param name="name">Its name, for example "custom-1".</param>
+    /// <param name="name">Its name, for example "custom-7k2m9q4x1c0z".</param>
     /// <param name="version">Its version.</param>
     /// <returns>The style, or null.</returns>
     public WalkStyle? FindCustomStyle(string name, int version)
@@ -68,22 +71,6 @@ public sealed partial class MapFeatures
         }
 
         return null;
-    }
-
-    /// <summary>A name no custom style of this map has used: "custom-" and one more than the highest number.</summary>
-    /// <returns>Example: "custom-3" when the map has custom-1 and custom-2.</returns>
-    public string NextCustomStyleName()
-    {
-        int highest = 0;
-        foreach (WalkStyle style in customStyles)
-        {
-            if (int.TryParse(style.Name.Substring(CustomNamePrefix.Length), out int number) && number > highest)
-            {
-                highest = number;
-            }
-        }
-
-        return CustomNamePrefix + (highest + 1);
     }
 
     /// <summary>These features with one more custom style version.</summary>
@@ -107,16 +94,42 @@ public sealed partial class MapFeatures
         return new MapFeatures(rivers, cities, newStyles);
     }
 
-    // Each custom style is named "custom-<number>", and each (name, version) is listed once.
+    /// <summary>True for a valid custom style name: "custom-" then 1 to 40 small letters or digits.</summary>
+    /// <param name="name">The name.</param>
+    /// <returns>Example: true for "custom-7k2m9q4x1c0z", false for "custom-" or "fjords".</returns>
+    public static bool IsCustomStyleName(string name)
+    {
+        if (name == null || !name.StartsWith(CustomNamePrefix, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        string rest = name.Substring(CustomNamePrefix.Length);
+        if (rest.Length < 1 || rest.Length > 40)
+        {
+            return false;
+        }
+
+        foreach (char c in rest)
+        {
+            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // Each custom style has a valid name, and each (name, version) is listed once.
     private void CheckCustomStyles()
     {
         HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (WalkStyle style in customStyles)
         {
-            if (!style.Name.StartsWith(CustomNamePrefix, StringComparison.Ordinal)
-                || !int.TryParse(style.Name.Substring(CustomNamePrefix.Length), out int number) || number < 1)
+            if (!IsCustomStyleName(style.Name) || style.Version < 1)
             {
-                throw new ArgumentException("A custom style must be named \"custom-\" and a number, not '" + style.Name + "'.");
+                throw new ArgumentException("A custom style must be named \"custom-\" and small letters or digits, with a version of 1 or more, not '" + style.Name + "'.");
             }
 
             if (!seen.Add(style.Name + " " + style.Version))

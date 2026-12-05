@@ -86,7 +86,7 @@ public sealed class CustomStyleFileTests
 
     [Theory]
     [InlineData("\"shape\": \"square\"", "\"shape\": \"wavy\"", "must be none, smooth, square or fewTurns")]
-    [InlineData("\"name\": \"custom-1\", \"version\": 1", "\"name\": \"fjords\", \"version\": 1", "named \"custom-\" and a number")]
+    [InlineData("\"name\": \"custom-1\", \"version\": 1", "\"name\": \"fjords\", \"version\": 1", "named \"custom-\" and small letters or digits")]
     [InlineData("\"pieceLength\": 56", "\"pieceLength\": 0", "piece length")]
     [InlineData("\"version\": 2", "\"version\": 1", "listed twice")]
     [InlineData("\"chance\": 0.6", "\"chance\": 7", "fjord setting")]

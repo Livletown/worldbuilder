@@ -17,9 +17,10 @@
 // TerrainStyle.Generate then puts the ends back on the junctions, repairs
 // any remaining crossing, and simplifies.
 //
-// ROUGHNESS: the roughness slider scales every "how far from the line"
-// distance: 0.5 (strength 1) is exactly the look the project owner approved in the
-// gallery, 1 is twice as far, 0 is the guide itself.
+// ROUGHNESS: each layer is walked at strength 1 (the approved look), then
+// every sideways distance is multiplied by the strength (roughness x 2):
+// 0.5 is exactly the look the project owner approved in the gallery, 1 is
+// twice as far from the line, 0.1 a fifth as far, 0 the guide itself.
 
 using System;
 using System.Collections.Generic;
@@ -121,6 +122,10 @@ public sealed class WalkStyle : TerrainStyle
         for (int attempt = 0; attempt < Attempts; attempt++)
         {
             line = Walk(guide, strength, unchecked(seed + (attempt * AttemptSeedStep)));
+            // Tiny knots (two pieces of the small layer folding over one
+            // big corner) are cut first: invisible at any normal zoom, and
+            // without this a long line would almost never come out clean.
+            line = LineTidying.CutLoops(line, KnotSpan());
             if (CrossingFinder.FindSelfCrossings(ToPositions(line)).Count == 0)
             {
                 break;
@@ -147,7 +152,7 @@ public sealed class WalkStyle : TerrainStyle
 
         if (Settings.CutLoops)
         {
-            line = LineTidying.CutLoops(line);
+            line = LineTidying.CutLoops(line, LoopSpan());
         }
 
         if (Settings.Small.Shape != LayerShape.None)
@@ -160,11 +165,39 @@ public sealed class WalkStyle : TerrainStyle
 
             if (Settings.CutLoops)
             {
-                line = LineTidying.CutLoops(line);
+                line = LineTidying.CutLoops(line, LoopSpan());
             }
         }
 
         return line;
+    }
+
+    // Rivers and fjords: the largest loop cut off, along the guide. A meander
+    // loop or two meeting fjords span a few big pieces (and fjord mouths);
+    // anything larger would be a real part of the user's stroke.
+    private double LoopSpan()
+    {
+        double fjordWidths = Settings.Fjords == null ? 0 : 2 * 1.4 * Settings.Fjords.MouthWidth;
+        return (3 * Settings.Big.PieceLength) + fjordWidths;
+    }
+
+    // Every style: the largest "knot" cut off, along the guide (see Shape).
+    private double KnotSpan()
+    {
+        LayerSettings layer = Settings.Small.Shape == LayerShape.None ? Settings.Big : Settings.Small;
+        return 2 * layer.PieceLength;
+    }
+
+    // Multiplies every sideways distance by the strength (see ROUGHNESS above).
+    private static List<LocalStep> Scaled(List<LocalStep> steps, double strength)
+    {
+        List<LocalStep> result = new List<LocalStep>(steps.Count);
+        foreach (LocalStep step in steps)
+        {
+            result.Add(new LocalStep(step.Along, step.Side * strength, step.InFjord));
+        }
+
+        return result;
     }
 
     private static List<Geometry.Position> ToPositions(List<WalkPoint> line)
@@ -184,32 +217,32 @@ public sealed class WalkStyle : TerrainStyle
         WalkRuler ruler = new WalkRuler(guide);
         LayerSettings big = Settings.Big;
         SeededRandom random = new SeededRandom(seed, BigStream);
-        double maxDistance = big.MaxDistance * strength;
         switch (big.Shape)
         {
             case LayerShape.Smooth:
-                return ruler.Bend(LayerWalks.Smooth(ruler.Length, big, maxDistance, random), big.PieceLength * 0.5);
+                return ruler.Bend(Scaled(LayerWalks.Smooth(ruler.Length, big, big.MaxDistance, random), strength), big.PieceLength * 0.5);
             case LayerShape.FewTurns:
-                return ruler.Bend(LayerWalks.FewTurns(ruler.Length, big, maxDistance, random), 1);
+                return ruler.Bend(Scaled(LayerWalks.FewTurns(ruler.Length, big, big.MaxDistance, random), strength), 1);
             case LayerShape.Square:
-                Func<double, SquareRules> rulesAt = RulesAlong(strength, seed);
-                FjordChannel? fjords = Settings.Fjords == null ? null : new FjordChannel(Settings.Fjords, new SeededRandom(seed, FjordStream));
+                Func<double, SquareRules> rulesAt = RulesAlong(seed);
+                FjordChannel? fjords = Settings.Fjords == null ? null
+                    : new FjordChannel(Settings.Fjords, new SeededRandom(seed, FjordStream), ruler.Length);
                 List<LocalStep> steps = LayerWalks.Square(ruler.Length, rulesAt, random,
                     fjords == null ? null : fjords.TryAfterAlong);
-                return ruler.Bend(steps, big.PieceLength * 0.5);
+                return ruler.Bend(Scaled(steps, strength), big.PieceLength * 0.5);
             default:
                 return guide;
         }
     }
 
     // The Square rules along the line: fixed, or (rivers) changing with the twist.
-    private Func<double, SquareRules> RulesAlong(double strength, int seed)
+    private Func<double, SquareRules> RulesAlong(int seed)
     {
         LayerSettings big = Settings.Big;
         TwistSettings? twist = Settings.Twist;
         if (twist == null)
         {
-            SquareRules fixedRules = new SquareRules(big.PieceLength, big.MaxDistance * strength, big.CornerVariety, big.AcuteShare);
+            SquareRules fixedRules = new SquareRules(big.PieceLength, big.MaxDistance, big.CornerVariety, big.AcuteShare);
             return s => fixedRules;
         }
 
@@ -223,7 +256,7 @@ public sealed class WalkStyle : TerrainStyle
 
             // More twist: further from the line, and more (and sharper)
             // backward turns, which become the loops of meanders once rounded.
-            return new SquareRules(big.PieceLength, big.MaxDistance * strength * (0.4 + (0.6 * t)), big.CornerVariety,
+            return new SquareRules(big.PieceLength, big.MaxDistance * (0.4 + (0.6 * t)), big.CornerVariety,
                 t * 0.9, 10 + (40 * t), 20 + (60 * t));
         };
     }
@@ -257,12 +290,12 @@ public sealed class WalkStyle : TerrainStyle
 
         LayerSettings small = Settings.Small;
         WalkRuler ruler = new WalkRuler(big.GetRange(first, last - first + 1));
-        double maxDistance = small.MaxDistance * strength;
+        double maxDistance = small.MaxDistance;
         List<LocalStep> steps = small.Shape == LayerShape.Smooth
             ? LayerWalks.Smooth(ruler.Length, small, maxDistance, random)
             : LayerWalks.Square(ruler.Length, s => new SquareRules(small.PieceLength, maxDistance, small.CornerVariety, small.AcuteShare), random, null);
-        double window = Math.Max(small.PieceLength * 1.5, maxDistance * 3);
-        List<WalkPoint> bent = ruler.Bend(steps, Math.Max(window, 0.01));
+        double window = Math.Max(small.PieceLength * 1.5, maxDistance * strength * 3);
+        List<WalkPoint> bent = ruler.Bend(Scaled(steps, strength), Math.Max(window, 0.01));
         for (int k = 1; k < bent.Count; k++)
         {
             result.Add(bent[k]);

@@ -24,6 +24,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.TerrainStyles;
 
@@ -49,6 +50,11 @@ public sealed class CustomStyleDialog : Window
     private readonly CustomStyleDraft draft;
     private readonly Canvas preview = new Canvas { Width = PreviewWidth, Height = PreviewHeight, Background = Brushes.White };
     private readonly TextBlock problemText = new TextBlock { Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap };
+
+    // The preview is redrawn 200 ms after the last change, not on every
+    // slider tick: a detailed style can take most of a second to draw, and
+    // the window must not freeze while a slider is dragged.
+    private readonly DispatcherTimer previewDelay = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
 
     /// <summary>Builds the window (use <see cref="AskAsync"/> to show it and wait; tests build it directly for a picture).</summary>
     /// <param name="draft">The values to start from; changed by the window.</param>
@@ -95,7 +101,13 @@ public sealed class CustomStyleDialog : Window
         content.Children.Add(problemText);
         content.Children.Add(MakeButtons());
         Content = new ScrollViewer { Content = content };
-        RefreshPreview();
+        previewDelay.Tick += (sender, e) =>
+        {
+            previewDelay.Stop();
+            DrawPreview();
+        };
+        Closed += (sender, e) => previewDelay.Stop();
+        DrawPreview();
     }
 
     /// <summary>Shows the window and waits for OK or Cancel.</summary>
@@ -219,12 +231,19 @@ public sealed class CustomStyleDialog : Window
         return value.ToString("0.##", CultureInfo.CurrentCulture);
     }
 
-    // Draws a 700 km and a 140 km line with the current values.
+    // After a change: show the problem at once, redraw the preview a little later.
     private void RefreshPreview()
     {
+        problemText.Text = Problem(draft) ?? "";
+        previewDelay.Stop();
+        previewDelay.Start();
+    }
+
+    // Draws a 700 km and a 140 km line with the current values.
+    private void DrawPreview()
+    {
         preview.Children.Clear();
-        string? problem = Problem(draft);
-        problemText.Text = problem ?? "";
+        problemText.Text = Problem(draft) ?? "";
         List<Position> longStroke = new List<Position>();
         for (int i = 0; i <= 14; i++)
         {
@@ -237,21 +256,21 @@ public sealed class CustomStyleDialog : Window
         DrawLine(longStroke, Brushes.IndianRed, scale);
         DrawLine(shortStroke, Brushes.IndianRed, scale);
         preview.Children.Add(new Rectangle { Width = 100 * scale, Height = 3, Fill = Brushes.Black, [Canvas.LeftProperty] = 8.0, [Canvas.TopProperty] = PreviewHeight - 10 });
-        if (problem != null && draft.DisplayName.Trim().Length > 0)
-        {
-            return;
-        }
-
+        // The preview is drawn whenever the settings themselves are valid
+        // (a missing name does not stop it).
+        WalkSettings settings = draft.ToSettings();
         try
         {
-            WalkStyle style = new WalkStyle("custom-preview", 1, "Preview", draft.ToSettings());
-            DrawLine(style.Generate(longStroke, 0.5, 11), Brushes.Black, scale);
-            DrawLine(style.Generate(shortStroke, 0.5, 12), Brushes.Black, scale);
+            settings.Check();
         }
         catch (ArgumentException)
         {
-            // The problem text already says what is wrong.
+            return; // The problem text already says what is wrong.
         }
+
+        WalkStyle style = new WalkStyle("custom-preview", 1, "Preview", settings);
+        DrawLine(style.Generate(longStroke, 0.5, 11), Brushes.Black, scale);
+        DrawLine(style.Generate(shortStroke, 0.5, 12), Brushes.Black, scale);
     }
 
     private void DrawLine(List<Position> line, IBrush colour, double scale)
