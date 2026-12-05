@@ -25,6 +25,27 @@ public static class GalleryPage
 {
     private const int Size = 210;
 
+    // The page's only script: clicks cycle a border through real / wrong /
+    // unmarked; "Copy my choices" writes the marks as text (and shows them,
+    // in case copying is not allowed). Choices are kept in this browser.
+    private const string Script = """
+        <script>{
+        const cells=[...document.querySelectorAll('.pick')];
+        let saved={};try{saved=JSON.parse(localStorage.getItem('gallery-6b')||'{}')}catch(e){}
+        const show=()=>{const n=cells.filter(c=>c.classList.contains('good')||c.classList.contains('bad')).length;document.getElementById('count').textContent=n+' marked'};
+        cells.forEach(c=>{const v=saved[c.dataset.id];if(v)c.classList.add(v);
+          c.addEventListener('click',()=>{const v=c.classList.contains('good')?'bad':c.classList.contains('bad')?'':'good';
+            c.classList.remove('good','bad');if(v)c.classList.add(v);saved[c.dataset.id]=v;
+            try{localStorage.setItem('gallery-6b',JSON.stringify(saved))}catch(e){}show()})});
+        show();
+        document.getElementById('copy').addEventListener('click',()=>{
+          const pick=k=>cells.filter(c=>c.classList.contains(k)).map(c=>c.dataset.id);
+          const text='Looks real:\n'+pick('good').join('\n')+'\n\nLooks wrong:\n'+pick('bad').join('\n');
+          const out=document.getElementById('out');out.value=text;out.style.display='block';
+          navigator.clipboard.writeText(text).then(()=>{document.getElementById('copy').textContent='Copied'}).catch(()=>{out.select()})});
+        }</script>
+        """;
+
     /// <summary>Builds the page.</summary>
     /// <param name="data">The real windows by style.</param>
     /// <returns>The HTML text.</returns>
@@ -33,9 +54,11 @@ public static class GalleryPage
         StringBuilder html = new StringBuilder();
         html.Append("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Worldbuilder: fitted terrain styles</title>");
         html.Append("<style>body{font-family:system-ui,sans-serif;margin:24px;background:#f4f2ec;color:#222}h2{margin-top:36px}");
-        html.Append(".grid{display:grid;grid-template-columns:repeat(8,max-content);gap:8px}.cell{background:#fff;border:1px solid #ccc;border-radius:4px;padding:4px;font-size:11px}");
-        html.Append(".real{border:2px solid #b0602a}.row{grid-column:1/-1;font-weight:600;margin-top:6px}svg{display:block}</style></head><body>");
+        html.Append(".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(222px,1fr));gap:8px}.cell{background:#fff;border:1px solid #ccc;border-radius:4px;padding:4px;font-size:11px}");
+        html.Append(".real{border:2px solid #b0602a}.row{grid-column:1/-1;font-weight:600;margin-top:6px}.pick{font:inherit;text-align:left;cursor:pointer;color:inherit}.pick:focus-visible{outline:3px solid #1d3557}.good{background:#dff3e2;border:3px solid #2e7d32}.bad{background:#fbe1e1;border:3px solid #c62828}.mark{display:block;font-weight:700;min-height:14px}.good .mark::before{content:\"Looks real\"}.bad .mark::before{content:\"Looks wrong\"}#bar{position:sticky;top:0;z-index:2;background:#f4f2ec;padding:10px 0;border-bottom:1px solid #ccc;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#bar button{font:inherit;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid #1d3557;background:#1d3557;color:#fff;cursor:pointer}#out{width:100%;min-height:60px;font:12px monospace;display:none}svg{display:block}</style></head><body>");
         html.Append("<h1>Fitted terrain styles: do they look real?</h1>");
+        html.Append("<p><b>How to answer:</b> click a generated border once for <b>Looks real</b> (green), twice for <b>Looks wrong</b> (red), three times to clear it. Mark only those you have an opinion on. Then press <b>Copy my choices</b> and paste the text into the chat.</p>");
+        html.Append("<div id=\"bar\"><span id=\"count\">0 marked</span><button type=\"button\" id=\"copy\">Copy my choices</button><textarea id=\"out\" readonly></textarea></div>");
         html.Append("<p>For each style, three rows: guides that follow the big shape (12 pieces), rougher guides (4 pieces) and straight guides (1 piece). Each row has 2 real borders (orange frame, labelled) and 6 generated ones, drawn by the style from the guide (light grey) of another real border, at roughness 0.5.</p>");
         foreach (KeyValuePair<string, FitPlan> entry in FitPlans.All)
         {
@@ -54,13 +77,17 @@ public static class GalleryPage
                     bool real = i == 0 || i == 5;
                     List<Position> line = real ? window.Real : style.Generate(guide, 0.5, 500 + n);
                     string label = real ? "REAL: " + window.Source : "generated #" + n.ToString(CultureInfo.InvariantCulture);
-                    html.Append($"<div class=\"cell{(real ? " real" : "")}\">{Svg(line, guide)}{label}</div>");
+                    string id = entry.Key + " #" + n.ToString(CultureInfo.InvariantCulture) + " (" + rows[row].ToString(CultureInfo.InvariantCulture) + " pieces)";
+                    html.Append(real
+                        ? $"<div class=\"cell real\">{Svg(line, guide)}{label}</div>"
+                        : $"<button type=\"button\" class=\"cell pick\" data-id=\"{id}\">{Svg(line, guide)}{label}<span class=\"mark\"></span></button>");
                 }
             }
 
             html.Append("</div>");
         }
 
+        html.Append(Script);
         return html.Append("</body></html>").ToString();
     }
 
