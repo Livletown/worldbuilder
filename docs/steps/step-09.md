@@ -59,7 +59,7 @@ for the editors planned after step 13.
 6. **Architecture**: 1.4 may now use 1.1 for `ExtraFields` only (fields of a
    date or change written by a newer app), like 1.3 since step 7. Checked by
    the architecture tests.
-7. Tests: 664 in total (about 30 new: model, editor, file, window).
+7. Tests: 644 in total (38 new: model, editor, file, window).
 
 ## Speed (measured once, Release build, cloud test machine)
 5,000 provinces, 100 dates, 50,000 dated changes: working out one date
