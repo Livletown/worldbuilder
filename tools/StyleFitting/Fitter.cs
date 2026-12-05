@@ -6,8 +6,10 @@
 // real and generated moments (MomentFit.cs) is what it makes small.
 //
 // A small pull back towards the start ("prior", weight PriorWeight) keeps
-// settings the data cannot pin down near their version 1 values instead of
-// letting them drift to extremes that change nothing measurable.
+// settings the data cannot pin down near their starting values instead of
+// letting them drift to extremes that change nothing measurable. The start
+// is the settings now in FittedStyles.cs (a refit), or the plan's first
+// guesses (FitPlans.cs) for a style that has none yet; see Program.cs.
 
 using System;
 using System.Collections.Generic;
@@ -88,6 +90,12 @@ public static class Fitter
         {
             double p = value / MaxFraction;
             return Math.Log(p / (1 - p));
+        }
+
+        if (!(value > 0))
+        {
+            // The search works on logarithms: a positive setting cannot start at 0.
+            throw new ArgumentException("The free setting " + setting.Name + " must start above 0, not " + value + ".");
         }
 
         return Math.Log(value);

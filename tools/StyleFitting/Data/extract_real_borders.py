@@ -3,8 +3,8 @@
 # WHAT: builds real-borders.json, the real coastlines, mountain borders,
 # rivers and old political borders that the terrain styles (version 2) are
 # fitted to (step 6b, part B). Each entry is a WINDOW: a piece of real line,
-# with the rough "guide" a person would have drawn for it (the real line
-# smoothed), both in kilometres.
+# with the rough "guide" a person would have drawn for it (13 positions on
+# the real line, one ruler step apart; see below), both in kilometres.
 #
 # WHY: so anyone can check where the numbers come from, and rebuild them.
 # Not part of the build. Run it with Python 3 and numpy:

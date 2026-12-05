@@ -116,7 +116,11 @@ public sealed class PenTool : IMapTool
             stroke.Add(end);
         }
 
-        List<Position> line = PrepareLine(stroke, view.Viewport.Scale);
+        // A styled stroke is only a guide: it is simplified more, so hand
+        // tremor does not count as deliberate bends (GuideFrame.Bends: the
+        // fitted styles add big shapes to guides with few bends).
+        double simplify = Style == null ? ToolSettings.SimplifyPixels : ToolSettings.GuideSimplifyPixels;
+        List<Position> line = PrepareLine(stroke, view.Viewport.Scale, simplify);
         stroke.Clear();
         view.RedrawOverlay();
         if (line.Count < 2)
@@ -202,8 +206,10 @@ public sealed class PenTool : IMapTool
     /// </summary>
     /// <param name="raw">The positions of the stroke, in map units.</param>
     /// <param name="scale">The zoom (pixels per map unit) when it was drawn.</param>
+    /// <param name="simplifyPixels">The simplifying tolerance in pixels: ToolSettings.SimplifyPixels for a
+    /// plain line, ToolSettings.GuideSimplifyPixels for a styled line's guide.</param>
     /// <returns>The line; fewer than 2 positions when the stroke was only a click.</returns>
-    public static List<Position> PrepareLine(IReadOnlyList<Position> raw, double scale)
+    public static List<Position> PrepareLine(IReadOnlyList<Position> raw, double scale, double simplifyPixels = ToolSettings.SimplifyPixels)
     {
         ArgumentNullException.ThrowIfNull(raw);
         List<Position> line = new List<Position>(raw);
@@ -227,7 +233,7 @@ public sealed class PenTool : IMapTool
             line[line.Count - 1] = line[0];
         }
 
-        List<Position> simple = LineSimplifier.Simplify(line, ToolSettings.SimplifyPixels / scale);
+        List<Position> simple = LineSimplifier.Simplify(line, simplifyPixels / scale);
 
         // A stroke that never left its starting pixel is a click.
         if (simple.Count == 2 && SegmentMath.Distance(simple[0], simple[1]) * scale < 1)

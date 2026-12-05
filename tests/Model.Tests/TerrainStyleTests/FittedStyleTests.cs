@@ -26,6 +26,28 @@ public class FittedStyleTests
         Assert.Equal(12, new GuideFrame(Zigzag(12), 100).Bends);
     }
 
+    [Theory]
+    [InlineData(150)]
+    [InlineData(400)]
+    [InlineData(1000)]
+    public void AHandDrawnStraightStrokeCountsAsFewBends(double length)
+    {
+        // A pen stroke: a position every 2 pixels, a slow 1.5-pixel sway and
+        // about 1 pixel of tremor, simplified as the pen does for a styled
+        // line (4 pixels, ToolSettings.GuideSimplifyPixels in 3.2).
+        SeededRandom tremor = new SeededRandom(5, 1);
+        List<Position> stroke = new List<Position>();
+        for (double x = 0; x <= length; x += 2)
+        {
+            double sway = 1.5 * PlainMath.Sine(x / 40);
+            stroke.Add(new Position(x, sway + tremor.NextBetween(-1, 1)));
+        }
+
+        List<Position> guide = LineSimplifier.Simplify(stroke, 4);
+        int bends = new GuideFrame(guide, 800).Bends;
+        Assert.True(bends <= 3, length + " pixels: " + bends + " bends");
+    }
+
     [Fact]
     public void CoarseShapesAreAddedOnlyToGuidesCoarserThanTwelvePieces()
     {

@@ -19,7 +19,7 @@
 // guides of 12, 4 and 1 pieces (every 1st, 3rd or 12th of its 12 ruler
 // positions, which all lie on the real line). People draw guides of every
 // coarseness, and the fitted styles add more large shapes to a coarse guide
-// (FittedStyle.CoarseScale); the moments of each coarseness are a separate
+// (FittedStyle.CoarseOffset and CoarseInletScale); the moments of each coarseness are a separate
 // group, so the fit must match all three.
 
 using System;
@@ -103,6 +103,11 @@ public sealed class MomentFit
     /// <returns>A new list of pieces + 1 positions.</returns>
     public static List<Position> CoarserGuide(List<Position> guide, int pieces)
     {
+        if (pieces < 1 || (guide.Count - 1) % pieces != 0)
+        {
+            throw new ArgumentException("A guide of " + guide.Count + " positions cannot be cut into " + pieces + " equal pieces.");
+        }
+
         int step = (guide.Count - 1) / pieces;
         List<Position> coarser = new List<Position>();
         for (int i = 0; i < guide.Count; i += step)

@@ -113,6 +113,13 @@ public class BasicsTests
         Assert.Equal(2, StyleRegistry.FindNewest("fjord-coast")!.Version);
         Assert.Equal(1, StyleRegistry.FindNewest("smooth-coast")!.Version);
         Assert.Null(StyleRegistry.Find("river", 99));
+
+        // Each (name, version) once: a duplicate would make Find return the first silently.
+        HashSet<string> pairs = new HashSet<string>();
+        foreach (TerrainStyle style in StyleRegistry.Every())
+        {
+            Assert.True(pairs.Add(style.Name + " " + style.Version), "twice: " + style.Name + " " + style.Version);
+        }
         Assert.Null(StyleRegistry.FindNewest("lava"));
     }
 }

@@ -7,6 +7,8 @@
 
 **Method (simulated moments).** Each real window has a real line and the rough guide a person would draw for it. For each window, the style draws its own line from the same guide, and both are measured with the same 11 unitless "moments": length measured with 6 rulers (detail at each scale), mean turning angle, share of sharp turns, and how far the line strays from its guide (median, 90%, maximum). The fit chooses the settings whose average moments are closest to the real averages, each difference divided by the real spread. Nelder–Mead searches the settings, with fixed seeds (common random numbers) so the search is not fooled by luck. Reference: McFadden (1989), "A method of simulated moments for estimation of discrete response models", Econometrica 57(5).
 
+**How the committed numbers were made.** Each style was fitted twice (step 6b): first with the 11 moments of 12-piece guides only (200 evaluations, from the plan's first guesses), then with all three coarsenesses (150 evaluations), warm-started from the first fit with CoarseAmount 0.3 (and CoarseInletGain 0.2 for coasts). `fit` always warm-starts from the settings in FittedStyles.cs, so a refit pulls towards the current values.
+
 **What it must not do.** It must never change a released style version: fitted values go into a new version in `FittedStyles.cs`. It is not part of the app.
 
 **Data** (`tests/Model.Tests/TerrainStyleTests/References/real-borders.json`, rebuilt by `Data/extract_real_borders.py`):

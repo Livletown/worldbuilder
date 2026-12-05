@@ -5,7 +5,9 @@
 //                               and prints them, ready to paste into
 //                               src/1-Model/1.2-TerrainStyles/FittedStyles.cs;
 //   compare <style>             prints real, version 1 and fitted moments;
-//   gallery <output.html>       draws the gallery of fitted borders for Alban.
+//   gallery <output.html>       draws the gallery of fitted borders for Alban;
+//   bends <style>               counts how many pieces (GuideFrame.Bends) the
+//                               real windows' guides of 12, 4 and 1 pieces get.
 //
 // WHY A TOOL AND NOT A TEST: a fit takes minutes; tests must stay fast. The
 // tool is built by CI (so it keeps compiling) but only run by hand.
@@ -40,6 +42,12 @@ public static class Program
         }
 
         FitPlan plan = FitPlans.All[args[1]];
+        if (args[0] == "bends")
+        {
+            PrintBends(data[plan.Name], plan.Start.SampleCount);
+            return 0;
+        }
+
         MomentFit fit = new MomentFit(data[plan.Name], 2);
         if (args[0] == "fit")
         {
@@ -78,6 +86,28 @@ public static class Program
         }
 
         return Path.Combine(folder, "tests", "Model.Tests", "TerrainStyleTests", "References", "real-borders.json");
+    }
+
+    // For each coarseness, how many windows' guides get each count of bends.
+    private static void PrintBends(List<RealWindow> windows, int sampleCount)
+    {
+        foreach (int pieces in MomentFit.GuidePieces)
+        {
+            SortedDictionary<int, int> counts = new SortedDictionary<int, int>();
+            foreach (RealWindow window in windows)
+            {
+                int bends = new GuideFrame(MomentFit.CoarserGuide(window.Guide, pieces), sampleCount).Bends;
+                counts[bends] = counts.GetValueOrDefault(bends) + 1;
+            }
+
+            Console.Write(pieces + " pieces:");
+            foreach (KeyValuePair<int, int> entry in counts)
+            {
+                Console.Write($" {entry.Key} bends x{entry.Value}");
+            }
+
+            Console.WriteLine();
+        }
     }
 
     private static void Report(FitPlan plan, MomentFit fit, FittedSettings settings)

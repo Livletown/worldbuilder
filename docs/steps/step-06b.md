@@ -114,10 +114,14 @@ Merge selected works).
   fragmented political 2, river 2, and a new style, rocky coast 1. Smooth
   coast keeps version 1 (as asked). Version 1 of every style is kept, so
   saved maps rebuild the same lines.
-- **Guide coarseness** (1.2): `GuideFrame.Bends` counts the guide's straight
-  pieces; a fitted style adds big shapes (bays, headlands, bulges) to a
-  guide coarser than 12 pieces, and deeper inlets on coasts
-  (`FittedStyle.CoarseOffset`, `CoarseInletScale`).
+- **Guide coarseness** (1.2): `GuideFrame.Bends` (`GuideBends`) counts the
+  guide's straight pieces, ignoring wiggles under 0.5 % of its length; a
+  fitted style adds big shapes (bays, headlands, bulges) to a guide of fewer
+  than 12 pieces, and deeper inlets on coasts (`FittedStyle.CoarseOffset`,
+  `CoarseInletScale`). The fitting's nominal "12 piece" guides mostly count
+  9 to 12 bends (nearly straight steps merge), so they got a little of these
+  shapes too. The pen (3.2) simplifies a styled stroke more (4 pixels,
+  `ToolSettings.GuideSimplifyPixels`), so hand tremor does not count as bends.
 - **Fitting tool** (`tools/StyleFitting`, see its README): method of
   simulated moments with 11 statistics per guide coarseness (12, 4 and 1
   pieces): length with 6 rulers, mean turn, sharp turns, distance from the
@@ -144,7 +148,7 @@ better): fjord coast 674 (version 1) to 5.9; mountain 472 to 5.0; political
 739 to 6.2; river 77 to 5.1; rocky coast (new) 5.5. Version 1 had 3 to 8 times
 too much large-scale wander for guides of 12 pieces. All step-5 roughness
 bands (straight guide against Natural Earth references) now pass for the new
-versions too.
+versions too, except rocky coast, which has no step-5 references.
 
 ## Data quality (Alban asked)
 - GSHHG full resolution (coasts) is good, about 100 to 200 m between points:
@@ -159,8 +163,22 @@ versions too.
 - The guide definition (a ruler of 1/12, 1/3 or the whole window) is my
   choice of how people draw; real users may draw differently (inferred).
 
+## Review (part B)
+An independent review found: guides drawn freehand counted hand tremor as
+bends (fixed: the pen simplifies styled strokes at 4 pixels, tested with a
+trembling stroke); the bend count was not protected against changes (now
+documented as part of the recipe, with a fingerprint on a guide near its
+tolerance); wrong wording on the 12-piece guides (fixed above); a river style
+with inlets would misplace them (now refused); settings not checked (now
+checked); a fit starting a setting at 0 broke the search (now a clear
+error); style rules were only tested on the newest versions (now on every
+version); several comments and the settings layout (now one per line).
+Written down, not changed: the bend count is a whole number, so moving one
+guide corner across the tolerance changes the big shapes completely; a
+smooth curved guide counts many pieces and gets few big shapes.
+
 ## Tests
-445 tests (17 new or changed for part B): bit-exact fingerprints of the five
+461 tests (33 new or changed for part B): bit-exact fingerprints of the five
 new versions (`SameOnEveryComputerTests`), `FittedStyleTests` (bends, big
 shapes only on coarse guides, straight guides get bigger shapes, version 1
 kept), registry of 6 styles, style rules (ends, no crossing, same seed same

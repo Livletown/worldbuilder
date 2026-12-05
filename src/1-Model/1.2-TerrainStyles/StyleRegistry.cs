@@ -36,6 +36,13 @@ public static class StyleRegistry
         return all;
     }
 
+    /// <summary>Every version of every style (old versions too, for old maps).</summary>
+    /// <returns>A new list.</returns>
+    public static List<TerrainStyle> Every()
+    {
+        return new List<TerrainStyle>(All);
+    }
+
     /// <summary>The newest version of each style, in the order shown to people.</summary>
     /// <returns>A new list. Example: the first entry is the fjord coast.</returns>
     public static List<TerrainStyle> Newest()

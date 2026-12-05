@@ -33,6 +33,18 @@ public class StyleRulesTests
         return data;
     }
 
+    /// <summary>Every registered (name, version): old versions must keep the rules too.</summary>
+    public static TheoryData<string, int> StyleVersions()
+    {
+        TheoryData<string, int> data = new TheoryData<string, int>();
+        foreach (TerrainStyle style in StyleRegistry.Every())
+        {
+            data.Add(style.Name, style.Version);
+        }
+
+        return data;
+    }
+
     /// <summary>Guides of different shapes, in map units.</summary>
     public static List<List<Position>> Guides()
     {
@@ -68,13 +80,13 @@ public class StyleRulesTests
     }
 
     [Theory]
-    [MemberData(nameof(StyleNames))]
-    public void LinesKeepTheirEndsAndNeverCrossThemselves(string name)
+    [MemberData(nameof(StyleVersions))]
+    public void LinesKeepTheirEndsAndNeverCrossThemselves(string name, int version)
     {
         // Heavy test: waits until no speed test runs, so it never slows one
         // down (a speed test failed on macOS CI while this ran beside it).
         using IDisposable speedLock = SpeedTestLock.Take();
-        TerrainStyle style = StyleRegistry.FindNewest(name)!;
+        TerrainStyle style = StyleRegistry.Find(name, version)!;
         foreach (List<Position> guide in Guides())
         {
             foreach (double roughness in new[] { 0.3, 0.6, 1.0 })
@@ -97,20 +109,20 @@ public class StyleRulesTests
     }
 
     [Theory]
-    [MemberData(nameof(StyleNames))]
-    public void SameRecipeGivesTheSameLine(string name)
+    [MemberData(nameof(StyleVersions))]
+    public void SameRecipeGivesTheSameLine(string name, int version)
     {
-        TerrainStyle style = StyleRegistry.FindNewest(name)!;
+        TerrainStyle style = StyleRegistry.Find(name, version)!;
         List<Position> guide = Guides()[3];
         Assert.Equal(style.Generate(guide, 0.7, 123), style.Generate(guide, 0.7, 123));
         Assert.NotEqual(style.Generate(guide, 0.7, 123), style.Generate(guide, 0.7, 124));
     }
 
     [Theory]
-    [MemberData(nameof(StyleNames))]
-    public void RoughnessZeroKeepsTheGuideAndBadRoughnessIsRefused(string name)
+    [MemberData(nameof(StyleVersions))]
+    public void RoughnessZeroKeepsTheGuideAndBadRoughnessIsRefused(string name, int version)
     {
-        TerrainStyle style = StyleRegistry.FindNewest(name)!;
+        TerrainStyle style = StyleRegistry.Find(name, version)!;
         List<Position> guide = Guides()[3];
         Assert.Equal(guide, style.Generate(guide, 0, 5));
         Assert.Throws<ArgumentException>(() => style.Generate(guide, 1.5, 5));

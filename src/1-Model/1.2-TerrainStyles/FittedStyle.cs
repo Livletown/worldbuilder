@@ -9,7 +9,10 @@
 //   1. the base: either sideways offsets from the guide (wander, detail,
 //      ridges, salients), or, for rivers, a meandering walk (MeanderWalk.cs);
 //   2. a domain warp: whole areas pushed sideways and along (lobes);
-//   3. inlets cut into the land side (InletCutter.cs).
+//   3. inlets cut into the land side (InletCutter.cs);
+//   4. big shapes added to a guide coarser than the fitting's (CoarseOffset):
+//      in the offsets of part 1 or the river walk.
+// The river walk ignores ridges and salients, and cannot have inlets.
 // The shared steps (ends kept, crossings repaired, positions simplified)
 // are those of every style (TerrainStyle.cs).
 //
@@ -44,6 +47,7 @@ public sealed class FittedStyle : TerrainStyle
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(displayName);
         ArgumentNullException.ThrowIfNull(settings);
+        Check(settings);
         this.name = name;
         this.version = version;
         this.displayName = displayName;
@@ -93,6 +97,36 @@ public sealed class FittedStyle : TerrainStyle
         return line;
     }
 
+    // Refuses settings that cannot make a sensible line, with a clear message.
+    private static void Check(FittedSettings s)
+    {
+        if (s.SampleCount < 2)
+        {
+            throw new ArgumentException("SampleCount must be 2 or more.", nameof(s));
+        }
+
+        double[] amounts = { s.WanderAmount, s.DetailAmount, s.RidgeAmount, s.WarpAmount, s.InletsPerLine, s.InletDepth, s.MeanderSwing, s.SalientCount, s.SalientHeight, s.CoarseAmount, s.CoarseInletGain };
+        foreach (double amount in amounts)
+        {
+            if (!(amount >= 0))
+            {
+                throw new ArgumentException("Amounts, counts and gains cannot be negative.", nameof(s));
+            }
+        }
+
+        if (!(s.WanderPersistence < 1) || !(s.DetailPersistence < 1))
+        {
+            throw new ArgumentException("A persistence must be below 1, or finer layers would grow.", nameof(s));
+        }
+
+        if (s.MeanderSwing > 0 && s.InletsPerLine > 0 && s.InletDepth > 0)
+        {
+            // InletCutter finds an inlet's mouth by sample number, which only
+            // works when the line has one position per guide sample.
+            throw new ArgumentException("A river (meander) style cannot have inlets.", nameof(s));
+        }
+    }
+
     /// <summary>How many pieces the guides of the real borders had in the fitting (12 ruler steps).</summary>
     public const int FittedGuideBends = 12;
 
@@ -115,7 +149,9 @@ public sealed class FittedStyle : TerrainStyle
         // grew about 3 times from 12 to 4 pieces, about 5 times from 4 to 1).
         // So the added shapes are waves of the pieces' size, of height
         // CoarseAmount times a piece's length, fading out as the guide
-        // nears 12 pieces (where the fit needs none).
+        // nears 12 pieces. (The fitting's "12 piece" guides mostly count 9
+        // to 12 bends, as nearly straight steps merge, so they too got a
+        // little of these shapes in the fit.)
         ArgumentNullException.ThrowIfNull(frame);
         ArgumentNullException.ThrowIfNull(settings);
         int pieces = frame.Bends;

@@ -43,6 +43,23 @@ public class SameOnEveryComputerTests
         Assert.Equal(expected, Fingerprint(style.Generate(guide, 0.65, 20261204)));
     }
 
+    [Fact]
+    public void AWigglyGuideNearTheBendToleranceGivesTheRecordedLine()
+    {
+        // The fitted styles depend on how many bends a guide counts
+        // (GuideBends): this guide's wiggles are close to its tolerance, so
+        // any change to the counting changes this line and fails the test.
+        List<Position> guide = new List<Position>();
+        for (int i = 0; i <= 100; i++)
+        {
+            double x = i * 10.0;
+            guide.Add(new Position(x, (i % 7 == 0 ? 5.2 : 0) + (i % 13 == 0 ? -4.8 : 0) + (0.3 * (i % 3))));
+        }
+
+        TerrainStyle style = StyleRegistry.Find("fjord-coast", 2)!;
+        Assert.Equal(3289504983250419781UL, Fingerprint(style.Generate(guide, 0.5, 77)));
+    }
+
     // Mixes the exact bits of every coordinate into one number.
     private static ulong Fingerprint(List<Position> line)
     {

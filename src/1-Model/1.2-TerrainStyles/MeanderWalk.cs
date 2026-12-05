@@ -3,7 +3,8 @@
 // WHAT: the base line of a fitted river style: the meandering walk of
 // version 1 of the river style (RiverStyle.cs), with its swing and bend
 // count taken from FittedSettings, and its wander and wobble replaced by the
-// settings' wander and detail layers.
+// settings' wander and detail layers, plus the big shapes added to coarse
+// guides (FittedStyle.CoarseOffset). Ridges and salients are not used here.
 //
 // WHY: rivers are not a guide with noise on top: their shape is a chain of
 // bends, the "sine-generated curve" (W. Langbein and L. Leopold, USGS
