@@ -1,7 +1,7 @@
 // CompressedAndBackgroundTests.cs
 //
 // WHAT: step 6 storage: compressed map files (.gz), the background image
-// saved as a copy BESIDE the map file (Alban's choice), and the
+// saved as a copy BESIDE the map file (the project owner's choice), and the
 // "background" field of format 1.1.
 
 using System;
@@ -92,7 +92,7 @@ public sealed class CompressedAndBackgroundTests : IDisposable
         Assert.Equal(PictureBytes, File.ReadAllBytes(Path.Combine(folder, "Europe.background.png")));
         string text = File.ReadAllText(path);
         Assert.Contains("\"file\": \"Europe.background.png\"", text);
-        Assert.Contains("\"formatVersion\": \"1.5\"", text);
+        Assert.Contains("\"formatVersion\": \"1.6\"", text);
 
         MapWithImage reopened = await MapFileStore.LoadWithImageAsync(path);
         Assert.Equal(PictureBytes, reopened.ImageBytes);

@@ -2,11 +2,21 @@
 //
 // WHAT: another part of the MapEditor class ("partial class": one class
 // written in several files): the attributes the user created and the
-// provinces' values (step 7), changed only through attribute commands.
+// provinces' values (step 7), changed only through attribute commands,
+// and (step 9) the date the map is shown at.
 //
-// WHY UNDO IS SIMPLE HERE: the attribute book is never changed in place
-// (AttributeBook.cs); every command gives a new book. An undo step keeps
-// the book before and after, and undo or redo puts one of them back.
+// WHY UNDO IS SIMPLE HERE: the attributes are never changed in place
+// (AttributeBook.cs, TimedAttributes.cs); every command gives a new
+// object. An undo step keeps the one before and after, and undo or redo
+// puts one of them back.
+//
+// TIME (step 9): the editor keeps the attributes WITH their history
+// (Timed) and the date shown (ShownDateId, or null for the starting
+// values). "Attributes" is the state at the date shown, an ordinary book,
+// so the screen code of steps 7 and 8 shows any date unchanged. An
+// attribute command works on that state; TimedAttributes.WithEdit then
+// writes what it changed as "from this date on". The date shown is not
+// a change of the map: choosing it is not undone and not saved.
 //
 // Map commands (shapes) can also change values: a province cut in two
 // gives its values to the new piece (AttributeInheritance.cs). That happens
@@ -17,65 +27,138 @@ using System.Collections.Generic;
 using FantasyMap.Model.Attributes;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.TerrainStyles;
+using FantasyMap.Model.Time;
 
 namespace FantasyMap.Model.MapDocument;
 
 /// <summary>Attributes of a map open for editing (see the file header).</summary>
 public sealed partial class MapEditor
 {
+    private TimedAttributes timed = TimedAttributes.Empty;
+
+    // The state at the date shown, worked out once and kept until the
+    // history or the date changes (null: to be worked out again).
+    private AttributeBook? shownState;
+
     /// <summary>
     /// Raised after the attributes or values changed (attribute command,
-    /// a cut province giving its values to a new piece, undo, redo).
-    /// The screen recolours the map and refreshes its lists.
+    /// a cut province giving its values to a new piece, undo, redo, or
+    /// another date shown). The screen recolours the map and refreshes its lists.
     /// </summary>
     public event EventHandler? AttributesChanged;
 
-    /// <summary>The attributes the user created and the provinces' values. Read it; change it only with commands.</summary>
-    public AttributeBook Attributes { get; private set; } = AttributeBook.Empty;
+    /// <summary>
+    /// The attributes and the provinces' values at the date shown (see
+    /// <see cref="ShownDateId"/>). Read it; change it only with commands.
+    /// </summary>
+    public AttributeBook Attributes
+    {
+        get
+        {
+            shownState ??= timed.StateAt(ShownDateId);
+            return shownState;
+        }
+    }
+
+    /// <summary>The attributes with their whole history: starting values, dates, dated changes (step 9).</summary>
+    public TimedAttributes Timed
+    {
+        get
+        {
+            return timed;
+        }
+
+        private set
+        {
+            if (ReferenceEquals(value, timed))
+            {
+                // Unchanged (most shape commands): the state shown stays valid.
+                return;
+            }
+
+            timed = value;
+            shownState = null;
+            if (ShownDateId != null && timed.Timeline.Find(ShownDateId) == null)
+            {
+                // The date shown was deleted (or undone): show the starting values.
+                ShownDateId = null;
+            }
+        }
+    }
 
     /// <summary>
     /// Runs an attribute command, records it as one undo step and raises
     /// Changed and AttributesChanged. A refused command changes nothing.
+    /// While a date is shown, the values it changes hold from that date on.
     /// </summary>
     /// <param name="command">The command, for example a <see cref="SetAttributeValueCommand"/>.</param>
     /// <returns>What happened.</returns>
     public CommandResult Execute(IAttributeCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
-        AttributeEdit edit = command.Apply(Attributes, Map);
+        AttributeBook state = Attributes;
+        AttributeEdit edit = command.Apply(state, Map);
         if (edit.Book == null)
         {
             return CommandResult.Refused(command.Name, edit.RefusalReason ?? "Refused.");
         }
 
-        if (ReferenceEquals(edit.Book, Attributes))
+        if (ReferenceEquals(edit.Book, state))
         {
             return CommandResult.Refused(command.Name, "Nothing changed.");
         }
 
-        // No shape changed: the undo step holds empty element records.
+        // The new state at the date shown is exactly the command's book
+        // (TimedAttributes.WithEdit writes it so), so it is kept instead of
+        // being worked out again.
+        return RecordAttributeStep(command.Name, Timed.WithEdit(state, edit.Book, ShownDateId), edit.Book);
+    }
+
+    // Stores a new history as one undo step (no shape changed) and tells
+    // the listeners: first the date shown, if it changed (its date was
+    // deleted), then the attributes. "stateShown" is the state at the date
+    // shown after the step, when already known (null: worked out later).
+    private CommandResult RecordAttributeStep(string name, TimedAttributes after, AttributeBook? stateShown)
+    {
         ElementStates noElements = EmptyStates();
-        AttributeBook before = Attributes;
-        Attributes = edit.Book;
-        History.AddNew(new HistoryEntry(command.Name, noElements, noElements, new List<BorderRecipe>(), null, before, Attributes, Features, Features));
+        TimedAttributes before = Timed;
+        string? dateBefore = ShownDateId;
+        Timed = after;
+        if (stateShown != null && dateBefore == ShownDateId)
+        {
+            shownState = stateShown;
+        }
+
+        History.AddNew(new HistoryEntry(name, noElements, noElements, new List<BorderRecipe>(), null, before, Timed, Features, Features));
         ProvinceChanges noShapeChanges = ElementStates.Compare(noElements, noElements);
         ChangeCount++;
         Changed?.Invoke(this, noShapeChanges);
+        if (dateBefore != ShownDateId)
+        {
+            ShownDateChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         AttributesChanged?.Invoke(this, EventArgs.Empty);
-        return CommandResult.Done(command.Name, noShapeChanges);
+        return CommandResult.Done(name, noShapeChanges);
     }
 
-    // Undo and redo: puts a book and the features back, THEN tells the
-    // listeners (shapes first, then attributes, then features), so that no
-    // listener ever sees the new shapes with the old values.
-    private void PutBackAndTell(AttributeBook book, MapFeatures features, ProvinceChanges changes)
+    // Undo and redo: puts the attributes and the features back, THEN tells
+    // the listeners (shapes first, then attributes, then features), so that
+    // no listener ever sees the new shapes with the old values.
+    private void PutBackAndTell(TimedAttributes attributes, MapFeatures features, ProvinceChanges changes)
     {
-        bool attributesDiffer = !ReferenceEquals(book, Attributes);
+        bool attributesDiffer = !ReferenceEquals(attributes, Timed);
         bool featuresDiffer = !ReferenceEquals(features, Features);
-        Attributes = book;
+        string? dateBefore = ShownDateId;
+        Timed = attributes;
         Features = features;
         ChangeCount++;
         Changed?.Invoke(this, changes);
+        if (dateBefore != ShownDateId)
+        {
+            ShownDateChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         if (attributesDiffer)
         {
             AttributesChanged?.Invoke(this, EventArgs.Empty);

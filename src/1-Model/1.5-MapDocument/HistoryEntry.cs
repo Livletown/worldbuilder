@@ -3,8 +3,8 @@
 // WHAT: one step of the undo history: the command's name, the touched
 // elements before and after, the border recipes the command set aside,
 // and the recipes it made (step 5: styled lines), (step 7) the
-// attribute book before and after, and (step 7b) the rivers and cities
-// before and after.
+// attribute book before and after (since step 9: the attributes with their
+// history, TimedAttributes), and (step 7b) the rivers and cities before and after.
 //
 // WHY: undo puts "Before" back, redo puts "After" back (ProvinceMap.RestoreStates).
 // Only touched elements are kept, so a step is small whatever the map's size.
@@ -17,6 +17,7 @@ using System.Collections.Generic;
 using FantasyMap.Model.Attributes;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.TerrainStyles;
+using FantasyMap.Model.Time;
 
 namespace FantasyMap.Model.MapDocument;
 
@@ -34,7 +35,7 @@ public sealed class HistoryEntry
     /// <param name="featuresBefore">The rivers and cities before the command (required: undo puts them back).</param>
     /// <param name="featuresAfter">The rivers and cities after it (the same object when the command did not touch them).</param>
     public HistoryEntry(string name, ElementStates before, ElementStates after, IReadOnlyList<BorderRecipe> removedRecipes,
-        IReadOnlyList<BorderRecipe>? addedRecipes, AttributeBook attributesBefore, AttributeBook attributesAfter,
+        IReadOnlyList<BorderRecipe>? addedRecipes, TimedAttributes attributesBefore, TimedAttributes attributesAfter,
         MapFeatures featuresBefore, MapFeatures featuresAfter)
     {
         ArgumentNullException.ThrowIfNull(attributesBefore);
@@ -71,11 +72,11 @@ public sealed class HistoryEntry
     /// <summary>Recipes the command made for the borders it generated.</summary>
     public IReadOnlyList<BorderRecipe> AddedRecipes { get; }
 
-    /// <summary>The attributes and values before the command (put back by undo).</summary>
-    public AttributeBook AttributesBefore { get; }
+    /// <summary>The attributes, values, dates and dated values before the command (put back by undo).</summary>
+    public TimedAttributes AttributesBefore { get; }
 
-    /// <summary>The attributes and values after the command (put back by redo).</summary>
-    public AttributeBook AttributesAfter { get; }
+    /// <summary>The attributes, values, dates and dated values after the command (put back by redo).</summary>
+    public TimedAttributes AttributesAfter { get; }
 
     /// <summary>The rivers and cities before the command (put back by undo).</summary>
     public MapFeatures FeaturesBefore { get; }

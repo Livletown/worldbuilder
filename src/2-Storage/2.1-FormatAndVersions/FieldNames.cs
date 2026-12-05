@@ -28,9 +28,10 @@ public static class FieldNames
     public const string Attributes = "attributes";
     public const string Rivers = "rivers";
     public const string Cities = "cities";
+    public const string Dates = "dates";
     public const string BorderStyles = "borderStyles";
 
-    // A custom border style (format 1.5, step 6c).
+    // A custom border style (format 1.6, step 6c).
     public const string Version = "version";
     public const string DisplayName = "displayName";
     public const string Big = "big";
@@ -78,6 +79,7 @@ public static class FieldNames
     public const string Border = "border";
     public const string Reversed = "reversed";
     public const string Values = "values";
+    public const string History = "history";
 
     // An attribute (step 7, format 1.2). "id" and "name" are shared above.
     public const string Kind = "kind";
@@ -100,6 +102,12 @@ public static class FieldNames
     public const string Channel = "channel";
     public const string ChannelWidth = "channelWidth";
 
+    // A history date and a dated change (step 9, format 1.5). "id" is shared above.
+    public const string Label = "label";
+    public const string Order = "order";
+    public const string Date = "date";
+    public const string Value = "value";
+
     // The values of "kind".
     public const string KindCategory = "category";
     public const string KindNumber = "number";
@@ -113,7 +121,7 @@ public static class FieldNames
     // these names (the file would then hold the same field twice).
 
     /// <summary>Fields known at the top of the file.</summary>
-    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, Attributes, Rivers, Cities, BorderStyles };
+    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, Attributes, Rivers, Cities, Dates, BorderStyles };
 
     /// <summary>Fields known in a point.</summary>
     public static readonly IReadOnlyList<string> KnownInPoint = new[] { Id, X, Y };
@@ -125,7 +133,7 @@ public static class FieldNames
     public static readonly IReadOnlyList<string> KnownInRecipe = new[] { Guide, Style, StyleVersion, Roughness, Seed };
 
     /// <summary>Fields known in a province.</summary>
-    public static readonly IReadOnlyList<string> KnownInProvince = new[] { Id, Name, Rings, Values };
+    public static readonly IReadOnlyList<string> KnownInProvince = new[] { Id, Name, Rings, Values, History };
 
     /// <summary>
     /// Fields known in an attribute, whatever its kind. A field of another
@@ -147,6 +155,12 @@ public static class FieldNames
 
     /// <summary>Fields known in a river (step 7b, format 1.4).</summary>
     public static readonly IReadOnlyList<string> KnownInRiver = new[] { Id, Name, Line, Recipe, Magnet, Split, Channel, ChannelWidth };
+
+    /// <summary>Fields known in a history date (step 9, format 1.5).</summary>
+    public static readonly IReadOnlyList<string> KnownInDate = new[] { Id, Label, Order };
+
+    /// <summary>Fields known in one dated change of a province's history (step 9, format 1.5).</summary>
+    public static readonly IReadOnlyList<string> KnownInChange = new[] { Date, Value };
 
     /// <summary>Fields known in a city (step 7b, format 1.4).</summary>
     public static readonly IReadOnlyList<string> KnownInCity = new[] { Id, Name, X, Y };

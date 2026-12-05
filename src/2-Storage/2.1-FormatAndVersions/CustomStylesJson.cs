@@ -1,7 +1,7 @@
 // CustomStylesJson.cs
 //
 // WHAT: reads and writes the optional "borderStyles" list at the top of a
-// map file (format 1.5, step 6c): the custom border styles the user made.
+// map file (format 1.6, step 6c): the custom border styles the user made.
 // Example (one version of one style):
 //   "borderStyles": [
 //     { "name": "custom-7k2m9q4x1c0z", "version": 1, "displayName": "Desert border",

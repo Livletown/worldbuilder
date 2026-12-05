@@ -9,7 +9,7 @@
 //       "magnet": false, "split": false, "channel": true, "channelWidth": 12 } ],
 //   "cities": [ { "id": "ct-...", "name": "Kemper", "x": 120, "y": 80 } ]
 //
-// Since format 1.5 (step 6c) it also reads and writes the custom border
+// Since format 1.6 (step 6c) it also reads and writes the custom border
 // styles, through CustomStylesJson.
 //
 // WHY A SEPARATE FILE: MapJsonReader and MapJsonWriter are near the

@@ -29,7 +29,7 @@ public sealed class FeatureFileTests
 
     private static string Triangle(string features)
     {
-        return MinimalFiles.Triangle.Replace("\"formatVersion\": \"1.0\",", "\"formatVersion\": \"1.4\",\n" + features);
+        return MinimalFiles.Triangle.Replace("\"formatVersion\": \"1.0\",", "\"formatVersion\": \"1.5\",\n" + features);
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public sealed class FeatureFileTests
         Assert.Equal(new Position(2, 3), city.Position);
 
         string saved = MapJsonWriter.Write(map);
-        Assert.Contains("\"formatVersion\": \"1.5\"", saved);
+        Assert.Contains("\"formatVersion\": \"1.6\"", saved);
         Assert.Contains("\"navigable\": true", saved); // a newer app's field on a river is kept
         Assert.Contains("\"size\": \"large\"", saved); // ... and on a city
         Assert.Contains("\"line\": [1, 1, 3, 2, 5, 1]", saved);

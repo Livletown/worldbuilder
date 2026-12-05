@@ -1,6 +1,6 @@
 // CustomStyleFileTests.cs
 //
-// WHAT: tests of the "borderStyles" list of a map file (format 1.5, step
+// WHAT: tests of the "borderStyles" list of a map file (format 1.6, step
 // 6c): custom styles are read and written back the same, every version is
 // kept, files without the list look as before, and wrong styles are refused
 // with a precise message.
@@ -36,7 +36,7 @@ public sealed class CustomStyleFileTests
 
     private static string Triangle(string styles)
     {
-        return MinimalFiles.Triangle.Replace("\"formatVersion\": \"1.0\",", "\"formatVersion\": \"1.5\",\n" + styles);
+        return MinimalFiles.Triangle.Replace("\"formatVersion\": \"1.0\",", "\"formatVersion\": \"1.6\",\n" + styles);
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed class CustomStyleFileTests
         Assert.Equal(0.3, second.Settings.Twist!.ChangeBetweenRivers);
 
         string saved = MapJsonWriter.Write(map);
-        Assert.Contains("\"formatVersion\": \"1.5\"", saved);
+        Assert.Contains("\"formatVersion\": \"1.6\"", saved);
         Assert.Contains("\"shape\": \"fewTurns\"", saved);
         Assert.Equal(saved, MapJsonWriter.Write(MapJsonReader.Read(saved)));
     }

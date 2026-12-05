@@ -8,8 +8,10 @@
 //   3. Refuse a NEWER major version (this app would misread it); upgrade an
 //      OLDER major version through the migration chain.
 //   4. Read points, borders (with recipes), provinces, (format 1.2)
-//      attributes with the provinces' values and (format 1.4) rivers and
-//      cities (FeaturesJson.cs), noting every missing or wrong
+//      attributes with the provinces' values, (format 1.4) rivers and
+//      cities (FeaturesJson.cs) and (format 1.5) the history's dates and
+//      each province's dated values (HistoryJson.cs), (format 1.6) custom
+//      border styles (CustomStylesJson.cs), noting every missing or wrong
 //      field. Unknown fields are kept (ExtraFields).
 //   5. Check the map's consistency with MapValidator (IDs exist, rings close...).
 //   6. If anything went wrong, throw ONE MapFileException listing every problem.
@@ -32,6 +34,7 @@ using FantasyMap.Model.Attributes;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.MapDocument;
 using FantasyMap.Model.TerrainStyles;
+using FantasyMap.Model.Time;
 
 namespace FantasyMap.Storage.FormatAndVersions;
 
@@ -84,13 +87,16 @@ public static class MapJsonReader
 
         List<Province> provinces = new List<Province>();
         List<FoundValues> foundValues = new List<FoundValues>();
+        List<FoundValues> foundHistory = new List<FoundValues>();
         foreach (JsonFieldReader item in ObjectsInList(top, FieldNames.Provinces, problems))
         {
-            provinces.Add(ReadProvince(item, foundValues, problems));
+            provinces.Add(ReadProvince(item, foundValues, foundHistory, problems));
         }
 
         AttributeBook attributes = AttributesJson.Read(top, problems);
         attributes = ProvinceValuesJson.ReadAll(attributes, foundValues, problems);
+        Timeline timeline = HistoryJson.ReadDates(top, problems);
+        ChangeLog changes = HistoryJson.ReadAll(attributes, timeline, foundHistory, problems);
         BackgroundImage? background = BackgroundJson.Read(top, problems);
         MapFeatures features = FeaturesJson.Read(top, problems);
         ExtraFields mapExtras = top.Extras(FieldNames.KnownAtTop);
@@ -100,7 +106,8 @@ public static class MapJsonReader
             throw new MapFileException(problems);
         }
 
-        MapDocument map = new MapDocument(points, borders, recipes, provinces, mapExtras, background, attributes, features);
+        MapDocument map = new MapDocument(points, borders, recipes, provinces, mapExtras, background, attributes, features,
+            timeline, changes);
         List<string> consistencyProblems = MapValidator.FindProblems(map);
         if (consistencyProblems.Count > 0)
         {
@@ -233,15 +240,22 @@ public static class MapJsonReader
         return new Border(id, start, end, line, extras);
     }
 
-    // Reads a province; its "values" (format 1.2) are noted in foundValues,
-    // to be read once every attribute is known.
-    private static Province ReadProvince(JsonFieldReader item, List<FoundValues> foundValues, List<string> problems)
+    // Reads a province; its "values" (format 1.2) and "history" (format
+    // 1.5) are noted, to be read once every attribute and date is known.
+    private static Province ReadProvince(JsonFieldReader item, List<FoundValues> foundValues, List<FoundValues> foundHistory,
+        List<string> problems)
     {
         string id = item.Text(FieldNames.Id);
         JsonObject? values = item.OptionalObject(FieldNames.Values);
         if (values != null)
         {
             foundValues.Add(new FoundValues(id, values, JsonFieldReader.Join(item.Path, FieldNames.Values)));
+        }
+
+        JsonObject? history = item.OptionalObject(FieldNames.History);
+        if (history != null)
+        {
+            foundHistory.Add(new FoundValues(id, history, JsonFieldReader.Join(item.Path, FieldNames.History)));
         }
 
         string name = item.Text(FieldNames.Name);

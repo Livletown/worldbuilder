@@ -101,7 +101,10 @@ internal static class ProvinceValuesJson
         }
     }
 
-    private static void WriteValue(Utf8JsonWriter writer, AttributeValue value)
+    /// <summary>Writes one value (its form depends on its kind; see the file header).</summary>
+    /// <param name="writer">The JSON writer, just after a property name.</param>
+    /// <param name="value">The value.</param>
+    internal static void WriteValue(Utf8JsonWriter writer, AttributeValue value)
     {
         switch (value.Kind)
         {
@@ -124,8 +127,13 @@ internal static class ProvinceValuesJson
         }
     }
 
-    // One value, checked against its attribute; null (and a problem) when wrong.
-    private static AttributeValue? ReadValue(AttributeDefinition attribute, JsonNode? node, string where, List<string> problems)
+    /// <summary>One value, checked against its attribute.</summary>
+    /// <param name="attribute">The value's attribute.</param>
+    /// <param name="node">The value as found in the file.</param>
+    /// <param name="where">Its place in the file, for messages.</param>
+    /// <param name="problems">Where problems are added.</param>
+    /// <returns>The value, or null (and a problem) when wrong.</returns>
+    internal static AttributeValue? ReadValue(AttributeDefinition attribute, JsonNode? node, string where, List<string> problems)
     {
         JsonValueKind kind = node == null ? JsonValueKind.Null : node.GetValueKind();
         switch (attribute.Kind)

@@ -1,6 +1,6 @@
 // MapJsonWriter.cs
 //
-// WHAT: turns a MapDocument into the text of a map file (format 1.2).
+// WHAT: turns a MapDocument into the text of a map file (format 1.6).
 //
 // RULES IT FOLLOWS (so files are easy to read, compare and share):
 //   - The map is checked first (MapValidator): the app never saves a file it
@@ -33,6 +33,7 @@ using FantasyMap.Model.Attributes;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.MapDocument;
 using FantasyMap.Model.TerrainStyles;
+using FantasyMap.Model.Time;
 
 namespace FantasyMap.Storage.FormatAndVersions;
 
@@ -71,6 +72,7 @@ public static class MapJsonWriter
             // The attributes come first (when there are any): a reader of the
             // file then knows them before meeting the provinces' values.
             AttributesJson.Write(writer, map.Attributes);
+            HistoryJson.WriteDates(writer, map.Time.Timeline);
 
             writer.WriteStartArray(FieldNames.Points);
             foreach (MapPoint point in map.Points)
@@ -91,7 +93,7 @@ public static class MapJsonWriter
             writer.WriteStartArray(FieldNames.Provinces);
             foreach (Province province in map.Provinces)
             {
-                WriteProvince(writer, province, map.Attributes);
+                WriteProvince(writer, province, map.Time);
             }
 
             writer.WriteEndArray();
@@ -128,7 +130,7 @@ public static class MapJsonWriter
         writer.WriteEndObject();
     }
 
-    private static void WriteProvince(Utf8JsonWriter writer, Province province, AttributeBook attributes)
+    private static void WriteProvince(Utf8JsonWriter writer, Province province, TimedAttributes attributes)
     {
         writer.WriteStartObject();
         writer.WriteString(FieldNames.Id, province.Id);
@@ -149,7 +151,8 @@ public static class MapJsonWriter
         }
 
         writer.WriteEndArray();
-        ProvinceValuesJson.Write(writer, attributes, province.Id);
+        ProvinceValuesJson.Write(writer, attributes.Starting, province.Id);
+        HistoryJson.WriteProvince(writer, attributes, province.Id);
         WriteExtras(writer, province.Extras);
         writer.WriteEndObject();
     }

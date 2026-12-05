@@ -2,8 +2,8 @@
 //
 // WHAT: one whole map: its points, borders, border recipes and provinces,
 // (since step 6) where its background image is, and (since step 7) its
-// attributes and the provinces' values, and (since step 7b) its rivers and
-// cities.
+// attributes and the provinces' values, (since step 7b) its rivers and
+// cities, and (since step 9) its history: dates and dated values.
 //
 // WHY ONE CLASS: everything else in the app (drawing, saving, editing) needs
 // "the map" as one thing it can be handed.
@@ -26,6 +26,7 @@ using System.Collections.Generic;
 using FantasyMap.Model.Attributes;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.TerrainStyles;
+using FantasyMap.Model.Time;
 
 namespace FantasyMap.Model.MapDocument;
 
@@ -46,13 +47,16 @@ public sealed class MapDocument
     /// <param name="background">The background image to trace over, or null for none.</param>
     /// <param name="attributes">The attributes and the provinces' values, or null for none.</param>
     /// <param name="features">The rivers and cities, or null for none.</param>
+    /// <param name="timeline">The history's dates (step 9), or null for none.</param>
+    /// <param name="changes">The dated changes of the values (step 9), or null for none.</param>
     /// <exception cref="ArgumentException">
     /// A recipe names a border that does not exist, two recipes name the same border,
-    /// or a value belongs to a province that does not exist.
+    /// a value or a dated change belongs to a province that does not exist, or a
+    /// dated change names an unknown date or attribute.
     /// </exception>
     public MapDocument(IEnumerable<MapPoint> points, IEnumerable<Border> borders, IEnumerable<BorderRecipe> recipes,
         IEnumerable<Province> provinces, ExtraFields? extras = null, BackgroundImage? background = null,
-        AttributeBook? attributes = null, MapFeatures? features = null)
+        AttributeBook? attributes = null, MapFeatures? features = null, Timeline? timeline = null, ChangeLog? changes = null)
     {
         ArgumentNullException.ThrowIfNull(points);
         ArgumentNullException.ThrowIfNull(borders);
@@ -67,6 +71,7 @@ public sealed class MapDocument
         Background = background;
         Attributes = attributes ?? AttributeBook.Empty;
         Features = features ?? MapFeatures.Empty;
+        Time = new TimedAttributes(Attributes, timeline ?? Timeline.Empty, changes ?? ChangeLog.Empty);
         CheckValuesBelongToProvinces();
 
         HashSet<string> borderIds = new HashSet<string>(StringComparer.Ordinal);
@@ -110,8 +115,14 @@ public sealed class MapDocument
     /// <summary>The background image to trace over (its file name and place), or null for none.</summary>
     public BackgroundImage? Background { get; }
 
-    /// <summary>The attributes the user created and the provinces' values (step 7).</summary>
+    /// <summary>The attributes the user created and the provinces' starting values (step 7): the values before the first date.</summary>
     public AttributeBook Attributes { get; }
+
+    /// <summary>
+    /// The attributes through time (step 9): the starting values (the same
+    /// book as <see cref="Attributes"/>), the dates, and the dated changes.
+    /// </summary>
+    public TimedAttributes Time { get; }
 
     /// <summary>The rivers and cities (step 7b).</summary>
     public MapFeatures Features { get; }
@@ -124,7 +135,7 @@ public sealed class MapDocument
     /// <returns>The new document.</returns>
     public MapDocument WithBackground(BackgroundImage? background)
     {
-        return new MapDocument(Points, Borders, Recipes, Provinces, Extras, background, Attributes, Features);
+        return new MapDocument(Points, Borders, Recipes, Provinces, Extras, background, Attributes, Features, Time.Timeline, Time.Log);
     }
 
     /// <summary>Creates a map with nothing on it.</summary>
@@ -162,6 +173,14 @@ public sealed class MapDocument
                 if (!provinceIds.Contains(provinceId))
                 {
                     throw new ArgumentException("A value of attribute '" + attribute.Name + "' belongs to province '" + provinceId + "', which does not exist.");
+                }
+            }
+
+            foreach (string provinceId in Time.Log.ChangesOf(attribute.Id).Keys)
+            {
+                if (!provinceIds.Contains(provinceId))
+                {
+                    throw new ArgumentException("A dated value of attribute '" + attribute.Name + "' belongs to province '" + provinceId + "', which does not exist.");
                 }
             }
         }

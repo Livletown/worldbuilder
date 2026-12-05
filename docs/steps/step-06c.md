@@ -39,8 +39,9 @@ perfect for everything", fjords after two more rounds).
    (friends get it), through undoable commands (`SaveCustomStyleCommand`,
    `DeleteCustomStyleCommand`, 1.5). Editing adds a new version and keeps
    the old one; names are random (`custom-7k2m...`) and never reused.
-7. **File format 1.5**: optional top-level `borderStyles` list
-   (`CustomStylesJson`, 2.1; `docs/file-format.md` section 2.9). Version 0.6.0.
+7. **File format 1.6**: optional top-level `borderStyles` list
+   (`CustomStylesJson`, 2.1; `docs/file-format.md` section 2.11). Version 0.7.0. (Step 9 took format 1.5 and version 0.6.0 while
+   this step was in review, so this step moved to 1.6 and 0.7.0.)
 
 ## Why it was built this way
 - Noise (steps 5 and 6b) looks the same in every direction, which gives

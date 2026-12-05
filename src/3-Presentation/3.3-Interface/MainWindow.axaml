@@ -5,7 +5,9 @@
       background image to trace over), then the line style row (terrain
       style and roughness for the pen, and the map mode: plain provinces or
       one of the attributes the user created; keys 1 to 9 and 0 pick the
-      first ten, step 8), then the river row (the
+      first ten, step 8; then the history date: a list with previous/next
+      buttons, Page Up / Page Down, and buttons to add, change or delete a
+      date, step 9), then the river row (the
       effects and channel width of new rivers, step 7b);
     - right: the selected river or city (step 7b, only while one is selected),
       then the attribute panel (attributes, and the selected provinces' values);
@@ -28,7 +30,7 @@
         <TextBlock x:Name="WelcomeText" Text="Worldbuilder" FontWeight="Bold" />
         <TextBlock x:Name="VersionText" Opacity="0.6" />
         <TextBlock x:Name="HelpText" Opacity="0.8"
-                   Text="Mouse wheel: zoom. Right-drag: move the map. Ctrl+Z / Ctrl+Y (Cmd on Mac): undo / redo. Ctrl+S: save. Esc: cancel. 1-9, 0: map modes. L: legend." />
+                   Text="Mouse wheel: zoom. Right-drag: move the map. Ctrl+Z / Ctrl+Y (Cmd on Mac): undo / redo. Ctrl+S: save. Esc: cancel. 1-9, 0: map modes. L: legend. Page Up / Page Down: previous / next date." />
       </StackPanel>
       <WrapPanel Orientation="Horizontal">
         <Button x:Name="OpenButton" Content="Open..." Margin="0,0,6,0" Click="OnOpenClick" />
@@ -63,7 +65,15 @@
         <Slider x:Name="RoughnessSlider" Minimum="0" Maximum="1" Value="0.5" Width="140" VerticalAlignment="Center" Margin="0,0,12,0" />
         <TextBlock x:Name="StyleHint" Opacity="0.7" VerticalAlignment="Center" Margin="0,0,18,0" />
         <TextBlock Text="Map mode:" VerticalAlignment="Center" Margin="0,0,6,0" />
-        <ComboBox x:Name="MapModeBox" Width="230" />
+        <ComboBox x:Name="MapModeBox" Width="230" Margin="0,0,18,0" />
+        <TextBlock Text="Date:" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <ComboBox x:Name="DateBox" Width="230" Margin="0,0,6,0" />
+        <Button x:Name="PreviousDateButton" Content="Previous" Margin="0,0,6,0" ToolTip.Tip="Previous date (Page Up)" />
+        <Button x:Name="NextDateButton" Content="Next" Margin="0,0,12,0" ToolTip.Tip="Next date (Page Down)" />
+        <Button x:Name="NewDateButton" Content="New date..." Margin="0,0,6,0" />
+        <Button x:Name="ChangeDateButton" Content="Change date..." Margin="0,0,6,0" />
+        <Button x:Name="DeleteDateButton" Content="Delete date" Margin="0,0,12,0" />
+        <TextBlock x:Name="DateHint" Opacity="0.7" VerticalAlignment="Center" />
       </WrapPanel>
       <WrapPanel Orientation="Horizontal">
         <TextBlock Text="New rivers:" VerticalAlignment="Center" Margin="0,0,6,0" />
