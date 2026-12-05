@@ -34,7 +34,8 @@ internal sealed class TypedValueBox
     /// <param name="placeholder">The grey hint shown when the box is empty, such as "(none)".</param>
     /// <param name="apply">Applies a typed text; returns the text to show afterwards, or null when refused (the old text comes back).</param>
     /// <param name="undoOrRedo">Undoes (true) or redoes (false) the last map change.</param>
-    public TypedValueBox(string text, string placeholder, Func<string, string?> apply, Action<bool> undoOrRedo)
+    /// <param name="enterOnly">True: only Enter applies, leaving the box forgets the typing (for "type a name to create": nothing is created by accident).</param>
+    public TypedValueBox(string text, string placeholder, Func<string, string?> apply, Action<bool> undoOrRedo, bool enterOnly = false)
     {
         this.apply = apply;
         this.undoOrRedo = undoOrRedo;
@@ -44,7 +45,14 @@ internal sealed class TypedValueBox
         // "Tunnel": this handler runs BEFORE the text box's own, so Ctrl+Z
         // can be given to the map when there is no typing to undo.
         Box.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
-        Box.LostFocus += (sender, e) => ApplyIfChanged();
+        if (enterOnly)
+        {
+            Box.LostFocus += (sender, e) => Box.Text = shown;
+        }
+        else
+        {
+            Box.LostFocus += (sender, e) => ApplyIfChanged();
+        }
     }
 
     /// <summary>The text box to put in the panel.</summary>

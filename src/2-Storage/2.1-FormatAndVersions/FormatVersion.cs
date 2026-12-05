@@ -25,11 +25,12 @@ namespace FantasyMap.Storage.FormatAndVersions;
 public readonly record struct FormatVersion(int Major, int Minor)
 {
     /// <summary>
-    /// The version this app writes: 1.2 (step 6 added the optional
+    /// The version this app writes: 1.3 (step 6 added the optional
     /// "background" field, step 7 the optional "attributes" and province
-    /// "values"; 1.0 and 1.1 files are read unchanged).
+    /// "values", step 7 part B the "groups" kind of attribute; older files
+    /// are read unchanged).
     /// </summary>
-    public static readonly FormatVersion Current = new FormatVersion(1, 2);
+    public static readonly FormatVersion Current = new FormatVersion(1, 3);
 
     /// <summary>Reads a version written as "major.minor".</summary>
     /// <param name="text">For example "1.0". Both parts must be whole numbers, 0 or more.</param>

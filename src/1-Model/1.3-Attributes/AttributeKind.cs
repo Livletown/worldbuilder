@@ -1,7 +1,8 @@
 // AttributeKind.cs
 //
 // WHAT: the kinds of attribute a user can create (Alban's choice, decision
-// card of 5 December 2026: categories, numbers, text, yes/no; no links yet).
+// card of 5 December 2026: categories, numbers, text, yes/no; no links yet),
+// and (step 7 part B) group families: nested groups of provinces.
 //
 // WHY "FromNewerApp": a newer version of the app may add kinds (for example
 // links to other entities). An older app cannot understand them, but it must
@@ -25,6 +26,14 @@ public enum AttributeKind
 
     /// <summary>Yes or no, each with a colour. Example: coastal = yes.</summary>
     YesNo,
+
+    /// <summary>
+    /// A family of nested province groups, with levels the user names
+    /// (step 7 part B). Example: family "Geography", levels "Area" inside
+    /// "Region"; a province is in the area "Léon", which is in the region
+    /// "Brittany". See GroupFamily.cs.
+    /// </summary>
+    Groups,
 
     /// <summary>A kind made by a newer version of the app: kept unchanged, not shown (see the file header).</summary>
     FromNewerApp,

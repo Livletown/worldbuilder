@@ -250,6 +250,8 @@ public sealed partial class AttributePanel : UserControl
                 return name + "  (text)";
             case AttributeKind.YesNo:
                 return name + "  (yes / no)";
+            case AttributeKind.Groups:
+                return name + "  (groups: " + attribute.Levels.Count + " levels, " + attribute.Groups.Count + " groups)";
             default:
                 return name + "  (from a newer app version)";
         }

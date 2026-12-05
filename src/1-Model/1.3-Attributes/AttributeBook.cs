@@ -117,7 +117,8 @@ public sealed class AttributeBook
     /// <summary>
     /// A new book where an attribute is replaced by a changed version with
     /// the same ID and kind (new name, choices, scale or colours). Values
-    /// that no longer fit (their choice was removed) are dropped.
+    /// that no longer fit (their choice was removed) are dropped; in a group
+    /// family, a province whose group was removed moves to the nearest larger group left.
     /// </summary>
     /// <param name="attribute">The changed attribute.</param>
     /// <returns>The new book, or this same book when nothing changed.</returns>
@@ -140,13 +141,67 @@ public sealed class AttributeBook
         ImmutableDictionary<string, AttributeValue> table = values[attribute.Id];
         foreach (KeyValuePair<string, AttributeValue> entry in values[attribute.Id])
         {
-            if (!entry.Value.Fits(attribute))
+            if (entry.Value.Fits(attribute))
             {
-                table = table.Remove(entry.Key);
+                continue;
             }
+
+            // A province whose own group was removed stays in the nearest
+            // larger group that is left, so removing an area (or the whole
+            // "Area" level) does not take its provinces out of their region.
+            AttributeValue? kept = attribute.Kind == AttributeKind.Groups ? NearestGroupLeft(old, attribute, entry.Value.ChoiceId!) : null;
+            table = kept == null ? table.Remove(entry.Key) : table.SetItem(entry.Key, kept);
         }
 
         return new AttributeBook(attributes.Replace(old, attribute), values.SetItem(attribute.Id, table));
+    }
+
+    // The first group, going up the parents in the old family, that still
+    // exists in the new one; null when none is left.
+    private static AttributeValue? NearestGroupLeft(AttributeDefinition oldFamily, AttributeDefinition newFamily, string groupId)
+    {
+        ProvinceGroup? group = oldFamily.FindGroup(groupId);
+        for (int steps = 0; group != null && steps <= oldFamily.Levels.Count; steps++)
+        {
+            if (newFamily.FindGroup(group.Id) != null)
+            {
+                return AttributeValue.FromGroup(group.Id);
+            }
+
+            group = group.ParentId == null ? null : oldFamily.FindGroup(group.ParentId);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The provinces in a group of a family, directly or through a smaller
+    /// group inside it (step 7 part B), sorted by ID. Example: every
+    /// province of the region "Brittany", whatever its area.
+    /// </summary>
+    /// <param name="familyId">The family's ID.</param>
+    /// <param name="groupId">The group's ID.</param>
+    /// <returns>The province IDs (empty when the family or the group does not exist).</returns>
+    public List<string> ProvincesInGroup(string familyId, string groupId)
+    {
+        List<string> members = new List<string>();
+        AttributeDefinition? family = Find(familyId);
+        ProvinceGroup? group = family?.FindGroup(groupId);
+        if (family == null || group == null)
+        {
+            return members;
+        }
+
+        foreach (KeyValuePair<string, AttributeValue> entry in values[familyId])
+        {
+            if (family.GroupAtLevel(entry.Value.ChoiceId!, group.LevelId)?.Id == groupId)
+            {
+                members.Add(entry.Key);
+            }
+        }
+
+        members.Sort(StringComparer.Ordinal);
+        return members;
     }
 
     /// <summary>A new book without an attribute and without its values.</summary>

@@ -6,4 +6,6 @@
 
 **Why it is built this way.** Tools only translate input into commands; the commands live in the model, so they can be tested without a mouse, and undo works for every tool without the tool doing anything. Each tool plugs into `MapView` through `IMapTool` (3.1) and draws its marks on the view's top sheet, so drawing a stroke never redraws the map.
 
+**Whole groups (step 7 part B).** `SelectTool.GroupOf`: when the window shows a group level's map mode, one click selects every province of the clicked group; the tool only calls the function it is given, so it knows nothing about attributes.
+
 **Not here yet.** Style and roughness brush (after the terrain style lab, step 5).
