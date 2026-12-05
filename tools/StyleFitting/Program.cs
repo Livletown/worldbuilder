@@ -6,6 +6,7 @@
 //                               src/1-Model/1.2-TerrainStyles/FittedStyles.cs;
 //   compare <style>             prints real, version 1 and fitted moments;
 //   gallery <output.html>       draws the gallery of fitted borders for Alban;
+//   fallbacks <style>           counts generated lines that fell back to the guide;
 //   bends <style>               counts how many pieces (GuideFrame.Bends) the
 //                               real windows' guides of 12, 4 and 1 pieces get.
 //
@@ -15,6 +16,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using FantasyMap.Model.Geometry;
 using FantasyMap.Model.TerrainStyles;
 
 namespace FantasyMap.Tools.StyleFitting;
@@ -42,13 +44,25 @@ public static class Program
         }
 
         FitPlan plan = FitPlans.All[args[1]];
-        if (args[0] == "bends")
+        if (args[0] == "fallbacks")
         {
-            PrintBends(data[plan.Name], plan.Start.SampleCount);
+            PrintFallbacks(plan.WindowsFrom(data[plan.Name]), StyleRegistry.FindNewest(plan.Name)!);
             return 0;
         }
 
-        MomentFit fit = new MomentFit(data[plan.Name], 2);
+        if (args[0] == "bends")
+        {
+            PrintBends(plan.WindowsFrom(data[plan.Name]), plan.Start.SampleCount);
+            return 0;
+        }
+
+        List<RealWindow> windows = plan.WindowsFrom(data[plan.Name]);
+        if (args.Length > 3 && args[3] == "all")
+        {
+            windows = data[plan.Name];
+        }
+
+        MomentFit fit = new MomentFit(windows, 2);
         if (args[0] == "fit")
         {
             int evaluations = args.Length > 2 ? int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 150;
@@ -58,6 +72,12 @@ public static class Program
             if (start.CoarseAmount <= 0)
             {
                 start = start with { CoarseAmount = 0.3, CoarseInletGain = start.InletDepth > 0 ? 0.2 : 0 };
+            }
+
+            // Squareness (added after Alban's gallery marks) starts at 1.
+            if (start.Squareness <= 0 && plan.Free.Exists(f => f.Name == "Squareness"))
+            {
+                start = start with { Squareness = 1 };
             }
 
             FittedSettings best = Fitter.Fit(plan with { Start = start }, fit, evaluations);
@@ -86,6 +106,28 @@ public static class Program
         }
 
         return Path.Combine(folder, "tests", "Model.Tests", "TerrainStyleTests", "References", "real-borders.json");
+    }
+
+    // For each coarseness, how many generated lines fell back to the plain
+    // guide (the style could not repair a self-crossing even when calmed).
+    private static void PrintFallbacks(List<RealWindow> windows, TerrainStyle style)
+    {
+        foreach (int pieces in MomentFit.GuidePieces)
+        {
+            int fallbacks = 0;
+            int total = 0;
+            for (int w = 0; w < windows.Count; w++)
+            {
+                List<Position> guide = MomentFit.CoarserGuide(windows[w].Guide, pieces);
+                for (int seed = 1; seed <= 3; seed++)
+                {
+                    fallbacks += style.Generate(guide, 0.5, (w * 1000) + seed).Count == guide.Count ? 1 : 0;
+                    total++;
+                }
+            }
+
+            Console.WriteLine($"{pieces} pieces: {fallbacks} of {total} lines are the plain guide");
+        }
     }
 
     // For each coarseness, how many windows' guides get each count of bends.

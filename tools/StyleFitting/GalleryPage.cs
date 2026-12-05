@@ -31,12 +31,12 @@ public static class GalleryPage
     private const string Script = """
         <script>{
         const cells=[...document.querySelectorAll('.pick')];
-        let saved={};try{saved=JSON.parse(localStorage.getItem('gallery-6b')||'{}')}catch(e){}
+        let saved={};try{saved=JSON.parse(localStorage.getItem('gallery-6b-2')||'{}')}catch(e){}
         const show=()=>{const n=cells.filter(c=>c.classList.contains('good')||c.classList.contains('bad')).length;document.getElementById('count').textContent=n+' marked'};
         cells.forEach(c=>{const v=saved[c.dataset.id];if(v)c.classList.add(v);
           c.addEventListener('click',()=>{const v=c.classList.contains('good')?'bad':c.classList.contains('bad')?'':'good';
             c.classList.remove('good','bad');if(v)c.classList.add(v);saved[c.dataset.id]=v;
-            try{localStorage.setItem('gallery-6b',JSON.stringify(saved))}catch(e){}show()})});
+            try{localStorage.setItem('gallery-6b-2',JSON.stringify(saved))}catch(e){}show()})});
         show();
         document.getElementById('copy').addEventListener('click',()=>{
           const pick=k=>cells.filter(c=>c.classList.contains(k)).map(c=>c.dataset.id);
@@ -59,25 +59,32 @@ public static class GalleryPage
         html.Append("<h1>Fitted terrain styles: do they look real?</h1>");
         html.Append("<p><b>How to answer:</b> click a generated border once for <b>Looks real</b> (green), twice for <b>Looks wrong</b> (red), three times to clear it. Mark only those you have an opinion on. Then press <b>Copy my choices</b> and paste the text into the chat.</p>");
         html.Append("<div id=\"bar\"><span id=\"count\">0 marked</span><button type=\"button\" id=\"copy\">Copy my choices</button><textarea id=\"out\" readonly></textarea></div>");
-        html.Append("<p>For each style, three rows: guides that follow the big shape (12 pieces), rougher guides (4 pieces) and straight guides (1 piece). Each row has 2 real borders (orange frame, labelled) and 6 generated ones, drawn by the style from the guide (light grey) of another real border, at roughness 0.5.</p>");
+        html.Append("<p><b>Second round</b> (after your marks): small detail is now laid along the big shapes, the big shapes can be squarer, and the fjord coast is fitted to Norway only. For each style, three rows: guides that follow the big shape (12 pieces), rougher guides (4 pieces) and straight guides (1 piece), plus a fourth row with a squarer variant that the data did not choose, so you can compare. Each row has 2 real borders (orange frame, labelled) and 6 generated ones, drawn by the style from the guide (light grey) of another real border, at roughness 0.5.</p>");
         foreach (KeyValuePair<string, FitPlan> entry in FitPlans.All)
         {
-            List<RealWindow> windows = data[entry.Key];
+            List<RealWindow> windows = entry.Value.WindowsFrom(data[entry.Key]);
             TerrainStyle style = StyleRegistry.FindNewest(entry.Key) ?? throw new InvalidOperationException(entry.Key);
             html.Append($"<h2>{entry.Value.DisplayName} (version {style.Version})</h2><div class=\"grid\">");
-            int[] rows = { 12, 4, 1 };
+            // Rows: guides of 12, 4 and 1 pieces, then (styles with squareness)
+            // a "squarer" variant on 4-piece guides, for Alban to compare.
+            FittedSettings settings = FittedStyles.SettingsOf(entry.Key)!;
+            TerrainStyle squarer = new FittedStyle(entry.Key, style.Version, style.DisplayName, settings with { Squareness = (settings.Squareness * 3) + 2 });
+            int[] rows = settings.Squareness > 0 ? new[] { 12, 4, 1, 4 } : new[] { 12, 4, 1 };
             for (int row = 0; row < rows.Length; row++)
             {
-                html.Append($"<div class=\"row\">Guide of {rows[row]} piece{(rows[row] == 1 ? "" : "s")}</div>");
+                bool variant = row == 3;
+                html.Append(variant
+                    ? "<div class=\"row\">Squarer variant (not fitted: squareness " + ((settings.Squareness * 3) + 2).ToString("0.0", CultureInfo.InvariantCulture) + " instead of " + settings.Squareness.ToString("0.0", CultureInfo.InvariantCulture) + "), guide of 4 pieces</div>"
+                    : $"<div class=\"row\">Guide of {rows[row]} piece{(rows[row] == 1 ? "" : "s")}</div>");
                 for (int i = 0; i < 8; i++)
                 {
                     int n = (row * 8) + i;
                     RealWindow window = windows[(n * 7919) % windows.Count];
                     List<Position> guide = MomentFit.CoarserGuide(window.Guide, rows[row]);
                     bool real = i == 0 || i == 5;
-                    List<Position> line = real ? window.Real : style.Generate(guide, 0.5, 500 + n);
-                    string label = real ? "REAL: " + window.Source : "generated #" + n.ToString(CultureInfo.InvariantCulture);
-                    string id = entry.Key + " #" + n.ToString(CultureInfo.InvariantCulture) + " (" + rows[row].ToString(CultureInfo.InvariantCulture) + " pieces)";
+                    List<Position> line = real ? window.Real : (variant ? squarer : style).Generate(guide, 0.5, 500 + n);
+                    string label = real ? "REAL: " + window.Source : (variant ? "squarer #" : "generated #") + n.ToString(CultureInfo.InvariantCulture);
+                    string id = entry.Key + (variant ? " squarer #" : " #") + n.ToString(CultureInfo.InvariantCulture) + " (" + rows[row].ToString(CultureInfo.InvariantCulture) + " pieces)";
                     html.Append(real
                         ? $"<div class=\"cell real\">{Svg(line, guide)}{label}</div>"
                         : $"<button type=\"button\" class=\"cell pick\" data-id=\"{id}\">{Svg(line, guide)}{label}<span class=\"mark\"></span></button>");

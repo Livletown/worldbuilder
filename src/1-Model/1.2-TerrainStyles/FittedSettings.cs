@@ -89,4 +89,12 @@ public sealed record FittedSettings
     /// multiplied by 1 + CoarseInletGain * (12 / pieces - 1). 0: the same depth.
     /// </summary>
     public double CoarseInletGain { get; init; }
+
+    /// <summary>
+    /// How "square" the big shapes are (Alban, 5 December 2026: real coasts
+    /// have more block-shaped headlands and bays than pointed ones). 0: the
+    /// smooth noise as it is (rounded, pointed bumps); more: flatter tops and
+    /// steeper sides. See FittedStyle.Squared.
+    /// </summary>
+    public double Squareness { get; init; }
 }

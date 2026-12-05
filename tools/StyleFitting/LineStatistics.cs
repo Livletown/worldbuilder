@@ -1,6 +1,6 @@
 // LineStatistics.cs
 //
-// WHAT: the "moments" of a border: eleven numbers that describe its shape
+// WHAT: the "moments" of a border: thirteen numbers that describe its shape
 // compared with its rough guide, all without units (lengths divided by the
 // guide's length), so a 30 km Breton coast and a 100 km Norwegian one can
 // be compared:
@@ -12,7 +12,13 @@
 //        guide, and the share of turns sharper than a right angle (hairpins
 //        at the tips of fjords and meanders);
 //   8-10 distance from the guide: the median, the 90th percentile and the
-//        largest distance of the line from its guide (inlet depth, lobes).
+//        largest distance of the line from its guide (inlet depth, lobes);
+//   11   flat tops ("square" shapes, Alban, 5 Dec 2026): the share of the
+//        line that is more than half as far from the guide as its farthest
+//        point; a pointed bump (a "triangle") has little, a block-shaped
+//        headland much;
+//   12   square corners: the share of turns between ruler steps of 1/16
+//        of the guide that lie between 60 and 120 degrees.
 //
 // WHY: the method of simulated moments (D. McFadden, Econometrica 1989)
 // fits a random generator by making the AVERAGE of these numbers over many
@@ -36,6 +42,7 @@ public static class LineStatistics
     {
         "length at 1/8", "length at 1/16", "length at 1/32", "length at 1/64", "length at 1/128", "length at 1/256",
         "mean turn", "sharp turns", "distance median", "distance 90%", "distance max",
+        "flat tops", "square corners",
     };
 
     /// <summary>How many moments there are.</summary>
@@ -71,6 +78,9 @@ public static class LineStatistics
             m[7] = double.NaN;
         }
 
+        double cornerRuler = g / 16;
+        m[12] = cornerRuler >= 2 * spacing ? SquareCorners(DividerPositions(line, cornerRuler)) : double.NaN;
+
         List<double> distances = new List<double>();
         foreach (Position p in DividerPositions(line, Math.Max(g / 512, spacing)))
         {
@@ -81,6 +91,13 @@ public static class LineStatistics
         m[8] = distances[distances.Count / 2];
         m[9] = distances[(int)(distances.Count * 0.9)];
         m[10] = distances[distances.Count - 1];
+        int far = 0;
+        foreach (double d in distances)
+        {
+            far += d > 0.5 * m[10] ? 1 : 0;
+        }
+
+        m[11] = far / (double)distances.Count;
         return m;
     }
 
@@ -193,6 +210,23 @@ public static class LineStatistics
         }
 
         return count == 0 ? (0, 0) : (sum / count, sharp / (double)count);
+    }
+
+    // The share of turns between 60 and 120 degrees.
+    private static double SquareCorners(List<Position> steps)
+    {
+        int square = 0;
+        int count = 0;
+        for (int i = 1; i + 1 < steps.Count; i++)
+        {
+            double a1 = Math.Atan2(steps[i].Y - steps[i - 1].Y, steps[i].X - steps[i - 1].X);
+            double a2 = Math.Atan2(steps[i + 1].Y - steps[i].Y, steps[i + 1].X - steps[i].X);
+            double turn = Math.Abs(Math.IEEERemainder(a2 - a1, 2 * Math.PI));
+            square += turn > Math.PI / 3 && turn < 2 * Math.PI / 3 ? 1 : 0;
+            count++;
+        }
+
+        return count == 0 ? 0 : square / (double)count;
     }
 
     private static double DistanceToLine(IReadOnlyList<Position> line, Position p)

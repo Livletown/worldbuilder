@@ -89,6 +89,47 @@ public class FittedStyleTests
     }
 
     [Fact]
+    public void SquaringFlattensTopsAndSteepensSides()
+    {
+        Assert.Equal(0.1, FittedStyle.Squared(0.1, 0.1, 0), 12);
+        Assert.Equal(0.08, FittedStyle.Squared(0.05, 0.1, 3), 12);
+        Assert.Equal(-0.08, FittedStyle.Squared(-0.05, 0.1, 3), 12);
+
+        // Near 0 the slope is 1 + squareness (steeper sides) ...
+        Assert.InRange(FittedStyle.Squared(0.001, 0.1, 3), 0.0038, 0.004);
+
+        // ... and large values level off below height * (1 + 3) / 3 (flat tops).
+        Assert.True(FittedStyle.Squared(10, 0.1, 3) < 0.1334);
+    }
+
+    [Fact]
+    public void DetailFollowsTheBigShapesAndKeepsTheirAnchors()
+    {
+        // A big shape: a square bump. The detail must stay close to it.
+        ShapedLine big = new ShapedLine();
+        big.Add(new Position(0, 0), 0);
+        big.Add(new Position(400, 0), 400);
+        big.Add(new Position(400, 200), 450);
+        big.Add(new Position(600, 200), 550);
+        big.Add(new Position(600, 0), 600);
+        big.Add(new Position(1000, 0), 1000);
+        GuideFrame guide = new GuideFrame(new List<Position> { new Position(0, 0), new Position(1000, 0) }, 500);
+        FittedSettings settings = new FittedSettings { SampleCount = 500, DetailAmount = 0.004, DetailFrequency = 40, DetailPersistence = 0.6 };
+        ShapedLine line = DetailLayer.Add(big, guide, settings, 1, 3, out GuideFrame lineFrame);
+
+        Assert.Equal(lineFrame.StepCount + 1, line.Count);
+        double highest = 0;
+        for (int k = 0; k < line.Count; k++)
+        {
+            highest = Math.Max(highest, line.Points[k].Y);
+            Assert.InRange(line.Anchors[k], 0, 1000);
+        }
+
+        // The bump's top (y = 200) is still there, with detail on it.
+        Assert.InRange(highest, 195, 230);
+    }
+
+    [Fact]
     public void VersionOneStylesAreStillThere()
     {
         foreach (string name in new[] { "fjord-coast", "mountain", "fragmented-political", "river" })

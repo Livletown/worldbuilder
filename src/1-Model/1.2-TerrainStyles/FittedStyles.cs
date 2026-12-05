@@ -29,14 +29,14 @@ public static class FittedStyles
         SampleCount = 1200,
 
         // Wander: slow sideways drift
-        WanderAmount = 0.04256,
+        WanderAmount = 0.03614,
         WanderFrequency = 3,
-        WanderPersistence = 0.7023,
+        WanderPersistence = 0.765,
 
-        // Detail: small wiggles
-        DetailAmount = 0.0034,
-        DetailFrequency = 50,
-        DetailPersistence = 0.5636,
+        // Detail: small wiggles, laid along the big shapes
+        DetailAmount = 0.005847,
+        DetailFrequency = 55.65,
+        DetailPersistence = 0.5912,
 
         // Ridges, warp and salients
         RidgeAmount = 0,
@@ -46,19 +46,20 @@ public static class FittedStyles
         SalientHeight = 0,
 
         // Inlets (fjords, coves)
-        InletsPerLine = 11.44,
-        InletDepth = 0.04974,
-        InletDepthSpread = 0.6,
-        InletWidth = 0.101,
+        InletsPerLine = 16.12,
+        InletDepth = 0.04218,
+        InletDepthSpread = 0.5888,
+        InletWidth = 0.1385,
 
         // Meanders (rivers)
         MeanderSwing = 0,
         MeanderBends = 6,
 
-        // Big shapes added to coarse guides
-        CoarseAmount = 0.8762,
-        CoarseFrequency = 1.199,
-        CoarseInletGain = 0.5239,
+        // Big shapes added to coarse guides, and their squareness
+        CoarseAmount = 0.4667,
+        CoarseFrequency = 1.213,
+        CoarseInletGain = 0.5313,
+        Squareness = 1.191,
     };
 
     /// <summary>Rocky coast, version 1: fitted to Brittany (GSHHG).</summary>
@@ -68,25 +69,25 @@ public static class FittedStyles
         SampleCount = 1000,
 
         // Wander: slow sideways drift
-        WanderAmount = 0.02378,
+        WanderAmount = 0.02204,
         WanderFrequency = 3,
-        WanderPersistence = 0.6617,
+        WanderPersistence = 0.787,
 
-        // Detail: small wiggles
-        DetailAmount = 0.01755,
+        // Detail: small wiggles, laid along the big shapes
+        DetailAmount = 0.02211,
         DetailFrequency = 40,
-        DetailPersistence = 0.6375,
+        DetailPersistence = 0.7568,
 
         // Ridges, warp and salients
         RidgeAmount = 0,
         WarpWavelength = 0.06,
-        WarpAmount = 0.01929,
+        WarpAmount = 0.01949,
         SalientCount = 0,
         SalientHeight = 0,
 
         // Inlets (fjords, coves)
-        InletsPerLine = 10.77,
-        InletDepth = 0.04715,
+        InletsPerLine = 11.53,
+        InletDepth = 0.04256,
         InletDepthSpread = 0.6,
         InletWidth = 0.15,
 
@@ -94,10 +95,11 @@ public static class FittedStyles
         MeanderSwing = 0,
         MeanderBends = 6,
 
-        // Big shapes added to coarse guides
-        CoarseAmount = 0.6765,
-        CoarseFrequency = 2.326,
-        CoarseInletGain = 0.289,
+        // Big shapes added to coarse guides, and their squareness
+        CoarseAmount = 0.5394,
+        CoarseFrequency = 1.394,
+        CoarseInletGain = 0.2053,
+        Squareness = 1.095,
     };
 
     /// <summary>Mountain border, version 2: fitted to the Pyrenees, the Alps and the Andes (WDBII).</summary>
@@ -107,19 +109,19 @@ public static class FittedStyles
         SampleCount = 800,
 
         // Wander: slow sideways drift
-        WanderAmount = 0.01785,
+        WanderAmount = 0.0111,
         WanderFrequency = 2.5,
-        WanderPersistence = 0.8523,
+        WanderPersistence = 0.8862,
 
-        // Detail: small wiggles
-        DetailAmount = 0.02249,
+        // Detail: small wiggles, laid along the big shapes
+        DetailAmount = 0.02027,
         DetailFrequency = 30,
-        DetailPersistence = 0.7226,
+        DetailPersistence = 0.8021,
 
         // Ridges, warp and salients
-        RidgeAmount = 0.02764,
+        RidgeAmount = 0.0282,
         WarpWavelength = 0.1,
-        WarpAmount = 0.01015,
+        WarpAmount = 0.01226,
         SalientCount = 0,
         SalientHeight = 0,
 
@@ -133,10 +135,11 @@ public static class FittedStyles
         MeanderSwing = 0,
         MeanderBends = 6,
 
-        // Big shapes added to coarse guides
-        CoarseAmount = 0.4744,
-        CoarseFrequency = 2.359,
+        // Big shapes added to coarse guides, and their squareness
+        CoarseAmount = 0.3417,
+        CoarseFrequency = 2.054,
         CoarseInletGain = 0,
+        Squareness = 0.7423,
     };
 
     /// <summary>River, version 2: fitted to the lower Mississippi, the Jurua and Purus, and the lower Danube (WDBII).</summary>
@@ -146,12 +149,12 @@ public static class FittedStyles
         SampleCount = 600,
 
         // Wander: slow sideways drift
-        WanderAmount = 0.01848,
+        WanderAmount = 0.01655,
         WanderFrequency = 2,
         WanderPersistence = 0.55,
 
-        // Detail: small wiggles
-        DetailAmount = 0.002986,
+        // Detail: small wiggles, laid along the big shapes
+        DetailAmount = 0.004159,
         DetailFrequency = 90,
         DetailPersistence = 0.5,
 
@@ -169,13 +172,14 @@ public static class FittedStyles
         InletWidth = 0.05,
 
         // Meanders (rivers)
-        MeanderSwing = 0.6835,
-        MeanderBends = 16.33,
+        MeanderSwing = 0.7011,
+        MeanderBends = 16.24,
 
-        // Big shapes added to coarse guides
-        CoarseAmount = 0.4298,
-        CoarseFrequency = 1.626,
+        // Big shapes added to coarse guides, and their squareness
+        CoarseAmount = 0.4246,
+        CoarseFrequency = 1.642,
         CoarseInletGain = 0,
+        Squareness = 0,
     };
 
     /// <summary>Fragmented political border, version 2: fitted to the Holy Roman Empire in 1783 and today's German states.</summary>
@@ -185,21 +189,21 @@ public static class FittedStyles
         SampleCount = 800,
 
         // Wander: slow sideways drift
-        WanderAmount = 0.01138,
+        WanderAmount = 0.01104,
         WanderFrequency = 3,
-        WanderPersistence = 0.801,
+        WanderPersistence = 0.8475,
 
-        // Detail: small wiggles
-        DetailAmount = 0.03281,
+        // Detail: small wiggles, laid along the big shapes
+        DetailAmount = 0.02685,
         DetailFrequency = 25,
-        DetailPersistence = 0.8386,
+        DetailPersistence = 0.8747,
 
         // Ridges, warp and salients
         RidgeAmount = 0,
         WarpWavelength = 0.1,
-        WarpAmount = 0.00957,
+        WarpAmount = 0.01114,
         SalientCount = 4.5,
-        SalientHeight = 0.01644,
+        SalientHeight = 0.02325,
 
         // Inlets (fjords, coves)
         InletsPerLine = 0,
@@ -211,10 +215,11 @@ public static class FittedStyles
         MeanderSwing = 0,
         MeanderBends = 6,
 
-        // Big shapes added to coarse guides
-        CoarseAmount = 0.6317,
-        CoarseFrequency = 1.802,
+        // Big shapes added to coarse guides, and their squareness
+        CoarseAmount = 0.5044,
+        CoarseFrequency = 1.837,
         CoarseInletGain = 0,
+        Squareness = 0.346,
     };
 
     /// <summary>Makes the fitted styles (new objects at each call; StyleRegistry keeps one set).</summary>

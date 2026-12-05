@@ -196,3 +196,23 @@ cutter).
 Draw with each style both a straight line and a line that follows the shape
 you want: the straight line gets big bays and headlands, the detailed one
 mostly small detail. Old maps still look the same (version 1 kept).
+
+## Part B, round 2 (after Alban's marks on the gallery, 5 December 2026)
+Alban marked 19 generated borders as real and 68 as wrong: too many
+"triangles", not enough "squares"; big shapes and small noise should be
+separate, with the small noise in the big one; Norway not jagged enough.
+Changes (fitted styles only, version 1 unchanged):
+- Three stages: big shapes, then detail laid ALONG them (`DetailLayer`),
+  then inlets. Wander no longer reaches into the detail's sizes.
+- `Squareness` (flatter tops, steeper sides, `FittedStyle.Squared`), fitted
+  with two new measures: flat tops and square corners (13 moments).
+  The fit chose about 1 for coasts and less for mountains and borders: by
+  these measures the real borders are not much squarer (established for the
+  measures, contested for the eye). The gallery shows a squarer variant
+  (not fitted) so Alban can compare.
+- Fjord coast fitted to Norway only (it was 55 % Baffin Island). Still
+  smoother than Norway at the finest scales (length at 1/256: 0.39 against
+  0.57); finer sampling did not help (tried 2,400 samples: worse).
+- One cause of "triangles" found: up to 8 % of fjord lines (4-piece guides)
+  could not be untangled and fell back to the straight guide. A fitted
+  style now tries three other patterns first; measured fallbacks: 0.

@@ -22,12 +22,14 @@ namespace FantasyMap.Model.TerrainStyles;
 public static class InletCutter
 {
     /// <summary>Cuts the inlets of the settings into a line.</summary>
-    /// <param name="line">The shaped line, one position per guide sample (changed in place).</param>
-    /// <param name="frame">The guide.</param>
+    /// <param name="line">The shaped line, one position per sample of "frame" (changed in place).</param>
+    /// <param name="frame">The frame the line was sampled along (for fitted styles, the
+    /// line with its big shapes and detail, see DetailLayer).</param>
+    /// <param name="lengthUnit">The length that InletDepth is a part of: the guide's length.</param>
     /// <param name="settings">Inlet count, depth, spread and width.</param>
     /// <param name="strength">Roughness times 2.</param>
     /// <param name="seed">The recipe's seed.</param>
-    public static void Cut(ShapedLine line, GuideFrame frame, FittedSettings settings, double strength, int seed)
+    public static void Cut(ShapedLine line, GuideFrame frame, double lengthUnit, FittedSettings settings, double strength, int seed)
     {
         ArgumentNullException.ThrowIfNull(line);
         ArgumentNullException.ThrowIfNull(frame);
@@ -48,11 +50,11 @@ public static class InletCutter
 
         for (int f = count - 1; f >= 0; f--)
         {
-            CutOne(line, frame, settings, strength, seed, 100 + (ulong)f, places[f]);
+            CutOne(line, frame, lengthUnit, settings, strength, seed, 100 + (ulong)f, places[f]);
         }
     }
 
-    private static void CutOne(ShapedLine line, GuideFrame frame, FittedSettings settings, double strength, int seed, ulong stream, double u)
+    private static void CutOne(ShapedLine line, GuideFrame frame, double lengthUnit, FittedSettings settings, double strength, int seed, ulong stream, double u)
     {
         SeededRandom random = new SeededRandom(seed, stream);
         double luck = random.NextDouble();
@@ -61,11 +63,12 @@ public static class InletCutter
         // a random number (mostly small, rarely very large). 4 * luck^3
         // averages 1, so the average depth is InletDepth whatever the spread.
         double spread = PlainMath.Clamp(settings.InletDepthSpread, 0, 1);
-        double depth = frame.Length * strength * settings.InletDepth * ((1 - spread) + (spread * 4 * luck * luck * luck));
+        double depth = lengthUnit * strength * settings.InletDepth * ((1 - spread) + (spread * 4 * luck * luck * luck));
         double widthPart = settings.InletWidth * random.NextBetween(0.7, 1.4);
         double turn = random.NextBetween(-0.5, 0.5);
         int mouth = (int)Math.Round(u * frame.StepCount);
         double s = mouth * frame.StepLength;
+        double anchor = line.Anchors[Math.Min(mouth, line.Count - 1)];  // on the guide, for CrossingRepair
         for (int attempt = 0; attempt < 4; attempt++)
         {
             int half = Math.Max(2, (int)Math.Ceiling(depth * widthPart / 2 / frame.StepLength));
@@ -89,7 +92,7 @@ public static class InletCutter
                 line.Points.InsertRange(first + 1, outline);
                 for (int k = 0; k < outline.Count; k++)
                 {
-                    line.Anchors.Insert(first + 1, s);
+                    line.Anchors.Insert(first + 1, anchor);
                 }
 
                 return;

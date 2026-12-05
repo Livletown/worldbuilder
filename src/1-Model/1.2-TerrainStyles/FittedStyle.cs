@@ -84,16 +84,48 @@ public sealed class FittedStyle : TerrainStyle
     /// <inheritdoc/>
     protected override ShapedLine Shape(GuideFrame frame, double strength, int seed)
     {
-        FittedSettings s = ForGuide(frame);
-        ShapedLine line = s.MeanderSwing > 0
-            ? MeanderWalk.Walk(frame, s, strength, seed)
-            : StyleTools.OffsetLine(frame, Offsets(frame, s, strength, seed));
-        if (s.WarpAmount > 0)
+        // A line that cannot be repaired would make TerrainStyle calm it
+        // (smaller shapes) or, at last, return the bare guide: straight
+        // pieces that look like "triangles". So first try up to three other
+        // random patterns at full strength (always the same ones for the
+        // same recipe, so the result stays reproducible).
+        ShapedLine line = ShapeOnce(frame, strength, seed);
+        for (int retry = 1; retry <= 3 && CrossingRepair.Repair(Copy(line), frame) == null; retry++)
         {
-            StyleTools.Warp(line, frame, StyleTools.Key(seed, 62), s.WarpWavelength, s.WarpAmount * strength);
+            line = ShapeOnce(frame, strength, unchecked(seed + (retry * 7919)));
         }
 
-        InletCutter.Cut(line, frame, s, strength, seed);
+        return line;
+    }
+
+    // A copy, because CrossingRepair changes the line it is given.
+    private static ShapedLine Copy(ShapedLine line)
+    {
+        ShapedLine copy = new ShapedLine();
+        for (int k = 0; k < line.Count; k++)
+        {
+            copy.Add(line.Points[k], line.Anchors[k]);
+        }
+
+        return copy;
+    }
+
+    // One attempt at the line: big shapes, detail along them, inlets.
+    private ShapedLine ShapeOnce(GuideFrame frame, double strength, int seed)
+    {
+        // Big shapes first, then small detail laid along them (so a headland's
+        // sides get their own wiggles), then inlets cut into the result.
+        FittedSettings s = ForGuide(frame);
+        ShapedLine big = s.MeanderSwing > 0
+            ? MeanderWalk.Walk(frame, s with { DetailAmount = 0 }, strength, seed)
+            : StyleTools.OffsetLine(frame, BigOffsets(frame, s, strength, seed));
+        if (s.WarpAmount > 0)
+        {
+            StyleTools.Warp(big, frame, StyleTools.Key(seed, 62), s.WarpWavelength, s.WarpAmount * strength);
+        }
+
+        ShapedLine line = DetailLayer.Add(big, frame, s, strength, seed, out GuideFrame lineFrame);
+        InletCutter.Cut(line, lineFrame, frame.Length, s, strength, seed);
         return line;
     }
 
@@ -105,7 +137,7 @@ public sealed class FittedStyle : TerrainStyle
             throw new ArgumentException("SampleCount must be 2 or more.", nameof(s));
         }
 
-        double[] amounts = { s.WanderAmount, s.DetailAmount, s.RidgeAmount, s.WarpAmount, s.InletsPerLine, s.InletDepth, s.MeanderSwing, s.SalientCount, s.SalientHeight, s.CoarseAmount, s.CoarseInletGain };
+        double[] amounts = { s.WanderAmount, s.DetailAmount, s.RidgeAmount, s.WarpAmount, s.InletsPerLine, s.InletDepth, s.MeanderSwing, s.SalientCount, s.SalientHeight, s.CoarseAmount, s.CoarseInletGain, s.Squareness };
         foreach (double amount in amounts)
         {
             if (!(amount >= 0))
@@ -215,22 +247,62 @@ public sealed class FittedStyle : TerrainStyle
         return layers;
     }
 
-    // Part 1 of the file header: the sideways offset of each guide sample.
-    private static double[] Offsets(GuideFrame frame, FittedSettings s, double strength, int seed)
+    /// <summary>
+    /// How many wander layers there are: from WanderFrequency down to the
+    /// first detail layer (the detail is added separately, along the big
+    /// shapes), or down to three samples when there is no detail.
+    /// </summary>
+    /// <param name="s">The settings.</param>
+    /// <returns>At least 1.</returns>
+    public static int WanderLayers(FittedSettings s)
     {
-        int wanderLayers = LayersFor(s.WanderFrequency, s.SampleCount);
-        int detailLayers = LayersFor(s.DetailFrequency, s.SampleCount);
+        ArgumentNullException.ThrowIfNull(s);
+        double finest = s.DetailAmount > 0 ? Math.Min(s.DetailFrequency, s.SampleCount / 3.0) : s.SampleCount / 3.0;
+        return LayersFor(s.WanderFrequency, (int)(finest * 3));
+    }
+
+    /// <summary>
+    /// Makes smooth bumps more block-shaped: values near 0 are multiplied
+    /// by 1 + squareness, large ones level off near height * (1 + squareness)
+    /// / squareness. So the sides get steeper and the tops flatter.
+    /// </summary>
+    /// <param name="value">The offset (a part of the guide length).</param>
+    /// <param name="height">The typical height of the big shapes, more than 0.</param>
+    /// <param name="squareness">0 (unchanged) or more.</param>
+    /// <returns>The squared offset. Example: value 0.05, height 0.1, squareness 3: 0.08.</returns>
+    public static double Squared(double value, double height, double squareness)
+    {
+        if (squareness <= 0 || height <= 0)
+        {
+            return value;
+        }
+
+        return value * (1 + squareness) / (1 + (squareness * Math.Abs(value) / height));
+    }
+
+    // Part 1 of the file header: the sideways offset of each guide sample
+    // for the big shapes (wander, salients and coarse shapes, squared; ridges).
+    private static double[] BigOffsets(GuideFrame frame, FittedSettings s, double strength, int seed)
+    {
+        int wanderLayers = WanderLayers(s);
         Salients salients = new Salients(s, seed);
         ulong wanderKey = StyleTools.Key(seed, 60);
-        ulong detailKey = StyleTools.Key(seed, 61);
         ulong ridgeKey = StyleTools.Key(seed, 63);
         ulong coarseKey = StyleTools.Key(seed, 64);
+
+        // The typical height of the big shapes, for Squared: the wander's
+        // and the coarse shapes' sizes (the latter as in CoarseOffset).
+        int pieces = Math.Min(frame.Bends, FittedGuideBends);
+        double coarseHeight = s.CoarseAmount / pieces * (1 - (pieces / (double)FittedGuideBends));
+        double height = s.WanderAmount + s.SalientHeight + coarseHeight;
         double[] offsets = new double[frame.StepCount + 1];
         for (int k = 0; k < offsets.Length; k++)
         {
             double u = k / (double)frame.StepCount;
             double offset = s.WanderAmount * SmoothNoise.FractalLine(wanderKey, u * s.WanderFrequency, wanderLayers, s.WanderPersistence);
-            offset += s.DetailAmount * SmoothNoise.FractalLine(detailKey, u * s.DetailFrequency, detailLayers, s.DetailPersistence);
+            offset += salients.HeightAt(u);
+            offset += CoarseOffset(frame, s, coarseKey, u);
+            offset = Squared(offset, height, s.Squareness);
             if (s.RidgeAmount > 0)
             {
                 // Ridged noise: |noise| - 0.5 has sharp V creases (Musgrave,
@@ -240,8 +312,6 @@ public sealed class FittedStyle : TerrainStyle
                 offset += s.RidgeAmount * ridge;
             }
 
-            offset += salients.HeightAt(u);
-            offset += CoarseOffset(frame, s, coarseKey, u);
             offsets[k] = offset * strength * frame.Length;
         }
 
