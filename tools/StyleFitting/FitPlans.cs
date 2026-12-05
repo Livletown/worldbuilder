@@ -63,6 +63,7 @@ public static class FitPlans
     private static readonly FreeSetting CoarseInlets = new("CoarseInletGain", s => s.CoarseInletGain, (s, v) => s with { CoarseInletGain = v }, false);
     private static readonly FreeSetting InletSpread = new("InletDepthSpread", s => s.InletDepthSpread, (s, v) => s with { InletDepthSpread = v }, true);
     private static readonly FreeSetting DetailWaves = new("DetailFrequency", s => s.DetailFrequency, (s, v) => s with { DetailFrequency = v }, false);
+    private static readonly FreeSetting Rounding = new("GuideRounding", s => s.GuideRounding, (s, v) => s with { GuideRounding = v }, true);
     private static readonly FreeSetting Square = new("Squareness", s => s.Squareness, (s, v) => s with { Squareness = v }, false);
     private static readonly FreeSetting Salient = new("SalientHeight", s => s.SalientHeight, (s, v) => s with { SalientHeight = v }, false);
 
@@ -75,14 +76,14 @@ public static class FitPlans
             DetailAmount = 0.004, DetailFrequency = 50, DetailPersistence = 0.6,
             WarpWavelength = 0.08, WarpAmount = 0.035,
             InletsPerLine = 18, InletDepth = 0.12, InletDepthSpread = 0.6, InletWidth = 0.05,
-        }, new List<FreeSetting> { Wander, WanderRough, Detail, DetailRough, Inlets, InletDepth, InletWidth, Coarse, CoarseWaves, CoarseInlets, Square, InletSpread, DetailWaves }) { SourceFilter = "Norway" },
+        }, new List<FreeSetting> { Wander, WanderRough, Detail, DetailRough, Inlets, InletDepth, InletWidth, Coarse, CoarseWaves, CoarseInlets, Square, InletSpread, DetailWaves, Rounding }) { SourceFilter = "Norway" },
         ["rocky-coast"] = new FitPlan("rocky-coast", 1, "Rocky coast", new FittedSettings
         {
             SampleCount = 1000, WanderAmount = 0.04, WanderFrequency = 3, WanderPersistence = 0.65,
             DetailAmount = 0.01, DetailFrequency = 40, DetailPersistence = 0.65,
             WarpWavelength = 0.06, WarpAmount = 0.03,
             InletsPerLine = 8, InletDepth = 0.06, InletDepthSpread = 0.6, InletWidth = 0.15,
-        }, new List<FreeSetting> { Wander, WanderRough, Detail, DetailRough, Inlets, InletDepth, Warp, Coarse, CoarseWaves, CoarseInlets, Square }),
+        }, new List<FreeSetting> { Wander, WanderRough, Detail, DetailRough, Inlets, InletDepth, Warp, Coarse, CoarseWaves, CoarseInlets, Rounding }),
         ["mountain"] = new FitPlan("mountain", 2, "Mountain border", new FittedSettings
         {
             SampleCount = 800, WanderAmount = 0.135, WanderFrequency = 2.5, WanderPersistence = 0.58,
@@ -100,6 +101,6 @@ public static class FitPlans
             SampleCount = 800, WanderAmount = 0.17, WanderFrequency = 3, WanderPersistence = 0.62,
             DetailAmount = 0.018, DetailFrequency = 25, DetailPersistence = 0.6,
             SalientCount = 4.5, SalientHeight = 0.035, WarpWavelength = 0.1, WarpAmount = 0.06,
-        }, new List<FreeSetting> { Wander, WanderRough, Detail, DetailRough, Salient, Warp, Coarse, CoarseWaves, Square }),
+        }, new List<FreeSetting> { Wander, WanderRough, Detail, DetailRough, Salient, Warp, Coarse, CoarseWaves, Square, Rounding }),
     };
 }

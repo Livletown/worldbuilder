@@ -97,4 +97,13 @@ public sealed record FittedSettings
     /// steeper sides. See FittedStyle.Squared.
     /// </summary>
     public double Squareness { get; init; }
+
+    /// <summary>
+    /// How much the guide's corners are rounded before shaping, as a part of
+    /// the length of one guide piece (GuideFrame.Bends): 0 keeps the corners
+    /// sharp; 0.5 averages the guide over half a piece. Alban (5 December
+    /// 2026) saw the straight pieces and sharp corners of detailed guides
+    /// show through as "triangles". See FittedStyle.RoundedFrame.
+    /// </summary>
+    public double GuideRounding { get; init; }
 }

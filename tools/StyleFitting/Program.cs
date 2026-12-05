@@ -74,6 +74,12 @@ public static class Program
                 start = start with { CoarseAmount = 0.3, CoarseInletGain = start.InletDepth > 0 ? 0.2 : 0 };
             }
 
+            // Guide rounding (added after Alban's second marks) starts at 0.5.
+            if (start.GuideRounding <= 0 && plan.Free.Exists(f => f.Name == "GuideRounding"))
+            {
+                start = start with { GuideRounding = 0.5 };
+            }
+
             // Squareness (added after Alban's gallery marks) starts at 1.
             if (start.Squareness <= 0 && plan.Free.Exists(f => f.Name == "Squareness"))
             {

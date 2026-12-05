@@ -44,7 +44,9 @@ public sealed class GuideFrame
     /// <param name="guide">The guide, at least 2 positions, not all at one place.</param>
     /// <param name="sampleCount">Number of equal steps along the guide, at least 2.</param>
     /// <exception cref="ArgumentException">Too few positions or steps, or a guide of length 0.</exception>
-    public GuideFrame(IReadOnlyList<Position> guide, int sampleCount)
+    /// <param name="bends">Leave out to count the guide's bends (GuideBends); give it to keep
+    /// the count of the guide this one was made from (a rounded copy, FittedStyle.RoundedFrame).</param>
+    public GuideFrame(IReadOnlyList<Position> guide, int sampleCount, int? bends = null)
     {
         ArgumentNullException.ThrowIfNull(guide);
         if (guide.Count < 2 || sampleCount < 2)
@@ -69,7 +71,7 @@ public sealed class GuideFrame
         IsClosed = Start == End;
         StepLength = length / sampleCount;
         samples = Resample(guide, sampleCount, StepLength);
-        Bends = GuideBends.Count(guide, length);
+        Bends = bends ?? GuideBends.Count(guide, length);
         sideways = SmoothSideways(samples, IsClosed);
     }
 
