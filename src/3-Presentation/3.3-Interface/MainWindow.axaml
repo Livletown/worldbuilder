@@ -8,7 +8,8 @@
       first ten, step 8; then the history date: a list with previous/next
       buttons, Page Up / Page Down, and buttons to add, change or delete a
       date, step 9), then the river row (the
-      effects and channel width of new rivers, step 7b);
+      effects and channel width of new rivers, step 7b) with, since step
+      10c, the Paint tool's value (for the map mode shown);
     - right: the selected river or city (step 7b, only while one is selected),
       then the attribute panel (attributes, and the selected provinces' values);
     - bottom: two status lines (the province under the cursor; the last
@@ -30,7 +31,7 @@
         <TextBlock x:Name="WelcomeText" Text="Worldbuilder" FontWeight="Bold" />
         <TextBlock x:Name="VersionText" Opacity="0.6" />
         <TextBlock x:Name="HelpText" Opacity="0.8"
-                   Text="Mouse wheel: zoom. Right-drag: move the map. Ctrl+Z / Ctrl+Y (Cmd on Mac): undo / redo. Ctrl+S: save. Esc: cancel. 1-9, 0: map modes. L: legend. Page Up / Page Down: previous / next date." />
+                   Text="Wheel: zoom. Right-drag: move the map. Ctrl+Z / Ctrl+Y: undo / redo. Ctrl+A / C / X / V: select all, copy, cut, paste. Delete: delete. Ctrl+S: save. Esc: cancel. 1-9, 0: map modes. L: legend. Page Up / Down: dates. Tools: S D N E B T (Cmd on Mac)." />
       </StackPanel>
       <WrapPanel Orientation="Horizontal">
         <Button x:Name="OpenButton" Content="Open..." Margin="0,0,6,0" Click="OnOpenClick" />
@@ -39,13 +40,17 @@
         <Button x:Name="NewMapButton" Content="New empty map" Margin="0,0,6,0" Click="OnNewMapClick" />
         <Button x:Name="DemoMapButton" Content="Demo map" Margin="0,0,18,0" Click="OnDemoMapClick" />
         <RadioButton x:Name="PanToolButton" GroupName="Tools" Content="Pan" IsChecked="True" Margin="0,0,6,0" Click="OnToolClick" />
-        <RadioButton x:Name="DrawToolButton" GroupName="Tools" Content="Draw" Margin="0,0,6,0" Click="OnToolClick" />
-        <RadioButton x:Name="SelectToolButton" GroupName="Tools" Content="Select" Margin="0,0,6,0" Click="OnToolClick" />
-        <RadioButton x:Name="EraseToolButton" GroupName="Tools" Content="Erase" Margin="0,0,6,0" Click="OnToolClick" />
-        <RadioButton x:Name="MoveProvinceToolButton" GroupName="Tools" Content="Move province" Margin="0,0,6,0" Click="OnToolClick" />
+        <RadioButton x:Name="DrawToolButton" GroupName="Tools" Content="Draw" Margin="0,0,6,0" Click="OnToolClick" ToolTip.Tip="Draw freehand (D)" />
+        <RadioButton x:Name="StraightToolButton" GroupName="Tools" Content="Draw straight" Margin="0,0,6,0" Click="OnToolClick" ToolTip.Tip="Click nodes for a straight route; the line style makes the border (N)" />
+        <RadioButton x:Name="SelectToolButton" GroupName="Tools" Content="Select / move" Margin="0,0,6,0" Click="OnToolClick" ToolTip.Tip="Click or drag round provinces; drag selected ones to move them (S)" />
+        <RadioButton x:Name="EraseToolButton" GroupName="Tools" Content="Erase" Margin="0,0,6,0" Click="OnToolClick" ToolTip.Tip="Erase borders (E)" />
+        <RadioButton x:Name="PaintToolButton" GroupName="Tools" Content="Paint" Margin="0,0,6,0" Click="OnToolClick" ToolTip.Tip="Paint the value chosen below onto provinces (B)" />
+        <RadioButton x:Name="TransformToolButton" GroupName="Tools" Content="Scale and rotate" Margin="0,0,6,0" Click="OnToolClick" ToolTip.Tip="Resize or turn the selected provinces (T)" />
         <RadioButton x:Name="RiverToolButton" GroupName="Tools" Content="River" Margin="0,0,6,0" Click="OnToolClick" />
         <RadioButton x:Name="CityToolButton" GroupName="Tools" Content="City" Margin="0,0,6,0" Click="OnToolClick" />
+        <CheckBox x:Name="LassoCheckBox" Content="Lasso" Margin="0,0,6,0" Click="OnSelectOptionClick" ToolTip.Tip="Select / move: a drag draws a free shape instead of a rectangle" />
         <CheckBox x:Name="FitCheckBox" Content="Fit to neighbours" IsChecked="True" Margin="0,0,6,0" Click="OnFitCheckClick" />
+        <CheckBox x:Name="RegenerateCheckBox" Content="Regenerate styles" IsChecked="True" Margin="0,0,6,0" Click="OnSelectOptionClick" ToolTip.Tip="Scale and rotate: styled borders are made again at the new size" />
         <Button x:Name="MergeButton" Content="Merge selected" Margin="0,0,6,0" Click="OnMergeClick" />
         <Button x:Name="FitButton" Content="Fit selected" Margin="0,0,18,0" Click="OnFitSelectedClick" />
         <Button x:Name="UndoButton" Content="Undo" Margin="0,0,6,0" Click="OnUndoClick" />
@@ -82,7 +87,11 @@
         <CheckBox x:Name="RiverChannelCheck" Content="Water channel" Margin="0,0,12,0" Click="OnRiverChoiceClick" />
         <TextBlock Text="Channel width (pixels):" VerticalAlignment="Center" Margin="0,0,6,0" />
         <Slider x:Name="RiverWidthSlider" Minimum="2" Maximum="60" Value="12" Width="140" VerticalAlignment="Center" Margin="0,0,12,0" />
-        <TextBlock x:Name="RiverHint" Opacity="0.7" VerticalAlignment="Center" />
+        <TextBlock x:Name="RiverHint" Opacity="0.7" VerticalAlignment="Center" Margin="0,0,18,0" />
+        <TextBlock Text="Paint:" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <ComboBox x:Name="PaintValueBox" Width="200" Margin="0,0,6,0" />
+        <TextBox x:Name="PaintTextBox" Width="160" Margin="0,0,6,0" IsVisible="False" PlaceholderText="value (empty: none)" />
+        <TextBlock x:Name="PaintHint" Opacity="0.7" VerticalAlignment="Center" />
       </WrapPanel>
     </StackPanel>
     <StackPanel DockPanel.Dock="Bottom" Margin="10,4">

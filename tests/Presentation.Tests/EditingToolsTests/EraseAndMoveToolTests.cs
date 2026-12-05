@@ -68,21 +68,27 @@ public sealed class EraseAndMoveToolTests
     }
 
     [AvaloniaFact]
-    public void Dragging_a_province_moves_it_and_a_tiny_drag_does_nothing()
+    public void Dragging_a_selected_province_moves_it_and_a_tiny_drag_does_nothing()
     {
+        // Since step 10c, moving is part of the Select tool.
         MapView view = NewView(out MapEditor editor);
         editor.Execute(new DrawLineCommand(Square(100, 100, 100), 1));
         string id = editor.Map.Provinces[0].Id;
-        MoveProvinceTool mover = new MoveProvinceTool(view, editor);
+        SelectTool mover = new SelectTool(view, editor);
         view.Tool = mover;
-
         mover.Pressed(new Position(150, 150), false);
-        mover.Released(new Position(150.4, 150));
+        mover.Released(new Position(150, 150));
+        Assert.Equal(new[] { id }, mover.Selected);
+
+        // Less than DragStartPixels: a click, never a move.
+        mover.Pressed(new Position(150, 150), false);
+        mover.Moved(new Position(154, 150), true);
+        mover.Released(new Position(154, 150));
         Assert.Equal(1, editor.History.UndoCount);  // only the drawing
 
         mover.Pressed(new Position(150, 150), false);
-        Assert.Equal(id, mover.Grabbed);
         mover.Moved(new Position(300, 180), true);
+        Assert.True(mover.IsMoving);
         mover.Released(new Position(400, 150));
         Assert.Equal("Move province", editor.History.NextUndoName);
         Assert.Equal(id, editor.Map.FindProvinceAt(new Position(400, 150)));
@@ -96,10 +102,10 @@ public sealed class EraseAndMoveToolTests
         editor.Execute(new DrawLineCommand(Square(100, 100, 100), 1));
         editor.Execute(new DrawLineCommand(Square(205, 100, 100), 1));  // 5 pixels apart
         string right = editor.Map.FindProvinceAt(new Position(250, 150))!;
-        MoveProvinceTool mover = new MoveProvinceTool(view, editor);
+        SelectTool select = new SelectTool(view, editor);
+        select.SelectOnly(new[] { right });
 
-        CommandResult result = mover.FitProvince(right);
-        Assert.True(result.WasDone);
+        Assert.Equal(1, select.FitSelected());
         Assert.Equal(right, editor.Map.FindProvinceAt(new Position(202, 150)));
     }
 

@@ -1,14 +1,14 @@
 // MainWindowToolbar.cs (subset 3.3 Interface)
 //
-// WHAT: the second half of the MainWindow class ("partial class": one class
-// written in several files): what the toolbar buttons and the keyboard
-// shortcuts do.
+// WHAT: another part of the MainWindow class ("partial class": one class
+// written in several files): what the toolbar buttons do.
 //
 // WHY A SEPARATE FILE: MainWindow.axaml.cs keeps start-up and the status
 // line; this file keeps the reactions to buttons, so both stay short.
 //
 // The background image buttons are in MainWindowBackground.cs; Open,
-// Save and autosave in MainWindowFiles.cs.
+// Save and autosave in MainWindowFiles.cs; the keyboard shortcuts in
+// MainWindowShortcuts.cs; the Paint tool's value row in MainWindowPaint.cs.
 
 using System;
 using System.Collections.Generic;
@@ -61,7 +61,8 @@ public sealed partial class MainWindow
         ForgetFile();
         session.Selection.SelectionChanged += (sender, e) => UpdateButtons();
         session.UseTool(SelectedTool());
-        session.Mover.FitToNeighbours = FitCheckBox.IsChecked == true;
+        ApplyToolOptions();
+        ConnectPaint(editor);
         ApplyStyleChoice();
         ConnectAttributes(editor);
         ConnectDates(editor);
@@ -77,6 +78,11 @@ public sealed partial class MainWindow
             return ToolChoice.Draw;
         }
 
+        if (StraightToolButton.IsChecked == true)
+        {
+            return ToolChoice.DrawStraight;
+        }
+
         if (SelectToolButton.IsChecked == true)
         {
             return ToolChoice.Select;
@@ -85,6 +91,16 @@ public sealed partial class MainWindow
         if (EraseToolButton.IsChecked == true)
         {
             return ToolChoice.Erase;
+        }
+
+        if (PaintToolButton.IsChecked == true)
+        {
+            return ToolChoice.Paint;
+        }
+
+        if (TransformToolButton.IsChecked == true)
+        {
+            return ToolChoice.Transform;
         }
 
         if (RiverToolButton.IsChecked == true)
@@ -97,7 +113,7 @@ public sealed partial class MainWindow
             return ToolChoice.City;
         }
 
-        return MoveProvinceToolButton.IsChecked == true ? ToolChoice.MoveProvince : ToolChoice.Pan;
+        return ToolChoice.Pan;
     }
 
     private void UpdateButtons()
@@ -149,17 +165,25 @@ public sealed partial class MainWindow
         {
             MessageText.Text = "Draw: hold the left button and draw. A dot or ring shows where the line joins the map.";
         }
+        else if (choice == ToolChoice.DrawStraight)
+        {
+            MessageText.Text = "Draw straight: click nodes; click the last node again (or Enter) to finish, the first one to close. The line style makes the border.";
+        }
         else if (choice == ToolChoice.Select)
         {
-            MessageText.Text = "Select: click a province; Shift-click to add more; then Merge selected or Fit selected.";
+            MessageText.Text = "Select / move: click a province (Shift: add); drag round provinces to select them; drag a SELECTED province to move the selection.";
+        }
+        else if (choice == ToolChoice.Paint)
+        {
+            MessageText.Text = "Paint: sweep over provinces to give them the value chosen in the Paint row (map mode shown). Shift-click picks up a value.";
+        }
+        else if (choice == ToolChoice.Transform)
+        {
+            MessageText.Text = "Scale and rotate: drag a corner square to resize the selection, the round handle to turn it (Shift: 15 degree steps).";
         }
         else if (choice == ToolChoice.Erase)
         {
             MessageText.Text = "Erase: click a border, or drag over several. Orange lines belong to no province yet.";
-        }
-        else if (choice == ToolChoice.MoveProvince)
-        {
-            MessageText.Text = "Move province: drag a province. With Fit to neighbours, it closes thin gaps against them.";
         }
         else if (choice == ToolChoice.River)
         {
@@ -177,10 +201,26 @@ public sealed partial class MainWindow
 
     private void OnFitCheckClick(object? sender, RoutedEventArgs e)
     {
-        if (session != null)
+        ApplyToolOptions();
+    }
+
+    private void OnSelectOptionClick(object? sender, RoutedEventArgs e)
+    {
+        ApplyToolOptions();
+    }
+
+    // The tick boxes of the toolbar, given to the tools of the session.
+    private void ApplyToolOptions()
+    {
+        if (session == null)
         {
-            session.Mover.FitToNeighbours = FitCheckBox.IsChecked == true;
+            return;
         }
+
+        session.Selection.FitToNeighbours = FitCheckBox.IsChecked == true;
+        session.Transformer.FitToNeighbours = FitCheckBox.IsChecked == true;
+        session.Selection.Lasso = LassoCheckBox.IsChecked == true;
+        session.Transformer.RegenerateStyles = RegenerateCheckBox.IsChecked == true;
     }
 
     private void OnFitSelectedClick(object? sender, RoutedEventArgs e)
@@ -209,66 +249,6 @@ public sealed partial class MainWindow
         {
             MapArea.Painter.FillOpacity = OpacitySlider.Value;
             MapArea.RedrawMap();
-        }
-    }
-
-    // Escape: clear the selection. Delete: delete the selected river or city.
-    // 1 to 9 and 0: map modes (MainWindowMapModes.cs).
-    // Page Up / Page Down: previous / next date (MainWindowDates.cs).
-    // Undo: Ctrl+Z (Cmd+Z on Mac).
-    // Redo: Ctrl+Y, or Ctrl+Shift+Z (Cmd+Shift+Z on Mac).
-    // Open: Ctrl+O. Save: Ctrl+S. Save as: Ctrl+Shift+S (Cmd on Mac).
-    private void OnKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Escape && session != null)
-        {
-            // Escape: the pen drops its stroke (the map view handles that);
-            // here, the selection is cleared.
-            session.Selection.ClearSelection();
-            return;
-        }
-
-        bool command = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
-        bool shift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
-        if (!command)
-        {
-            // Delete (or Backspace, the Mac's delete key): removes the
-            // selected river or city, unless the key is typing in a box.
-            bool featureTool = session != null && (session.CurrentTool == ToolChoice.River || session.CurrentTool == ToolChoice.City);
-            if ((e.Key == Key.Delete || e.Key == Key.Back) && featureTool && e.Source is not TextBox)
-            {
-                session!.DeleteSelectedFeature();
-                e.Handled = true;
-            }
-            else if (TryMapModeKey(e) || TryDateKey(e))
-            {
-                e.Handled = true;
-            }
-
-            return;
-        }
-
-        if (e.Key == Key.O || e.Key == Key.S)
-        {
-            e.Handled = true;
-            RunFileShortcut(e.Key == Key.O, shift);
-            return;
-        }
-
-        if (session == null)
-        {
-            return;
-        }
-
-        if (e.Key == Key.Z && !shift)
-        {
-            session.Undo();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Y || (e.Key == Key.Z && shift))
-        {
-            session.Redo();
-            e.Handled = true;
         }
     }
 }

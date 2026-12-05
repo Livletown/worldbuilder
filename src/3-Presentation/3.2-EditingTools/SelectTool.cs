@@ -1,38 +1,53 @@
 // SelectTool.cs
 //
-// WHAT: the selection tool: a click selects the province under the cursor
-// (and only it); Shift-click (or Ctrl/Cmd-click) adds it to the selection
-// or takes it out; a click outside every province, or Escape, clears the
-// selection.
+// WHAT: the Select tool, which since step 10c also MOVES provinces (the
+// project owner asked for Select and Move province to be one tool):
+//   - click a province: select it (and only it); Shift-click (or
+//     Ctrl/Cmd-click): add it to the selection, or take it out;
+//   - drag from empty space or from a province that is NOT selected:
+//     draw a rectangle (or, with Lasso on, a free shape); the provinces
+//     inside it are selected instead (with Shift: added). The press itself
+//     already counted as a click, which the area then replaces;
+//   - drag a province that IS selected: the whole selection moves, as one
+//     undo step (TransformProvincesCommand, subset 1.5);
+//   - click outside every province, or Escape: clear the selection.
 // MergeSelected turns the selection into one MergeProvincesCommand: the
 // first province clicked keeps its ID and name.
 //
-// WHY: design document, step 4: "selection", and "merge two by selecting
-// both". The selection is kept here, in the tool, not in the map: selecting
-// is not a change of the map, so it is not a command and is not undone.
+// WHY "ONLY A SELECTED PROVINCE MOVES": in step 10b the project owner
+// moved a province about 200 km by accident while he meant to select it.
+// Here a drag can only move what is already selected (blue outline), and
+// only once the cursor has gone DragStartPixels away from where it was
+// pressed: a click with a shaky hand never moves anything, and a drag
+// started on an unselected province only draws a selection rectangle.
 //
-// After any change of the map (a command, undo, redo), provinces that no
-// longer exist leave the selection.
+// The selection is kept in the tool, not in the map: selecting is not a
+// change of the map, so it is not a command and is not undone. After any
+// change of the map, provinces that no longer exist leave the selection.
 //
-// WHOLE GROUPS (step 7 part B, Alban's choice "nested groups plus
-// selecting"): when the window shows a group level's map mode, it sets
-// GroupOf; a click then selects every province of the clicked group at
-// once (Shift-click adds or removes the whole group).
+// WHOLE GROUPS (step 7 part B): when the window shows a group level's map
+// mode, it sets GroupOf; a click then selects every province of the
+// clicked group at once.
+//
+// The moving part (drag, outline preview, the command) is in
+// SelectToolMove.cs, the clicks and areas in SelectToolArea.cs.
 
 using System;
 using System.Collections.Generic;
-using Avalonia.Media;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Rendering;
 
 namespace Worldbuilder.Presentation.EditingTools;
 
-/// <summary>The selection tool (see the file header).</summary>
-public sealed class SelectTool : IMapTool
+/// <summary>The Select (and move) tool (see the file header).</summary>
+public sealed partial class SelectTool : IMapTool
 {
     /// <summary>Width of the outline round selected provinces, in pixels.</summary>
     public const double SelectionPixels = 3.0;
+
+    /// <summary>A press becomes a drag only once the cursor is this far (in pixels) from where it was pressed.</summary>
+    public const double DragStartPixels = 6.0;
 
     private readonly MapView view;
     private readonly MapEditor editor;
@@ -40,9 +55,17 @@ public sealed class SelectTool : IMapTool
     // Selected province IDs, in the order they were clicked.
     private readonly List<string> selected = new List<string>();
 
+    // What the left button is doing now (see Gesture).
+    private Gesture gesture = Gesture.None;
+    private Position pressedAt;          // screen pixels
+    private bool pressedWithShift;
+    private string? pressedOn;           // the province under the press, or null
+    private bool clickWaits;             // the press was on a selected province: click or move?
+    private readonly List<Position> area = new List<Position>();  // the rectangle's corners or the lasso, map units
+
     /// <summary>Creates a selection tool for one map view and one editor.</summary>
     /// <param name="view">The view clicked in.</param>
-    /// <param name="editor">The editor that receives the merge command.</param>
+    /// <param name="editor">The editor that receives the merge and move commands.</param>
     public SelectTool(MapView view, MapEditor editor)
     {
         ArgumentNullException.ThrowIfNull(view);
@@ -52,12 +75,24 @@ public sealed class SelectTool : IMapTool
         editor.Changed += OnMapChanged;
     }
 
+    // What a press is turning into.
+    private enum Gesture
+    {
+        None,          // the button is up
+        Undecided,     // pressed, not yet moved DragStartPixels
+        AreaSelecting, // drawing a rectangle or lasso
+        Moving,        // dragging the selection
+    }
+
     /// <summary>
     /// When set, a click selects a whole group: given a province's ID, it
     /// returns every province of the same group (or that province alone when
     /// it is in no group). Null: one province per click.
     /// </summary>
     public Func<string, IReadOnlyList<string>>? GroupOf { get; set; }
+
+    /// <summary>False (the default): a drag draws a rectangle. True: a free lasso shape.</summary>
+    public bool Lasso { get; set; }
 
     /// <summary>Raised when the selection changes.</summary>
     public event EventHandler? SelectionChanged;
@@ -71,67 +106,103 @@ public sealed class SelectTool : IMapTool
         get { return selected; }
     }
 
+    /// <summary>True while a rectangle or lasso is being drawn.</summary>
+    public bool IsAreaSelecting
+    {
+        get { return gesture == Gesture.AreaSelecting; }
+    }
+
     /// <inheritdoc/>
     public void Pressed(Position screen, bool extend)
     {
-        string? under = editor.Map.FindProvinceAt(view.Viewport.ToMap(screen));
-        if (!extend)
+        pressedAt = screen;
+        pressedWithShift = extend;
+        pressedOn = editor.Map.FindProvinceAt(view.Viewport.ToMap(screen));
+        gesture = Gesture.Undecided;
+        area.Clear();
+
+        // A press on a province already selected (without Shift) may start
+        // a move, so the click waits for the release. Any other press is a
+        // click at once (a drag that follows then draws an area instead).
+        clickWaits = pressedOn != null && selected.Contains(pressedOn) && !extend;
+        if (!clickWaits)
         {
-            selected.Clear();
+            Click(pressedOn, extend);
         }
-
-        if (under != null)
-        {
-            // The clicked province first, so it is the one kept by a merge.
-            List<string> clicked = new List<string> { under };
-            if (GroupOf != null)
-            {
-                foreach (string member in GroupOf(under))
-                {
-                    if (member != under)
-                    {
-                        clicked.Add(member);
-                    }
-                }
-            }
-
-            // With Shift, a second click on a selected province (or group) takes it out.
-            if (extend && selected.Contains(under))
-            {
-                selected.RemoveAll(clicked.Contains);
-            }
-            else
-            {
-                foreach (string provinceId in clicked)
-                {
-                    if (!selected.Contains(provinceId))
-                    {
-                        selected.Add(provinceId);
-                    }
-                }
-            }
-        }
-
-        SelectionWasChanged();
     }
 
     /// <inheritdoc/>
     public void Moved(Position screen, bool buttonDown)
     {
-        // Nothing: the selection only reacts to clicks.
+        if (!buttonDown || gesture == Gesture.None)
+        {
+            return;
+        }
+
+        if (gesture == Gesture.Undecided)
+        {
+            if (SegmentMath.Distance(pressedAt, screen) < DragStartPixels)
+            {
+                return;
+            }
+
+            // Only a press on an already selected province, without Shift, moves.
+            gesture = clickWaits ? Gesture.Moving : Gesture.AreaSelecting;
+            if (clickWaits)
+            {
+                StartMove();
+            }
+            else
+            {
+                area.Add(view.Viewport.ToMap(pressedAt));
+            }
+        }
+
+        if (gesture == Gesture.Moving)
+        {
+            DragTo(screen);
+        }
+        else
+        {
+            ExtendArea(view.Viewport.ToMap(screen));
+        }
+
+        view.RedrawOverlay();
     }
 
     /// <inheritdoc/>
     public void Released(Position screen)
     {
-        // Nothing: the click was handled when the button went down.
+        Gesture was = gesture;
+        gesture = Gesture.None;
+        if (was == Gesture.Undecided && clickWaits)
+        {
+            // A click (no drag) on a selected province: it alone is selected now.
+            Click(pressedOn, false);
+        }
+        else if (was == Gesture.AreaSelecting)
+        {
+            ExtendArea(view.Viewport.ToMap(screen));
+            SelectArea();
+        }
+        else if (was == Gesture.Moving)
+        {
+            FinishMove(screen);
+        }
+
+        area.Clear();
+        view.RedrawOverlay();
     }
 
     /// <inheritdoc/>
     public void Cancel()
     {
-        // Nothing to stop: a click is finished as soon as it happens. The
-        // selection is kept, so switching to the pen and back keeps it.
+        // A drag is dropped (nothing moves, nothing is selected); the
+        // selection itself is kept, so switching tools and back keeps it.
+        gesture = Gesture.None;
+        area.Clear();
+        StopMove();
+        view.RedrawOverlay();
     }
 
     /// <summary>Clears the selection (the window calls this on Escape).</summary>
@@ -144,71 +215,33 @@ public sealed class SelectTool : IMapTool
         }
     }
 
-    /// <summary>
-    /// Merges the selected provinces into the first one selected, as one
-    /// undoable command. Needs at least two selected provinces.
-    /// </summary>
-    /// <returns>What happened (also sent as a status message).</returns>
-    public CommandResult MergeSelected()
+    /// <summary>Selects every province of the map (Ctrl+A).</summary>
+    public void SelectAll()
     {
-        CommandResult result;
-        if (selected.Count < 2)
+        selected.Clear();
+        foreach (Province province in editor.Map.Provinces)
         {
-            result = CommandResult.Refused("Merge provinces", "Select at least two provinces (Shift-click to add one).");
-        }
-        else
-        {
-            string kept = selected[0];
-            MergeProvincesCommand command = new MergeProvincesCommand(kept, selected.GetRange(1, selected.Count - 1));
-            try
-            {
-                result = editor.Execute(command);
-            }
-            catch (Exception problem)
-            {
-                // Same as the pen: report, never close the app; the map is unchanged.
-                result = CommandResult.Refused(command.Name, "internal error: " + problem.Message);
-            }
-
-            if (result.WasDone)
-            {
-                selected.Clear();
-                selected.Add(kept);
-                SelectionWasChanged();
-            }
+            selected.Add(province.Id);
         }
 
-        StatusMessage?.Invoke(this, result.WasDone ? "Provinces merged." : "Not merged: " + result.RefusalReason);
-        return result;
+        SelectionWasChanged();
     }
 
-    /// <inheritdoc/>
-    public void PaintOverlay(DrawingContext context, Viewport viewport)
+    /// <summary>Replaces the selection (for example with the provinces just pasted).</summary>
+    /// <param name="provinceIds">The provinces; those that do not exist are left out.</param>
+    public void SelectOnly(IEnumerable<string> provinceIds)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(viewport);
-        ProvinceShapes? shapes = view.Shapes;
-        if (shapes == null)
+        ArgumentNullException.ThrowIfNull(provinceIds);
+        selected.Clear();
+        foreach (string provinceId in provinceIds)
         {
-            return;
-        }
-
-        // The overlay is drawn in screen pixels; province shapes are in map
-        // units, so they are drawn through the viewport's transform, with a
-        // pen width divided by the zoom to stay 3 pixels wide.
-        Pen pen = new Pen(new SolidColorBrush(ToolSettings.SelectionColour), SelectionPixels / viewport.Scale);
-        int level = DetailLevels.LevelFor(viewport.Scale);
-        Avalonia.Matrix toScreen = new Avalonia.Matrix(viewport.Scale, 0, 0, viewport.Scale, viewport.OffsetX, viewport.OffsetY);
-        using (context.PushTransform(toScreen))
-        {
-            foreach (string provinceId in selected)
+            if (editor.Map.HasProvince(provinceId) && !selected.Contains(provinceId))
             {
-                if (shapes.Has(provinceId))
-                {
-                    context.DrawGeometry(null, pen, shapes.GeometryAt(provinceId, level));
-                }
+                selected.Add(provinceId);
             }
         }
+
+        SelectionWasChanged();
     }
 
     /// <summary>Stops listening to the editor (call when the tool is thrown away).</summary>

@@ -84,6 +84,12 @@ public sealed partial class MapView : Control
     /// <summary>The rivers and cities drawn on top of the provinces (step 7b).</summary>
     public MapFeatures Features { get; private set; } = MapFeatures.Empty;
 
+    /// <summary>The cursor's last position over the map in MAP units, or null when it is not over the map (step 10c: paste goes there).</summary>
+    public Position? CursorOnMap
+    {
+        get { return lastCursor == null ? null : Viewport.ToMap(new Position(lastCursor.Value.X, lastCursor.Value.Y)); }
+    }
+
     /// <summary>The province under the cursor, or null.</summary>
     public string? HoveredProvinceId { get; private set; }
 

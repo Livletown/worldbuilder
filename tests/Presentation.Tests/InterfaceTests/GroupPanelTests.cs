@@ -167,6 +167,29 @@ public sealed class GroupPanelTests
             }
         }
 
+        // Provinces the 4-pixel grid missed (too small, or outside the view:
+        // the toolbar's height changes the view's size) join the area of
+        // their label, so that every province is placed.
+        foreach (Province province in session.Editor.Map.Provinces)
+        {
+            Position? label = PolygonMath.InnerPosition(session.Editor.Map.OutlinesOf(province.Id));
+            if (label == null || !placed.Add(province.Id))
+            {
+                continue;
+            }
+
+            Position screen = view.Viewport.ToScreen(label.Value);
+            double x = System.Math.Clamp(screen.X, 0, view.Bounds.Width - 1);
+            double y = System.Math.Clamp(screen.Y, 0, view.Bounds.Height - 1);
+            string area = "gr-area" + (((int)(y * 9 / view.Bounds.Height) * 12) + (int)(x * 12 / view.Bounds.Width));
+            if (!members.ContainsKey(area))
+            {
+                members[area] = new List<string>();
+            }
+
+            members[area].Add(province.Id);
+        }
+
         foreach (KeyValuePair<string, List<string>> area in members)
         {
             session.Editor.Execute(new SetAttributeValueCommand(family.Id, area.Value, AttributeValue.FromGroup(area.Key)));
