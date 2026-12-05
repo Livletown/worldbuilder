@@ -5,18 +5,18 @@
 //   - The modes (MapModeList.cs): "Provinces" (each its own colour), then one
 //     per attribute the user created, and for a group family one per level,
 //     largest first ("Geography: Region"). A new attribute is shown at once.
-//   - Switching (step 8): a button in the bar under the map (MapModeBar.cs),
-//     or keys 1 to 9 and 0 (the first ten modes).
-//   - The legend (step 8): a box in the map's lower-left corner (LegendBox.cs),
-//     made again after every change of the map, shown or hidden by the bar's
-//     "Legend" box.
+//   - Switching: the "Map mode" list, or (step 8) keys 1 to 9 and 0 for the
+//     first ten modes; each name in the list starts with its key.
+//   - The legend (step 8): a box floating in the map's lower-left corner
+//     (LegendBox.cs), made again after every change of the map; the L key
+//     hides or shows it.
 //   - While a group level is shown, a click with the Select tool selects the
 //     whole group (SelectTool.GroupOf).
 //
 // WHY: Alban's rule (5 December 2026): each attribute the user creates
-// becomes its own map mode automatically. The step 8 layout (Paradox-like,
-// see docs/steps/step-08.md): buttons under the map, keys, and a legend in
-// the map's corner.
+// becomes its own map mode automatically. His choice for step 8 (decision
+// card, 5 December 2026): keep the list, add keys, and a floating legend
+// that L hides, so the map keeps as much room as possible.
 
 using System;
 using System.Collections.Generic;
@@ -32,9 +32,11 @@ namespace FantasyMap.Presentation.Interface;
 /// <summary>Map modes, the legend and the attribute panel of the main window (see the file header).</summary>
 public sealed partial class MainWindow
 {
-    // The modes shown in the bar, in order (rebuilt at every attribute change).
+    // The modes shown in the list, in order (rebuilt at every attribute change).
     private List<MapModeEntry> modes = new List<MapModeEntry>();
+    private bool fillingModes;
     private bool modesConnected;
+    private bool legendWanted = true;
 
     // The editor whose change notices the modes and the legend follow (the open map's).
     private MapEditor? followedEditor;
@@ -45,10 +47,21 @@ public sealed partial class MainWindow
     /// <summary>For a group family: the level shown; otherwise null.</summary>
     public string? ShownLevelId { get; private set; }
 
-    /// <summary>The map modes in the order of the bar (for tests).</summary>
+    /// <summary>The map modes in the order of the list (for tests).</summary>
     public IReadOnlyList<MapModeEntry> MapModes
     {
         get { return modes; }
+    }
+
+    /// <summary>True while the legend should be shown (the L key switches it).</summary>
+    public bool LegendWanted
+    {
+        get { return legendWanted; }
+        set
+        {
+            legendWanted = value;
+            UpdateLegend();
+        }
     }
 
     /// <summary>Shows the map mode of an attribute, or plain provinces (null).</summary>
@@ -61,7 +74,7 @@ public sealed partial class MainWindow
         FillMapModes();
     }
 
-    /// <summary>Shows the mode at a position of the bar (what a button or a key does).</summary>
+    /// <summary>Shows the mode at a position of the list (what a key does).</summary>
     /// <param name="position">The position, from 0; nothing happens when there is no such mode.</param>
     public void ShowMapModeAt(int position)
     {
@@ -72,18 +85,19 @@ public sealed partial class MainWindow
 
         ShownAttributeId = modes[position].AttributeId;
         ShownLevelId = modes[position].LevelId;
-        ModeBar.Press(position);
+        fillingModes = true;
+        MapModeBox.SelectedIndex = position;
+        fillingModes = false;
         ApplyMapMode();
     }
 
-    // Called when a map is opened: the panel, the bar and the legend follow the new map.
+    // Called when a map is opened: the panel, the list and the legend follow the new map.
     private void ConnectAttributes(MapEditor editor)
     {
         if (!modesConnected)
         {
             modesConnected = true;
-            ModeBar.ModeClicked += (sender, position) => ShowMapModeAt(position);
-            ModeBar.LegendToggled += (sender, wanted) => UpdateLegend();
+            MapModeBox.SelectionChanged += (sender, e) => OnMapModePicked();
             AttributeSidePanel.StatusMessage += (sender, message) => MessageText.Text = message;
             AttributeSidePanel.AttributeCreated += (sender, attributeId) => ShowMapMode(attributeId);
         }
@@ -122,17 +136,42 @@ public sealed partial class MainWindow
         int shown = MapModeList.PositionOf(modes, ShownAttributeId, ShownLevelId);
         ShownAttributeId = modes[shown].AttributeId;
         ShownLevelId = modes[shown].LevelId;
-        ModeBar.Show(modes, shown);
+        List<string> names = new List<string>();
+        foreach (MapModeEntry mode in modes)
+        {
+            names.Add(mode.KeyLabel.Length > 0 ? mode.KeyLabel + "  " + mode.Name : mode.Name);
+        }
+
+        fillingModes = true;
+        MapModeBox.ItemsSource = names;
+        MapModeBox.SelectedIndex = shown;
+        fillingModes = false;
         ApplyMapMode();
     }
 
-    // Keys 1 to 9 and 0 show the first ten modes, unless the key is typing
-    // in a box or comes with Ctrl, Cmd or Alt (OnKeyDown, MainWindowToolbar.cs).
+    // A mode picked in the list (not while the list is being filled).
+    private void OnMapModePicked()
+    {
+        if (!fillingModes && MapModeBox.SelectedIndex >= 0)
+        {
+            ShowMapModeAt(MapModeBox.SelectedIndex);
+        }
+    }
+
+    // Keys 1 to 9 and 0 show the first ten modes and L hides or shows the
+    // legend, unless the key is typing in a box or comes with Ctrl, Cmd,
+    // Alt or Shift (called by OnKeyDown, MainWindowToolbar.cs).
     private bool TryMapModeKey(KeyEventArgs e)
     {
         if (e.Source is TextBox || e.KeyModifiers != KeyModifiers.None)
         {
             return false;
+        }
+
+        if (e.Key == Key.L)
+        {
+            LegendWanted = !LegendWanted;
+            return true;
         }
 
         int position = MapModeList.PositionOfKey(e.Key);
@@ -170,7 +209,7 @@ public sealed partial class MainWindow
     // Makes the legend of the shown mode again (counts change with every edit).
     private void UpdateLegend()
     {
-        Legend.IsVisible = ModeBar.LegendWanted && session != null;
+        Legend.IsVisible = legendWanted && session != null;
         if (!Legend.IsVisible)
         {
             return;

@@ -48,9 +48,9 @@ public sealed class GroupPanelTests
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(draft.Id, window.ShownAttributeId);
             Assert.Equal(region, window.ShownLevelId); // the largest level first
-            MapModeBar modes = window.FindControl<MapModeBar>("ModeBar")!;
-            Assert.Equal("2  Geography: Region", modes.ButtonNames[modes.PressedPosition]);
-            Assert.Equal("3  Geography: Area", modes.ButtonNames[modes.PressedPosition + 1]);
+            ComboBox modes = window.FindControl<ComboBox>("MapModeBox")!;
+            Assert.Equal("2  Geography: Region", ((IList<string>)modes.ItemsSource!)[modes.SelectedIndex]);
+            Assert.Equal("3  Geography: Area", ((IList<string>)modes.ItemsSource!)[modes.SelectedIndex + 1]);
 
             // West alone: a new region "Brittany" (the first palette colour).
             Click(session, view, West, false);

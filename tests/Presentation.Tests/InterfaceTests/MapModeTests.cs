@@ -2,19 +2,17 @@
 //
 // WHAT: map modes in step 8: the numbered list (plain provinces, then each
 // attribute, a group family's levels largest first, keys 1 to 9 then 0);
-// switching in the real window by key and by button; keys typed into a box
-// do not switch; the legend shows the shown mode with its counts, follows
-// value changes, and hides when "Legend" is unticked. Also a picture for
+// switching in the real window by key and in the list; keys typed into a
+// box do not switch; the legend shows the shown mode with its counts,
+// follows value changes, and the L key hides and shows it. Also a picture for
 // people: the demo map by regions, with the legend
 // (artifacts/visual-tests/map-modes-step-8.png).
 
 using System.Collections.Generic;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.Threading;
 using FantasyMap.Model.Attributes;
 using FantasyMap.Model.Geometry;
@@ -80,27 +78,27 @@ public sealed class MapModeTests
     }
 
     [AvaloniaFact]
-    public void Keys_and_buttons_switch_modes_and_the_legend_follows()
+    public void Keys_and_the_list_switch_modes_and_the_legend_follows()
     {
         MainWindow window = OpenWithTwoProvinces(out string west, out string east);
         try
         {
             EditingSession session = window.Session!;
             MapView view = window.FindControl<MapView>("MapArea")!;
-            MapModeBar bar = window.FindControl<MapModeBar>("ModeBar")!;
+            ComboBox list = window.FindControl<ComboBox>("MapModeBox")!;
             LegendBox legend = window.FindControl<LegendBox>("Legend")!;
             AttributeDefinition culture = AttributeDefinition.MakeCategory(StableIds.NewAttributeId(), "Culture",
                 new[] { new CategoryChoice("ch-breton", "Breton", Red) });
             Assert.True(session.Editor.Execute(new CreateAttributeCommand(culture)).WasDone);
             Assert.True(session.Editor.Execute(new SetAttributeValueCommand(culture.Id, new[] { west }, AttributeValue.FromChoice("ch-breton"))).WasDone);
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(new[] { "1  Provinces", "2  Culture" }, bar.ButtonNames);
+            Assert.Equal(new[] { "1  Provinces", "2  Culture" }, (IList<string>)list.ItemsSource!);
 
             // Key 2: Culture, with its legend (1 Breton, 1 without a value).
             window.KeyPressQwerty(PhysicalKey.Digit2, RawInputModifiers.None);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(culture.Id, window.ShownAttributeId);
-            Assert.Equal(1, bar.PressedPosition);
+            Assert.Equal(1, list.SelectedIndex);
             Assert.IsType<AttributeColouring>(view.Painter.Colouring);
             Assert.True(legend.IsVisible);
             Assert.Equal(new[] { new LegendEntry(Red, "Breton", 1), new LegendEntry(null, MapLegend.NoValueLabel, 1) }, legend.Shown!.Entries);
@@ -116,27 +114,24 @@ public sealed class MapModeTests
             window.KeyPressQwerty(PhysicalKey.Digit1, RawInputModifiers.None);
             Dispatcher.UIThread.RunJobs();
             Assert.Null(window.ShownAttributeId);
+            Assert.Equal(0, list.SelectedIndex);
             Assert.IsType<DistinctColouring>(view.Painter.Colouring);
             Assert.Equal("Provinces", legend.Shown!.Title);
 
-            // The Culture button.
-            ToggleButton cultureButton = Buttons(bar)[1];
-            cultureButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            // Picking in the list still works.
+            list.SelectedIndex = 1;
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(culture.Id, window.ShownAttributeId);
-            Assert.True(cultureButton.IsChecked);
-            Assert.False(Buttons(bar)[0].IsChecked);
+            Assert.Equal("Culture", legend.Shown!.Title);
 
-            // Clicking the pressed button again keeps it pressed.
-            cultureButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Dispatcher.UIThread.RunJobs();
-            Assert.True(Buttons(bar)[1].IsChecked);
-
-            // Unticking "Legend" hides it.
-            bar.LegendWanted = false;
+            // L hides the legend, L again shows it; Ctrl+L does nothing here.
+            window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.None);
             Dispatcher.UIThread.RunJobs();
             Assert.False(legend.IsVisible);
-            bar.LegendWanted = true;
+            window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.Control);
+            Assert.False(legend.IsVisible);
+            window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
             Assert.True(legend.IsVisible);
         }
         finally
@@ -214,20 +209,6 @@ public sealed class MapModeTests
         west = session.Editor.Map.FindProvinceAt(new Position(300, 500))!;
         east = session.Editor.Map.FindProvinceAt(new Position(900, 500))!;
         return window;
-    }
-
-    private static List<ToggleButton> Buttons(MapModeBar bar)
-    {
-        List<ToggleButton> buttons = new List<ToggleButton>();
-        foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(bar))
-        {
-            if (item is ToggleButton button && button is not CheckBox)
-            {
-                buttons.Add(button);
-            }
-        }
-
-        return buttons;
     }
 
     private static TextBox FirstTextBox(Control panel)
