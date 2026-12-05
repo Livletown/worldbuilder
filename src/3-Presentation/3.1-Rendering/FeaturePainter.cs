@@ -48,8 +48,9 @@ public static class FeaturePainter
     /// <param name="viewport">The current pan and zoom.</param>
     /// <param name="size">The size of the drawing area in pixels.</param>
     /// <param name="cityColours">The map mode's city colours, or null to draw every city as usual.</param>
+    /// <param name="showNames">False to leave out the cities' names (an export setting, step 11).</param>
     public static void Paint(DrawingContext context, MapFeatures features, Viewport viewport, Size size,
-        ICityColouring? cityColours = null)
+        ICityColouring? cityColours = null, bool showNames = true)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(features);
@@ -78,7 +79,7 @@ public static class FeaturePainter
                     context.DrawRectangle(cityBrush, cityEdge, SquareAround(centre, CityHalfPixels));
                 }
 
-                if (city.Name.Length > 0)
+                if (showNames && city.Name.Length > 0)
                 {
                     FormattedText name = new FormattedText(city.Name, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
                         Typeface.Default, NamePixels, cityBrush);

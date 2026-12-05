@@ -140,6 +140,7 @@ public sealed partial class MainWindow
         RemoveImageButton.IsEnabled = MapArea.Painter.BackgroundImage != null;
         SaveButton.IsEnabled = files != null && session != null;
         SaveAsButton.IsEnabled = files != null && session != null;
+        ExportButton.IsEnabled = exporter != null && session != null;
         OpenButton.IsEnabled = files != null;
         UpdateTitle();
     }

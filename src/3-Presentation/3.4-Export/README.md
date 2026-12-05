@@ -1,9 +1,9 @@
 # 3.4 Export
 
-**What it does.** Images for use outside the app: SVG (vector) and PNG (raster) per map mode and date.
+**What it does.** Pictures for use outside the app (step 11): a PNG (one picture of the shown map mode and date) or an SVG for Inkscape (one layer per history date, the shown one visible; each province's and city's attribute values stored as `data-...` fields).
 
-**What it may use / must not do.** May use: set 1 and 3.1.
+**What it may use / must not do.** May use: set 1 and 3.1. Must not change the map, write files (the app host 4.1 writes them) or use the interface 3.3.
 
-**Why it is built this way.** Export reuses the renderer's colouring, so an exported image matches what is on screen.
+**Why it is built this way.** Export reuses the renderer's own painters and colourings and the model's legend, so an exported picture matches what is on screen. A picture is drawn on a pretend screen about 1,500 pixels wide and enlarged (`ExportLayout.Zoom`), so lines, names and the legend keep their on-screen proportions at any size. In an SVG, shapes never change over time, so each outline, border and river is written once and every date's layer only copies it with that date's colour and values: 5,000 provinces and 101 layers with values stored make about 70 MB.
 
-Arrives in step 11.
+**What is here.** `ExportSettings` (format, width, area, extras, SVG options), `ExportScene` (map, values at a date, colouring, legend), `ExportLayout` (size and position), `LegendLayout` (where each legend piece goes, shared by both formats), `PngMapPainter`, `SvgMapWriter` + `SvgLayerWriter` + `SvgValueFields` + `SvgText` (safe numbers and words).

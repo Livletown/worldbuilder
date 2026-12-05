@@ -1,0 +1,159 @@
+// ExportScene.cs (subset 3.4 Export)
+//
+// WHAT: everything an exported picture is made from: the provinces (and
+// their prepared shapes), the rivers and cities, the attribute values with
+// their history dates, and the map mode to colour by. For a given date it
+// answers "which colours?" (ColouringAt), "which legend?" (LegendAt) and
+// "what is this date called?" (DateLabel).
+//
+// WHY: the window on screen and the export must show the same thing, so
+// this reuses the screen's own pieces: the colourings of subset 3.1
+// (DistinctColouring, AttributeColouring), the legend of the model
+// (MapLegend), and the values at a date from the time model
+// (TimedAttributes.StateAt). Nothing here is drawn; SvgMapWriter and
+// PngMapPainter do the drawing.
+
+using System;
+using System.Collections.Generic;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.Time;
+using Worldbuilder.Presentation.Rendering;
+
+namespace Worldbuilder.Presentation.Export;
+
+/// <summary>
+/// What an exported picture is made from (see the file header).
+/// Example: <c>new ExportScene(editor.Map, new ProvinceShapes(editor.Map), editor.Features, editor.Timed, cultureId, null)</c>.
+/// </summary>
+public sealed class ExportScene
+{
+    /// <summary>The label used for the values before the first date.</summary>
+    public const string StartingValuesLabel = "Starting values";
+
+    // The values at each date already asked for (key "" = starting values):
+    // working them out takes a moment on a big map, and a picture asks
+    // several times (colours, legend, stored values).
+    private readonly Dictionary<string, AttributeBook> books = new Dictionary<string, AttributeBook>(StringComparer.Ordinal);
+
+    /// <summary>Gathers what the pictures are made from.</summary>
+    /// <param name="map">The provinces. Only read.</param>
+    /// <param name="shapes">The map's prepared shapes (subset 3.1).</param>
+    /// <param name="features">The rivers and cities.</param>
+    /// <param name="timed">The attribute values and their history dates.</param>
+    /// <param name="attributeId">The attribute whose map mode colours the pictures, or null for plain provinces.</param>
+    /// <param name="levelId">For a group family: the level shown; otherwise null.</param>
+    public ExportScene(ProvinceMap map, ProvinceShapes shapes, MapFeatures features, TimedAttributes timed, string? attributeId, string? levelId)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(shapes);
+        ArgumentNullException.ThrowIfNull(features);
+        ArgumentNullException.ThrowIfNull(timed);
+        Map = map;
+        Shapes = shapes;
+        Features = features;
+        Timed = timed;
+        AttributeId = attributeId;
+        LevelId = levelId;
+    }
+
+    /// <summary>The provinces.</summary>
+    public ProvinceMap Map { get; }
+
+    /// <summary>The provinces' prepared shapes.</summary>
+    public ProvinceShapes Shapes { get; }
+
+    /// <summary>The rivers and cities.</summary>
+    public MapFeatures Features { get; }
+
+    /// <summary>The attribute values and their history dates.</summary>
+    public TimedAttributes Timed { get; }
+
+    /// <summary>The attribute of the map mode, or null for plain provinces.</summary>
+    public string? AttributeId { get; }
+
+    /// <summary>For a group family: the level shown; otherwise null.</summary>
+    public string? LevelId { get; }
+
+    /// <summary>The attribute values at a date (null: the starting values).</summary>
+    /// <param name="dateId">A date's ID, or null.</param>
+    /// <returns>The values, as an ordinary attribute book.</returns>
+    public AttributeBook BookAt(string? dateId)
+    {
+        string key = dateId ?? "";
+        if (!books.TryGetValue(key, out AttributeBook? book))
+        {
+            book = Timed.StateAt(dateId);
+            books.Add(key, book);
+        }
+
+        return book;
+    }
+
+    /// <summary>The colours of the map mode at a date.</summary>
+    /// <param name="dateId">A date's ID, or null for the starting values.</param>
+    /// <returns>The colouring (it also colours cities when it is an attribute's map mode).</returns>
+    public IProvinceColouring ColouringAt(string? dateId)
+    {
+        if (AttributeId == null)
+        {
+            return new DistinctColouring();
+        }
+
+        AttributeBook book = BookAt(dateId);
+        return new AttributeColouring(() => book, AttributeId, LevelId);
+    }
+
+    /// <summary>The legend of the map mode at a date, counting provinces and cities like the window does.</summary>
+    /// <param name="dateId">A date's ID, or null for the starting values.</param>
+    /// <returns>The legend.</returns>
+    public MapLegend LegendAt(string? dateId)
+    {
+        if (AttributeId == null)
+        {
+            return MapLegend.ForPlainProvinces(Map.ProvinceCount);
+        }
+
+        List<string> ids = new List<string>(Map.ProvinceCount + Features.Cities.Count);
+        foreach (Province province in Map.Provinces)
+        {
+            ids.Add(province.Id);
+        }
+
+        foreach (City city in Features.Cities)
+        {
+            ids.Add(city.Id);
+        }
+
+        return MapLegend.For(BookAt(dateId), AttributeId, LevelId, ids);
+    }
+
+    /// <summary>The name of a date as the date list shows it.</summary>
+    /// <param name="dateId">A date's ID, or null for the starting values.</param>
+    /// <returns>The date's label (for example "Year 1066"); <see cref="StartingValuesLabel"/> for null;
+    /// "" when the map has no dates at all (a date line would mean nothing).</returns>
+    public string DateLabel(string? dateId)
+    {
+        if (Timed.Timeline.Dates.Count == 0)
+        {
+            return "";
+        }
+
+        HistoryDate? date = Timed.Timeline.Find(dateId);
+        return date == null ? StartingValuesLabel : date.Label;
+    }
+
+    /// <summary>The dates a picture set covers: the starting values (null), then every date in order.</summary>
+    /// <returns>The date IDs; a map without dates gives only null.</returns>
+    public IReadOnlyList<string?> AllDateIds()
+    {
+        List<string?> ids = new List<string?> { null };
+        foreach (HistoryDate date in Timed.Timeline.Dates)
+        {
+            ids.Add(date.Id);
+        }
+
+        return ids;
+    }
+}

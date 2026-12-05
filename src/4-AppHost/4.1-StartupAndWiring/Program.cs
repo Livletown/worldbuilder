@@ -30,7 +30,8 @@ public static class Program
     {
         string? startupFile = args.Length > 0 ? args[0] : null;
         using MapFilesConnector files = new MapFilesConnector(AppFolders.Recovery());
-        BuildAvaloniaApp(() => new App(files, startupFile)).StartWithClassicDesktopLifetime(args);
+        MapExportConnector exporter = new MapExportConnector();
+        BuildAvaloniaApp(() => new App(files, startupFile, exporter)).StartWithClassicDesktopLifetime(args);
 
         // Reached when the app closes normally ("using" then releases the
         // autosave slot, so nothing is offered for recovery next time).
