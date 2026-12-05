@@ -2,7 +2,8 @@
 //
 // WHAT: another part of the MapEditor class ("partial class"): which date
 // the map is shown at (step 9), and running the commands that change the
-// history's dates (DateCommands.cs).
+// whole history (ITimeCommand.cs): its dates (DateCommands.cs) and values
+// over a span of dates (ValueOverSpanCommand.cs, step 10).
 //
 // WHY THE DATE SHOWN IS NOT A COMMAND: moving to another date changes what
 // you SEE, not the map, like scrolling. It is not undone by Ctrl+Z, does
@@ -18,7 +19,7 @@ using FantasyMap.Model.Time;
 
 namespace FantasyMap.Model.MapDocument;
 
-/// <summary>The date shown and the date commands (see the file header).</summary>
+/// <summary>The date shown and the history commands (see the file header).</summary>
 public sealed partial class MapEditor
 {
     /// <summary>Raised after another date is shown (also when the date shown was deleted).</summary>
@@ -49,7 +50,7 @@ public sealed partial class MapEditor
     }
 
     /// <summary>
-    /// Runs a date command, records it as one undo step and raises Changed
+    /// Runs a history command (a date command or a value over a span), records it as one undo step and raises Changed
     /// and AttributesChanged. A refused command changes nothing.
     /// </summary>
     /// <param name="command">The command, for example an <see cref="AddDateCommand"/>.</param>

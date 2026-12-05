@@ -9,7 +9,8 @@
 //   - yes/no: "(none)", "yes", "no";
 //   - group family: one row per level (AttributePanelGroups.cs).
 // With several provinces selected, a value picked applies to all of them
-// (one undo step); a row whose provinces differ shows "(mixed)".
+// (one undo step); a row whose provinces differ shows "(mixed)". Under the
+// rows, "Set a value over dates..." (step 10, AttributePanelSpan.cs).
 //
 // WHY "applying": while the panel runs its own command, the change notices
 // it causes are ignored, so the panel is not rebuilt under the cursor
@@ -155,6 +156,7 @@ public sealed partial class AttributePanel
             }
         }
 
+        selectionArea.Children.Add(MakeSpanArea(selected));
         if (selected.Count == 1)
         {
             selectionArea.Children.Add(MakeHistoryArea(selected[0]));
@@ -217,25 +219,15 @@ public sealed partial class AttributePanel
         return box;
     }
 
-    // A category's choices or yes/no, "(none)" first.
+    // A category's choices or yes/no, "(none)" first (ValueChoices.cs).
     private Control MakeListEditor(AttributeDefinition attribute, List<string> selected, AttributeValue? shared, bool mixed)
     {
-        List<string> names = new List<string> { "(none)" };
-        List<AttributeValue?> values = new List<AttributeValue?> { null };
-        if (attribute.Kind == AttributeKind.Category)
+        List<string> names = new List<string>();
+        List<AttributeValue?> values = new List<AttributeValue?>();
+        foreach (KeyValuePair<string, AttributeValue?> entry in ValueChoices.PickedValues(attribute))
         {
-            foreach (CategoryChoice choice in attribute.Choices)
-            {
-                names.Add(choice.Name.Length > 0 ? choice.Name : "(a choice without a name)");
-                values.Add(AttributeValue.FromChoice(choice.Id));
-            }
-        }
-        else
-        {
-            names.Add("yes");
-            values.Add(AttributeValue.FromYesNo(true));
-            names.Add("no");
-            values.Add(AttributeValue.FromYesNo(false));
+            names.Add(entry.Key);
+            values.Add(entry.Value);
         }
 
         ComboBox box = new ComboBox { ItemsSource = names, MinWidth = 150, PlaceholderText = "(mixed)" };
@@ -252,23 +244,15 @@ public sealed partial class AttributePanel
         return box;
     }
 
-    // Applies a typed number or text; returns the text to show, or null when refused.
+    // Applies a typed number or text (read by ValueChoices.cs); returns the
+    // text to show, or null when refused.
     private string? ApplyTypedValue(AttributeDefinition attribute, List<string> selected, string text)
     {
-        AttributeValue? value = null;
-        if (attribute.Kind == AttributeKind.Text)
+        string? problem = ValueChoices.ReadTyped(attribute, text, out AttributeValue? value);
+        if (problem != null)
         {
-            value = text.Length > 0 ? AttributeValue.FromText(text) : null;
-        }
-        else if (text.Trim().Length > 0)
-        {
-            if (!AttributeColours.TryReadNumber(text, out double number))
-            {
-                StatusMessage?.Invoke(this, "'" + text + "' is not a number (write for example 12000 or 3.5).");
-                return null;
-            }
-
-            value = AttributeValue.FromNumber(number);
+            StatusMessage?.Invoke(this, problem);
+            return null;
         }
 
         SetValueFor(selected, attribute.Id, value);
