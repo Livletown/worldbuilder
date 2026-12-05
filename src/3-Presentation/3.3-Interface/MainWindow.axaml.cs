@@ -6,7 +6,7 @@
 // buttons and keyboard shortcuts (the second half, MainWindowToolbar.cs).
 // The editing itself is wired in EditingSession.cs.
 //
-// WHY: showing the version in the window is the simplest way for Alban and his
+// WHY: showing the version in the window is the simplest way for the project owner and his
 // friends to check that they all run the same release. The demo map is built
 // on a background thread (Task.Run) so the window appears at once instead of
 // freezing for the second or so that 5,000 provinces take.

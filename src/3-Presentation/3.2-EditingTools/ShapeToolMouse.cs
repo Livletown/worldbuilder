@@ -159,6 +159,12 @@ public sealed partial class ShapeTool
     }
 
     /// <inheritdoc/>
+    public void ForgetRedo()
+    {
+        // Nothing to forget: this tool never puts an own step back.
+    }
+
+    /// <inheritdoc/>
     public void Cancel()
     {
         if (grab == Grab.None)

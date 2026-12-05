@@ -151,12 +151,16 @@ public sealed partial class MapEditor
         // Values for new pieces of cut provinces, worked out before anything
         // else is stored: if this fails, the shapes are put back as for a
         // failed command, and no half-recorded step is left.
+        // "theCommand" is whichever of the two was run (one is always null).
+        // Both kinds may promise IMakesRecipes or ICopiesValues, so the helpers
+        // below take it as a plain object and check those promises.
+        object? theCommand = mapCommand != null ? mapCommand : featureCommand;
         TimedAttributes attributesBefore = Timed;
         TimedAttributes attributesAfter;
         try
         {
             attributesAfter = AttributeInheritance.CopyToNewPieces(Timed, before, after, Map);
-            attributesAfter = AttributeInheritance.CopyAsked(attributesAfter, (object?)mapCommand ?? featureCommand, Map);
+            attributesAfter = AttributeInheritance.CopyAsked(attributesAfter, theCommand, Map);
         }
         catch (Exception)
         {
@@ -165,7 +169,7 @@ public sealed partial class MapEditor
         }
 
         List<BorderRecipe> setAside = SetAsideRecipes(before, after);
-        List<BorderRecipe> made = KeepMadeRecipes((object?)mapCommand ?? featureCommand, setAside);
+        List<BorderRecipe> made = KeepMadeRecipes(theCommand, setAside);
         made.AddRange(KeepPieceRecipes(before, after, setAside));
         MapFeatures featuresBefore = Features;
         Timed = attributesAfter;

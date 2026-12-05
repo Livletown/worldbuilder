@@ -165,7 +165,8 @@ public sealed partial class ShapeTool
 
     // Turns the changed lines into commands and runs them: one for the
     // borders (provinces and lone lines), one for the rivers. Both kinds
-    // changed at once (rare) make two undo steps.
+    // changed at once (rare) make two undo steps; if the river step is
+    // refused, the border step is undone, so the edit is all or nothing.
     private CommandResult Run(Dictionary<string, Position> movedPoints, Dictionary<string, List<Position>> changedLines, string done)
     {
         Dictionary<string, List<Position>> exactLines = new Dictionary<string, List<Position>>(StringComparer.Ordinal);
@@ -199,10 +200,15 @@ public sealed partial class ShapeTool
 
         if (riverLines.Count > 0 && (result == null || result.WasDone))
         {
+            bool bordersDone = result != null;
             Dictionary<string, RiverLine>? lines = RiverLines(riverLines, FineSnap.From(snap));
             result = lines == null
                 ? CommandResult.Refused("Edit river", "the river's style would make it touch itself; try a smaller change.")
                 : RunSafely(() => new RiverLinesCommand("Edit river", lines, snap));
+            if (bordersDone && !result.WasDone)
+            {
+                editor.Undo();  // the borders' half of the edit goes too
+            }
         }
 
         result ??= CommandResult.Refused("Edit shape", "nothing to change.");

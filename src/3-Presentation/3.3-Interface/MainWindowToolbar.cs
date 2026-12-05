@@ -62,6 +62,7 @@ public sealed partial class MainWindow
         // non-image bytes would copy that file on the next save.
         Bitmap? picture = MakePicture(imageBytes);
         backgroundBytes = picture == null ? null : imageBytes;
+        ShowImage(true);  // a map always opens with its image shown
         ShowPicture(editor.Background, picture);
         ForgetFile();
         session.Selection.SelectionChanged += (sender, e) => UpdateButtons();

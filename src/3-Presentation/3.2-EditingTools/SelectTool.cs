@@ -73,7 +73,8 @@ public sealed partial class SelectTool : IMapTool
     private bool pressedWithShift;
     private string? pressedOn;           // the province under the press, or null
     private bool clickWaits;             // the press was on a selected province (or city, river, lone line): click or move?
-    private Action? waitingClick;        // what a click (no drag) on a selected city, river or lone line does, or null
+    private string? waitingId;           // a selected city, river or lone line pressed: a click (no drag) selects it alone
+    private List<string>? waitingList;   // with waitingId: selectedRivers or selectedLines, or null for a city
     private readonly List<Position> area = new List<Position>();  // the rectangle's corners or the lasso, map units
 
     /// <summary>Creates a selection tool for one map view and one editor.</summary>
@@ -139,7 +140,8 @@ public sealed partial class SelectTool : IMapTool
         // click (GroupOf) is for provinces; a city is selected alone. A drag
         // that starts on a city draws a selection area.
         string? city = CityAt(screen);
-        waitingClick = null;
+        waitingId = null;
+        waitingList = null;
         if (city != null)
         {
             // A press on a selected city (no Shift) may start a move of the
@@ -147,7 +149,7 @@ public sealed partial class SelectTool : IMapTool
             clickWaits = !extend && selectedCities.Contains(city);
             if (clickWaits)
             {
-                waitingClick = () => ClickCity(city, false);
+                waitingId = city;
             }
             else
             {
@@ -172,7 +174,8 @@ public sealed partial class SelectTool : IMapTool
             clickWaits = !extend && list.Contains(id);
             if (clickWaits)
             {
-                waitingClick = () => ClickLine(list, id, false);
+                waitingId = id;
+                waitingList = list;
             }
             else
             {
@@ -240,9 +243,13 @@ public sealed partial class SelectTool : IMapTool
         {
             // A click (no drag) on a selected province (or city, river, lone
             // line): it alone is selected now.
-            if (waitingClick != null)
+            if (waitingId != null && waitingList == null)
             {
-                waitingClick();
+                ClickCity(waitingId, false);
+            }
+            else if (waitingId != null)
+            {
+                ClickLine(waitingList!, waitingId, false);
             }
             else
             {

@@ -5,15 +5,20 @@
 // same offset, as ONE undo step (after 0.15.0, the project owner's request
 // "moving cities, rivers, lone lines"). Order:
 //   1. the selected rivers' shape changes (a cut along them, or a water
-//      channel) are taken back, so the provinces are moved without them;
-//   2. the provinces move exactly as with TransformProvincesCommand (they
+//      channel) are taken back, so the provinces are moved without them
+//      (refused when that joins a selected province with one that is not
+//      selected: the joined province would otherwise drag along, or leave
+//      behind, the half that was not selected);
+//   2. the lone lines are erased (their moved lines are noted first), so
+//      provinces moved onto them do not swallow them;
+//   3. the provinces move exactly as with TransformProvincesCommand (they
 //      fill only empty space, recipes follow, values follow);
-//   3. the lone lines still lone are erased and drawn again at their new
-//      place (a lone line put across provinces cuts them, as any line
-//      drawn there would); a styled one keeps its recipe;
-//   4. the rivers get their moved line (and recipe) and their effects are
+//   4. the lone lines are drawn again at their new place (a lone line put
+//      across provinces cuts them, as any line drawn there would); a
+//      styled one keeps its recipe (MoveSelectionCommandLines.cs);
+//   5. the rivers get their moved line (and recipe) and their effects are
 //      made again there;
-//   5. the cities move.
+//   6. the cities move.
 //
 // WHY A FEATURE COMMAND: rivers and cities are "features" (MapFeatures.cs);
 // a feature command may change the map's shapes too, so one command does
@@ -30,7 +35,7 @@ namespace Worldbuilder.Model.MapDocument;
 /// Moves provinces, lone lines, rivers and cities together. Example:
 /// <c>editor.Execute(new MoveSelectionCommand(provinces, lines, rivers, cities, new Position(40, 0), 0, 2, BorderRestyler.For(editor)))</c>.
 /// </summary>
-public sealed class MoveSelectionCommand : IFeatureCommand, IMakesRecipes, ICopiesValues
+public sealed partial class MoveSelectionCommand : IFeatureCommand, IMakesRecipes, ICopiesValues
 {
     private readonly List<string> provinceIds;
     private readonly List<string> loneBorderIds;
@@ -114,8 +119,10 @@ public sealed class MoveSelectionCommand : IFeatureCommand, IMakesRecipes, ICopi
 
         ShapeTransform move = ShapeTransform.Move(offset);
         string? refusal = UnshapeRivers(features, map);
+        List<MovedLine> movedLines = new List<MovedLine>();
+        refusal ??= TakeLoneLines(map, move, movedLines);
         refusal ??= MoveProvinces(map, move);
-        refusal ??= MoveLoneLines(map, move);
+        refusal ??= AddLoneLines(map, movedLines);
         if (refusal != null)
         {
             return FeatureEdit.Refused(refusal);
@@ -155,10 +162,27 @@ public sealed class MoveSelectionCommand : IFeatureCommand, IMakesRecipes, ICopi
     // Step 1 of the file header.
     private string? UnshapeRivers(MapFeatures features, ProvinceMap map)
     {
+        HashSet<string> selected = new HashSet<string>(provinceIds, StringComparer.Ordinal);
         foreach (string riverId in riverIds)
         {
             River? river = features.FindRiver(riverId);
-            string? refusal = river == null ? null : RiverShaper.Unshape(map, river);
+            if (river == null)
+            {
+                continue;
+            }
+
+            // Taking back the cut joins the provinces on its two sides: with
+            // only one of them selected, the joined province would drag the
+            // other half along (or leave the selected half behind).
+            foreach ((string Left, string Right) pair in RiverShaper.ProvincesJoinedByUnshaping(map, river))
+            {
+                if (selected.Contains(pair.Left) != selected.Contains(pair.Right))
+                {
+                    return "A selected river cuts a selected province in two. Select the provinces on both sides of it, or move the river alone.";
+                }
+            }
+
+            string? refusal = RiverShaper.Unshape(map, river);
             if (refusal != null)
             {
                 return RiverCommandRules.Capitalised(refusal);
@@ -168,7 +192,7 @@ public sealed class MoveSelectionCommand : IFeatureCommand, IMakesRecipes, ICopi
         return null;
     }
 
-    // Step 2 of the file header.
+    // Step 3 of the file header.
     private string? MoveProvinces(ProvinceMap map, ShapeTransform move)
     {
         List<string> existing = provinceIds.FindAll(map.HasProvince);
@@ -182,59 +206,6 @@ public sealed class MoveSelectionCommand : IFeatureCommand, IMakesRecipes, ICopi
         madeRecipes.AddRange(provinces.MadeRecipes);
         valuesFrom = provinces.ValuesFrom;
         return refusal;
-    }
-
-    // Step 3 of the file header.
-    private string? MoveLoneLines(ProvinceMap map, ShapeTransform move)
-    {
-        HashSet<string> stillLone = new HashSet<string>(map.FindLoneBorderIds(), StringComparer.Ordinal);
-        List<string> lines = loneBorderIds.FindAll(stillLone.Contains);
-        if (lines.Count == 0)
-        {
-            return null;
-        }
-
-        // Each line's moved positions and, for a styled one, its moved recipe.
-        List<List<Position>> movedLines = new List<List<Position>>();
-        List<(BorderRecipe Recipe, List<Position> Line)> styled = new List<(BorderRecipe Recipe, List<Position> Line)>();
-        foreach (string borderId in lines)
-        {
-            List<Position> moved = Moved(map.FullLine(map.GetBorder(borderId)), move);
-            movedLines.Add(moved);
-            (List<Position> Line, BorderRecipe Recipe)? recipe = restyler.NewLine(map, borderId, move, 1, false);
-            if (recipe != null)
-            {
-                styled.Add((recipe.Value.Recipe, moved));
-            }
-        }
-
-        ProvinceChanges erased = map.EraseBorders(lines);
-        if (erased.WasRefused)
-        {
-            return erased.RefusalReason;
-        }
-
-        RecipePieceIndex index = new RecipePieceIndex(styled);
-        double fineSnap = FineSnap.From(snapDistance);
-        foreach (List<Position> line in movedLines)
-        {
-            ProvinceChanges added = map.AddLine(line, fineSnap);
-            if (added.WasRefused)
-            {
-                return added.RefusalReason;
-            }
-
-            foreach (string borderId in added.Borders.AddedBorderIds)
-            {
-                BorderRecipe? recipe = index.Find(borderId, map.FullLine(map.GetBorder(borderId)));
-                if (recipe != null)
-                {
-                    madeRecipes.Add(recipe);
-                }
-            }
-        }
-
-        return null;
     }
 
     private static List<Position> Moved(IEnumerable<Position> line, ShapeTransform move)

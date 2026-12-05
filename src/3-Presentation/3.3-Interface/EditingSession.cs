@@ -184,12 +184,17 @@ public sealed partial class EditingSession
     {
         // The tool in use first takes back its own unfinished steps (a node
         // of Draw straight, a drag still going on, a move of the image).
-        string? own = (view.Tool as IUndoesOwnSteps)?.UndoOwnStep();
+        IUndoesOwnSteps? tool = view.Tool as IUndoesOwnSteps;
+        string? own = tool?.UndoOwnStep();
         if (own != null)
         {
             StatusMessage?.Invoke(this, "Undone: " + own + ".");
             return;
         }
+
+        // Ctrl+Z now goes past the tool's own steps: a later Ctrl+Y must redo
+        // this map step, not an own step taken back earlier.
+        tool?.ForgetRedo();
 
         string? name = Editor.Undo();
         StatusMessage?.Invoke(this, name == null ? "Nothing to undo." : "Undone: " + name + ".");

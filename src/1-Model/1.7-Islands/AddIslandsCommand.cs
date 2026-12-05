@@ -39,7 +39,6 @@ namespace Worldbuilder.Model.Islands;
 public sealed partial class AddIslandsCommand : IMapCommand, IMakesRecipes
 {
     private readonly List<IslandPlan> plans;
-    private IslandPlan plan;  // the plan being added (one of plans)
     private readonly List<BorderRecipe> madeRecipes = new List<BorderRecipe>();
     private readonly Dictionary<string, List<Position>> recipeLines = new Dictionary<string, List<Position>>(StringComparer.Ordinal);
 
@@ -61,18 +60,19 @@ public sealed partial class AddIslandsCommand : IMapCommand, IMakesRecipes
         {
             throw new ArgumentException("Give at least one plan.", nameof(plans));
         }
-
-        plan = this.plans[0];
     }
 
     /// <inheritdoc/>
     public string Name
     {
-        get { return plans.Count == 1 && plan.Outlines.Count == 1 ? "Add island" : "Add islands"; }
+        get { return plans.Count == 1 && plans[0].Outlines.Count == 1 ? "Add island" : "Add islands"; }
     }
 
     /// <summary>After Apply: how many islands of later groups were left out because earlier groups covered or touched them.</summary>
     public int LeftOut { get; private set; }
+
+    /// <summary>After Apply: how many islands were really drawn (left-out ones and coasts the map refused are not counted).</summary>
+    public int AddedIslands { get; private set; }
 
     /// <summary>After Apply: the IDs of every province made (all islands, all their provinces).</summary>
     public IReadOnlyList<string> MadeProvinceIds { get; private set; } = new List<string>();
@@ -94,17 +94,19 @@ public sealed partial class AddIslandsCommand : IMapCommand, IMakesRecipes
         recipeLines.Clear();
         UnsplitIslands = 0;
         LeftOut = 0;
+        AddedIslands = 0;
         HashSet<string> before = ProvinceIds(map);
         int drawn = 0;
         for (int p = 0; p < plans.Count; p++)
         {
-            plan = plans[p];
-            string? refused = AddPlan(map, p > 0, ref drawn);
+            string? refused = AddPlan(map, plans[p], p > 0, ref drawn);
             if (refused != null)
             {
                 return refused;
             }
         }
+
+        AddedIslands = drawn;
 
         if (drawn == 0)
         {
@@ -127,10 +129,10 @@ public sealed partial class AddIslandsCommand : IMapCommand, IMakesRecipes
         return null;
     }
 
-    // Adds the islands of the current plan; "checkAgain": a later group,
+    // Adds the islands of one plan; "checkAgain": a later group,
     // whose islands are checked again against the islands just added.
     // Null when done, or why the whole command must be refused.
-    private string? AddPlan(ProvinceMap map, bool checkAgain, ref int drawn)
+    private string? AddPlan(ProvinceMap map, IslandPlan plan, bool checkAgain, ref int drawn)
     {
         for (int i = 0; i < plan.Outlines.Count; i++)
         {
@@ -140,7 +142,7 @@ public sealed partial class AddIslandsCommand : IMapCommand, IMakesRecipes
                 continue;
             }
 
-            string? islandId = DrawCoast(map, plan.Outlines[i], plan.CoastSeed(i));
+            string? islandId = DrawCoast(map, plan, plan.Outlines[i], plan.CoastSeed(i));
             if (islandId == null)
             {
                 continue;
@@ -149,7 +151,7 @@ public sealed partial class AddIslandsCommand : IMapCommand, IMakesRecipes
             drawn++;
             if (plan.ProvinceCounts[i] > 1)
             {
-                string? refused = SplitIsland(map, islandId, plan.ProvinceCounts[i], i);
+                string? refused = SplitIsland(map, plan, islandId, plan.ProvinceCounts[i], i);
                 if (refused != null)
                 {
                     // The split command may have drawn some lines before it
@@ -165,7 +167,7 @@ public sealed partial class AddIslandsCommand : IMapCommand, IMakesRecipes
     }
 
     // Draws one coast; gives the new island's province ID, or null when the map refused it.
-    private string? DrawCoast(ProvinceMap map, IReadOnlyList<Position> outline, int seed)
+    private string? DrawCoast(ProvinceMap map, IslandPlan plan, IReadOnlyList<Position> outline, int seed)
     {
         HashSet<string> before = ProvinceIds(map);
         IslandSettings settings = plan.Settings;
@@ -197,7 +199,7 @@ public sealed partial class AddIslandsCommand : IMapCommand, IMakesRecipes
     // Splits one island; gives null when done (or when the island is too
     // small to split at all: it then stays one province, nothing was drawn),
     // or why the split command refused after it may have started drawing.
-    private string? SplitIsland(ProvinceMap map, string islandId, int count, int index)
+    private string? SplitIsland(ProvinceMap map, IslandPlan plan, string islandId, int count, int index)
     {
         IslandSettings settings = plan.Settings;
         SplitSettings split = new SplitSettings

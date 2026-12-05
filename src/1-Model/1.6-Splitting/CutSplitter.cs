@@ -148,12 +148,13 @@ public static class CutSplitter
             x = (x * (1 - settings.Stretch)) + (stretchX * sign * settings.Stretch);
             y = (y * (1 - settings.Stretch)) + (stretchY * sign * settings.Stretch);
 
-            Func<int, double> bend = curved ? MakeBend(cells, x, y) : cell => 0;
+            // Straight cuts: no bend at all (amount 0).
+            Bend bend = curved ? MakeBend(cells, x, y) : new Bend(0, 0, 0, 1);
             List<(double Key, int Cell)> keyed = new List<(double Key, int Cell)>();
             foreach (int cell in cells)
             {
                 double along = ((cell % grid.Width) * x) + ((cell / grid.Width) * y);
-                keyed.Add((along + (waviness * (noise[cell] - 0.5)) + bend(cell), cell));
+                keyed.Add((along + (waviness * (noise[cell] - 0.5)) + BendOf(bend, cell, x, y), cell));
             }
 
             // Ties are broken by cell number, so the order never depends on the sorting method.
@@ -167,9 +168,14 @@ public static class CutSplitter
             return result;
         }
 
-        // Curved cuts (see the file header): the extra amount for each cell,
+        // The numbers of one curved cut (see the file header): its size
+        // "Amount" (A), its mix "Arc" (a) of arc and S, and the middle and
+        // half-width of the piece measured across the cut direction.
+        private readonly record struct Bend(double Amount, double Arc, double Middle, double HalfWidth);
+
+        // Curved cuts (see the file header): draws the numbers of one bend,
         // given the direction (x, y) the cells are sorted along.
-        private Func<int, double> MakeBend(List<int> cells, double x, double y)
+        private Bend MakeBend(List<int> cells, double x, double y)
         {
             // Across the direction: the perpendicular (-y, x). The piece's
             // extent across and along it, to scale t and the bend.
@@ -198,11 +204,17 @@ public static class CutSplitter
             double sign = random.NextDouble() < 0.5 ? -1 : 1;
             double amount = sign * (0.4 + (0.6 * random.NextDouble())) * most * settings.Irregular;
             double arc = random.NextDouble();
-            return cell =>
-            {
-                double t = ((-(cell % grid.Width) * y) + ((cell / grid.Width) * x) - middle) / halfWidth;
-                return amount * ((arc * t * t) + ((1 - arc) * t * t * t));
-            };
+            return new Bend(amount, arc, middle, halfWidth);
+        }
+
+        // The extra amount added to one cell's place along the cut direction
+        // (x, y): A * (a * t^2 + (1 - a) * t^3), t = where the cell lies
+        // across the piece, from -1 (one side) to 1 (the other).
+        private double BendOf(Bend bend, int cell, double x, double y)
+        {
+            double across = (-(cell % grid.Width) * y) + ((cell / grid.Width) * x);
+            double t = (across - bend.Middle) / bend.HalfWidth;
+            return bend.Amount * ((bend.Arc * t * t) + ((1 - bend.Arc) * t * t * t));
         }
 
         // The main axis of the cells (a unit vector), from their covariance matrix

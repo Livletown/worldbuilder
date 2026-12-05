@@ -19,3 +19,5 @@
 **Erase many (after step 13).** The Select tool also picks lone lines and rivers (`SelectToolLines.cs`: a click within 5 pixels, an area for those entirely inside it, Ctrl+A); Delete erases the whole selection in one undo step. The eraser has Rectangle and Lasso modes (`EraserToolArea.cs`) that delete everything inside the area at once, by the same rules (`AreaSelection`). The pens' right-button eraser is a second `EraserTool` that always stays in Borders mode.
 
 **Not here yet.** Style and roughness brush (after the terrain style lab, step 5).
+
+**0.16.0.** `IUndoesOwnSteps.cs`: Ctrl+Z first takes back a tool's own unfinished steps (Draw straight nodes, an Edit shape drag, image moves, island groups). Edit shape also edits lone lines and rivers (`ShapeLine.cs`, `ShapeToolTargets.cs`); Select moves cities, rivers and lone lines with the selection (`SelectToolMoveFeatures.cs`); the Island tool places several groups with Shift (`IslandToolGroups.cs`).

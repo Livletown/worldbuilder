@@ -172,13 +172,7 @@ public sealed partial class IslandTool : IMapTool, IUndoesOwnSteps
             return false;
         }
 
-        int islands = 0;
-        foreach (IslandPlan one in plans)
-        {
-            islands += one.Outlines.Count;
-        }
-
-        islands -= command.LeftOut;
+        int islands = command.AddedIslands;
         string unsplit = command.UnsplitIslands == 0 ? string.Empty : " " + command.UnsplitIslands + " island(s) were too small for their provinces and stayed whole.";
         string leftOut = command.LeftOut == 0 ? string.Empty : " " + command.LeftOut + " island(s) touched another one and were left out.";
         StatusMessage?.Invoke(this, "Added " + islands + " island(s), " + command.MadeProvinceIds.Count + " province(s)." + unsplit + leftOut + " Undo takes it back.");

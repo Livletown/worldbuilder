@@ -63,6 +63,51 @@ public sealed class MoveSelectionCommandTests
         Assert.NotNull(editor.FindRecipe(lone));
     }
 
+    [Fact]
+    public void Moving_one_half_of_a_province_cut_by_a_moved_river_is_refused_and_both_halves_move()
+    {
+        MapEditor editor = new MapEditor();
+        Assert.True(editor.Execute(new DrawLineCommand(Square(), 1)).WasDone);
+        River river = new River(StableIds.NewRiverId(), "Split", new[] { new Position(150, 90), new Position(150, 310) },
+            null, new RiverEffects(false, true, false, 4));
+        Assert.True(editor.Execute(new AddRiverCommand(river, 1)).WasDone);
+        string left = editor.Map.FindProvinceAt(new Position(120, 200))!;
+        string right = editor.Map.FindProvinceAt(new Position(200, 200))!;
+        string before = MapFingerprint.Of(editor.Map);
+
+        CommandResult half = editor.Execute(new MoveSelectionCommand(new[] { left }, new string[0], new[] { river.Id },
+            new string[0], new Position(500, 0), 0, 1, BorderRestyler.For(editor)));
+        Assert.False(half.WasDone);
+        Assert.Equal(before, MapFingerprint.Of(editor.Map));
+
+        CommandResult both = editor.Execute(new MoveSelectionCommand(new[] { left, right }, new string[0], new[] { river.Id },
+            new string[0], new Position(500, 0), 0, 1, BorderRestyler.For(editor)));
+        Assert.True(both.WasDone, both.RefusalReason);
+        Assert.Equal(2, editor.Map.ProvinceCount);
+        Assert.Null(editor.Map.FindProvinceAt(new Position(200, 200)));
+        Assert.NotNull(editor.Map.FindProvinceAt(new Position(620, 200)));
+        Assert.NotNull(editor.Map.FindProvinceAt(new Position(700, 200)));
+    }
+
+    [Fact]
+    public void A_lone_line_where_the_moved_province_lands_still_moves()
+    {
+        MapEditor editor = new MapEditor();
+        Assert.True(editor.Execute(new DrawLineCommand(Square(), 1)).WasDone);
+        Assert.True(editor.Execute(new DrawLineCommand(new[] { new Position(400, 150), new Position(400, 250) }, 1)).WasDone);
+        string province = editor.Map.FindProvinceAt(new Position(200, 200))!;
+        string lone = Assert.Single(editor.Map.FindLoneBorderIds());
+
+        CommandResult result = editor.Execute(new MoveSelectionCommand(new[] { province }, new[] { lone }, new string[0],
+            new string[0], new Position(200, 0), 0, 1, BorderRestyler.For(editor)));
+
+        Assert.True(result.WasDone, result.RefusalReason);
+        string moved = Assert.Single(editor.Map.FindLoneBorderIds());
+        Assert.Equal(600, editor.Map.FullLine(editor.Map.GetBorder(moved))[0].X, 6);
+        Assert.Equal(1, editor.Map.ProvinceCount);
+        ProvinceChecks.AssertConsistent(editor.Map, 1, true);
+    }
+
     private static List<Position> Square()
     {
         return new List<Position>

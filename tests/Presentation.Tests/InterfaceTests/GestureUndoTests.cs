@@ -68,6 +68,32 @@ public sealed class GestureUndoTests
     }
 
     [AvaloniaFact]
+    public void After_Ctrl_Z_goes_past_the_nodes_Ctrl_Y_redoes_the_map_step_not_the_node()
+    {
+        MainWindow window = OpenWithOneProvince();
+        try
+        {
+            EditingSession session = window.Session!;
+            window.PickTool(ToolChoice.DrawStraight);
+            PenTool pen = session.Pen;
+            pen.Pressed(Screen(window, 1300, 100), false);
+            pen.Pressed(Screen(window, 1500, 100), false);
+            window.KeyPressQwerty(PhysicalKey.Z, RawInputModifiers.Control);  // takes back the second node
+            window.KeyPressQwerty(PhysicalKey.Z, RawInputModifiers.Control);  // takes back the first node
+            window.KeyPressQwerty(PhysicalKey.Z, RawInputModifiers.Control);  // undoes the square
+            Assert.Equal(0, session.Editor.Map.ProvinceCount);
+
+            window.KeyPressQwerty(PhysicalKey.Y, RawInputModifiers.Control);
+            Assert.Equal(1, session.Editor.Map.ProvinceCount);
+            Assert.Empty(pen.Nodes);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void Ctrl_Z_puts_the_background_image_back_and_Ctrl_Y_moves_it_again()
     {
         MainWindow window = OpenWithOneProvince();

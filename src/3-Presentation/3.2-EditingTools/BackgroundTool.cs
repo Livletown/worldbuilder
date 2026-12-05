@@ -153,6 +153,20 @@ public sealed class BackgroundTool : IMapTool, IUndoesOwnSteps
         return Swap(takenBack, earlier) ? "the image's move" : null;
     }
 
+    /// <inheritdoc/>
+    public void ForgetRedo()
+    {
+        takenBack.Clear();
+    }
+
+    /// <summary>Forgets every move of the image (called when the image is removed or replaced, so that
+    /// choosing the same file again does not bring back the old moves).</summary>
+    public void ForgetMoves()
+    {
+        earlier.Clear();
+        takenBack.Clear();
+    }
+
     // Puts the image back at the latest place of "from", and remembers the
     // present place in "to". False when "from" holds no place of the
     // picture shown now (another picture was chosen meanwhile: both lists

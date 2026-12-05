@@ -58,6 +58,12 @@ public sealed partial class IslandTool
     }
 
     /// <inheritdoc/>
+    public void ForgetRedo()
+    {
+        // Nothing to forget: this tool never puts an own step back.
+    }
+
+    /// <inheritdoc/>
     public void PaintOverlay(DrawingContext context, Viewport viewport)
     {
         ArgumentNullException.ThrowIfNull(context);

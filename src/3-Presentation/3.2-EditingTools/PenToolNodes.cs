@@ -137,6 +137,12 @@ public sealed partial class PenTool
         return "a node (" + nodes.Count + " now)";
     }
 
+    /// <inheritdoc/>
+    public void ForgetRedo()
+    {
+        takenBack.Clear();
+    }
+
     private void PressedWithNodes(Position screen)
     {
         UpdateSnap(screen);

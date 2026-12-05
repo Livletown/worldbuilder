@@ -27,4 +27,8 @@ public interface IUndoesOwnSteps
     /// <summary>Puts back the tool's own step last taken back, if any.</summary>
     /// <returns>What was put back, or null when there is none: the map's history is then redone instead.</returns>
     string? RedoOwnStep();
+
+    /// <summary>Forgets the own steps that Redo could put back. Called when Ctrl+Z went past the tool's own
+    /// steps to the map's history: Ctrl+Y must then redo that map step, not an older own step.</summary>
+    void ForgetRedo();
 }

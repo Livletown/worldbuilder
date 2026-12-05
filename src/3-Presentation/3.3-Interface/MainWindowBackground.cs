@@ -5,7 +5,7 @@
 //
 // HOW IT IS KEPT: the map editor holds the image's NAME and PLACE
 // (MapEditor.Background, saved in the map file); this window holds the
-// image file's BYTES (saved beside the map file by the storage set, Alban's
+// image file's BYTES (saved beside the map file by the storage set, the project owner's
 // choice of 5 December 2026) and the picture made from them for the screen.
 // On loading, the image is placed over the part of the map in view,
 // keeping its proportions.
@@ -80,6 +80,7 @@ public sealed partial class MainWindow
 
         backgroundBytes = bytes;
         ShowImage(true);  // a newly chosen image is always shown
+        session.BackgroundMover.ForgetMoves();  // the old image's moves mean nothing for the new one
         ShowPicture(background, picture);
         session.Editor.SetBackground(background);
         if (OpacitySlider.Value > 0.6)
@@ -204,6 +205,7 @@ public sealed partial class MainWindow
     {
         backgroundBytes = null;
         ShowPicture(null, null);
+        session?.BackgroundMover.ForgetMoves();
         session?.Editor.SetBackground(null);
         MessageText.Text = "Background image removed.";
     }
