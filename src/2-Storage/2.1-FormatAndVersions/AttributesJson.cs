@@ -16,7 +16,9 @@
 // 300-line limit; this keeps everything about attributes in one place.
 //
 // NEWER APPS: an attribute whose "kind" this app does not know (for example
-// "link", one day) is kept as it is, raw, and written back unchanged. Unknown
+// "link", one day) is kept as it is, raw, and written back unchanged. The
+// price: a typing mistake such as "Category" (capital C) is also taken for
+// a newer kind, so that attribute is kept but not shown. Unknown
 // fields in an attribute or a choice are kept as extra fields. So friends
 // with different app versions never lose each other's attributes.
 
@@ -185,18 +187,7 @@ internal static class AttributesJson
         }
         else if (kind == FieldNames.KindNumber)
         {
-            double low = item.Number(FieldNames.Low);
-            double high = item.Number(FieldNames.High);
-            MapColour lowColour = ReadColour(item, FieldNames.LowColour, problems);
-            MapColour highColour = ReadColour(item, FieldNames.HighColour, problems);
-            if (!NumberScale.IsValid(low, high))
-            {
-                problems.Add(item.Path + ": \"high\" must be above \"low\".");
-            }
-            else
-            {
-                attribute = AttributeDefinition.MakeNumber(id, name, new NumberScale(low, high, lowColour, highColour), extras);
-            }
+            attribute = ReadNumberAttribute(item, id, name, extras, problems);
         }
         else if (kind == FieldNames.KindText)
         {
@@ -210,6 +201,22 @@ internal static class AttributesJson
         }
 
         return problems.Count > problemsBefore ? null : attribute;
+    }
+
+    // A number attribute: its scale (low, high and their colours).
+    private static AttributeDefinition? ReadNumberAttribute(JsonFieldReader item, string id, string name, ExtraFields extras, List<string> problems)
+    {
+        double low = item.Number(FieldNames.Low);
+        double high = item.Number(FieldNames.High);
+        MapColour lowColour = ReadColour(item, FieldNames.LowColour, problems);
+        MapColour highColour = ReadColour(item, FieldNames.HighColour, problems);
+        if (!NumberScale.IsValid(low, high))
+        {
+            problems.Add(item.Path + ": \"high\" must be above \"low\" (and not too far from it).");
+            return null;
+        }
+
+        return AttributeDefinition.MakeNumber(id, name, new NumberScale(low, high, lowColour, highColour), extras);
     }
 
     private static List<CategoryChoice> ReadChoices(JsonFieldReader item, List<string> problems)

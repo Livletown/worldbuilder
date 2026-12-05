@@ -11,7 +11,8 @@
 // methods, so a value can never be half one kind and half another.
 //
 // "Kept" values belong to an attribute made by a newer version of the app
-// (AttributeKind.FromNewerApp): their raw file text is kept unchanged.
+// (AttributeKind.FromNewerApp): their raw file text is kept unchanged, in
+// RawJson.
 //
 // It is a "record": two values with the same content count as equal, which
 // is what "did this command change anything?" needs.
@@ -26,13 +27,14 @@ namespace FantasyMap.Model.Attributes;
 /// </summary>
 public sealed record AttributeValue
 {
-    private AttributeValue(AttributeKind kind, string? choiceId, double number, string? text, bool yes)
+    private AttributeValue(AttributeKind kind, string? choiceId, double number, string? text, bool yes, string? rawJson)
     {
         Kind = kind;
         ChoiceId = choiceId;
         Number = number;
         Text = text;
         Yes = yes;
+        RawJson = rawJson;
     }
 
     /// <summary>The kind of attribute this value is for.</summary>
@@ -44,11 +46,14 @@ public sealed record AttributeValue
     /// <summary>For a number attribute: the number; otherwise 0.</summary>
     public double Number { get; }
 
-    /// <summary>For a text attribute: the text; for a kept value: its raw file text; otherwise null.</summary>
+    /// <summary>For a text attribute: the text; otherwise null.</summary>
     public string? Text { get; }
 
     /// <summary>For a yes/no attribute: true for yes; otherwise false.</summary>
     public bool Yes { get; }
+
+    /// <summary>For a value kept from a newer app: its raw file text; otherwise null.</summary>
+    public string? RawJson { get; }
 
     /// <summary>A category value.</summary>
     /// <param name="choiceId">The ID of one of the attribute's choices.</param>
@@ -56,7 +61,7 @@ public sealed record AttributeValue
     public static AttributeValue FromChoice(string choiceId)
     {
         ArgumentNullException.ThrowIfNull(choiceId);
-        return new AttributeValue(AttributeKind.Category, choiceId, 0, null, false);
+        return new AttributeValue(AttributeKind.Category, choiceId, 0, null, false, null);
     }
 
     /// <summary>A number value.</summary>
@@ -70,7 +75,7 @@ public sealed record AttributeValue
             throw new ArgumentException("A number value must be a finite number.", nameof(number));
         }
 
-        return new AttributeValue(AttributeKind.Number, null, number, null, false);
+        return new AttributeValue(AttributeKind.Number, null, number, null, false, null);
     }
 
     /// <summary>A text value.</summary>
@@ -79,7 +84,7 @@ public sealed record AttributeValue
     public static AttributeValue FromText(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        return new AttributeValue(AttributeKind.Text, null, 0, text, false);
+        return new AttributeValue(AttributeKind.Text, null, 0, text, false, null);
     }
 
     /// <summary>A yes/no value.</summary>
@@ -87,7 +92,7 @@ public sealed record AttributeValue
     /// <returns>The value.</returns>
     public static AttributeValue FromYesNo(bool yes)
     {
-        return new AttributeValue(AttributeKind.YesNo, null, 0, null, yes);
+        return new AttributeValue(AttributeKind.YesNo, null, 0, null, yes, null);
     }
 
     /// <summary>A value of an attribute made by a newer app version, kept as its raw file text.</summary>
@@ -96,7 +101,7 @@ public sealed record AttributeValue
     public static AttributeValue Kept(string rawJson)
     {
         ArgumentNullException.ThrowIfNull(rawJson);
-        return new AttributeValue(AttributeKind.FromNewerApp, null, 0, rawJson, false);
+        return new AttributeValue(AttributeKind.FromNewerApp, null, 0, null, false, rawJson);
     }
 
     /// <summary>True when this value can belong to the given attribute (same kind; for a category, an existing choice).</summary>

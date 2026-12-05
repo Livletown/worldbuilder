@@ -28,11 +28,13 @@ public sealed class HistoryEntry
     /// <param name="after">The same elements after it.</param>
     /// <param name="removedRecipes">Recipes of borders the command changed or removed (set aside, put back on undo).</param>
     /// <param name="addedRecipes">Recipes the command made (taken out on undo, back on redo); null means none.</param>
-    /// <param name="attributesBefore">The attribute book before the command; null means the empty book.</param>
-    /// <param name="attributesAfter">The attribute book after it; null means the same as before.</param>
+    /// <param name="attributesBefore">The attribute book before the command (required: undo puts it back).</param>
+    /// <param name="attributesAfter">The attribute book after it (the same object when the command did not touch attributes).</param>
     public HistoryEntry(string name, ElementStates before, ElementStates after, IReadOnlyList<BorderRecipe> removedRecipes,
-        IReadOnlyList<BorderRecipe>? addedRecipes = null, AttributeBook? attributesBefore = null, AttributeBook? attributesAfter = null)
+        IReadOnlyList<BorderRecipe>? addedRecipes, AttributeBook attributesBefore, AttributeBook attributesAfter)
     {
+        ArgumentNullException.ThrowIfNull(attributesBefore);
+        ArgumentNullException.ThrowIfNull(attributesAfter);
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(before);
         ArgumentNullException.ThrowIfNull(after);
@@ -42,8 +44,8 @@ public sealed class HistoryEntry
         After = after;
         RemovedRecipes = new List<BorderRecipe>(removedRecipes);
         AddedRecipes = addedRecipes == null ? new List<BorderRecipe>() : new List<BorderRecipe>(addedRecipes);
-        AttributesBefore = attributesBefore ?? AttributeBook.Empty;
-        AttributesAfter = attributesAfter ?? AttributesBefore;
+        AttributesBefore = attributesBefore;
+        AttributesAfter = attributesAfter;
     }
 
     /// <summary>The command's name.</summary>

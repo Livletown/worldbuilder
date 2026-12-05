@@ -117,7 +117,7 @@ internal static class ProvinceValuesJson
                 writer.WriteBooleanValue(value.Yes);
                 break;
             default:
-                writer.WriteRawValue(value.Text!);
+                writer.WriteRawValue(value.RawJson!);
                 break;
         }
     }
@@ -149,7 +149,7 @@ internal static class ProvinceValuesJson
                 string? text = TextOf(node, kind);
                 if (text == null)
                 {
-                    problems.Add(where + ": must be text in quotes");
+                    problems.Add(where + ": must be text in quotes (with no broken \\u escape)");
                     return null;
                 }
 

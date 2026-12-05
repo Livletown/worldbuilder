@@ -54,10 +54,12 @@ public sealed record NumberScale
     /// <summary>True when two numbers can be the ends of a scale.</summary>
     /// <param name="low">The low end.</param>
     /// <param name="high">The high end.</param>
-    /// <returns>True when both are finite and high is above low.</returns>
+    /// <returns>True when both are finite, high is above low, and the distance between them is finite.</returns>
     public static bool IsValid(double low, double high)
     {
-        return double.IsFinite(low) && double.IsFinite(high) && high > low;
+        // The width (high - low) must be finite too: from -1e308 to 1e308
+        // it would be "infinity", and every value would get the low colour.
+        return double.IsFinite(low) && double.IsFinite(high) && high > low && double.IsFinite(high - low);
     }
 
     /// <summary>The colour of a value on this scale.</summary>

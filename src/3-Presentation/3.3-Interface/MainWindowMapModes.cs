@@ -26,6 +26,9 @@ public sealed partial class MainWindow
     private bool fillingModes;
     private bool modesConnected;
 
+    // The editor whose attribute notices the list follows (the open map's).
+    private MapEditor? followedEditor;
+
     /// <summary>The attribute whose map mode is shown, or null for plain provinces.</summary>
     public string? ShownAttributeId { get; private set; }
 
@@ -48,17 +51,21 @@ public sealed partial class MainWindow
             AttributeSidePanel.AttributeCreated += (sender, attributeId) => ShowMapMode(attributeId);
         }
 
-        editor.AttributesChanged += (sender, e) =>
+        // Stop following the previous map's editor, then follow this one.
+        if (followedEditor != null)
         {
-            // Only the session's own editor may update the window (an old
-            // editor of a closed map could still raise this).
-            if (session != null && ReferenceEquals(session.Editor, editor))
-            {
-                FillMapModes();
-            }
-        };
+            followedEditor.AttributesChanged -= OnAttributesChanged;
+        }
+
+        followedEditor = editor;
+        editor.AttributesChanged += OnAttributesChanged;
         ShownAttributeId = null;
         AttributeSidePanel.Attach(session);
+        FillMapModes();
+    }
+
+    private void OnAttributesChanged(object? sender, EventArgs e)
+    {
         FillMapModes();
     }
 

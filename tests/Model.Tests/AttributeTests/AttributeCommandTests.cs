@@ -153,6 +153,34 @@ public sealed class AttributeCommandTests
     }
 
     [Fact]
+    public void During_undo_listeners_see_shapes_and_values_that_belong_together()
+    {
+        (MapEditor editor, string province) = SquareWithCulture();
+        editor.Execute(new SetAttributeValueCommand("at-culture", new[] { province }, Breton));
+        editor.Execute(new DrawLineCommand(Cut, Shapes.Snap));
+        bool checkedOnce = false;
+        editor.Changed += (sender, changes) =>
+        {
+            // Every value in the book belongs to a province that exists now.
+            foreach (string id in editor.Attributes.ValuesOf("at-culture").Keys)
+            {
+                Assert.True(editor.Map.HasProvince(id));
+            }
+
+            checkedOnce = true;
+        };
+        editor.Undo();
+        Assert.True(checkedOnce);
+    }
+
+    [Fact]
+    public void A_scale_too_wide_for_arithmetic_is_refused()
+    {
+        Assert.False(NumberScale.IsValid(-1e308, 1e308));
+        Assert.True(NumberScale.IsValid(-1e300, 1e300));
+    }
+
+    [Fact]
     public void A_province_drawn_in_empty_space_gets_no_values()
     {
         (MapEditor editor, string province) = SquareWithCulture();

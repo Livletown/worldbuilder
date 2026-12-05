@@ -126,10 +126,24 @@ public sealed partial class MapEditor
             return CommandResult.Refused(command.Name, "Nothing changed.");
         }
 
+        // Values for new pieces of cut provinces, worked out before anything
+        // else is stored: if this fails, the shapes are put back as for a
+        // failed command, and no half-recorded step is left.
+        AttributeBook attributesBefore = Attributes;
+        AttributeBook attributesAfter;
+        try
+        {
+            attributesAfter = AttributeInheritance.CopyToNewPieces(Attributes, before, after, Map);
+        }
+        catch (Exception)
+        {
+            Map.RestoreStates(before);
+            throw;
+        }
+
         List<BorderRecipe> setAside = SetAsideRecipes(before, after);
         List<BorderRecipe> made = KeepMadeRecipes(command);
-        AttributeBook attributesBefore = Attributes;
-        Attributes = AttributeInheritance.CopyToNewPieces(Attributes, before, after, Map);
+        Attributes = attributesAfter;
         History.AddNew(new HistoryEntry(command.Name, before, after, setAside, made, attributesBefore, Attributes));
         ProvinceChanges changes = ElementStates.Compare(before, after);
         ChangeCount++;
@@ -138,6 +152,7 @@ public sealed partial class MapEditor
         {
             AttributesChanged?.Invoke(this, EventArgs.Empty);
         }
+
         return CommandResult.Done(command.Name, changes);
     }
 
@@ -162,9 +177,7 @@ public sealed partial class MapEditor
             recipes[recipe.BorderId] = recipe;
         }
 
-        ChangeCount++;
-        Changed?.Invoke(this, changes);
-        PutBackAttributes(entry.AttributesBefore);
+        PutBackAttributesAndTell(entry.AttributesBefore, changes);
         return entry.Name;
     }
 
@@ -189,9 +202,7 @@ public sealed partial class MapEditor
             recipes[recipe.BorderId] = recipe;
         }
 
-        ChangeCount++;
-        Changed?.Invoke(this, changes);
-        PutBackAttributes(entry.AttributesAfter);
+        PutBackAttributesAndTell(entry.AttributesAfter, changes);
         return entry.Name;
     }
 

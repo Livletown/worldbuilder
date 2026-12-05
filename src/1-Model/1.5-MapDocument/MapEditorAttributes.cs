@@ -65,16 +65,19 @@ public sealed partial class MapEditor
         return CommandResult.Done(command.Name, noShapeChanges);
     }
 
-    // Undo and redo: puts a book back and tells the screen, if it differs.
-    private void PutBackAttributes(AttributeBook book)
+    // Undo and redo: puts a book back, THEN tells the listeners (shapes
+    // first, then attributes), so that no listener ever sees the new shapes
+    // with the old values.
+    private void PutBackAttributesAndTell(AttributeBook book, ProvinceChanges changes)
     {
-        if (ReferenceEquals(book, Attributes))
-        {
-            return;
-        }
-
+        bool attributesDiffer = !ReferenceEquals(book, Attributes);
         Attributes = book;
-        AttributesChanged?.Invoke(this, EventArgs.Empty);
+        ChangeCount++;
+        Changed?.Invoke(this, changes);
+        if (attributesDiffer)
+        {
+            AttributesChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private static ElementStates EmptyStates()

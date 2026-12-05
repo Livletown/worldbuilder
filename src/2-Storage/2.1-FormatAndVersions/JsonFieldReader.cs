@@ -24,7 +24,7 @@ using FantasyMap.Model.Geometry;
 namespace FantasyMap.Storage.FormatAndVersions;
 
 /// <summary>Reads the fields of one JSON object, collecting problems.</summary>
-internal sealed class JsonFieldReader
+internal sealed partial class JsonFieldReader
 {
     // Used to turn an unknown field back into text. The relaxed encoder keeps
     // letters such as "é" and signs such as ">" as they are, instead of
@@ -247,42 +247,6 @@ internal sealed class JsonFieldReader
         }
 
         return extras.Count == 0 ? ExtraFields.None : new ExtraFields(extras);
-    }
-
-    /// <summary>
-    /// The whole object this reader reads, as raw text on one line (to keep
-    /// something made by a newer app version unchanged, step 7).
-    /// </summary>
-    /// <returns>The raw JSON text, or null when it holds invalid text (a problem is then added).</returns>
-    public string? WholeRawText()
-    {
-        try
-        {
-            return source.ToJsonString(RawTextOptions);
-        }
-        catch (InvalidOperationException)
-        {
-            problems.Add(Path + ": contains invalid text (a broken \\u escape)");
-            return null;
-        }
-    }
-
-    /// <summary>One value as raw text on one line (see <see cref="WholeRawText"/>).</summary>
-    /// <param name="node">The value; null stands for the JSON value null.</param>
-    /// <param name="path">Where it is in the file, for messages.</param>
-    /// <param name="problems">Where a problem is added.</param>
-    /// <returns>The raw JSON text, or null when it holds invalid text.</returns>
-    public static string? RawTextOf(JsonNode? node, string path, List<string> problems)
-    {
-        try
-        {
-            return node == null ? "null" : node.ToJsonString(RawTextOptions);
-        }
-        catch (InvalidOperationException)
-        {
-            problems.Add(path + ": contains invalid text (a broken \\u escape)");
-            return null;
-        }
     }
 
     /// <summary>Reads one finite number from a node, or records a problem and returns 0.</summary>

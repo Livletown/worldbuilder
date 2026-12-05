@@ -5,7 +5,7 @@
 // One row per attribute:
 //   - category: a list of its choices, "(none)" first;
 //   - number and text: a box; Enter or leaving the box applies it
-//     (an empty box removes the value);
+//     (an empty box removes the value; details in TypedValueBox.cs);
 //   - yes/no: "(none)", "yes", "no".
 // With several provinces selected, a value picked applies to all of them
 // (one undo step); a row whose provinces differ shows "(mixed)".
@@ -13,11 +13,14 @@
 // WHY "applying": while the panel runs its own command, the change notices
 // it causes are ignored, so the panel is not rebuilt under the cursor
 // (for example while moving from one box to the next with Tab).
+//
+// WHY EACH ROW REMEMBERS ITS PROVINCES: a row applies its value to the
+// provinces that were selected when the row was made, never to a selection
+// that changed in between (found by the independent review of step 7).
 
 using System;
 using System.Collections.Generic;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using FantasyMap.Model.Attributes;
@@ -30,6 +33,9 @@ public sealed partial class AttributePanel
 {
     private readonly StackPanel selectionArea = new StackPanel { Spacing = 6 };
 
+    // The boxes shown now, retired before the panel is rebuilt.
+    private readonly List<TypedValueBox> typedBoxes = new List<TypedValueBox>();
+
     /// <summary>Gives the selected provinces one value (or none) for one attribute, as one undoable command.</summary>
     /// <param name="attributeId">The attribute's ID.</param>
     /// <param name="value">The value, or null to remove it.</param>
@@ -41,16 +47,7 @@ public sealed partial class AttributePanel
             return null;
         }
 
-        SetAttributeValueCommand command = new SetAttributeValueCommand(attributeId, session.Selection.Selected, value);
-        applying = true;
-        try
-        {
-            return Run(command);
-        }
-        finally
-        {
-            applying = false;
-        }
+        return SetValueFor(new List<string>(session.Selection.Selected), attributeId, value);
     }
 
     /// <summary>Renames the one selected province, as one undoable command.</summary>
@@ -63,11 +60,37 @@ public sealed partial class AttributePanel
             return null;
         }
 
-        RenameProvinceCommand command = new RenameProvinceCommand(session.Selection.Selected[0], name);
+        return Rename(session.Selection.Selected[0], name);
+    }
+
+    private CommandResult? SetValueFor(List<string> provinceIds, string attributeId, AttributeValue? value)
+    {
         applying = true;
         try
         {
-            return session.Editor.Execute(command);
+            return Run(new SetAttributeValueCommand(attributeId, provinceIds, value));
+        }
+        finally
+        {
+            applying = false;
+        }
+    }
+
+    private CommandResult? Rename(string provinceId, string name)
+    {
+        if (session == null)
+        {
+            return null;
+        }
+
+        applying = true;
+        try
+        {
+            CommandResult result = session.Editor.Execute(new RenameProvinceCommand(provinceId, name));
+            StatusMessage?.Invoke(this, result.WasDone
+                ? "Rename province: done (Ctrl+Z to undo)."
+                : "Rename province: " + result.RefusalReason);
+            return result;
         }
         finally
         {
@@ -77,9 +100,28 @@ public sealed partial class AttributePanel
 
     private void RefreshSelection()
     {
+        foreach (TypedValueBox box in typedBoxes)
+        {
+            box.Retire();
+        }
+
+        typedBoxes.Clear();
         selectionArea.Children.Clear();
         selectionArea.Children.Add(new TextBlock { Text = "Selected provinces", FontWeight = FontWeight.Bold });
-        IReadOnlyList<string> selected = session == null ? new List<string>() : session.Selection.Selected;
+
+        // Only provinces that still exist (a change may have removed one).
+        List<string> selected = new List<string>();
+        if (session != null)
+        {
+            foreach (string provinceId in session.Selection.Selected)
+            {
+                if (session.Editor.Map.HasProvince(provinceId))
+                {
+                    selected.Add(provinceId);
+                }
+            }
+        }
+
         if (session == null || selected.Count == 0)
         {
             selectionArea.Children.Add(new TextBlock
@@ -93,7 +135,7 @@ public sealed partial class AttributePanel
 
         if (selected.Count == 1)
         {
-            selectionArea.Children.Add(MakeNameRow(session.Editor.Map.GetProvince(selected[0]).Name));
+            selectionArea.Children.Add(MakeNameRow(selected[0]));
         }
         else
         {
@@ -109,14 +151,18 @@ public sealed partial class AttributePanel
         }
     }
 
-    private Control MakeNameRow(string name)
+    private Control MakeNameRow(string provinceId)
     {
-        TextBox box = new TextBox { Text = name, PlaceholderText = "Province name" };
-        ApplyOnEnterOrLeave(box, text => RenameSelected(text));
-        return Labelled("Name", box);
+        string name = session!.Editor.Map.GetProvince(provinceId).Name;
+        TypedValueBox box = MakeTypedBox(name, "Province name", text =>
+        {
+            Rename(provinceId, text);
+            return session?.Editor.Map.HasProvince(provinceId) == true ? session.Editor.Map.GetProvince(provinceId).Name : null;
+        });
+        return Labelled("Name", box.Box);
     }
 
-    private Control MakeValueRow(AttributeDefinition attribute, IReadOnlyList<string> selected)
+    private Control MakeValueRow(AttributeDefinition attribute, List<string> selected)
     {
         // The value shared by all selected provinces, or "mixed".
         AttributeBook book = session!.Editor.Attributes;
@@ -133,25 +179,36 @@ public sealed partial class AttributePanel
         Control editor;
         if (attribute.Kind == AttributeKind.Category || attribute.Kind == AttributeKind.YesNo)
         {
-            editor = MakeListEditor(attribute, mixed ? null : shared, mixed);
+            editor = MakeListEditor(attribute, selected, mixed ? null : shared, mixed);
         }
         else
         {
-            TextBox box = new TextBox { PlaceholderText = mixed ? "(mixed)" : "(none)" };
-            if (!mixed && shared != null)
-            {
-                box.Text = AttributeColours.Describe(attribute, shared);
-            }
-
-            ApplyOnEnterOrLeave(box, text => ApplyTypedValue(attribute, text));
-            editor = box;
+            string text = !mixed && shared != null ? AttributeColours.Describe(attribute, shared) : "";
+            editor = MakeTypedBox(text, mixed ? "(mixed)" : "(none)", typed => ApplyTypedValue(attribute, selected, typed)).Box;
         }
 
         return Labelled(attribute.Name.Length > 0 ? attribute.Name : "(no name)", editor);
     }
 
+    private TypedValueBox MakeTypedBox(string text, string placeholder, Func<string, string?> apply)
+    {
+        TypedValueBox box = new TypedValueBox(text, placeholder, apply, undo =>
+        {
+            if (undo)
+            {
+                session?.Undo();
+            }
+            else
+            {
+                session?.Redo();
+            }
+        });
+        typedBoxes.Add(box);
+        return box;
+    }
+
     // A category's choices or yes/no, "(none)" first.
-    private Control MakeListEditor(AttributeDefinition attribute, AttributeValue? shared, bool mixed)
+    private Control MakeListEditor(AttributeDefinition attribute, List<string> selected, AttributeValue? shared, bool mixed)
     {
         List<string> names = new List<string> { "(none)" };
         List<AttributeValue?> values = new List<AttributeValue?> { null };
@@ -172,18 +229,21 @@ public sealed partial class AttributePanel
         }
 
         ComboBox box = new ComboBox { ItemsSource = names, MinWidth = 150, PlaceholderText = "(mixed)" };
+
+        // Set before the handler is attached, so filling the list runs no command.
         box.SelectedIndex = mixed ? -1 : values.IndexOf(shared);
         box.SelectionChanged += (sender, e) =>
         {
             if (box.SelectedIndex >= 0)
             {
-                SetValueForSelection(attribute.Id, values[box.SelectedIndex]);
+                SetValueFor(selected, attribute.Id, values[box.SelectedIndex]);
             }
         };
         return box;
     }
 
-    private void ApplyTypedValue(AttributeDefinition attribute, string text)
+    // Applies a typed number or text; returns the text to show, or null when refused.
+    private string? ApplyTypedValue(AttributeDefinition attribute, List<string> selected, string text)
     {
         AttributeValue? value = null;
         if (attribute.Kind == AttributeKind.Text)
@@ -195,39 +255,14 @@ public sealed partial class AttributePanel
             if (!AttributeColours.TryReadNumber(text, out double number))
             {
                 StatusMessage?.Invoke(this, "'" + text + "' is not a number (write for example 12000 or 3.5).");
-                return;
+                return null;
             }
 
             value = AttributeValue.FromNumber(number);
         }
 
-        SetValueForSelection(attribute.Id, value);
-    }
-
-    // Typed values are applied when Enter is pressed or the box is left,
-    // and only if the text was changed (leaving an untouched box does nothing).
-    private static void ApplyOnEnterOrLeave(TextBox box, Action<string> apply)
-    {
-        string original = box.Text ?? "";
-        void ApplyIfChanged()
-        {
-            string now = box.Text ?? "";
-            if (now != original)
-            {
-                original = now;
-                apply(now);
-            }
-        }
-
-        box.KeyDown += (sender, e) =>
-        {
-            if (e.Key == Key.Enter)
-            {
-                ApplyIfChanged();
-                e.Handled = true;
-            }
-        };
-        box.LostFocus += (sender, e) => ApplyIfChanged();
+        SetValueFor(selected, attribute.Id, value);
+        return value == null ? "" : AttributeColours.Describe(attribute, value);
     }
 
     private static Control Labelled(string label, Control editor)

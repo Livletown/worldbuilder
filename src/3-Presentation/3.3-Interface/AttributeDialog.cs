@@ -117,7 +117,11 @@ public sealed class AttributeDialog : Window
         kindArea.Children.Clear();
         if (draft.Kind == AttributeKind.Category)
         {
-            kindArea.Children.Add(new TextBlock { Text = "Choices (name and colour):" });
+            kindArea.Children.Add(new TextBlock
+            {
+                Text = "Choices (name and colour). Removing a choice also clears it from the provinces that have it (Ctrl+Z brings it back).",
+                TextWrapping = TextWrapping.Wrap,
+            });
             foreach (ChoiceDraft choice in draft.Choices)
             {
                 kindArea.Children.Add(MakeChoiceRow(choice));
