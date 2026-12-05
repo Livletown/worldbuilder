@@ -1,10 +1,10 @@
 # Rules for every coding session on this repository
 
 Read this before changing anything. These rules come from the design document
-("Fantasy province map app: design document") and from Alban, the owner.
+("Fantasy province map app: design document") and from the owner.
 
 ## Who this code is for
-Alban does not read the code while it is being written. He will take it over
+The owner does not read the code while it is being written. He will take it over
 himself in about three years, once he has learned to program. Every line must
 be understandable by a beginner with a C# book at hand.
 
@@ -44,7 +44,7 @@ A step (see the design document's "Coding steps") is done only when:
 3. a short report is added in `docs/steps/` (what was built, where, why, what
    is not done, what to try in the app).
 
-## Communicating with Alban
+## Communicating with the owner
 He is not a developer. Offer 4 options with plain advantages and disadvantages
 for any choice that is his to make. Label claims as established, contested or
 inferred.
