@@ -182,6 +182,15 @@ public sealed partial class EditingSession
     /// <summary>Undoes the last change and says so in the status line.</summary>
     public void Undo()
     {
+        // The tool in use first takes back its own unfinished steps (a node
+        // of Draw straight, a drag still going on, a move of the image).
+        string? own = (view.Tool as IUndoesOwnSteps)?.UndoOwnStep();
+        if (own != null)
+        {
+            StatusMessage?.Invoke(this, "Undone: " + own + ".");
+            return;
+        }
+
         string? name = Editor.Undo();
         StatusMessage?.Invoke(this, name == null ? "Nothing to undo." : "Undone: " + name + ".");
     }
@@ -189,6 +198,13 @@ public sealed partial class EditingSession
     /// <summary>Redoes the last undone change and says so in the status line.</summary>
     public void Redo()
     {
+        string? own = (view.Tool as IUndoesOwnSteps)?.RedoOwnStep();
+        if (own != null)
+        {
+            StatusMessage?.Invoke(this, "Redone: " + own + ".");
+            return;
+        }
+
         string? name = Editor.Redo();
         StatusMessage?.Invoke(this, name == null ? "Nothing to redo." : "Redone: " + name + ".");
     }

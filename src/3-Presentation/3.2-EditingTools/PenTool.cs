@@ -34,7 +34,7 @@ using Worldbuilder.Presentation.Rendering;
 namespace Worldbuilder.Presentation.EditingTools;
 
 /// <summary>The pen tool (see the file header).</summary>
-public sealed partial class PenTool : IMapTool, INodeTool
+public sealed partial class PenTool : IMapTool, INodeTool, IUndoesOwnSteps
 {
     private readonly MapView view;
     private readonly MapEditor editor;
@@ -196,6 +196,7 @@ public sealed partial class PenTool : IMapTool, INodeTool
         drawing = false;
         stroke.Clear();
         nodes.Clear();
+        takenBack.Clear();
         snap = null;
         view.RedrawOverlay();
     }

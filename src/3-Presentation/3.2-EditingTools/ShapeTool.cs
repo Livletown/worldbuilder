@@ -38,7 +38,7 @@ using Worldbuilder.Presentation.Rendering;
 namespace Worldbuilder.Presentation.EditingTools;
 
 /// <summary>Edits provinces' borders node by node (see the file header).</summary>
-public sealed partial class ShapeTool : IMapTool
+public sealed partial class ShapeTool : IMapTool, IUndoesOwnSteps
 {
     /// <summary>How near (in pixels) a press must be to grab a node.</summary>
     public const double NodePixels = 6.0;

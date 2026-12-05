@@ -12,7 +12,9 @@
 //   - click the first node again (with 3 nodes or more): close the shape
 //     and draw it;
 //   - click the last node again (or double-click, or Enter): draw the line;
-//   - Backspace: take back the last node; Escape: drop the route.
+//   - Backspace or Ctrl+Z: take back the last node; Ctrl+Y or
+//     Ctrl+Shift+Z: put it back (IUndoesOwnSteps, the project owner's
+//     request after 0.15.0); Escape: drop the route.
 //
 // WHY: the project owner asked for "exactly the same tool [as Draw] but
 // which does straight lines (the route) with nodes BEFORE borders are
@@ -32,6 +34,10 @@ public sealed partial class PenTool
 {
     // The nodes placed so far, in MAP units.
     private readonly List<Position> nodes = new List<Position>();
+    // Nodes taken back (Ctrl+Z), the last one taken back at the end, so
+    // Ctrl+Y can put them back. Emptied as soon as a new node is clicked,
+    // as in any undo history.
+    private readonly List<Position> takenBack = new List<Position>();
     private Position? cursor;  // map units, for the segment following the cursor
     private bool straightSegments;
 
@@ -50,6 +56,7 @@ public sealed partial class PenTool
         {
             straightSegments = value;
             nodes.Clear();
+            takenBack.Clear();
             stroke.Clear();
             drawing = false;
             view.RedrawOverlay();
@@ -79,6 +86,7 @@ public sealed partial class PenTool
 
         List<Position> line = new List<Position>(nodes);
         nodes.Clear();
+        takenBack.Clear();
         view.RedrawOverlay();
         Draw(line);
     }
@@ -88,9 +96,45 @@ public sealed partial class PenTool
     {
         if (nodes.Count > 0)
         {
+            takenBack.Add(nodes[nodes.Count - 1]);
             nodes.RemoveAt(nodes.Count - 1);
             view.RedrawOverlay();
         }
+    }
+
+    /// <inheritdoc/>
+    public string? UndoOwnStep()
+    {
+        if (drawing)
+        {
+            // Ctrl+Z with the mouse button still down: the stroke is dropped.
+            drawing = false;
+            stroke.Clear();
+            view.RedrawOverlay();
+            return "the line being drawn";
+        }
+
+        if (nodes.Count == 0)
+        {
+            return null;
+        }
+
+        RemoveLastNode();
+        return "the last node (" + nodes.Count + " left)";
+    }
+
+    /// <inheritdoc/>
+    public string? RedoOwnStep()
+    {
+        if (!straightSegments || takenBack.Count == 0)
+        {
+            return null;
+        }
+
+        nodes.Add(takenBack[takenBack.Count - 1]);
+        takenBack.RemoveAt(takenBack.Count - 1);
+        view.RedrawOverlay();
+        return "a node (" + nodes.Count + " now)";
     }
 
     private void PressedWithNodes(Position screen)
@@ -112,6 +156,7 @@ public sealed partial class PenTool
         }
 
         nodes.Add(here);
+        takenBack.Clear();
         view.RedrawOverlay();
         StatusMessage?.Invoke(this, nodes.Count == 1
             ? "Click the next node. Click the last node again (or press Enter) to finish; click the first one to close the shape."

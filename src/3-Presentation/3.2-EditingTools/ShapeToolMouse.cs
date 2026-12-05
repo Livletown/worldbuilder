@@ -137,6 +137,28 @@ public sealed partial class ShapeTool
     }
 
     /// <inheritdoc/>
+    /// <remarks>Ctrl+Z while a drag still goes on (the mouse button down) drops that drag: the nodes go back to
+    /// where they were. Otherwise each finished drag is a map command, which the map's undo takes back.</remarks>
+    public string? UndoOwnStep()
+    {
+        if (grab == Grab.None)
+        {
+            return null;
+        }
+
+        grab = Grab.None;
+        dragging = false;
+        view.RedrawOverlay();
+        return "the drag in progress";
+    }
+
+    /// <inheritdoc/>
+    public string? RedoOwnStep()
+    {
+        return null;
+    }
+
+    /// <inheritdoc/>
     public void Cancel()
     {
         if (grab == Grab.None)
