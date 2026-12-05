@@ -1,7 +1,7 @@
 // StableIds.cs
 //
 // WHAT: makes the IDs of points, borders and provinces, such as
-// "bd-7k2m9q4x1c0z".
+// "bd-7k2m9q4x1c0z", and (since step 7) of attributes and their choices.
 //
 // WHY RANDOM: design document, section 5: "random stable IDs, so two friends'
 // copies can be merged later without collisions". A counter (1, 2, 3...) would
@@ -37,6 +37,12 @@ public static class StableIds
     /// <summary>Prefix of province IDs: "pv-".</summary>
     public const string ProvincePrefix = "pv-";
 
+    /// <summary>Prefix of attribute IDs (step 7): "at-".</summary>
+    public const string AttributePrefix = "at-";
+
+    /// <summary>Prefix of the IDs of a category attribute's choices (step 7): "ch-".</summary>
+    public const string ChoicePrefix = "ch-";
+
     /// <summary>How many random characters follow the prefix.</summary>
     public const int RandomLength = 12;
 
@@ -62,6 +68,20 @@ public static class StableIds
     public static string NewProvinceId()
     {
         return NewId(ProvincePrefix);
+    }
+
+    /// <summary>Makes a new attribute ID (step 7). Example: "at-4n8q2w6e0r1t".</summary>
+    /// <returns>A new ID.</returns>
+    public static string NewAttributeId()
+    {
+        return NewId(AttributePrefix);
+    }
+
+    /// <summary>Makes a new ID for one choice of a category attribute (step 7). Example: "ch-9m3k7p1x5v2b".</summary>
+    /// <returns>A new ID.</returns>
+    public static string NewChoiceId()
+    {
+        return NewId(ChoicePrefix);
     }
 
     private static string NewId(string prefix)

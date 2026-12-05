@@ -1,6 +1,46 @@
 {
   "format": "worldbuilder-map",
-  "formatVersion": "1.1",
+  "formatVersion": "1.2",
+  "attributes": [
+    {
+      "id": "at-culture",
+      "name": "Culture",
+      "kind": "category",
+      "choices": [
+        {
+          "id": "ch-westron",
+          "name": "Westron",
+          "colour": "#3a7bd5"
+        },
+        {
+          "id": "ch-estvalais",
+          "name": "Estvalais",
+          "colour": "#d5533a"
+        }
+      ]
+    },
+    {
+      "id": "at-population",
+      "name": "Population",
+      "kind": "number",
+      "low": 0,
+      "high": 50000,
+      "lowColour": "#ffffff",
+      "highColour": "#1b5e20"
+    },
+    {
+      "id": "at-notes",
+      "name": "Notes",
+      "kind": "text"
+    },
+    {
+      "id": "at-coastal",
+      "name": "Coastal",
+      "kind": "yesNo",
+      "yesColour": "#3c8d4f",
+      "noColour": "#c9cfd6"
+    }
+  ],
   "points": [
     {
       "id": "pt-northwest",
@@ -131,7 +171,13 @@
             "reversed": false
           }
         ]
-      ]
+      ],
+      "values": {
+        "at-culture": "ch-westron",
+        "at-population": 12000,
+        "at-notes": "Lake Ondre lies in its heart.",
+        "at-coastal": true
+      }
     },
     {
       "id": "pv-cote-d-estval",
@@ -155,7 +201,12 @@
             "reversed": true
           }
         ]
-      ]
+      ],
+      "values": {
+        "at-culture": "ch-estvalais",
+        "at-population": 30500.5,
+        "at-coastal": true
+      }
     }
   ]
 }

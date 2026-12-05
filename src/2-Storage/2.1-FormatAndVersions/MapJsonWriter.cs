@@ -1,6 +1,6 @@
 // MapJsonWriter.cs
 //
-// WHAT: turns a MapDocument into the text of a map file (format 1.1).
+// WHAT: turns a MapDocument into the text of a map file (format 1.2).
 //
 // RULES IT FOLLOWS (so files are easy to read, compare and share):
 //   - The map is checked first (MapValidator): the app never saves a file it
@@ -29,6 +29,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
+using FantasyMap.Model.Attributes;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.MapDocument;
 using FantasyMap.Model.TerrainStyles;
@@ -67,6 +68,10 @@ public static class MapJsonWriter
             writer.WriteString(FieldNames.Format, FieldNames.FormatMarker);
             writer.WriteString(FieldNames.FormatVersion, FormatVersion.Current.ToString());
 
+            // The attributes come first (when there are any): a reader of the
+            // file then knows them before meeting the provinces' values.
+            AttributesJson.Write(writer, map.Attributes);
+
             writer.WriteStartArray(FieldNames.Points);
             foreach (MapPoint point in map.Points)
             {
@@ -86,7 +91,7 @@ public static class MapJsonWriter
             writer.WriteStartArray(FieldNames.Provinces);
             foreach (Province province in map.Provinces)
             {
-                WriteProvince(writer, province);
+                WriteProvince(writer, province, map.Attributes);
             }
 
             writer.WriteEndArray();
@@ -133,7 +138,7 @@ public static class MapJsonWriter
         writer.WriteEndObject();
     }
 
-    private static void WriteProvince(Utf8JsonWriter writer, Province province)
+    private static void WriteProvince(Utf8JsonWriter writer, Province province, AttributeBook attributes)
     {
         writer.WriteStartObject();
         writer.WriteString(FieldNames.Id, province.Id);
@@ -154,6 +159,7 @@ public static class MapJsonWriter
         }
 
         writer.WriteEndArray();
+        ProvinceValuesJson.Write(writer, attributes, province.Id);
         WriteExtras(writer, province.Extras);
         writer.WriteEndObject();
     }
@@ -181,7 +187,10 @@ public static class MapJsonWriter
         writer.WriteRawValue(text.ToString());
     }
 
-    private static void WriteExtras(Utf8JsonWriter writer, ExtraFields extras)
+    /// <summary>Writes extra fields (from newer app versions) back exactly as they were read.</summary>
+    /// <param name="writer">The JSON writer, inside an object.</param>
+    /// <param name="extras">The fields.</param>
+    internal static void WriteExtras(Utf8JsonWriter writer, ExtraFields extras)
     {
         foreach (KeyValuePair<string, string> field in extras.All)
         {

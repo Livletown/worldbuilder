@@ -112,11 +112,11 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        // Provinces drawn by hand have no name yet (names come in step 7).
+        // Provinces drawn by hand have no name until one is typed in the side panel.
         string name = MapArea.Map.GetProvince(provinceId).Name;
-        StatusText.Text = name.Length > 0
+        StatusText.Text = (name.Length > 0
             ? "Under the cursor: " + name
-            : "Under the cursor: a province without a name (" + provinceId + ")";
+            : "Under the cursor: a province without a name (" + provinceId + ")") + DescribeShownValue(provinceId);
     }
 
     /// <summary>

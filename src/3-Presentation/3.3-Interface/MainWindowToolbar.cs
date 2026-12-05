@@ -63,6 +63,7 @@ public sealed partial class MainWindow
         session.UseTool(SelectedTool());
         session.Mover.FitToNeighbours = FitCheckBox.IsChecked == true;
         ApplyStyleChoice();
+        ConnectAttributes(editor);
         UpdateButtons();
     }
 
