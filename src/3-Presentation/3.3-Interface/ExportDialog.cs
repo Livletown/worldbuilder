@@ -35,8 +35,8 @@ public sealed class ExportDialog : Window
     private readonly RadioButton svgButton = new RadioButton { Content = "SVG: vector picture for Inkscape, with layers", GroupName = "Format" };
     private readonly NumericUpDown widthBox = new NumericUpDown
     {
-        Minimum = 200,
-        Maximum = 10000,
+        Minimum = ExportChoices.SmallestWidth,
+        Maximum = ExportChoices.LargestWidth,
         Increment = 500,
         FormatString = "0",
         Width = 150,
@@ -108,10 +108,11 @@ public sealed class ExportDialog : Window
     }
 
     /// <summary>The choices as the boxes show them now.</summary>
-    /// <returns>The choices (the width is kept between 200 and 10,000 pixels).</returns>
+    /// <returns>The choices (the width is kept between ExportChoices.SmallestWidth and LargestWidth).</returns>
     public ExportChoices ReadChoices()
     {
-        int width = (int)Math.Round(Math.Clamp(widthBox.Value ?? 4000m, 200m, 10000m));
+        decimal typed = widthBox.Value ?? ExportChoices.Default.Width;
+        int width = (int)Math.Round(Math.Clamp(typed, ExportChoices.SmallestWidth, ExportChoices.LargestWidth));
         return new ExportChoices(
             svgButton.IsChecked == true,
             width,

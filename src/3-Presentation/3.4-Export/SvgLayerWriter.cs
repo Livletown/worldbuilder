@@ -55,10 +55,10 @@ public static class SvgLayerWriter
         ArgumentNullException.ThrowIfNull(fields);
         string label = scene.DateLabel(dateId);
         svg.Append("<g inkscape:groupmode=\"layer\" id=\"wb-layer").Append(index.ToString(CultureInfo.InvariantCulture))
-            .Append("\" inkscape:label=\"").Append(SvgText.Escape(label.Length > 0 ? label : "Map")).Append('"');
+            .Append("\" inkscape:label=\"").Append(SvgText.EscapeAttribute(label.Length > 0 ? label : "Map")).Append('"');
         if (dateId != null)
         {
-            svg.Append(" data-wb-date-id=\"").Append(SvgText.Escape(dateId)).Append('"');
+            svg.Append(" data-wb-date-id=\"").Append(SvgText.EscapeAttribute(dateId)).Append('"');
         }
 
         svg.Append(" style=\"display:").Append(visible ? "inline" : "none").Append("\">\n");
@@ -73,7 +73,14 @@ public static class SvgLayerWriter
             string outline = "#" + SvgMapWriter.OutlineId(i);
             svg.Append("<use xlink:href=\"").Append(outline)
                 .Append("\" fill=\"").Append(SvgText.Colour(colouring.ColourOf(province))).Append('"');
-            SvgValueFields.WriteValues(svg, fields, book, province.Id);
+            if (fields.Count > 0)
+            {
+                // The ID and name again, so a click on a province in
+                // Inkscape shows which province holds these values.
+                SvgValueFields.WriteIdentity(svg, province.Id, province.Name);
+                SvgValueFields.WriteValues(svg, fields, book, province.Id);
+            }
+
             svg.Append("/>\n");
         }
 
@@ -97,12 +104,12 @@ public static class SvgLayerWriter
         svg.Append("</g>\n</g>\n");
     }
 
-    // Each city in the area: a square (in its value's colour in an attribute
+    // Each city the picture shows (as the PNG draws them): a square (in its value's colour in an attribute
     // map mode, as on screen: FeaturePainter) and its name beside it.
     private static void WriteCities(StringBuilder svg, ExportScene scene, ExportSettings settings, ExportLayout layout,
         IReadOnlyList<SvgValueField> fields, AttributeBook book, ICityColouring? cityColours)
     {
-        BoundingBox area = layout.MapArea;
+        BoundingBox area = layout.VisibleArea;
         foreach (City city in scene.Features.Cities)
         {
             Position at = city.Position;

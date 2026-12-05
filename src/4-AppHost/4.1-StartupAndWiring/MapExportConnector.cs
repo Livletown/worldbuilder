@@ -49,6 +49,10 @@ public sealed class MapExportConnector : IMapExport
     {
         ArgumentNullException.ThrowIfNull(request);
         ExportSettings settings = SettingsOf(request.Choices, request.ShownArea);
+        // The window's own prepared shapes are not reused on purpose: they
+        // hold simplified copies for the screen's zoom, and the export needs
+        // full detail. Preparing 5,000 provinces again takes a fraction of a
+        // second (measured in the step 11 speed test with the picture itself).
         ProvinceShapes shapes = new ProvinceShapes(request.Map);
         ExportScene scene = new ExportScene(request.Map, shapes, request.Features, request.Timed, request.AttributeId, request.LevelId);
         return settings.Format == ExportFormat.Svg

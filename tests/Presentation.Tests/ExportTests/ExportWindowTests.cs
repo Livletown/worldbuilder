@@ -30,6 +30,21 @@ public sealed class ExportWindowTests
         Assert.Equal(start, dialog.ReadChoices());
         dialog.ShowChoices(ExportChoices.Default);
         Assert.Equal(ExportChoices.Default, dialog.ReadChoices());
+
+        // A picture of the window, to look at (artifacts/visual-tests/export-window.png).
+        dialog.ShowChoices(start);
+        dialog.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            Avalonia.Media.Imaging.WriteableBitmap? frame = Avalonia.Headless.HeadlessWindowExtensions.CaptureRenderedFrame(dialog);
+            Assert.NotNull(frame);
+            RenderingTests.MapImages.Save(frame!, "export-window.png");
+        }
+        finally
+        {
+            dialog.Close();
+        }
     }
 
     [AvaloniaFact]

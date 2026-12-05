@@ -13,10 +13,11 @@
 // Describe), so the file reads like the side panel. A province without a
 // value for an attribute simply has no field for it.
 //
-// A province's ID and name never change with the date, so they are written
-// once, on its outline in the file's definitions (WriteIdentity); each
-// date's layer only adds the values (WriteValues). With 5,000 provinces and
-// 100 dates this keeps the file several times smaller.
+// A province's ID and name never change with the date: they are written on
+// its outline in the file's definitions (WriteIdentity), always. When values
+// are stored, each date's copy repeats them beside the values (WriteValues),
+// so a click on a province in Inkscape shows whose values they are (review
+// of step 11).
 
 using System;
 using System.Collections.Generic;
@@ -80,10 +81,10 @@ public static class SvgValueFields
         ArgumentNullException.ThrowIfNull(svg);
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(name);
-        svg.Append(' ').Append(IdField).Append("=\"").Append(SvgText.Escape(id)).Append('"');
+        svg.Append(' ').Append(IdField).Append("=\"").Append(SvgText.EscapeAttribute(id)).Append('"');
         if (name.Length > 0)
         {
-            svg.Append(' ').Append(NameField).Append("=\"").Append(SvgText.Escape(name)).Append('"');
+            svg.Append(' ').Append(NameField).Append("=\"").Append(SvgText.EscapeAttribute(name)).Append('"');
         }
     }
 
@@ -113,7 +114,7 @@ public static class SvgValueFields
             }
 
             string words = AttributeColours.Describe(attribute, value, field.LevelId);
-            svg.Append(' ').Append(field.Name).Append("=\"").Append(SvgText.Escape(words)).Append('"');
+            svg.Append(' ').Append(field.Name).Append("=\"").Append(SvgText.EscapeAttribute(words)).Append('"');
         }
     }
 }

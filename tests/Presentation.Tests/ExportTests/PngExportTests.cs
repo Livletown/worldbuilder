@@ -88,6 +88,16 @@ public sealed class PngExportTests
     }
 
     [AvaloniaFact]
+    public void A_very_tall_area_keeps_its_proportions_by_narrowing_the_picture()
+    {
+        ExportTestMap test = new ExportTestMap();
+        ExportSettings settings = ExportTestMap.Settings(ExportFormat.Png, 4000) with { Area = new BoundingBox(0, 0, 100, 2000) };
+        ExportLayout layout = ExportLayout.For(test.Scene(), settings);
+        Assert.Equal(ExportSettings.LargestWidth, layout.Height);
+        Assert.InRange(layout.Width, 500, 700);
+    }
+
+    [AvaloniaFact]
     public void Widths_out_of_range_are_brought_back()
     {
         ExportTestMap test = new ExportTestMap();

@@ -28,6 +28,12 @@ public sealed class ExportLayout
     /// <summary>The width of the pretend screen a picture is drawn on, in pixels (see the file header).</summary>
     public const double ScreenWidth = 1500;
 
+    /// <summary>
+    /// The lowest picture allowed, in pixels: a very wide, flat map still
+    /// gets a strip high enough to be seen (and to hold a short legend).
+    /// </summary>
+    public const int SmallestHeight = 50;
+
     /// <summary>Empty space kept round the map, in screen pixels.</summary>
     public const double MarginPixels = 12;
 
@@ -51,6 +57,16 @@ public sealed class ExportLayout
 
     /// <summary>The part of the map shown, in map units.</summary>
     public BoundingBox MapArea { get; }
+
+    /// <summary>
+    /// Everything the picture really shows, in map units: the area asked
+    /// for plus the margin round it (and any band left beside a capped map).
+    /// Provinces and cities touching it are drawn, in SVG as in PNG.
+    /// </summary>
+    public BoundingBox VisibleArea
+    {
+        get { return Viewport.VisibleMapBox(ScreenPixelsWide, ScreenPixelsHigh); }
+    }
 
     /// <summary>Pan and zoom on the pretend screen (Width / Zoom by Height / Zoom pixels).</summary>
     public Viewport Viewport { get; }
@@ -81,13 +97,21 @@ public sealed class ExportLayout
         double areaWidth = Math.Max(area.MaxX - area.MinX, 1e-6);
         double areaHeight = Math.Max(area.MaxY - area.MinY, 1e-6);
 
-        // The height that keeps the map's proportions at this width, but
-        // never more than the largest size allowed (a very tall map then
-        // gets white bands on its left and right instead).
+        // The height that keeps the map's proportions at this width.
         double margin = MarginPixels * zoom;
         double mapPixelsPerUnit = (width - (2 * margin)) / areaWidth;
         int height = (int)Math.Ceiling((areaHeight * mapPixelsPerUnit) + (2 * margin));
-        height = Math.Clamp(height, ExportSettings.SmallestWidth / 4, ExportSettings.LargestWidth);
+        if (height > ExportSettings.LargestWidth)
+        {
+            // A very tall map: the height is capped, and the width shrinks to
+            // keep the proportions (rather than a huge picture of empty bands).
+            height = ExportSettings.LargestWidth;
+            double fittedWidth = (areaWidth * (height - (2 * margin)) / areaHeight) + (2 * margin);
+            width = Math.Max(ExportSettings.SmallestWidth, (int)Math.Ceiling(fittedWidth));
+            zoom = Math.Max(1.0, width / ScreenWidth);
+        }
+
+        height = Math.Max(height, SmallestHeight);
 
         Viewport viewport = new Viewport();
         viewport.FitTo(area, width / zoom, height / zoom, MarginPixels);

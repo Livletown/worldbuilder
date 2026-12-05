@@ -9,12 +9,17 @@
 // WHY A LAYOUT FIRST, THEN DRAWING: SVG and PNG draw the legend in two
 // different ways (text in a file, pixels in an image), but it must be the
 // same legend. So the positions are worked out once, here, and
-// SvgLegendWriter and PngMapPainter only copy them. Positions are in
+// SvgLayerWriter and PngMapPainter only copy them. Positions are in
 // SCREEN pixels of the pretend screen (see ExportLayout.cs).
 //
 // The legend's CONTENT comes from the model (MapLegend, subset 1.3), as on
 // screen. A long list stops after MostLines lines with "... and N more";
-// "(no value)" is always kept, last.
+// "(no value)" is always kept, last. On a low picture (a wide, flat map)
+// fewer lines are shown, so the box always fits inside the picture.
+//
+// Widths are measured with the app's font. An SVG viewer may use another
+// font (SvgMapWriter.FontFamilies); the gap before the counts column leaves
+// room for a slightly wider one [inferred].
 
 using System;
 using System.Collections.Generic;
@@ -124,9 +129,29 @@ public sealed class LegendLayout
     {
         ArgumentNullException.ThrowIfNull(legend);
         ArgumentNullException.ThrowIfNull(dateLabel);
-        LegendLayout layout = new LegendLayout();
+        // First laid out with every line allowed; when the box is taller than
+        // the picture, laid out again with fewer coloured lines.
+        double room = screenHeight - (2 * ExportLayout.MarginPixels);
+        LegendLayout layout = Build(legend, dateLabel, MostLines);
+        if (layout.BoxHeight > room && legend.Entries.Count > 0)
+        {
+            // One line less for each line too many, and one more for the
+            // "... and N more" line that then appears.
+            int tooMany = (int)Math.Ceiling((layout.BoxHeight - room) / LineHeight);
+            int shownBefore = Math.Min(MostLines, legend.Entries.Count);
+            layout = Build(legend, dateLabel, Math.Max(1, shownBefore - tooMany - 1));
+        }
 
-        // First laid out from (0, 0); moved to its corner at the end, once its size is known.
+        // Lower-left corner; never above the top margin.
+        double top = Math.Max(ExportLayout.MarginPixels, screenHeight - ExportLayout.MarginPixels - layout.BoxHeight);
+        layout.MoveTo(ExportLayout.MarginPixels, top);
+        return layout;
+    }
+
+    // Lays out the legend from (0, 0), showing at most mostLines coloured lines.
+    private static LegendLayout Build(MapLegend legend, string dateLabel, int mostLines)
+    {
+        LegendLayout layout = new LegendLayout();
         double y = Padding;
         double widest = 0;
         widest = Math.Max(widest, layout.AddLine(Padding, ref y, legend.Title.Length > 0 ? legend.Title : "Map", TitleSize, true, false));
@@ -145,12 +170,12 @@ public sealed class LegendLayout
             widest = Math.Max(widest, layout.AddGradient(legend, ref y));
         }
 
-        widest = Math.Max(widest, layout.AddEntries(legend.Entries, ref y));
+        widest = Math.Max(widest, layout.AddEntries(legend.Entries, mostLines, ref y));
         layout.BoxWidth = widest + (2 * Padding);
+
         // y is now the top of the line after the last one; a line of text
         // is about 1.3 times its font size high.
         layout.BoxHeight = y - LineHeight + (TextSize * 1.3) + Padding;
-        layout.MoveTo(ExportLayout.MarginPixels, screenHeight - ExportLayout.MarginPixels - layout.BoxHeight);
         return layout;
     }
 
@@ -196,19 +221,20 @@ public sealed class LegendLayout
         string found = legend.SmallestValue == null
             ? "No province has a number yet."
             : "On the map: " + AttributeColours.FormatNumber(legend.SmallestValue.Value) + " to "
-                + AttributeColours.FormatNumber(legend.LargestValue!.Value) + " (" + legend.NumberCount + " provinces)";
+                + AttributeColours.FormatNumber(legend.LargestValue!.Value) + " (" + legend.NumberCount.ToString(CultureInfo.InvariantCulture) + " provinces)";
         return Math.Max(GradientWidth, AddLine(Padding, ref y, found, TextSize, false, true));
     }
 
-    // The coloured lines: square, name, and the count lined up on the right.
-    private double AddEntries(IReadOnlyList<LegendEntry> entries, ref double y)
+    // The coloured lines (at most mostLines, plus "(no value)"): square, name,
+    // and the count lined up on the right.
+    private double AddEntries(IReadOnlyList<LegendEntry> entries, int mostLines, ref double y)
     {
         // Which lines are shown: the first MostLines, and "(no value)" always.
         List<LegendEntry> shown = new List<LegendEntry>();
         int hidden = 0;
         for (int i = 0; i < entries.Count; i++)
         {
-            if (i >= MostLines && entries[i].Colour != null)
+            if (i >= mostLines && entries[i].Colour != null)
             {
                 hidden++;
             }
@@ -232,7 +258,7 @@ public sealed class LegendLayout
         {
             if (entry.Colour == null && hidden > 0)
             {
-                texts.Add(new LegendText(Padding, y, "... and " + hidden + " more", TextSize, false, true, TextAnchor.Start));
+                texts.Add(new LegendText(Padding, y, "... and " + hidden.ToString(CultureInfo.InvariantCulture) + " more", TextSize, false, true, TextAnchor.Start));
                 y += LineHeight;
                 hidden = 0;
             }
@@ -245,7 +271,7 @@ public sealed class LegendLayout
 
         if (hidden > 0)
         {
-            texts.Add(new LegendText(Padding, y, "... and " + hidden + " more", TextSize, false, true, TextAnchor.Start));
+            texts.Add(new LegendText(Padding, y, "... and " + hidden.ToString(CultureInfo.InvariantCulture) + " more", TextSize, false, true, TextAnchor.Start));
             y += LineHeight;
         }
 

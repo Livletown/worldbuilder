@@ -5,7 +5,8 @@
 // provinces), it times a PNG 4,000 pixels wide and an SVG with every date
 // as a layer and the values stored, and notes the files' sizes. The
 // numbers go to artifacts/visual-tests/export-speed.txt and the test
-// output. It also saves the small test map as export.svg to look at.
+// output. It also saves the PNG (export-5000.png) and the small test map
+// as export.svg to look at.
 //
 // WHY: the owner's maps are about 5,000 provinces and 100 dates (project
 // notes). As in the other speed tests, the limits asserted are generous;
@@ -57,6 +58,7 @@ public sealed class ExportSpeedTests
         string folder = Path.Combine(MapImages.RepositoryFolder(), "artifacts", "visual-tests");
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, "export-speed.txt"), report.ToString());
+        File.WriteAllBytes(Path.Combine(folder, "export-5000.png"), png);
         TestContext.Current.SendDiagnosticMessage(report.ToString());
 
         Assert.InRange(pngSeconds, 0, 60);

@@ -65,7 +65,23 @@ public sealed partial class MainWindow
         }
     }
 
+    // "async void" because Avalonia's Click wants it. Nothing may escape it:
+    // an error here would close the app, so every problem (even one from the
+    // system's file window) ends up in the message line instead.
     private async void OnExportClick(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await ExportWithQuestionsAsync();
+        }
+        catch (Exception problem)
+        {
+            MessageText.Text = "The picture could not be exported: " + problem.Message;
+        }
+    }
+
+    // The Export window, then the save window, then the export.
+    private async Task ExportWithQuestionsAsync()
     {
         if (exporter == null || session == null)
         {
@@ -83,7 +99,10 @@ public sealed partial class MainWindow
         }
 
         lastExportChoices = choices;
-        string? path = await AskExportPathAsync(choices.Svg, ExportNames.Suggest(currentPath, modeName, dateLabel, choices.Svg));
+
+        // An SVG of every date holds them all: its name says no single date.
+        string nameDate = choices.Svg && choices.AllDates ? "" : dateLabel;
+        string? path = await AskExportPathAsync(choices.Svg, ExportNames.Suggest(currentPath, modeName, nameDate, choices.Svg));
         if (path != null)
         {
             await ExportToFileAsync(choices, path);

@@ -42,6 +42,15 @@ public sealed record ExportChoices(
     bool AllDates,
     bool StoreValues)
 {
+    /// <summary>
+    /// The narrowest picture offered, in pixels. Must equal ExportSettings.SmallestWidth
+    /// of subset 3.4, which this subset may not use (a test checks they agree).
+    /// </summary>
+    public const int SmallestWidth = 200;
+
+    /// <summary>The widest picture offered, in pixels. Must equal ExportSettings.LargestWidth (a test checks it).</summary>
+    public const int LargestWidth = 10000;
+
     /// <summary>The choices offered the first time: PNG, 4,000 pixels, whole map, everything on.</summary>
     public static readonly ExportChoices Default = new ExportChoices(false, 4000, false, true, true, true, true, true, true);
 }

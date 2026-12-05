@@ -9,6 +9,7 @@
 //   - Colour: a colour as "#RRGGBB";
 //   - NameFor: an attribute's name turned into the name of an SVG data
 //     field, for example "Culture" -> "data-culture".
+//   - EscapeAttribute: like Escape, for words inside an attribute's quotes.
 //
 // WHY: an SVG file is XML text. One unescaped "<" in a province's name, or
 // a comma as decimal sign, and Inkscape or a browser refuses the file.
@@ -73,16 +74,52 @@ public static class SvgText
         return (int)Math.Clamp(needed, 1, 6);
     }
 
-    /// <summary>A user's words made safe inside SVG text or an attribute's quotes.</summary>
+    /// <summary>A user's words made safe inside SVG text (between tags).</summary>
     /// <param name="text">The words.</param>
     /// <returns>The words with &amp;, &lt;, &gt;, quotes escaped and control characters dropped.
     /// Example: "Fish &amp; Chips" becomes "Fish &amp;amp; Chips".</returns>
     public static string Escape(string text)
     {
+        return EscapeFor(text, false);
+    }
+
+    /// <summary>
+    /// A user's words made safe inside an attribute's quotes. Like Escape,
+    /// but tabs and line breaks are written as character codes (&amp;#10;):
+    /// XML readers turn a plain line break inside quotes into a space, and a
+    /// text value written on several lines would lose its lines.
+    /// </summary>
+    /// <param name="text">The words.</param>
+    /// <returns>The escaped words. Example: "a" + line break + "b" becomes "a&amp;#10;b".</returns>
+    public static string EscapeAttribute(string text)
+    {
+        return EscapeFor(text, true);
+    }
+
+    // The work of Escape and EscapeAttribute.
+    private static string EscapeFor(string text, bool inAttribute)
+    {
         ArgumentNullException.ThrowIfNull(text);
         StringBuilder safe = new StringBuilder(text.Length);
-        foreach (char c in text)
+        for (int i = 0; i < text.Length; i++)
         {
+            char c = text[i];
+
+            // A character beyond the first 65,536 (an emoji, for example) is
+            // stored as a pair of "surrogates"; a half pair is not a real
+            // character and is dropped.
+            if (char.IsHighSurrogate(c) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+            {
+                safe.Append(c).Append(text[i + 1]);
+                i++;
+                continue;
+            }
+
+            if (char.IsSurrogate(c))
+            {
+                continue;
+            }
+
             switch (c)
             {
                 case '&':
@@ -100,10 +137,15 @@ public static class SvgText
                 case '\'':
                     safe.Append("&apos;");
                     break;
+                case '\t':
+                case '\n':
+                case '\r':
+                    safe.Append(inAttribute ? "&#" + ((int)c).ToString(CultureInfo.InvariantCulture) + ";" : c.ToString());
+                    break;
                 default:
-                    // XML 1.0 forbids control characters other than tab and
-                    // line breaks, and the "non-characters" FFFE and FFFF.
-                    if ((c < ' ' && c != '\t' && c != '\n' && c != '\r') || c == '￾' || c == '￿')
+                    // XML 1.0 forbids the other control characters and the
+                    // "non-characters" FFFE and FFFF.
+                    if (c < ' ' || c == '\uFFFE' || c == '\uFFFF')
                     {
                         break;
                     }
@@ -136,11 +178,11 @@ public static class SvgText
 
     /// <summary>
     /// The name of an SVG data field for a user's words, different from every name already taken.
-    /// Letters and digits are kept (in small letters), anything else becomes "-".
+    /// Letters and digits of any alphabet are kept (in small letters), anything else becomes "-".
     /// </summary>
     /// <param name="words">For example "Culture" or "Geography: Region".</param>
     /// <param name="taken">Names already used; the new name is added to it.</param>
-    /// <returns>For example "data-culture", "data-geography-region", or "data-culture-2" when "data-culture" is taken.</returns>
+    /// <returns>For example "data-culture", "data-geography-region", "data-région", or "data-culture-2" when "data-culture" is taken.</returns>
     public static string NameFor(string words, ISet<string> taken)
     {
         ArgumentNullException.ThrowIfNull(words);
@@ -149,10 +191,9 @@ public static class SvgText
         bool lastWasDash = true;
         foreach (char c in words)
         {
-            // Only plain letters and digits: some programs refuse other
-            // characters in names, even ones XML allows [inferred].
-            bool plain = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
-            if (plain)
+            // Letters and digits of any alphabet ("Région", "Культура") are
+            // allowed in XML names, so a field keeps its owner's words.
+            if (char.IsLetterOrDigit(c))
             {
                 name.Append(char.ToLowerInvariant(c));
                 lastWasDash = false;

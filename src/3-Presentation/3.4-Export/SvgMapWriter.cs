@@ -21,9 +21,9 @@
 // WHY COPIES ("use"): shapes never change over time (decision 9a), only
 // colours and values do. Writing each outline once and referring to it
 // from every date keeps a file of 100 dates about as small as a file of
-// one date plus a short line per province per date [inferred: about 100
-// bytes per province and date; measured: 5,000 provinces and 101 layers
-// make a file of about 40 MB, see the step 11 report].
+// one date plus a short line per province per date (measured in the step
+// 11 speed test: 5,000 provinces and 101 layers with values stored make
+// about 70 MB; without values, or with only the shown date, far less).
 //
 // Positions are written in map units, inside one transform that places the
 // map on the picture (ExportLayout). Line widths are given in map units too,
@@ -101,11 +101,12 @@ public static class SvgMapWriter
             + SvgText.Number(layout.Viewport.OffsetX * layout.Zoom) + " " + SvgText.Number(layout.Viewport.OffsetY * layout.Zoom) + ")";
     }
 
-    // The provinces whose box touches the area shown, in the map's own order
+    // The provinces whose box touches what the picture shows (the area and
+    // its margin, as the PNG draws them), in the map's own order
     // (so the same map always gives the same file).
     private static List<string> ProvincesShown(ExportScene scene, ExportLayout layout)
     {
-        HashSet<string> touching = new HashSet<string>(scene.Shapes.Index.FindTouching(layout.MapArea), StringComparer.Ordinal);
+        HashSet<string> touching = new HashSet<string>(scene.Shapes.Index.FindTouching(layout.VisibleArea), StringComparer.Ordinal);
         List<string> ids = new List<string>();
         foreach (Province province in scene.Map.Provinces)
         {
