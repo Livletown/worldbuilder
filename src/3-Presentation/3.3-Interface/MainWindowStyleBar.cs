@@ -112,6 +112,7 @@ public sealed partial class MainWindow
         StyleBox.ItemsSource = names;
         StyleBox.SelectedIndex = chosenIndex;
         ApplyStyleChoice();
+        RefreshSplitStyles();
     }
 
     private void OnRoughnessChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
@@ -119,6 +120,10 @@ public sealed partial class MainWindow
         if (e.Property == RangeBase.ValueProperty)
         {
             ApplyStyleChoice();
+            if (SplitRow.IsVisible)
+            {
+                OnSplitSettingChanged(true); // the Split preview uses this roughness too
+            }
         }
     }
 

@@ -29,6 +29,7 @@ src/
     1.3-Attributes      cultures, religions, realms, map-mode colours
     1.4-Time            free-form dates, history of changes
     1.5-MapDocument     the open map; the only way to change it (commands, undo)
+    1.6-Splitting       split one province into many (step 10d)
   2-Storage/          2  How a map is kept (uses 1)
     2.1-FormatAndVersions  map <-> JSON text, versions, migrations
     2.2-FilesAndSaving     safe saving, autosave, crash recovery

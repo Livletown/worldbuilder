@@ -10,4 +10,6 @@
 
 **Cities (step 10c).** The Select tool also selects cities (`SelectToolCities.cs`: click on the square, rectangle, lasso, Ctrl+A), kept apart in `SelectedCities` so moving, merging and copying stay province-only; the Paint tool paints a city it sweeps over.
 
+**Split tool (step 10d).** `SplitTool.cs` (+ `SplitToolPaint.cs` for the preview): click a province to split it; clicks inside pin centres (Shift-click removes one, a click selects one so its province can get its own border style); Re-roll and Apply. It only asks the planner of subset 1.6 for a plan, shows it, and runs `SplitProvinceCommand` on Apply.
+
 **Not here yet.** Style and roughness brush (after the terrain style lab, step 5).

@@ -1,0 +1,198 @@
+// CutSplitter.cs
+//
+// WHAT: "Straight cuts", the second method (kept by the project owner,
+// spec 3.6): the land is halved again and again, each time across its
+// longest direction, until there are as many pieces as wanted. Pinned
+// centres are ignored.
+//
+// HOW, for one piece of land that must become k provinces:
+//   1. its longest direction: the main axis of its cells (the eigenvector
+//      of their covariance matrix with the largest eigenvalue, as in
+//      "principal component analysis"), turned by a small random angle;
+//      the stretch setting leans it towards the stretch direction;
+//   2. sort the cells by how far they lie along that direction (plus some
+//      of the noise field, so the cut is wavy: "irregular borders");
+//   3. the first k1 = k / 2 provinces get the first share of cells, about
+//      k1 / k of them, varied by "size variation" (between 15 % and 85 %);
+//   4. RIVERS (spec 3.6, "rivers act as borders here too"): if the river
+//      cells divide the piece into separate parts and one part's share is
+//      close to the wished share (RiverDivision.cs says how close), the cut follows the river
+//      instead, and the numbers of provinces follow the share;
+//   5. repeat on both halves (a "k-d tree" style division).
+
+using System;
+using System.Collections.Generic;
+using Worldbuilder.Model.TerrainStyles;
+
+namespace Worldbuilder.Model.Splitting;
+
+/// <summary>Divides the grid by straight cuts (see the file header).</summary>
+public static class CutSplitter
+{
+    /// <summary>Divides the land.</summary>
+    /// <param name="grid">The grid.</param>
+    /// <param name="settings">The settings (irregular borders, size variation, stretch).</param>
+    /// <param name="count">How many provinces.</param>
+    /// <param name="noise">The noise field, one value per cell.</param>
+    /// <param name="provinceWidth">A typical new province's width, in cells (for the waviness).</param>
+    /// <param name="random">The random numbers to use.</param>
+    /// <returns>For each cell: its province number (from 0), or -1 outside the land.</returns>
+    public static int[] Split(SplitGrid grid, SplitSettings settings, int count, double[] noise, double provinceWidth, SeededRandom random)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(noise);
+        ArgumentNullException.ThrowIfNull(random);
+        int[] labels = new int[grid.Width * grid.Height];
+        Array.Fill(labels, -1);
+        CutJob job = new CutJob(grid, settings, noise, provinceWidth, random, labels);
+        job.Cut(new List<int>(grid.LandCells), count);
+        return labels;
+    }
+
+    // The state shared by every cut of one split.
+    private sealed class CutJob
+    {
+        private readonly SplitGrid grid;
+        private readonly SplitSettings settings;
+        private readonly double[] noise;
+        private readonly double waviness;
+        private readonly SeededRandom random;
+        private readonly int[] labels;
+        private readonly double stretchX;
+        private readonly double stretchY;
+        private int next;
+
+        public CutJob(SplitGrid grid, SplitSettings settings, double[] noise, double provinceWidth, SeededRandom random, int[] labels)
+        {
+            this.grid = grid;
+            this.settings = settings;
+            this.noise = noise;
+            this.random = random;
+            this.labels = labels;
+            // Waviness: cut lines move up to about a third of a province's width
+            // each way. (The prototype's 1.5 widths, with fine noise, cut
+            // provinces into stray bits; with only the large waves of the
+            // noise, more than about 0.8 widths would too.)
+            waviness = settings.Irregular * 0.6 * provinceWidth;
+            double angle = settings.StretchDirection * PlainMath.Pi / 180;
+            // Cuts run ACROSS the direction they sort by; to make provinces
+            // long in the stretch direction, sort along the perpendicular.
+            stretchX = -PlainMath.Sine(angle);
+            stretchY = PlainMath.Cosine(angle);
+        }
+
+        // Makes k provinces out of these cells.
+        public void Cut(List<int> cells, int k)
+        {
+            if (k <= 1 || cells.Count < 4)
+            {
+                int label = next++;
+                foreach (int cell in cells)
+                {
+                    labels[cell] = label;
+                }
+
+                return;
+            }
+
+            int firstCount = k / 2;
+            double share = (double)firstCount / k * SplitMath.Exp(0.4 * settings.SizeVariation * SplitMath.Gauss(random));
+            share = PlainMath.Clamp(share, 0.15, 0.85);
+            List<int>? byRiver = RiverDivision.FirstPart(grid, cells, share);
+            if (byRiver != null)
+            {
+                double riverShare = (double)byRiver.Count / cells.Count;
+                firstCount = Math.Clamp((int)Math.Round(riverShare * k), 1, k - 1);
+                HashSet<int> firstSet = new HashSet<int>(byRiver);
+                List<int> rest = cells.FindAll(cell => !firstSet.Contains(cell));
+                Cut(byRiver, firstCount);
+                Cut(rest, k - firstCount);
+                return;
+            }
+
+            List<int> sorted = SortAlongLongest(cells);
+            int split = Math.Clamp((int)Math.Round(share * sorted.Count), 1, sorted.Count - 1);
+            Cut(sorted.GetRange(0, split), firstCount);
+            Cut(sorted.GetRange(split, sorted.Count - split), k - firstCount);
+        }
+
+        // The cells sorted along the (turned, leaned) longest direction, with some noise.
+        private List<int> SortAlongLongest(List<int> cells)
+        {
+            (double axisX, double axisY) = LongestDirection(cells);
+
+            // A small random turn: up to about 17 degrees each way (0.3 radians).
+            double turn = (random.NextDouble() - 0.5) * 0.6;
+            double cos = PlainMath.Cosine(turn);
+            double sin = PlainMath.Sine(turn);
+            double x = (axisX * cos) - (axisY * sin);
+            double y = (axisX * sin) + (axisY * cos);
+
+            // Lean towards the stretch direction (both pointing the same way first).
+            double sign = ((x * stretchX) + (y * stretchY)) < 0 ? -1 : 1;
+            x = (x * (1 - settings.Stretch)) + (stretchX * sign * settings.Stretch);
+            y = (y * (1 - settings.Stretch)) + (stretchY * sign * settings.Stretch);
+
+            List<(double Key, int Cell)> keyed = new List<(double Key, int Cell)>();
+            foreach (int cell in cells)
+            {
+                double along = ((cell % grid.Width) * x) + ((cell / grid.Width) * y);
+                keyed.Add((along + (waviness * (noise[cell] - 0.5)), cell));
+            }
+
+            // Ties are broken by cell number, so the order never depends on the sorting method.
+            keyed.Sort((a, b) => a.Key != b.Key ? a.Key.CompareTo(b.Key) : a.Cell.CompareTo(b.Cell));
+            List<int> result = new List<int>(keyed.Count);
+            foreach ((double _, int cell) in keyed)
+            {
+                result.Add(cell);
+            }
+
+            return result;
+        }
+
+        // The main axis of the cells (a unit vector), from their covariance matrix
+        // [[xx, xy], [xy, yy]]: largest eigenvalue L = (xx + yy) / 2 + sqrt(((xx - yy) / 2)^2 + xy^2).
+        private (double X, double Y) LongestDirection(List<int> cells)
+        {
+            double meanX = 0;
+            double meanY = 0;
+            foreach (int cell in cells)
+            {
+                meanX += cell % grid.Width;
+                meanY += cell / grid.Width;
+            }
+
+            meanX /= cells.Count;
+            meanY /= cells.Count;
+            double xx = 0;
+            double xy = 0;
+            double yy = 0;
+            foreach (int cell in cells)
+            {
+                double dx = (cell % grid.Width) - meanX;
+                double dy = (cell / grid.Width) - meanY;
+                xx += dx * dx;
+                xy += dx * dy;
+                yy += dy * dy;
+            }
+
+            double half = (xx - yy) / 2;
+            double largest = ((xx + yy) / 2) + Math.Sqrt((half * half) + (xy * xy));
+            // The eigenvector is (xy, L - xx), or (L - yy, xy): use the longer one, for accuracy.
+            double ax = xy;
+            double ay = largest - xx;
+            double bx = largest - yy;
+            double by = xy;
+            double lengthA = Math.Sqrt((ax * ax) + (ay * ay));
+            double lengthB = Math.Sqrt((bx * bx) + (by * by));
+            if (lengthA < 1e-12 && lengthB < 1e-12)
+            {
+                return (1, 0); // a round piece: any direction will do
+            }
+
+            return lengthA >= lengthB ? (ax / lengthA, ay / lengthA) : (bx / lengthB, by / lengthB);
+        }
+    }
+}

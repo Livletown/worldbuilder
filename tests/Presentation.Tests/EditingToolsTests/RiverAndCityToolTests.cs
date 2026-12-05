@@ -191,6 +191,8 @@ public sealed class RiverAndCityToolTests
     // Holds the left button and moves through the given map positions in small steps.
     internal static void Stroke(MainWindow window, params Position[] corners)
     {
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout(); // see Click
         MapView view = window.FindControl<MapView>("MapArea")!;
         window.MouseDown(ToWindow(window, view, corners[0]), MouseButton.Left);
         for (int i = 0; i + 1 < corners.Length; i++)
@@ -210,6 +212,11 @@ public sealed class RiverAndCityToolTests
 
     internal static void Click(MainWindow window, Position where)
     {
+        // Let the layout catch up first: a change shown in a row above the
+        // map (a hint, a list) can make the rows wrap differently and move the
+        // map down (seen on Windows CI once the Split tool button was added).
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
         MapView view = window.FindControl<MapView>("MapArea")!;
         Point at = ToWindow(window, view, where);
         window.MouseDown(at, MouseButton.Left);

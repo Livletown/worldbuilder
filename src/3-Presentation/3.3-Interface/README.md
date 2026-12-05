@@ -17,4 +17,6 @@ Values over dates (step 10): under the selected provinces' values, "Set a value 
 
 Rivers and cities (step 7b): River and City tools; the "New rivers" row (magnet, split provinces, water channel, channel width: `MainWindowRivers.cs`); `FeaturePanel` (right side, above the attributes, only while a river or city is selected: name, the river's three effects and width, Delete; the Delete key does the same). Step 10c: cities behave like provinces for attributes: the attribute panel works on the selected provinces AND cities (`AttributePanelOwners.cs`), and a city picked with the City tool is selected there too.
 
+Split tool (step 10d): `MainWindowSplit.cs`, the Split row shown only while the Split tool is in use (key P): exact number or average size, method, the shape sliders in plain words, the style of new borders and of the selected centre's province, Re-roll, Apply, and a hint with the sizes the preview will make.
+
 Layout lives in .axaml files; the matching .axaml.cs file holds the code behind it.
