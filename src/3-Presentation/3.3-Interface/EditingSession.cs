@@ -165,6 +165,12 @@ public sealed partial class EditingSession
             Features.Select(null);
         }
 
+        // Leaving Edit shape drops its provinces (no node upkeep in other tools).
+        if (choice != ToolChoice.Shape)
+        {
+            ShapeEditor.Edit(new string[0]);
+        }
+
         if (choice == ToolChoice.Draw || choice == ToolChoice.DrawStraight)
         {
             Pen.StraightSegments = choice == ToolChoice.DrawStraight;

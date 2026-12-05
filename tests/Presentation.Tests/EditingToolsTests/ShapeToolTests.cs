@@ -108,6 +108,21 @@ public sealed class ShapeToolTests
     }
 
     [AvaloniaFact]
+    public void Undoing_an_added_node_unselects_it_and_at_most_50_provinces_are_edited()
+    {
+        (MapEditor editor, ShapeTool tool) = TwoProvinces();
+        Click(tool, Left);
+        Click(tool, new Position(100, 200));
+        Click(tool, new Position(100, 200));
+        Assert.Single(tool.SelectedNodes);
+        editor.Undo();
+        Assert.Empty(tool.SelectedNodes);
+
+        tool.Edit(Enumerable.Repeat(editor.Map.FindProvinceAt(Left)!, ShapeTool.MostProvinces + 5));
+        Assert.Equal(ShapeTool.MostProvinces, tool.EditedProvinces.Count);
+    }
+
+    [AvaloniaFact]
     public void A_box_selects_the_nodes_inside_it()
     {
         (MapEditor editor, ShapeTool tool) = TwoProvinces();

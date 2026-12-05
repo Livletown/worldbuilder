@@ -25,9 +25,18 @@
 // WHY THIS WAY: shared borders (design decision 6) are stored once, so a
 // border moved for one province is moved for its neighbour too: nothing
 // extra is needed to keep them shared. The whole-map area search of step 4
-// costs about 0.1 s on a 5,000-province map (measured in step 4 for the
-// same search); it runs once per edit (on mouse release), never while
-// dragging.
+// costs about 0.1 s on a 5,000-province map (a review measured 50 to 200
+// ms for one junction move on 4,900 provinces); it runs once per edit (on
+// mouse release), never while dragging. Step 3 compares each moved
+// junction with every point and each changed border with every border's
+// box: fine for the Edit shape tool, which edits at most 50 provinces, but
+// a move of hundreds of junctions on a big map can take a second or more.
+//
+// RECIPES (subset 1.2) are not known here. A border whose end moves but
+// whose inner line stays keeps its recipe (MapEditor sees the same inner
+// line): its guide then starts at the junction's old place. That is safe,
+// because everyone who uses a guide (BorderRestyler, the Edit shape tool)
+// puts its ends on the junctions' present places first.
 
 using System;
 using System.Collections.Generic;

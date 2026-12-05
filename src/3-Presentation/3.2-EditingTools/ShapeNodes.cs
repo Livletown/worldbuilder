@@ -103,7 +103,9 @@ public sealed class ShapeLine
 public sealed class ShapeNodes
 {
     private readonly List<ShapeLine> lines = new List<ShapeLine>();
+    private readonly Dictionary<string, ShapeLine> lineOfBorder = new Dictionary<string, ShapeLine>(StringComparer.Ordinal);
     private readonly Dictionary<string, Position> junctions = new Dictionary<string, Position>(StringComparer.Ordinal);
+    private List<KeyValuePair<ShapeNode, Position>>? allNodes;  // made on first use, then kept (the nodes never change)
 
     private ShapeNodes()
     {
@@ -180,6 +182,7 @@ public sealed class ShapeNodes
             }
 
             nodes.lines.Add(line);
+            nodes.lineOfBorder.Add(borderId, line);
             nodes.junctions[border.StartPointId] = exact[0];
             nodes.junctions[border.EndPointId] = exact[exact.Count - 1];
         }
@@ -192,15 +195,7 @@ public sealed class ShapeNodes
     /// <returns>The line, or null.</returns>
     public ShapeLine? LineOf(string borderId)
     {
-        foreach (ShapeLine line in lines)
-        {
-            if (line.BorderId == borderId)
-            {
-                return line;
-            }
-        }
-
-        return null;
+        return lineOfBorder.TryGetValue(borderId, out ShapeLine? line) ? line : null;
     }
 
     /// <summary>Where a node is, in map units, or null when it is not shown.</summary>
@@ -223,9 +218,14 @@ public sealed class ShapeNodes
     }
 
     /// <summary>Every node with its position: the junctions first (sorted by ID), then each line's inner nodes.</summary>
-    /// <returns>A new list.</returns>
-    public List<KeyValuePair<ShapeNode, Position>> AllNodes()
+    /// <returns>The list (made once; do not change it).</returns>
+    public IReadOnlyList<KeyValuePair<ShapeNode, Position>> AllNodes()
     {
+        if (allNodes != null)
+        {
+            return allNodes;
+        }
+
         List<KeyValuePair<ShapeNode, Position>> all = new List<KeyValuePair<ShapeNode, Position>>();
         List<string> junctionIds = new List<string>(junctions.Keys);
         junctionIds.Sort(string.CompareOrdinal);
@@ -242,6 +242,7 @@ public sealed class ShapeNodes
             }
         }
 
+        allNodes = all;
         return all;
     }
 }

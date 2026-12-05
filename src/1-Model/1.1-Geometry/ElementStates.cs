@@ -90,10 +90,10 @@ public sealed class ElementStates
         Lists borderLists = Sort(earlier.borders, later.borders, SameBorder);
         Lists provinceLists = Sort(earlier.provinces, later.provinces, SameProvince);
 
-        // Since step 10e (Edit shape), a point can move in place. Its
-        // borders and their provinces then keep their content (same IDs,
-        // same inner lines, same rings) but not their shape, so they are
-        // reported as changed too, for the renderer to redraw them.
+        // Since step 10e (Edit shape), points and borders can change in
+        // place: a province then keeps its content (same ID, name, rings) but
+        // not its shape, and a border at a moved point keeps its inner line.
+        // Both are reported as changed too, for the renderer to redraw them.
         AddMovedShapes(pointLists.Changed, later, borderLists.Changed, provinceLists.Changed);
 
         // The report has no list of changed points: a moved point shows
@@ -213,8 +213,8 @@ public sealed class ElementStates
     }
 
     // Adds to the changed lists: the borders ending at a moved point, and
-    // the provinces (touched by the edit) along a changed border. Both are found in the "later"
-    // record, which holds every element the edit touched.
+    // the provinces (touched by the edit) along a changed border. Both are
+    // found in the "later" record, which holds every element the edit touched.
     private static void AddMovedShapes(List<string> movedPoints, ElementStates later, List<string> changedBorders,
         List<string> changedProvinces)
     {
@@ -236,17 +236,29 @@ public sealed class ElementStates
                 continue;
             }
 
-            foreach (ProvinceRing ring in province.Rings)
+            if (UsesAnyOf(province, borders))
             {
-                foreach (BorderStep step in ring.Steps)
+                provinces.Add(province.Id);
+                changedProvinces.Add(province.Id);
+            }
+        }
+    }
+
+    // True when one of the province's rings goes along one of the borders.
+    private static bool UsesAnyOf(Province province, HashSet<string> borderIds)
+    {
+        foreach (ProvinceRing ring in province.Rings)
+        {
+            foreach (BorderStep step in ring.Steps)
+            {
+                if (borderIds.Contains(step.BorderId))
                 {
-                    if (borders.Contains(step.BorderId) && provinces.Add(province.Id))
-                    {
-                        changedProvinces.Add(province.Id);
-                    }
+                    return true;
                 }
             }
         }
+
+        return false;
     }
 
     // Three lists of IDs.

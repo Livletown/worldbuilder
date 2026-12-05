@@ -73,7 +73,7 @@ public sealed partial class ShapeTool
     private void PaintNodes(DrawingContext context, Viewport viewport, Position offset, IBrush blue)
     {
         Pen outline = new Pen(blue, 1);
-        List<KeyValuePair<ShapeNode, Position>> all = nodes!.AllNodes();
+        IReadOnlyList<KeyValuePair<ShapeNode, Position>> all = nodes!.AllNodes();
         bool many = all.Count > MostNodesDrawn;
         foreach (KeyValuePair<ShapeNode, Position> entry in all)
         {

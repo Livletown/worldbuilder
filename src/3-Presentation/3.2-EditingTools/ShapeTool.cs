@@ -26,7 +26,8 @@
 // WHY: shared borders are stored once (design decision 6), so moving a
 // node of a border moves it for both provinces; no gap can open.
 //
-// The drawing is in ShapeToolPaint.cs, the commands in ShapeToolEdits.cs.
+// The mouse is handled in ShapeToolMouse.cs, the drawing in
+// ShapeToolPaint.cs, the commands in ShapeToolEdits.cs.
 
 using System;
 using System.Collections.Generic;
@@ -48,6 +49,12 @@ public sealed partial class ShapeTool : IMapTool
     /// <summary>How far (in pixels) the cursor must go before a press becomes a drag.</summary>
     public const double DragPixels = 3.0;
 
+    /// <summary>
+    /// At most this many provinces are edited at once: a whole map selected
+    /// (Ctrl+A) would show about a million nodes and freeze the screen.
+    /// </summary>
+    public const int MostProvinces = 50;
+
     /// <summary>Two presses closer than this many milliseconds (and pixels: <see cref="DragPixels"/>) make a double-click.</summary>
     public const long DoubleClickMilliseconds = 500;
 
@@ -62,6 +69,7 @@ public sealed partial class ShapeTool : IMapTool
     private Position pressedScreen;
     private Position currentScreen;
     private bool dragging;
+    private bool movingSelection;  // true while this tool's own move runs (see OnMapChanged)
     private bool pressExtends;  // Shift (or Ctrl/Cmd) was held on the press
     private long lastPressTicks = long.MinValue;
     private Position lastPressScreen;
@@ -132,7 +140,17 @@ public sealed partial class ShapeTool : IMapTool
     {
         ArgumentNullException.ThrowIfNull(ids);
         provinceIds.Clear();
-        provinceIds.AddRange(ids);
+        foreach (string id in ids)
+        {
+            if (provinceIds.Count == MostProvinces)
+            {
+                StatusMessage?.Invoke(this, "Only the first " + MostProvinces + " selected provinces are edited (more would be too slow).");
+                break;
+            }
+
+            provinceIds.Add(id);
+        }
+
         selected.Clear();
         Refresh();
     }
@@ -143,204 +161,12 @@ public sealed partial class ShapeTool : IMapTool
         editor.Changed -= OnMapChanged;
     }
 
-    /// <inheritdoc/>
-    public void Pressed(Position screen, bool extend)
-    {
-        long now = Environment.TickCount64;
-        bool doubleClick = now - lastPressTicks <= DoubleClickMilliseconds
-            && SegmentMath.Distance(screen, lastPressScreen) <= DragPixels;
-        lastPressTicks = now;
-        lastPressScreen = screen;
-        pressedScreen = screen;
-        currentScreen = screen;
-        dragging = false;
-        pressExtends = extend;
-        grab = Grab.Box;
-        if (nodes == null)
-        {
-            return;
-        }
-
-        ShapeNode? node = NodeNear(screen);
-        if (node != null)
-        {
-            PressOnNode(node.Value, extend);
-            return;
-        }
-
-        (ShapeLine Line, int Segment, Position Where)? segment = SegmentNear(screen);
-        if (segment != null && doubleClick)
-        {
-            grab = Grab.None;
-            InsertNode(segment.Value.Line, segment.Value.Segment, segment.Value.Where);
-            return;
-        }
-
-        if (segment != null)
-        {
-            ShapeLine line = segment.Value.Line;
-            if (!extend)
-            {
-                selected.Clear();
-            }
-
-            selected.Add(line.NodeAt(segment.Value.Segment));
-            selected.Add(line.NodeAt(segment.Value.Segment + 1));
-            grab = Grab.Nodes;
-            view.RedrawOverlay();
-        }
-    }
-
-    private void PressOnNode(ShapeNode node, bool extend)
-    {
-        if (extend)
-        {
-            // Shift: add or take away, and nothing moves on this press.
-            if (!selected.Remove(node))
-            {
-                selected.Add(node);
-            }
-
-            grab = Grab.None;
-        }
-        else
-        {
-            if (!selected.Contains(node))
-            {
-                selected.Clear();
-                selected.Add(node);
-            }
-
-            grab = Grab.Nodes;
-        }
-
-        view.RedrawOverlay();
-    }
-
-    /// <inheritdoc/>
-    public void Moved(Position screen, bool buttonDown)
-    {
-        if (!buttonDown || grab == Grab.None)
-        {
-            return;
-        }
-
-        currentScreen = screen;
-        if (!dragging && SegmentMath.Distance(screen, pressedScreen) >= DragPixels)
-        {
-            dragging = true;
-        }
-
-        if (dragging)
-        {
-            view.RedrawOverlay();
-        }
-    }
-
-    /// <inheritdoc/>
-    public void Released(Position screen)
-    {
-        Grab was = grab;
-        bool dragged = dragging;
-        grab = Grab.None;
-        dragging = false;
-        currentScreen = screen;
-        if (was == Grab.Nodes && dragged)
-        {
-            Position from = view.Viewport.ToMap(pressedScreen);
-            Position to = view.Viewport.ToMap(screen);
-            MoveSelected(new Position(to.X - from.X, to.Y - from.Y));
-        }
-        else if (was == Grab.Box && dragged)
-        {
-            SelectInRectangle(pressedScreen, screen, extendOnly: pressExtends);
-        }
-        else if (was == Grab.Box)
-        {
-            ClickOnMap(screen);
-        }
-
-        view.RedrawOverlay();
-    }
-
-    /// <inheritdoc/>
-    public void Cancel()
-    {
-        if (grab == Grab.None)
-        {
-            selected.Clear();
-        }
-
-        grab = Grab.None;
-        dragging = false;
-        view.RedrawOverlay();
-    }
-
-    /// <summary>Selects the nodes inside a rectangle drawn on screen.</summary>
-    /// <param name="corner">One corner, in pixels.</param>
-    /// <param name="opposite">The opposite corner, in pixels.</param>
-    /// <param name="extendOnly">True: add to the selection; false: the rectangle's nodes replace it.</param>
-    public void SelectInRectangle(Position corner, Position opposite, bool extendOnly)
-    {
-        if (nodes == null)
-        {
-            return;
-        }
-
-        if (!extendOnly)
-        {
-            selected.Clear();
-        }
-
-        double left = Math.Min(corner.X, opposite.X);
-        double right = Math.Max(corner.X, opposite.X);
-        double top = Math.Min(corner.Y, opposite.Y);
-        double bottom = Math.Max(corner.Y, opposite.Y);
-        foreach (KeyValuePair<ShapeNode, Position> entry in nodes.AllNodes())
-        {
-            Position at = view.Viewport.ToScreen(entry.Value);
-            if (at.X >= left && at.X <= right && at.Y >= top && at.Y <= bottom)
-            {
-                selected.Add(entry.Key);
-            }
-        }
-
-        StatusMessage?.Invoke(this, selected.Count + " node(s) selected. Drag one of them to move them all; Delete removes them.");
-        view.RedrawOverlay();
-    }
-
-    // A click with no drag on the map, away from nodes and segments: start
-    // editing the province there (with Shift: edit it too).
-    private void ClickOnMap(Position screen)
-    {
-        string? provinceId = editor.Map.FindProvinceAt(view.Viewport.ToMap(screen));
-        if (provinceId == null)
-        {
-            selected.Clear();
-            return;
-        }
-
-        if (pressExtends)
-        {
-            AddProvince(provinceId);
-        }
-        else if (!provinceIds.Contains(provinceId))
-        {
-            provinceIds.Clear();
-            provinceIds.Add(provinceId);
-            selected.Clear();
-            Refresh();
-        }
-
-        StatusMessage?.Invoke(this, "Editing " + DescribeProvinces() + ": drag nodes or segments; double-click a segment to add a node.");
-    }
-
     /// <summary>Adds a province to those being edited (Shift-click in the app).</summary>
     /// <param name="provinceId">The province.</param>
     public void AddProvince(string provinceId)
     {
         ArgumentNullException.ThrowIfNull(provinceId);
-        if (!provinceIds.Contains(provinceId))
+        if (!provinceIds.Contains(provinceId) && provinceIds.Count < MostProvinces)
         {
             provinceIds.Add(provinceId);
             Refresh();
@@ -359,12 +185,26 @@ public sealed partial class ShapeTool : IMapTool
     }
 
     // The map changed (this tool's command, undo, another tool): the nodes
-    // are read again. IDs never change in an edit of this tool, so the
-    // selection is kept; nodes that no longer exist are dropped from it.
+    // are read again. Junctions keep their IDs, so they stay selected. An
+    // inner node is known by its border and its number along the line;
+    // after a change that adds or removes nodes on a line (a node dropped on
+    // its neighbour, an undone insertion), that number can mean another
+    // node. So inner nodes stay selected only after this tool's own move,
+    // and only on lines that kept their number of nodes.
     private void OnMapChanged(object? sender, ProvinceChanges changes)
     {
+        ShapeNodes? before = nodes;
         provinceIds.RemoveAll(id => !editor.Map.HasProvince(id));
         Refresh();
+        selected.RemoveWhere(node => !node.IsJunction && !(movingSelection && SameNodeCount(before, node.BorderId!)));
+    }
+
+    // True when the line of a border has as many positions now as before.
+    private bool SameNodeCount(ShapeNodes? before, string borderId)
+    {
+        ShapeLine? old = before?.LineOf(borderId);
+        ShapeLine? now = nodes?.LineOf(borderId);
+        return old != null && now != null && old.Positions.Count == now.Positions.Count;
     }
 
     private void Refresh()

@@ -57,7 +57,16 @@ public sealed partial class ShapeTool
             changedLines[line.BorderId][node.Index] = to;
         }
 
-        return Run(movedPoints, changedLines, "Moved");
+        // The selection is kept through this move (see OnMapChanged).
+        movingSelection = true;
+        try
+        {
+            return Run(movedPoints, changedLines, "Moved");
+        }
+        finally
+        {
+            movingSelection = false;
+        }
     }
 
     /// <summary>Adds a node on a segment where a screen position is (what a double-click does).</summary>

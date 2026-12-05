@@ -142,4 +142,28 @@ public sealed class ReshapeBordersCommandTests
         Assert.Equal(steps, editor.History.UndoCount);
         Assert.NotNull(editor.FindRecipe(borderId));
     }
+
+    // Review finding (step 10e): a styled border made again with the same
+    // inner line (roughness 0: the line is the guide) counts as unchanged,
+    // so its old recipe was not set aside; undo then lost the recipe.
+    [Fact]
+    public void Undo_gives_back_the_recipe_of_a_border_made_again_with_the_same_inner_line()
+    {
+        MapEditor editor = new MapEditor();
+        editor.Execute(new DrawLineCommand(new[] { new Position(0, 0), new Position(20, 0), new Position(20, 10), new Position(0, 10), new Position(0, 0) }, 1));
+        BorderStyleChoice flat = new BorderStyleChoice(StyleRegistry.FindNewest("smooth-coast")!, 0, 3);
+        editor.Execute(new DrawLineCommand(new[] { new Position(10, 0), new Position(11, 5), new Position(10, 10) }, 1, flat));
+        string borderId = editor.Map.Borders.Single(b => b.InnerLine.Count == 1 && b.InnerLine[0] == new Position(11, 5)).Id;
+        BorderRecipe before = editor.FindRecipe(borderId)!;
+        string pointId = editor.Map.Points.Single(p => p.Position == new Position(10, 0)).Id;
+
+        Dictionary<string, Position> moves = new Dictionary<string, Position> { { pointId, new Position(12, 0) } };
+        Assert.True(editor.Execute(new ReshapeBordersCommand(moves, NoLines, NoLines, BorderRestyler.For(editor), Touch)).WasDone);
+        Assert.Equal(new Position(12, 0), editor.FindRecipe(borderId)!.Guide[0]);
+
+        editor.Undo();
+        Assert.Same(before, editor.FindRecipe(borderId));
+        editor.Redo();
+        Assert.Equal(new Position(12, 0), editor.FindRecipe(borderId)!.Guide[0]);
+    }
 }
