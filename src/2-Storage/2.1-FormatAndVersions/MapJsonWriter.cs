@@ -99,6 +99,7 @@ public static class MapJsonWriter
             writer.WriteEndArray();
 
             BackgroundJson.Write(writer, map.Background);
+            BackgroundJson.WriteOthers(writer, map.OtherBackgrounds);
             FeaturesJson.Write(writer, map.Features, map.Time);
             WriteExtras(writer, map.Extras);
             writer.WriteEndObject();

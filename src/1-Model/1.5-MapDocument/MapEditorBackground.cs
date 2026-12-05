@@ -17,6 +17,7 @@
 // in rare cases be equal again; saving once more is then harmless).
 
 using System;
+using System.Collections.Generic;
 
 namespace Worldbuilder.Model.MapDocument;
 
@@ -32,19 +33,45 @@ public sealed partial class MapEditor
     /// </summary>
     public long ChangeCount { get; private set; }
 
-    /// <summary>The background image's name and place, or null for none.</summary>
+    /// <summary>The shown background image's name and place, or null for none.</summary>
     public BackgroundImage? Background { get; private set; }
 
-    /// <summary>Sets or removes the background image (not an undo step: see the file header).</summary>
-    /// <param name="background">The new background, or null to remove it.</param>
+    /// <summary>The other background images (format 1.8): kept with the map, not shown. Empty for none.</summary>
+    public IReadOnlyList<BackgroundImage> OtherBackgrounds { get; private set; } = new List<BackgroundImage>();
+
+    /// <summary>
+    /// Sets the shown background image, keeping the other images (not an undo step: see the file header).
+    /// Null removes every image, the other ones too (a map keeps other images only beside a shown one).
+    /// </summary>
+    /// <param name="background">The new shown background, or null to remove all.</param>
     public void SetBackground(BackgroundImage? background)
     {
-        if (Equals(Background, background))
+        if (Equals(Background, background) && (background != null || OtherBackgrounds.Count == 0))
         {
             return;
         }
 
+        SetBackgrounds(background, background == null ? new List<BackgroundImage>() : OtherBackgrounds);
+    }
+
+    /// <summary>
+    /// Sets the shown background image and the other ones at once (adding,
+    /// switching or removing an image). Not an undo step (see the file header).
+    /// </summary>
+    /// <param name="background">The shown image, or null for none.</param>
+    /// <param name="others">The other images, in order; must be empty when <paramref name="background"/> is null.</param>
+    /// <exception cref="ArgumentException">Other images without a shown one.</exception>
+    public void SetBackgrounds(BackgroundImage? background, IEnumerable<BackgroundImage> others)
+    {
+        ArgumentNullException.ThrowIfNull(others);
+        List<BackgroundImage> list = new List<BackgroundImage>(others);
+        if (background == null && list.Count > 0)
+        {
+            throw new ArgumentException("Other background images need a shown one.", nameof(others));
+        }
+
         Background = background;
+        OtherBackgrounds = list;
         ChangeCount++;
         BackgroundChanged?.Invoke(this, EventArgs.Empty);
     }

@@ -46,7 +46,7 @@ public sealed partial class MainWindow
 
     // Starts editing a map: a new session, its background image (or none),
     // and "no unsaved changes, no file yet" (the caller sets the file).
-    private void StartSession(MapEditor editor, byte[]? imageBytes)
+    private void StartSession(MapEditor editor, byte[]? imageBytes, IReadOnlyList<byte[]?>? otherImageBytes = null)
     {
         session?.Close();
         session = new EditingSession(MapArea, editor);
@@ -62,6 +62,7 @@ public sealed partial class MainWindow
         // non-image bytes would copy that file on the next save.
         Bitmap? picture = MakePicture(imageBytes);
         backgroundBytes = picture == null ? null : imageBytes;
+        KeepOtherImages(editor, otherImageBytes);
         ShowImage(true);  // a map always opens with its image shown
         ShowPicture(editor.Background, picture);
         ForgetFile();
@@ -158,6 +159,8 @@ public sealed partial class MainWindow
         RedoButton.Header = redoName == null ? "_Redo" : "_Redo " + redoName.ToLowerInvariant();
         RemoveImageButton.IsEnabled = MapArea.Painter.BackgroundImage != null;
         MoveImageButton.IsEnabled = RemoveImageButton.IsEnabled;
+        AddImageButton.IsEnabled = session != null;
+        UpdateImageList();
         ImageButton.IsEnabled = session != null;
         ImageMenuItem.IsEnabled = session != null;
         NewStyleMenuItem.IsEnabled = session != null;

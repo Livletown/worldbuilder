@@ -3,7 +3,8 @@
 // WHAT: one whole map: its points, borders, border recipes and provinces,
 // (since step 6) where its background image is, and (since step 7) its
 // attributes and the provinces' values, (since step 7b) its rivers and
-// cities, and (since step 9) its history: dates and dated values.
+// cities, (since step 9) its history: dates and dated values, and (since
+// format 1.8) its other background images, kept but not shown.
 //
 // WHY ONE CLASS: everything else in the app (drawing, saving, editing) needs
 // "the map" as one thing it can be handed.
@@ -49,14 +50,17 @@ public sealed class MapDocument
     /// <param name="features">The rivers and cities, or null for none.</param>
     /// <param name="timeline">The history's dates (step 9), or null for none.</param>
     /// <param name="changes">The dated changes of the values (step 9), or null for none.</param>
+    /// <param name="otherBackgrounds">The other background images (format 1.8), not shown; null for none. Only allowed with a background.</param>
     /// <exception cref="ArgumentException">
+    /// Other background images without a shown one,
     /// A recipe names a border that does not exist, two recipes name the same border,
     /// a value or a dated change belongs to a province or city that does not exist, or a
     /// dated change names an unknown date or attribute.
     /// </exception>
     public MapDocument(IEnumerable<MapPoint> points, IEnumerable<Border> borders, IEnumerable<BorderRecipe> recipes,
         IEnumerable<Province> provinces, ExtraFields? extras = null, BackgroundImage? background = null,
-        AttributeBook? attributes = null, MapFeatures? features = null, Timeline? timeline = null, ChangeLog? changes = null)
+        AttributeBook? attributes = null, MapFeatures? features = null, Timeline? timeline = null, ChangeLog? changes = null,
+        IEnumerable<BackgroundImage>? otherBackgrounds = null)
     {
         ArgumentNullException.ThrowIfNull(points);
         ArgumentNullException.ThrowIfNull(borders);
@@ -69,6 +73,14 @@ public sealed class MapDocument
         Provinces = new List<Province>(provinces);
         Extras = extras ?? ExtraFields.None;
         Background = background;
+        OtherBackgrounds = otherBackgrounds == null ? new List<BackgroundImage>() : new List<BackgroundImage>(otherBackgrounds);
+        if (background == null && OtherBackgrounds.Count > 0)
+        {
+            // An older app reads only "background": a file whose shown image
+            // is missing would lose sight of all the others there.
+            throw new ArgumentException("Other background images need a shown background image.", nameof(otherBackgrounds));
+        }
+
         Attributes = attributes ?? AttributeBook.Empty;
         Features = features ?? MapFeatures.Empty;
         Time = new TimedAttributes(Attributes, timeline ?? Timeline.Empty, changes ?? ChangeLog.Empty);
@@ -115,6 +127,12 @@ public sealed class MapDocument
     /// <summary>The background image to trace over (its file name and place), or null for none.</summary>
     public BackgroundImage? Background { get; }
 
+    /// <summary>
+    /// The other background images (format 1.8, the project owner's choice: several
+    /// images are kept, one is shown): kept with the map, not shown. Empty for none.
+    /// </summary>
+    public IReadOnlyList<BackgroundImage> OtherBackgrounds { get; }
+
     /// <summary>The attributes the user created and the provinces' starting values (step 7): the values before the first date.</summary>
     public AttributeBook Attributes { get; }
 
@@ -131,11 +149,13 @@ public sealed class MapDocument
     /// A copy of this map with another background image (the elements are shared,
     /// not copied again: a document is never changed, so sharing is safe).
     /// </summary>
-    /// <param name="background">The new background, or null for none.</param>
+    /// <param name="background">The new shown background (null only when there are no other images).</param>
+    /// <param name="otherBackgrounds">The new other images, or null to keep this map's.</param>
     /// <returns>The new document.</returns>
-    public MapDocument WithBackground(BackgroundImage? background)
+    public MapDocument WithBackground(BackgroundImage? background, IEnumerable<BackgroundImage>? otherBackgrounds = null)
     {
-        return new MapDocument(Points, Borders, Recipes, Provinces, Extras, background, Attributes, Features, Time.Timeline, Time.Log);
+        return new MapDocument(Points, Borders, Recipes, Provinces, Extras, background, Attributes, Features, Time.Timeline, Time.Log,
+            otherBackgrounds ?? OtherBackgrounds);
     }
 
     /// <summary>Creates a map with nothing on it.</summary>

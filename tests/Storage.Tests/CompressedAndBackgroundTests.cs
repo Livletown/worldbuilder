@@ -92,7 +92,7 @@ public sealed class CompressedAndBackgroundTests : IDisposable
         Assert.Equal(PictureBytes, File.ReadAllBytes(Path.Combine(folder, "Europe.background.png")));
         string text = File.ReadAllText(path);
         Assert.Contains("\"file\": \"Europe.background.png\"", text);
-        Assert.Contains("\"formatVersion\": \"1.7\"", text);
+        Assert.Contains("\"formatVersion\": \"" + FormatVersion.Current + "\"", text);
 
         MapWithImage reopened = await MapFileStore.LoadWithImageAsync(path);
         Assert.Equal(PictureBytes, reopened.ImageBytes);

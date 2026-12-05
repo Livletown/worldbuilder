@@ -1,7 +1,8 @@
 // MainWindowBackground.cs (subset 3.3 Interface)
 //
 // WHAT: the third part of the MainWindow class: the background image to
-// trace over ("Background image..." and "Remove image" buttons).
+// trace over ("Choose image..." and "Remove" buttons). Several images,
+// one shown at a time, are in MainWindowBackgrounds.cs.
 //
 // HOW IT IS KEPT: the map editor holds the image's NAME and PLACE
 // (MapEditor.Background, saved in the map file); this window holds the
@@ -39,7 +40,8 @@ public sealed partial class MainWindow
 
     /// <summary>
     /// Shows an image file as the background to trace over, placed over the part
-    /// of the map in view. It becomes part of the map (saved with it).
+    /// of the map in view, in place of the image shown before (kept images stay).
+    /// It becomes part of the map (saved with it).
     /// </summary>
     /// <param name="fileName">The image file's name, for example "europe.png" (its extension is kept when saving).</param>
     /// <param name="bytes">The image file's content.</param>
@@ -178,36 +180,16 @@ public sealed partial class MainWindow
 
     private async Task PickBackgroundImageAsync()
     {
-        FilePickerOpenOptions options = new FilePickerOpenOptions
+        (string Name, byte[] Bytes)? picked = await PickImageFileAsync();
+        if (picked != null)
         {
-            Title = "Background image to trace over",
-            AllowMultiple = false,
-            FileTypeFilter = new List<FilePickerFileType> { FilePickerFileTypes.ImageAll },
-        };
-        IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(options);
-        if (picked.Count == 0)
-        {
-            return;  // the user cancelled
+            SetBackgroundImage(picked.Value.Name, picked.Value.Bytes);
         }
-
-        byte[] bytes;
-        await using (Stream stream = await picked[0].OpenReadAsync())
-        {
-            using MemoryStream copy = new MemoryStream();
-            await stream.CopyToAsync(copy);
-            bytes = copy.ToArray();
-        }
-
-        SetBackgroundImage(picked[0].Name, bytes);
     }
 
     private void OnRemoveImageClick(object? sender, RoutedEventArgs e)
     {
-        backgroundBytes = null;
-        ShowPicture(null, null);
-        session?.BackgroundMover.ForgetMoves();
-        session?.Editor.SetBackground(null);
-        MessageText.Text = "Background image removed.";
+        RemoveShownImage();  // MainWindowBackgrounds.cs: the next kept image is shown
     }
 
     /// <summary>True when the background image is shown (it may also be hidden for now: View menu, Background tab).</summary>
