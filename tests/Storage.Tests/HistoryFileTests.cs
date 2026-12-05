@@ -39,7 +39,7 @@ public sealed class HistoryFileTests
 
     private const string History = """
         "values": { "at-culture": "ch-breton" },
-        "history": { "at-culture": [ { "date": "dt-1204", "value": null },
+        "history": { "at-culture": [ { "date": "dt-1204", "value": null, "source": "Chronicle of Ash" },
                                      { "date": "dt-1066", "value": "ch-norman" } ],
                      "at-pop": [ { "date": "dt-old", "value": 12.5 } ] },
         """;
@@ -68,6 +68,7 @@ public sealed class HistoryFileTests
         string saved = MapJsonWriter.Write(map);
         Assert.Equal(saved, MapJsonWriter.Write(MapJsonReader.Read(saved)));
         Assert.Contains("\"weather\": \"rain\"", saved); // a newer app's field in a date is kept
+        Assert.Contains("\"source\": \"Chronicle of Ash\"", saved); // and in a change
         Assert.True(saved.IndexOf("\"dt-old\"", StringComparison.Ordinal) < saved.IndexOf("\"dt-1066\"", StringComparison.Ordinal));
         Assert.True(saved.IndexOf("\"dates\"", StringComparison.Ordinal) < saved.IndexOf("\"points\"", StringComparison.Ordinal));
         // Inside the province, the changes are sorted by date: 1066 before 1204.
@@ -90,7 +91,6 @@ public sealed class HistoryFileTests
     [InlineData("{ \"date\": \"dt-1066\", \"value\": 12 }", "must be the ID of one of the choices")]
     [InlineData("{ \"date\": \"dt-1066\" }", "missing")]
     [InlineData("{ \"date\": \"dt-1066\", \"value\": null }, { \"date\": \"dt-1066\", \"value\": null }", "a second change at the same date")]
-    [InlineData("{ \"date\": \"dt-1066\", \"value\": null, \"note\": 1 }", "a dated change cannot hold other fields")]
     [InlineData("7", "must be an object")]
     public void Wrong_changes_are_refused_with_a_clear_message(string changes, string expected)
     {

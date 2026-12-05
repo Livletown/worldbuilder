@@ -70,6 +70,12 @@ public sealed partial class MapEditor
 
         private set
         {
+            if (ReferenceEquals(value, timed))
+            {
+                // Unchanged (most shape commands): the state shown stays valid.
+                return;
+            }
+
             timed = value;
             shownState = null;
             if (ShownDateId != null && timed.Timeline.Find(ShownDateId) == null)
@@ -102,20 +108,36 @@ public sealed partial class MapEditor
             return CommandResult.Refused(command.Name, "Nothing changed.");
         }
 
-        return RecordAttributeStep(command.Name, Timed.WithEdit(state, edit.Book, ShownDateId));
+        // The new state at the date shown is exactly the command's book
+        // (TimedAttributes.WithEdit writes it so), so it is kept instead of
+        // being worked out again.
+        return RecordAttributeStep(command.Name, Timed.WithEdit(state, edit.Book, ShownDateId), edit.Book);
     }
 
     // Stores a new history as one undo step (no shape changed) and tells
-    // the listeners.
-    private CommandResult RecordAttributeStep(string name, TimedAttributes after)
+    // the listeners: first the date shown, if it changed (its date was
+    // deleted), then the attributes. "stateShown" is the state at the date
+    // shown after the step, when already known (null: worked out later).
+    private CommandResult RecordAttributeStep(string name, TimedAttributes after, AttributeBook? stateShown)
     {
         ElementStates noElements = EmptyStates();
         TimedAttributes before = Timed;
+        string? dateBefore = ShownDateId;
         Timed = after;
+        if (stateShown != null && dateBefore == ShownDateId)
+        {
+            shownState = stateShown;
+        }
+
         History.AddNew(new HistoryEntry(name, noElements, noElements, new List<BorderRecipe>(), null, before, Timed, Features, Features));
         ProvinceChanges noShapeChanges = ElementStates.Compare(noElements, noElements);
         ChangeCount++;
         Changed?.Invoke(this, noShapeChanges);
+        if (dateBefore != ShownDateId)
+        {
+            ShownDateChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         AttributesChanged?.Invoke(this, EventArgs.Empty);
         return CommandResult.Done(name, noShapeChanges);
     }

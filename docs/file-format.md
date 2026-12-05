@@ -185,11 +185,12 @@ written as in `values` (2.6). The `values` of a province are its values
 before the first date ("starting values"). The value at a date is the one
 of the latest change at or before it; without one, the starting value.
 - At most one change per date per attribute; written sorted by date.
-- A change holds only `date` and `value` (other fields are refused).
+- Unknown fields in a change are kept.
 - Forgiven on purpose, because apps of format 1.4 or older keep `history`
   without understanding it: the history of an attribute that no longer
   exists is left out, and a value naming a choice or group that no longer
-  exists is read as `null`.
+  exists is read as `null` (for a group, unlike inside the app, the value
+  does not move to the larger group: the file no longer says which it was).
 - When a line cuts a province in two, the new piece gets the history too.
 
 ## 3. Versions and compatibility
@@ -210,7 +211,9 @@ of the latest change at or before it; without one, the starting value.
   1.4 (step 7b) adds the optional `rivers` and `cities`; a 1.3 app keeps
   them as unknown fields (it does not show them, and its pen has no magnet).
   1.5 (step 9) adds the optional `dates` and province `history`; a 1.4 app
-  keeps them as unknown fields and shows only the starting values.
+  keeps them as unknown fields and shows only the starting values. A
+  province that a 1.4 app cuts in two gives its history only to the piece
+  that keeps its ID; the other piece has starting values at every date.
 
 **Rules for future versions.** New fields may be added to the top of the file,
 to points, borders, recipes and provinces. They may NOT be added inside ring
@@ -219,9 +222,9 @@ by version 1.0 apps, so such a change needs a major version. The same holds
 inside `background` (refused by 1.1 apps). New fields MAY be added to
 attributes and choices (kept by 1.2 apps), to levels and groups (kept by
 1.3 apps), to rivers and cities (kept by 1.4 apps), to dates (kept by 1.5
-apps), and new
+apps) and to history changes (kept by 1.5 apps), and new
 attribute kinds may be added (kept whole by 1.2 apps), but not inside
-`values` entries of the kinds above, nor inside `history` changes.
+`values` entries of the kinds above.
 
 ## 4. What the app checks when opening a file
 
@@ -241,8 +244,7 @@ of their family; (1.4) a river with fewer than 2 positions or a
 `channelWidth` not above 0, rivers and cities whose IDs are not unique in
 the whole file; (1.5) dates without a label or a number, two dates with the
 same ID or number, a change naming a date that does not exist, two changes
-at the same date, a change with a missing `value` or other fields, values
-of the wrong kind.
+at the same date, a change with a missing `value`, values of the wrong kind.
 The shape checks (since step 2b; messages start with "Map shape:") are:
 two points at the same place; borders crossing or touching each other or
 themselves away from a shared junction point; a province whose rings do not

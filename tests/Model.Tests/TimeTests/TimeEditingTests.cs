@@ -182,5 +182,12 @@ public sealed class TimeEditingTests
 
         Assert.Equal(5000, state.ValuesOf("at-culture").Count);
         Assert.True(watch.ElapsedMilliseconds < 2000, "Working out a date took " + watch.ElapsedMilliseconds + " ms.");
+
+        // One value set at that date: no lag wanted within a date.
+        watch.Restart();
+        TimedAttributes edited = history.WithEdit(state, state.WithValue("at-culture", "pv-7", Breton), "dt-55");
+        watch.Stop();
+        Assert.Equal(Breton, edited.StateAt("dt-55").ValueOf("at-culture", "pv-7"));
+        Assert.True(watch.ElapsedMilliseconds < 500, "One edit at a date took " + watch.ElapsedMilliseconds + " ms.");
     }
 }

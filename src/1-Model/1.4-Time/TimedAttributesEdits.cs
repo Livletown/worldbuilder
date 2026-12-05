@@ -44,12 +44,12 @@ public sealed partial class TimedAttributes
         {
             // Editing the starting values: the command's book IS the new
             // starting book; only the log must follow changed attributes.
-            return new TimedAttributes(after, Timeline, LogFollowing(after));
+            return Trusted(after, Timeline, LogFollowing(after));
         }
 
         AttributeBook starting = StartingFollowing(after);
         ChangeLog followingLog = LogFollowing(after);
-        TimedAttributes withAttributes = new TimedAttributes(starting, Timeline, followingLog);
+        TimedAttributes withAttributes = Trusted(starting, Timeline, followingLog);
 
         // When no attribute itself changed (the usual case: values only),
         // the state at the date is the "before" book the command received;
@@ -62,7 +62,7 @@ public sealed partial class TimedAttributes
             log = WriteDifferences(withAttributes, log, attribute.Id, state, after, date);
         }
 
-        return new TimedAttributes(withAttributes.Starting, Timeline, log);
+        return Trusted(withAttributes.Starting, Timeline, log);
     }
 
     /// <summary>A copy with one more date.</summary>
@@ -71,7 +71,7 @@ public sealed partial class TimedAttributes
     /// <exception cref="ArgumentException">When the ID or the number is taken.</exception>
     public TimedAttributes WithDate(HistoryDate date)
     {
-        return new TimedAttributes(Starting, Timeline.WithDate(date), Log);
+        return Trusted(Starting, Timeline.WithDate(date), Log);
     }
 
     /// <summary>A copy where a date has a new label or number; its changes stay with it.</summary>
@@ -80,7 +80,7 @@ public sealed partial class TimedAttributes
     /// <exception cref="ArgumentException">When no date has that ID, or the number is taken.</exception>
     public TimedAttributes WithChangedDate(HistoryDate date)
     {
-        return new TimedAttributes(Starting, Timeline.WithChangedDate(date), Log);
+        return Trusted(Starting, Timeline.WithChangedDate(date), Log);
     }
 
     /// <summary>A copy without a date and without every change made at it.</summary>
@@ -93,7 +93,7 @@ public sealed partial class TimedAttributes
             return this;
         }
 
-        return new TimedAttributes(Starting, Timeline.WithoutDate(dateId), Log.WithoutDate(dateId));
+        return Trusted(Starting, Timeline.WithoutDate(dateId), Log.WithoutDate(dateId));
     }
 
     /// <summary>
@@ -115,7 +115,7 @@ public sealed partial class TimedAttributes
             }
         }
 
-        return new TimedAttributes(starting, Timeline, Log.WithProvinceCopied(fromId, toId));
+        return Trusted(starting, Timeline, Log.WithProvinceCopied(fromId, toId));
     }
 
     /// <summary>A copy holding only the given provinces' values and changes (for saving).</summary>
@@ -130,7 +130,14 @@ public sealed partial class TimedAttributes
             return this;
         }
 
-        return new TimedAttributes(starting, Timeline, log);
+        return Trusted(starting, Timeline, log);
+    }
+
+    // A copy made by this class's own changes: they keep every rule by
+    // construction, so the (slow) full check is skipped.
+    private static TimedAttributes Trusted(AttributeBook starting, Timeline timeline, ChangeLog log)
+    {
+        return new TimedAttributes(starting, timeline, log, false);
     }
 
     // The starting book with the attributes of "after": removed ones gone,
@@ -196,6 +203,7 @@ public sealed partial class TimedAttributes
             return log;
         }
 
+        Dictionary<string, double> orders = history.OrdersById();
         HashSet<string> provinces = new HashSet<string>(now.Keys, StringComparer.Ordinal);
         provinces.UnionWith(wanted.Keys);
         ChangeLog result = log;
@@ -208,7 +216,7 @@ public sealed partial class TimedAttributes
                 continue;
             }
 
-            AttributeValue? justBefore = history.ValueUpTo(attributeId, provinceId, date.Order, false);
+            AttributeValue? justBefore = history.ValueUpTo(attributeId, provinceId, date.Order, false, orders);
             result = Equals(justBefore, value)
                 ? result.WithoutChange(attributeId, provinceId, date.Id)
                 : result.WithChange(attributeId, provinceId, new ValueChange(date.Id, value));

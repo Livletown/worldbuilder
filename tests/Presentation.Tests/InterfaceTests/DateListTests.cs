@@ -97,6 +97,7 @@ public sealed class DateListTests
         Assert.NotNull(DateDraft.Check("  ", "1066", out _));
         Assert.NotNull(DateDraft.Check("Year 1066", "soon", out _));
         Assert.NotNull(DateDraft.Check("Year 1066", "", out _));
+        Assert.NotNull(DateDraft.Check("Year 1066", "1,066", out _)); // unclear: refused, not read as 1.066
         Assert.Equal("Year 1066  (1066.5)", DateDraft.Describe(new HistoryDate("dt-1", "Year 1066", 1066.5)));
     }
 

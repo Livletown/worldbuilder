@@ -68,13 +68,6 @@ public sealed partial class MapEditor
             return CommandResult.Refused(command.Name, "Nothing changed.");
         }
 
-        string? dateBefore = ShownDateId;
-        CommandResult result = RecordAttributeStep(command.Name, edit.History);
-        if (dateBefore != ShownDateId)
-        {
-            ShownDateChanged?.Invoke(this, EventArgs.Empty);
-        }
-
-        return result;
+        return RecordAttributeStep(command.Name, edit.History, null);
     }
 }

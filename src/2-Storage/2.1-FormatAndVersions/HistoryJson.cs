@@ -17,7 +17,8 @@
 // RULES CHECKED WHILE READING (each broken rule is a precise problem):
 // unique date IDs and numbers, labels not empty, every change names an
 // existing date, one change per date per attribute, values of the right
-// type. A change holds only "date" and "value".
+// type. Unknown fields in a date or a change (from a newer app) are kept.
+// Reading is in HistoryJsonRead.cs, writing here ("partial class").
 //
 // TWO THINGS ARE FORGIVEN, ON PURPOSE: an app of format 1.4 or older keeps
 // "history" as an unknown field without understanding it. If such an app
@@ -25,8 +26,10 @@
 // it. Refusing the whole file then would lock its owner out of the map, so:
 //   - the history of an attribute that no longer exists is left out;
 //   - a dated value naming a choice or group that no longer exists becomes
-//     "no value from this date on" (the rule used when a choice is removed
-//     in this app, AttributeBook.Refitted).
+//     "no value from this date on". (Inside the app, a removed GROUP passes
+//     its provinces to the nearest larger group, AttributeBook.Refitted;
+//     the file no longer knows the removed group's parent, so here the
+//     value is simply dropped.)
 
 using System;
 using System.Collections.Generic;
@@ -40,76 +43,8 @@ using FantasyMap.Model.Time;
 namespace FantasyMap.Storage.FormatAndVersions;
 
 /// <summary>Reads and writes the "dates" and each province's "history" (see the file header).</summary>
-internal static class HistoryJson
+internal static partial class HistoryJson
 {
-    /// <summary>Reads the "dates" list (absent: no date).</summary>
-    /// <param name="top">The top of the file.</param>
-    /// <param name="problems">Where problems are added.</param>
-    /// <returns>The timeline (wrong dates are left out; problems say why).</returns>
-    public static Timeline ReadDates(JsonFieldReader top, List<string> problems)
-    {
-        Timeline timeline = Timeline.Empty;
-        if (!top.Has(FieldNames.Dates))
-        {
-            return timeline;
-        }
-
-        JsonArray list = top.List(FieldNames.Dates);
-        for (int i = 0; i < list.Count; i++)
-        {
-            string path = FieldNames.Dates + "[" + i + "]";
-            JsonNode? node = list[i];
-            if (node == null || node.GetValueKind() != JsonValueKind.Object)
-            {
-                problems.Add(path + ": must be an object in curly brackets { }");
-                continue;
-            }
-
-            HistoryDate? date = ReadDate(new JsonFieldReader(node.AsObject(), path, problems), timeline, problems);
-            if (date != null)
-            {
-                timeline = timeline.WithDate(date);
-            }
-        }
-
-        return timeline;
-    }
-
-    /// <summary>Reads the "history" objects found in the provinces.</summary>
-    /// <param name="book">The attributes (already read).</param>
-    /// <param name="timeline">The dates (already read).</param>
-    /// <param name="found">The "history" objects, in file order.</param>
-    /// <param name="problems">Where problems are added.</param>
-    /// <returns>The dated changes (wrong ones are left out; problems say why).</returns>
-    public static ChangeLog ReadAll(AttributeBook book, Timeline timeline, List<FoundValues> found, List<string> problems)
-    {
-        ChangeLog log = ChangeLog.Empty;
-        foreach (FoundValues history in found)
-        {
-            foreach (KeyValuePair<string, JsonNode?> entry in history.Values)
-            {
-                string where = JsonFieldReader.Join(history.Path, entry.Key);
-                AttributeDefinition? attribute = book.Find(entry.Key);
-                if (attribute == null)
-                {
-                    // Forgiven (see the file header): the attribute was deleted.
-                    continue;
-                }
-
-                if (entry.Value == null || entry.Value.GetValueKind() != JsonValueKind.Array)
-                {
-                    problems.Add(where + ": must be a list in square brackets [ ]");
-                    continue;
-                }
-
-                ImmutableList<ValueChange> changes = ReadChanges(attribute, timeline, entry.Value.AsArray(), where, problems);
-                log = log.WithList(attribute.Id, history.ProvinceId, changes);
-            }
-        }
-
-        return log;
-    }
-
     /// <summary>Writes the "dates" list, sorted by number (nothing when there is no date).</summary>
     /// <param name="writer">The JSON writer, inside the top object.</param>
     /// <param name="timeline">The dates.</param>
@@ -170,6 +105,7 @@ internal static class HistoryJson
                     ProvinceValuesJson.WriteValue(writer, change.Value.Value);
                 }
 
+                MapJsonWriter.WriteExtras(writer, change.Value.Extras);
                 writer.WriteEndObject();
             }
 
@@ -180,122 +116,5 @@ internal static class HistoryJson
         {
             writer.WriteEndObject();
         }
-    }
-
-    private static HistoryDate? ReadDate(JsonFieldReader item, Timeline timeline, List<string> problems)
-    {
-        int before = problems.Count;
-        string id = item.Text(FieldNames.Id);
-        string label = item.Text(FieldNames.Label);
-        double order = item.Number(FieldNames.Order);
-        if (problems.Count > before)
-        {
-            return null;
-        }
-
-        if (id.Length == 0 || label.Trim().Length == 0)
-        {
-            problems.Add(item.Path + ": the ID and the label must not be empty.");
-            return null;
-        }
-
-        if (timeline.Find(id) != null)
-        {
-            problems.Add(item.Path + " ('" + id + "'): the ID is used twice.");
-            return null;
-        }
-
-        HistoryDate? same = timeline.FindByOrder(order);
-        if (same != null)
-        {
-            problems.Add(item.Path + " ('" + id + "'): the number " + order + " is already used by the date '" + same.Label + "'; each date needs its own number.");
-            return null;
-        }
-
-        return new HistoryDate(id, label, order, item.Extras(FieldNames.KnownInDate));
-    }
-
-    // One attribute's list of changes in a province's history.
-    private static ImmutableList<ValueChange> ReadChanges(AttributeDefinition attribute, Timeline timeline, JsonArray list,
-        string where, List<string> problems)
-    {
-        ImmutableList<ValueChange> changes = ImmutableList<ValueChange>.Empty;
-        HashSet<string> datesSeen = new HashSet<string>(StringComparer.Ordinal);
-        for (int i = 0; i < list.Count; i++)
-        {
-            string path = where + "[" + i + "]";
-            JsonNode? node = list[i];
-            if (node == null || node.GetValueKind() != JsonValueKind.Object)
-            {
-                problems.Add(path + ": must be an object like {\"date\": \"dt-...\", \"value\": ...}");
-                continue;
-            }
-
-            JsonFieldReader change = new JsonFieldReader(node.AsObject(), path, problems);
-            foreach (KeyValuePair<string, string> unknown in change.Extras(FieldNames.KnownInChange).All)
-            {
-                problems.Add(JsonFieldReader.Join(path, unknown.Key) + ": a dated change cannot hold other fields");
-            }
-
-            ValueChange? read = ReadChange(attribute, timeline, change, datesSeen, problems);
-            if (read != null)
-            {
-                changes = changes.Add(read);
-            }
-        }
-
-        return changes;
-    }
-
-    private static ValueChange? ReadChange(AttributeDefinition attribute, Timeline timeline, JsonFieldReader change,
-        HashSet<string> datesSeen, List<string> problems)
-    {
-        int before = problems.Count;
-        string dateId = change.Text(FieldNames.Date);
-        if (problems.Count > before)
-        {
-            return null;
-        }
-
-        if (timeline.Find(dateId) == null)
-        {
-            problems.Add(JsonFieldReader.Join(change.Path, FieldNames.Date) + ": no date has the ID '" + dateId + "'.");
-            return null;
-        }
-
-        if (!datesSeen.Add(dateId))
-        {
-            problems.Add(change.Path + ": a second change at the same date; keep one change per date.");
-            return null;
-        }
-
-        if (!change.Has(FieldNames.Value))
-        {
-            problems.Add(JsonFieldReader.Join(change.Path, FieldNames.Value) + ": missing (write null for \"no value from this date on\")");
-            return null;
-        }
-
-        JsonNode? valueNode = change.Node(FieldNames.Value);
-        if (valueNode == null || NamesAMissingChoice(attribute, valueNode))
-        {
-            return new ValueChange(dateId, null);
-        }
-
-        AttributeValue? value = ProvinceValuesJson.ReadValue(attribute, valueNode, JsonFieldReader.Join(change.Path, FieldNames.Value), problems);
-        return value == null ? null : new ValueChange(dateId, value);
-    }
-
-    // True for a text naming a choice (category) or a group (family) that
-    // does not exist: forgiven, see the file header.
-    private static bool NamesAMissingChoice(AttributeDefinition attribute, JsonNode node)
-    {
-        if (node.GetValueKind() != JsonValueKind.String)
-        {
-            return false;
-        }
-
-        string id = node.GetValue<string>();
-        return (attribute.Kind == AttributeKind.Category && attribute.FindChoice(id) == null)
-            || (attribute.Kind == AttributeKind.Groups && attribute.FindGroup(id) == null);
     }
 }

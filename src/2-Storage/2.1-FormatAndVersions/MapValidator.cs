@@ -58,7 +58,7 @@ public static partial class MapValidator
         Dictionary<string, string> placeOfId = new Dictionary<string, string>(StringComparer.Ordinal);
 
         CheckAttributes(map.Attributes, placeOfId, problems);
-        CheckDates(map.Time.Timeline, placeOfId, problems);
+        CheckDates(map.Time, placeOfId, problems);
         CheckFeatures(map.Features, placeOfId, problems);
 
         Dictionary<string, MapPoint> pointsById = new Dictionary<string, MapPoint>(StringComparer.Ordinal);

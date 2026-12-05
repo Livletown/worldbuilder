@@ -236,7 +236,7 @@ public sealed class ChangeLog
 
     /// <summary>A new log where a province gets a copy of another's changes (a province cut in two: the new piece shares the old one's history).</summary>
     /// <param name="fromId">The province to copy from.</param>
-    /// <param name="toId">The province that gets the copy (its own changes are replaced).</param>
+    /// <param name="toId">The province that gets the copy (a new piece, so it has no changes yet; for each attribute the first province has changes for, the list is replaced).</param>
     /// <returns>The new log, or this same log when the first province had no change.</returns>
     public ChangeLog WithProvinceCopied(string fromId, string toId)
     {

@@ -34,8 +34,18 @@ public static class DateDraft
             return "Give the date a label, for example \"Year 1066\" or \"Fall of the Old Kingdom\".";
         }
 
-        // A comma is read as a decimal point too: French keyboards type "1066,5".
-        string cleaned = numberText.Trim().Replace(',', '.');
+        // A comma is read as a decimal point too: French keyboards type
+        // "1066,5". But "1,066" is how English writes one thousand and
+        // sixty-six: a comma followed by exactly three digits is refused
+        // as unclear rather than silently read as 1.066 (review of step 9).
+        string trimmed = numberText.Trim();
+        int comma = trimmed.IndexOf(',');
+        if (comma >= 0 && trimmed.Length - comma - 1 == 3)
+        {
+            return "Is \"" + trimmed + "\" a thousands separator or a decimal? Type the number without it, for example 1066 or 1066.5.";
+        }
+
+        string cleaned = trimmed.Replace(',', '.');
         if (!double.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out order) || !double.IsFinite(order))
         {
             return "The number puts the dates in order; type a number such as 1066, -250 or 1066.5.";

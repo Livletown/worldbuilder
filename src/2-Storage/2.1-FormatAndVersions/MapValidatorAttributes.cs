@@ -6,11 +6,13 @@
 //     (docs/file-format.md: "every ID must be unique in the whole file");
 //   - their extra fields (from newer versions) are valid and do not reuse
 //     the name of a known field;
-//   - (step 9) history date IDs are non-empty and unique in the whole map.
+//   - (step 9) history date IDs are non-empty and unique in the whole map;
+//     extra fields of dates and dated changes are valid.
 // The values themselves are checked while reading (ProvinceValuesJson.cs),
 // and the model never accepts a value that does not fit its attribute.
 
 using System.Collections.Generic;
+using System.Collections.Immutable;
 
 using FantasyMap.Model.Attributes;
 using FantasyMap.Model.Time;
@@ -54,10 +56,24 @@ public static partial class MapValidator
         }
     }
 
-    // Step 9: every date's ID is unique in the whole file, and its extra
-    // fields are valid. (Unique numbers are ensured by the Timeline itself.)
-    private static void CheckDates(Timeline timeline, Dictionary<string, string> placeOfId, List<string> problems)
+    // Step 9: every date's ID is unique in the whole file, and the extra
+    // fields of dates and dated changes are valid. (Unique numbers are
+    // ensured by the Timeline itself.)
+    private static void CheckDates(TimedAttributes history, Dictionary<string, string> placeOfId, List<string> problems)
     {
+        Timeline timeline = history.Timeline;
+        foreach (string attributeId in history.Log.AttributeIds)
+        {
+            foreach (KeyValuePair<string, ImmutableList<ValueChange>> entry in history.Log.ChangesOf(attributeId))
+            {
+                foreach (ValueChange change in entry.Value)
+                {
+                    string where = "provinces ('" + entry.Key + "').history." + attributeId + " ('" + change.DateId + "')";
+                    CheckExtras(change.Extras, FieldNames.KnownInChange, where, problems);
+                }
+            }
+        }
+
         for (int i = 0; i < timeline.Dates.Count; i++)
         {
             HistoryDate date = timeline.Dates[i];

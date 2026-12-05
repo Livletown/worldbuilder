@@ -46,6 +46,15 @@ public sealed partial class TimedAttributes
     /// A change names an attribute or a date that does not exist, or its value does not fit its attribute.
     /// </exception>
     public TimedAttributes(AttributeBook starting, Timeline timeline, ChangeLog log)
+        : this(starting, timeline, log, true)
+    {
+    }
+
+    // "check" is false only for copies made by this class's own changes
+    // (TimedAttributesEdits.cs), which keep the rules by construction.
+    // Checking every dated change again at each edit took about 0.2 s on a
+    // large map (review of step 9), which a user would feel at every click.
+    private TimedAttributes(AttributeBook starting, Timeline timeline, ChangeLog log, bool check)
     {
         ArgumentNullException.ThrowIfNull(starting);
         ArgumentNullException.ThrowIfNull(timeline);
@@ -53,7 +62,10 @@ public sealed partial class TimedAttributes
         Starting = starting;
         Timeline = timeline;
         Log = log;
-        CheckLogFits();
+        if (check)
+        {
+            CheckLogFits();
+        }
     }
 
     /// <summary>The values before the first date.</summary>
@@ -112,7 +124,7 @@ public sealed partial class TimedAttributes
             return Starting.ValueOf(attributeId, provinceId);
         }
 
-        return ValueUpTo(attributeId, provinceId, date.Order, true);
+        return ValueUpTo(attributeId, provinceId, date.Order, true, OrdersById());
     }
 
     /// <summary>
@@ -136,9 +148,10 @@ public sealed partial class TimedAttributes
 
     // The value at a date's number: the latest change at it (or only
     // before it, when "includeThatDate" is false), else the starting value.
-    private AttributeValue? ValueUpTo(string attributeId, string provinceId, double order, bool includeThatDate)
+    private AttributeValue? ValueUpTo(string attributeId, string provinceId, double order, bool includeThatDate,
+        Dictionary<string, double> orders)
     {
-        ValueChange? latest = LatestChange(Log.ChangesOf(attributeId, provinceId), OrdersById(), order, includeThatDate);
+        ValueChange? latest = LatestChange(Log.ChangesOf(attributeId, provinceId), orders, order, includeThatDate);
         return latest != null ? latest.Value : Starting.ValueOf(attributeId, provinceId);
     }
 
@@ -177,6 +190,7 @@ public sealed partial class TimedAttributes
 
     private void CheckLogFits()
     {
+        Dictionary<string, double> orders = OrdersById();
         foreach (string attributeId in Log.AttributeIds)
         {
             AttributeDefinition attribute = Starting.Find(attributeId)
@@ -185,7 +199,7 @@ public sealed partial class TimedAttributes
             {
                 foreach (ValueChange change in entry.Value)
                 {
-                    if (Timeline.Find(change.DateId) == null)
+                    if (!orders.ContainsKey(change.DateId))
                     {
                         throw new ArgumentException("A dated change names date '" + change.DateId + "', which does not exist.");
                     }
