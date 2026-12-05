@@ -31,7 +31,7 @@ public sealed record Subset(string Folder, string Namespace, IReadOnlyList<strin
 /// <summary>The whole tree, as a list of subsets.</summary>
 public static class ArchitectureTree
 {
-    // Namespaces of the 15 subsets, named once so the table below stays readable.
+    // Namespaces of the 16 subsets, named once so the table below stays readable.
 #pragma warning disable CS1591 // the names explain themselves
     public const string Geometry = "Worldbuilder.Model.Geometry";
     public const string TerrainStyles = "Worldbuilder.Model.TerrainStyles";
@@ -39,6 +39,7 @@ public static class ArchitectureTree
     public const string Time = "Worldbuilder.Model.Time";
     public const string MapDocument = "Worldbuilder.Model.MapDocument";
     public const string Splitting = "Worldbuilder.Model.Splitting";
+    public const string Islands = "Worldbuilder.Model.Islands";
     public const string FormatAndVersions = "Worldbuilder.Storage.FormatAndVersions";
     public const string FilesAndSaving = "Worldbuilder.Storage.FilesAndSaving";
     public const string Rendering = "Worldbuilder.Presentation.Rendering";
@@ -50,7 +51,7 @@ public static class ArchitectureTree
     public const string Settings = "Worldbuilder.AppHost.Settings";
 #pragma warning restore CS1591
 
-    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting };
+    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands };
     private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving };
     private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export };
 
@@ -69,6 +70,9 @@ public static class ArchitectureTree
         new("1-Model/1.5-MapDocument", MapDocument, new[] { Geometry, TerrainStyles, Attributes, Time }),
         // 1.6 (step 10d) splits a province; its command implements IMapCommand of 1.5.
         new("1-Model/1.6-Splitting", Splitting, new[] { Geometry, TerrainStyles, Attributes, Time, MapDocument }),
+        // 1.7 (step 13) draws coasts with 1.5's DrawLineCommand and cuts
+        // islands into provinces with 1.6's split planner and command.
+        new("1-Model/1.7-Islands", Islands, new[] { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting }),
 
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),
