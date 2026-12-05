@@ -5,7 +5,7 @@
 //
 // WHY HERE: the application object belongs to the interface (it decides which
 // window appears). Starting the program itself (the Main method) is the job of
-// set 4, which will later also hand this object the open/save services.
+// set 4, which also hands this object the file services (IMapFiles).
 
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -18,6 +18,23 @@ namespace FantasyMap.Presentation.Interface;
 /// </summary>
 public sealed class App : Application
 {
+    private readonly IMapFiles? files;
+    private readonly string? startupFile;
+
+    /// <summary>An app without file services (used by tests and design tools): open and save are off.</summary>
+    public App()
+    {
+    }
+
+    /// <summary>An app with file services.</summary>
+    /// <param name="files">Opening, saving and autosaving maps.</param>
+    /// <param name="startupFile">A map file to open at start, or null.</param>
+    public App(IMapFiles files, string? startupFile)
+    {
+        this.files = files;
+        this.startupFile = startupFile;
+    }
+
     /// <summary>
     /// Loads App.axaml (the theme). Avalonia calls this once, before anything is shown.
     /// </summary>
@@ -35,7 +52,7 @@ public sealed class App : Application
         // (as opposed to a phone or a browser, which we do not target).
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow();
+            desktop.MainWindow = new MainWindow(files, startupFile);
         }
 
         base.OnFrameworkInitializationCompleted();

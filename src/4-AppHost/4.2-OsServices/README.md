@@ -6,4 +6,4 @@
 
 **Why it is built this way.** Windows and macOS differ here; keeping these calls together makes the differences easy to find.
 
-Arrives in step 6.
+Step 6: `AppFolders` (the app's private folder, and its "Recovery" folder for autosaves). File dialogs come from Avalonia, which already handles both systems.

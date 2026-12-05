@@ -21,3 +21,20 @@ unzip it anywhere, and open `Worldbuilder.exe`.
 5. Open **System Settings > Privacy & Security**, scroll down, and click
    **Open Anyway** next to "Worldbuilder". Confirm with your password.
    From then on it opens normally.
+
+## Saving, opening and sharing maps (since 0.1.0)
+- **Save** (Ctrl+S, Cmd+S on Mac) keeps your map in one file ending in
+  `.map.json`: plain text, readable in any text editor.
+- **Save as...** can also make a **compressed** file (`.map.json.gz`), about
+  3 to 10 times smaller: the best choice for sending a map by e-mail.
+  Worldbuilder opens both kinds.
+- A **background image** you trace over is saved as a second file next to
+  the map, named after it: `Europe.map.json` and `Europe.background.png`.
+  **To share a map with its image, send both files** (or zip the folder).
+  Without the image, the map still opens.
+- **Open...** (Ctrl+O): pick a map file a friend sent you. If your friend's
+  app is newer, Worldbuilder either opens the map and keeps what it does not
+  understand, or says which version is needed.
+- **Autosave**: every 2 minutes, unsaved changes are copied into a private
+  folder (never over your own file). If the app or the computer stops
+  without saving, the next start offers to recover the map.

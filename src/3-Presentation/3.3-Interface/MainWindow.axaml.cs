@@ -33,12 +33,28 @@ public sealed partial class MainWindow : Window
     /// <summary>Provinces down in the demo map (100 x 50 = 5,000 provinces).</summary>
     public const int DemoRows = 50;
 
+    private readonly string? startupFile;
+
+    /// <summary>A window without file services (Open and Save are off): used by tests.</summary>
+    public MainWindow()
+        : this(null, null)
+    {
+    }
+
     /// <summary>
     /// Builds the window from MainWindow.axaml and writes the version number into it.
     /// </summary>
-    public MainWindow()
+    /// <param name="files">Opening, saving and autosaving maps, or null to switch them off.</param>
+    /// <param name="startupFile">A map file to open at start, or null for the demo map.</param>
+    public MainWindow(IMapFiles? files, string? startupFile)
     {
+        this.files = files;
+        this.startupFile = startupFile;
+        AskToSaveChanges = AskToSaveChangesWithDialogAsync;
+        AskToRecover = AskToRecoverWithDialogAsync;
         InitializeComponent();
+        autosaveTimer.Tick += (sender, e) => AutosaveNow();
+        Closing += OnClosing;
         VersionText.Text = "Version " + DescribeVersion();
         MapArea.HoveredProvinceChanged += OnHoveredProvinceChanged;
         OpacitySlider.PropertyChanged += OnOpacityChanged;
@@ -54,12 +70,15 @@ public sealed partial class MainWindow : Window
         get { return session; }
     }
 
-    /// <summary>A task that finishes once the demo map is shown (used by tests to wait for it).</summary>
+    /// <summary>
+    /// A task that finishes once start-up is over: the demo map (or the file
+    /// given at start) is shown and a recovery offer answered (used by tests).
+    /// </summary>
     public Task DemoMapShown { get; private set; } = Task.CompletedTask;
 
     private void OnOpened(object? sender, EventArgs e)
     {
-        DemoMapShown = ShowDemoMapAsync();
+        DemoMapShown = StartUpAsync(startupFile);
     }
 
     private async Task ShowDemoMapAsync()
@@ -70,7 +89,7 @@ public sealed partial class MainWindow : Window
 
             // After "await", we are back on the window's thread, the only one
             // allowed to change what is on screen.
-            StartSession(new MapEditor(map));
+            StartSession(new MapEditor(map), null);
             StatusText.Text = $"Demo map: {map.ProvinceCount:N0} provinces.";
         }
         catch (Exception problem)

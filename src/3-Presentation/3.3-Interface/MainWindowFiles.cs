@@ -1,0 +1,225 @@
+// MainWindowFiles.cs (subset 3.3 Interface)
+//
+// WHAT: the fourth part of the MainWindow class: Open, Save, Save as, the
+// "unsaved changes" question, autosave every few minutes, and the offer to
+// recover a map after a crash. The files themselves are handled by
+// IMapFiles (given by the app host); this part only decides WHEN.
+//
+// WHY THESE RULES (common practice in editors [established]):
+//   - Unsaved changes are never dropped silently: New, Demo map, Open and
+//     closing the window ask first.
+//   - Autosave writes to a private recovery folder, never over the user's
+//     file, and only when something changed since the last save.
+//   - Each save takes a snapshot of the map on this thread (fast), then
+//     writes in the background: drawing can go on meanwhile.
+//   - Autosaves run one after the other (a queue), so an old, slow autosave
+//     can never overwrite a newer one or a deletion.
+
+using System;
+using System.Threading.Tasks;
+using Avalonia.Threading;
+using FantasyMap.Model.MapDocument;
+
+namespace FantasyMap.Presentation.Interface;
+
+/// <summary>The answer to "save the changes?".</summary>
+public enum UnsavedChoice
+{
+    /// <summary>Save, then go on.</summary>
+    Save,
+
+    /// <summary>Go on without saving: the changes are lost.</summary>
+    DontSave,
+
+    /// <summary>Stop: keep editing.</summary>
+    Cancel,
+}
+
+/// <summary>Opening, saving and autosaving in the main window (see the file header).</summary>
+public sealed partial class MainWindow
+{
+    /// <summary>How often the map is autosaved when it has unsaved changes.</summary>
+    public static readonly TimeSpan AutosaveInterval = TimeSpan.FromMinutes(2);
+
+    private readonly IMapFiles? files;
+    private readonly DispatcherTimer autosaveTimer = new DispatcherTimer { Interval = AutosaveInterval };
+    private string? currentPath;
+    private long savedChangeCount;
+    private long autosavedChangeCount;
+    private Task autosaveQueue = Task.CompletedTask;
+    private bool closeConfirmed;
+
+    /// <summary>The file the map was opened from or last saved to, or null.</summary>
+    public string? CurrentPath
+    {
+        get { return currentPath; }
+    }
+
+    /// <summary>True when the map changed since it was opened or last saved.</summary>
+    public bool HasUnsavedChanges
+    {
+        get { return session != null && session.Editor.ChangeCount != savedChangeCount; }
+    }
+
+    /// <summary>Asks "save the changes?" (a dialog; tests replace it). Its input is the map's name.</summary>
+    public Func<string, Task<UnsavedChoice>> AskToSaveChanges { get; set; }
+
+    /// <summary>
+    /// Asks "recover this map?" after a crash (a dialog; tests replace it).
+    /// Answers: true = recover, false = delete it, null = no answer (kept for the next start).
+    /// </summary>
+    public Func<RecoverableMap, Task<bool?>> AskToRecover { get; set; }
+
+    /// <summary>A task that ends when every autosave asked so far is finished (used by tests).</summary>
+    public Task AutosaveFinished
+    {
+        get { return autosaveQueue; }
+    }
+
+    /// <summary>Opens a map file in place of the current map (without asking about unsaved changes).</summary>
+    /// <param name="path">The file.</param>
+    /// <returns>True when opened; false with a message in the window when not.</returns>
+    public async Task<bool> OpenFileAsync(string path)
+    {
+        if (files == null)
+        {
+            return false;
+        }
+
+        MessageText.Text = "Opening " + System.IO.Path.GetFileName(path) + "...";
+        try
+        {
+            MapWithImage content = await files.OpenAsync(path);
+            ShowMapFromFile(content);
+            currentPath = path;
+            UpdateTitle();
+            MessageText.Text = content.IsImageMissing
+                ? "Opened. Its background image \"" + content.Map.Background!.FileName + "\" was not found beside the map file."
+                : "Opened " + System.IO.Path.GetFileName(path) + ".";
+            return true;
+        }
+        catch (Exception problem)
+        {
+            MessageText.Text = "The map could not be opened. " + problem.Message;
+            return false;
+        }
+    }
+
+    /// <summary>Saves the map to a file ("Save as" without the dialog). Ends with ".gz": compressed.</summary>
+    /// <param name="path">The file to create or replace.</param>
+    /// <returns>True when saved; false with a message in the window when not.</returns>
+    public async Task<bool> SaveToFileAsync(string path)
+    {
+        if (files == null || session == null)
+        {
+            return false;
+        }
+
+        long changeCount = session.Editor.ChangeCount;
+        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes);
+        MessageText.Text = "Saving...";
+        try
+        {
+            await files.SaveAsync(snapshot, path);
+        }
+        catch (Exception problem)
+        {
+            MessageText.Text = "The map could not be saved; the file on disk is unchanged. " + problem.Message;
+            return false;
+        }
+
+        currentPath = path;
+        savedChangeCount = changeCount;
+        if (!HasUnsavedChanges)
+        {
+            // Saved as it is now: the recovery copy is no longer needed.
+            autosavedChangeCount = changeCount;
+            QueueAutosaveWork(() => Task.Run(files.ForgetAutosave));
+        }
+
+        UpdateTitle();
+        MessageText.Text = "Saved " + System.IO.Path.GetFileName(path) + ".";
+        return true;
+    }
+
+    /// <summary>Copies the map to the recovery folder now, if it has unsaved changes not yet autosaved.</summary>
+    public void AutosaveNow()
+    {
+        if (files == null || session == null || !HasUnsavedChanges || session.Editor.ChangeCount == autosavedChangeCount)
+        {
+            return;
+        }
+
+        IMapFiles service = files;
+        string? original = currentPath;
+        autosavedChangeCount = session.Editor.ChangeCount;
+        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes);
+        QueueAutosaveWork(async () =>
+        {
+            try
+            {
+                await service.AutosaveAsync(snapshot, original);
+            }
+            catch (Exception problem)
+            {
+                MessageText.Text = "Autosave failed (your map is still open, save it yourself): " + problem.Message;
+            }
+        });
+    }
+
+    // Shows a map that came from a file (opened or recovered).
+    private void ShowMapFromFile(MapWithImage content)
+    {
+        MapEditor editor = new MapEditor(content.Map);
+        StartSession(editor, content.ImageBytes);
+        if (editor.Map.ProvinceCount == 0)
+        {
+            // Nothing to fit the view on: show the background, or the usual area.
+            MapArea.FitArea(content.Map.Background?.Area ?? EmptyMapArea);
+        }
+
+        StatusText.Text = $"{editor.Map.ProvinceCount:N0} provinces.";
+    }
+
+    // A new map in the window: no file yet, nothing unsaved, nothing to
+    // recover. Called by StartSession.
+    private void ForgetFile()
+    {
+        currentPath = null;
+        savedChangeCount = 0;
+        autosavedChangeCount = 0;
+        if (files != null)
+        {
+            IMapFiles service = files;
+            QueueAutosaveWork(() => Task.Run(service.ForgetAutosave));
+        }
+
+        UpdateTitle();
+    }
+
+    // Runs work after every autosave work asked before it has finished.
+    private void QueueAutosaveWork(Func<Task> work)
+    {
+        autosaveQueue = RunAfter(autosaveQueue, work);
+    }
+
+    private static async Task RunAfter(Task previous, Func<Task> work)
+    {
+        try
+        {
+            await previous;
+        }
+        catch (Exception)
+        {
+            // The earlier work reported its own problem; this one still runs.
+        }
+
+        await work();
+    }
+
+    private void UpdateTitle()
+    {
+        string name = currentPath == null ? "Untitled map" : System.IO.Path.GetFileName(currentPath);
+        Title = (HasUnsavedChanges ? "* " : "") + name + " - Worldbuilder";
+    }
+}

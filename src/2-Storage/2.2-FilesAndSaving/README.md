@@ -1,9 +1,9 @@
 # 2.2 Files and saving
 
-**What it does.** Writing and reading files safely: snapshot, write to a temporary file, then swap; autosave and crash recovery; later the optional compressed variant and background images.
+**What it does.** Writing and reading files safely: snapshot, write to a temporary file, then swap; autosave and crash recovery; the optional compressed variant; background images beside the map file.
 
 **What it may use / must not do.** May use: set 1 and 2.1.
 
 **Why it is built this way.** Writing to a temporary file first means a crash during saving never corrupts the map.
 
-**What is here now (step 1).** `SafeFileWriter` (temporary file, flush to disk, swap) and `MapFileStore` (save and open in the background). Autosave, crash recovery and the compressed variant arrive in step 6.
+**What is here now (step 6).** `SafeFileWriter` (temporary file, flush to disk, swap); `MapFileStore` (save and open in the background; a name ending in ".gz" is compressed with gzip, and compressed files are recognised by their first bytes); `BackgroundFiles` (the background image saved as a copy beside the map, named after it: Alban's choice); `AutosaveStore` (copies in a private recovery folder, one locked slot per running app; a slot found unlocked at start was left by a crash).

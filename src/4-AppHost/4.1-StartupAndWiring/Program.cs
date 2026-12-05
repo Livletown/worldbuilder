@@ -3,12 +3,14 @@
 // WHAT: the program's entry point. When a user double-clicks the app, the
 // operating system runs Main, which starts Avalonia with our App.
 //
-// WHY HERE: set 4 is the only place that knows about every other set. Later
-// steps will create the storage services (set 2) here and hand them to the
-// interface (set 3), so that set 3 never needs to know how files work.
+// WHY HERE: set 4 is the only place that knows about every other set. It
+// creates the file services (MapFilesConnector, which uses set 2) and hands
+// them to the interface (set 3), so that set 3 never needs to know how
+// files work.
 
 using System;
 using Avalonia;
+using FantasyMap.AppHost.OsServices;
 using FantasyMap.Presentation.Interface;
 
 namespace FantasyMap.AppHost.StartupAndWiring;
@@ -21,12 +23,19 @@ public static class Program
     /// <summary>
     /// Entry point called by the operating system.
     /// </summary>
-    /// <param name="args">Command-line arguments (unused for now; later, a map file to open).</param>
+    /// <param name="args">Command-line arguments: the first one, if any, is a map file to open.</param>
     // [STAThread] is required on Windows for windows, clipboard and drag-and-drop to work.
     [STAThread]
     public static void Main(string[] args)
     {
-        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        string? startupFile = args.Length > 0 ? args[0] : null;
+        using MapFilesConnector files = new MapFilesConnector(AppFolders.Recovery());
+        BuildAvaloniaApp(() => new App(files, startupFile)).StartWithClassicDesktopLifetime(args);
+
+        // Reached when the app closes normally ("using" then releases the
+        // autosave slot, so nothing is offered for recovery next time).
+        // After a crash this line is never reached, and the autosaved
+        // copy stays for the next start.
     }
 
     /// <summary>
@@ -36,7 +45,13 @@ public static class Program
     /// <returns>An Avalonia builder, ready to start.</returns>
     public static AppBuilder BuildAvaloniaApp()
     {
-        return AppBuilder.Configure<App>()
+        return BuildAvaloniaApp(() => new App());
+    }
+
+    // The same, with a given way to make the App (Main hands it the file services).
+    private static AppBuilder BuildAvaloniaApp(Func<App> makeApp)
+    {
+        return AppBuilder.Configure(makeApp)
             .UsePlatformDetect()   // picks Windows or macOS automatically
             .WithInterFont()       // bundled "Inter" font: same text look on every computer
             .LogToTrace();         // Avalonia's own messages go to the debug output

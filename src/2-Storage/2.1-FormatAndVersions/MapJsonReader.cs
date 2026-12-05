@@ -85,6 +85,7 @@ public static class MapJsonReader
             provinces.Add(ReadProvince(item, problems));
         }
 
+        BackgroundImage? background = BackgroundJson.Read(top, problems);
         ExtraFields mapExtras = top.Extras(FieldNames.KnownAtTop);
 
         if (problems.Count > 0)
@@ -92,7 +93,7 @@ public static class MapJsonReader
             throw new MapFileException(problems);
         }
 
-        MapDocument map = new MapDocument(points, borders, recipes, provinces, mapExtras);
+        MapDocument map = new MapDocument(points, borders, recipes, provinces, mapExtras, background);
         List<string> consistencyProblems = MapValidator.FindProblems(map);
         if (consistencyProblems.Count > 0)
         {
