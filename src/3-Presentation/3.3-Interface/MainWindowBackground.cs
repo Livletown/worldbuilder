@@ -9,6 +9,12 @@
 // choice of 5 December 2026) and the picture made from them for the screen.
 // On loading, the image is placed over the part of the map in view,
 // keeping its proportions.
+//
+// SHOW OR HIDE (after 0.15.0, the project owner's request): the "Show the
+// image" box (and View > Show the background image) hides the image for
+// now without removing it. Whether it is hidden is not saved in the map
+// file (that would change the file format): a map always opens with its
+// image shown.
 
 using System;
 using System.Collections.Generic;
@@ -73,6 +79,7 @@ public sealed partial class MainWindow
         BackgroundImage background = new BackgroundImage(safeName, area);
 
         backgroundBytes = bytes;
+        ShowImage(true);  // a newly chosen image is always shown
         ShowPicture(background, picture);
         session.Editor.SetBackground(background);
         if (OpacitySlider.Value > 0.6)
@@ -199,5 +206,34 @@ public sealed partial class MainWindow
         ShowPicture(null, null);
         session?.Editor.SetBackground(null);
         MessageText.Text = "Background image removed.";
+    }
+
+    /// <summary>True when the background image is shown (it may also be hidden for now: View menu, Background tab).</summary>
+    public bool BackgroundImageShown
+    {
+        get { return MapArea.Painter.ShowBackgroundImage; }
+    }
+
+    // Shows or hides the background image, keeping the box and the menu tick the same.
+    private void ShowImage(bool shown)
+    {
+        ShowImageCheck.IsChecked = shown;
+        ShowImageMenuCheck.IsChecked = shown;
+        if (MapArea.Painter.ShowBackgroundImage != shown)
+        {
+            MapArea.Painter.ShowBackgroundImage = shown;
+            MapArea.RedrawMap();
+        }
+    }
+
+    private void OnShowImageMenuClick(object? sender, RoutedEventArgs e)
+    {
+        ShowImage(!MapArea.Painter.ShowBackgroundImage);
+    }
+
+    // Listens to the "Show the image" box (once, when the window opens).
+    private void ListenToShowImageBox()
+    {
+        ShowImageCheck.IsCheckedChanged += (sender, e) => ShowImage(ShowImageCheck.IsChecked == true);
     }
 }

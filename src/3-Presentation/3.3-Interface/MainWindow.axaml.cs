@@ -63,6 +63,7 @@ public sealed partial class MainWindow : Window
         FillStyleBox();
         FillSplitRow();
         FillIslandControls();
+        ListenToShowImageBox();
         FillToolsMenu();
         ShowToolControls(ToolChoice.Pan);
         KeyDown += OnKeyDown;
