@@ -36,7 +36,7 @@ public sealed partial class EditingSession
         // step 13) without leaving the pen; other tools keep the right button
         // for moving the view.
         bool pen = choice == ToolChoice.Draw || choice == ToolChoice.DrawStraight;
-        view.RightButtonTool = pen ? Eraser : null;
+        view.RightButtonTool = pen ? RightButtonEraser : null;
 
         if (pen)
         {

@@ -84,6 +84,7 @@ public sealed partial class EditingSession
         Pen = new PenTool(view, editor);
         Selection = new SelectTool(view, editor);
         Eraser = new EraserTool(view, editor);
+        RightButtonEraser = new EraserTool(view, editor);
         Painter = new PaintTool(view, editor);
         Transformer = new TransformTool(view, editor, Selection);
         Splitter = new SplitTool(view, editor);
@@ -116,6 +117,7 @@ public sealed partial class EditingSession
         Pen.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Selection.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Eraser.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
+        RightButtonEraser.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Painter.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Transformer.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Editor.Changed += OnMapChanged;
@@ -141,6 +143,14 @@ public sealed partial class EditingSession
 
     /// <summary>The eraser.</summary>
     public EraserTool Eraser { get; }
+
+    /// <summary>
+    /// The eraser of the right button while a pen is in use (step 13). A
+    /// second eraser, always in Borders mode: a right-drag while drawing
+    /// erases the borders it touches, whatever mode the Eraser tool is set to,
+    /// so a quick correction never deletes a whole area of provinces.
+    /// </summary>
+    public EraserTool RightButtonEraser { get; }
 
     /// <summary>The Paint tool (step 10c).</summary>
     public PaintTool Painter { get; }

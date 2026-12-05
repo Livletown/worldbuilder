@@ -135,6 +135,7 @@ public sealed partial class SelectTool
         // Drawn through the viewport's transform, with a pen width divided
         // by the zoom, so they stay 3 pixels wide at every zoom.
         PaintCityOutlines(context, viewport);
+        PaintLineOutlines(context, viewport);
         ProvinceShapes? shapes = view.Shapes;
         if (shapes == null)
         {

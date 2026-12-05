@@ -30,7 +30,7 @@ public static class ToolHelp
         (ToolChoice.DrawStraight, "Draw straight", "N",
             "Draw straight: click nodes; click the last node again (or Enter) to finish, the first one to close. The line style makes the border."),
         (ToolChoice.Erase, "Erase", "E",
-            "Erase: click a border, or drag over several. Orange lines belong to no province yet."),
+            "Erase: click a border, or drag over several; Rectangle or Lasso erase everything inside. Orange lines belong to no province yet."),
         (ToolChoice.Split, "Split", "P",
             "Split: click a province, set the bar above, then Apply. Click inside it to pin a centre; Shift-click a pin removes it."),
         (ToolChoice.Paint, "Paint", "B",

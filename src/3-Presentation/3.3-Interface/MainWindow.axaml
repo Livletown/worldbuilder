@@ -216,6 +216,12 @@
             <Button x:Name="MergeSelectedButton" Content="Merge" Click="OnMergeClick" ToolTip.Tip="Merge the selected provinces into one (Ctrl+M)" />
             <Button x:Name="FitSelectedButton" Content="Fit to neighbours" Click="OnFitSelectedClick" ToolTip.Tip="Fit the selected provinces to the borders of their neighbours" />
           </WrapPanel>
+          <!-- Eraser: what a drag erases. -->
+          <WrapPanel x:Name="EraserControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
+            <RadioButton x:Name="EraserLinesRadio" GroupName="EraserMode" Content="Borders" IsChecked="True" Click="OnSelectOptionClick" ToolTip.Tip="Click or drag over borders: each border touched is erased" />
+            <RadioButton x:Name="EraserRectangleRadio" GroupName="EraserMode" Content="Rectangle" Click="OnSelectOptionClick" ToolTip.Tip="Drag a rectangle: every province, city, lone line and river inside it is erased (one undo step)" />
+            <RadioButton x:Name="EraserLassoRadio" GroupName="EraserMode" Content="Lasso" Click="OnSelectOptionClick" ToolTip.Tip="Drag a free shape: every province, city, lone line and river inside it is erased (one undo step)" />
+          </WrapPanel>
           <!-- Edit shape. -->
           <WrapPanel x:Name="ShapeControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
             <CheckBox x:Name="RoutesCheckBox" Content="Edit routes" IsChecked="True" Click="OnSelectOptionClick" ToolTip.Tip="A styled border that still has its route shows the route; the style redraws the border. Off: every border shows its exact nodes" />

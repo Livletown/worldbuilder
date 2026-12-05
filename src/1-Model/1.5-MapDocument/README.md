@@ -19,6 +19,8 @@ Step 6c: custom border styles live in `MapFeatures` too (`MapFeaturesStyles.cs`:
 
 Step 10c: `TransformProvincesCommand` (move, resize or turn several provinces as one undo step; `ShapeTransform` does the arithmetic with PlainMath; `BorderRestyler` generates styled borders again at the new size), `PasteProvincesCommand` with `CopiedProvince` (copies become new provinces with the same names and values) and `DeleteProvincesCommand`. `ICopiesValues`: a map command can ask the editor to copy values (with their history) to new provinces in the same undo step (`AttributeInheritance.CopyAsked`). Cities behave like provinces for attributes: `SetAttributeValueCommand` and `PlaceInGroupCommand` accept city IDs when given the map's features; values are stored in the same book under the city's ID; `MapEditor.ToDocument` keeps values of existing provinces and cities only.
 
+Erase many (after step 13): `DeleteSelectionCommand` deletes provinces, lone lines, rivers and cities in one undo step (a feature command, so shapes and features change together); rivers first, so a water channel gives its land back; only borders still lone are erased.
+
 Step 10e: `ReshapeBordersCommand` ("Edit shape"): moved junctions, new exact lines, and new routes for styled borders (the style makes them again with the same seed; `BorderRestyler.FromGuide`), as one undo step. An edited exact line loses its recipe (set aside until undo, as for any changed border).
 
 **Name note.** The class and its namespace are both called `MapDocument`. Inside other files, `using Map = Worldbuilder.Model.MapDocument.MapDocument;` is sometimes used to make clear the class is meant.

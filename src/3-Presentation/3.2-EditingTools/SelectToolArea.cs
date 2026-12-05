@@ -3,7 +3,8 @@
 // WHAT: the part of the Select tool ("partial class": one class written in
 // several files) that turns a click or a dragged area into a selection:
 // a click selects the province (or its whole group) under it; a rectangle
-// or lasso selects the provinces inside it (AreaSelection.cs).
+// or lasso selects the provinces inside it (AreaSelection.cs). Also here:
+// clearing the selection, Ctrl+A and replacing the selection.
 //
 // WHY A SEPARATE FILE: SelectTool.cs reads as "what a press, a drag and a
 // release become"; the details of each are here and in SelectToolMove.cs,
@@ -12,20 +13,70 @@
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
 
 namespace Worldbuilder.Presentation.EditingTools;
 
 /// <summary>Clicks and areas of the Select tool (see the file header).</summary>
 public sealed partial class SelectTool
 {
+    /// <summary>Clears the selection (the window calls this on Escape).</summary>
+    public void ClearSelection()
+    {
+        if (HasSelection)
+        {
+            ClearAllLists();
+            SelectionWasChanged();
+        }
+    }
+
+    /// <summary>Selects every province, city, lone line and river of the map (Ctrl+A).</summary>
+    public void SelectAll()
+    {
+        ClearAllLists();
+        selectedLines.AddRange(editor.Map.FindLoneBorderIds());
+        foreach (River river in editor.Features.Rivers)
+        {
+            selectedRivers.Add(river.Id);
+        }
+
+        foreach (Province province in editor.Map.Provinces)
+        {
+            selected.Add(province.Id);
+        }
+
+        foreach (City city in editor.Features.Cities)
+        {
+            selectedCities.Add(city.Id);
+        }
+
+        SelectionWasChanged();
+    }
+
+    /// <summary>Replaces the selection (for example with the provinces just pasted); no city, line or river stays selected.</summary>
+    /// <param name="provinceIds">The provinces; those that do not exist are left out.</param>
+    public void SelectOnly(IEnumerable<string> provinceIds)
+    {
+        ArgumentNullException.ThrowIfNull(provinceIds);
+        ClearAllLists();
+        foreach (string provinceId in provinceIds)
+        {
+            if (editor.Map.HasProvince(provinceId) && !selected.Contains(provinceId))
+            {
+                selected.Add(provinceId);
+            }
+        }
+
+        SelectionWasChanged();
+    }
+
     // A click (no drag): the province under it, or its whole group, is
     // selected; with Shift it is added, or taken out if already selected.
     private void Click(string? under, bool extend)
     {
         if (!extend)
         {
-            selected.Clear();
-            selectedCities.Clear();
+            ClearAllLists();
         }
 
         if (under != null)
@@ -85,18 +136,19 @@ public sealed partial class SelectTool
 
         if (!pressedWithShift)
         {
-            selected.Clear();
-            selectedCities.Clear();
+            ClearAllLists();
         }
 
         List<string> inside = AreaSelection.ProvincesInside(view.Shapes, area);
-        List<string> cities = CitiesInside();
+        List<string> cities = AreaSelection.CitiesInside(editor.Features, area);
         AddAll(inside);
         AddAll(cities);
+        int lines = AddLinesInside();
         SelectionWasChanged();
-        StatusMessage?.Invoke(this, inside.Count + " province" + (inside.Count == 1 ? "" : "s") + " and " + cities.Count
-            + " cit" + (cities.Count == 1 ? "y" : "ies") + " in the area; " + selected.Count + " provinces and "
-            + selectedCities.Count + " cities selected.");
+        StatusMessage?.Invoke(this, inside.Count + " province" + (inside.Count == 1 ? "" : "s") + ", " + cities.Count
+            + " cit" + (cities.Count == 1 ? "y" : "ies") + " and " + lines + " line" + (lines == 1 ? "" : "s")
+            + " in the area; selected: " + selected.Count + " provinces, " + selectedCities.Count + " cities, "
+            + selectedLines.Count + " lone lines, " + selectedRivers.Count + " rivers.");
     }
 
     // Adds provinces and cities (a whole group can hold both): each ID goes

@@ -12,6 +12,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Worldbuilder.Presentation.EditingTools;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Presentation.Tests.RenderingTests;
 using Xunit;
@@ -25,7 +26,7 @@ public sealed class InkscapeLayoutTests
     // The tool controls groups of the bar, by name.
     private static readonly string[] Groups =
     {
-        "DrawControls", "RoughnessControls", "SelectControls", "ShapeControls", "PaintControls", "RiverControls", "SplitRow", "IslandControls",
+        "DrawControls", "RoughnessControls", "SelectControls", "ShapeControls", "PaintControls", "RiverControls", "SplitRow", "IslandControls", "EraserControls",
     };
 
     [AvaloniaTheory]
@@ -38,7 +39,7 @@ public sealed class InkscapeLayoutTests
     [InlineData(ToolChoice.River, "DrawControls RoughnessControls RiverControls")]
     [InlineData(ToolChoice.Split, "RoughnessControls SplitRow")]
     [InlineData(ToolChoice.Island, "RoughnessControls IslandControls")]
-    [InlineData(ToolChoice.Erase, null)]
+    [InlineData(ToolChoice.Erase, "EraserControls")]
     [InlineData(ToolChoice.Background, null)]
     [InlineData(ToolChoice.Pan, null)]
     public void The_bar_shows_only_the_settings_of_the_tool_in_use(ToolChoice tool, string? shown)
@@ -57,6 +58,30 @@ public sealed class InkscapeLayoutTests
             TextBlock hint = window.FindControl<TextBlock>("ToolHintText")!;
             Assert.Equal(shown == null, hint.IsVisible);
             Assert.Equal(ToolHelp.NameOf(tool), window.FindControl<TextBlock>("ToolNameText")!.Text);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_eraser_mode_buttons_set_the_eraser_mode()
+    {
+        MainWindow window = Window.OpenWithIsland();
+        try
+        {
+            window.PickTool(ToolChoice.Erase);
+            RadioButton rectangle = window.FindControl<RadioButton>("EraserRectangleRadio")!;
+            rectangle.IsChecked = true;
+            rectangle.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(EraserMode.Rectangle, window.Session!.Eraser.Mode);
+            Assert.Equal(EraserMode.Lines, window.Session.RightButtonEraser.Mode);
+
+            RadioButton lines = window.FindControl<RadioButton>("EraserLinesRadio")!;
+            lines.IsChecked = true;
+            lines.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(EraserMode.Lines, window.Session.Eraser.Mode);
         }
         finally
         {
