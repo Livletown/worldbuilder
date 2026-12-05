@@ -1,7 +1,12 @@
 // MapFeatures.cs
 //
 // WHAT: the rivers and cities of a map (step 7b): the "map features", which
-// are drawn on the map but are not provinces.
+// are drawn on the map but are not provinces; and (step 6c) the custom
+// border styles the user made for this map (MapFeaturesStyles.cs).
+//
+// WHY CUSTOM STYLES LIVE HERE: they belong to the map (a friend opening the
+// file gets them too), and a change to them must be undoable like a change
+// to a river; keeping them here reuses the undo record of the features.
 //
 // WHY NEVER CHANGED IN PLACE: like the attribute book (AttributeBook.cs in
 // 1.3), a MapFeatures is never changed; each change makes a new one. An undo
@@ -12,6 +17,7 @@
 
 using System;
 using System.Collections.Generic;
+using FantasyMap.Model.TerrainStyles;
 
 namespace FantasyMap.Model.MapDocument;
 
@@ -19,10 +25,10 @@ namespace FantasyMap.Model.MapDocument;
 /// The rivers and cities of a map (see the file header).
 /// Example: <c>MapFeatures.Empty.WithCity(new City(...))</c>.
 /// </summary>
-public sealed class MapFeatures
+public sealed partial class MapFeatures
 {
     /// <summary>No river, no city.</summary>
-    public static readonly MapFeatures Empty = new MapFeatures(new List<River>(), new List<City>());
+    public static readonly MapFeatures Empty = new MapFeatures(new List<River>(), new List<City>(), null);
 
     private readonly List<River> rivers;
     private readonly List<City> cities;
@@ -30,13 +36,16 @@ public sealed class MapFeatures
     /// <summary>Creates a set of features (the lists are copied).</summary>
     /// <param name="rivers">The rivers, in file order.</param>
     /// <param name="cities">The cities, in file order.</param>
-    /// <exception cref="ArgumentException">When two rivers or two cities have the same ID.</exception>
-    public MapFeatures(IEnumerable<River> rivers, IEnumerable<City> cities)
+    /// <param name="customStyles">Every version of every custom border style, in file order (null for none).</param>
+    /// <exception cref="ArgumentException">When two rivers or two cities have the same ID, or a custom style version is listed twice.</exception>
+    public MapFeatures(IEnumerable<River> rivers, IEnumerable<City> cities, IEnumerable<WalkStyle>? customStyles = null)
     {
         ArgumentNullException.ThrowIfNull(rivers);
         ArgumentNullException.ThrowIfNull(cities);
         this.rivers = new List<River>(rivers);
         this.cities = new List<City>(cities);
+        this.customStyles = customStyles == null ? new List<WalkStyle>() : new List<WalkStyle>(customStyles);
+        CheckCustomStyles();
         HashSet<string> ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (River river in this.rivers)
         {
@@ -116,7 +125,7 @@ public sealed class MapFeatures
             newRivers.Add(river);
         }
 
-        return new MapFeatures(newRivers, cities);
+        return new MapFeatures(newRivers, cities, customStyles);
     }
 
     /// <summary>These features without a river.</summary>
@@ -126,7 +135,7 @@ public sealed class MapFeatures
     {
         List<River> newRivers = new List<River>(rivers);
         newRivers.RemoveAll(existing => existing.Id == riverId);
-        return new MapFeatures(newRivers, cities);
+        return new MapFeatures(newRivers, cities, customStyles);
     }
 
     /// <summary>These features with a city added, or replaced (same ID, same place in the list).</summary>
@@ -146,7 +155,7 @@ public sealed class MapFeatures
             newCities.Add(city);
         }
 
-        return new MapFeatures(rivers, newCities);
+        return new MapFeatures(rivers, newCities, customStyles);
     }
 
     /// <summary>These features without a city.</summary>
@@ -156,7 +165,7 @@ public sealed class MapFeatures
     {
         List<City> newCities = new List<City>(cities);
         newCities.RemoveAll(existing => existing.Id == cityId);
-        return new MapFeatures(rivers, newCities);
+        return new MapFeatures(rivers, newCities, customStyles);
     }
 
     /// <summary>The same features, but no river keeps a channel record (for a picture saved to a file).</summary>
@@ -171,6 +180,6 @@ public sealed class MapFeatures
             newRivers.Add(river.ShapingRecord == null ? river : river.WithEffects(river.Effects, null));
         }
 
-        return anyRecord ? new MapFeatures(newRivers, cities) : this;
+        return anyRecord ? new MapFeatures(newRivers, cities, customStyles) : this;
     }
 }

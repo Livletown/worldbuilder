@@ -57,7 +57,10 @@
       </WrapPanel>
       <WrapPanel Orientation="Horizontal">
         <TextBlock Text="Line style:" VerticalAlignment="Center" Margin="0,0,6,0" />
-        <ComboBox x:Name="StyleBox" Width="230" Margin="0,0,12,0" />
+        <ComboBox x:Name="StyleBox" Width="230" Margin="0,0,6,0" />
+        <Button x:Name="NewStyleButton" Content="New style..." Margin="0,0,6,0" Click="OnNewStyleClick" />
+        <Button x:Name="EditStyleButton" Content="Edit style..." Margin="0,0,6,0" Click="OnEditStyleClick" />
+        <Button x:Name="DeleteStyleButton" Content="Delete style" Margin="0,0,12,0" Click="OnDeleteStyleClick" />
         <TextBlock Text="Roughness:" VerticalAlignment="Center" Margin="0,0,6,0" />
         <Slider x:Name="RoughnessSlider" Minimum="0" Maximum="1" Value="0.5" Width="140" VerticalAlignment="Center" Margin="0,0,12,0" />
         <TextBlock x:Name="StyleHint" Opacity="0.7" VerticalAlignment="Center" Margin="0,0,18,0" />

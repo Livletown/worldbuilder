@@ -66,6 +66,7 @@ public sealed partial class MainWindow
         ConnectAttributes(editor);
         ConnectDates(editor);
         ConnectFeatures();
+        ConnectCustomStyles(editor);
         UpdateButtons();
     }
 

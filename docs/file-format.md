@@ -19,6 +19,7 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `rivers` | list | Optional, since 1.4: rivers (2.7). |
 | `cities` | list | Optional, since 1.4: cities (2.8). |
 | `dates` | list | Optional, since 1.5: the history's dates (2.9). Written right after `attributes`. |
+| `borderStyles` | list | Optional, since 1.6: the map's custom border styles (2.11). |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -193,6 +194,29 @@ of the latest change at or before it; without one, the starting value.
   does not move to the larger group: the file no longer says which it was).
 - When a line cuts a province in two, the new piece gets the history too.
 
+### 2.11 Custom border styles (since 1.6)
+```json
+"borderStyles": [
+  { "name": "custom-1", "version": 1, "displayName": "Desert border",
+    "big":   { "shape": "square", "pieceLength": 56, "maxDistance": 20,
+               "cornerVariety": 11, "acuteShare": 0.18, "widestTurn": 45 },
+    "small": { "shape": "smooth", "pieceLength": 14, "maxDistance": 5.5,
+               "cornerVariety": 45, "acuteShare": 0, "widestTurn": 45 },
+    "roundCorners": false,
+    "twist":  { "twist": 0.3, "changeAlongRiver": 1, "changeBetweenRivers": 0.3 },
+    "fjords": { "chance": 0.6, "startsFrom": 0.4, "length": 3, "mouthWidth": 22, "bend": 35 } } ]
+```
+Border styles the user made for this map (step 6c). One entry per
+VERSION: editing a style adds the next version, and old versions stay, so a
+border's recipe (`style`, `styleVersion`) still names what made it.
+- `name`: `custom-` and 1 to 40 small letters or digits (the app picks them at random); `version`: 1 or more; the pair is unique.
+- `shape`: `none`, `smooth`, `square` or `fewTurns` (big layer only).
+- Sizes are in map units (the app treats them as km): `pieceLength` 0.5 to
+  5000, `maxDistance` 0 to 5000; angles 0 to 80 degrees; shares 0 to 1.
+- `twist` and `fjords` are optional (absent = none). Fjord `length` is 0.1
+  to 20 times the big layer's `maxDistance`, `mouthWidth` 0.5 to 500.
+- Unknown fields inside a style are NOT kept (a 1.6 app drops them).
+
 ## 3. Versions and compatibility
 
 - **Minor** version (1.0 to 1.1): only adds optional fields. Older apps open
@@ -200,7 +224,7 @@ of the latest change at or before it; without one, the starting value.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.5`), even after opening
+- An app always saves in its own version (today `1.6`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -214,6 +238,11 @@ of the latest change at or before it; without one, the starting value.
   keeps them as unknown fields and shows only the starting values. A
   province that a 1.4 app cuts in two gives its history only to the piece
   that keeps its ID; the other piece has starting values at every date.
+  1.6 (step 6c) adds the optional `borderStyles`; a 1.5 app keeps the list
+  as an unknown field (it does not offer the styles). Recipes naming the
+  new built-in styles (`smooth`, `rule`, `river` version 3,
+  `noisy-fractured`, `smooth-fractured`, `fjords`) are kept by older apps;
+  their lines are saved, so the map looks the same.
 
 **Rules for future versions.** New fields may be added to the top of the file,
 to points, borders, recipes and provinces. They may NOT be added inside ring
@@ -225,6 +254,12 @@ attributes and choices (kept by 1.2 apps), to levels and groups (kept by
 apps) and to history changes (kept by 1.5 apps), and new
 attribute kinds may be added (kept whole by 1.2 apps), but not inside
 `values` entries of the kinds above.
+Inside `borderStyles` entries (and their `big`, `small`, `twist`,
+`fjords` objects) NOTHING may be added, and no new `shape` word, without a
+major version: a 1.6 app does not keep unknown fields there and refuses
+unknown shapes, because a style whose meaning changed silently would break
+the rule that a style version never changes. A new kind of style should
+instead go in a new top-level list.
 
 ## 4. What the app checks when opening a file
 
@@ -244,7 +279,8 @@ of their family; (1.4) a river with fewer than 2 positions or a
 `channelWidth` not above 0, rivers and cities whose IDs are not unique in
 the whole file; (1.5) dates without a label or a number, two dates with the
 same ID or number, a change naming a date that does not exist, two changes
-at the same date, a change with a missing `value`, values of the wrong kind.
+at the same date, a change with a missing `value`, values of the wrong kind; (1.6) a custom style with a wrong name, an unknown shape,
+a number out of range, or a name and version listed twice.
 The shape checks (since step 2b; messages start with "Map shape:") are:
 two points at the same place; borders crossing or touching each other or
 themselves away from a shared junction point; a province whose rings do not

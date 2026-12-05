@@ -3,7 +3,8 @@
 // WHAT: 1) writes the style lab page (StyleLabPage); 2) checks that each
 // style, at roughness 0.5, is about as rough as its real references.
 //
-// WHY: the page is for Alban's visual approval (step 5); the measures are
+// WHY: the page was for the visual approval of step 5 (the walk styles of
+// step 6c replaced these styles in the list, see StyleLabPage.LabStyles); the measures are
 // an automatic guard so later changes cannot quietly make a style much
 // tamer or wilder than the real places it imitates.
 //
@@ -33,20 +34,32 @@ public class StyleLabTests
         using IDisposable speedLock = SpeedTestLock.Take();
         string path = StyleLabPage.Write();
         string text = File.ReadAllText(path);
-        foreach (TerrainStyle style in StyleRegistry.Newest())
+        foreach (TerrainStyle style in StyleLabPage.LabStyles())
         {
             Assert.Contains(style.DisplayName, text);
         }
     }
 
+    /// <summary>The names of the lab styles (StyleLabPage.LabStyles).</summary>
+    public static TheoryData<string> LabStyleNames()
+    {
+        TheoryData<string> data = new TheoryData<string>();
+        foreach (TerrainStyle style in StyleLabPage.LabStyles())
+        {
+            data.Add(style.Name);
+        }
+
+        return data;
+    }
+
     [Theory]
-    [MemberData(nameof(StyleRulesTests.StyleNames), MemberType = typeof(StyleRulesTests))]
+    [MemberData(nameof(LabStyleNames))]
     public void EachStyleIsAboutAsRoughAsItsRealReferences(string name)
     {
         // Heavy test: waits until no speed test runs, so it never slows one
         // down (a speed test failed on macOS CI while this ran beside it).
         using IDisposable speedLock = SpeedTestLock.Take();
-        TerrainStyle style = StyleRegistry.FindNewest(name)!;
+        TerrainStyle style = StyleLabPage.LabStyles().Find(lab => lab.Name == name)!;
         List<LineMeasures> real = new List<LineMeasures>();
         foreach (ReferenceLine reference in ReferenceLines.Load())
         {

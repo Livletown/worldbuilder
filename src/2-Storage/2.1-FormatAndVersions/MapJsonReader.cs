@@ -10,7 +10,8 @@
 //   4. Read points, borders (with recipes), provinces, (format 1.2)
 //      attributes with the provinces' values, (format 1.4) rivers and
 //      cities (FeaturesJson.cs) and (format 1.5) the history's dates and
-//      each province's dated values (HistoryJson.cs), noting every missing or wrong
+//      each province's dated values (HistoryJson.cs), (format 1.6) custom
+//      border styles (CustomStylesJson.cs), noting every missing or wrong
 //      field. Unknown fields are kept (ExtraFields).
 //   5. Check the map's consistency with MapValidator (IDs exist, rings close...).
 //   6. If anything went wrong, throw ONE MapFileException listing every problem.

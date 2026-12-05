@@ -20,18 +20,21 @@ public static class StyleRegistry
 {
     private static readonly List<TerrainStyle> All = MakeAll();
 
-    // Version 1 of every style (step 5), then the fitted styles (step 6b).
-    // The order of first appearance of each name is the order shown to people.
+    // The walk styles (step 6c) first, then version 1 of the older styles
+    // (step 5), then the fitted styles (step 6b). The order of first
+    // appearance of each name is the order shown to people; retired names
+    // (WalkStyles.RetiredNames) are not shown, but old maps still find them.
     private static List<TerrainStyle> MakeAll()
     {
-        List<TerrainStyle> all = new List<TerrainStyle>
+        List<TerrainStyle> all = WalkStyles.All();
+        all.AddRange(new List<TerrainStyle>
         {
             new FjordCoastStyle(),
             new SmoothCoastStyle(),
             new MountainStyle(),
             new FragmentedPoliticalStyle(),
             new RiverStyle(),
-        };
+        });
         all.AddRange(FittedStyles.All());
         return all;
     }
@@ -43,8 +46,8 @@ public static class StyleRegistry
         return new List<TerrainStyle>(All);
     }
 
-    /// <summary>The newest version of each style, in the order shown to people.</summary>
-    /// <returns>A new list. Example: the first entry is the fjord coast.</returns>
+    /// <summary>The newest version of each style offered for new lines (retired styles left out), in the order shown to people.</summary>
+    /// <returns>A new list. Example: the first entry is "smooth".</returns>
     public static List<TerrainStyle> Newest()
     {
         // Each name once, in the order it first appears in the list.
@@ -52,7 +55,7 @@ public static class StyleRegistry
         List<string> seen = new List<string>();
         foreach (TerrainStyle style in All)
         {
-            if (!seen.Contains(style.Name))
+            if (!seen.Contains(style.Name) && !IsRetired(style.Name))
             {
                 seen.Add(style.Name);
                 result.Add(FindNewest(style.Name)!);
@@ -60,6 +63,22 @@ public static class StyleRegistry
         }
 
         return result;
+    }
+
+    /// <summary>True for an older style no longer offered for new lines (still found by Find, for old maps).</summary>
+    /// <param name="name">The style name.</param>
+    /// <returns>True when retired. Example: IsRetired("mountain") is true since step 6c.</returns>
+    public static bool IsRetired(string name)
+    {
+        foreach (string retired in WalkStyles.RetiredNames)
+        {
+            if (retired == name)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Finds one version of a style.</summary>

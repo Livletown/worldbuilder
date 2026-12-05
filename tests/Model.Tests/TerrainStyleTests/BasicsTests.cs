@@ -101,17 +101,17 @@ public class BasicsTests
             Assert.Same(style, StyleRegistry.FindNewest(style.Name));
         }
 
-        Assert.Contains("fjord-coast", names);
-        Assert.Contains("smooth-coast", names);
-        Assert.Contains("mountain", names);
-        Assert.Contains("fragmented-political", names);
-        Assert.Contains("river", names);
-        Assert.Contains("rocky-coast", names);
+        // Step 6c: the six walk styles, in this order; the older styles are retired.
+        Assert.Equal(new[] { "smooth", "rule", "river", "noisy-fractured", "smooth-fractured", "fjords" }, newest.ConvertAll(s => s.Name));
+        Assert.Equal(3, StyleRegistry.FindNewest("river")!.Version);
+        Assert.True(StyleRegistry.IsRetired("mountain"));
+        Assert.False(StyleRegistry.IsRetired("river"));
 
-        // Version 1 of the fitted styles is kept, so old recipes rebuild the same lines.
+        // Older versions are kept, so old recipes rebuild the same lines.
         Assert.NotNull(StyleRegistry.Find("fjord-coast", 1));
         Assert.Equal(2, StyleRegistry.FindNewest("fjord-coast")!.Version);
         Assert.Equal(1, StyleRegistry.FindNewest("smooth-coast")!.Version);
+        Assert.NotNull(StyleRegistry.Find("river", 2));
         Assert.Null(StyleRegistry.Find("river", 99));
 
         // Each (name, version) once: a duplicate would make Find return the first silently.
