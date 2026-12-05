@@ -3,22 +3,31 @@
 // WHAT: the command "put these provinces in this group" (step 7 part B),
 // for one level of a group family, for example: put the selected provinces
 // in the region "Brittany". It can also create the group first ("New group"),
-// in the same undo step.
+// in the same undo step, or take the provinces out of that level ("none").
 //
-// THE RULE, for each province (levels counted from the smallest):
-//   1. The province has no group yet, or its own group is on the chosen
-//      level or above: the chosen group becomes its own group (none: it
-//      leaves the family). If its old group was on the level just above
-//      and the chosen group has no parent yet, the chosen group goes into
-//      the old one, so the province stays in its larger group.
-//   2. Its own group is BELOW the chosen level (it is in the area "Léon"
-//      and a region is chosen): then it is "Léon" (or the group that
-//      contains it just below the chosen level) that goes into the chosen
-//      group, with all its provinces. Groups nest, so one province cannot
-//      be in another region than the rest of its area.
-//   3. If that in-between group does not exist (Léon is in no group on the
-//      level between), the command refuses and says what to do first.
-// This keeps the family's rule: each group in at most one group above.
+// THE RULES, for each province (levels counted from the smallest; "own
+// group" = the smallest group the province is in):
+//   1. No group yet, or its own group is on the chosen level: the chosen
+//      group becomes its own group.
+//   2. Its own group is ABOVE the chosen level (the province is directly in
+//      the region "Brittany" and an area is chosen): the chosen group becomes
+//      its own group, and must lie in the old one, so the province keeps its
+//      larger group. An area without a region is put into the province's
+//      region; an area in a region of its own is allowed when the old group
+//      was just above (the user picked it: the province moves with it);
+//      otherwise the command refuses and says what to do first.
+//   3. Its own group is BELOW the chosen level (it is in the area "Léon"
+//      and a region is chosen): then it is "Léon" (or the group containing
+//      it just below the chosen level) that goes into the chosen group, with
+//      all its provinces, since one province cannot be in another region
+//      than the rest of its area. If that in-between group does not exist,
+//      the command refuses. MovedGroups names the groups moved like this.
+//   "None" (no group): the province leaves the chosen level only. Its own
+//   group on that level is replaced by that group's parent; a group below
+//   leaves its group of that level; above it, nothing changes.
+// Before anything, provinces whose own groups lie in DIFFERENT groups just
+// above, given a group with no parent yet, are refused: otherwise the order
+// of clicks would decide which larger group they all end up in.
 
 using System;
 using System.Collections.Generic;
@@ -31,7 +40,7 @@ namespace FantasyMap.Model.MapDocument;
 /// Puts provinces in a group of one level (see the file header).
 /// Example: <c>new PlaceInGroupCommand(family.Id, selected, regionLevel.Id, brittany.Id)</c>.
 /// </summary>
-public sealed class PlaceInGroupCommand : IAttributeCommand
+public sealed partial class PlaceInGroupCommand : IAttributeCommand
 {
     private readonly string familyId;
     private readonly List<string> provinceIds;
@@ -43,7 +52,7 @@ public sealed class PlaceInGroupCommand : IAttributeCommand
     /// <param name="familyId">The group family (an attribute of kind Groups).</param>
     /// <param name="provinceIds">The provinces, at least one.</param>
     /// <param name="levelId">The level the group is on.</param>
-    /// <param name="groupId">The group, or null to take the provinces out of every group of that level.</param>
+    /// <param name="groupId">The group, or null to take the provinces out of that level ("none" in the file header).</param>
     /// <param name="newGroup">A group to create first (its ID must be <paramref name="groupId"/>), or null.</param>
     public PlaceInGroupCommand(string familyId, IEnumerable<string> provinceIds, string levelId, string? groupId, ProvinceGroup? newGroup = null)
     {
@@ -69,14 +78,31 @@ public sealed class PlaceInGroupCommand : IAttributeCommand
     /// <inheritdoc/>
     public string Name
     {
-        get { return newGroup != null ? "New group" : groupId == null ? "Leave group" : "Place in group"; }
+        get
+        {
+            if (newGroup != null)
+            {
+                return "New group";
+            }
+
+            if (groupId == null)
+            {
+                return "Leave group";
+            }
+
+            return "Place in group";
+        }
     }
+
+    /// <summary>The names of the groups moved whole by the last <see cref="Apply"/> (rule 3), to tell the user.</summary>
+    public List<string> MovedGroups { get; } = new List<string>();
 
     /// <inheritdoc/>
     public AttributeEdit Apply(AttributeBook book, ProvinceMap map)
     {
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(map);
+        MovedGroups.Clear();
         AttributeDefinition? family = book.Find(familyId);
         if (family == null || family.Kind != AttributeKind.Groups)
         {
@@ -91,6 +117,11 @@ public sealed class PlaceInGroupCommand : IAttributeCommand
 
         if (newGroup != null)
         {
+            if (family.FindGroup(newGroup.Id) != null)
+            {
+                return AttributeEdit.Refused("A group with this ID already exists.");
+            }
+
             family = family.WithFamily(family.Levels, Added(family.Groups, newGroup));
         }
 
@@ -99,16 +130,34 @@ public sealed class PlaceInGroupCommand : IAttributeCommand
             return AttributeEdit.Refused("This group no longer exists.");
         }
 
-        List<ProvinceGroup> groups = new List<ProvinceGroup>(family.Groups);
-        Dictionary<string, AttributeValue?> newValues = new Dictionary<string, AttributeValue?>(StringComparer.Ordinal);
         foreach (string provinceId in provinceIds)
         {
             if (!map.HasProvince(provinceId))
             {
                 return AttributeEdit.Refused("A selected province no longer exists.");
             }
+        }
 
-            string? refusal = PlaceOne(family, groups, level, book.ValueOf(familyId, provinceId), provinceId, newValues);
+        string? refusal = CheckOneLargerGroup(family, book, level);
+        if (refusal != null)
+        {
+            return AttributeEdit.Refused(refusal);
+        }
+
+        return PlaceAll(family, book, level);
+    }
+
+    private AttributeEdit PlaceAll(AttributeDefinition family, AttributeBook book, int level)
+    {
+        List<ProvinceGroup> groups = new List<ProvinceGroup>(family.Groups);
+        Dictionary<string, AttributeValue?> newValues = new Dictionary<string, AttributeValue?>(StringComparer.Ordinal);
+        foreach (string provinceId in provinceIds)
+        {
+            AttributeValue? value = book.ValueOf(familyId, provinceId);
+            ProvinceGroup? own = value == null ? null : Find(groups, value.ChoiceId!);
+            string? refusal = groupId == null
+                ? LeaveOne(family, groups, level, own, provinceId, newValues)
+                : PlaceOne(family, groups, level, own, provinceId, newValues);
             if (refusal != null)
             {
                 return AttributeEdit.Refused(refusal);
@@ -122,70 +171,5 @@ public sealed class PlaceInGroupCommand : IAttributeCommand
         }
 
         return AttributeEdit.Done(result);
-    }
-
-    // Rules 1 to 3 of the file header for one province. Changes go into
-    // "groups" (a parent set) or "newValues" (the province's own group).
-    private string? PlaceOne(AttributeDefinition family, List<ProvinceGroup> groups, int level, AttributeValue? value,
-        string provinceId, Dictionary<string, AttributeValue?> newValues)
-    {
-        ProvinceGroup? own = value == null ? null : Find(groups, value.ChoiceId!);
-        int ownLevel = own == null ? -1 : family.LevelIndex(own.LevelId);
-        if (own == null || ownLevel >= level)
-        {
-            newValues[provinceId] = groupId == null ? null : AttributeValue.FromGroup(groupId);
-            if (own != null && groupId != null && ownLevel == level + 1)
-            {
-                SetParentIfNone(groups, groupId, own.Id);
-            }
-
-            return null;
-        }
-
-        // Rule 2: find the group just below the chosen level that contains the province.
-        ProvinceGroup? below = own;
-        while (below != null && family.LevelIndex(below.LevelId) < level - 1)
-        {
-            below = below.ParentId == null ? null : Find(groups, below.ParentId);
-        }
-
-        if (below == null)
-        {
-            string between = family.Levels[level - 1].Name;
-            return "'" + own.Name + "' is in no " + (between.Length > 0 ? between : "group of the level below") + " yet: place it in one first.";
-        }
-
-        int index = groups.IndexOf(below);
-        groups[index] = below.WithParent(groupId);
-        return null;
-    }
-
-    private static void SetParentIfNone(List<ProvinceGroup> groups, string childId, string parentId)
-    {
-        ProvinceGroup child = Find(groups, childId)!;
-        if (child.ParentId == null)
-        {
-            groups[groups.IndexOf(child)] = child.WithParent(parentId);
-        }
-    }
-
-    private static ProvinceGroup? Find(List<ProvinceGroup> groups, string id)
-    {
-        foreach (ProvinceGroup group in groups)
-        {
-            if (group.Id == id)
-            {
-                return group;
-            }
-        }
-
-        return null;
-    }
-
-    private static List<ProvinceGroup> Added(IReadOnlyList<ProvinceGroup> groups, ProvinceGroup extra)
-    {
-        List<ProvinceGroup> all = new List<ProvinceGroup>(groups);
-        all.Add(extra);
-        return all;
     }
 }

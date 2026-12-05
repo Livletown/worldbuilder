@@ -83,6 +83,15 @@ public sealed class GroupPanelTests
             // Ctrl+Z (through the editor) takes East back out of Brittany.
             session.Undo();
             Assert.Single(session.Editor.Attributes.ProvincesInGroup(draft.Id, brittany));
+
+            // Removing the shown level (Region) falls back to the largest level left (Area).
+            window.ShowMapMode(draft.Id, region);
+            AttributeDraft edited = AttributeDraft.From(session.Editor.Attributes.Find(draft.Id)!);
+            edited.RemoveLevel(edited.Levels[1]);
+            Assert.True(panel.ChangeAttribute(edited)!.WasDone);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(draft.Id, window.ShownAttributeId);
+            Assert.Equal(draft.Levels[0].Id, window.ShownLevelId);
         }
         finally
         {

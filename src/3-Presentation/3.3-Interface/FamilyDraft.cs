@@ -70,18 +70,25 @@ internal static class FamilyBuilding
             builtLevels.Add(new GroupLevel(level.Id, level.Name.Trim(), extras));
         }
 
-        Dictionary<string, GroupDraft> kept = new Dictionary<string, GroupDraft>(StringComparer.Ordinal);
+        // The groups whose level is still there (a removed level's groups are gone).
+        HashSet<string> kept = new HashSet<string>(StringComparer.Ordinal);
         foreach (GroupDraft group in groups)
         {
             if (levelIndex.ContainsKey(group.LevelId))
             {
-                kept[group.Id] = group;
+                kept.Add(group.Id);
             }
         }
 
+        // In the user's order (the list), so the file keeps the same order.
         List<ProvinceGroup> builtGroups = new List<ProvinceGroup>();
-        foreach (GroupDraft group in kept.Values)
+        foreach (GroupDraft group in groups)
         {
+            if (!kept.Contains(group.Id))
+            {
+                continue;
+            }
+
             ProvinceGroup? old = previous?.FindGroup(group.Id);
             string? parent = old == null ? null : ParentLeft(previous!, old, levelIndex[group.LevelId], kept, levelIndex);
             builtGroups.Add(new ProvinceGroup(group.Id, group.Name.Trim(), colourOf(group.ColourText), group.LevelId, parent, old?.Extras));
@@ -93,13 +100,15 @@ internal static class FamilyBuilding
     // The group's parent, or (when the parent was removed) the nearest larger
     // group left that is on the level just above; null when there is none.
     private static string? ParentLeft(AttributeDefinition previous, ProvinceGroup group, int ownLevel,
-        Dictionary<string, GroupDraft> kept, Dictionary<string, int> levelIndex)
+        HashSet<string> kept, Dictionary<string, int> levelIndex)
     {
         ProvinceGroup? candidate = group.ParentId == null ? null : previous.FindGroup(group.ParentId);
         while (candidate != null)
         {
-            if (kept.ContainsKey(candidate.Id))
+            if (kept.Contains(candidate.Id))
             {
+                // Always the level just above with today's window (levels are
+                // only added at the ends); the check is a safety net.
                 return levelIndex[candidate.LevelId] == ownLevel + 1 ? candidate.Id : null;
             }
 

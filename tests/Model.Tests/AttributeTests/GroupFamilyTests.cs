@@ -140,7 +140,9 @@ public sealed class GroupFamilyTests
 
         // Rule 2: a new region "Normandy" for one province of Léon moves Léon (both provinces) into it.
         ProvinceGroup normandy = new ProvinceGroup("gr-normandy", "Normandy", Green, "lv-region", null);
-        Assert.True(editor.Execute(new PlaceInGroupCommand("at-geo", new[] { ids[0] }, "lv-region", "gr-normandy", normandy)).WasDone);
+        PlaceInGroupCommand moveLeon = new PlaceInGroupCommand("at-geo", new[] { ids[0] }, "lv-region", "gr-normandy", normandy);
+        Assert.True(editor.Execute(moveLeon).WasDone);
+        Assert.Equal(new[] { "Léon" }, moveLeon.MovedGroups);
         Assert.Equal("New group", editor.History.NextUndoName);
         AttributeDefinition family = editor.Attributes.Find("at-geo")!;
         Assert.Equal("gr-normandy", family.FindGroup("gr-leon")!.ParentId);
@@ -201,9 +203,53 @@ public sealed class GroupFamilyTests
         Assert.Equal("Leave group", editor.History.NextUndoName);
         Assert.Null(editor.Attributes.Find("at-geo")!.FindGroup("gr-leon")!.ParentId);
 
-        // Leaving the area takes the province out of the family.
+        // Leaving the area takes the province out of the area only: it stays in the area's region.
+        editor.Execute(new PlaceInGroupCommand("at-geo", new[] { ids[0] }, "lv-region", "gr-brittany"));
         Assert.True(editor.Execute(new PlaceInGroupCommand("at-geo", new[] { ids[0] }, "lv-area", null)).WasDone);
+        Assert.Equal(AttributeValue.FromGroup("gr-brittany"), editor.Attributes.ValueOf("at-geo", ids[0]));
+
+        // "None" for the area again: it has no area, so nothing changes.
+        Assert.False(editor.Execute(new PlaceInGroupCommand("at-geo", new[] { ids[0] }, "lv-area", null)).WasDone);
+
+        // Leaving the region: now out of the family.
+        Assert.True(editor.Execute(new PlaceInGroupCommand("at-geo", new[] { ids[0] }, "lv-region", null)).WasDone);
         Assert.Null(editor.Attributes.ValueOf("at-geo", ids[0]));
+    }
+
+    [Fact]
+    public void Provinces_in_different_regions_cannot_share_a_new_area()
+    {
+        (MapEditor editor, List<string> ids) = ThreeProvinces();
+        ProvinceGroup normandy = new ProvinceGroup("gr-normandy", "Normandy", Green, "lv-region", null);
+        editor.Execute(new PlaceInGroupCommand("at-geo", new[] { ids[0] }, "lv-region", "gr-brittany"));
+        editor.Execute(new PlaceInGroupCommand("at-geo", new[] { ids[1] }, "lv-region", "gr-normandy", normandy));
+
+        ProvinceGroup border = new ProvinceGroup("gr-border", "Border", Red, "lv-area", null);
+        CommandResult refused = editor.Execute(new PlaceInGroupCommand("at-geo", new[] { ids[0], ids[1] }, "lv-area", "gr-border", border));
+        Assert.False(refused.WasDone);
+        Assert.Contains("different groups of the level 'Region'", refused.RefusalReason);
+    }
+
+    [Fact]
+    public void A_province_directly_in_an_empire_needs_a_region_before_an_area()
+    {
+        (MapEditor editor, List<string> ids) = ThreeProvinces();
+        ProvinceGroup france = new ProvinceGroup("gr-france", "France", Green, "lv-empire", null);
+        editor.Execute(new PlaceInGroupCommand("at-geo", new[] { ids[0] }, "lv-empire", "gr-france", france));
+
+        // Léon lies in Brittany, which is in no empire: France would be lost, so it is refused.
+        CommandResult refused = editor.Execute(new PlaceInGroupCommand("at-geo", new[] { ids[0] }, "lv-area", "gr-leon"));
+        Assert.False(refused.WasDone);
+        Assert.Contains("'France' has no Region yet", refused.RefusalReason);
+
+        // A new region (with no empire yet) goes into France; then a new area of that region keeps France.
+        ProvinceGroup anjou = new ProvinceGroup("gr-anjou", "Anjou", Blue, "lv-region", null);
+        Assert.True(editor.Execute(new PlaceInGroupCommand("at-geo", new[] { ids[0] }, "lv-region", "gr-anjou", anjou)).WasDone);
+        Assert.Equal("gr-france", editor.Attributes.Find("at-geo")!.FindGroup("gr-anjou")!.ParentId);
+        ProvinceGroup saumur = new ProvinceGroup("gr-saumur", "Saumur", Red, "lv-area", null);
+        Assert.True(editor.Execute(new PlaceInGroupCommand("at-geo", new[] { ids[0] }, "lv-area", "gr-saumur", saumur)).WasDone);
+        AttributeDefinition family = editor.Attributes.Find("at-geo")!;
+        Assert.Equal("France", AttributeColours.Describe(family, editor.Attributes.ValueOf("at-geo", ids[0]), "lv-empire"));
     }
 
     [Fact]

@@ -195,7 +195,7 @@ public sealed partial class AttributePanel
         return Labelled(attribute.Name.Length > 0 ? attribute.Name : "(no name)", editor);
     }
 
-    private TypedValueBox MakeTypedBox(string text, string placeholder, Func<string, string?> apply)
+    private TypedValueBox MakeTypedBox(string text, string placeholder, Func<string, string?> apply, bool enterOnly = false)
     {
         TypedValueBox box = new TypedValueBox(text, placeholder, apply, undo =>
         {
@@ -207,7 +207,7 @@ public sealed partial class AttributePanel
             {
                 session?.Redo();
             }
-        });
+        }, enterOnly);
         typedBoxes.Add(box);
         return box;
     }

@@ -21,6 +21,11 @@ namespace FantasyMap.Model.Attributes;
 /// <summary>Group family parts of an attribute (see the file header).</summary>
 public sealed partial class AttributeDefinition
 {
+    // The groups by ID, filled once by the constructor: the map asks
+    // "which group is this?" for every province at every redraw, and a
+    // dictionary answers at once, however many groups there are.
+    private readonly Dictionary<string, ProvinceGroup> groupsById;
+
     /// <summary>For a group family: its levels, smallest first (for example Area, then Region); otherwise empty.</summary>
     public IReadOnlyList<GroupLevel> Levels { get; }
 
@@ -63,15 +68,8 @@ public sealed partial class AttributeDefinition
     /// <returns>The group, or null.</returns>
     public ProvinceGroup? FindGroup(string groupId)
     {
-        foreach (ProvinceGroup group in Groups)
-        {
-            if (group.Id == groupId)
-            {
-                return group;
-            }
-        }
-
-        return null;
+        groupsById.TryGetValue(groupId, out ProvinceGroup? group);
+        return group;
     }
 
     /// <summary>The position of a level, 0 for the smallest.</summary>

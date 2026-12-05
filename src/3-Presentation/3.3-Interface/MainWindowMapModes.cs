@@ -83,23 +83,29 @@ public sealed partial class MainWindow
         fillingModes = true;
         modeEntries.Clear();
         List<string> names = new List<string> { "Provinces (each its own colour)" };
-        int selected = 0;
+        int shownIndex = 0;
         AttributeBook book = session?.Editor.Attributes ?? AttributeBook.Empty;
         foreach (AttributeDefinition attribute in book.Attributes)
         {
             string name = attribute.Name.Length > 0 ? attribute.Name : "(no name)";
             if (attribute.Kind == AttributeKind.Groups)
             {
-                // One entry per level, largest first; the largest is shown when no level is named.
+                // One entry per level, largest first. The level to show: the
+                // one asked for if it still exists, otherwise the largest.
+                string wantedLevel = attribute.Levels[attribute.Levels.Count - 1].Id;
+                if (ShownLevelId != null && attribute.LevelIndex(ShownLevelId) >= 0)
+                {
+                    wantedLevel = ShownLevelId;
+                }
+
                 for (int i = attribute.Levels.Count - 1; i >= 0; i--)
                 {
                     GroupLevel level = attribute.Levels[i];
                     modeEntries.Add((attribute.Id, level.Id));
                     names.Add(name + ": " + (level.Name.Length > 0 ? level.Name : "(no name)"));
-                    bool shown = attribute.Id == ShownAttributeId && (ShownLevelId == level.Id || ShownLevelId == null);
-                    if (shown && (selected == 0 || modeEntries[selected - 1].AttributeId != attribute.Id))
+                    if (attribute.Id == ShownAttributeId && level.Id == wantedLevel)
                     {
-                        selected = names.Count - 1;
+                        shownIndex = names.Count - 1;
                     }
                 }
             }
@@ -109,25 +115,16 @@ public sealed partial class MainWindow
                 names.Add(name);
                 if (attribute.Id == ShownAttributeId)
                 {
-                    selected = names.Count - 1;
+                    shownIndex = names.Count - 1;
                 }
             }
         }
 
-        if (selected == 0)
-        {
-            // The shown attribute was deleted (or none was shown).
-            ShownAttributeId = null;
-            ShownLevelId = null;
-        }
-        else
-        {
-            // A removed level falls back to the family's largest level.
-            ShownLevelId = modeEntries[selected - 1].LevelId;
-        }
-
+        // Entry 0 is plain provinces (the shown attribute was deleted, or none was shown).
+        ShownAttributeId = shownIndex == 0 ? null : modeEntries[shownIndex - 1].AttributeId;
+        ShownLevelId = shownIndex == 0 ? null : modeEntries[shownIndex - 1].LevelId;
         MapModeBox.ItemsSource = names;
-        MapModeBox.SelectedIndex = selected;
+        MapModeBox.SelectedIndex = shownIndex;
         fillingModes = false;
         ApplyMapMode();
     }

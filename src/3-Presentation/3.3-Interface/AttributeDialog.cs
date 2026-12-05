@@ -3,7 +3,8 @@
 // WHAT: the window to create or change an attribute: its name, its kind
 // (category, number, text, yes/no, group family; fixed once created), and
 // the kind's settings: the choices with their colours, the number scale,
-// the yes/no colours, or a family's levels and groups (AttributeDialogFamily.cs). OK checks everything (AttributeDraft.cs) and closes.
+// the yes/no colours, or a family's levels and groups
+// (AttributeDialogFamily.cs). OK checks everything (AttributeDraft.cs) and closes.
 //
 // WHY BUILT IN CODE (no .axaml file): the rows change with the kind and
 // with each added choice, which is easier to follow written as code.
@@ -21,8 +22,15 @@ namespace FantasyMap.Presentation.Interface;
 /// <summary>Creates or changes an attribute (see the file header). Example: <c>AttributeDraft? done = await AttributeDialog.AskAsync(window, null);</c>.</summary>
 public sealed partial class AttributeDialog : Window
 {
-    private static readonly string[] KindNames = { "Category (choices with colours)", "Number (colour scale)", "Text", "Yes / no", "Group family (nested groups of provinces)" };
-    private static readonly AttributeKind[] Kinds = { AttributeKind.Category, AttributeKind.Number, AttributeKind.Text, AttributeKind.YesNo, AttributeKind.Groups };
+    private static readonly string[] KindNames =
+    {
+        "Category (choices with colours)", "Number (colour scale)", "Text", "Yes / no", "Group family (nested groups of provinces)",
+    };
+
+    private static readonly AttributeKind[] Kinds =
+    {
+        AttributeKind.Category, AttributeKind.Number, AttributeKind.Text, AttributeKind.YesNo, AttributeKind.Groups,
+    };
 
     private readonly AttributeDraft draft;
     private readonly StackPanel kindArea = new StackPanel { Spacing = 6 };

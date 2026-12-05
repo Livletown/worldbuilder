@@ -6,7 +6,11 @@
 //   - a list: "(none)" and the groups of that level; picking one places
 //     the selected provinces in it (PlaceInGroupCommand, one undo step);
 //   - a box "New <level>...": typing a name and pressing Enter creates the
-//     group and places the selected provinces in it, in the same undo step.
+//     group and places the selected provinces in it, in the same undo step
+//     (only Enter: leaving the box creates nothing).
+// When a whole group moves (an area put in another region: rule 3 of
+// PlaceInGroupCommand.cs), the status line names it, since provinces that
+// were not selected move too.
 // A row whose provinces are in different groups shows "(mixed)".
 //
 // WHY THE PANEL IS REBUILT AFTERWARDS: placing provinces in an area can
@@ -86,6 +90,12 @@ public sealed partial class AttributePanel
             applying = false;
         }
 
+        if (result != null && result.WasDone && command.MovedGroups.Count > 0)
+        {
+            StatusMessage?.Invoke(this, command.Name + ": done, and moved the whole of "
+                + string.Join(", ", command.MovedGroups) + " with all its provinces (Ctrl+Z to undo).");
+        }
+
         Dispatcher.UIThread.Post(Refresh);
         return result;
     }
@@ -149,7 +159,7 @@ public sealed partial class AttributePanel
             }
 
             return "";
-        });
+        }, enterOnly: true);
 
         StackPanel editors = new StackPanel { Spacing = 2 };
         editors.Children.Add(box);

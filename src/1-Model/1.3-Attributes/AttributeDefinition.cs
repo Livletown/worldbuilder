@@ -52,6 +52,11 @@ public sealed partial class AttributeDefinition
         CheckFamily(checkedFamily);
         Levels = checkedFamily.Levels;
         Groups = checkedFamily.Groups;
+        groupsById = new Dictionary<string, ProvinceGroup>(StringComparer.Ordinal);
+        foreach (ProvinceGroup group in Groups)
+        {
+            groupsById[group.Id] = group;
+        }
     }
 
     /// <summary>The attribute's stable ID, such as "at-4n8q2w6e0r1t".</summary>
