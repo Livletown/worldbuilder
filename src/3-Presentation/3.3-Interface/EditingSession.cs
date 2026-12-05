@@ -1,8 +1,8 @@
 // EditingSession.cs
 //
 // WHAT: everything needed to edit one map in the window, connected
-// together: the MapEditor (1.5), the pen and selection tools (3.2), and the
-// map view (3.1). It switches tools, runs undo and redo, and passes the
+// together: the MapEditor (1.5), the tools of 3.2 (pen, selection, eraser,
+// province mover), and the map view (3.1). It switches tools, runs undo and redo, and passes the
 // tools' messages on to the window.
 //
 // WHY: the window's code-behind (MainWindow.axaml.cs) should only react to
@@ -11,6 +11,7 @@
 // (click -> tool -> command -> redraw) testable without buttons.
 
 using System;
+using System.Collections.Generic;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.MapDocument;
 using FantasyMap.Presentation.EditingTools;
@@ -21,14 +22,20 @@ namespace FantasyMap.Presentation.Interface;
 /// <summary>The tools a user can pick in the toolbar.</summary>
 public enum ToolChoice
 {
-    /// <summary>No editing: every button drags the map.</summary>
-    Move,
+    /// <summary>No editing: every button drags (pans) the view. Called "Move" before step 6b.</summary>
+    Pan,
 
     /// <summary>The pen: draw lines.</summary>
     Draw,
 
     /// <summary>The selection tool: click provinces, merge them.</summary>
     Select,
+
+    /// <summary>The eraser: click or drag over borders to erase them (step 6b).</summary>
+    Erase,
+
+    /// <summary>Drag a province to another place (step 6b).</summary>
+    MoveProvince,
 }
 
 /// <summary>One map being edited in a map view (see the file header).</summary>
@@ -47,8 +54,12 @@ public sealed class EditingSession
         Editor = editor;
         Pen = new PenTool(view, editor);
         Selection = new SelectTool(view, editor);
+        Eraser = new EraserTool(view, editor);
+        Mover = new MoveProvinceTool(view, editor);
         Pen.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Selection.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
+        Eraser.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
+        Mover.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Editor.Changed += OnMapChanged;
         view.Tool = null;
         view.ShowMap(editor.Map);
@@ -69,8 +80,14 @@ public sealed class EditingSession
     /// <summary>The selection tool.</summary>
     public SelectTool Selection { get; }
 
+    /// <summary>The eraser.</summary>
+    public EraserTool Eraser { get; }
+
+    /// <summary>The province-moving tool.</summary>
+    public MoveProvinceTool Mover { get; }
+
     /// <summary>The tool in use.</summary>
-    public ToolChoice CurrentTool { get; private set; } = ToolChoice.Move;
+    public ToolChoice CurrentTool { get; private set; } = ToolChoice.Pan;
 
     /// <summary>Puts a tool in the map view's hands.</summary>
     /// <param name="choice">The tool.</param>
@@ -85,9 +102,38 @@ public sealed class EditingSession
         {
             view.Tool = Selection;
         }
+        else if (choice == ToolChoice.Erase)
+        {
+            view.Tool = Eraser;
+        }
+        else if (choice == ToolChoice.MoveProvince)
+        {
+            view.Tool = Mover;
+        }
         else
         {
             view.Tool = null;
+        }
+    }
+
+    /// <summary>
+    /// Fits each selected province to its neighbours, where it is (closes
+    /// thin gaps and overlaps). Each province is one undo step.
+    /// </summary>
+    public void FitSelected()
+    {
+        if (Selection.Selected.Count == 0)
+        {
+            StatusMessage?.Invoke(this, "Select a province first (Select tool), then press Fit selected.");
+            return;
+        }
+
+        foreach (string provinceId in new List<string>(Selection.Selected))
+        {
+            if (Editor.Map.HasProvince(provinceId))
+            {
+                Mover.FitProvince(provinceId);
+            }
         }
     }
 

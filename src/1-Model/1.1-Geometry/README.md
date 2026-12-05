@@ -14,4 +14,6 @@ Step 2b: `ProvinceMap`, a border graph with its provinces kept in step. Every cl
 
 Step 3: `LineSimplifier` (Douglas-Peucker: fewer positions for zoomed-out views, error under a given tolerance) and `GridIndex` (spatial index: finds the shapes whose box is near a position or inside a box, for picking and drawing only what is visible).
 
+Step 6b: lone borders (no province on either side) and loose ends, for the screen (`BorderFinder.cs`); erasing borders, where the provinces on both sides join and the larger keeps its ID (`BorderEraser.cs`); moving a province, which never takes land from its neighbours and can be fitted to them by pulling its outline onto nearby borders (`ProvinceMover.cs`, `OutlineFitter.cs`). These public methods are in `ProvinceMapTools.cs`.
+
 **Not yet.** Province names, owners and attributes are edited through commands (steps 4 and 7).

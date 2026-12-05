@@ -77,7 +77,8 @@ internal static class ProvinceMerger
         });
         HashSet<string> affected = new HashSet<string>(StringComparer.Ordinal) { keptId, absorbedId };
         AddLineResult borders = new AddLineResult(new string[0], new string[0], shared, new string[0]);
-        return ProvinceUpdater.Apply(graph, store, faces, affected, id => id == absorbedId ? keptId : id, borders, removedPoints);
+        return ProvinceUpdater.Apply(graph, store, faces, affected, borders, removedPoints,
+            new ClaimRules { Rename = id => id == absorbedId ? keptId : id });
     }
 
     private static void RemoveIfUnused(BorderGraph graph, string pointId, List<string> removedPoints)

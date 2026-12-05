@@ -29,10 +29,14 @@
         <Button x:Name="SaveAsButton" Content="Save as..." Margin="0,0,18,0" Click="OnSaveAsClick" />
         <Button x:Name="NewMapButton" Content="New empty map" Margin="0,0,6,0" Click="OnNewMapClick" />
         <Button x:Name="DemoMapButton" Content="Demo map" Margin="0,0,18,0" Click="OnDemoMapClick" />
-        <RadioButton x:Name="MoveToolButton" GroupName="Tools" Content="Move" IsChecked="True" Margin="0,0,6,0" Click="OnToolClick" />
+        <RadioButton x:Name="PanToolButton" GroupName="Tools" Content="Pan" IsChecked="True" Margin="0,0,6,0" Click="OnToolClick" />
         <RadioButton x:Name="DrawToolButton" GroupName="Tools" Content="Draw" Margin="0,0,6,0" Click="OnToolClick" />
         <RadioButton x:Name="SelectToolButton" GroupName="Tools" Content="Select" Margin="0,0,6,0" Click="OnToolClick" />
-        <Button x:Name="MergeButton" Content="Merge selected" Margin="0,0,18,0" Click="OnMergeClick" />
+        <RadioButton x:Name="EraseToolButton" GroupName="Tools" Content="Erase" Margin="0,0,6,0" Click="OnToolClick" />
+        <RadioButton x:Name="MoveProvinceToolButton" GroupName="Tools" Content="Move province" Margin="0,0,6,0" Click="OnToolClick" />
+        <CheckBox x:Name="FitCheckBox" Content="Fit to neighbours" IsChecked="True" Margin="0,0,6,0" Click="OnFitCheckClick" />
+        <Button x:Name="MergeButton" Content="Merge selected" Margin="0,0,6,0" Click="OnMergeClick" />
+        <Button x:Name="FitButton" Content="Fit selected" Margin="0,0,18,0" Click="OnFitSelectedClick" />
         <Button x:Name="UndoButton" Content="Undo" Margin="0,0,6,0" Click="OnUndoClick" />
         <Button x:Name="RedoButton" Content="Redo" Margin="0,0,18,0" Click="OnRedoClick" />
         <Button x:Name="ImageButton" Content="Background image..." Margin="0,0,6,0" Click="OnImageClick" />

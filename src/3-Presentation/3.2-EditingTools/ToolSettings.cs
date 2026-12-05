@@ -17,6 +17,13 @@ public static class ToolSettings
     /// <summary>A line end this close to a junction or border joins it (and the marker shows it).</summary>
     public const double SnapPixels = 8.0;
 
+    /// <summary>
+    /// "Fit to neighbours" (Move province tool): gaps and overlaps narrower
+    /// than this are closed. Wider than the snap distance, because a
+    /// province dropped by hand rarely lands closer than a few pixels.
+    /// </summary>
+    public const double FitPixels = 12.0;
+
     /// <summary>While drawing, a new position is kept only once the cursor has moved this far.</summary>
     public const double StrokeStepPixels = 2.0;
 

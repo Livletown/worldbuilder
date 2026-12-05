@@ -61,6 +61,7 @@ public sealed partial class MainWindow
         ForgetFile();
         session.Selection.SelectionChanged += (sender, e) => UpdateButtons();
         session.UseTool(SelectedTool());
+        session.Mover.FitToNeighbours = FitCheckBox.IsChecked == true;
         ApplyStyleChoice();
         UpdateButtons();
     }
@@ -72,7 +73,17 @@ public sealed partial class MainWindow
             return ToolChoice.Draw;
         }
 
-        return SelectToolButton.IsChecked == true ? ToolChoice.Select : ToolChoice.Move;
+        if (SelectToolButton.IsChecked == true)
+        {
+            return ToolChoice.Select;
+        }
+
+        if (EraseToolButton.IsChecked == true)
+        {
+            return ToolChoice.Erase;
+        }
+
+        return MoveProvinceToolButton.IsChecked == true ? ToolChoice.MoveProvince : ToolChoice.Pan;
     }
 
     private void UpdateButtons()
@@ -80,6 +91,7 @@ public sealed partial class MainWindow
         UndoButton.IsEnabled = session != null && session.Editor.History.CanUndo;
         RedoButton.IsEnabled = session != null && session.Editor.History.CanRedo;
         MergeButton.IsEnabled = session != null && session.Selection.Selected.Count >= 2;
+        FitButton.IsEnabled = session != null && session.Selection.Selected.Count >= 1;
         string? undoName = session?.Editor.History.NextUndoName;
         string? redoName = session?.Editor.History.NextRedoName;
         UndoButton.Content = undoName == null ? "Undo" : "Undo " + undoName.ToLowerInvariant();
@@ -125,12 +137,33 @@ public sealed partial class MainWindow
         }
         else if (choice == ToolChoice.Select)
         {
-            MessageText.Text = "Select: click a province; Shift-click to add more; then Merge selected.";
+            MessageText.Text = "Select: click a province; Shift-click to add more; then Merge selected or Fit selected.";
+        }
+        else if (choice == ToolChoice.Erase)
+        {
+            MessageText.Text = "Erase: click a border, or drag over several. Orange lines belong to no province yet.";
+        }
+        else if (choice == ToolChoice.MoveProvince)
+        {
+            MessageText.Text = "Move province: drag a province. With Fit to neighbours, it closes thin gaps against them.";
         }
         else
         {
-            MessageText.Text = "Move: drag to move the map.";
+            MessageText.Text = "Pan: drag to move the view.";
         }
+    }
+
+    private void OnFitCheckClick(object? sender, RoutedEventArgs e)
+    {
+        if (session != null)
+        {
+            session.Mover.FitToNeighbours = FitCheckBox.IsChecked == true;
+        }
+    }
+
+    private void OnFitSelectedClick(object? sender, RoutedEventArgs e)
+    {
+        session?.FitSelected();
     }
 
     private void OnMergeClick(object? sender, RoutedEventArgs e)

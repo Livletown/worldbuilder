@@ -1,7 +1,7 @@
 // MapLayers.cs
 //
 // WHAT: the two see-through sheets MapView is made of, stacked:
-//   - MapLayer: the map itself (all visible provinces);
+//   - MapLayer: the map itself (all visible provinces, then the lone lines);
 //   - HighlightLayer: only the thick outline round the province under the
 //     cursor, and the marks of the editing tool (stroke, snap marker, selection).
 //
@@ -37,6 +37,7 @@ internal sealed class MapLayer : Control
     public override void Render(DrawingContext context)
     {
         owner.Painter.PaintMap(context, owner.Shapes, owner.Viewport, Bounds.Size);
+        owner.Painter.PaintLoneLines(context, owner.Lone, owner.Viewport, Bounds.Size);
     }
 }
 

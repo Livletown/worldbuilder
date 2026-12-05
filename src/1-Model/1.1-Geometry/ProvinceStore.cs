@@ -138,6 +138,22 @@ internal sealed class ProvinceStore
         shapes.Remove(provinceId);
     }
 
+    /// <summary>Twice the area a province covers (twice, because that is what the area formula gives; only comparisons use it).</summary>
+    /// <param name="provinceId">An existing province's ID.</param>
+    /// <returns>Twice the area, above 0.</returns>
+    public double TwiceAreaOf(string provinceId)
+    {
+        return shapes[provinceId].TwiceArea;
+    }
+
+    /// <summary>A province's outlines as stored (so as they were before the current edit), outer one first.</summary>
+    /// <param name="provinceId">An existing province's ID.</param>
+    /// <returns>The outlines (do not change them).</returns>
+    public IReadOnlyList<IReadOnlyList<Position>> OutlinesOf(string provinceId)
+    {
+        return shapes[provinceId].Outlines;
+    }
+
     /// <summary>
     /// The province whose area holds a position (as stored, so before the
     /// current edit), or null. If, by a rounding accident, two do, the
