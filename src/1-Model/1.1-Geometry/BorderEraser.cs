@@ -8,9 +8,11 @@
 //     user thinks of as "the province"; the smaller one is the part erased
 //     into it). Erasing several borders at once can join many provinces:
 //     the largest of each joined group keeps its ID.
-//   - a border with a province on one side only (a coast): the province is
-//     no longer closed, so it disappears; its other borders stay, as lone
-//     lines, which the user can close again with the pen.
+//   - a border with a province on one side only (a coast): if the province
+//     is then open to the outside, it disappears; its other borders stay,
+//     as lone lines, which the user can close again with the pen. If the
+//     empty side was an enclosed empty area (a lake, or the hole a moved
+//     province left), the province takes that area in instead.
 //   - a border with no province on either side (a lone line), or with the
 //     same province on both sides (a loose line inside a province): it is
 //     simply removed.
@@ -86,7 +88,42 @@ internal static class BorderEraser
             return owner != null && affected.Contains(owner);
         });
         AddLineResult borders = new AddLineResult(new string[0], new string[0], erased, new string[0]);
-        return ProvinceUpdater.Apply(graph, store, faces, affected, id => GroupLeader(groupOf, id), borders, removedPoints);
+        ClaimRules rules = new ClaimRules
+        {
+            Rename = id => GroupLeader(groupOf, id),
+            ClaimUnclaimed = (face, inside) => LeaderAlong(store, groupOf, affected, face),
+        };
+        return ProvinceUpdater.Apply(graph, store, faces, affected, borders, removedPoints, rules);
+    }
+
+    // For an area that no province covers at the position chosen inside it,
+    // for example a province joined with the empty lake whose shore was
+    // erased: the area goes to the (leader of the) largest province that
+    // had a side on its edge. So the lake always fills, wherever it lies.
+    private static string? LeaderAlong(ProvinceStore store, Dictionary<string, string> groupOf, HashSet<string> affected, Face face)
+    {
+        string? best = null;
+        foreach (FaceCycle cycle in face.AllCycles)
+        {
+            foreach (BorderStep step in cycle.Steps)
+            {
+                string? owner = store.OwnerOf(step);
+                if (owner == null || !affected.Contains(owner))
+                {
+                    continue;
+                }
+
+                string leader = GroupLeader(groupOf, owner);
+                bool better = best == null || store.TwiceAreaOf(leader) > store.TwiceAreaOf(best)
+                    || (store.TwiceAreaOf(leader) == store.TwiceAreaOf(best) && string.CompareOrdinal(leader, best) < 0);
+                if (better)
+                {
+                    best = leader;
+                }
+            }
+        }
+
+        return best;
     }
 
     private static void AddProvince(string? provinceId, HashSet<string> affected, Dictionary<string, string> groupOf)

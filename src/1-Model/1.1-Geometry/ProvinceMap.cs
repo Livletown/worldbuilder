@@ -258,7 +258,7 @@ public sealed partial class ProvinceMap
             string? owner = store.OwnerOf(step);
             return touched.Contains(step.BorderId) || (owner != null && affected.Contains(owner));
         });
-        return ProvinceUpdater.Apply(graph, store, faces, affected, null, borders, new string[0]);
+        return ProvinceUpdater.Apply(graph, store, faces, affected, borders, new string[0]);
     }
 
     /// <summary>

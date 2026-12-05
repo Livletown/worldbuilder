@@ -15,6 +15,7 @@
 // As with every edit of a ProvinceMap, the app calls EraseBorders and
 // MoveProvince only through commands (subset 1.5), which record them for undo.
 
+using System;
 using System.Collections.Generic;
 
 namespace FantasyMap.Model.Geometry;
@@ -81,14 +82,43 @@ public sealed partial class ProvinceMap
     /// <param name="offset">How far to move it, in map units (X to the right, Y down).</param>
     /// <param name="fitDistance">0 for no fitting; otherwise gaps and overlaps narrower than this, in map units, are closed against the neighbours.</param>
     /// <param name="snapDistance">The snap distance for the new outline, greater than 0.</param>
-    /// <returns>
-    /// What changed. A refusal may come after changes (when nothing of the
-    /// province would remain); the map must then be put back, which
-    /// MapEditor does for every command.
-    /// </returns>
-    /// <exception cref="System.ArgumentException">When the province does not exist.</exception>
+    /// <returns>What changed; refused (the map is then unchanged) for example when nothing of the province would remain.</returns>
+    /// <exception cref="ArgumentException">When the province does not exist.</exception>
     public ProvinceChanges MoveProvince(string provinceId, Position offset, double fitDistance, double snapDistance)
     {
-        return ProvinceMover.Move(graph, store, provinceId, offset, fitDistance, snapDistance);
+        // A move refused half-way has already changed the map. Inside a
+        // command, MapEditor puts it back; called directly, this method
+        // records the move itself and puts it back.
+        bool ownRecording = graph.Journal == null;
+        if (ownRecording)
+        {
+            StartRecording();
+        }
+
+        ProvinceChanges changes;
+        try
+        {
+            changes = ProvinceMover.Move(graph, store, provinceId, offset, fitDistance, snapDistance);
+        }
+        catch (Exception)
+        {
+            if (ownRecording)
+            {
+                RestoreStates(StopRecording());
+            }
+
+            throw;
+        }
+
+        if (ownRecording)
+        {
+            ElementStates before = StopRecording();
+            if (changes.WasRefused)
+            {
+                RestoreStates(before);
+            }
+        }
+
+        return changes;
     }
 }

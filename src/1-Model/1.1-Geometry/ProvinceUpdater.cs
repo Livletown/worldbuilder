@@ -29,12 +29,10 @@
 // touched area, or on a changed or removed border. This keeps a rounding
 // accident near an edge from handing a new area to an untouched neighbour.
 //
-// Moving a province (step 6b, ProvinceMover.cs) uses one more rule: the
-// moved province is taken out of the store first ("detached"), so no area
-// can claim it by position. Instead, an unclaimed area that the mover says
-// belongs to it goes to it, and every other unclaimed area stays EMPTY
-// (no new province): an empty hole left behind by a move is not a new
-// province the user asked for.
+// Merging, erasing and moving add their own rules (ClaimRules.cs): renaming
+// a claim (the absorbed province becomes the kept one), claiming areas that
+// no province covered by position (a lake whose shore was erased, empty
+// space under a moved province), and leaving unclaimed areas empty.
 
 using System;
 using System.Collections.Generic;
@@ -93,31 +91,26 @@ internal static class ProvinceUpdater
     /// <param name="store">The provinces, still as they were before the edit.</param>
     /// <param name="faces">The touched areas.</param>
     /// <param name="affected">Provinces that had a side on a changed or removed border.</param>
-    /// <param name="renameClaim">For a merge: maps the absorbed province to the kept one. Null otherwise.</param>
     /// <param name="borders">The border changes, copied into the report.</param>
     /// <param name="removedPointIds">The removed points, copied into the report.</param>
-    /// <param name="detached">For a move: the moved province, already taken out of the store. Null otherwise.</param>
-    /// <param name="goesToDetached">For a move: says whether an unclaimed area (given with a position inside it) belongs to the moved province.</param>
+    /// <param name="rules">Special rules of merging, erasing or moving (ClaimRules.cs); null for none.</param>
     /// <returns>The report.</returns>
     public static ProvinceChanges Apply(BorderGraph graph, ProvinceStore store, List<Face> faces, HashSet<string> affected,
-        Func<string, string>? renameClaim, AddLineResult borders, IEnumerable<string> removedPointIds,
-        Province? detached = null, Func<Face, Position, bool>? goesToDetached = null)
+        AddLineResult borders, IEnumerable<string> removedPointIds, ClaimRules? rules = null)
     {
+        ClaimRules usedRules = rules ?? new ClaimRules();
+
         // 1. Every claim is found while the store still holds the old outlines.
         List<Face> unclaimed = new List<Face>();
-        Dictionary<string, List<Face>> claims = FindClaims(graph, store, faces, affected, renameClaim, unclaimed);
-        if (detached != null)
-        {
-            ClaimForDetached(graph, detached.Id, goesToDetached, claims, unclaimed);
-        }
+        Dictionary<string, List<Face>> claims = FindClaims(graph, store, faces, affected, usedRules, unclaimed);
 
         // 2. Remove every province concerned, remembering it.
         HashSet<string> concerned = new HashSet<string>(affected, StringComparer.Ordinal);
         concerned.UnionWith(claims.Keys);
         Dictionary<string, Province> old = RemoveAll(store, concerned);
-        if (detached != null)
+        if (usedRules.Detached != null)
         {
-            old[detached.Id] = detached;
+            old[usedRules.Detached.Id] = usedRules.Detached;
         }
 
         // 3. Put them back, one per area; unclaimed areas become new provinces.
@@ -143,46 +136,34 @@ internal static class ProvinceUpdater
         return new ProvinceChanges(added, changed, removed, borders, removedPointIds);
     }
 
-    // The move rule of the file header: unclaimed areas that belong to the
-    // moved province go to it; the others are left empty (the list is cleared).
-    private static void ClaimForDetached(BorderGraph graph, string detachedId, Func<Face, Position, bool>? goesToDetached,
-        Dictionary<string, List<Face>> claims, List<Face> unclaimed)
-    {
-        List<Face> mine = new List<Face>();
-        foreach (Face face in unclaimed)
-        {
-            Position? inside = PolygonMath.InnerPosition(face.Outlines(graph));
-            if (inside != null && goesToDetached != null && goesToDetached(face, inside.Value))
-            {
-                mine.Add(face);
-            }
-        }
-
-        unclaimed.Clear();
-        if (mine.Count > 0)
-        {
-            claims[detachedId] = mine;
-        }
-    }
-
     // Which old province each touched area comes from. Areas claiming
     // nothing are added to "unclaimed".
     private static Dictionary<string, List<Face>> FindClaims(BorderGraph graph, ProvinceStore store, List<Face> faces,
-        HashSet<string> affected, Func<string, string>? renameClaim, List<Face> unclaimed)
+        HashSet<string> affected, ClaimRules rules, List<Face> unclaimed)
     {
         HashSet<string> mayClaim = MayBeClaimed(store, faces, affected);
         Dictionary<string, List<Face>> claims = new Dictionary<string, List<Face>>(StringComparer.Ordinal);
         foreach (Face face in faces)
         {
-            string? claimant = FindClaimant(graph, store, face, mayClaim);
-            if (claimant != null && renameClaim != null)
+            Position? inside = PolygonMath.InnerPosition(face.Outlines(graph));
+            string? claimant = FindClaimant(store, inside, mayClaim);
+            if (claimant != null && rules.Rename != null)
             {
-                claimant = renameClaim(claimant);
+                claimant = rules.Rename(claimant);
+            }
+
+            if (claimant == null && inside != null && rules.ClaimUnclaimed != null)
+            {
+                claimant = rules.ClaimUnclaimed(face, inside.Value);
             }
 
             if (claimant == null)
             {
-                unclaimed.Add(face);
+                if (!rules.LeaveUnclaimedEmpty)
+                {
+                    unclaimed.Add(face);
+                }
+
                 continue;
             }
 
@@ -220,9 +201,8 @@ internal static class ProvinceUpdater
         return mayClaim;
     }
 
-    private static string? FindClaimant(BorderGraph graph, ProvinceStore store, Face face, HashSet<string> mayClaim)
+    private static string? FindClaimant(ProvinceStore store, Position? inside, HashSet<string> mayClaim)
     {
-        Position? inside = PolygonMath.InnerPosition(face.Outlines(graph));
         if (inside == null)
         {
             return null;

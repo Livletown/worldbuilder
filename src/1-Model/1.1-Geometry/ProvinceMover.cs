@@ -19,8 +19,10 @@
 //   5. Give the areas their provinces (ProvinceUpdater.cs): the areas
 //      inside the shifted outline that no province covered become the moved
 //      province, which keeps its ID, name and extra fields. With fitting,
-//      thin gaps along the outline (every corner within the fit distance of
-//      it) join the moved province too. Other empty areas stay empty.
+//      thin gaps along the outline (every corner, and the middle, within the
+//      fit distance of it) join the moved province too. Pieces of it that
+//      touch are merged into one (ProvinceMoverPieces.cs). Other empty areas
+//      stay empty.
 //
 // WHY "NEIGHBOURS WIN": a province is usually moved to fill a gap or to sit
 // against a coast; cutting into the neighbours would silently change
@@ -38,7 +40,7 @@ using System.Collections.Generic;
 namespace FantasyMap.Model.Geometry;
 
 /// <summary>Moves a province, optionally fitting it to its new neighbours (see the file header).</summary>
-internal static class ProvinceMover
+internal static partial class ProvinceMover
 {
     // A position closer than this share of the snap distance to an outline
     // counts as lying on it. Junctions are placed exactly on existing
@@ -53,8 +55,9 @@ internal static class ProvinceMover
     /// <param name="fitDistance">0: no fitting; above 0: how far the outline may be pulled onto nearby borders.</param>
     /// <param name="snapDistance">The snap distance for drawing the new outline, greater than 0.</param>
     /// <returns>
-    /// The report. When refused AFTER the map was changed (the province would
-    /// vanish), the caller must put the map back; MapEditor does this for every command.
+    /// The report. When refused AFTER the map was changed (for example the
+    /// province would vanish), the caller must put the map back:
+    /// ProvinceMap.MoveProvince and MapEditor both do.
     /// </returns>
     public static ProvinceChanges Move(BorderGraph graph, ProvinceStore store, string provinceId, Position offset,
         double fitDistance, double snapDistance)
@@ -92,9 +95,17 @@ internal static class ProvinceMover
         LiftOut(graph, store, provinceId, removedBorders, removedPoints);
 
         // Step 3.
+        bool pulled = false;
         List<Position> outline = fitting
-            ? OutlineFitter.SnapToBorders(graph, OutlineFitter.Densify(shifted, fitDistance / 2), fitDistance)
+            ? OutlineFitter.SnapToBorders(graph, OutlineFitter.Densify(shifted, fitDistance / 2), fitDistance, out pulled)
             : shifted;
+        if (offset.X == 0 && offset.Y == 0 && !pulled)
+        {
+            // Fitting in place with no border near enough: rebuilding the
+            // borders would only give them new IDs (and lose their recipes).
+            return ProvinceChanges.Refused("Nothing to fit: no other border is near enough.");
+        }
+
         if (outline.Count < 4)
         {
             return ProvinceChanges.Refused("The moved outline would be too small.");
@@ -112,15 +123,22 @@ internal static class ProvinceMover
         removedBorders.AddRange(erasedPieces);
 
         // Step 5.
-        ProvinceChanges changes = GiveAreas(graph, store, province, drawn, erasedPieces, removedBorders, removedPoints,
-            (face, inside) => PolygonMath.Contains(new[] { outline }, inside)
-                || (fitting && OutlineFitter.LiesAlong(face.Outlines(graph), shifted, fitDistance)));
+        ClaimRules rules = new ClaimRules
+        {
+            Detached = province,
+            LeaveUnclaimedEmpty = true,
+            ClaimUnclaimed = (face, inside) =>
+                PolygonMath.Contains(new[] { outline }, inside)
+                || (fitting && OutlineFitter.LiesAlong(face.Outlines(graph), inside, shifted, fitDistance))
+                    ? provinceId : null,
+        };
+        ProvinceChanges changes = GiveAreas(graph, store, drawn, erasedPieces, removedBorders, removedPoints, rules);
         if (!store.Has(provinceId))
         {
             return ProvinceChanges.Refused("Nothing of the province would remain there: other provinces cover that place.");
         }
 
-        return changes;
+        return JoinTouchingPieces(graph, store, provinceId, changes);
     }
 
     // Step 2: takes the province out and erases the borders only it used
@@ -181,8 +199,8 @@ internal static class ProvinceMover
 
     // Step 5: the touched areas are those along the remaining new or changed
     // borders, and along any side of a province whose border was cut.
-    private static ProvinceChanges GiveAreas(BorderGraph graph, ProvinceStore store, Province moved, AddLineResult drawn,
-        List<string> erasedPieces, List<string> removedBorders, List<string> removedPoints, Func<Face, Position, bool> goesToMoved)
+    private static ProvinceChanges GiveAreas(BorderGraph graph, ProvinceStore store, AddLineResult drawn,
+        List<string> erasedPieces, List<string> removedBorders, List<string> removedPoints, ClaimRules rules)
     {
         HashSet<string> touched = new HashSet<string>(StringComparer.Ordinal);
         List<string> added = new List<string>();
@@ -212,72 +230,6 @@ internal static class ProvinceMover
             return touched.Contains(step.BorderId) || (owner != null && affected.Contains(owner));
         });
         AddLineResult report = new AddLineResult(added, drawn.ChangedBorderIds, removedBorders, drawn.AddedPointIds);
-        return ProvinceUpdater.Apply(graph, store, faces, affected, null, report, removedPoints, moved, goesToMoved);
-    }
-
-    private static bool IsOnOutlines(IReadOnlyList<IReadOnlyList<Position>> outlines, Position where, double tolerance)
-    {
-        foreach (IReadOnlyList<Position> outline in outlines)
-        {
-            // Stored outlines do not repeat their first position: close them here.
-            List<Position> closed = new List<Position>(outline);
-            closed.Add(outline[0]);
-            if (OutlineFitter.DistanceToOutline(closed, where) <= tolerance)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static bool AllOnOutline(List<Position> line, List<Position> outline, double tolerance)
-    {
-        foreach (Position p in line)
-        {
-            if (OutlineFitter.DistanceToOutline(outline, p) > tolerance)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static Position MiddleOfLongestSegment(List<Position> line)
-    {
-        int longest = 0;
-        for (int i = 1; i + 1 < line.Count; i++)
-        {
-            if (SegmentMath.Distance(line[i], line[i + 1]) > SegmentMath.Distance(line[longest], line[longest + 1]))
-            {
-                longest = i;
-            }
-        }
-
-        return SegmentMath.PointAt(line[longest], line[longest + 1], 0.5);
-    }
-
-    private static void AddOwner(ProvinceStore store, HashSet<string> owners, BorderStep step)
-    {
-        string? owner = store.OwnerOf(step);
-        if (owner != null)
-        {
-            owners.Add(owner);
-        }
-    }
-
-    private static void RemoveBorderAndLonePoints(BorderGraph graph, string borderId, List<string> removedPoints)
-    {
-        Border border = graph.GetBorder(borderId);
-        graph.RemoveBorder(borderId);
-        foreach (string pointId in new[] { border.StartPointId, border.EndPointId })
-        {
-            if (graph.HasPoint(pointId) && graph.DegreeOf(pointId) == 0)
-            {
-                graph.RemovePoint(pointId);
-                removedPoints.Add(pointId);
-            }
-        }
+        return ProvinceUpdater.Apply(graph, store, faces, affected, report, removedPoints, rules);
     }
 }

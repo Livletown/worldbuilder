@@ -11,6 +11,7 @@
 // (click -> tool -> command -> redraw) testable without buttons.
 
 using System;
+using System.Collections.Generic;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.MapDocument;
 using FantasyMap.Presentation.EditingTools;
@@ -127,7 +128,7 @@ public sealed class EditingSession
             return;
         }
 
-        foreach (string provinceId in new System.Collections.Generic.List<string>(Selection.Selected))
+        foreach (string provinceId in new List<string>(Selection.Selected))
         {
             if (Editor.Map.HasProvince(provinceId))
             {

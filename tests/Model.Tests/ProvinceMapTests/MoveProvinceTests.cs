@@ -7,6 +7,9 @@
 // WHY: moving rebuilds a province's borders; these tests check the area
 // numbers and the whole map after every move.
 
+using System.Collections.Generic;
+using System.Linq;
+
 using FantasyMap.Model.Geometry;
 using Xunit;
 
@@ -144,6 +147,95 @@ public sealed class MoveProvinceTests
         Draw(map, 3, 3, 6, 3, 6, 6, 3, 6, 3, 3);
         string outer = At(map, 1, 1).Id;
         Assert.True(map.MoveProvince(outer, new Position(30, 0), 0, Snap).WasRefused);
+    }
+
+    [Fact]
+    public void Fitting_against_a_jagged_neighbour_leaves_no_empty_sliver_and_one_province()
+    {
+        // The neighbour's right side zigzags between x = 10 and 10.6.
+        List<double> xy = new List<double> { 0, 0, 10, 0 };
+        for (int y = 1; y < 10; y++)
+        {
+            xy.Add(y % 2 == 1 ? 10.6 : 10);
+            xy.Add(y);
+        }
+
+        xy.AddRange(new double[] { 10, 10, 0, 10, 0, 0 });
+        ProvinceMap map = new ProvinceMap();
+        map.AddLine(Line(xy.ToArray()), 0.1);
+        map.AddLine(Line(30, 0, 40, 0, 40, 10, 30, 10, 30, 0), 0.1);
+        string moved = At(map, 35, 5).Id;
+
+        ProvinceChanges changes = map.MoveProvince(moved, new Position(-19, 0), 1.5, 0.1);
+        AssertConsistent(map, 0.1, true);
+
+        Assert.False(changes.WasRefused);
+        Assert.Equal(2, map.ProvinceCount);
+        // Along the contact, no empty sliver is left. (Near the two ends of
+        // the contact, the moved square's corners may be cut diagonally, by
+        // up to the fit distance: a known limit, see the step report.)
+        for (double y = 1.75; y < 8.5; y += 0.5)
+        {
+            Assert.NotNull(map.FindProvinceAt(new Position(10.7, y)));
+        }
+    }
+
+    [Fact]
+    public void A_wide_bay_between_two_arms_is_not_taken_as_a_gap()
+    {
+        // A U shape whose arms land on a bar: the bay between the arms
+        // (8 wide, much wider than the fit distance) must stay empty.
+        ProvinceMap map = new ProvinceMap();
+        map.AddLine(Line(0, 0, 30, 0, 30, 4, 0, 4, 0, 0), Snap);
+        map.AddLine(Line(50, 0, 56, 0, 56, 20, 64, 20, 64, 0, 70, 0, 70, 30, 50, 30, 50, 0), Snap);
+        string u = At(map, 60, 25).Id;
+
+        map.MoveProvince(u, new Position(-45, 3), 2, Snap);
+        AssertConsistent(map, Snap, false);
+
+        Assert.Equal(2, map.ProvinceCount);
+        Assert.Null(map.FindProvinceAt(new Position(15, 12)));
+    }
+
+    [Fact]
+    public void A_province_dropped_on_a_lone_line_stays_one_province()
+    {
+        ProvinceMap map = Square(10);
+        Draw(map, 25, -5, 25, 15);  // a lone line
+        string id = At(map, 5, 5).Id;
+
+        map.MoveProvince(id, new Position(20, 0), 0, Snap);
+        AssertConsistent(map, Snap, true);
+
+        Assert.Equal(1, map.ProvinceCount);
+        Assert.Equal(100, Area(map, id), 6);
+    }
+
+    [Fact]
+    public void Fitting_with_nothing_near_is_refused_and_keeps_the_borders()
+    {
+        ProvinceMap map = Square(10);
+        string id = At(map, 5, 5).Id;
+        string before = string.Join(",", map.Borders.Select(border => border.Id));
+
+        Assert.True(map.MoveProvince(id, new Position(0, 0), 2, Snap).WasRefused);
+        Assert.Equal(before, string.Join(",", map.Borders.Select(border => border.Id)));
+        Assert.Equal(1, map.ProvinceCount);
+    }
+
+    [Fact]
+    public void A_refused_move_called_directly_leaves_the_map_as_it_was()
+    {
+        ProvinceMap map = Square(10);
+        Draw(map, 20, 3, 23, 3, 23, 6, 20, 6, 20, 3);
+        string small = At(map, 21, 4).Id;
+        int borders = map.Borders.Count;
+
+        Assert.True(map.MoveProvince(small, new Position(-17, 0), 0, Snap).WasRefused);
+        AssertConsistent(map, Snap, true);
+        Assert.Equal(2, map.ProvinceCount);
+        Assert.Equal(borders, map.Borders.Count);
+        Assert.Equal(small, At(map, 21, 4).Id);
     }
 
     // Two 10 x 10 squares, the second starting at x = secondX.

@@ -80,6 +80,26 @@ public sealed class EraseAndLoneTests
         Assert.Equal(new[] { map.FindBorderNear(new Position(2, 0), 0.5)! }, map.FindLoneBorderIds());
     }
 
+    [Theory]
+    [InlineData(10, 20)]  // a lake in the middle
+    [InlineData(2, 8)]    // a lake to one side
+    public void Erasing_the_shore_of_an_empty_lake_always_fills_the_lake(double from, double to)
+    {
+        // An empty lake: a province moved out of a hole leaves one.
+        ProvinceMap map = Square(30);
+        Draw(map, from, from, to, from, to, to, from, to, from, from);
+        string outer = At(map, 25, 25).Id;
+        string lake = At(map, (from + to) / 2, (from + to) / 2).Id;
+        map.MoveProvince(lake, new Position(100, 0), 0, Snap);
+        Assert.Null(map.FindProvinceAt(new Position((from + to) / 2, (from + to) / 2)));
+
+        map.EraseBorders(new[] { map.FindBorderNear(new Position((from + to) / 2, from), 0.5)! });
+        AssertConsistent(map, Snap, true);
+
+        Assert.Equal(outer, At(map, (from + to) / 2, (from + to) / 2).Id);
+        Assert.Equal(900, Area(map, outer), 6);
+    }
+
     [Fact]
     public void A_lone_line_is_found_and_can_be_closed_into_a_province()
     {

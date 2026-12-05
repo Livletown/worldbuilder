@@ -146,15 +146,17 @@ public sealed class MoveProvinceTool : IMapTool
     {
         double scale = view.Viewport.Scale;
         double fitDistance = fit ? ToolSettings.FitPixels / scale : 0;
-        MoveProvinceCommand command = new MoveProvinceCommand(provinceId, moveBy, fitDistance, ToolSettings.SnapPixels / scale);
         CommandResult result;
         try
         {
+            // Made inside the "try": a strange zoom could give a distance
+            // the command refuses (it throws), and that must not close the app.
+            MoveProvinceCommand command = new MoveProvinceCommand(provinceId, moveBy, fitDistance, ToolSettings.SnapPixels / scale);
             result = editor.Execute(command);
         }
         catch (Exception problem)
         {
-            result = CommandResult.Refused(command.Name, "internal error: " + problem.Message);
+            result = CommandResult.Refused("Move province", "internal error: " + problem.Message);
         }
 
         StatusMessage?.Invoke(this, result.WasDone

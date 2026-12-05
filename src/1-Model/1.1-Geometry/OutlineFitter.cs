@@ -12,7 +12,7 @@
 // nearby borders closes them. Densifying first matters: a long straight
 // segment has only its two ends, and a gap along its middle would stay open.
 // What remains after snapping is only slivers between two snapped positions;
-// ProvinceMover.cs hands those to the moved province ("gap rule").
+// ProvinceMover.cs hands those to the moved province ("gap rule", LiesAlong).
 
 using System;
 using System.Collections.Generic;
@@ -22,6 +22,9 @@ namespace FantasyMap.Model.Geometry;
 /// <summary>Outline arithmetic for fitting a moved province (see the file header).</summary>
 internal static class OutlineFitter
 {
+    /// <summary>Densify adds no more than about this many positions.</summary>
+    public const int MaxDensePositions = 5000;
+
     /// <summary>
     /// Adds evenly spaced positions along every segment longer than the step.
     /// Example: the segment (0,0)-(10,0) with a step of 4 becomes
@@ -32,6 +35,17 @@ internal static class OutlineFitter
     /// <returns>A new list.</returns>
     public static List<Position> Densify(IReadOnlyList<Position> outline, double step)
     {
+        // At most about MaxDensePositions new positions, whatever the zoom:
+        // past that, the step grows (fitting a whole continent zoomed in
+        // would otherwise make millions of positions).
+        double length = 0;
+        for (int i = 1; i < outline.Count; i++)
+        {
+            length += SegmentMath.Distance(outline[i - 1], outline[i]);
+        }
+
+        step = Math.Max(step, length / MaxDensePositions);
+
         List<Position> result = new List<Position>();
         if (outline.Count == 0)
         {
@@ -63,13 +77,17 @@ internal static class OutlineFitter
     /// <param name="graph">The borders to fit to.</param>
     /// <param name="outline">A closed outline (first position repeated at the end).</param>
     /// <param name="fitDistance">How far a position may be pulled, greater than 0.</param>
+    /// <param name="movedAny">Set to true when at least one position was pulled.</param>
     /// <returns>A new closed outline.</returns>
-    public static List<Position> SnapToBorders(BorderGraph graph, IReadOnlyList<Position> outline, double fitDistance)
+    public static List<Position> SnapToBorders(BorderGraph graph, IReadOnlyList<Position> outline, double fitDistance, out bool movedAny)
     {
+        NearbyElements nearby = new NearbyElements(graph, BoundingBox.Around(outline), fitDistance);
         List<Position> result = new List<Position>();
+        movedAny = false;
         for (int i = 0; i < outline.Count; i++)
         {
-            Position moved = SnapFinder.Find(graph, outline[i], fitDistance).Where;
+            Position moved = nearby.Snap(outline[i]);
+            movedAny = movedAny || moved != outline[i];
             if (result.Count == 0 || result[result.Count - 1] != moved)
             {
                 result.Add(moved);
@@ -100,13 +118,24 @@ internal static class OutlineFitter
         return best;
     }
 
-    /// <summary>True when every corner of an area lies within a distance of an outline (a thin gap along it).</summary>
+    /// <summary>
+    /// True for a thin gap along an outline: every corner of the area, and a
+    /// position well inside it, lie within a distance of the outline. (The
+    /// inside position matters: a wide bay can have all its corners on the
+    /// outline and still be far from it in its middle.)
+    /// </summary>
     /// <param name="area">The outlines of the area (outer one first).</param>
+    /// <param name="inside">A position well inside the area (PolygonMath.InnerPosition).</param>
     /// <param name="outline">The outline the gap lies along.</param>
     /// <param name="distance">The largest distance allowed.</param>
     /// <returns>True for a thin gap.</returns>
-    public static bool LiesAlong(IReadOnlyList<IReadOnlyList<Position>> area, IReadOnlyList<Position> outline, double distance)
+    public static bool LiesAlong(IReadOnlyList<IReadOnlyList<Position>> area, Position inside, IReadOnlyList<Position> outline, double distance)
     {
+        if (DistanceToOutline(outline, inside) > distance)
+        {
+            return false;
+        }
+
         BoundingBox near = BoundingBox.Around(outline).Grow(distance);
         foreach (IReadOnlyList<Position> ring in area)
         {
