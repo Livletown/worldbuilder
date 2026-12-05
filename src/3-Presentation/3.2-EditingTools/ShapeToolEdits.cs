@@ -133,7 +133,8 @@ public sealed partial class ShapeTool
                 }
             }
 
-            if (kept.Count != line.Positions.Count)
+            // A river keeps at least its 2 ends' worth of nodes.
+            if (kept.Count != line.Positions.Count && kept.Count >= 2)
             {
                 changedLines.Add(line.BorderId, kept);
             }
@@ -162,15 +163,22 @@ public sealed partial class ShapeTool
         return result;
     }
 
-    // Turns the changed lines into one command and runs it.
+    // Turns the changed lines into commands and runs them: one for the
+    // borders (provinces and lone lines), one for the rivers. Both kinds
+    // changed at once (rare) make two undo steps.
     private CommandResult Run(Dictionary<string, Position> movedPoints, Dictionary<string, List<Position>> changedLines, string done)
     {
         Dictionary<string, List<Position>> exactLines = new Dictionary<string, List<Position>>(StringComparer.Ordinal);
         Dictionary<string, List<Position>> newRoutes = new Dictionary<string, List<Position>>(StringComparer.Ordinal);
+        Dictionary<string, List<Position>> riverLines = new Dictionary<string, List<Position>>(StringComparer.Ordinal);
         foreach (KeyValuePair<string, List<Position>> entry in changedLines)
         {
             ShapeLine line = nodes!.LineOf(entry.Key)!;
-            if (line.Kind == ShapeLineKind.Route)
+            if (line.IsRiver)
+            {
+                riverLines.Add(entry.Key, entry.Value);
+            }
+            else if (line.Kind == ShapeLineKind.Route)
             {
                 newRoutes.Add(entry.Key, entry.Value);
             }
@@ -182,19 +190,78 @@ public sealed partial class ShapeTool
         }
 
         double snap = ToolSettings.SnapPixels / view.Viewport.Scale;
-        CommandResult result;
-        try
+        CommandResult? result = null;
+        if (movedPoints.Count + exactLines.Count + newRoutes.Count > 0)
         {
             BorderRestyler? restyler = editRoutes ? BorderRestyler.For(editor) : null;
-            result = editor.Execute(new ReshapeBordersCommand(movedPoints, exactLines, newRoutes, restyler, FineSnap.From(snap)));
+            result = RunSafely(() => new ReshapeBordersCommand(movedPoints, exactLines, newRoutes, restyler, FineSnap.From(snap)));
+        }
+
+        if (riverLines.Count > 0 && (result == null || result.WasDone))
+        {
+            Dictionary<string, RiverLine>? lines = RiverLines(riverLines, FineSnap.From(snap));
+            result = lines == null
+                ? CommandResult.Refused("Edit river", "the river's style would make it touch itself; try a smaller change.")
+                : RunSafely(() => new RiverLinesCommand("Edit river", lines, snap));
+        }
+
+        result ??= CommandResult.Refused("Edit shape", "nothing to change.");
+        StatusMessage?.Invoke(this, result.WasDone ? done + "." : "Not done: " + result.RefusalReason);
+        return result;
+    }
+
+    // Runs a command; a hidden fault must not close the app (the editor has
+    // put the map back).
+    private CommandResult RunSafely(Func<IMapCommand> makeMapCommand)
+    {
+        try
+        {
+            return editor.Execute(makeMapCommand());
         }
         catch (Exception problem)
         {
-            // A hidden fault must not close the app: the editor has put the map back.
-            result = CommandResult.Refused("Edit shape", "internal error: " + problem.Message);
+            return CommandResult.Refused("Edit shape", "internal error: " + problem.Message);
+        }
+    }
+
+    private CommandResult RunSafely(Func<IFeatureCommand> makeFeatureCommand)
+    {
+        try
+        {
+            return editor.Execute(makeFeatureCommand());
+        }
+        catch (Exception problem)
+        {
+            return CommandResult.Refused("Edit river", "internal error: " + problem.Message);
+        }
+    }
+
+    // The rivers' new lines: an exact line as it is; a route is turned into
+    // a line by the river's style again (same seed), as for borders. Null
+    // when a style would make a line touch itself.
+    private Dictionary<string, RiverLine>? RiverLines(Dictionary<string, List<Position>> changed, double fineSnap)
+    {
+        Dictionary<string, RiverLine> result = new Dictionary<string, RiverLine>(StringComparer.Ordinal);
+        BorderRestyler restyler = BorderRestyler.For(editor);
+        foreach (KeyValuePair<string, List<Position>> entry in changed)
+        {
+            River river = editor.Features.FindRiver(entry.Key)!;
+            if (nodes!.LineOf(entry.Key)!.Kind == ShapeLineKind.Exact || river.Recipe == null)
+            {
+                result.Add(entry.Key, new RiverLine(entry.Value, null));
+                continue;
+            }
+
+            (List<Position> Line, Worldbuilder.Model.TerrainStyles.BorderRecipe Recipe)? made =
+                restyler.FromGuide(river.Recipe, entry.Value, 2 * fineSnap);
+            if (made == null)
+            {
+                return null;
+            }
+
+            result.Add(entry.Key, new RiverLine(made.Value.Line, made.Value.Recipe));
         }
 
-        StatusMessage?.Invoke(this, result.WasDone ? done + "." : "Not done: " + result.RefusalReason);
         return result;
     }
 }

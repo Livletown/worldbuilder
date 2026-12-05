@@ -1,7 +1,8 @@
 // FeaturePicker.cs
 //
-// WHAT: finds the river or the city nearest to a position (step 7b), within
-// a distance, so a click can pick it.
+// WHAT: finds the river, the city or the lone line (a border with no
+// province) nearest to a position (step 7b; lone lines after 0.15.0),
+// within a distance, so a click can pick it.
 //
 // WHY: the River tool and the City tool both pick features by clicking.
 // Rivers and cities are few (hundreds at most), so checking each one costs
@@ -56,6 +57,31 @@ public static class FeaturePicker
             {
                 bestDistance = away;
                 best = city.Id;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>The lone line (a border with no province on either side) nearest to a position, if within the distance.</summary>
+    /// <param name="map">The map.</param>
+    /// <param name="where">The position, in map units.</param>
+    /// <param name="distance">The largest distance, in map units.</param>
+    /// <returns>The border's ID, or null.</returns>
+    public static string? NearestLoneLine(ProvinceMap map, Position where, double distance)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        // Only lone lines are looked at (usually few), so a province's
+        // border right beside one never gets in the way.
+        double bestDistance = distance;
+        string? best = null;
+        foreach (string borderId in map.FindLoneBorderIds())
+        {
+            double away = SegmentMath.DistanceToLine(where, map.FullLine(map.GetBorder(borderId)));
+            if (away <= bestDistance)
+            {
+                bestDistance = away;
+                best = borderId;
             }
         }
 

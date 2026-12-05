@@ -106,4 +106,13 @@ public sealed class River
     {
         return new River(Id, Name, Line, Recipe, effects, Extras, shapingRecord);
     }
+
+    /// <summary>The same river with another line (moved, or edited with the Edit shape tool), no shape record.</summary>
+    /// <param name="line">The new final line, at least 2 positions.</param>
+    /// <param name="recipe">Its recipe (with this river's ID), or null when the line is exact.</param>
+    /// <returns>A new river.</returns>
+    public River WithLine(IEnumerable<Position> line, BorderRecipe? recipe)
+    {
+        return new River(Id, Name, line, recipe, Effects, Extras, null);
+    }
 }

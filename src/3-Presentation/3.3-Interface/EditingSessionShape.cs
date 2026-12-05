@@ -38,9 +38,10 @@ public sealed partial class EditingSession
     private void StartShapeEditing()
     {
         view.Tool = ShapeEditor;
-        ShapeEditor.Edit(Selection.Selected);
-        StatusMessage?.Invoke(this, ShapeEditor.EditedProvinces.Count == 0
-            ? "Edit shape: click a province to show its nodes."
+        ShapeEditor.Edit(Selection.Selected, Selection.SelectedLoneLines, Selection.SelectedRivers);
+        int edited = ShapeEditor.EditedProvinces.Count + ShapeEditor.EditedLoneLines.Count + ShapeEditor.EditedRivers.Count;
+        StatusMessage?.Invoke(this, edited == 0
+            ? "Edit shape: click a province, a river or a lone line to show its nodes."
             : "Edit shape: drag nodes or segments; double-click a segment to add a node; Delete removes selected nodes.");
     }
 }

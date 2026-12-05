@@ -203,30 +203,4 @@ public sealed partial class ShapeTool
         StatusMessage?.Invoke(this, selected.Count + " node(s) selected. Drag one of them to move them all; Delete removes them.");
         view.RedrawOverlay();
     }
-
-    // A click with no drag on the map, away from nodes and segments: start
-    // editing the province there (with Shift: edit it too).
-    private void ClickOnMap(Position screen)
-    {
-        string? provinceId = editor.Map.FindProvinceAt(view.Viewport.ToMap(screen));
-        if (provinceId == null)
-        {
-            selected.Clear();
-            return;
-        }
-
-        if (pressExtends)
-        {
-            AddProvince(provinceId);
-        }
-        else if (!provinceIds.Contains(provinceId))
-        {
-            provinceIds.Clear();
-            provinceIds.Add(provinceId);
-            selected.Clear();
-            Refresh();
-        }
-
-        StatusMessage?.Invoke(this, "Editing " + DescribeProvinces() + ": drag nodes or segments; double-click a segment to add a node.");
-    }
 }
