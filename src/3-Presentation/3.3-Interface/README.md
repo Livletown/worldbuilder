@@ -4,7 +4,7 @@
 
 **What it may use / must not do.** May use: set 1, 3.1 and 3.2. Never Storage (set 2): the window asks for files through `IMapFiles`, and the app host (4.1) connects that to storage.
 
-**Why it is built this way.** App sets the theme. MainWindow shows the version, the toolbar, the map (MapView from 3.1) and two status lines (the province under the cursor; the last tool message). Its toolbar reactions are in `MainWindowToolbar.cs`. `EditingSession` connects one map's editor (1.5), the tools (3.2) and the view, so "open another map" means "start a new session". At start the window shows a made-up map of 5,000 provinces (`DemoMap.cs`), built in the background so the window opens at once; "New empty map" gives a blank map to draw on.
+**Why it is built this way.** App sets the theme. MainWindow shows the menu bar and version, the tool controls bar, the toolbox, the map (MapView from 3.1), the dock and the status bar (map mode, date, the last tool message, the province under the cursor). Its toolbar reactions are in `MainWindowToolbar.cs`. `EditingSession` connects one map's editor (1.5), the tools (3.2) and the view, so "open another map" means "start a new session". At start the window shows a made-up map of 5,000 provinces (`DemoMap.cs`), built in the background so the window opens at once; "New empty map" gives a blank map to draw on.
 
 Files (step 6): `MainWindowFiles.cs` holds the rules (what is unsaved, when to autosave, recovery), `MainWindowFileButtons.cs` the buttons, dialogs (`ChoiceDialog`) and start-up. The background image (`MainWindowBackground.cs`) belongs to the map: its name and place are in the map editor, its bytes in the window, and it is saved as a copy beside the map file.
 
@@ -20,5 +20,7 @@ Rivers and cities (step 7b): River and City tools; the "New rivers" row (magnet,
 Split tool (step 10d): `MainWindowSplit.cs`, the Split row shown only while the Split tool is in use (key P): exact number or average size, method, the shape sliders in plain words, the style of new borders and of the selected centre's province, Re-roll, Apply, and a hint with the sizes the preview will make.
 
 Export (step 11): the "Export..." button (`MainWindowExport.cs`) opens `ExportDialog` (PNG or SVG, width, whole map or the part on screen, legend, rivers, cities, names; SVG: every date as a layer, values stored), suggests a file name (`ExportNames`), and hands the shown map mode and date to `IMapExport`. The pictures are made by 3.4, which this subset may not use: the app host (4.1) connects the two, as it does for files.
+
+Inkscape-style window (step 13, layout "A" chosen by the project owner): a menu bar (`MainWindowMenu.cs`), a toolbox of icons on the left, a tool controls bar under the menu that shows only the settings of the tool in use (`MainWindowToolControls.cs`; names, keys and help of every tool in `ToolHelp.cs`), a dock of tabbed panels on the right (Attributes, History, Background) and a status bar with the map mode and the date. Island tool settings: `MainWindowIslands.cs`. The tool switch moved to `EditingSessionTools.cs`. The theme uses Avalonia's compact density.
 
 Layout lives in .axaml files; the matching .axaml.cs file holds the code behind it.

@@ -59,6 +59,12 @@ public enum ToolChoice
 
     /// <summary>The Edit shape tool: move, add and delete the nodes of provinces' borders (step 10e).</summary>
     Shape,
+
+    /// <summary>The Island tool: add an island or a group of islands, with a preview (step 13).</summary>
+    Island,
+
+    /// <summary>Move and resize the background image (step 13).</summary>
+    Background,
 }
 
 /// <summary>One map being edited in a map view (see the file header).</summary>
@@ -82,6 +88,10 @@ public sealed partial class EditingSession
         Transformer = new TransformTool(view, editor, Selection);
         Splitter = new SplitTool(view, editor);
         Splitter.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
+        BackgroundMover = new BackgroundTool(view, editor);
+        BackgroundMover.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
+        Islands = new IslandTool(view, editor);
+        Islands.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         ShapeEditor = new ShapeTool(view, editor);
         ShapeEditor.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Features = new FeatureSelection(editor);
@@ -141,6 +151,12 @@ public sealed partial class EditingSession
     /// <summary>The Split tool (step 10d).</summary>
     public SplitTool Splitter { get; }
 
+    /// <summary>The Move image tool (step 13).</summary>
+    public BackgroundTool BackgroundMover { get; }
+
+    /// <summary>The Island tool (step 13).</summary>
+    public IslandTool Islands { get; }
+
     /// <summary>The selected river or city (step 7b).</summary>
     public FeatureSelection Features { get; }
 
@@ -152,69 +168,6 @@ public sealed partial class EditingSession
 
     /// <summary>The tool in use.</summary>
     public ToolChoice CurrentTool { get; private set; } = ToolChoice.Pan;
-
-    /// <summary>Puts a tool in the map view's hands.</summary>
-    /// <param name="choice">The tool.</param>
-    public void UseTool(ToolChoice choice)
-    {
-        CurrentTool = choice;
-        // The selected river or city is only shown (and deletable) with the
-        // River and City tools: leaving them unselects it.
-        if (choice != ToolChoice.River && choice != ToolChoice.City)
-        {
-            Features.Select(null);
-        }
-
-        // Leaving Edit shape drops its provinces (no node upkeep in other tools).
-        if (choice != ToolChoice.Shape)
-        {
-            ShapeEditor.Edit(new string[0]);
-        }
-
-        if (choice == ToolChoice.Draw || choice == ToolChoice.DrawStraight)
-        {
-            Pen.StraightSegments = choice == ToolChoice.DrawStraight;
-            view.Tool = Pen;
-        }
-        else if (choice == ToolChoice.Select)
-        {
-            view.Tool = Selection;
-        }
-        else if (choice == ToolChoice.Erase)
-        {
-            view.Tool = Eraser;
-        }
-        else if (choice == ToolChoice.Paint)
-        {
-            view.Tool = Painter;
-        }
-        else if (choice == ToolChoice.Transform)
-        {
-            view.Tool = Transformer;
-        }
-        else if (choice == ToolChoice.River)
-        {
-            view.Tool = Rivers;
-        }
-        else if (choice == ToolChoice.City)
-        {
-            view.Tool = Cities;
-        }
-        else if (choice == ToolChoice.Split)
-        {
-            // The one selected province, if any, is the one to split.
-            view.Tool = Splitter;
-            Splitter.Start(Selection.Selected.Count == 1 ? Selection.Selected[0] : null);
-        }
-        else if (choice == ToolChoice.Shape)
-        {
-            StartShapeEditing();
-        }
-        else
-        {
-            view.Tool = null;
-        }
-    }
 
     /// <summary>Undoes the last change and says so in the status line.</summary>
     public void Undo()
@@ -234,6 +187,7 @@ public sealed partial class EditingSession
     public void Close()
     {
         view.Tool = null;
+        view.RightButtonTool = null;
         Editor.Changed -= OnMapChanged;
         Editor.FeaturesChanged -= OnFeaturesChanged;
         Selection.Detach();
@@ -298,6 +252,7 @@ public sealed partial class EditingSession
     {
         view.ApplyChanges(changes);
         Splitter.OnMapChanged();
+        Islands.OnMapChanged();
         MapChanged?.Invoke(this, EventArgs.Empty);
     }
 }

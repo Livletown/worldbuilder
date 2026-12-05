@@ -62,6 +62,9 @@ public sealed partial class MainWindow : Window
         OpacitySlider.PropertyChanged += OnOpacityChanged;
         FillStyleBox();
         FillSplitRow();
+        FillIslandControls();
+        FillToolsMenu();
+        ShowToolControls(ToolChoice.Pan);
         KeyDown += OnKeyDown;
         Opened += OnOpened;
         UpdateButtons();

@@ -56,7 +56,7 @@ public sealed class ExportWindowTests
         try
         {
             WaitForMap(window);
-            Assert.True(window.FindControl<Button>("ExportButton")!.IsEnabled);
+            Assert.True(window.FindControl<MenuItem>("ExportButton")!.IsEnabled);
             ExportTestMap test = new ExportTestMap();
             window.Session!.Editor.Execute(new Worldbuilder.Model.MapDocument.CreateAttributeCommand(test.Culture));
             window.Session.Editor.Execute(new Worldbuilder.Model.MapDocument.AddDateCommand(new Worldbuilder.Model.Time.HistoryDate("dt-1", "Year 1", 1)));
@@ -89,7 +89,7 @@ public sealed class ExportWindowTests
         try
         {
             WaitForMap(window);
-            Assert.False(window.FindControl<Button>("ExportButton")!.IsEnabled);
+            Assert.False(window.FindControl<MenuItem>("ExportButton")!.IsEnabled);
         }
         finally
         {

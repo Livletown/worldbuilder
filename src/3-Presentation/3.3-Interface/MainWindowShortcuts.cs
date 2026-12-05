@@ -15,7 +15,7 @@
 //   - Page Up / Page Down: previous / next date (MainWindowDates.cs);
 //   - one letter picks a tool (step 10c): H pan, D draw, N draw straight,
 //     S select / move, E erase, B paint (brush), T scale and rotate,
-//     R river, C city, P split, O edit shape (step 10e);
+//     R river, C city, P split, O edit shape (step 10e), I island, G move image (step 13);
 //   - Delete with the Edit shape tool: deletes the selected nodes.
 //
 // WHY: the project owner asked for the usual shortcuts (Ctrl+A, Ctrl+C,
@@ -128,7 +128,19 @@ public sealed partial class MainWindow
     // Delete (or Backspace, the Mac's delete key).
     private bool TryDeleteKey(KeyEventArgs e)
     {
-        if (session == null || (e.Key != Key.Delete && e.Key != Key.Back))
+        if (e.Key != Key.Delete && e.Key != Key.Back)
+        {
+            return false;
+        }
+
+        return DeleteWithCurrentTool();
+    }
+
+    // Deletes what the tool in use has selected (Delete key, or Edit > Delete):
+    // the selected river or city, nodes, or provinces. False when nothing was selected.
+    private bool DeleteWithCurrentTool()
+    {
+        if (session == null)
         {
             return false;
         }
@@ -163,28 +175,15 @@ public sealed partial class MainWindow
             return false;
         }
 
-        ToggleButton? button = e.Key switch
+        foreach ((ToolChoice Tool, string Name, string Key, string Help) entry in ToolHelp.Tools)
         {
-            Key.H => PanToolButton,
-            Key.D => DrawToolButton,
-            Key.N => StraightToolButton,
-            Key.S => SelectToolButton,
-            Key.E => EraseToolButton,
-            Key.B => PaintToolButton,
-            Key.T => TransformToolButton,
-            Key.R => RiverToolButton,
-            Key.C => CityToolButton,
-            Key.P => SplitToolButton,
-            Key.O => ShapeToolButton,
-            _ => null,
-        };
-        if (button == null)
-        {
-            return false;
+            if (e.Key.ToString() == entry.Key)
+            {
+                PickTool(entry.Tool);
+                return true;
+            }
         }
 
-        button.IsChecked = true;
-        OnToolClick(button, new Avalonia.Interactivity.RoutedEventArgs());
-        return true;
+        return false;
     }
 }

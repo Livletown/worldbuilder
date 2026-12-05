@@ -4,6 +4,11 @@
 // written in two files): what the mouse and keyboard do.
 //   - with an editing tool set: the left button goes to the tool, the right
 //     or middle button drags the map;
+//   - with a "right-button tool" set (step 13: the eraser while drawing),
+//     the right button goes to that tool instead, and the middle button
+//     still drags the map;
+//   - holding the Space bar: any button drags the map, whatever the tool
+//     (as in Inkscape; useful on a Mac trackpad, which has no middle button);
 //   - without a tool: any button drags the map;
 //   - mouse wheel (or two-finger scroll): zoom round the cursor;
 //   - Escape: the tool stops what it was doing (for example a stroke);
@@ -35,7 +40,22 @@ public sealed partial class MapView
         // "Capture": keep receiving moves even if the cursor leaves the map while dragging.
         e.Pointer.Capture(this);
         e.Handled = true;
-        bool leftButton = e.GetCurrentPoint(this).Properties.IsLeftButtonPressed;
+        PointerPointProperties buttons = e.GetCurrentPoint(this).Properties;
+        if (spaceHeld)
+        {
+            dragFrom = here;
+            return;
+        }
+
+        if (rightButtonTool != null && buttons.IsRightButtonPressed)
+        {
+            rightToolDown = true;
+            rightButtonTool.Pressed(new Position(here.X, here.Y), false);
+            RedrawOverlay();
+            return;
+        }
+
+        bool leftButton = buttons.IsLeftButtonPressed;
         if (tool != null && leftButton)
         {
             toolButtonDown = true;
@@ -61,6 +81,13 @@ public sealed partial class MapView
             return;
         }
 
+        if (rightToolDown)
+        {
+            rightButtonTool?.Moved(new Position(here.X, here.Y), true);
+            PickAgain();
+            return;
+        }
+
         tool?.Moved(new Position(here.X, here.Y), toolButtonDown);
         PickAgain();
     }
@@ -74,6 +101,13 @@ public sealed partial class MapView
 
         // The tool hears the release BEFORE the capture is let go: letting
         // go raises "capture lost" (below), which would cancel the stroke.
+        if (rightToolDown && e.InitialPressMouseButton == MouseButton.Right)
+        {
+            rightToolDown = false;
+            rightButtonTool?.Released(new Position(here.X, here.Y));
+            RedrawOverlay();
+        }
+
         if (tool != null && toolButtonDown && e.InitialPressMouseButton == MouseButton.Left)
         {
             toolButtonDown = false;
@@ -99,13 +133,26 @@ public sealed partial class MapView
             toolButtonDown = false;
             tool?.Cancel();
         }
+
+        if (rightToolDown)
+        {
+            rightToolDown = false;
+            rightButtonTool?.Cancel();
+            RedrawOverlay();
+        }
     }
 
     /// <inheritdoc/>
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e.Key == Key.Escape && tool != null)
+        if (e.Key == Key.Space)
+        {
+            // Handled: Space must not also press a focused button of the window.
+            spaceHeld = true;
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && tool != null)
         {
             toolButtonDown = false;
             tool.Cancel();
@@ -127,6 +174,26 @@ public sealed partial class MapView
                 e.Handled = true;
             }
         }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
+        if (e.Key == Key.Space)
+        {
+            spaceHeld = false;
+            e.Handled = true;
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnLostFocus(FocusChangedEventArgs e)
+    {
+        base.OnLostFocus(e);
+
+        // The Space bar's release may go to another control: forget it.
+        spaceHeld = false;
     }
 
     /// <inheritdoc/>

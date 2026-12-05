@@ -113,6 +113,7 @@ public sealed partial class MainWindow
         StyleBox.SelectedIndex = chosenIndex;
         ApplyStyleChoice();
         RefreshSplitStyles();
+        RefreshIslandStyles();
     }
 
     private void OnRoughnessChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
@@ -123,6 +124,11 @@ public sealed partial class MainWindow
             if (SplitRow.IsVisible)
             {
                 OnSplitSettingChanged(true); // the Split preview uses this roughness too
+            }
+
+            if (IslandControls.IsVisible)
+            {
+                OnIslandSliderMoved(); // and so does the Island preview
             }
         }
     }
@@ -157,7 +163,9 @@ public sealed partial class MainWindow
         EditStyleButton.IsEnabled = custom && session != null;
         DeleteStyleButton.IsEnabled = custom && session != null;
         NewStyleButton.IsEnabled = session != null;
-        RoughnessSlider.IsEnabled = style != null;
+        // Split and Island choose their styles in their own lists, so they always use the roughness.
+        ToolChoice tool = session?.CurrentTool ?? ToolChoice.Pan;
+        RoughnessSlider.IsEnabled = style != null || tool == ToolChoice.Split || tool == ToolChoice.Island;
         if (style == null)
         {
             StyleHint.Text = "Lines are kept exactly as drawn.";

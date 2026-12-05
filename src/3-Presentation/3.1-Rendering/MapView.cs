@@ -41,6 +41,9 @@ public sealed partial class MapView : Control
     private ProvinceShapes? shapes;
     private ProvincePicker? picker;
     private IMapTool? tool;
+    private IMapTool? rightButtonTool;
+    private bool rightToolDown;  // the right button is held for rightButtonTool
+    private bool spaceHeld;      // the Space bar is held: every button drags the map
     private readonly MapLayer mapLayer;
     private readonly HighlightLayer highlightLayer;
     private bool fittedOnce;
@@ -104,6 +107,29 @@ public sealed partial class MapView : Control
             toolButtonDown = false;
             RedrawOverlay();
         }
+    }
+
+    /// <summary>
+    /// A second tool that receives the RIGHT button, or null (then the right
+    /// button drags the map). Step 13: the eraser while a pen is in use, so
+    /// a right-drag erases without changing tools.
+    /// </summary>
+    public IMapTool? RightButtonTool
+    {
+        get { return rightButtonTool; }
+        set
+        {
+            rightButtonTool?.Cancel();
+            rightButtonTool = value;
+            rightToolDown = false;
+            RedrawOverlay();
+        }
+    }
+
+    /// <summary>True while the right button is held down for <see cref="RightButtonTool"/> (its marks are then drawn).</summary>
+    public bool RightToolActive
+    {
+        get { return rightToolDown; }
     }
 
     /// <summary>The painter, to change the colouring (map mode) or read drawing counts.</summary>

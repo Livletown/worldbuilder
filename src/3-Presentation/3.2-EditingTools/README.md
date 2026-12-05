@@ -14,4 +14,6 @@
 
 **Edit shape tool (step 10e).** `ShapeTool.cs` (+ `ShapeToolEdits.cs` for the commands, `ShapeToolPaint.cs` for the drawing): click a province to show the nodes of its borders (`ShapeNodes.cs`: junctions once, inner nodes per border), drag nodes, box-select several, drag a segment, double-click a segment to add a node, Delete removes inner nodes (junctions only move). "Edit routes" (the project owner's choice): a styled border with a recipe shows its route, and the style makes the border again. Each gesture is one `ReshapeBordersCommand` (1.5).
 
+**Step 13.** `IslandTool.cs`: drag from an island's centre outwards (size and direction), a quick plain preview while dragging and the styled one on release, Re-roll and Apply (`AddIslandsCommand`, subset 1.7). `BackgroundTool.cs` ("Move image"): drag the background image, or a corner square to resize it with its proportions kept. While a pen is in use, the `EraserTool` also answers the right button (`MapView.RightButtonTool`, 3.1), so a right-drag erases without changing tools.
+
 **Not here yet.** Style and roughness brush (after the terrain style lab, step 5).
