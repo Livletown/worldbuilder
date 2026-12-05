@@ -35,6 +35,7 @@ public static class StyleLabPage
         ["smooth-coast"] = "Long gentle curves, a few wide lopsided bays, very little small detail: coasts straightened by waves and sand.",
         ["mountain"] = "A crest line: angular zigzags at several sizes, small notches at valley heads, broad lobes round massifs.",
         ["fragmented-political"] = "Old small-state borders: wide wandering, rounded salients and hooks, small irregular wiggles.",
+        ["rocky-coast"] = "Ragged granite coast with many small coves and headlands (step 6b, fitted to Brittany). It has no Natural Earth reference here: its real places are in the fitting gallery.",
         ["river"] = "Meander bends of varying size on a slow wander. The real examples are whole-country rivers, where bends are too small for the data; on a province map the bends show, and roughness sets how much they loop.",
     };
 

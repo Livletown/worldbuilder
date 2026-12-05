@@ -18,26 +18,44 @@ namespace FantasyMap.Model.TerrainStyles;
 /// <summary>All terrain styles and versions (see the file header).</summary>
 public static class StyleRegistry
 {
-    private static readonly List<TerrainStyle> All = new List<TerrainStyle>
+    private static readonly List<TerrainStyle> All = MakeAll();
+
+    // Version 1 of every style (step 5), then the fitted styles (step 6b).
+    // The order of first appearance of each name is the order shown to people.
+    private static List<TerrainStyle> MakeAll()
     {
-        new FjordCoastStyle(),
-        new SmoothCoastStyle(),
-        new MountainStyle(),
-        new FragmentedPoliticalStyle(),
-        new RiverStyle(),
-    };
+        List<TerrainStyle> all = new List<TerrainStyle>
+        {
+            new FjordCoastStyle(),
+            new SmoothCoastStyle(),
+            new MountainStyle(),
+            new FragmentedPoliticalStyle(),
+            new RiverStyle(),
+        };
+        all.AddRange(FittedStyles.All());
+        return all;
+    }
+
+    /// <summary>Every version of every style (old versions too, for old maps).</summary>
+    /// <returns>A new list.</returns>
+    public static List<TerrainStyle> Every()
+    {
+        return new List<TerrainStyle>(All);
+    }
 
     /// <summary>The newest version of each style, in the order shown to people.</summary>
     /// <returns>A new list. Example: the first entry is the fjord coast.</returns>
     public static List<TerrainStyle> Newest()
     {
+        // Each name once, in the order it first appears in the list.
         List<TerrainStyle> result = new List<TerrainStyle>();
+        List<string> seen = new List<string>();
         foreach (TerrainStyle style in All)
         {
-            TerrainStyle? newest = FindNewest(style.Name);
-            if (newest == style)
+            if (!seen.Contains(style.Name))
             {
-                result.Add(style);
+                seen.Add(style.Name);
+                result.Add(FindNewest(style.Name)!);
             }
         }
 

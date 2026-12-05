@@ -42,6 +42,7 @@ public sealed class DrawLineCommand : IMapCommand, IMakesRecipes
     private readonly double snapDistance;
     private readonly BorderStyleChoice? style;
     private readonly List<BorderRecipe> madeRecipes = new List<BorderRecipe>();
+    private int usedSeed;  // the seed of the generated line (another one is tried when the first does not fit)
 
     /// <summary>Prepares the command (the positions are copied).</summary>
     /// <param name="line">The drawn positions, in map units, at least 2.</param>
@@ -104,14 +105,18 @@ public sealed class DrawLineCommand : IMapCommand, IMakesRecipes
         guide[guide.Count - 1] = closed ? guide[0] : map.FindSnapTarget(guide[guide.Count - 1], snapDistance).Where;
 
         // 2. Generate. If the styled line crosses more existing borders than
-        //    the stroke itself, it would cut unexpected slivers: halve the
-        //    roughness and try again (3 times), then keep the stroke as drawn.
+        //    the stroke itself, it would cut unexpected slivers: first try
+        //    five other random patterns (seeds) at the chosen roughness, then
+        //    halve the roughness (twice), then keep the stroke as drawn.
+        //    The seed that worked is the one stored in the recipe.
         int strokeCrossings = BorderCrossingCounter.Count(map, guide, snapDistance / StyledSnapDivisor);
         double roughness = style.Roughness;
         List<Position> final = guide;
-        for (int attempt = 0; attempt < 4 && roughness > 0; attempt++)
+        usedSeed = style.Seed;
+        for (int attempt = 0; attempt < 8 && roughness > 0; attempt++)
         {
-            List<Position> candidate = style.Style.Generate(guide, roughness, style.Seed);
+            int seed = attempt < 6 ? unchecked(style.Seed + attempt) : style.Seed;
+            List<Position> candidate = style.Style.Generate(guide, roughness, seed);
             // The line must also not come so close to itself that AddLine
             // would glue two of its parts together.
             double gap = 2 * snapDistance / StyledSnapDivisor;
@@ -119,10 +124,14 @@ public sealed class DrawLineCommand : IMapCommand, IMakesRecipes
                 && CrossingFinder.FindSelfCrossings(candidate, gap).Count == 0)
             {
                 final = candidate;
+                usedSeed = seed;
                 break;
             }
 
-            roughness = attempt < 2 ? roughness / 2 : 0;
+            if (attempt >= 5)
+            {
+                roughness = attempt < 7 ? roughness / 2 : 0;
+            }
         }
 
         UsedRoughness = final == guide ? 0 : roughness;
@@ -145,7 +154,7 @@ public sealed class DrawLineCommand : IMapCommand, IMakesRecipes
         {
             if (SameLine(map.FullLine(map.GetBorder(borderId)), final))
             {
-                madeRecipes.Add(new BorderRecipe(borderId, guide, style.Style.Name, style.Style.Version, UsedRoughness.Value, style.Seed));
+                madeRecipes.Add(new BorderRecipe(borderId, guide, style.Style.Name, style.Style.Version, UsedRoughness.Value, usedSeed));
             }
         }
 

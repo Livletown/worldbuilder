@@ -33,6 +33,18 @@ public class StyleRulesTests
         return data;
     }
 
+    /// <summary>Every registered (name, version): old versions must keep the rules too.</summary>
+    public static TheoryData<string, int> StyleVersions()
+    {
+        TheoryData<string, int> data = new TheoryData<string, int>();
+        foreach (TerrainStyle style in StyleRegistry.Every())
+        {
+            data.Add(style.Name, style.Version);
+        }
+
+        return data;
+    }
+
     /// <summary>Guides of different shapes, in map units.</summary>
     public static List<List<Position>> Guides()
     {
@@ -68,13 +80,13 @@ public class StyleRulesTests
     }
 
     [Theory]
-    [MemberData(nameof(StyleNames))]
-    public void LinesKeepTheirEndsAndNeverCrossThemselves(string name)
+    [MemberData(nameof(StyleVersions))]
+    public void LinesKeepTheirEndsAndNeverCrossThemselves(string name, int version)
     {
         // Heavy test: waits until no speed test runs, so it never slows one
         // down (a speed test failed on macOS CI while this ran beside it).
         using IDisposable speedLock = SpeedTestLock.Take();
-        TerrainStyle style = StyleRegistry.FindNewest(name)!;
+        TerrainStyle style = StyleRegistry.Find(name, version)!;
         foreach (List<Position> guide in Guides())
         {
             foreach (double roughness in new[] { 0.3, 0.6, 1.0 })
@@ -97,20 +109,20 @@ public class StyleRulesTests
     }
 
     [Theory]
-    [MemberData(nameof(StyleNames))]
-    public void SameRecipeGivesTheSameLine(string name)
+    [MemberData(nameof(StyleVersions))]
+    public void SameRecipeGivesTheSameLine(string name, int version)
     {
-        TerrainStyle style = StyleRegistry.FindNewest(name)!;
+        TerrainStyle style = StyleRegistry.Find(name, version)!;
         List<Position> guide = Guides()[3];
         Assert.Equal(style.Generate(guide, 0.7, 123), style.Generate(guide, 0.7, 123));
         Assert.NotEqual(style.Generate(guide, 0.7, 123), style.Generate(guide, 0.7, 124));
     }
 
     [Theory]
-    [MemberData(nameof(StyleNames))]
-    public void RoughnessZeroKeepsTheGuideAndBadRoughnessIsRefused(string name)
+    [MemberData(nameof(StyleVersions))]
+    public void RoughnessZeroKeepsTheGuideAndBadRoughnessIsRefused(string name, int version)
     {
-        TerrainStyle style = StyleRegistry.FindNewest(name)!;
+        TerrainStyle style = StyleRegistry.Find(name, version)!;
         List<Position> guide = Guides()[3];
         Assert.Equal(guide, style.Generate(guide, 0, 5));
         Assert.Throws<ArgumentException>(() => style.Generate(guide, 1.5, 5));
@@ -121,14 +133,30 @@ public class StyleRulesTests
     [Fact]
     public void FjordsCutIntoTheRightHandSide()
     {
-        // Drawn eastward on a y-down screen, the right-hand side is +y.
+        // Version 1, and the inlet cutter of the fitted styles alone (in
+        // version 2 the big shapes added to a straight guide go both ways,
+        // which would hide the side of the inlets in this measure).
+        TerrainStyle inletsOnly = new FittedStyle("inlets-only", 1, "Inlets only", new FittedSettings
+        {
+            SampleCount = 800, InletsPerLine = 12, InletDepth = 0.08, InletDepthSpread = 0.6, InletWidth = 0.08,
+        });
+        foreach (TerrainStyle style in new[] { StyleRegistry.Find("fjord-coast", 1)!, inletsOnly })
+        {
+            Assert.True(DeeperOnTheRight(style) >= 9, style.Name + ": fjords went right in fewer than 9 of 10 coasts");
+        }
+    }
+
+    // In how many of 10 coasts drawn eastward the line goes much further
+    // right (+y on a y-down screen) than left.
+    private static int DeeperOnTheRight(TerrainStyle style)
+    {
         List<Position> guide = new List<Position> { new Position(0, 0), new Position(1000, 0) };
         int deeperRight = 0;
         for (int seed = 1; seed <= 10; seed++)
         {
             double lowest = 0;
             double highest = 0;
-            foreach (Position p in StyleRegistry.FindNewest("fjord-coast")!.Generate(guide, 0.5, seed))
+            foreach (Position p in style.Generate(guide, 0.5, seed))
             {
                 lowest = Math.Min(lowest, p.Y);
                 highest = Math.Max(highest, p.Y);
@@ -140,6 +168,6 @@ public class StyleRulesTests
             }
         }
 
-        Assert.True(deeperRight >= 9, "fjords went right in only " + deeperRight + " of 10 coasts");
+        return deeperRight;
     }
 }

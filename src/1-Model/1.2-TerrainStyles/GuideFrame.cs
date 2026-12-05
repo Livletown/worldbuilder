@@ -44,7 +44,9 @@ public sealed class GuideFrame
     /// <param name="guide">The guide, at least 2 positions, not all at one place.</param>
     /// <param name="sampleCount">Number of equal steps along the guide, at least 2.</param>
     /// <exception cref="ArgumentException">Too few positions or steps, or a guide of length 0.</exception>
-    public GuideFrame(IReadOnlyList<Position> guide, int sampleCount)
+    /// <param name="bends">Leave out to count the guide's bends (GuideBends); give it to keep
+    /// the count of the guide this one was made from (a rounded copy, FittedStyle.RoundedFrame).</param>
+    public GuideFrame(IReadOnlyList<Position> guide, int sampleCount, int? bends = null)
     {
         ArgumentNullException.ThrowIfNull(guide);
         if (guide.Count < 2 || sampleCount < 2)
@@ -69,8 +71,18 @@ public sealed class GuideFrame
         IsClosed = Start == End;
         StepLength = length / sampleCount;
         samples = Resample(guide, sampleCount, StepLength);
+        Bends = bends ?? GuideBends.Count(guide, length);
         sideways = SmoothSideways(samples, IsClosed);
     }
+
+    /// <summary>
+    /// How many straight pieces the guide has, ignoring small wobbles
+    /// (GuideBends.Count): 1 for a straight guide, more for a guide that
+    /// already follows the big shape of the border. Fitted styles use it to
+    /// add the big shapes a coarse guide leaves out (FittedStyle.CoarseOffset).
+    /// Part of every fitted style's recipe: never change how it is counted.
+    /// </summary>
+    public int Bends { get; }
 
     /// <summary>Total length of the guide.</summary>
     public double Length { get; }

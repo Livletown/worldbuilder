@@ -104,7 +104,9 @@ public sealed class RiverTool : IMapTool
             stroke.Add(end);
         }
 
-        List<Position> line = PenTool.PrepareLine(stroke, view.Viewport.Scale);
+        // As for the pen: a styled river's stroke is a guide, simplified more.
+        double simplify = Style == null ? ToolSettings.SimplifyPixels : ToolSettings.GuideSimplifyPixels;
+        List<Position> line = PenTool.PrepareLine(stroke, view.Viewport.Scale, simplify);
         stroke.Clear();
         view.RedrawOverlay();
         if (line.Count < 2)
