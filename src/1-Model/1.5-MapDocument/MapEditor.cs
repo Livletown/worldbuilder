@@ -166,6 +166,7 @@ public sealed partial class MapEditor
 
         List<BorderRecipe> setAside = SetAsideRecipes(before, after);
         List<BorderRecipe> made = KeepMadeRecipes(mapCommand, setAside);
+        made.AddRange(KeepPieceRecipes(before, after, setAside));
         MapFeatures featuresBefore = Features;
         Timed = attributesAfter;
         Features = featuresAfter;

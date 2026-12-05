@@ -62,7 +62,7 @@ public sealed partial class SelectTool
             List<string> group = new List<string>(selected);
             ShapeTransform inPlace = ShapeTransform.Move(new Position(0, 0));
             result = RunSafely(() => new TransformProvincesCommand(group, inPlace, ToolSettings.FitPixels / scale,
-                ToolSettings.SnapPixels / scale), "Fit provinces");
+                ToolSettings.SnapPixels / scale, BorderRestyler.For(editor), false), "Fit provinces");
         }
 
         StatusMessage?.Invoke(this, result.WasDone ? "Fitted to the neighbours." : "Not fitted: " + result.RefusalReason);
@@ -102,7 +102,7 @@ public sealed partial class SelectTool
         double fit = FitToNeighbours ? ToolSettings.FitPixels / scale : 0;
         List<string> group = new List<string>(selected);
         CommandResult result = RunSafely(() => new TransformProvincesCommand(group, ShapeTransform.Move(offset), fit,
-            ToolSettings.SnapPixels / scale), "Move provinces");
+            ToolSettings.SnapPixels / scale, BorderRestyler.For(editor), false), "Move provinces");
         StatusMessage?.Invoke(this, result.WasDone
             ? (group.Count == 1 ? "Province moved." : group.Count + " provinces moved.")
             : "Not moved: " + result.RefusalReason);
