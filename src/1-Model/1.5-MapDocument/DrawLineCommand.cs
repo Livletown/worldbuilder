@@ -106,8 +106,8 @@ public sealed class DrawLineCommand : IMapCommand, IMakesRecipes
         //    five other random patterns (seeds) at the chosen roughness, then
         //    halve the roughness (twice), then keep the stroke as drawn.
         //    The seed that worked is the one stored in the recipe.
-        //    The fine snap distance is in map units, never zoom-dependent
-        //    beyond 10 m (FineSnap.cs explains the bug this fixed).
+        //    The fine snap distance is at most 0.01 map units, whatever
+        //    the zoom (FineSnap.cs explains the bug this fixed).
         double fineSnap = FineSnap.From(snapDistance);
         int strokeCrossings = BorderCrossingCounter.Count(map, guide, fineSnap);
         double roughness = style.Roughness;

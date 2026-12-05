@@ -96,6 +96,13 @@ internal static partial class RiverShaper
     {
         shaped = river.WithEffects(river.Effects, null);
         double width = river.Effects.ChannelWidth;
+        if (river.Line[0] == river.Line[river.Line.Count - 1])
+        {
+            // A river that ends where it starts has no mouth and no tip:
+            // its two banks would always cross (step 10b review).
+            return "a closed river cannot carve a water channel.";
+        }
+
         // An end on land narrows to a point (the inner end of a fjord); an
         // end in water stays full width (its mouth, open to the sea). The
         // test is made a little way along the river, not on the end itself,

@@ -58,6 +58,19 @@ public class ZoomedOutDrawingTests
     }
 
     [Fact]
+    public void A_styled_line_drawn_zoomed_out_across_a_province_splits_it_and_keeps_its_roughness()
+    {
+        MapEditor editor = new MapEditor();
+        Assert.True(editor.Execute(new DrawLineCommand(Circle(600), 57)).WasDone);
+        List<Position> across = new List<Position> { new Position(-700, 10), new Position(0, -20), new Position(700, 10) };
+        BorderStyleChoice choice = new BorderStyleChoice(StyleRegistry.FindNewest("noisy-fractured")!, 0.5, 3);
+        DrawLineCommand command = new DrawLineCommand(across, 57, choice);
+        Assert.True(editor.Execute(command).WasDone);
+        Assert.Equal(0.5, command.UsedRoughness);
+        Assert.Equal(2, editor.Map.ProvinceCount);
+    }
+
+    [Fact]
     public void The_fine_snap_distance_never_exceeds_ten_metres()
     {
         Assert.Equal(0.005, FineSnap.From(0.5), 12);

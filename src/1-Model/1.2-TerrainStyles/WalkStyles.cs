@@ -2,11 +2,14 @@
 //
 // WHAT: the six built-in walk styles of step 6c and their settings:
 // smooth, rule, river (version 3), rough steps, clean steps, fjords.
-// (Shown as "Noisy fractured" and "Smooth fractured" until step 10b; the
-// project owner chose the plain names "Rough steps" and "Clean steps" so the
-// list can be understood without knowing how the lines are made. The names
-// stored in files, "noisy-fractured" and "smooth-fractured", never change.) These replace the older styles in the style list; the older
-// styles stay in StyleRegistry so old maps keep their recipes.
+// These replace the older styles in the style list; the older styles stay
+// in StyleRegistry so old maps keep their recipes.
+//
+// NAMES: "Rough steps" and "Clean steps" were shown as "Noisy fractured"
+// and "Smooth fractured" until step 10b. The project owner chose the plain
+// names so the list can be understood without knowing how the lines are
+// made. The names stored in files, "noisy-fractured" and
+// "smooth-fractured", never change.
 //
 // WHY THESE NUMBERS: the project owner set every number with the sliders of
 // the gallery (visuals/border-styles-redesign.html in the project files,

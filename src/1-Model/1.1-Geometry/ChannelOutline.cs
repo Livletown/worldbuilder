@@ -15,7 +15,9 @@
 //
 // HOW, step by step:
 //   1. The river is simplified with a tolerance of half the channel's
-//      width (the river then stays inside the channel at its mouth): its
+//      width (the river then stays inside the channel at its mouth; near
+//      a land tip, where the channel is narrow, the river's own small
+//      wiggles may show beside the water: a known limit): its
 //      small wiggles disappear and only a few straight pieces remain, which
 //      still follow the river's big bends ("angular").
 //   2. Where both ends are on land, a corner is added half way along, so the
@@ -205,7 +207,7 @@ public static class ChannelOutline
     }
 
     // The direction to the LEFT bank at position i (of length 1, made longer
-    // at a bend, see step 3 of the file header).
+    // at a bend, see step 4 of the file header).
     private static Position OutwardAt(List<Position> river, int i)
     {
         // At the first and last positions, there is only one piece.
