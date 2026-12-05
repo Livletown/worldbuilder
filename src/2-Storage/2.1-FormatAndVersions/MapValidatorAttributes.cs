@@ -5,13 +5,15 @@
 //   - attribute, choice, level and group IDs are non-empty and unique in the whole map
 //     (docs/file-format.md: "every ID must be unique in the whole file");
 //   - their extra fields (from newer versions) are valid and do not reuse
-//     the name of a known field.
+//     the name of a known field;
+//   - (step 9) history date IDs are non-empty and unique in the whole map.
 // The values themselves are checked while reading (ProvinceValuesJson.cs),
 // and the model never accepts a value that does not fit its attribute.
 
 using System.Collections.Generic;
 
 using FantasyMap.Model.Attributes;
+using FantasyMap.Model.Time;
 
 namespace FantasyMap.Storage.FormatAndVersions;
 
@@ -49,6 +51,19 @@ public static partial class MapValidator
                 CheckId(group.Id, groupWhere, placeOfId, problems);
                 CheckExtras(group.Extras, FieldNames.KnownInGroup, groupWhere, problems);
             }
+        }
+    }
+
+    // Step 9: every date's ID is unique in the whole file, and its extra
+    // fields are valid. (Unique numbers are ensured by the Timeline itself.)
+    private static void CheckDates(Timeline timeline, Dictionary<string, string> placeOfId, List<string> problems)
+    {
+        for (int i = 0; i < timeline.Dates.Count; i++)
+        {
+            HistoryDate date = timeline.Dates[i];
+            string where = Place(FieldNames.Dates, i, date.Id);
+            CheckId(date.Id, where, placeOfId, problems);
+            CheckExtras(date.Extras, FieldNames.KnownInDate, where, problems);
         }
     }
 }

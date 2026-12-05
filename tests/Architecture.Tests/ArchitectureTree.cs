@@ -62,7 +62,9 @@ public static class ArchitectureTree
         // 1.3 uses 1.1 only for province IDs, new IDs (StableIds) and
         // ExtraFields (fields from newer app versions, kept unchanged): step 7.
         new("1-Model/1.3-Attributes", Attributes, new[] { Geometry }),
-        new("1-Model/1.4-Time", Time, new[] { Attributes }),
+        // 1.4 uses 1.1 only for ExtraFields (fields of a date from newer app
+        // versions, kept unchanged): step 9, like 1.3 in step 7.
+        new("1-Model/1.4-Time", Time, new[] { Geometry, Attributes }),
         new("1-Model/1.5-MapDocument", MapDocument, new[] { Geometry, TerrainStyles, Attributes, Time }),
 
         // 2 Storage: uses set 1.

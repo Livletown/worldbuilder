@@ -154,6 +154,11 @@ public sealed partial class AttributePanel
                 selectionArea.Children.Add(MakeValueRow(attribute, selected));
             }
         }
+
+        if (selected.Count == 1)
+        {
+            selectionArea.Children.Add(MakeHistoryArea(selected[0]));
+        }
     }
 
     private Control MakeNameRow(string provinceId)

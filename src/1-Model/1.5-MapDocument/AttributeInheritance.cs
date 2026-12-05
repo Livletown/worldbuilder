@@ -16,14 +16,15 @@
 //      were BEFORE it (old borders from the record; borders the command did
 //      not touch are the same as now).
 //   4. The old province whose outlines hold that position is the one the
-//      new piece came from: its values are copied.
+//      new piece came from: its values are copied, with its whole history
+//      (step 9: its dated values too).
 // A new piece drawn in empty space lies in no old province and gets no
 // values. Merging (no new province) keeps the kept province's values only.
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Attributes;
 using FantasyMap.Model.Geometry;
+using FantasyMap.Model.Time;
 
 namespace FantasyMap.Model.MapDocument;
 
@@ -31,14 +32,14 @@ namespace FantasyMap.Model.MapDocument;
 internal static class AttributeInheritance
 {
     /// <summary>Gives new provinces the values of the provinces they were cut from.</summary>
-    /// <param name="book">The values before the command.</param>
+    /// <param name="book">The values (with their history) before the command.</param>
     /// <param name="before">The touched elements before the command.</param>
     /// <param name="after">The same elements after it.</param>
     /// <param name="map">The map after the command.</param>
     /// <returns>The new book, or the same book when no value was copied.</returns>
-    public static AttributeBook CopyToNewPieces(AttributeBook book, ElementStates before, ElementStates after, ProvinceMap map)
+    public static TimedAttributes CopyToNewPieces(TimedAttributes book, ElementStates before, ElementStates after, ProvinceMap map)
     {
-        if (book.Attributes.Count == 0)
+        if (book.Starting.Attributes.Count == 0)
         {
             return book;
         }
@@ -52,7 +53,7 @@ internal static class AttributeInheritance
             }
         }
 
-        AttributeBook result = book;
+        TimedAttributes result = book;
         foreach (KeyValuePair<string, Province?> entry in after.Provinces)
         {
             bool isNew = entry.Value != null && before.Provinces[entry.Key] == null;
@@ -71,7 +72,7 @@ internal static class AttributeInheritance
             Province? source = FindOldProvinceAt(oldProvinces, inside.Value, before, map);
             if (source != null)
             {
-                result = CopyValues(result, source.Id, entry.Key);
+                result = result.WithProvinceCopied(source.Id, entry.Key);
             }
         }
 
@@ -90,21 +91,6 @@ internal static class AttributeInheritance
         }
 
         return null;
-    }
-
-    private static AttributeBook CopyValues(AttributeBook book, string fromId, string toId)
-    {
-        AttributeBook result = book;
-        foreach (AttributeDefinition attribute in book.Attributes)
-        {
-            AttributeValue? value = book.ValueOf(attribute.Id, fromId);
-            if (value != null)
-            {
-                result = result.WithValue(attribute.Id, toId, value);
-            }
-        }
-
-        return result;
     }
 
     // A border's whole line as it was before the command: from the record

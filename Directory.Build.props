@@ -16,7 +16,7 @@
     <TargetFramework>net10.0</TargetFramework>
 
     <!-- The app's version. Bump it before tagging a release (see docs/RELEASING.md). -->
-    <Version>0.5.0</Version>
+    <Version>0.6.0</Version>
 
     <!-- Fixed language version, so a newer SDK never changes how code compiles. -->
     <LangVersion>14.0</LangVersion>
@@ -45,7 +45,7 @@
     <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
 
-    <Authors>Alban and contributors</Authors>
+    <Authors>Livletown and contributors</Authors>
     <Product>Worldbuilder</Product>
     <Copyright>Licensed under GPL-3.0-or-later</Copyright>
   </PropertyGroup>

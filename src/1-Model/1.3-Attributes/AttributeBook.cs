@@ -13,6 +13,9 @@
 // change costs about log2(n) steps, so setting one value among 5,000
 // provinces touches about 13 tree nodes, not 5,000 entries.
 //
+// Two helpers used to work out values at a date (step 9) are in
+// AttributeBookTime.cs (this is a "partial class": one class in two files).
+//
 // The book checks that every value fits its attribute (the right kind; an
 // existing choice for a category). It does not know which provinces exist:
 // MapEditor and the file reader take care of that.
@@ -27,7 +30,7 @@ namespace FantasyMap.Model.Attributes;
 /// The attributes of a map and the provinces' values (see the file header).
 /// Example: <c>AttributeBook book = AttributeBook.Empty.WithNewAttribute(culture).WithValue(culture.Id, "pv-1", AttributeValue.FromChoice("ch-1"));</c>
 /// </summary>
-public sealed class AttributeBook
+public sealed partial class AttributeBook
 {
     /// <summary>A book with no attribute.</summary>
     public static readonly AttributeBook Empty = new AttributeBook(
@@ -146,32 +149,11 @@ public sealed class AttributeBook
                 continue;
             }
 
-            // A province whose own group was removed stays in the nearest
-            // larger group that is left, so removing an area (or the whole
-            // "Area" level) does not take its provinces out of their region.
-            AttributeValue? kept = attribute.Kind == AttributeKind.Groups ? NearestGroupLeft(old, attribute, entry.Value.ChoiceId!) : null;
+            AttributeValue? kept = Refitted(old, attribute, entry.Value);
             table = kept == null ? table.Remove(entry.Key) : table.SetItem(entry.Key, kept);
         }
 
         return new AttributeBook(attributes.Replace(old, attribute), values.SetItem(attribute.Id, table));
-    }
-
-    // The first group, going up the parents in the old family, that still
-    // exists in the new one; null when none is left.
-    private static AttributeValue? NearestGroupLeft(AttributeDefinition oldFamily, AttributeDefinition newFamily, string groupId)
-    {
-        ProvinceGroup? group = oldFamily.FindGroup(groupId);
-        for (int steps = 0; group != null && steps <= oldFamily.Levels.Count; steps++)
-        {
-            if (newFamily.FindGroup(group.Id) != null)
-            {
-                return AttributeValue.FromGroup(group.Id);
-            }
-
-            group = group.ParentId == null ? null : oldFamily.FindGroup(group.ParentId);
-        }
-
-        return null;
     }
 
     /// <summary>

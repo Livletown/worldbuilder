@@ -5,7 +5,7 @@
 // the selected province colours it on screen; Ctrl+Z takes it back;
 // renaming works; deleting the shown attribute goes back to plain provinces.
 //
-// WHY: Alban's rule (5 December 2026): "the user creates an attribute and
+// WHY: the project owner's rule (5 December 2026): "the user creates an attribute and
 // the map view renders it automatically". This checks the whole chain:
 // panel -> command -> editor -> map mode -> pixels.
 
@@ -212,7 +212,7 @@ public sealed class AttributePanelTests
     }
 
     // An empty map with one square province, selected with the Select tool.
-    private static MainWindow OpenWithOneSelectedProvince()
+    internal static MainWindow OpenWithOneSelectedProvince()
     {
         MainWindow window = new MainWindow();
         window.Show();
@@ -259,7 +259,7 @@ public sealed class AttributePanelTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static Color PixelAtCentre(Window window, MapView view)
+    internal static Color PixelAtCentre(Window window, MapView view)
     {
         Avalonia.Media.Imaging.WriteableBitmap frame = window.CaptureRenderedFrame()!;
         Position screen = view.Viewport.ToScreen(Centre);

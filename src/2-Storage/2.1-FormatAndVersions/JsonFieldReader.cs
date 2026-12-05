@@ -68,6 +68,15 @@ internal sealed partial class JsonFieldReader
         return source.ContainsKey(name);
     }
 
+    /// <summary>A field's value as it is, without any check (step 9: a dated value may be any JSON).</summary>
+    /// <param name="name">The field's name.</param>
+    /// <returns>The value, or null when the field is missing or is JSON null.</returns>
+    public JsonNode? Node(string name)
+    {
+        source.TryGetPropertyValue(name, out JsonNode? node);
+        return node;
+    }
+
     /// <summary>Reads a required text field. Returns "" if missing or not text.</summary>
     public string Text(string name)
     {

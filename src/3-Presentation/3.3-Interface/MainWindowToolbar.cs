@@ -64,6 +64,7 @@ public sealed partial class MainWindow
         session.Mover.FitToNeighbours = FitCheckBox.IsChecked == true;
         ApplyStyleChoice();
         ConnectAttributes(editor);
+        ConnectDates(editor);
         ConnectFeatures();
         UpdateButtons();
     }
@@ -212,6 +213,7 @@ public sealed partial class MainWindow
 
     // Escape: clear the selection. Delete: delete the selected river or city.
     // 1 to 9 and 0: map modes (MainWindowMapModes.cs).
+    // Page Up / Page Down: previous / next date (MainWindowDates.cs).
     // Undo: Ctrl+Z (Cmd+Z on Mac).
     // Redo: Ctrl+Y, or Ctrl+Shift+Z (Cmd+Shift+Z on Mac).
     // Open: Ctrl+O. Save: Ctrl+S. Save as: Ctrl+Shift+S (Cmd on Mac).
@@ -237,7 +239,7 @@ public sealed partial class MainWindow
                 session!.DeleteSelectedFeature();
                 e.Handled = true;
             }
-            else if (TryMapModeKey(e))
+            else if (TryMapModeKey(e) || TryDateKey(e))
             {
                 e.Handled = true;
             }

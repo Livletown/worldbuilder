@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.4
+# Worldbuilder map file format, version 1.5
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -18,6 +18,7 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `attributes` | list | Optional, since 1.2: the attributes the user created (2.5). Written right after `formatVersion`. |
 | `rivers` | list | Optional, since 1.4: rivers (2.7). |
 | `cities` | list | Optional, since 1.4: cities (2.8). |
+| `dates` | list | Optional, since 1.5: the history's dates (2.9). Written right after `attributes`. |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -25,7 +26,7 @@ Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
 Every ID must be unique in the whole file. The app makes random IDs such as
 `"bd-7k2m9q4x1c0z"` (prefix `pt-`, `bd-`, `pv-`, `at-` for attributes or
-`ch-` for choices, `rv-` for rivers, `ct-` for cities, then 12 random characters),
+`ch-` for choices, `rv-` for rivers, `ct-` for cities, `dt-` for dates, then 12 random characters),
 so two friends' copies can be merged later. Any non-empty text is accepted.
 
 ### 2.1 Point
@@ -65,7 +66,7 @@ so two friends' copies can be merged later. Any non-empty text is accepted.
 "background": { "file": "Europe.background.png",
                 "x": 0, "y": 0, "width": 1600, "height": 1000 }
 ```
-- `file`: the image file, in the SAME folder as the map file (Alban's choice,
+- `file`: the image file, in the SAME folder as the map file (the project owner's choice,
   5 December 2026: a copy beside the map, not inside it). A plain file name:
   no folders, no `..`, no `\ / : < > " | ? *`. The app names its copy after
   the map: `Europe.map.json` gets `Europe.background.png`.
@@ -76,8 +77,8 @@ so two friends' copies can be merged later. Any non-empty text is accepted.
   missing still opens, without the picture.
 
 ### 2.5 Attributes (since 1.2)
-No attribute is built in: the user creates them (Alban's rule, step 7), and
-each becomes a map mode. Four kinds (Alban's choice, 5 December 2026):
+No attribute is built in: the user creates them (the project owner's rule, step 7), and
+each becomes a map mode. Four kinds (the project owner's choice, 5 December 2026):
 ```json
 "attributes": [
   { "id": "at-...", "name": "Culture", "kind": "category",
@@ -144,7 +145,7 @@ Rivers are lines on the map that are not province borders (step 7b).
   included, unlike a border's `line`).
 - `recipe` (optional): as for a border (2.2), when the river was drawn
   with a terrain style.
-- Three effects, each `true` or `false`, all the user's choice (Alban,
+- Three effects, each `true` or `false`, all the user's choice (the project owner,
   5 December 2026):
   - `magnet`: lines drawn with the pen near the river snap onto it;
   - `split`: the river also cuts the provinces it crosses (those cuts are
@@ -161,6 +162,36 @@ Rivers are lines on the map that are not province borders (step 7b).
 ```
 A named place, drawn as a small square. Unknown fields are kept.
 
+### 2.9 Dates (since 1.5)
+The history's dates (step 9). Province shapes never change with time;
+only attribute values do (design decision 9a).
+```json
+"dates": [ { "id": "dt-...", "label": "Year 1066, the Crossing", "order": 1066 } ]
+```
+- `label`: any text the author likes (any calendar, era or wording); not empty.
+- `order`: a number that puts the dates in order (smaller first); it may be
+  negative or have decimals. Two dates may not share a number. The app does
+  no calendar arithmetic (design decision 9b).
+- Written sorted by `order`. Unknown fields in a date are kept.
+
+### 2.10 Province history (since 1.5)
+```json
+"history": { "at-owner": [ { "date": "dt-1066", "value": "ch-ash" },
+                           { "date": "dt-1204", "value": null } ] }
+```
+For each attribute, the changes of the province's value: "from this date
+on, the value is this" (`null`: no value from this date on). A value is
+written as in `values` (2.6). The `values` of a province are its values
+before the first date ("starting values"). The value at a date is the one
+of the latest change at or before it; without one, the starting value.
+- At most one change per date per attribute; written sorted by date.
+- A change holds only `date` and `value` (other fields are refused).
+- Forgiven on purpose, because apps of format 1.4 or older keep `history`
+  without understanding it: the history of an attribute that no longer
+  exists is left out, and a value naming a choice or group that no longer
+  exists is read as `null`.
+- When a line cuts a province in two, the new piece gets the history too.
+
 ## 3. Versions and compatibility
 
 - **Minor** version (1.0 to 1.1): only adds optional fields. Older apps open
@@ -168,7 +199,7 @@ A named place, drawn as a small square. Unknown fields are kept.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.4`), even after opening
+- An app always saves in its own version (today `1.5`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -178,6 +209,8 @@ A named place, drawn as a small square. Unknown fields are kept.
   an attribute and its values whole and unchanged, without showing them.
   1.4 (step 7b) adds the optional `rivers` and `cities`; a 1.3 app keeps
   them as unknown fields (it does not show them, and its pen has no magnet).
+  1.5 (step 9) adds the optional `dates` and province `history`; a 1.4 app
+  keeps them as unknown fields and shows only the starting values.
 
 **Rules for future versions.** New fields may be added to the top of the file,
 to points, borders, recipes and provinces. They may NOT be added inside ring
@@ -185,9 +218,10 @@ steps (`{"border", "reversed"}`) or inside number lists: those are refused
 by version 1.0 apps, so such a change needs a major version. The same holds
 inside `background` (refused by 1.1 apps). New fields MAY be added to
 attributes and choices (kept by 1.2 apps), to levels and groups (kept by
-1.3 apps), to rivers and cities (kept by 1.4 apps), and new
+1.3 apps), to rivers and cities (kept by 1.4 apps), to dates (kept by 1.5
+apps), and new
 attribute kinds may be added (kept whole by 1.2 apps), but not inside
-`values` entries of the kinds above.
+`values` entries of the kinds above, nor inside `history` changes.
 
 ## 4. What the app checks when opening a file
 
@@ -205,7 +239,10 @@ wrong kind; (1.3) a group on a level that does not exist, a parent that is
 not on the level just above, a family without levels, values naming no group
 of their family; (1.4) a river with fewer than 2 positions or a
 `channelWidth` not above 0, rivers and cities whose IDs are not unique in
-the whole file.
+the whole file; (1.5) dates without a label or a number, two dates with the
+same ID or number, a change naming a date that does not exist, two changes
+at the same date, a change with a missing `value` or other fields, values
+of the wrong kind.
 The shape checks (since step 2b; messages start with "Map shape:") are:
 two points at the same place; borders crossing or touching each other or
 themselves away from a shared junction point; a province whose rings do not
