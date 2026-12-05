@@ -51,6 +51,9 @@ public static class StableIds
     /// <summary>Prefix of province group IDs (step 7 part B): "gr-".</summary>
     public const string GroupPrefix = "gr-";
 
+    /// <summary>Prefix of history date IDs (step 9): "dt-".</summary>
+    public const string DatePrefix = "dt-";
+
     /// <summary>How many random characters follow the prefix.</summary>
     public const int RandomLength = 12;
 
@@ -124,6 +127,13 @@ public static class StableIds
     public static string NewGroupId()
     {
         return NewId(GroupPrefix);
+    }
+
+    /// <summary>Makes a new history date ID (step 9). Example: "dt-8b2d4f6h8k0m".</summary>
+    /// <returns>A new ID.</returns>
+    public static string NewDateId()
+    {
+        return NewId(DatePrefix);
     }
 
     private static string NewId(string prefix)

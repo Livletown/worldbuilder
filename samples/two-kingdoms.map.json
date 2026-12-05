@@ -1,6 +1,6 @@
 {
   "format": "worldbuilder-map",
-  "formatVersion": "1.4",
+  "formatVersion": "1.5",
   "attributes": [
     {
       "id": "at-culture",
@@ -69,6 +69,23 @@
           "level": "lv-realm"
         }
       ]
+    }
+  ],
+  "dates": [
+    {
+      "id": "dt-1000",
+      "label": "Year 1000",
+      "order": 1000
+    },
+    {
+      "id": "dt-1066",
+      "label": "Year 1066, the Crossing",
+      "order": 1066
+    },
+    {
+      "id": "dt-1204",
+      "label": "Year 1204",
+      "order": 1204
     }
   ],
   "points": [
@@ -208,6 +225,20 @@
         "at-notes": "Lake Ondre lies in its heart.",
         "at-coastal": true,
         "at-geography": "gr-lakeland"
+      },
+      "history": {
+        "at-population": [
+          {
+            "date": "dt-1066",
+            "value": 15000
+          }
+        ],
+        "at-notes": [
+          {
+            "date": "dt-1204",
+            "value": null
+          }
+        ]
       }
     },
     {
@@ -238,6 +269,18 @@
         "at-population": 30500.5,
         "at-coastal": true,
         "at-geography": "gr-old-crown"
+      },
+      "history": {
+        "at-culture": [
+          {
+            "date": "dt-1066",
+            "value": "ch-westron"
+          },
+          {
+            "date": "dt-1204",
+            "value": "ch-estvalais"
+          }
+        ]
       }
     }
   ],

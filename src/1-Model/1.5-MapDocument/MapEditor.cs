@@ -29,6 +29,7 @@ using System.Collections.Generic;
 using FantasyMap.Model.Attributes;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.TerrainStyles;
+using FantasyMap.Model.Time;
 
 namespace FantasyMap.Model.MapDocument;
 
@@ -62,7 +63,7 @@ public sealed partial class MapEditor
 
         extras = document.Extras;
         Background = document.Background;
-        Attributes = document.Attributes;
+        Timed = document.Time;
         Features = document.Features;
     }
 
@@ -150,11 +151,11 @@ public sealed partial class MapEditor
         // Values for new pieces of cut provinces, worked out before anything
         // else is stored: if this fails, the shapes are put back as for a
         // failed command, and no half-recorded step is left.
-        AttributeBook attributesBefore = Attributes;
-        AttributeBook attributesAfter;
+        TimedAttributes attributesBefore = Timed;
+        TimedAttributes attributesAfter;
         try
         {
-            attributesAfter = AttributeInheritance.CopyToNewPieces(Attributes, before, after, Map);
+            attributesAfter = AttributeInheritance.CopyToNewPieces(Timed, before, after, Map);
         }
         catch (Exception)
         {
@@ -165,13 +166,13 @@ public sealed partial class MapEditor
         List<BorderRecipe> setAside = SetAsideRecipes(before, after);
         List<BorderRecipe> made = KeepMadeRecipes(mapCommand);
         MapFeatures featuresBefore = Features;
-        Attributes = attributesAfter;
+        Timed = attributesAfter;
         Features = featuresAfter;
-        History.AddNew(new HistoryEntry(name, before, after, setAside, made, attributesBefore, Attributes, featuresBefore, Features));
+        History.AddNew(new HistoryEntry(name, before, after, setAside, made, attributesBefore, Timed, featuresBefore, Features));
         ProvinceChanges changes = ElementStates.Compare(before, after);
         ChangeCount++;
         Changed?.Invoke(this, changes);
-        if (!ReferenceEquals(attributesBefore, Attributes))
+        if (!ReferenceEquals(attributesBefore, Timed))
         {
             AttributesChanged?.Invoke(this, EventArgs.Empty);
         }
@@ -243,10 +244,10 @@ public sealed partial class MapEditor
         // Values of provinces that no longer exist (merged away, for
         // example) stay in the book, so that undo can bring them back; they
         // are left out of the saved picture.
-        AttributeBook attributes = Attributes.OnlyProvinces(Map.HasProvince);
+        TimedAttributes attributes = Timed.OnlyProvinces(Map.HasProvince);
         // Channel records are kept in memory only (ShapeRecord.cs).
-        return new MapDocument(Map.Points, Map.Borders, recipeList, Map.Provinces, extras, Background, attributes,
-            Features.WithoutRecords());
+        return new MapDocument(Map.Points, Map.Borders, recipeList, Map.Provinces, extras, Background, attributes.Starting,
+            Features.WithoutRecords(), attributes.Timeline, attributes.Log);
     }
 
     // Puts back what a failed command touched. If even that fails, the

@@ -15,6 +15,10 @@ text (see `tests/Storage.Tests/SampleFileTests.cs`).
   the realm (so both are in The Old Crown).
   A river and two cities (format 1.4): the Little Brook, whose magnet is on
   (pen lines drawn near it snap onto it), and the cities Westhold and Estval.
+  A history (format 1.5): three dates (Year 1000, "Year 1066, the Crossing",
+  Year 1204). From 1066 Westmarch has 15,000 people and Côte-d'Estval is
+  Westron; from 1204 Côte-d'Estval is Estvalais again and Westmarch's note is
+  gone (a change to "no value").
 
 The IDs here are readable names ("bd-river") to make the sample easy to
 follow. Maps made by the app use random IDs such as "bd-7k2m9q4x1c0z".
