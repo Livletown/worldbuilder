@@ -216,3 +216,16 @@ Changes (fitted styles only, version 1 unchanged):
 - One cause of "triangles" found: up to 8 % of fjord lines (4-piece guides)
   could not be untangled and fell back to the straight guide. A fitted
   style now tries three other patterns first; measured fallbacks: 0.
+
+## Round 3 (Alban's questionnaire, 2026-12-05)
+What changed, and why:
+- **Guide rounding** (`GuideRounding`, moving average over part of a guide piece): sharp guide corners no longer show as triangle tips.
+- **Taste over statistics** (agreed with Alban): rocky coast (Squareness 5.3), mountain (Squareness 4.2) and fragmented political are set by hand from his answers, not by the fit. Political: fewer small zigzags, bigger and squarer bulges, straight runs.
+- **Straight runs** (`StraightRuns`, Douglas-Peucker on the big shapes): ruler-like stretches, for political borders.
+- **Coarse detail cut** (`CoarseDetailCut`): on rough guides (few pieces) the small detail is weaker, so mountain borders on a straight guide are not covered in tiny zigzags.
+- **Uneven waves** in `CoarseOffset`: the big waves no longer have one regular wavelength.
+- **Seed retries in DrawLineCommand (1.5, affects every style for new drawings)**: when a styled line cannot be placed, 6 other seeds are tried at full roughness before roughness is halved; the seed used is stored in the recipe. `FittedStyle` also rejects lines whose parts nearly touch (`IsUsable`).
+- Merged main (step 7, groups), version 0.3.1. Fingerprints refreshed (all changed styles are unreleased version 2 or new).
+- Known: rare small spike clusters on political lines; fjord at the finest scale is still smoother than Norway.
+- Tests: 334 + 109 + 80 + 22 pass locally (Model suite run before the merge of main).
+Still waiting: Alban's visual approval of the round-3 gallery before merge.
