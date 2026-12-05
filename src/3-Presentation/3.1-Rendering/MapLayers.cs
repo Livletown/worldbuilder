@@ -68,5 +68,14 @@ internal sealed class HighlightLayer : Control
                 owner.Tool.PaintOverlay(context, owner.Viewport);
             }
         }
+
+        // The right-button tool's marks show only while it is being used.
+        if (owner.RightButtonTool != null && owner.RightToolActive)
+        {
+            using (context.PushClip(new Rect(Bounds.Size)))
+            {
+                owner.RightButtonTool.PaintOverlay(context, owner.Viewport);
+            }
+        }
     }
 }

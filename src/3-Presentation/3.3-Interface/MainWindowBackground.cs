@@ -106,6 +106,29 @@ public sealed partial class MainWindow
         }
     }
 
+    // Moves the picture on screen to the background's place (after the
+    // Move image tool changed it). Nothing to do without a picture.
+    private void PlacePicture(BackgroundImage? background)
+    {
+        if (background == null || MapArea.Painter.BackgroundImage == null)
+        {
+            return;
+        }
+
+        BoundingBox area = background.Area;
+        Rect place = new Rect(area.MinX, area.MinY, area.MaxX - area.MinX, area.MaxY - area.MinY);
+        if (MapArea.Painter.BackgroundImageArea != place)
+        {
+            MapArea.Painter.BackgroundImageArea = place;
+            MapArea.RedrawMap();
+        }
+    }
+
+    private void OnMoveImageClick(object? sender, RoutedEventArgs e)
+    {
+        PickTool(ToolChoice.Background);
+    }
+
     // Puts a picture on screen at the background's place (or removes it).
     // The old picture's memory is freed (a bitmap holds memory outside
     // .NET's automatic clean-up until it is disposed).

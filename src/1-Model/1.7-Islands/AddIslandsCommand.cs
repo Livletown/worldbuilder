@@ -12,8 +12,10 @@
 //     A closed line in empty space makes a new province: the island.
 //  2. An island with more than one province is split with the split
 //     tool's planner and command (subset 1.6), "grow from centres", in
-//     the inland style. A split that fails (an island too thin for its
-//     share) leaves that island as one province and is counted.
+//     the inland style. An island the planner finds too thin for its
+//     share stays one province and is counted (UnsplitIslands). If the
+//     split command itself refuses (rare), the whole command is refused,
+//     so MapEditor puts the map back: nothing is ever left half split.
 //
 // RECIPES (decision 8b): the coasts drawn whole keep their recipe, like a
 // line drawn with the pen; the split's borders keep theirs as the split
@@ -77,7 +79,7 @@ public sealed class AddIslandsCommand : IMapCommand, IMakesRecipes
         int drawn = 0;
         for (int i = 0; i < plan.Outlines.Count; i++)
         {
-            string? islandId = DrawCoast(map, plan.Outlines[i]);
+            string? islandId = DrawCoast(map, plan.Outlines[i], plan.CoastSeed(i));
             if (islandId == null)
             {
                 continue;
@@ -86,7 +88,15 @@ public sealed class AddIslandsCommand : IMapCommand, IMakesRecipes
             drawn++;
             if (plan.ProvinceCounts[i] > 1)
             {
-                SplitIsland(map, islandId, plan.ProvinceCounts[i], i);
+                string? refused = SplitIsland(map, islandId, plan.ProvinceCounts[i], i);
+                if (refused != null)
+                {
+                    // The split command may have drawn some lines before it
+                    // refused. Refusing the whole command lets MapEditor put
+                    // the map back exactly as it was (nothing half done).
+                    return "Island " + (i + 1) + " could not be split into " + plan.ProvinceCounts[i]
+                        + " provinces (" + refused + ") Try fewer provinces or Re-roll.";
+                }
             }
         }
 
@@ -110,13 +120,13 @@ public sealed class AddIslandsCommand : IMapCommand, IMakesRecipes
     }
 
     // Draws one coast; gives the new island's province ID, or null when the map refused it.
-    private string? DrawCoast(ProvinceMap map, IReadOnlyList<Position> outline)
+    private string? DrawCoast(ProvinceMap map, IReadOnlyList<Position> outline, int seed)
     {
         HashSet<string> before = ProvinceIds(map);
         IslandSettings settings = plan.Settings;
         BorderStyleChoice? style = settings.CoastStyle == null
             ? null
-            : new BorderStyleChoice(settings.CoastStyle, settings.Roughness, settings.Seed);
+            : new BorderStyleChoice(settings.CoastStyle, settings.Roughness, seed);
         DrawLineCommand draw = new DrawLineCommand(outline, plan.SnapDistance, style);
         if (draw.Apply(map) != null)
         {
@@ -139,7 +149,10 @@ public sealed class AddIslandsCommand : IMapCommand, IMakesRecipes
         return found;
     }
 
-    private void SplitIsland(ProvinceMap map, string islandId, int count, int index)
+    // Splits one island; gives null when done (or when the island is too
+    // small to split at all: it then stays one province, nothing was drawn),
+    // or why the split command refused after it may have started drawing.
+    private string? SplitIsland(ProvinceMap map, string islandId, int count, int index)
     {
         IslandSettings settings = plan.Settings;
         SplitSettings split = new SplitSettings
@@ -155,19 +168,22 @@ public sealed class AddIslandsCommand : IMapCommand, IMakesRecipes
         {
             SplitPlan splitPlan = SplitPlanner.Plan(map, islandId, new List<IReadOnlyList<Position>>(), split);
             SplitProvinceCommand command = new SplitProvinceCommand(splitPlan);
-            if (command.Apply(map) != null)
+            string? refused = command.Apply(map);
+            if (refused != null)
             {
-                UnsplitIslands++;
-                return;
+                return refused;
             }
 
             AddRecipes(map, command.MadeRecipes);
         }
         catch (ArgumentException)
         {
-            // "Too thin or too small to split": the island stays one province.
+            // "Too thin or too small to split", found by the planner before
+            // anything is drawn: the island stays one province.
             UnsplitIslands++;
         }
+
+        return null;
     }
 
     // Keeps the recipes, with the line each border had when it was made.

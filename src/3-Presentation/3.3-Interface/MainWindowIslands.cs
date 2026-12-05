@@ -7,8 +7,8 @@
 // and Apply buttons. A hint says what the preview will add.
 //
 // The size and the direction are not here: they come from the mouse drag
-// on the map (IslandTool.cs in 3.2). The roughness is the one of the line
-// style row (shown with the pens), like the Split tool's.
+// on the map (IslandTool.cs in 3.2). The roughness is the bar's Roughness
+// slider, shared with the pens, River and Split.
 //
 // WHY A SHORT WAIT AFTER A SLIDER MOVES: like the Split row, the preview is
 // planned again once the slider has been still for a moment, not dozens of
@@ -67,13 +67,19 @@ public sealed partial class MainWindow
             {
                 if (e.Property == RangeBase.ValueProperty)
                 {
-                    islandWait.Stop();
-                    islandWait.Start();
+                    OnIslandSliderMoved();
                 }
             };
         }
 
         RefreshIslandStyles();
+    }
+
+    // A slider moved: plan again once it has been still for a moment.
+    private void OnIslandSliderMoved()
+    {
+        islandWait.Stop();
+        islandWait.Start();
     }
 
     // Connects the controls to a new session's Island tool (for every map opened).
@@ -161,8 +167,10 @@ public sealed partial class MainWindow
     {
         if (session != null)
         {
+            // Plan with the bar's latest values first: a slider moved a moment
+            // ago may not have been planned yet (the short wait above).
             islandWait.Stop();
-            session.Islands.Settings = ReadIslandSettings();
+            ApplyIslandSettings();
             session.Islands.Apply();
         }
     }

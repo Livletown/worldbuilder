@@ -15,7 +15,7 @@
 //   - Page Up / Page Down: previous / next date (MainWindowDates.cs);
 //   - one letter picks a tool (step 10c): H pan, D draw, N draw straight,
 //     S select / move, E erase, B paint (brush), T scale and rotate,
-//     R river, C city, P split, O edit shape (step 10e), I island (step 13);
+//     R river, C city, P split, O edit shape (step 10e), I island, G move image (step 13);
 //   - Delete with the Edit shape tool: deletes the selected nodes.
 //
 // WHY: the project owner asked for the usual shortcuts (Ctrl+A, Ctrl+C,

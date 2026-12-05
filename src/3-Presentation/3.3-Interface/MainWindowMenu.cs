@@ -22,7 +22,8 @@ public sealed partial class MainWindow
     public const string ShortcutsText =
         "Mouse: the wheel zooms; a right-drag moves the map, with every tool.\n\n"
         + "Tools: S select / move, O edit shape, T scale and rotate, D draw, N draw straight, "
-        + "E erase, P split, B paint, R river, C city, I island, H move the view.\n\n"
+        + "E erase, P split, B paint, R river, C city, I island, G move the background image, H move the view.\n"
+        + "While drawing, a right-drag erases borders. Holding Space, any drag moves the view.\n\n"
         + "Editing: Ctrl+Z undo, Ctrl+Y (or Ctrl+Shift+Z) redo, Ctrl+A select all, Ctrl+Shift+A select none, "
         + "Ctrl+C copy, Ctrl+X cut, Ctrl+V paste, Delete delete, Ctrl+M merge, Esc cancel.\n\n"
         + "Files: Ctrl+O open, Ctrl+S save, Ctrl+Shift+S save as.\n\n"

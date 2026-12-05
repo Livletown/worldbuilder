@@ -7,12 +7,12 @@
     - under it: the TOOL CONTROLS BAR. It shows only the settings of the
       tool in use, as Inkscape does: the line style and roughness for the
       pens, the selection options for Select / move and Scale and rotate,
-      the value for Paint, the river effects for River, the Split settings
+      the value for Paint, the line style and river effects for River, the Split settings
       for Split (step 10d), the island settings for Island (step 13)...
       (MainWindowToolControls.cs picks the group to show);
     - left: the TOOLBOX, one icon per tool (tooltips give the name and
       the key), grouped: selecting and shaping, drawing and cutting,
-      painting, map features, moving the view;
+      painting, map features, the background image and moving the view;
     - right: the DOCK, a set of tabbed panels: Attributes (with the
       selected river or city above them), History (dates) and Background
       (tracing image, map colour strength);
@@ -45,6 +45,7 @@
     <StreamGeometry x:Key="RiverIcon">M3,4 C8,5 5,9 9,11 C13,13 12,16 17,17</StreamGeometry>
     <StreamGeometry x:Key="CityIcon">M6,6 h8 v8 h-8 z</StreamGeometry>
     <StreamGeometry x:Key="IslandIcon">M4,11 C3,6 8,3 12,4 C17,5 18,10 15,13 C12,16 6,16 4,11 Z M1,18 C4,17 6,19 9,18 C12,17 14,19 19,18</StreamGeometry>
+    <StreamGeometry x:Key="BackgroundIcon">M2,4 h16 v12 h-16 z M2,14 L7,9 L11,13 L14,10 L18,14</StreamGeometry>
     <StreamGeometry x:Key="PanIcon">M10,2 V18 M2,10 H18 M10,2 L8,4 M10,2 L12,4 M10,18 L8,16 M10,18 L12,16 M2,10 L4,8 M2,10 L4,12 M18,10 L16,8 M18,10 L16,12</StreamGeometry>
   </Window.Resources>
   <Window.Styles>
@@ -190,19 +191,21 @@
       <DockPanel VerticalAlignment="Center">
         <TextBlock x:Name="ToolNameText" DockPanel.Dock="Left" Text="Pan" FontWeight="SemiBold" VerticalAlignment="Center" MinWidth="110" />
         <Border Classes="separator" DockPanel.Dock="Left" />
-        <!-- Each group wraps onto a second line when the window is too narrow. -->
-        <Panel>
-          <!-- Draw and Draw straight: the line style. -->
+        <!-- The groups of the tool in use, side by side; they wrap onto more lines when the window is too narrow. -->
+        <WrapPanel Orientation="Horizontal">
+          <!-- Draw, Draw straight and River: the line style. -->
           <WrapPanel x:Name="DrawControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
             <TextBlock Text="Line style" />
             <ComboBox x:Name="StyleBox" Width="230" Margin="0,0,6,0" />
             <Button x:Name="NewStyleButton" Content="New..." Click="OnNewStyleClick" ToolTip.Tip="Make a line style of your own" />
             <Button x:Name="EditStyleButton" Content="Edit..." Click="OnEditStyleClick" />
             <Button x:Name="DeleteStyleButton" Content="Delete" Click="OnDeleteStyleClick" />
-            <Border Classes="separator" />
+            <TextBlock x:Name="StyleHint" Opacity="0.7" />
+          </WrapPanel>
+          <!-- The roughness of styled lines: the pens, River, Split and Island use it. -->
+          <WrapPanel x:Name="RoughnessControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
             <TextBlock Text="Roughness" />
             <Slider x:Name="RoughnessSlider" Minimum="0" Maximum="1" Value="0.5" Width="130" />
-            <TextBlock x:Name="StyleHint" Opacity="0.7" />
           </WrapPanel>
           <!-- Select / move and Scale and rotate. -->
           <WrapPanel x:Name="SelectControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
@@ -234,7 +237,7 @@
             <TextBlock x:Name="RiverHint" Opacity="0.7" />
           </WrapPanel>
           <!-- Split (step 10d). -->
-          <WrapPanel x:Name="SplitRow" Orientation="Horizontal" IsVisible="False">
+          <WrapPanel x:Name="SplitRow" Orientation="Horizontal" IsVisible="False" Margin="0,0,8,0">
             <ComboBox x:Name="SplitCountModeBox" Width="160" Margin="0,0,6,0" />
             <NumericUpDown x:Name="SplitNumberBox" Minimum="2" Maximum="500" Value="10" Increment="1" FormatString="0" Width="120" Margin="0,0,6,0" />
             <NumericUpDown x:Name="SplitSizeBox" Minimum="1" Maximum="100000000" Value="10000" Increment="1000" FormatString="0" Width="140" Margin="0,0,6,0" IsVisible="False" />
@@ -303,7 +306,7 @@
           </WrapPanel>
           <!-- Tools without settings: a short reminder of how they work. -->
           <TextBlock x:Name="ToolHintText" Opacity="0.75" VerticalAlignment="Center" TextWrapping="Wrap" />
-        </Panel>
+        </WrapPanel>
       </DockPanel>
     </Border>
 
@@ -345,6 +348,7 @@
         <RadioButton x:Name="CityToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="City (C): click to add a city, click or drag one to select or move it"><Path Data="{StaticResource CityIcon}" /></RadioButton>
         <RadioButton x:Name="IslandToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="Island (I): drag from an island's centre outwards; Re-roll, then Apply"><Path Data="{StaticResource IslandIcon}" /></RadioButton>
         <Border Classes="toolSeparator" />
+        <RadioButton x:Name="BackgroundToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="Move image (G): move or resize the background image you trace over"><Path Data="{StaticResource BackgroundIcon}" /></RadioButton>
         <RadioButton x:Name="PanToolButton" Classes="tool" GroupName="Tools" IsChecked="True" Click="OnToolClick" ToolTip.Tip="Move the view (H). With any tool: right-drag moves the view, the wheel zooms"><Path Data="{StaticResource PanIcon}" /></RadioButton>
       </StackPanel>
     </Border>
@@ -378,6 +382,7 @@
                        Text="A picture shown under the map, to trace borders over it. A copy is saved beside the map file." />
             <WrapPanel>
               <Button x:Name="ImageButton" Content="Choose image..." Margin="0,0,6,6" Click="OnImageClick" />
+              <Button x:Name="MoveImageButton" Content="Move or resize..." Margin="0,0,6,6" Click="OnMoveImageClick" ToolTip.Tip="Picks the Move image tool (G)" />
               <Button x:Name="RemoveImageButton" Content="Remove" Margin="0,0,6,6" Click="OnRemoveImageClick" />
             </WrapPanel>
             <TextBlock Text="Strength of the map colours" Margin="0,6,0,0" />

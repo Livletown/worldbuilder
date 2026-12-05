@@ -51,7 +51,11 @@ public sealed partial class MainWindow
         session = new EditingSession(MapArea, editor);
         session.StatusMessage += (sender, message) => MessageText.Text = message;
         session.MapChanged += (sender, e) => UpdateButtons();
-        editor.BackgroundChanged += (sender, e) => UpdateButtons();
+        editor.BackgroundChanged += (sender, e) =>
+        {
+            PlacePicture(editor.Background);
+            UpdateButtons();
+        };
         // The bytes are kept only when they really are a picture: a map file
         // from someone else could name any file in its folder, and keeping
         // non-image bytes would copy that file on the next save.
@@ -130,6 +134,11 @@ public sealed partial class MainWindow
             return ToolChoice.Island;
         }
 
+        if (BackgroundToolButton.IsChecked == true)
+        {
+            return ToolChoice.Background;
+        }
+
         return ToolChoice.Pan;
     }
 
@@ -146,8 +155,15 @@ public sealed partial class MainWindow
         UndoButton.Header = undoName == null ? "_Undo" : "_Undo " + undoName.ToLowerInvariant();
         RedoButton.Header = redoName == null ? "_Redo" : "_Redo " + redoName.ToLowerInvariant();
         RemoveImageButton.IsEnabled = MapArea.Painter.BackgroundImage != null;
+        MoveImageButton.IsEnabled = RemoveImageButton.IsEnabled;
         ImageButton.IsEnabled = session != null;
         ImageMenuItem.IsEnabled = session != null;
+        NewStyleMenuItem.IsEnabled = session != null;
+        NewDateMenuItem.IsEnabled = session != null;
+        foreach (MenuItem item in new[] { SelectAllMenuItem, SelectNoneMenuItem, CopyMenuItem, CutMenuItem, PasteMenuItem, DeleteMenuItem })
+        {
+            item.IsEnabled = session != null;
+        }
         SaveButton.IsEnabled = files != null && session != null;
         SaveAsButton.IsEnabled = files != null && session != null;
         ExportButton.IsEnabled = exporter != null && session != null;
@@ -163,8 +179,7 @@ public sealed partial class MainWindow
         }
 
         StartEmptyMap();
-        DrawToolButton.IsChecked = true;
-        session?.UseTool(ToolChoice.Draw);
+        PickTool(ToolChoice.Draw);
     }
 
     private async void OnDemoMapClick(object? sender, RoutedEventArgs e)

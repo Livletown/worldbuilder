@@ -29,7 +29,8 @@ public sealed partial class MainWindow
         ToolNameText.Text = ToolHelp.NameOf(tool);
         bool pen = tool == ToolChoice.Draw || tool == ToolChoice.DrawStraight;
         bool selecting = tool == ToolChoice.Select || tool == ToolChoice.Transform;
-        DrawControls.IsVisible = pen;
+        DrawControls.IsVisible = pen || tool == ToolChoice.River;
+        RoughnessControls.IsVisible = UsesRoughness(tool);
         SelectControls.IsVisible = selecting;
         LassoCheckBox.IsVisible = tool == ToolChoice.Select;
         RegenerateCheckBox.IsVisible = tool == ToolChoice.Transform;
@@ -40,10 +41,19 @@ public sealed partial class MainWindow
         IslandControls.IsVisible = tool == ToolChoice.Island;
 
         // Tools with nothing to set: a short reminder in the bar.
-        bool hasControls = pen || selecting || tool == ToolChoice.Shape || tool == ToolChoice.Paint
-            || tool == ToolChoice.River || tool == ToolChoice.Split || tool == ToolChoice.Island;
+        bool hasControls = pen || selecting || UsesRoughness(tool) || tool == ToolChoice.Shape || tool == ToolChoice.Paint;
         ToolHintText.IsVisible = !hasControls;
         ToolHintText.Text = hasControls ? string.Empty : ToolHelp.Describe(tool);
+
+        // The roughness slider is greyed out for "Exact" lines, except for the tools with their own styles.
+        ApplyStyleChoice();
+    }
+
+    // True for the tools whose lines use the roughness slider.
+    private static bool UsesRoughness(ToolChoice tool)
+    {
+        return tool == ToolChoice.Draw || tool == ToolChoice.DrawStraight || tool == ToolChoice.River
+            || tool == ToolChoice.Split || tool == ToolChoice.Island;
     }
 
     // Fills the Tools menu: one entry per tool, with its key.
@@ -85,6 +95,7 @@ public sealed partial class MainWindow
             ToolChoice.River => RiverToolButton,
             ToolChoice.City => CityToolButton,
             ToolChoice.Island => IslandToolButton,
+            ToolChoice.Background => BackgroundToolButton,
             _ => PanToolButton,
         };
     }

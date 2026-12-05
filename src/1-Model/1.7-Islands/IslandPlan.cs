@@ -54,4 +54,16 @@ public sealed class IslandPlan
 
     /// <summary>The pen's snap distance, in map units, used when the coasts are drawn.</summary>
     public double SnapDistance { get; }
+
+    /// <summary>
+    /// The random draw of one island's coast style: each island its own, so
+    /// the islands of a group do not share the same bays. The preview and
+    /// the command both use it, so they show the same coasts.
+    /// </summary>
+    /// <param name="island">The island's place in <see cref="Outlines"/>, from 0.</param>
+    /// <returns>A seed. Example: island 0 with settings seed 5 gives 85.</returns>
+    public int CoastSeed(int island)
+    {
+        return unchecked(Settings.Seed * 17 + island);
+    }
 }

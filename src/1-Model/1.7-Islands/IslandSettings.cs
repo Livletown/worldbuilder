@@ -42,7 +42,9 @@ public sealed record IslandSettings
 
     /// <summary>
     /// How many provinces in all the islands together (1 or more). They are
-    /// shared out by area; an island too small for its own share stays one province.
+    /// shared out by area, with at least one per island, so a group of 3
+    /// islands has at least 3 provinces whatever this says. An island too
+    /// thin for its share stays one province.
     /// </summary>
     public int Provinces { get; init; } = 1;
 

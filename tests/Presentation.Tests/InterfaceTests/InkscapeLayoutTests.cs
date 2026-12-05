@@ -25,20 +25,21 @@ public sealed class InkscapeLayoutTests
     // The tool controls groups of the bar, by name.
     private static readonly string[] Groups =
     {
-        "DrawControls", "SelectControls", "ShapeControls", "PaintControls", "RiverControls", "SplitRow", "IslandControls",
+        "DrawControls", "RoughnessControls", "SelectControls", "ShapeControls", "PaintControls", "RiverControls", "SplitRow", "IslandControls",
     };
 
     [AvaloniaTheory]
-    [InlineData(ToolChoice.Draw, "DrawControls")]
-    [InlineData(ToolChoice.DrawStraight, "DrawControls")]
+    [InlineData(ToolChoice.Draw, "DrawControls RoughnessControls")]
+    [InlineData(ToolChoice.DrawStraight, "DrawControls RoughnessControls")]
     [InlineData(ToolChoice.Select, "SelectControls")]
     [InlineData(ToolChoice.Transform, "SelectControls")]
     [InlineData(ToolChoice.Shape, "ShapeControls")]
     [InlineData(ToolChoice.Paint, "PaintControls")]
-    [InlineData(ToolChoice.River, "RiverControls")]
-    [InlineData(ToolChoice.Split, "SplitRow")]
-    [InlineData(ToolChoice.Island, "IslandControls")]
+    [InlineData(ToolChoice.River, "DrawControls RoughnessControls RiverControls")]
+    [InlineData(ToolChoice.Split, "RoughnessControls SplitRow")]
+    [InlineData(ToolChoice.Island, "RoughnessControls IslandControls")]
     [InlineData(ToolChoice.Erase, null)]
+    [InlineData(ToolChoice.Background, null)]
     [InlineData(ToolChoice.Pan, null)]
     public void The_bar_shows_only_the_settings_of_the_tool_in_use(ToolChoice tool, string? shown)
     {
@@ -49,7 +50,8 @@ public sealed class InkscapeLayoutTests
             Assert.Equal(tool, window.Session!.CurrentTool);
             foreach (string group in Groups)
             {
-                Assert.Equal(group == shown, window.FindControl<Control>(group)!.IsVisible);
+                bool wanted = shown != null && System.Array.IndexOf(shown.Split(' '), group) >= 0;
+                Assert.True(wanted == window.FindControl<Control>(group)!.IsVisible, group);
             }
 
             TextBlock hint = window.FindControl<TextBlock>("ToolHintText")!;
@@ -76,11 +78,32 @@ public sealed class InkscapeLayoutTests
             }
 
             Assert.Equal(ToolHelp.Tools.Count, items.Count);
-            int island = ToolHelp.Tools.Count - 2; // Island comes just before "Move the view"
-            Assert.Equal("Island", items[island].Header);
+            int island = items.FindIndex(item => (string?)item.Header == "Island");
+            Assert.True(island >= 0);
             items[island].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             Assert.Equal(ToolChoice.Island, window.Session!.CurrentTool);
             Assert.True(window.FindControl<RadioButton>("IslandToolButton")!.IsChecked);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Split_and_Island_can_change_the_roughness_even_when_the_pen_draws_exact_lines()
+    {
+        MainWindow window = Window.OpenWithIsland();
+        try
+        {
+            window.FindControl<ComboBox>("StyleBox")!.SelectedIndex = 0; // "Exact (as drawn)"
+            Slider roughness = window.FindControl<Slider>("RoughnessSlider")!;
+            window.PickTool(ToolChoice.Draw);
+            Assert.False(roughness.IsEnabled);
+            window.PickTool(ToolChoice.Island);
+            Assert.True(roughness.IsEnabled);
+            window.PickTool(ToolChoice.Split);
+            Assert.True(roughness.IsEnabled);
         }
         finally
         {

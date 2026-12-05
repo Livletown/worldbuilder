@@ -6,9 +6,15 @@
 //     drag's length is the island's size, its direction the direction of
 //     the stretch (like drawing an ellipse in Inkscape). A click without
 //     a drag moves the centre and keeps the last size.
-//   - A preview shows the coasts as they will look (style applied).
-//   - "Re-roll" makes a new random draw; "Apply" (or Enter) adds the
-//     islands, as ONE undo step (AddIslandsCommand, subset 1.7).
+//   - While dragging, a quick preview shows the plain outlines; on release,
+//     the coasts are shown as they will look (style applied), and islands
+//     that would touch existing borders are left out.
+//   - "Re-roll" makes a new random draw; "Apply" adds the islands, as ONE
+//     undo step (AddIslandsCommand, subset 1.7).
+//
+// The preview of a coast is the style's line for that island's random
+// draw; near other borders the command may calm it down (as the pen
+// does), so the added coast can then be a little smoother than previewed.
 //
 // WHY A PREVIEW: as with the split tool, the owner wants to see a random
 // result and re-roll it before the map changes. Planning (IslandPlanner,
@@ -62,7 +68,7 @@ public sealed class IslandTool : IMapTool
     /// <summary>
     /// The settings. Setting them keeps the size, direction and random draw
     /// chosen on the map (those come from the mouse and Re-roll); call
-    /// <see cref="Replan"/> afterwards to update the preview.
+    /// <see cref="Replan()"/> afterwards to update the preview.
     /// </summary>
     public IslandSettings Settings
     {
@@ -84,18 +90,32 @@ public sealed class IslandTool : IMapTool
     /// <summary>Plans again with the current settings and redraws the preview.</summary>
     public void Replan()
     {
+        MakePreview(false);
+    }
+
+    // Plans again. "quick" (while dragging): the outlines are planned on an
+    // empty map and shown without style, which is fast enough for every
+    // mouse move; the full plan comes when the button is released.
+    private void MakePreview(bool quick)
+    {
         Plan = null;
         previewCoasts.Clear();
         if (centre != null)
         {
             try
             {
-                Plan = IslandPlanner.Plan(editor.Map, centre.Value, settings, ToolSettings.SnapPixels / view.Viewport.Scale);
-                foreach (IReadOnlyList<Position> outline in Plan.Outlines)
+                ProvinceMap map = quick ? new ProvinceMap() : editor.Map;
+                Plan = IslandPlanner.Plan(map, centre.Value, settings, ToolSettings.SnapPixels / view.Viewport.Scale);
+                for (int i = 0; i < Plan.Outlines.Count; i++)
                 {
-                    previewCoasts.Add(settings.CoastStyle == null
-                        ? new List<Position>(outline)
-                        : settings.CoastStyle.Generate(outline, settings.Roughness, settings.Seed));
+                    previewCoasts.Add(settings.CoastStyle == null || quick
+                        ? new List<Position>(Plan.Outlines[i])
+                        : settings.CoastStyle.Generate(Plan.Outlines[i], settings.Roughness, Plan.CoastSeed(i)));
+                }
+
+                if (quick)
+                {
+                    Plan = null;  // never Apply a plan made without the map
                 }
             }
             catch (ArgumentException problem)
@@ -118,16 +138,23 @@ public sealed class IslandTool : IMapTool
             return false;
         }
 
-        AddIslandsCommand command = new AddIslandsCommand(Plan);
+        // The preview is dropped BEFORE the command runs: the map's change
+        // notice would otherwise plan again over the new coasts (OnMapChanged).
+        IslandPlan plan = Plan;
+        Position? oldCentre = centre;
+        centre = null;
+        AddIslandsCommand command = new AddIslandsCommand(plan);
         CommandResult result = editor.Execute(command);
         if (!result.WasDone)
         {
+            centre = oldCentre;
+            Replan();
             StatusMessage?.Invoke(this, "Islands not added: " + result.RefusalReason);
             return false;
         }
 
         string unsplit = command.UnsplitIslands == 0 ? string.Empty : " " + command.UnsplitIslands + " island(s) were too small for their provinces and stayed whole.";
-        StatusMessage?.Invoke(this, "Added " + Plan.Outlines.Count + " island(s), " + command.MadeProvinceIds.Count + " province(s)." + unsplit + " Undo takes it back.");
+        StatusMessage?.Invoke(this, "Added " + plan.Outlines.Count + " island(s), " + command.MadeProvinceIds.Count + " province(s)." + unsplit + " Undo takes it back.");
         Cancel();
         return true;
     }
@@ -150,7 +177,7 @@ public sealed class IslandTool : IMapTool
         centre = view.Viewport.ToMap(screen);
         pressedScreen = screen;
         dragging = true;
-        Replan();
+        MakePreview(true);
     }
 
     /// <inheritdoc/>
@@ -182,13 +209,17 @@ public sealed class IslandTool : IMapTool
             Radius = SegmentMath.Distance(centre.Value, where),
             Direction = Math.Clamp(degrees, 0, 180),
         };
-        Replan();
+        MakePreview(true);
     }
 
     /// <inheritdoc/>
     public void Released(Position screen)
     {
-        dragging = false;
+        if (dragging)
+        {
+            dragging = false;
+            Replan();
+        }
     }
 
     /// <inheritdoc/>
