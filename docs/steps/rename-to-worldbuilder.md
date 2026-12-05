@@ -16,8 +16,8 @@ done. App version stays 0.8.0. No file format change.
    the XAML files, `ArchitectureTree.cs`, `LayerRulesTests.cs` and the
    StyleFitting tool.
 3. **Build scripts and docs**: the release workflow, the Windows and macOS
-   packaging scripts, `CLAUDE.md` and the 1.5 README now name the
-   new project files. The lock files were made again with
+   packaging scripts and `CLAUDE.md` now name the new project files, and
+   the 1.5 README uses the new namespace in its example. The lock files were made again with
    `dotnet restore --force-evaluate` (only the project names changed).
 
 The change was made by a plain search and replace of `FantasyMap` with
@@ -35,11 +35,19 @@ The change was made by a plain search and replace of `FantasyMap` with
 ## Why this is safe for users (established by checking the code)
 - Map files: the file marker is `worldbuilder-map`; nothing in the file
   format stores a C# type or namespace name, so every saved map still opens.
-- Installed app: the Windows installer's AppId is a fixed number
-  (`3f82c4d8-…`), and the Mac bundle id was already
+- Installed app: the Windows installer's AppId (the identity code Windows uses to
+  recognise the app) is a fixed number (`3f82c4d8-…`), and the Mac bundle id was already
   `io.github.livletown.worldbuilder`. Neither changed, so an update
   replaces the installed app as before.
 - Settings and autosave folders are named "Worldbuilder" already.
+
+## Independent review
+A separate review session found no bugs; its wording remarks on this report
+were applied.
+
+## Not done
+- A Mac that had version 0.0.1 still keeps the old "Fantasy Map" app in
+  Applications; it can be deleted by hand (see `step-01.md`).
 
 ## What to try in the app
 Nothing should look different. Open a map saved with an earlier version: it
