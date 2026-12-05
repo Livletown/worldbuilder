@@ -59,7 +59,7 @@ public static class SplitPlanner
         {
             double[] noise = ValueNoise.Make(grid, provinceWidth, settings.Seed, 3);
             GrowthCosts costs = new GrowthCosts(grid, noise, settings, provinceWidth);
-            labels = GrowthSplitter.Split(grid, settings, count, costs, random);
+            labels = GrowthSplitter.Split(grid, settings, count, costs, random, FewestCells(grid, count));
             pinned = settings.Pins.Count;
         }
         else

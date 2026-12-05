@@ -68,6 +68,7 @@ public sealed partial class MainWindow
         ConnectDates(editor);
         ConnectFeatures();
         ConnectCustomStyles(editor);
+        ConnectSplit();
         UpdateButtons();
     }
 
@@ -111,6 +112,11 @@ public sealed partial class MainWindow
         if (CityToolButton.IsChecked == true)
         {
             return ToolChoice.City;
+        }
+
+        if (SplitToolButton.IsChecked == true)
+        {
+            return ToolChoice.Split;
         }
 
         return ToolChoice.Pan;
@@ -161,6 +167,7 @@ public sealed partial class MainWindow
     {
         ToolChoice choice = SelectedTool();
         session?.UseTool(choice);
+        SplitRow.IsVisible = choice == ToolChoice.Split;
         if (choice == ToolChoice.Draw)
         {
             MessageText.Text = "Draw: hold the left button and draw. A dot or ring shows where the line joins the map.";
@@ -188,6 +195,10 @@ public sealed partial class MainWindow
         else if (choice == ToolChoice.River)
         {
             MessageText.Text = "River: draw a river with the left button (effects in the river row); click a river to select it.";
+        }
+        else if (choice == ToolChoice.Split)
+        {
+            MessageText.Text = "Split: click a province, set the row below, then Apply. Click inside it to pin a centre; Shift-click a pin removes it.";
         }
         else if (choice == ToolChoice.City)
         {

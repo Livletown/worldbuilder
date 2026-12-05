@@ -59,6 +59,7 @@ public sealed partial class MainWindow : Window
         MapArea.HoveredProvinceChanged += OnHoveredProvinceChanged;
         OpacitySlider.PropertyChanged += OnOpacityChanged;
         FillStyleBox();
+        FillSplitRow();
         KeyDown += OnKeyDown;
         Opened += OnOpened;
         UpdateButtons();

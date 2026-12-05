@@ -20,7 +20,10 @@
 //      everything grows again, up to 10 times. Pinned centres never move.
 //   4. Enclaves: a centre that ended up as a hole inside one other province
 //      takes that province's weight, and everything grows again (up to 6
-//      times, spec 3.4).
+//      times, spec 3.4). A province of only a few cells (a light centre
+//      squeezed by heavy neighbours: with size variation 1, one split into
+//      6 lost a province this way in the tests) gets at least the average
+//      weight in the same rounds, so the number asked for is kept.
 
 using System;
 using System.Collections.Generic;
@@ -42,8 +45,9 @@ public static class GrowthSplitter
     /// <param name="count">How many provinces.</param>
     /// <param name="costs">The cost of each step (noise, stretch, rivers).</param>
     /// <param name="random">The random numbers to use.</param>
+    /// <param name="fewestCells">The fewest cells a province should have (smaller ones get a heavier centre, step 4).</param>
     /// <returns>For each cell: the number of its new province (from 0), or -1 outside the land. Pins are provinces 0, 1, 2...</returns>
-    public static int[] Split(SplitGrid grid, SplitSettings settings, int count, GrowthCosts costs, SeededRandom random)
+    public static int[] Split(SplitGrid grid, SplitSettings settings, int count, GrowthCosts costs, SeededRandom random, int fewestCells)
     {
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(settings);
@@ -75,7 +79,8 @@ public static class GrowthSplitter
         for (int attempt = 0; attempt < 6; attempt++)
         {
             List<(int Hole, int Around)> enclaves = Enclaves.Find(grid, labels, centres.Count);
-            if (enclaves.Count == 0)
+            List<int> tiny = TinyProvinces(grid, labels, centres.Count, fewestCells);
+            if (enclaves.Count == 0 && tiny.Count == 0)
             {
                 break;
             }
@@ -85,10 +90,51 @@ public static class GrowthSplitter
                 weights[hole] = Math.Max(weights[hole], weights[around]);
             }
 
+            double average = Average(weights);
+            foreach (int small in tiny)
+            {
+                weights[small] = Math.Max(weights[small] * 1.5, average);
+            }
+
             labels = Grow(grid, centres, weights, costs);
         }
 
         return labels;
+    }
+
+    // The provinces with fewer cells than the fewest allowed.
+    private static List<int> TinyProvinces(SplitGrid grid, int[] labels, int count, int fewestCells)
+    {
+        int[] cells = new int[count];
+        foreach (int cell in grid.LandCells)
+        {
+            if (labels[cell] >= 0)
+            {
+                cells[labels[cell]]++;
+            }
+        }
+
+        List<int> tiny = new List<int>();
+        for (int label = 0; label < count; label++)
+        {
+            if (cells[label] < fewestCells)
+            {
+                tiny.Add(label);
+            }
+        }
+
+        return tiny;
+    }
+
+    private static double Average(double[] values)
+    {
+        double sum = 0;
+        foreach (double value in values)
+        {
+            sum += value;
+        }
+
+        return sum / values.Length;
     }
 
     /// <summary>Grows every centre at once (step 2 of the file header).</summary>

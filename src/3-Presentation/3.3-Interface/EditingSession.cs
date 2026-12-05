@@ -4,7 +4,8 @@
 // together: the MapEditor (1.5), the tools of 3.2 (pen, selection, eraser,
 // since step 7b the River and City tools with the selected river or city,
 // since step 10c the Paint tool and the Scale and rotate tool; the Move
-// province tool became part of the Select tool), and the map view (3.1).
+// province tool became part of the Select tool; since step 10d the Split
+// tool), and the map view (3.1).
 // It switches tools, runs undo and redo, and passes the tools' messages on
 // to the window. Copy, cut, paste and delete of provinces are in
 // EditingSessionClipboard.cs.
@@ -52,6 +53,9 @@ public enum ToolChoice
 
     /// <summary>The City tool: click to add a city, click or drag one to select or move it (step 7b).</summary>
     City,
+
+    /// <summary>The Split tool: split one province into several, with a preview (step 10d).</summary>
+    Split,
 }
 
 /// <summary>One map being edited in a map view (see the file header).</summary>
@@ -73,6 +77,8 @@ public sealed partial class EditingSession
         Eraser = new EraserTool(view, editor);
         Painter = new PaintTool(view, editor);
         Transformer = new TransformTool(view, editor, Selection);
+        Splitter = new SplitTool(view, editor);
+        Splitter.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Features = new FeatureSelection(editor);
         Rivers = new RiverTool(view, editor, Features);
         Cities = new CityTool(view, editor, Features);
@@ -127,6 +133,9 @@ public sealed partial class EditingSession
     /// <summary>The Scale and rotate tool (step 10c).</summary>
     public TransformTool Transformer { get; }
 
+    /// <summary>The Split tool (step 10d).</summary>
+    public SplitTool Splitter { get; }
+
     /// <summary>The selected river or city (step 7b).</summary>
     public FeatureSelection Features { get; }
 
@@ -179,6 +188,12 @@ public sealed partial class EditingSession
         else if (choice == ToolChoice.City)
         {
             view.Tool = Cities;
+        }
+        else if (choice == ToolChoice.Split)
+        {
+            // The one selected province, if any, is the one to split.
+            view.Tool = Splitter;
+            Splitter.Start(Selection.Selected.Count == 1 ? Selection.Selected[0] : null);
         }
         else
         {
@@ -281,6 +296,7 @@ public sealed partial class EditingSession
     private void OnMapChanged(object? sender, ProvinceChanges changes)
     {
         view.ApplyChanges(changes);
+        Splitter.OnMapChanged();
         MapChanged?.Invoke(this, EventArgs.Empty);
     }
 }

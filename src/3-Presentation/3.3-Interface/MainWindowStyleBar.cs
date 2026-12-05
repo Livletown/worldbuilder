@@ -112,6 +112,7 @@ public sealed partial class MainWindow
         StyleBox.ItemsSource = names;
         StyleBox.SelectedIndex = chosenIndex;
         ApplyStyleChoice();
+        RefreshSplitStyles();
     }
 
     private void OnRoughnessChanged(object? sender, AvaloniaPropertyChangedEventArgs e)

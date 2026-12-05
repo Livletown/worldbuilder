@@ -9,7 +9,10 @@
       buttons, Page Up / Page Down, and buttons to add, change or delete a
       date, step 9), then the river row (the
       effects and channel width of new rivers, step 7b) with, since step
-      10c, the Paint tool's value (for the map mode shown);
+      10c, the Paint tool's value (for the map mode shown); then, only
+      while the Split tool is in use (step 10d), the Split row: how many
+      provinces, the method, the shape settings, the style of new borders
+      and of the selected centre's province, Re-roll and Apply;
     - right: the selected river or city (step 7b, only while one is selected),
       then the attribute panel (attributes, and the selected provinces' values);
     - bottom: two status lines (the province under the cursor; the last
@@ -31,7 +34,7 @@
         <TextBlock x:Name="WelcomeText" Text="Worldbuilder" FontWeight="Bold" />
         <TextBlock x:Name="VersionText" Opacity="0.6" />
         <TextBlock x:Name="HelpText" Opacity="0.8"
-                   Text="Wheel: zoom. Right-drag: move the map. Ctrl+Z / Ctrl+Y: undo / redo. Ctrl+A / C / X / V: select all, copy, cut, paste. Delete: delete. Ctrl+S: save. Esc: cancel. 1-9, 0: map modes. L: legend. Page Up / Down: dates. Tools: S D N E B T (Cmd on Mac)." />
+                   Text="Wheel: zoom. Right-drag: move the map. Ctrl+Z / Ctrl+Y: undo / redo. Ctrl+A / C / X / V: select all, copy, cut, paste. Delete: delete. Ctrl+S: save. Esc: cancel. 1-9, 0: map modes. L: legend. Page Up / Down: dates. Tools: S D N E B T P (Cmd on Mac)." />
       </StackPanel>
       <WrapPanel Orientation="Horizontal">
         <Button x:Name="OpenButton" Content="Open..." Margin="0,0,6,0" Click="OnOpenClick" />
@@ -48,6 +51,7 @@
         <RadioButton x:Name="TransformToolButton" GroupName="Tools" Content="Scale and rotate" Margin="0,0,6,0" Click="OnToolClick" ToolTip.Tip="Resize or turn the selected provinces (T)" />
         <RadioButton x:Name="RiverToolButton" GroupName="Tools" Content="River" Margin="0,0,6,0" Click="OnToolClick" />
         <RadioButton x:Name="CityToolButton" GroupName="Tools" Content="City" Margin="0,0,6,0" Click="OnToolClick" />
+        <RadioButton x:Name="SplitToolButton" GroupName="Tools" Content="Split" Margin="0,0,6,0" Click="OnToolClick" ToolTip.Tip="Split a province into several, with a preview (P)" />
         <CheckBox x:Name="LassoCheckBox" Content="Lasso" Margin="0,0,6,0" Click="OnSelectOptionClick" ToolTip.Tip="Select / move: a drag draws a free shape instead of a rectangle" />
         <CheckBox x:Name="FitCheckBox" Content="Fit to neighbours" IsChecked="True" Margin="0,0,6,0" Click="OnFitCheckClick" />
         <CheckBox x:Name="RegenerateCheckBox" Content="Regenerate styles" IsChecked="True" Margin="0,0,6,0" Click="OnSelectOptionClick" ToolTip.Tip="Scale and rotate: styled borders are made again at the new size" />
@@ -92,6 +96,30 @@
         <ComboBox x:Name="PaintValueBox" Width="200" Margin="0,0,6,0" />
         <TextBox x:Name="PaintTextBox" Width="160" Margin="0,0,6,0" IsVisible="False" PlaceholderText="value (empty: none)" />
         <TextBlock x:Name="PaintHint" Opacity="0.7" VerticalAlignment="Center" />
+      </WrapPanel>
+      <WrapPanel x:Name="SplitRow" Orientation="Horizontal" IsVisible="False">
+        <TextBlock Text="Split into:" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <ComboBox x:Name="SplitCountModeBox" Width="170" Margin="0,0,6,0" />
+        <NumericUpDown x:Name="SplitNumberBox" Minimum="2" Maximum="500" Value="10" Increment="1" FormatString="0" Width="120" Margin="0,0,6,0" />
+        <NumericUpDown x:Name="SplitSizeBox" Minimum="1" Maximum="100000000" Value="10000" Increment="1000" FormatString="0" Width="150" Margin="0,0,12,0" IsVisible="False" />
+        <ComboBox x:Name="SplitMethodBox" Width="170" Margin="0,0,12,0" />
+        <TextBlock Text="Evenness" VerticalAlignment="Center" Margin="0,0,4,0" />
+        <Slider x:Name="SplitEvennessSlider" Minimum="0" Maximum="1" Value="1" Width="80" VerticalAlignment="Center" Margin="0,0,10,0" />
+        <TextBlock Text="Irregular borders" VerticalAlignment="Center" Margin="0,0,4,0" />
+        <Slider x:Name="SplitIrregularSlider" Minimum="0" Maximum="1" Value="1" Width="80" VerticalAlignment="Center" Margin="0,0,10,0" />
+        <TextBlock Text="Size variation" VerticalAlignment="Center" Margin="0,0,4,0" />
+        <Slider x:Name="SplitVariationSlider" Minimum="0" Maximum="1" Value="1" Width="80" VerticalAlignment="Center" Margin="0,0,10,0" />
+        <TextBlock Text="Stretch" VerticalAlignment="Center" Margin="0,0,4,0" />
+        <Slider x:Name="SplitStretchSlider" Minimum="0" Maximum="1" Value="0" Width="80" VerticalAlignment="Center" Margin="0,0,10,0" />
+        <TextBlock Text="Direction" VerticalAlignment="Center" Margin="0,0,4,0" />
+        <Slider x:Name="SplitDirectionSlider" Minimum="0" Maximum="180" Value="0" Width="80" VerticalAlignment="Center" Margin="0,0,12,0" />
+        <TextBlock Text="New borders:" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <ComboBox x:Name="SplitStyleBox" Width="170" Margin="0,0,12,0" />
+        <TextBlock Text="Selected centre:" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <ComboBox x:Name="SplitPinStyleBox" Width="200" Margin="0,0,12,0" />
+        <Button x:Name="SplitRerollButton" Content="Re-roll" Margin="0,0,6,0" Click="OnSplitRerollClick" />
+        <Button x:Name="SplitApplyButton" Content="Apply" Margin="0,0,12,0" Click="OnSplitApplyClick" />
+        <TextBlock x:Name="SplitHint" Opacity="0.7" VerticalAlignment="Center" />
       </WrapPanel>
     </StackPanel>
     <StackPanel DockPanel.Dock="Bottom" Margin="10,4">

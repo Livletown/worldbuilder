@@ -167,6 +167,7 @@ public sealed partial class MainWindow
             Key.T => TransformToolButton,
             Key.R => RiverToolButton,
             Key.C => CityToolButton,
+            Key.P => SplitToolButton,
             _ => null,
         };
         if (button == null)
