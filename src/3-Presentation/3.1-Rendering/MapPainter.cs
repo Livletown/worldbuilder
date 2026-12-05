@@ -20,6 +20,9 @@
 // scales them all, so panning never rebuilds anything. The map and the
 // highlight are separate so that MapView can redraw the highlight alone
 // when the cursor moves (see MapView.cs).
+//
+// Lone lines (step 6b, LoneLines.cs) are drawn last on the map sheet, in
+// their own colour and twice as thick, with a dot on each loose end.
 
 using System;
 using System.Collections.Generic;
@@ -41,6 +44,15 @@ public sealed class MapPainter
 
     /// <summary>Border width on screen, in pixels, whatever the zoom.</summary>
     public const double BorderPixels = 1.0;
+
+    /// <summary>The colour of lone lines (lines that belong to no province yet).</summary>
+    public static readonly Color LoneLineColour = Color.FromRgb(0xE0, 0x7B, 0x00);
+
+    /// <summary>Width of lone lines on screen, in pixels.</summary>
+    public const double LoneLinePixels = 2.0;
+
+    /// <summary>Radius of the dot on a loose end, in pixels.</summary>
+    public const double LooseEndPixels = 4.0;
 
     /// <summary>Width of the outline round the province under the cursor, in pixels.</summary>
     public const double HighlightPixels = 3.0;
@@ -130,6 +142,45 @@ public sealed class MapPainter
                 IBrush fill = BrushOf(WithOpacity(Colouring.ColourOf(shapes.ProvinceOf(provinceId))));
                 context.DrawGeometry(fill, borderPen, shapes.GeometryAt(provinceId, level));
                 LastDrawnCount++;
+            }
+        }
+    }
+
+    /// <summary>Draws the lone lines and their loose ends on top of the map (see the file header).</summary>
+    /// <param name="context">Where to draw.</param>
+    /// <param name="lone">The lone lines, or null for none.</param>
+    /// <param name="viewport">The current pan and zoom.</param>
+    /// <param name="size">The size of the drawing area in pixels.</param>
+    public void PaintLoneLines(DrawingContext context, LoneLines? lone, Viewport viewport, Size size)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(viewport);
+        if (lone == null || lone.Lines.Count == 0)
+        {
+            return;
+        }
+
+        // Drawn in screen pixels (each position converted), so the width and
+        // the dots keep their size at every zoom. Lone lines are few, so
+        // converting them one by one costs nothing noticeable.
+        IBrush brush = BrushOf(LoneLineColour);
+        Pen pen = new Pen(brush, LoneLinePixels);
+        using (context.PushClip(new Rect(size)))
+        {
+            foreach (IReadOnlyList<Position> line in lone.Lines)
+            {
+                for (int i = 0; i + 1 < line.Count; i++)
+                {
+                    Position a = viewport.ToScreen(line[i]);
+                    Position b = viewport.ToScreen(line[i + 1]);
+                    context.DrawLine(pen, new Point(a.X, a.Y), new Point(b.X, b.Y));
+                }
+            }
+
+            foreach (Position end in lone.LooseEnds)
+            {
+                Position at = viewport.ToScreen(end);
+                context.DrawEllipse(brush, null, new Point(at.X, at.Y), LooseEndPixels, LooseEndPixels);
             }
         }
     }

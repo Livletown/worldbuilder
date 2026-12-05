@@ -1,0 +1,94 @@
+// ProvinceMapTools.cs
+//
+// WHAT: the third part of the ProvinceMap class ("partial class": one class
+// written in several files): the edits and questions added in step 6b,
+// "Drawing tools v2":
+//   - lone borders (lines with no province on either side) and loose ends,
+//     so the screen can show lines that still need closing;
+//   - the border under a position, and erasing borders (the eraser);
+//   - moving a province, optionally fitting it to its neighbours.
+//
+// WHY A SEPARATE FILE: ProvinceMap.cs holds the core (drawing and merging)
+// and is near the 300-line limit. The algorithms themselves are in
+// BorderFinder.cs, BorderEraser.cs and ProvinceMover.cs.
+//
+// As with every edit of a ProvinceMap, the app calls EraseBorders and
+// MoveProvince only through commands (subset 1.5), which record them for undo.
+
+using System.Collections.Generic;
+
+namespace FantasyMap.Model.Geometry;
+
+/// <summary>Step 6b edits and questions of a province map (see the file header).</summary>
+public sealed partial class ProvinceMap
+{
+    /// <summary>
+    /// The borders that have no province on either side, for example a line
+    /// drawn in empty space that does not close an area yet. Sorted by ID.
+    /// </summary>
+    /// <returns>A new list of border IDs.</returns>
+    public List<string> FindLoneBorderIds()
+    {
+        return BorderFinder.FindLone(graph, store);
+    }
+
+    /// <summary>
+    /// How many border ends meet at a junction point. 1 means a loose end:
+    /// a line that stops there without joining anything.
+    /// </summary>
+    /// <param name="pointId">An existing point's ID.</param>
+    /// <returns>The number of border ends (a loop border counts twice).</returns>
+    public int BorderCountAt(string pointId)
+    {
+        return graph.DegreeOf(pointId);
+    }
+
+    /// <summary>Finds a junction point by ID.</summary>
+    /// <param name="pointId">An existing point's ID.</param>
+    /// <returns>The point.</returns>
+    public MapPoint GetPoint(string pointId)
+    {
+        return graph.GetPoint(pointId);
+    }
+
+    /// <summary>The border nearest to a position, if one lies within the distance (for the eraser).</summary>
+    /// <param name="where">The position, in map units.</param>
+    /// <param name="distance">How far to look, in map units, greater than 0.</param>
+    /// <returns>The border's ID, or null when none is that near.</returns>
+    public string? FindBorderNear(Position where, double distance)
+    {
+        return BorderFinder.FindNearest(graph, where, distance);
+    }
+
+    /// <summary>
+    /// Erases borders. Two provinces separated by an erased border become
+    /// one (the larger keeps its ID and name); a province whose coast is
+    /// erased disappears and leaves its other borders as lone lines.
+    /// See BorderEraser.cs.
+    /// </summary>
+    /// <param name="borderIds">The borders; IDs that do not exist are ignored.</param>
+    /// <returns>What changed; refused (nothing changed) when none of the borders exists.</returns>
+    public ProvinceChanges EraseBorders(IEnumerable<string> borderIds)
+    {
+        return BorderEraser.Erase(graph, store, borderIds);
+    }
+
+    /// <summary>
+    /// Moves a province; it keeps its ID and name. It never takes land from
+    /// other provinces (it fills only empty space). See ProvinceMover.cs.
+    /// </summary>
+    /// <param name="provinceId">An existing province's ID.</param>
+    /// <param name="offset">How far to move it, in map units (X to the right, Y down).</param>
+    /// <param name="fitDistance">0 for no fitting; otherwise gaps and overlaps narrower than this, in map units, are closed against the neighbours.</param>
+    /// <param name="snapDistance">The snap distance for the new outline, greater than 0.</param>
+    /// <returns>
+    /// What changed. A refusal may come after changes (when nothing of the
+    /// province would remain); the map must then be put back, which
+    /// MapEditor does for every command.
+    /// </returns>
+    /// <exception cref="System.ArgumentException">When the province does not exist.</exception>
+    public ProvinceChanges MoveProvince(string provinceId, Position offset, double fitDistance, double snapDistance)
+    {
+        return ProvinceMover.Move(graph, store, provinceId, offset, fitDistance, snapDistance);
+    }
+}

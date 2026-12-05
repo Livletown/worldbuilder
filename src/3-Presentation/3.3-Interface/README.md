@@ -8,4 +8,6 @@
 
 Files (step 6): `MainWindowFiles.cs` holds the rules (what is unsaved, when to autosave, recovery), `MainWindowFileButtons.cs` the buttons, dialogs (`ChoiceDialog`) and start-up. The background image (`MainWindowBackground.cs`) belongs to the map: its name and place are in the map editor, its bytes in the window, and it is saved as a copy beside the map file.
 
+Tools (step 6b): Pan (called Move before), Draw, Select, Erase, Move province, with "Fit to neighbours" (on by default) and "Fit selected".
+
 Layout lives in .axaml files; the matching .axaml.cs file holds the code behind it.

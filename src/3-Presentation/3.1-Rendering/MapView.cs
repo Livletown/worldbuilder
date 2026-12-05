@@ -77,6 +77,9 @@ public sealed partial class MapView : Control
         get { return shapes; }
     }
 
+    /// <summary>The lines of the shown map that belong to no province (drawn in their own colour).</summary>
+    public LoneLines Lone { get; } = new LoneLines();
+
     /// <summary>The province under the cursor, or null.</summary>
     public string? HoveredProvinceId { get; private set; }
 
@@ -106,6 +109,7 @@ public sealed partial class MapView : Control
         Map = map;
         shapes = map == null ? null : new ProvinceShapes(map);
         picker = shapes == null ? null : new ProvincePicker(shapes);
+        Lone.Refresh(map);
         fittedOnce = false;
         SetHovered(null);
         FitIfSized();
@@ -123,6 +127,7 @@ public sealed partial class MapView : Control
         }
 
         shapes.Update(changes);
+        Lone.Refresh(Map);
         RedrawMap();
         PickAgain();
     }
