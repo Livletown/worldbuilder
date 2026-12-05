@@ -211,6 +211,7 @@ public sealed partial class MainWindow
     }
 
     // Escape: clear the selection. Delete: delete the selected river or city.
+    // 1 to 9 and 0: map modes (MainWindowMapModes.cs).
     // Undo: Ctrl+Z (Cmd+Z on Mac).
     // Redo: Ctrl+Y, or Ctrl+Shift+Z (Cmd+Shift+Z on Mac).
     // Open: Ctrl+O. Save: Ctrl+S. Save as: Ctrl+Shift+S (Cmd on Mac).
@@ -234,6 +235,10 @@ public sealed partial class MainWindow
             if ((e.Key == Key.Delete || e.Key == Key.Back) && featureTool && e.Source is not TextBox)
             {
                 session!.DeleteSelectedFeature();
+                e.Handled = true;
+            }
+            else if (TryMapModeKey(e))
+            {
                 e.Handled = true;
             }
 

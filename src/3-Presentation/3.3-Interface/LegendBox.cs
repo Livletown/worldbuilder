@@ -1,0 +1,147 @@
+// LegendBox.cs (subset 3.3 Interface)
+//
+// WHAT: the legend of the shown map mode (step 8), drawn as a small box:
+//   Culture
+//   [■] Breton      12
+//   [■] Norman       7
+//   [■] (no value)   3
+// For a number attribute: a gradient bar from the scale's low colour to
+// its high colour, its two ends written below, then the smallest and
+// largest values found on the map. Long lists (hundreds of groups) scroll.
+//
+// WHY: the legend's CONTENT comes from the model (MapLegend, subset 1.3),
+// so the screen and later exported pictures (step 11) agree; this box only
+// draws it. "(no value)" uses the same neutral grey as the map
+// (AttributeColouring.NoValueColour), so its square matches the provinces.
+
+using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
+using FantasyMap.Model.Attributes;
+using FantasyMap.Presentation.Rendering;
+
+namespace FantasyMap.Presentation.Interface;
+
+/// <summary>Draws a map mode's legend (see the file header).</summary>
+public sealed class LegendBox : UserControl
+{
+    /// <summary>Most legend lines shown before the box scrolls, in pixels of height.</summary>
+    public const double MostLinesHeight = 260;
+
+    private readonly StackPanel content = new StackPanel { Spacing = 3 };
+
+    /// <summary>Creates an empty legend box.</summary>
+    public LegendBox()
+    {
+        Content = new Border
+        {
+            Background = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(0xC8, 0xCD, 0xD2)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(4),
+            Padding = new Thickness(8, 6),
+            Child = content,
+        };
+    }
+
+    /// <summary>The legend shown, or null before the first one.</summary>
+    public MapLegend? Shown { get; private set; }
+
+    /// <summary>Shows another legend (replaces the whole box).</summary>
+    /// <param name="legend">The legend to show.</param>
+    public void Show(MapLegend legend)
+    {
+        Shown = legend;
+        content.Children.Clear();
+        content.Children.Add(new TextBlock { Text = legend.Title, FontWeight = FontWeight.Bold });
+        if (legend.Note.Length > 0)
+        {
+            content.Children.Add(new TextBlock { Text = legend.Note, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, MaxWidth = 220 });
+        }
+
+        if (legend.Scale != null)
+        {
+            AddGradient(legend);
+        }
+
+        if (legend.Entries.Count == 0)
+        {
+            return;
+        }
+
+        // The lines go in a grid (square, name, count) inside a scroll area.
+        Grid lines = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        for (int i = 0; i < legend.Entries.Count; i++)
+        {
+            LegendEntry entry = legend.Entries[i];
+            lines.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            AddCell(lines, ColourSquare(entry.Colour), i, 0);
+            AddCell(lines, new TextBlock { Text = entry.Label, Margin = new Thickness(6, 1, 12, 1), VerticalAlignment = VerticalAlignment.Center }, i, 1);
+            AddCell(lines, new TextBlock
+            {
+                Text = entry.ProvinceCount.ToString(CultureInfo.InvariantCulture),
+                Opacity = 0.7,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
+            }, i, 2);
+        }
+
+        content.Children.Add(new ScrollViewer { Content = lines, MaxHeight = MostLinesHeight });
+    }
+
+    // The gradient bar of a number attribute, its two ends, and the values found.
+    private void AddGradient(MapLegend legend)
+    {
+        NumberScale scale = legend.Scale!;
+        LinearGradientBrush gradient = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 0.5, RelativeUnit.Relative),
+        };
+        gradient.GradientStops.Add(new GradientStop(ToColour(scale.LowColour), 0));
+        gradient.GradientStops.Add(new GradientStop(ToColour(scale.HighColour), 1));
+        content.Children.Add(new Border { Height = 14, Width = 200, Background = gradient, HorizontalAlignment = HorizontalAlignment.Left });
+
+        DockPanel ends = new DockPanel { Width = 200, HorizontalAlignment = HorizontalAlignment.Left };
+        TextBlock high = new TextBlock { Text = AttributeColours.FormatNumber(scale.High) };
+        DockPanel.SetDock(high, Dock.Right);
+        ends.Children.Add(high);
+        ends.Children.Add(new TextBlock { Text = AttributeColours.FormatNumber(scale.Low) });
+        content.Children.Add(ends);
+
+        string found = legend.SmallestValue == null
+            ? "No province has a number yet."
+            : "On the map: " + AttributeColours.FormatNumber(legend.SmallestValue.Value) + " to "
+                + AttributeColours.FormatNumber(legend.LargestValue!.Value) + " (" + legend.NumberCount + " provinces)";
+        content.Children.Add(new TextBlock { Text = found, Opacity = 0.75 });
+    }
+
+    // A 14-pixel square of a colour; null means "no value" (the map's grey).
+    private static Border ColourSquare(MapColour? colour)
+    {
+        Color fill = colour == null ? AttributeColouring.NoValueColour : ToColour(colour.Value);
+        return new Border
+        {
+            Width = 14,
+            Height = 14,
+            Background = new SolidColorBrush(fill),
+            BorderBrush = new SolidColorBrush(MapPainter.BorderColour),
+            BorderThickness = new Thickness(1),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+    }
+
+    private static void AddCell(Grid grid, Control cell, int row, int column)
+    {
+        Grid.SetRow(cell, row);
+        Grid.SetColumn(cell, column);
+        grid.Children.Add(cell);
+    }
+
+    private static Color ToColour(MapColour colour)
+    {
+        return Color.FromRgb(colour.Red, colour.Green, colour.Blue);
+    }
+}

@@ -1,35 +1,42 @@
 // MainWindowMapModes.cs (subset 3.3 Interface)
 //
-// WHAT: another part of the MainWindow class ("partial class"): the map
-// mode list and the attribute panel (step 7). The list holds "Provinces"
-// (each its own colour) and one entry per attribute the user created, and
-// for a group family one entry per level, largest first ("Geography:
-// Region"); picking one recolours the map. A new attribute is shown at once.
-// While a group level is shown, a click with the Select tool selects the
-// whole group (SelectTool.GroupOf).
+// WHAT: another part of the MainWindow class ("partial class"): map modes
+// and the attribute panel.
+//   - The modes (MapModeList.cs): "Provinces" (each its own colour), then one
+//     per attribute the user created, and for a group family one per level,
+//     largest first ("Geography: Region"). A new attribute is shown at once.
+//   - Switching (step 8): a button in the bar under the map (MapModeBar.cs),
+//     or keys 1 to 9 and 0 (the first ten modes).
+//   - The legend (step 8): a box in the map's lower-left corner (LegendBox.cs),
+//     made again after every change of the map, shown or hidden by the bar's
+//     "Legend" box.
+//   - While a group level is shown, a click with the Select tool selects the
+//     whole group (SelectTool.GroupOf).
 //
 // WHY: Alban's rule (5 December 2026): each attribute the user creates
-// becomes its own map mode automatically. Step 8 adds a legend and quick
-// switching by key; this file only keeps the list in step with the map.
+// becomes its own map mode automatically. The step 8 layout (Paradox-like,
+// see docs/steps/step-08.md): buttons under the map, keys, and a legend in
+// the map's corner.
 
 using System;
 using System.Collections.Generic;
+using Avalonia.Controls;
+using Avalonia.Input;
 using FantasyMap.Model.Attributes;
+using FantasyMap.Model.Geometry;
 using FantasyMap.Model.MapDocument;
 using FantasyMap.Presentation.Rendering;
 
 namespace FantasyMap.Presentation.Interface;
 
-/// <summary>Map modes and the attribute panel of the main window (see the file header).</summary>
+/// <summary>Map modes, the legend and the attribute panel of the main window (see the file header).</summary>
 public sealed partial class MainWindow
 {
-    // The attribute (and, for a group family, the level) of each entry of
-    // the map mode list after the first ("Provinces"), in the same order.
-    private readonly List<(string AttributeId, string? LevelId)> modeEntries = new List<(string AttributeId, string? LevelId)>();
-    private bool fillingModes;
+    // The modes shown in the bar, in order (rebuilt at every attribute change).
+    private List<MapModeEntry> modes = new List<MapModeEntry>();
     private bool modesConnected;
 
-    // The editor whose attribute notices the list follows (the open map's).
+    // The editor whose change notices the modes and the legend follow (the open map's).
     private MapEditor? followedEditor;
 
     /// <summary>The attribute whose map mode is shown, or null for plain provinces.</summary>
@@ -37,6 +44,12 @@ public sealed partial class MainWindow
 
     /// <summary>For a group family: the level shown; otherwise null.</summary>
     public string? ShownLevelId { get; private set; }
+
+    /// <summary>The map modes in the order of the bar (for tests).</summary>
+    public IReadOnlyList<MapModeEntry> MapModes
+    {
+        get { return modes; }
+    }
 
     /// <summary>Shows the map mode of an attribute, or plain provinces (null).</summary>
     /// <param name="attributeId">The attribute's ID, or null.</param>
@@ -48,13 +61,29 @@ public sealed partial class MainWindow
         FillMapModes();
     }
 
-    // Called when a map is opened: the panel and the list follow the new map.
+    /// <summary>Shows the mode at a position of the bar (what a button or a key does).</summary>
+    /// <param name="position">The position, from 0; nothing happens when there is no such mode.</param>
+    public void ShowMapModeAt(int position)
+    {
+        if (position < 0 || position >= modes.Count)
+        {
+            return;
+        }
+
+        ShownAttributeId = modes[position].AttributeId;
+        ShownLevelId = modes[position].LevelId;
+        ModeBar.Press(position);
+        ApplyMapMode();
+    }
+
+    // Called when a map is opened: the panel, the bar and the legend follow the new map.
     private void ConnectAttributes(MapEditor editor)
     {
         if (!modesConnected)
         {
             modesConnected = true;
-            MapModeBox.SelectionChanged += (sender, e) => OnMapModePicked();
+            ModeBar.ModeClicked += (sender, position) => ShowMapModeAt(position);
+            ModeBar.LegendToggled += (sender, wanted) => UpdateLegend();
             AttributeSidePanel.StatusMessage += (sender, message) => MessageText.Text = message;
             AttributeSidePanel.AttributeCreated += (sender, attributeId) => ShowMapMode(attributeId);
         }
@@ -63,10 +92,12 @@ public sealed partial class MainWindow
         if (followedEditor != null)
         {
             followedEditor.AttributesChanged -= OnAttributesChanged;
+            followedEditor.Changed -= OnMapEdited;
         }
 
         followedEditor = editor;
         editor.AttributesChanged += OnAttributesChanged;
+        editor.Changed += OnMapEdited;
         ShownAttributeId = null;
         AttributeSidePanel.Attach(session);
         FillMapModes();
@@ -77,72 +108,44 @@ public sealed partial class MainWindow
         FillMapModes();
     }
 
-    // Rebuilds the list (names may have changed) and applies the shown mode.
+    // A shape edit (a split, a merge, an erased province) changes the counts.
+    private void OnMapEdited(object? sender, ProvinceChanges e)
+    {
+        UpdateLegend();
+    }
+
+    // Rebuilds the list (names may have changed) and applies the shown mode;
+    // a shown attribute or level that was deleted falls back (MapModeList.PositionOf).
     private void FillMapModes()
     {
-        fillingModes = true;
-        modeEntries.Clear();
-        List<string> names = new List<string> { "Provinces (each its own colour)" };
-        int shownIndex = 0;
-        AttributeBook book = session?.Editor.Attributes ?? AttributeBook.Empty;
-        foreach (AttributeDefinition attribute in book.Attributes)
-        {
-            string name = attribute.Name.Length > 0 ? attribute.Name : "(no name)";
-            if (attribute.Kind == AttributeKind.Groups)
-            {
-                // One entry per level, largest first. The level to show: the
-                // one asked for if it still exists, otherwise the largest.
-                string wantedLevel = attribute.Levels[attribute.Levels.Count - 1].Id;
-                if (ShownLevelId != null && attribute.LevelIndex(ShownLevelId) >= 0)
-                {
-                    wantedLevel = ShownLevelId;
-                }
-
-                for (int i = attribute.Levels.Count - 1; i >= 0; i--)
-                {
-                    GroupLevel level = attribute.Levels[i];
-                    modeEntries.Add((attribute.Id, level.Id));
-                    names.Add(name + ": " + (level.Name.Length > 0 ? level.Name : "(no name)"));
-                    if (attribute.Id == ShownAttributeId && level.Id == wantedLevel)
-                    {
-                        shownIndex = names.Count - 1;
-                    }
-                }
-            }
-            else if (attribute.Kind != AttributeKind.FromNewerApp)
-            {
-                modeEntries.Add((attribute.Id, null));
-                names.Add(name);
-                if (attribute.Id == ShownAttributeId)
-                {
-                    shownIndex = names.Count - 1;
-                }
-            }
-        }
-
-        // Entry 0 is plain provinces (the shown attribute was deleted, or none was shown).
-        ShownAttributeId = shownIndex == 0 ? null : modeEntries[shownIndex - 1].AttributeId;
-        ShownLevelId = shownIndex == 0 ? null : modeEntries[shownIndex - 1].LevelId;
-        MapModeBox.ItemsSource = names;
-        MapModeBox.SelectedIndex = shownIndex;
-        fillingModes = false;
+        modes = MapModeList.Build(session?.Editor.Attributes ?? AttributeBook.Empty);
+        int shown = MapModeList.PositionOf(modes, ShownAttributeId, ShownLevelId);
+        ShownAttributeId = modes[shown].AttributeId;
+        ShownLevelId = modes[shown].LevelId;
+        ModeBar.Show(modes, shown);
         ApplyMapMode();
     }
 
-    private void OnMapModePicked()
+    // Keys 1 to 9 and 0 show the first ten modes, unless the key is typing
+    // in a box or comes with Ctrl, Cmd or Alt (OnKeyDown, MainWindowToolbar.cs).
+    private bool TryMapModeKey(KeyEventArgs e)
     {
-        if (fillingModes || MapModeBox.SelectedIndex < 0)
+        if (e.Source is TextBox || e.KeyModifiers != KeyModifiers.None)
         {
-            return;
+            return false;
         }
 
-        int index = MapModeBox.SelectedIndex;
-        ShownAttributeId = index == 0 ? null : modeEntries[index - 1].AttributeId;
-        ShownLevelId = index == 0 ? null : modeEntries[index - 1].LevelId;
-        ApplyMapMode();
+        int position = MapModeList.PositionOfKey(e.Key);
+        if (position < 0 || position >= modes.Count)
+        {
+            return false;
+        }
+
+        ShowMapModeAt(position);
+        return true;
     }
 
-    // Gives the painter the colouring of the shown mode and redraws.
+    // Gives the painter the colouring of the shown mode, redraws, and remakes the legend.
     private void ApplyMapMode()
     {
         if (ShownAttributeId == null || session == null)
@@ -161,6 +164,32 @@ public sealed partial class MainWindow
         }
 
         MapArea.RedrawMap();
+        UpdateLegend();
+    }
+
+    // Makes the legend of the shown mode again (counts change with every edit).
+    private void UpdateLegend()
+    {
+        Legend.IsVisible = ModeBar.LegendWanted && session != null;
+        if (!Legend.IsVisible)
+        {
+            return;
+        }
+
+        ProvinceMap map = session!.Editor.Map;
+        if (ShownAttributeId == null)
+        {
+            Legend.Show(MapLegend.ForPlainProvinces(map.ProvinceCount));
+            return;
+        }
+
+        List<string> ids = new List<string>(map.ProvinceCount);
+        foreach (Province province in map.Provinces)
+        {
+            ids.Add(province.Id);
+        }
+
+        Legend.Show(MapLegend.For(session.Editor.Attributes, ShownAttributeId, ShownLevelId, ids));
     }
 
     // For the Select tool: every province of the clicked province's group on the shown level.

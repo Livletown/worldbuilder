@@ -3,14 +3,15 @@
   The layout of the main window:
     - top: name and version, then the toolbar (open and save, maps, tools, undo and redo,
       background image to trace over), then the line style row (terrain
-      style and roughness for the pen, and the map mode: plain provinces or
-      one of the attributes the user created), then the river row (the
-      effects and channel width of new rivers, step 7b);
+      style and roughness for the pen), then the river row (the effects and
+      channel width of new rivers, step 7b);
     - right: the selected river or city (step 7b, only while one is selected),
       then the attribute panel (attributes, and the selected provinces' values);
-    - bottom: two status lines (the province under the cursor; the last
-      message from a tool, for example why a line was refused);
-    - the map (MapView, subset 3.1) fills the rest.
+    - bottom: the map mode bar (one button per map mode, keys 1 to 9 and 0,
+      and the Legend box; step 8), then two status lines (the province under
+      the cursor; the last message from a tool, for example why a line was refused);
+    - the map (MapView, subset 3.1) fills the rest, with the legend of the
+      shown map mode in its lower-left corner (step 8).
 -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -26,7 +27,7 @@
         <TextBlock x:Name="WelcomeText" Text="Worldbuilder" FontWeight="Bold" />
         <TextBlock x:Name="VersionText" Opacity="0.6" />
         <TextBlock x:Name="HelpText" Opacity="0.8"
-                   Text="Mouse wheel: zoom. Right-drag: move the map. Ctrl+Z / Ctrl+Y (Cmd on Mac): undo / redo. Ctrl+S: save. Esc: cancel." />
+                   Text="Mouse wheel: zoom. Right-drag: move the map. Ctrl+Z / Ctrl+Y (Cmd on Mac): undo / redo. Ctrl+S: save. Esc: cancel. Keys 1-9, 0: map modes." />
       </StackPanel>
       <WrapPanel Orientation="Horizontal">
         <Button x:Name="OpenButton" Content="Open..." Margin="0,0,6,0" Click="OnOpenClick" />
@@ -57,8 +58,6 @@
         <TextBlock Text="Roughness:" VerticalAlignment="Center" Margin="0,0,6,0" />
         <Slider x:Name="RoughnessSlider" Minimum="0" Maximum="1" Value="0.5" Width="140" VerticalAlignment="Center" Margin="0,0,12,0" />
         <TextBlock x:Name="StyleHint" Opacity="0.7" VerticalAlignment="Center" Margin="0,0,18,0" />
-        <TextBlock Text="Map mode:" VerticalAlignment="Center" Margin="0,0,6,0" />
-        <ComboBox x:Name="MapModeBox" Width="200" />
       </WrapPanel>
       <WrapPanel Orientation="Horizontal">
         <TextBlock Text="New rivers:" VerticalAlignment="Center" Margin="0,0,6,0" />
@@ -74,12 +73,16 @@
       <TextBlock x:Name="StatusText" Text="Preparing the demo map..." />
       <TextBlock x:Name="MessageText" Opacity="0.8" />
     </StackPanel>
+    <interface:MapModeBar x:Name="ModeBar" DockPanel.Dock="Bottom" />
     <Border DockPanel.Dock="Right" Width="290" BorderBrush="#C8CDD2" BorderThickness="1,0,0,0">
       <DockPanel>
         <interface:FeaturePanel x:Name="FeatureSidePanel" DockPanel.Dock="Top" />
         <interface:AttributePanel x:Name="AttributeSidePanel" />
       </DockPanel>
     </Border>
-    <rendering:MapView x:Name="MapArea" />
+    <Panel>
+      <rendering:MapView x:Name="MapArea" />
+      <interface:LegendBox x:Name="Legend" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" />
+    </Panel>
   </DockPanel>
 </Window>

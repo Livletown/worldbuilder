@@ -48,9 +48,9 @@ public sealed class GroupPanelTests
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(draft.Id, window.ShownAttributeId);
             Assert.Equal(region, window.ShownLevelId); // the largest level first
-            ComboBox modes = window.FindControl<ComboBox>("MapModeBox")!;
-            Assert.Equal("Geography: Region", ((IList<string>)modes.ItemsSource!)[modes.SelectedIndex]);
-            Assert.Equal("Geography: Area", ((IList<string>)modes.ItemsSource!)[modes.SelectedIndex + 1]);
+            MapModeBar modes = window.FindControl<MapModeBar>("ModeBar")!;
+            Assert.Equal("2  Geography: Region", modes.ButtonNames[modes.PressedPosition]);
+            Assert.Equal("3  Geography: Area", modes.ButtonNames[modes.PressedPosition + 1]);
 
             // West alone: a new region "Brittany" (the first palette colour).
             Click(session, view, West, false);
@@ -125,7 +125,7 @@ public sealed class GroupPanelTests
 
     // Regions are a 4 x 3 grid over the screen, areas a 12 x 9 grid inside
     // them; each province joins the area of the first screen point found in it.
-    private static AttributeDefinition DemoFamily(EditingSession session, MapView view)
+    internal static AttributeDefinition DemoFamily(EditingSession session, MapView view)
     {
         GroupLevel areaLevel = new GroupLevel(StableIds.NewLevelId(), "Area");
         GroupLevel regionLevel = new GroupLevel(StableIds.NewLevelId(), "Region");
@@ -192,7 +192,7 @@ public sealed class GroupPanelTests
         return window;
     }
 
-    private static void WaitForDemoMap(MainWindow window)
+    internal static void WaitForDemoMap(MainWindow window)
     {
         Stopwatch watch = Stopwatch.StartNew();
         while (!window.DemoMapShown.IsCompleted && watch.Elapsed.TotalSeconds < 60)

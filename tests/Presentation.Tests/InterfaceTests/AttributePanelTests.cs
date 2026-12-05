@@ -48,7 +48,7 @@ public sealed class AttributePanelTests
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(draft.Id, window.ShownAttributeId);
             Assert.IsType<AttributeColouring>(view.Painter.Colouring);
-            Assert.Equal(1, window.FindControl<ComboBox>("MapModeBox")!.SelectedIndex);
+            Assert.Equal(1, window.FindControl<MapModeBar>("ModeBar")!.PressedPosition);
             Assert.Single(panel.ListedAttributes);
 
             // No value yet: the neutral grey.
