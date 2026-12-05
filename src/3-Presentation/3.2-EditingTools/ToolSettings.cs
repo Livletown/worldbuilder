@@ -30,6 +30,13 @@ public static class ToolSettings
     /// <summary>A drawn line is simplified with this tolerance (Douglas-Peucker, LineSimplifier in 1.1).</summary>
     public const double SimplifyPixels = 0.5;
 
+    /// <summary>
+    /// A line drawn with a terrain style (a guide) is simplified with this
+    /// larger tolerance, which removes hand tremor and sway (up to about 3 pixels) but
+    /// keeps bends drawn on purpose.
+    /// </summary>
+    public const double GuideSimplifyPixels = 4;
+
     /// <summary>The colour of a stroke being drawn and of snap markers.</summary>
     public static readonly Color StrokeColour = Color.FromRgb(0xC0, 0x39, 0x2B);
 

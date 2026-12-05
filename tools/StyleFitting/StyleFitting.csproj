@@ -1,0 +1,17 @@
+<!--
+  Tool (not part of the app): fits the settings of the terrain styles to real
+  borders, and draws the gallery of fitted borders (step 6b, part B).
+  Run it as explained in README.md (command "fit", then a style name).
+
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>FantasyMap.Tools.StyleFitting</RootNamespace>
+    <AssemblyName>StyleFitting</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\1-Model\FantasyMap.Model.csproj" />
+  </ItemGroup>
+</Project>

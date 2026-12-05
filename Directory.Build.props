@@ -16,7 +16,7 @@
     <TargetFramework>net10.0</TargetFramework>
 
     <!-- The app's version. Bump it before tagging a release (see docs/RELEASING.md). -->
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
 
     <!-- Fixed language version, so a newer SDK never changes how code compiles. -->
     <LangVersion>14.0</LangVersion>

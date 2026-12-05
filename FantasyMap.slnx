@@ -25,4 +25,8 @@
   <Folder Name="/tests/Presentation.Tests/">
     <Project Path="tests/Presentation.Tests/FantasyMap.Presentation.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/" />
+  <Folder Name="/tools/StyleFitting/">
+    <Project Path="tools/StyleFitting/StyleFitting.csproj" />
+  </Folder>
 </Solution>
