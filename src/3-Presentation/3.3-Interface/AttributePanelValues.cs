@@ -6,7 +6,8 @@
 //   - category: a list of its choices, "(none)" first;
 //   - number and text: a box; Enter or leaving the box applies it
 //     (an empty box removes the value; details in TypedValueBox.cs);
-//   - yes/no: "(none)", "yes", "no".
+//   - yes/no: "(none)", "yes", "no";
+//   - group family: one row per level (AttributePanelGroups.cs).
 // With several provinces selected, a value picked applies to all of them
 // (one undo step); a row whose provinces differ shows "(mixed)".
 //
@@ -144,7 +145,11 @@ public sealed partial class AttributePanel
 
         foreach (AttributeDefinition attribute in session.Editor.Attributes.Attributes)
         {
-            if (attribute.Kind != AttributeKind.FromNewerApp)
+            if (attribute.Kind == AttributeKind.Groups)
+            {
+                selectionArea.Children.Add(MakeFamilyRows(attribute, selected));
+            }
+            else if (attribute.Kind != AttributeKind.FromNewerApp)
             {
                 selectionArea.Children.Add(MakeValueRow(attribute, selected));
             }
@@ -190,7 +195,7 @@ public sealed partial class AttributePanel
         return Labelled(attribute.Name.Length > 0 ? attribute.Name : "(no name)", editor);
     }
 
-    private TypedValueBox MakeTypedBox(string text, string placeholder, Func<string, string?> apply)
+    private TypedValueBox MakeTypedBox(string text, string placeholder, Func<string, string?> apply, bool enterOnly = false)
     {
         TypedValueBox box = new TypedValueBox(text, placeholder, apply, undo =>
         {
@@ -202,7 +207,7 @@ public sealed partial class AttributePanel
             {
                 session?.Redo();
             }
-        });
+        }, enterOnly);
         typedBoxes.Add(box);
         return box;
     }

@@ -3,7 +3,8 @@
 // WHAT: what the user is typing in the attribute window (AttributeDialog.cs)
 // before pressing OK: a name, a kind, and the kind's settings (choices with
 // colours, a number scale, yes/no colours), all as typed text. It checks
-// the text and builds the finished attribute.
+// the text and builds the finished attribute. For a group family (step 7
+// part B), its levels and groups (FamilyDraft.cs).
 //
 // WHY APART FROM THE WINDOW: the checks ("the high end must be above the
 // low end", "#zz0000 is not a colour") are the part most likely to have
@@ -76,6 +77,20 @@ public sealed class AttributeDraft
     /// <summary>For yes/no: the colour of "no" as typed.</summary>
     public string NoColourText { get; set; } = AttributeDefinition.UsualNoColour.ToHex();
 
+    /// <summary>For a group family: the levels, smallest first.</summary>
+    public List<LevelDraft> Levels { get; } = new List<LevelDraft>();
+
+    /// <summary>For a group family: the groups.</summary>
+    public List<GroupDraft> Groups { get; } = new List<GroupDraft>();
+
+    /// <summary>A colour of the fixed palette for new choices and groups, taken in turn.</summary>
+    /// <param name="index">Any number of 0 or more (the palette repeats).</param>
+    /// <returns>The colour, for example "#3a7bd5".</returns>
+    public static string PaletteColour(int index)
+    {
+        return ChoicePalette[Math.Abs(index % ChoicePalette.Length)];
+    }
+
     /// <summary>The draft of an existing attribute, to change it.</summary>
     /// <param name="attribute">The attribute (not one from a newer app).</param>
     /// <returns>The draft, filled with the attribute's settings.</returns>
@@ -98,6 +113,16 @@ public sealed class AttributeDraft
 
         draft.YesColourText = attribute.YesColour.ToHex();
         draft.NoColourText = attribute.NoColour.ToHex();
+        foreach (GroupLevel level in attribute.Levels)
+        {
+            draft.Levels.Add(new LevelDraft { Id = level.Id, Name = level.Name });
+        }
+
+        foreach (ProvinceGroup group in attribute.Groups)
+        {
+            draft.Groups.Add(new GroupDraft { Id = group.Id, Name = group.Name, ColourText = group.Colour.ToHex(), LevelId = group.LevelId });
+        }
+
         return draft;
     }
 
@@ -105,9 +130,37 @@ public sealed class AttributeDraft
     /// <returns>The new choice.</returns>
     public ChoiceDraft AddChoice()
     {
-        ChoiceDraft choice = new ChoiceDraft { ColourText = ChoicePalette[Choices.Count % ChoicePalette.Length] };
+        ChoiceDraft choice = new ChoiceDraft { ColourText = PaletteColour(Choices.Count) };
         Choices.Add(choice);
         return choice;
+    }
+
+    /// <summary>Adds an empty level at one end of a group family.</summary>
+    /// <param name="larger">True: on top (the largest level); false: at the bottom (the smallest).</param>
+    /// <returns>The new level.</returns>
+    public LevelDraft AddLevel(bool larger)
+    {
+        LevelDraft level = new LevelDraft();
+        Levels.Insert(larger ? Levels.Count : 0, level);
+        return level;
+    }
+
+    /// <summary>Removes a level and every group on it.</summary>
+    /// <param name="level">The level.</param>
+    public void RemoveLevel(LevelDraft level)
+    {
+        Levels.Remove(level);
+        Groups.RemoveAll(group => group.LevelId == level.Id);
+    }
+
+    /// <summary>Adds an empty group on a level, with the next colour of the palette.</summary>
+    /// <param name="levelId">The level's ID.</param>
+    /// <returns>The new group.</returns>
+    public GroupDraft AddGroup(string levelId)
+    {
+        GroupDraft group = new GroupDraft { LevelId = levelId, ColourText = PaletteColour(Groups.Count) };
+        Groups.Add(group);
+        return group;
     }
 
     /// <summary>Checks what was typed.</summary>
@@ -147,6 +200,10 @@ public sealed class AttributeDraft
         {
             return ColourProblem(YesColourText, "yes colour") ?? ColourProblem(NoColourText, "no colour");
         }
+        else if (Kind == AttributeKind.Groups)
+        {
+            return FamilyProblem();
+        }
 
         return null;
     }
@@ -176,6 +233,8 @@ public sealed class AttributeDraft
                 return AttributeDefinition.MakeNumber(Id, name, scale, extras);
             case AttributeKind.YesNo:
                 return AttributeDefinition.MakeYesNo(Id, name, Colour(YesColourText), Colour(NoColourText), extras);
+            case AttributeKind.Groups:
+                return FamilyBuilding.Build(Id, name, Levels, Groups, previous, Colour);
             default:
                 return AttributeDefinition.MakeText(Id, name, extras);
         }
@@ -192,6 +251,32 @@ public sealed class AttributeDraft
         }
 
         return choices;
+    }
+
+    private string? FamilyProblem()
+    {
+        if (Levels.Count == 0)
+        {
+            return "Add at least one level (for example Region).";
+        }
+
+        for (int i = 0; i < Levels.Count; i++)
+        {
+            if (Levels[i].Name.Trim().Length == 0)
+            {
+                return "Give level " + (i + 1) + " a name (for example Area or Region).";
+            }
+        }
+
+        foreach (GroupDraft group in Groups)
+        {
+            if (!MapColour.TryParse(group.ColourText.Trim(), out _))
+            {
+                return "The group '" + group.Name + "': '" + group.ColourText + "' is not a colour like #3a7bd5.";
+            }
+        }
+
+        return null;
     }
 
     private static string? ColourProblem(string text, string what)

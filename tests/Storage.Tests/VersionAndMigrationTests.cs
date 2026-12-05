@@ -130,9 +130,9 @@ public sealed class VersionAndMigrationTests
     }
 
     [Fact]
-    public void The_real_app_has_no_migrations_yet_and_writes_format_1_2()
+    public void The_real_app_has_no_migrations_yet_and_writes_format_1_3()
     {
-        Assert.Equal(new FormatVersion(1, 2), FormatVersion.Current);
+        Assert.Equal(new FormatVersion(1, 3), FormatVersion.Current);
         Assert.Empty(KnownMigrations.All());
     }
 }

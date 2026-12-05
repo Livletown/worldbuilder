@@ -9,7 +9,9 @@
 //       "low": 0, "high": 100000, "lowColour": "#ffffff", "highColour": "#1b5e20" },
 //     { "id": "at-3", "name": "Notes", "kind": "text" },
 //     { "id": "at-4", "name": "Coastal", "kind": "yesNo",
-//       "yesColour": "#3c8d4f", "noColour": "#c9cfd6" } ]
+//       "yesColour": "#3c8d4f", "noColour": "#c9cfd6" },
+//     { "id": "at-5", "name": "Geography", "kind": "groups", (format 1.3)
+//       "levels": [ ... ], "groups": [ ... ] } ]   (AttributesJsonGroups.cs)
 // The provinces' values are in each province (ProvinceValuesJson.cs).
 //
 // WHY A SEPARATE FILE: MapJsonReader and MapJsonWriter are near the
@@ -33,7 +35,7 @@ using FantasyMap.Model.Geometry;
 namespace FantasyMap.Storage.FormatAndVersions;
 
 /// <summary>Reads and writes the "attributes" list of a map file (see the file header).</summary>
-internal static class AttributesJson
+internal static partial class AttributesJson
 {
     /// <summary>Reads the list; an absent list gives an empty book.</summary>
     /// <param name="top">The top of the file.</param>
@@ -107,7 +109,7 @@ internal static class AttributesJson
         writer.WriteEndArray();
     }
 
-    /// <summary>The name of a kind in files: "category", "number", "text" or "yesNo".</summary>
+    /// <summary>The name of a kind in files: "category", "number", "text", "yesNo" or "groups".</summary>
     /// <param name="kind">A kind this app knows.</param>
     /// <returns>Its name.</returns>
     public static string KindName(AttributeKind kind)
@@ -122,6 +124,8 @@ internal static class AttributesJson
                 return FieldNames.KindText;
             case AttributeKind.YesNo:
                 return FieldNames.KindYesNo;
+            case AttributeKind.Groups:
+                return FieldNames.KindGroups;
             default:
                 throw new ArgumentException("A kind from a newer app has no name here.", nameof(kind));
         }
@@ -157,6 +161,10 @@ internal static class AttributesJson
             writer.WriteString(FieldNames.YesColour, attribute.YesColour.ToHex());
             writer.WriteString(FieldNames.NoColour, attribute.NoColour.ToHex());
         }
+        else if (attribute.Kind == AttributeKind.Groups)
+        {
+            WriteFamily(writer, attribute);
+        }
     }
 
     // Reads one attribute, or returns null when it has problems.
@@ -171,7 +179,8 @@ internal static class AttributesJson
             return null;
         }
 
-        if (kind != FieldNames.KindCategory && kind != FieldNames.KindNumber && kind != FieldNames.KindText && kind != FieldNames.KindYesNo)
+        if (kind != FieldNames.KindCategory && kind != FieldNames.KindNumber && kind != FieldNames.KindText
+            && kind != FieldNames.KindYesNo && kind != FieldNames.KindGroups)
         {
             // A kind from a newer app: kept whole and unchanged (file header).
             string? raw = item.WholeRawText();
@@ -192,6 +201,10 @@ internal static class AttributesJson
         else if (kind == FieldNames.KindText)
         {
             attribute = AttributeDefinition.MakeText(id, name, extras);
+        }
+        else if (kind == FieldNames.KindGroups)
+        {
+            attribute = ReadFamily(item, id, name, extras, problems);
         }
         else
         {
@@ -268,32 +281,5 @@ internal static class AttributesJson
         }
 
         return colour;
-    }
-
-    // Known fields that belong to another kind are refused (they would
-    // otherwise be lost silently: they are "known", so not kept as extras).
-    private static void RefuseFieldsOfOtherKinds(JsonFieldReader item, string kind, List<string> problems)
-    {
-        List<string> allowed = new List<string> { FieldNames.Id, FieldNames.Name, FieldNames.Kind };
-        if (kind == FieldNames.KindCategory)
-        {
-            allowed.Add(FieldNames.Choices);
-        }
-        else if (kind == FieldNames.KindNumber)
-        {
-            allowed.AddRange(new[] { FieldNames.Low, FieldNames.High, FieldNames.LowColour, FieldNames.HighColour });
-        }
-        else if (kind == FieldNames.KindYesNo)
-        {
-            allowed.AddRange(new[] { FieldNames.YesColour, FieldNames.NoColour });
-        }
-
-        foreach (string known in FieldNames.KnownInAttribute)
-        {
-            if (!allowed.Contains(known) && item.Has(known))
-            {
-                problems.Add(JsonFieldReader.Join(item.Path, known) + ": not allowed in a \"" + kind + "\" attribute.");
-            }
-        }
     }
 }

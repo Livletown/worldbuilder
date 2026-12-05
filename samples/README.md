@@ -10,6 +10,9 @@ text (see `tests/Storage.Tests/SampleFileTests.cs`).
   as a hole in the western province. Two borders carry a terrain-style recipe.
   Four attributes (format 1.2): Culture (a category with two choices),
   Population (a number), Notes (text) and Coastal (yes/no), with values.
+  One group family (format 1.3), Geography: the march "Lakeland" lies in the
+  realm "The Old Crown"; Westmarch is in Lakeland, Côte-d'Estval directly in
+  the realm (so both are in The Old Crown).
 
 The IDs here are readable names ("bd-river") to make the sample easy to
 follow. Maps made by the app use random IDs such as "bd-7k2m9q4x1c0z".

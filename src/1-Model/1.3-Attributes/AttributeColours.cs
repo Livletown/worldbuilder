@@ -14,6 +14,9 @@
 //   - yes/no: the yes or the no colour;
 //   - text: one colour (TextColour) for "has a text"; the text itself is read
 //     in the side panel, since words cannot be turned into colours;
+//   - group family (step 7 part B): one map mode per level; a province gets
+//     the colour of its group on that level (its own group, or the group
+//     that contains it); no group on that level means no colour;
 //   - no value, or a kind from a newer app: no colour (null); the screen
 //     then uses its own neutral grey.
 
@@ -31,8 +34,9 @@ public static class AttributeColours
     /// <summary>The colour a province gets in an attribute's map mode.</summary>
     /// <param name="attribute">The attribute.</param>
     /// <param name="value">The province's value, or null when it has none.</param>
+    /// <param name="levelId">For a group family: the level shown (null: the province's own group). Ignored otherwise.</param>
     /// <returns>The colour, or null for "no colour" (no value).</returns>
-    public static MapColour? ColourOf(AttributeDefinition attribute, AttributeValue? value)
+    public static MapColour? ColourOf(AttributeDefinition attribute, AttributeValue? value, string? levelId = null)
     {
         ArgumentNullException.ThrowIfNull(attribute);
         if (value == null || !value.Fits(attribute))
@@ -50,6 +54,8 @@ public static class AttributeColours
                 return value.Yes ? attribute.YesColour : attribute.NoColour;
             case AttributeKind.Text:
                 return value.Text!.Length > 0 ? TextColour : null;
+            case AttributeKind.Groups:
+                return GroupShown(attribute, value, levelId)?.Colour;
             default:
                 return null;
         }
@@ -58,8 +64,9 @@ public static class AttributeColours
     /// <summary>A value in words, for example "Breton", "12000", "yes".</summary>
     /// <param name="attribute">The attribute.</param>
     /// <param name="value">The value, or null.</param>
+    /// <param name="levelId">For a group family: the level shown (null: the province's own group). Ignored otherwise.</param>
     /// <returns>The words, or "(none)" when there is no value.</returns>
-    public static string Describe(AttributeDefinition attribute, AttributeValue? value)
+    public static string Describe(AttributeDefinition attribute, AttributeValue? value, string? levelId = null)
     {
         ArgumentNullException.ThrowIfNull(attribute);
         if (value == null || !value.Fits(attribute))
@@ -78,9 +85,23 @@ public static class AttributeColours
                 return value.Yes ? "yes" : "no";
             case AttributeKind.Text:
                 return value.Text!;
+            case AttributeKind.Groups:
+                ProvinceGroup? group = GroupShown(attribute, value, levelId);
+                if (group == null)
+                {
+                    return "(none)";
+                }
+
+                return group.Name.Length > 0 ? group.Name : "(a group without a name)";
             default:
                 return "(made by a newer version of the app)";
         }
+    }
+
+    // The group of a family value shown on a level (its own group when no level is given).
+    private static ProvinceGroup? GroupShown(AttributeDefinition attribute, AttributeValue value, string? levelId)
+    {
+        return levelId == null ? attribute.FindGroup(value.ChoiceId!) : attribute.GroupAtLevel(value.ChoiceId!, levelId);
     }
 
     /// <summary>

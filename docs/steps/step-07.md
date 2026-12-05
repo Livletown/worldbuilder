@@ -91,17 +91,81 @@ Written down, not changed:
 - Ctrl+S while a panel box has unapplied typing saves without it.
 - Attributes of an unknown kind are written on one long line.
 
-## Not done yet
-- Part B: province groups.
+## Not done yet (part A)
+- Part B: province groups (done below).
 - No legend and no quick map-mode keys (step 8). No values by date (step 9).
 - The colour of a choice is typed as "#rrggbb" with a preview square; there
   is no colour picker yet.
 - Attributes cannot be reordered.
 
-## What to try
+## What to try (part A)
 Open the app (0.2.0 once released), press "Demo map", then "New..." in the
 right panel: make "Culture" with two choices. The map turns grey (no values
 yet). Pick Select, Shift-click a few provinces, pick a culture in the panel:
 they take its colour. Ctrl+Z, Ctrl+Y. Make "Population" (number, 0 to 1000)
 and type values. Draw a line across a coloured province: both pieces keep
 the colour. Save, close, reopen: everything is back.
+
+## Part B: province groups (version 0.3.0, format 1.3)
+
+### What was built
+1. **Model (1.3, 1.5).** A new attribute kind, the group family
+   (`GroupFamily.cs`, `AttributeDefinitionGroups.cs`): user-named levels
+   (smallest first) and groups, each group with at most one parent on the
+   level just above (checked when a family is built, so a broken family cannot
+   exist). A province's value is its own smallest group; `GroupAtLevel` finds
+   its group on any level. `PlaceInGroupCommand` (+ `PlaceInGroupRules.cs`)
+   places provinces in a group, or a new one, in one undo step, and keeps
+   groups nested (rules in its header). `AttributeBook.ProvincesInGroup`
+   lists a group's provinces. Removing a group keeps its provinces in the
+   nearest larger group left.
+2. **Storage (2.1).** Format 1.3: kind `groups` with `levels` and `groups`
+   (`AttributesJsonGroups.cs`, `docs/file-format.md` 2.5.1). A 1.2 app keeps
+   such an attribute and its values unchanged. Sample: a family "Geography".
+3. **Screen (3.1 to 3.3).** The attribute window has a "Group family" kind:
+   levels (added at the top or the bottom, renamed, removed) and their groups
+   (name, colour, remove). The side panel has one row per level for the
+   selected provinces: pick a group, or type a name and press Enter for a new
+   one. One map mode per level ("Geography: Region"). In such a mode, a
+   Select click selects the whole group (Shift-click adds or removes it).
+
+### Why it was built this way
+- Alban's rules: families and levels are named by the user; provinces are
+  never split; families overlap (a diocese across two regions), groups
+  inside one family nest.
+- A family is one more attribute kind, so it reuses the book, undo, saving,
+  inheritance on cuts and map modes. Only the smallest group is stored per
+  province; larger ones follow from the parents, so a region can never
+  disagree with its areas.
+- Choosing a region for a province that is in an area moves the whole area
+  (one province cannot be in another region than its area). The status line
+  says so, since unselected provinces move too.
+
+### Independent review (part B)
+13 findings, all fixed except where noted: "none" on a level took the
+province out of the whole family (now only out of that level); a province
+directly in an empire could lose it when given an area (now refused with a
+clear message); provinces in different regions given one new area ended in
+the region of the first click (now refused); a removed shown level fell back
+to plain provinces (now the largest level left); the "new group" box applied
+on leaving it (now Enter only); moving a whole area was silent (now named);
+group lookup was a list search at every redraw (now a dictionary); group
+order in the window could change (now the user's order); a group ID already
+used crashed (now refused); readability fixes.
+
+### Not done yet (part B)
+- Moving a whole group on the map in one action (the Move tool moves one
+  province; selecting a group works, moving it is for a later step).
+- Groups cannot be reordered or moved to another level in the window (place
+  provinces again from the panel instead).
+- No legend for group colours yet (step 8).
+
+### What to try (part B)
+Press "Demo map", then "New..." and pick "Group family". Name it
+"Geography", name its level "Area", click "Add a larger level" and name it
+"Region"; OK. The map mode is now "Geography: Region". Pick Select,
+Shift-click some provinces, type "Brittany" in "New region" and press Enter:
+they turn one colour. Click one of them: the whole region is selected.
+Switch the map mode to "Geography: Area", make areas the same way, and see
+that the region follows. Make a second family ("Church", level "Diocese")
+across two regions: families overlap. Save, close, reopen.

@@ -2,10 +2,11 @@
 //
 // WHAT: reads and writes the optional "values" of a province (format 1.2,
 // step 7): one entry per attribute the province has a value for. Example:
-//   "values": { "at-1": "ch-1", "at-2": 12000, "at-3": "Founded in 1066.", "at-4": true }
+//   "values": { "at-1": "ch-1", "at-2": 12000, "at-3": "Founded in 1066.", "at-4": true, "at-5": "gr-1" }
 // The kind of each value depends on its attribute: a category gives its
 // choice's ID (text), a number a number, a text attribute some text, a
-// yes/no attribute true or false. An attribute made by a newer app keeps
+// yes/no attribute true or false, a group family (format 1.3) the ID of the
+// province's own (smallest) group. An attribute made by a newer app keeps
 // its values raw and unchanged.
 //
 // WHY THE VALUES SIT INSIDE EACH PROVINCE: reading a province in the file
@@ -105,6 +106,7 @@ internal static class ProvinceValuesJson
         switch (value.Kind)
         {
             case AttributeKind.Category:
+            case AttributeKind.Groups:
                 writer.WriteStringValue(value.ChoiceId);
                 break;
             case AttributeKind.Number:
@@ -137,6 +139,15 @@ internal static class ProvinceValuesJson
                 }
 
                 return AttributeValue.FromChoice(choiceId);
+            case AttributeKind.Groups:
+                string? groupId = TextOf(node, kind);
+                if (groupId == null || attribute.FindGroup(groupId) == null)
+                {
+                    problems.Add(where + ": must be the ID of one of the groups of '" + attribute.Name + "'.");
+                    return null;
+                }
+
+                return AttributeValue.FromGroup(groupId);
             case AttributeKind.Number:
                 if (kind != JsonValueKind.Number)
                 {
