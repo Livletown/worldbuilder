@@ -37,6 +37,10 @@
 // (8 screen pixels each side) can be crossed by such a piece and is then
 // cut, instead of being left whole.
 //
+// STEP 10c: the five steps are now written once, for a whole group of
+// provinces (ProvinceGroupMover.cs); a single move is a group of one. The
+// group's checks (CheckShapes, VanishedProvince) are at the end of this file.
+//
 // WHY "NEIGHBOURS WIN": a province is usually moved to fill a gap or to sit
 // against a coast; cutting into the neighbours would silently change
 // provinces the user did not touch. If nothing of the province remains
@@ -190,5 +194,50 @@ internal static partial class ProvinceMover
         });
         AddLineResult report = new AddLineResult(added, drawn.ChangedBorderIds, removedBorders, drawn.AddedPointIds);
         return ProvinceUpdater.Apply(graph, store, faces, affected, report, removedPoints, rules);
+    }
+
+    // Step 5's last check: why the edit is refused when a province of the
+    // group got no land at all, or null when every one is still there.
+    private static string? VanishedProvince(ProvinceStore store, IReadOnlyList<ShapeToPlace> shapes, List<Province> records)
+    {
+        for (int i = 0; i < shapes.Count; i++)
+        {
+            if (!store.Has(shapes[i].ProvinceId))
+            {
+                string name = records[i].Name;
+                return shapes.Count == 1
+                    ? "Nothing of the province would remain there: other provinces cover that place."
+                    : "One of the provinces would be completely covered by other provinces there" + (name.Length > 0 ? " (" + name + ")." : ".");
+            }
+        }
+
+        return null;
+    }
+
+    // Problems found before anything is changed: an ID used twice, or a
+    // province with a hole (what should happen to what is inside is still
+    // an open question, as for a single move).
+    private static string? CheckShapes(ProvinceStore store, IReadOnlyList<ShapeToPlace> shapes)
+    {
+        if (shapes.Count == 0)
+        {
+            return "No province to place.";
+        }
+
+        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (ShapeToPlace shape in shapes)
+        {
+            if (!seen.Add(shape.ProvinceId))
+            {
+                return "The same province was given twice.";
+            }
+
+            if (store.Has(shape.ProvinceId) && store.Get(shape.ProvinceId).Rings.Count > 1)
+            {
+                return "Provinces with a hole (a lake or a province inside) cannot be moved yet.";
+            }
+        }
+
+        return null;
     }
 }

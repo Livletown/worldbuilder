@@ -108,7 +108,7 @@ public sealed class GroupEditCommandTests
         string borderId = editor.Map.Borders[0].Id;
         ShapeTransform bigger = new ShapeTransform(new Position(0, 0), new Position(350, 300), 3, 0);
 
-        List<Position> regenerated = BorderRestyler.For(editor).NewLine(editor.Map, borderId, bigger)!;
+        List<Position> regenerated = BorderRestyler.For(editor).NewLine(editor.Map, borderId, bigger, 0.02)!;
         List<Position> present = editor.Map.FullLine(editor.Map.GetBorder(borderId));
         Assert.Equal(bigger.Apply(present[0]), regenerated[0]);
         Assert.Equal(bigger.Apply(present[present.Count - 1]), regenerated[regenerated.Count - 1]);
@@ -144,6 +144,54 @@ public sealed class GroupEditCommandTests
 
         editor.Undo();
         Assert.Equal(before, MapFingerprint.Of(editor.Map));
+    }
+
+    [Fact]
+    public void A_copy_landing_in_two_separate_places_gives_both_pieces_its_values()
+    {
+        // A wall province (x 40 to 50) splits the empty space: a wide copy
+        // pasted across it lands on both sides, as two provinces.
+        MapEditor editor = new MapEditor();
+        editor.Execute(new DrawLineCommand(Shapes.Line(40, -50, 50, -50, 50, 50, 40, 50, 40, -50), 0.25));
+        editor.Execute(new DrawLineCommand(Shapes.Line(100, 0, 140, 0, 140, 10, 100, 10, 100, 0), 0.25));
+        string source = editor.Map.FindProvinceAt(new Position(120, 5))!;
+        AttributeDefinition text = AttributeDefinition.MakeText("at-note", "Note");
+        editor.Execute(new CreateAttributeCommand(text));
+        editor.Execute(new SetAttributeValueCommand("at-note", new[] { source }, AttributeValue.FromText("wet")));
+        CopiedProvince copy = CopiedProvince.From(editor.Map, source)!;
+
+        PasteProvincesCommand paste = new PasteProvincesCommand(new[] { copy }, new Position(-75, 0), 0, 0.25);
+        CommandResult result = editor.Execute(paste);
+        Assert.True(result.WasDone, result.RefusalReason);
+        string left = editor.Map.FindProvinceAt(new Position(30, 5))!;
+        string right = editor.Map.FindProvinceAt(new Position(60, 5))!;
+        Assert.NotEqual(left, right);
+        Assert.Equal(2, paste.ValuesFrom.Count);
+        Assert.Equal(AttributeValue.FromText("wet"), editor.Attributes.ValueOf("at-note", left));
+        Assert.Equal(AttributeValue.FromText("wet"), editor.Attributes.ValueOf("at-note", right));
+    }
+
+    [Fact]
+    public void Fitting_a_whole_selection_in_place_is_one_step()
+    {
+        MapEditor editor = new MapEditor();
+        editor.Execute(new DrawLineCommand(Shapes.Line(0, 0, 10, 0, 10, 10, 0, 10, 0, 0), 0.25));
+        editor.Execute(new DrawLineCommand(Shapes.Line(11, 0, 21, 0, 21, 10, 11, 10, 11, 0), 0.25));
+        editor.Execute(new DrawLineCommand(Shapes.Line(22, 0, 32, 0, 32, 10, 22, 10, 22, 0), 0.25));
+        List<string> all = new List<string>();
+        foreach (Province province in editor.Map.Provinces)
+        {
+            all.Add(province.Id);
+        }
+
+        int steps = editor.History.UndoCount;
+        ShapeTransform none = ShapeTransform.Move(new Position(0, 0));
+        Assert.False(editor.Execute(new TransformProvincesCommand(all, none, 0, 0.25)).WasDone);
+        CommandResult result = editor.Execute(new TransformProvincesCommand(all, none, 2, 0.25));
+        Assert.True(result.WasDone, result.RefusalReason);
+        Assert.Equal("Fit provinces", editor.History.NextUndoName);
+        Assert.Equal(steps + 1, editor.History.UndoCount);
+        Assert.Equal(3, editor.Map.ProvinceCount);
     }
 
     [Fact]

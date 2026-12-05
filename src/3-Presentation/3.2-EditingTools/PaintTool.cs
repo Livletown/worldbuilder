@@ -67,6 +67,13 @@ public sealed class PaintTool : IMapTool
     /// <summary>The value painted; null paints "no value" (an eraser for values).</summary>
     public AttributeValue? Value { get; set; }
 
+    /// <summary>
+    /// True once a value was really chosen (in the Paint row, or picked up
+    /// with Shift-click). Until then the tool paints nothing: a forgotten
+    /// choice must not erase values by painting "no value" (review of step 10c).
+    /// </summary>
+    public bool ValueChosen { get; set; }
+
     /// <summary>The provinces marked by the stroke in progress.</summary>
     public IReadOnlyList<string> Marked
     {
@@ -85,6 +92,12 @@ public sealed class PaintTool : IMapTool
         if (AttributeId == null)
         {
             StatusMessage?.Invoke(this, "Pick an attribute's map mode first: the Paint tool paints the map mode shown.");
+            return;
+        }
+
+        if (!ValueChosen)
+        {
+            StatusMessage?.Invoke(this, "Choose the value to paint in the Paint row first (\"(none)\" removes values).");
             return;
         }
 
@@ -146,8 +159,9 @@ public sealed class PaintTool : IMapTool
             result = CommandResult.Refused("Set value", "internal error: " + problem.Message);
         }
 
+        string what = Value == null ? "Removed the value of " : "Painted ";
         StatusMessage?.Invoke(this, result.WasDone
-            ? "Painted " + provinces.Count + " province" + (provinces.Count == 1 ? "." : "s.")
+            ? what + provinces.Count + " province" + (provinces.Count == 1 ? "." : "s.")
             : "Not painted: " + result.RefusalReason);
     }
 
@@ -212,6 +226,7 @@ public sealed class PaintTool : IMapTool
         }
 
         Value = editor.Attributes.ValueOf(AttributeId, under);
+        ValueChosen = true;
         ValuePicked?.Invoke(this, EventArgs.Empty);
         StatusMessage?.Invoke(this, "Value picked up from the province.");
     }

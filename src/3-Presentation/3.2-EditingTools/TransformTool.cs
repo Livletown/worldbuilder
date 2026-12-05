@@ -176,6 +176,17 @@ public sealed partial class TransformTool : IMapTool
             double before = Math.Atan2(pressedMap.Y - centre.Y, pressedMap.X - centre.X);
             double now = Math.Atan2(here.Y - centre.Y, here.X - centre.X);
             double degrees = (now - before) * 180.0 / Math.PI;
+            // Brought into -180 to 180, so a small turn the other way reads
+            // "-100 degrees", not "260 degrees".
+            if (degrees > 180)
+            {
+                degrees -= 360;
+            }
+            else if (degrees <= -180)
+            {
+                degrees += 360;
+            }
+
             degrees = Math.Round(degrees, 1);
             if (stepAngles)
             {

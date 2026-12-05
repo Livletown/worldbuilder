@@ -36,9 +36,10 @@ public sealed partial class ProvinceMap
     /// <param name="snapDistance">The snap distance for the outlines, greater than 0.</param>
     /// <param name="pieceOrigins">New province ID -> the province of the group it is a piece of (a province split in
     /// two by other land becomes two provinces). Empty when there is no such piece.</param>
+    /// <param name="refuseIfNothingFitted">True for "fit in place": refused when no border is near enough to fit to.</param>
     /// <returns>What changed, or why it was refused.</returns>
     public ProvinceChanges PlaceShapes(IReadOnlyList<ShapeToPlace> shapes, double fitDistance, double snapDistance,
-        out Dictionary<string, string> pieceOrigins)
+        out Dictionary<string, string> pieceOrigins, bool refuseIfNothingFitted = false)
     {
         ArgumentNullException.ThrowIfNull(shapes);
         pieceOrigins = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -54,7 +55,7 @@ public sealed partial class ProvinceMap
         ProvinceChanges changes;
         try
         {
-            changes = ProvinceMover.Place(graph, store, shapes, fitDistance, snapDistance, false, pieceOrigins);
+            changes = ProvinceMover.Place(graph, store, shapes, fitDistance, snapDistance, refuseIfNothingFitted, pieceOrigins);
         }
         catch (Exception)
         {

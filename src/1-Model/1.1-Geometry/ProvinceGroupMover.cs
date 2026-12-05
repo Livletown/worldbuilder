@@ -57,25 +57,10 @@ internal static partial class ProvinceMover
             return ProvinceChanges.Refused(problem);
         }
 
-        // Step 1.
-        List<Province> records = new List<Province>();
-        foreach (ShapeToPlace shape in shapes)
-        {
-            records.Add(store.Has(shape.ProvinceId)
-                ? store.Get(shape.ProvinceId)
-                : new Province(shape.ProvinceId, shape.Name, new List<ProvinceRing>(), shape.Extras));
-        }
-
-        // Step 2.
+        // Steps 1 and 2.
         List<string> removedBorders = new List<string>();
         List<string> removedPoints = new List<string>();
-        List<string> ids = new List<string>();
-        foreach (ShapeToPlace shape in shapes)
-        {
-            ids.Add(shape.ProvinceId);
-        }
-
-        LiftOutAll(graph, store, ids, removedBorders, removedPoints);
+        List<Province> records = RememberAndLiftOut(graph, store, shapes, removedBorders, removedPoints);
 
         // Step 3.
         bool fitting = fitDistance > 0;
@@ -110,45 +95,33 @@ internal static partial class ProvinceMover
             ClaimUnclaimed = (face, inside) => ownerOf(face.Outlines(graph), inside),
         };
         ProvinceChanges changes = GiveAreas(graph, store, drawn, erasedPieces, removedBorders, removedPoints, rules);
-        foreach (ShapeToPlace shape in shapes)
+        string? vanished = VanishedProvince(store, shapes, records);
+        if (vanished != null)
         {
-            if (!store.Has(shape.ProvinceId))
-            {
-                string name = shape.Name;
-                return ProvinceChanges.Refused(shapes.Count == 1
-                    ? "Nothing of the province would remain there: other provinces cover that place."
-                    : "One of the provinces would be completely covered by other provinces there" + (name.Length > 0 ? " (" + name + ")." : "."));
-            }
+            return ProvinceChanges.Refused(vanished);
         }
 
         return JoinTouchingPieces(graph, store, shapes, changes, ownerOf, pieceOrigins);
     }
 
-    // Problems found before anything is changed: an ID used twice, or a
-    // province with a hole (what should happen to what is inside is still
-    // an open question, as for a single move).
-    private static string? CheckShapes(ProvinceStore store, IReadOnlyList<ShapeToPlace> shapes)
+    // Steps 1 and 2: remembers every province of the group (existing ones
+    // as they are; new ones made from the shape's name and extras), then
+    // lifts the existing ones out.
+    private static List<Province> RememberAndLiftOut(BorderGraph graph, ProvinceStore store, IReadOnlyList<ShapeToPlace> shapes,
+        List<string> removedBorders, List<string> removedPoints)
     {
-        if (shapes.Count == 0)
-        {
-            return "No province to place.";
-        }
-
-        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+        List<Province> records = new List<Province>();
+        List<string> ids = new List<string>();
         foreach (ShapeToPlace shape in shapes)
         {
-            if (!seen.Add(shape.ProvinceId))
-            {
-                return "The same province was given twice.";
-            }
-
-            if (store.Has(shape.ProvinceId) && store.Get(shape.ProvinceId).Rings.Count > 1)
-            {
-                return "Provinces with a hole (a lake or a province inside) cannot be moved yet.";
-            }
+            records.Add(store.Has(shape.ProvinceId)
+                ? store.Get(shape.ProvinceId)
+                : new Province(shape.ProvinceId, shape.Name, new List<ProvinceRing>(), shape.Extras));
+            ids.Add(shape.ProvinceId);
         }
 
-        return null;
+        LiftOutAll(graph, store, ids, removedBorders, removedPoints);
+        return records;
     }
 
     /// <summary>

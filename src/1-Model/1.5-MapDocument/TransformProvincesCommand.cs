@@ -2,7 +2,8 @@
 //
 // WHAT: the command "move, resize or turn provinces" (step 10c): every
 // selected province is moved, resized and/or turned together, as one undo
-// step. They keep their IDs, names and values. Like a single move, they
+// step. With a transform that changes nothing and a fit distance, it is
+// "fit provinces": the whole selection is fitted to its neighbours in place. They keep their IDs, names and values. Like a single move, they
 // never take land from other provinces: they fill only empty space.
 //
 // WHY: the merged Select tool moves a whole selection, and the Scale and
@@ -74,6 +75,11 @@ public sealed class TransformProvincesCommand : IMapCommand, ICopiesValues
         get
         {
             string what = provinceIds.Count == 1 ? "province" : "provinces";
+            if (transform.ChangesNothing)
+            {
+                return "Fit " + what;
+            }
+
             if (transform.Scale != 1)
             {
                 return "Resize " + what;
@@ -94,7 +100,10 @@ public sealed class TransformProvincesCommand : IMapCommand, ICopiesValues
     {
         ArgumentNullException.ThrowIfNull(map);
         valuesFrom = new Dictionary<string, string>(StringComparer.Ordinal);
-        if (transform.ChangesNothing)
+        // A transform that changes nothing is "fit in place": allowed only
+        // with fitting, and refused when no border is near enough to fit to.
+        bool fitInPlace = transform.ChangesNothing;
+        if (fitInPlace && fitDistance <= 0)
         {
             return "The provinces were not moved.";
         }
@@ -104,7 +113,8 @@ public sealed class TransformProvincesCommand : IMapCommand, ICopiesValues
         Func<string, List<Position>?>? newLineOf = null;
         if (restyler != null && transform.Scale != 1)
         {
-            newLineOf = borderId => restyler.NewLine(map, borderId, transform);
+            double gap = 2 * FineSnap.From(snapDistance);
+            newLineOf = borderId => restyler.NewLine(map, borderId, transform, gap);
         }
 
         List<ShapeToPlace> shapes = new List<ShapeToPlace>();
@@ -129,7 +139,7 @@ public sealed class TransformProvincesCommand : IMapCommand, ICopiesValues
         // drawn with the fine snap distance (FineSnap.cs). Fitting, if on,
         // still pulls the outlines onto the neighbours' borders.
         double drawSnap = newLineOf == null ? snapDistance : FineSnap.From(snapDistance);
-        ProvinceChanges changes = map.PlaceShapes(shapes, fitDistance, drawSnap, out Dictionary<string, string> pieces);
+        ProvinceChanges changes = map.PlaceShapes(shapes, fitDistance, drawSnap, out Dictionary<string, string> pieces, fitInPlace);
         valuesFrom = pieces;
         return changes.RefusalReason;
     }

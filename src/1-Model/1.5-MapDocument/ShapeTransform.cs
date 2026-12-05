@@ -54,12 +54,15 @@ public sealed class ShapeTransform
         double radians = angleDegrees * Math.PI / 180.0;
         cosine = PlainMath.Cosine(radians);
         sine = PlainMath.Sine(radians);
-        // Exact values for the turns people use most, so a quarter turn
-        // does not leave a 1e-16 crumb on every position.
-        if (angleDegrees == 0)
+        // Exact values for whole quarter turns (0, 90, 180, 270 degrees...):
+        // PlainMath is accurate to about 1e-11, so a quarter turn and back
+        // would otherwise leave tiny crumbs on every position.
+        double quarters = angleDegrees / 90.0;
+        if (quarters == Math.Floor(quarters))
         {
-            cosine = 1;
-            sine = 0;
+            long turn = ((long)quarters % 4 + 4) % 4;
+            cosine = turn == 0 ? 1 : (turn == 2 ? -1 : 0);
+            sine = turn == 1 ? 1 : (turn == 3 ? -1 : 0);
         }
     }
 

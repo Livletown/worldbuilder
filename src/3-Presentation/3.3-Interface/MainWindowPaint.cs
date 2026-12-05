@@ -59,10 +59,14 @@ public sealed partial class MainWindow
 
         PaintTool painter = session.Painter;
         AttributeDefinition? attribute = ShownAttributeId == null ? null : session.Editor.Attributes.Find(ShownAttributeId);
-        AttributeValue? keep = painter.AttributeId == attribute?.Id ? painter.Value : null;
-        painter.AttributeId = attribute?.Id;
+        // Another attribute (or level): the value must be chosen again. An
+        // attribute made by a newer app version cannot be painted at all.
+        bool same = painter.AttributeId == attribute?.Id && painter.GroupLevelId == ShownLevelId;
+        bool paintable = attribute != null && attribute.Kind != AttributeKind.FromNewerApp;
+        painter.Value = same ? painter.Value : null;
+        painter.ValueChosen = same && painter.ValueChosen;
+        painter.AttributeId = paintable ? attribute!.Id : null;
         painter.GroupLevelId = ShownLevelId;
-        painter.Value = keep;
         fillingPaint = true;
         paintValues = new List<AttributeValue?>();
         List<string> names = new List<string>();
@@ -117,11 +121,11 @@ public sealed partial class MainWindow
 
         fillingPaint = true;
         AttributeValue? value = session.Painter.Value;
-        int index = paintValues.FindIndex(candidate => Equals(candidate, value));
+        int index = session.Painter.ValueChosen ? paintValues.FindIndex(candidate => Equals(candidate, value)) : -1;
         PaintValueBox.SelectedIndex = index;
         if (PaintTextBox.IsVisible)
         {
-            PaintTextBox.Text = value == null ? "" : (value.Kind == AttributeKind.Text ? value.Text : value.Number.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            PaintTextBox.Text = value == null || !session.Painter.ValueChosen ? "" : (value.Kind == AttributeKind.Text ? value.Text : value.Number.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         fillingPaint = false;
@@ -135,7 +139,9 @@ public sealed partial class MainWindow
         }
 
         int index = PaintValueBox.SelectedIndex;
-        session.Painter.Value = index >= 0 && index < paintValues.Count ? paintValues[index] : null;
+        bool picked = index >= 0 && index < paintValues.Count;
+        session.Painter.Value = picked ? paintValues[index] : null;
+        session.Painter.ValueChosen = picked;
     }
 
     private void OnPaintTextChanged()
@@ -153,9 +159,8 @@ public sealed partial class MainWindow
 
         string? problem = ValueChoices.ReadTyped(attribute, PaintTextBox.Text ?? "", out AttributeValue? value);
         PaintHint.Text = problem ?? "";
-        if (problem == null)
-        {
-            session.Painter.Value = value;
-        }
+        // A wrong number paints nothing (not the value typed before).
+        session.Painter.ValueChosen = problem == null;
+        session.Painter.Value = problem == null ? value : null;
     }
 }

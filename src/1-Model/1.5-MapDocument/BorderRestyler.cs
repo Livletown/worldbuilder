@@ -13,7 +13,10 @@
 // same seed, the new line keeps the "personality" of the old one.
 //
 // Borders without a recipe (drawn exactly, or cut by a later line) are
-// simply resized. The new line's ends are set exactly on the resized
+// simply resized, and so is a border whose new line would come too close
+// to itself. Known limit: the new borders get no recipe of their own (the
+// whole outline is drawn as one line and cut), so a second resize cannot
+// generate them again. The new line's ends are set exactly on the resized
 // junctions, so the outline stays closed.
 
 using System;
@@ -57,8 +60,10 @@ public sealed class BorderRestyler
     /// <param name="map">The map, to read the border's present ends.</param>
     /// <param name="borderId">The border.</param>
     /// <param name="transform">The resize (and turn, and move).</param>
+    /// <param name="gap">How close the new line may come to itself, in map units (as for a styled pen line:
+    /// twice the fine snap distance). A line coming closer is not used: the border is then only resized.</param>
     /// <returns>The new line, or null.</returns>
-    public List<Position>? NewLine(ProvinceMap map, string borderId, ShapeTransform transform)
+    public List<Position>? NewLine(ProvinceMap map, string borderId, ShapeTransform transform, double gap)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(borderId);
@@ -82,6 +87,10 @@ public sealed class BorderRestyler
         guide[0] = transform.Apply(present[0]);
         guide[guide.Count - 1] = transform.Apply(present[present.Count - 1]);
         double roughness = Math.Clamp(recipe.Roughness, BorderRecipe.MinimumRoughness, BorderRecipe.MaximumRoughness);
-        return style.Generate(guide, roughness, recipe.Seed);
+        List<Position> line = style.Generate(guide, roughness, recipe.Seed);
+
+        // As for the pen (DrawLineCommand): a line touching itself would be
+        // glued together when drawn; the plain resized line is used instead.
+        return CrossingFinder.FindSelfCrossings(line, gap).Count == 0 ? line : null;
     }
 }

@@ -75,7 +75,18 @@ internal static partial class ProvinceMover
             }
         }
 
-        AddLineResult borders = new AddLineResult(addedBorders, changes.Borders.ChangedBorderIds, removedBorders, changes.Borders.AddedPointIds);
+        // Only points that still exist: a later drawing or step 4 may have
+        // removed a junction an earlier drawing had added.
+        List<string> addedPoints = new List<string>();
+        foreach (string id in changes.Borders.AddedPointIds)
+        {
+            if (graph.HasPoint(id))
+            {
+                addedPoints.Add(id);
+            }
+        }
+
+        AddLineResult borders = new AddLineResult(addedBorders, changes.Borders.ChangedBorderIds, removedBorders, addedPoints);
         return new ProvinceChanges(pieces, changes.ChangedProvinceIds, changes.RemovedProvinceIds, borders, removedPoints);
     }
 

@@ -105,7 +105,7 @@ public sealed class EraseAndMoveToolTests
         SelectTool select = new SelectTool(view, editor);
         select.SelectOnly(new[] { right });
 
-        Assert.Equal(1, select.FitSelected());
+        Assert.True(select.FitSelected().WasDone);
         Assert.Equal(right, editor.Map.FindProvinceAt(new Position(202, 150)));
     }
 

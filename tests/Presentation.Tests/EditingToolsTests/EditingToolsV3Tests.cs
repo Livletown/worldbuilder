@@ -92,6 +92,38 @@ public sealed class EditingToolsV3Tests
     }
 
     [AvaloniaFact]
+    public void Escape_during_a_move_drag_moves_nothing()
+    {
+        (MapView view, MapEditor editor) = Grid();
+        SelectTool select = new SelectTool(view, editor);
+        select.SelectOnly(new[] { editor.Map.FindProvinceAt(new Position(150, 150))! });
+        int steps = editor.History.UndoCount;
+        select.Pressed(new Position(150, 150), false);
+        select.Moved(new Position(150, 40), true);
+        Assert.True(select.IsMoving);
+        select.Cancel();
+        select.Released(new Position(150, 40));
+        Assert.Equal(steps, editor.History.UndoCount);
+        Assert.Single(select.Selected);
+    }
+
+    [AvaloniaFact]
+    public void Cut_deletes_only_what_it_could_copy()
+    {
+        // A square with a smaller square inside: the outer one has a hole
+        // and cannot be copied yet, so Ctrl+X must leave it.
+        MapView view = NewView(out MapEditor editor);
+        editor.Execute(new DrawLineCommand(Square(100, 100, 200), 1));
+        editor.Execute(new DrawLineCommand(Square(150, 150, 50), 1));
+        EditingSession session = new EditingSession(view, editor);
+        session.Selection.SelectAll();
+        session.CutSelected();
+        Assert.Equal(1, session.CopiedCount);
+        Assert.Equal(1, editor.Map.ProvinceCount);
+        Assert.NotNull(editor.Map.FindProvinceAt(new Position(120, 120)));
+    }
+
+    [AvaloniaFact]
     public void The_straight_pen_draws_its_nodes_and_closes_on_the_first_one()
     {
         MapView view = NewView(out MapEditor editor);
@@ -126,8 +158,15 @@ public sealed class EditingToolsV3Tests
         CategoryChoice breton = new CategoryChoice("ch-b", "Breton", new MapColour(10, 20, 30));
         AttributeDefinition culture = AttributeDefinition.MakeCategory("at-c", "Culture", new[] { breton });
         editor.Execute(new CreateAttributeCommand(culture));
-        PaintTool paint = new PaintTool(view, editor) { AttributeId = "at-c", Value = AttributeValue.FromChoice("ch-b") };
+        PaintTool paint = new PaintTool(view, editor) { AttributeId = "at-c" };
         int steps = editor.History.UndoCount;
+
+        // No value chosen yet: nothing is painted (never "no value" by mistake).
+        paint.Pressed(new Position(150, 150), false);
+        paint.Released(new Position(150, 150));
+        Assert.Equal(steps, editor.History.UndoCount);
+        paint.Value = AttributeValue.FromChoice("ch-b");
+        paint.ValueChosen = true;
 
         paint.Pressed(new Position(150, 150), false);
         paint.Moved(new Position(250, 150), true);

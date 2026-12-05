@@ -45,38 +45,28 @@ public sealed partial class SelectTool
     }
 
     /// <summary>
-    /// Fits each selected province to its neighbours, where it is (closes
-    /// thin gaps and overlaps). Each province is one undo step.
+    /// Fits the selected provinces to their neighbours, where they are
+    /// (closes thin gaps and overlaps), all together as one undo step.
     /// </summary>
-    /// <returns>How many provinces were fitted.</returns>
-    public int FitSelected()
+    /// <returns>What happened (also sent as a status message).</returns>
+    public CommandResult FitSelected()
     {
-        int fitted = 0;
-        string? lastRefusal = null;
-        double scale = view.Viewport.Scale;
-        foreach (string provinceId in new List<string>(selected))
+        CommandResult result;
+        if (selected.Count == 0)
         {
-            if (!editor.Map.HasProvince(provinceId))
-            {
-                continue;
-            }
-
-            CommandResult result = RunSafely(() => new MoveProvinceCommand(provinceId, new Position(0, 0),
-                ToolSettings.FitPixels / scale, ToolSettings.SnapPixels / scale), "Fit province");
-            if (result.WasDone)
-            {
-                fitted++;
-            }
-            else
-            {
-                lastRefusal = result.RefusalReason;
-            }
+            result = CommandResult.Refused("Fit provinces", "select a province first.");
+        }
+        else
+        {
+            double scale = view.Viewport.Scale;
+            List<string> group = new List<string>(selected);
+            ShapeTransform inPlace = ShapeTransform.Move(new Position(0, 0));
+            result = RunSafely(() => new TransformProvincesCommand(group, inPlace, ToolSettings.FitPixels / scale,
+                ToolSettings.SnapPixels / scale), "Fit provinces");
         }
 
-        StatusMessage?.Invoke(this, fitted > 0
-            ? fitted + " province" + (fitted == 1 ? "" : "s") + " fitted to the neighbours."
-            : "Not fitted: " + (lastRefusal ?? "select a province first."));
-        return fitted;
+        StatusMessage?.Invoke(this, result.WasDone ? "Fitted to the neighbours." : "Not fitted: " + result.RefusalReason);
+        return result;
     }
 
     private void StartMove()

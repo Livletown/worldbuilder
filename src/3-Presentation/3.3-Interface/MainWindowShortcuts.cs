@@ -40,7 +40,8 @@ public sealed partial class MainWindow
 
         bool command = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
         bool shift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
-        bool typing = e.Source is TextBox;
+        // A text box, or a list (letters jump to an entry in it), keeps its keys.
+        bool typing = e.Source is TextBox || e.Source is ComboBox || e.Source is ComboBoxItem;
         if (!command)
         {
             if (!typing && (TryDeleteKey(e) || TryMapModeKey(e) || TryDateKey(e) || TryToolKey(e)))

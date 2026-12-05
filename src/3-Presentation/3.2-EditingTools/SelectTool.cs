@@ -6,8 +6,11 @@
 //     Ctrl/Cmd-click): add it to the selection, or take it out;
 //   - drag from empty space or from a province that is NOT selected:
 //     draw a rectangle (or, with Lasso on, a free shape); the provinces
-//     inside it are selected instead (with Shift: added). The press itself
-//     already counted as a click, which the area then replaces;
+//     inside it are selected instead. The press itself already counted
+//     as a click, which the area then replaces; with Shift, the press
+//     added (or took out) the province under it, and the area's
+//     provinces are added too. An area selects provinces one by one,
+//     even where a click would pick a whole group;
 //   - drag a province that IS selected: the whole selection moves, as one
 //     undo step (TransformProvincesCommand, subset 1.5);
 //   - click outside every province, or Escape: clear the selection.

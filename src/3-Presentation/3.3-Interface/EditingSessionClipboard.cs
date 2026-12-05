@@ -8,7 +8,9 @@
 //   - Ctrl+X: copy, then delete them (one undo step for the delete);
 //   - Ctrl+V: paste the copies, centred on the cursor (or beside where
 //     they were copied when the cursor is not over the map); the pasted
-//     provinces become the selection, so they can be dragged at once;
+//     provinces become the selection, so they can be dragged at once.
+//     Like a move, a paste fills only EMPTY space (sea, blank map, a hole
+//     left by Ctrl+X): pasted over other provinces, it is refused;
 //   - Delete: delete the selected provinces (their area becomes empty).
 //
 // WHY INSIDE THE APP, NOT THE SYSTEM CLIPBOARD: a province only means
@@ -51,6 +53,13 @@ public sealed partial class EditingSession
     /// <returns>How many were copied.</returns>
     public int CopySelected()
     {
+        if (Selection.Selected.Count == 0)
+        {
+            // Ctrl+C pressed by mistake must not lose what was copied before.
+            StatusMessage?.Invoke(this, "Nothing copied: select provinces first.");
+            return 0;
+        }
+
         copied.Clear();
         int skipped = 0;
         foreach (string provinceId in Selection.Selected)
@@ -81,10 +90,23 @@ public sealed partial class EditingSession
     /// <summary>Copies, then deletes the selected provinces (Ctrl+X).</summary>
     public void CutSelected()
     {
-        if (CopySelected() > 0)
+        if (CopySelected() == 0)
         {
-            DeleteSelected();
+            return;
         }
+
+        // Only what was really copied is deleted: a province with a hole
+        // cannot be copied yet, so it stays (and stays selected).
+        List<string> copiedIds = new List<string>();
+        foreach (CopiedProvince copy in copied)
+        {
+            copiedIds.Add(copy.SourceId);
+        }
+
+        CommandResult result = RunSafely(() => new DeleteProvincesCommand(copiedIds), "Cut provinces");
+        StatusMessage?.Invoke(this, result.WasDone
+            ? copiedIds.Count + " province" + (copiedIds.Count == 1 ? "" : "s") + " cut: Ctrl+V pastes them where the cursor is."
+            : "Not cut: " + result.RefusalReason);
     }
 
     /// <summary>Deletes the selected provinces, as one undo step (Delete key).</summary>
@@ -130,7 +152,8 @@ public sealed partial class EditingSession
         PasteProvincesCommand? command = null;
         CommandResult result = RunSafely(() =>
         {
-            command = new PasteProvincesCommand(copied, offset, 0, ToolSettings.SnapPixels / scale);
+            double fit = Selection.FitToNeighbours ? ToolSettings.FitPixels / scale : 0;
+            command = new PasteProvincesCommand(copied, offset, fit, ToolSettings.SnapPixels / scale);
             return command;
         }, "Paste provinces");
         if (result.WasDone && command != null)
