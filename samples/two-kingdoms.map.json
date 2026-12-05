@@ -1,6 +1,6 @@
 {
   "format": "worldbuilder-map",
-  "formatVersion": "1.6",
+  "formatVersion": "1.7",
   "attributes": [
     {
       "id": "at-culture",
@@ -300,7 +300,11 @@
       "id": "ct-westhold",
       "name": "Westhold",
       "x": 25,
-      "y": 30
+      "y": 30,
+      "values": {
+        "at-culture": "ch-westron",
+        "at-population": 8000
+      }
     },
     {
       "id": "ct-estval",

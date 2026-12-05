@@ -3,6 +3,9 @@
 // WHAT: draws the rivers and cities (step 7b) on top of the provinces:
 //   - a river: a blue line, 2.5 pixels wide at every zoom;
 //   - a city: a small dark square with a white edge, and its name beside it.
+// In a map mode of an attribute (step 10c), a city with a value is filled
+// with its value's colour and edged in dark grey, so a pale colour still
+// shows on a pale province.
 // A selected river or city (chosen with the River or City tool) is drawn
 // again, thicker, in the tool's colour, on the top sheet (DrawSelected).
 //
@@ -44,7 +47,9 @@ public static class FeaturePainter
     /// <param name="features">The rivers and cities.</param>
     /// <param name="viewport">The current pan and zoom.</param>
     /// <param name="size">The size of the drawing area in pixels.</param>
-    public static void Paint(DrawingContext context, MapFeatures features, Viewport viewport, Size size)
+    /// <param name="cityColours">The map mode's city colours, or null to draw every city as usual.</param>
+    public static void Paint(DrawingContext context, MapFeatures features, Viewport viewport, Size size,
+        ICityColouring? cityColours = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(features);
@@ -52,6 +57,7 @@ public static class FeaturePainter
         Pen riverPen = new Pen(new SolidColorBrush(RiverColour), RiverPixels, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
         IBrush cityBrush = new SolidColorBrush(CityColour);
         Pen cityEdge = new Pen(Brushes.White, 1.5);
+        Pen colouredEdge = new Pen(new SolidColorBrush(CityColour), 1.5);
         using (context.PushClip(new Rect(size)))
         {
             foreach (River river in features.Rivers)
@@ -62,7 +68,16 @@ public static class FeaturePainter
             foreach (City city in features.Cities)
             {
                 Point centre = ToPoint(viewport.ToScreen(city.Position));
-                context.DrawRectangle(cityBrush, cityEdge, SquareAround(centre, CityHalfPixels));
+                Color? fill = cityColours?.CityColourOf(city.Id);
+                if (fill != null)
+                {
+                    context.DrawRectangle(new SolidColorBrush(fill.Value), colouredEdge, SquareAround(centre, CityHalfPixels + 1));
+                }
+                else
+                {
+                    context.DrawRectangle(cityBrush, cityEdge, SquareAround(centre, CityHalfPixels));
+                }
+
                 if (city.Name.Length > 0)
                 {
                     FormattedText name = new FormattedText(city.Name, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,

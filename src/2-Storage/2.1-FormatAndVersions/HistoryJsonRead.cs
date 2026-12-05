@@ -61,10 +61,12 @@ internal static partial class HistoryJson
     /// <param name="timeline">The dates (already read).</param>
     /// <param name="found">The "history" objects, in file order.</param>
     /// <param name="problems">Where problems are added.</param>
+    /// <param name="start">The changes already read (for example the provinces'), to which these are added; null for none.</param>
     /// <returns>The dated changes (wrong ones are left out; problems say why).</returns>
-    public static ChangeLog ReadAll(AttributeBook book, Timeline timeline, List<FoundValues> found, List<string> problems)
+    public static ChangeLog ReadAll(AttributeBook book, Timeline timeline, List<FoundValues> found, List<string> problems,
+        ChangeLog? start = null)
     {
-        ChangeLog log = ChangeLog.Empty;
+        ChangeLog log = start ?? ChangeLog.Empty;
         foreach (FoundValues history in found)
         {
             foreach (KeyValuePair<string, JsonNode?> entry in history.Values)

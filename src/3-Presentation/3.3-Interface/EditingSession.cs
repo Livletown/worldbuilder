@@ -79,6 +79,18 @@ public sealed partial class EditingSession
         Rivers.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Cities.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Features.Changed += (sender, e) => view.RedrawOverlay();
+
+        // A city picked with the City tool is also selected for the
+        // attribute panel, where its values and groups are set (step 10c).
+        // That selection replaces the provinces selected before, as a
+        // click on the city with the Select tool would.
+        Features.Changed += (sender, e) =>
+        {
+            if (Features.SelectedCity != null)
+            {
+                Selection.SelectOnlyCity(Features.SelectedCity.Id);
+            }
+        };
         Editor.FeaturesChanged += OnFeaturesChanged;
         Pen.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Selection.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);

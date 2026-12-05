@@ -25,6 +25,9 @@
 //   "None" (no group): the province leaves the chosen level only. Its own
 //   group on that level is replaced by that group's parent; a group below
 //   leaves its group of that level; above it, nothing changes.
+// CITIES (step 10c): when the map's cities are handed over, the IDs may
+// also be cities: a city is placed in groups exactly like a province (the
+// project owner asked cities to behave like provinces).
 // Before anything, provinces whose own groups lie in DIFFERENT groups just
 // above, given a group with no parent yet, are refused: otherwise the order
 // of clicks would decide which larger group they all end up in.
@@ -47,6 +50,7 @@ public sealed partial class PlaceInGroupCommand : IAttributeCommand
     private readonly string levelId;
     private readonly string? groupId;
     private readonly ProvinceGroup? newGroup;
+    private readonly MapFeatures? features;
 
     /// <summary>Prepares the command.</summary>
     /// <param name="familyId">The group family (an attribute of kind Groups).</param>
@@ -54,7 +58,9 @@ public sealed partial class PlaceInGroupCommand : IAttributeCommand
     /// <param name="levelId">The level the group is on.</param>
     /// <param name="groupId">The group, or null to take the provinces out of that level ("none" in the file header).</param>
     /// <param name="newGroup">A group to create first (its ID must be <paramref name="groupId"/>), or null.</param>
-    public PlaceInGroupCommand(string familyId, IEnumerable<string> provinceIds, string levelId, string? groupId, ProvinceGroup? newGroup = null)
+    /// <param name="features">The map's rivers and cities as they are now, so city IDs are accepted; null: provinces only.</param>
+    public PlaceInGroupCommand(string familyId, IEnumerable<string> provinceIds, string levelId, string? groupId,
+        ProvinceGroup? newGroup = null, MapFeatures? features = null)
     {
         ArgumentNullException.ThrowIfNull(familyId);
         ArgumentNullException.ThrowIfNull(provinceIds);
@@ -64,9 +70,10 @@ public sealed partial class PlaceInGroupCommand : IAttributeCommand
         this.levelId = levelId;
         this.groupId = groupId;
         this.newGroup = newGroup;
+        this.features = features;
         if (this.provinceIds.Count == 0)
         {
-            throw new ArgumentException("Give at least one province.", nameof(provinceIds));
+            throw new ArgumentException("Give at least one province or city.", nameof(provinceIds));
         }
 
         if (newGroup != null && (newGroup.Id != groupId || newGroup.LevelId != levelId))
@@ -132,9 +139,9 @@ public sealed partial class PlaceInGroupCommand : IAttributeCommand
 
         foreach (string provinceId in provinceIds)
         {
-            if (!map.HasProvince(provinceId))
+            if (!map.HasProvince(provinceId) && features?.FindCity(provinceId) == null)
             {
-                return AttributeEdit.Refused("A selected province no longer exists.");
+                return AttributeEdit.Refused("A selected province or city no longer exists.");
             }
         }
 

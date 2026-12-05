@@ -32,6 +32,11 @@
 // mode, it sets GroupOf; a click then selects every province of the
 // clicked group at once.
 //
+// CITIES (step 10c): a click on a city's square selects the city, and an
+// area selects the cities inside it too (SelectToolCities.cs). They are
+// kept apart (SelectedCities) and only get values and groups; moving and
+// the other province actions leave them alone.
+//
 // The moving part (drag, outline preview, the command) is in
 // SelectToolMove.cs, the clicks and areas in SelectToolArea.cs.
 
@@ -76,6 +81,7 @@ public sealed partial class SelectTool : IMapTool
         this.view = view;
         this.editor = editor;
         editor.Changed += OnMapChanged;
+        editor.FeaturesChanged += OnFeaturesChanged;
     }
 
     // What a press is turning into.
@@ -123,6 +129,17 @@ public sealed partial class SelectTool : IMapTool
         pressedOn = editor.Map.FindProvinceAt(view.Viewport.ToMap(screen));
         gesture = Gesture.Undecided;
         area.Clear();
+
+        // A city's square lies on top of a province: the city wins. A group
+        // click (GroupOf) is for provinces; a city is selected alone. A drag
+        // that starts on a city draws a selection area.
+        string? city = CityAt(screen);
+        if (city != null)
+        {
+            clickWaits = false;
+            ClickCity(city, extend);
+            return;
+        }
 
         // A press on a province already selected (without Shift) may start
         // a move, so the click waits for the release. Any other press is a
@@ -211,31 +228,39 @@ public sealed partial class SelectTool : IMapTool
     /// <summary>Clears the selection (the window calls this on Escape).</summary>
     public void ClearSelection()
     {
-        if (selected.Count > 0)
+        if (selected.Count > 0 || selectedCities.Count > 0)
         {
             selected.Clear();
+            selectedCities.Clear();
             SelectionWasChanged();
         }
     }
 
-    /// <summary>Selects every province of the map (Ctrl+A).</summary>
+    /// <summary>Selects every province and city of the map (Ctrl+A).</summary>
     public void SelectAll()
     {
         selected.Clear();
+        selectedCities.Clear();
         foreach (Province province in editor.Map.Provinces)
         {
             selected.Add(province.Id);
         }
 
+        foreach (City city in editor.Features.Cities)
+        {
+            selectedCities.Add(city.Id);
+        }
+
         SelectionWasChanged();
     }
 
-    /// <summary>Replaces the selection (for example with the provinces just pasted).</summary>
+    /// <summary>Replaces the selection (for example with the provinces just pasted); no city stays selected.</summary>
     /// <param name="provinceIds">The provinces; those that do not exist are left out.</param>
     public void SelectOnly(IEnumerable<string> provinceIds)
     {
         ArgumentNullException.ThrowIfNull(provinceIds);
         selected.Clear();
+        selectedCities.Clear();
         foreach (string provinceId in provinceIds)
         {
             if (editor.Map.HasProvince(provinceId) && !selected.Contains(provinceId))
@@ -251,6 +276,7 @@ public sealed partial class SelectTool : IMapTool
     public void Detach()
     {
         editor.Changed -= OnMapChanged;
+        editor.FeaturesChanged -= OnFeaturesChanged;
     }
 
     private void OnMapChanged(object? sender, ProvinceChanges changes)

@@ -68,7 +68,7 @@ public static partial class MapValidator
             {
                 foreach (ValueChange change in entry.Value)
                 {
-                    string where = "provinces ('" + entry.Key + "').history." + attributeId + " ('" + change.DateId + "')";
+                    string where = "provinces or cities ('" + entry.Key + "').history." + attributeId + " ('" + change.DateId + "')";
                     CheckExtras(change.Extras, FieldNames.KnownInChange, where, problems);
                 }
             }

@@ -8,4 +8,6 @@
 
 **Whole groups (step 7 part B).** `SelectTool.GroupOf`: when the window shows a group level's map mode, one click selects every province of the clicked group; the tool only calls the function it is given, so it knows nothing about attributes.
 
+**Cities (step 10c).** The Select tool also selects cities (`SelectToolCities.cs`: click on the square, rectangle, lasso, Ctrl+A), kept apart in `SelectedCities` so moving, merging and copying stay province-only; the Paint tool paints a city it sweeps over.
+
 **Not here yet.** Style and roughness brush (after the terrain style lab, step 5).

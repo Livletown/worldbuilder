@@ -5,8 +5,8 @@
 // carves a fjord into an island, the side panel switches it off again, a
 // click adds a city, dragging moves it, the Delete key removes it, Ctrl+Z
 // brings it back, leaving the City tool unselects, and the pen follows a
-// magnet river. A picture of the
-// result is saved for the step report.
+// magnet river. A picture of the result is saved for the step report.
+// (City values: CityAttributeTests.cs.)
 //
 // WHY: as WindowDrawingTests: the whole chain a user goes through
 // (window -> map view -> tool -> command -> redraw) is checked.
@@ -18,7 +18,9 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Threading;
+using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Interface;
@@ -143,6 +145,13 @@ public sealed class RiverAndCityToolTests
         }
     }
 
+    internal static Color PixelAtMap(MainWindow window, Position where)
+    {
+        MapView view = window.FindControl<MapView>("MapArea")!;
+        Point at = ToWindow(window, view, where);
+        return RenderingTests.MapImages.PixelAt(window.CaptureRenderedFrame()!, (int)at.X, (int)at.Y);
+    }
+
     private static bool HasPositionNear(ProvinceMap map, Position where)
     {
         foreach (Worldbuilder.Model.Geometry.Border border in map.Borders)
@@ -161,7 +170,7 @@ public sealed class RiverAndCityToolTests
 
     // Opens the main window with an empty map, then draws a square island
     // from map position (400, 300) to (1200, 700) with the Draw tool.
-    private static MainWindow OpenWithIsland()
+    internal static MainWindow OpenWithIsland()
     {
         MainWindow window = new MainWindow();
         window.Show();
@@ -180,7 +189,7 @@ public sealed class RiverAndCityToolTests
     }
 
     // Holds the left button and moves through the given map positions in small steps.
-    private static void Stroke(MainWindow window, params Position[] corners)
+    internal static void Stroke(MainWindow window, params Position[] corners)
     {
         MapView view = window.FindControl<MapView>("MapArea")!;
         window.MouseDown(ToWindow(window, view, corners[0]), MouseButton.Left);
@@ -199,7 +208,7 @@ public sealed class RiverAndCityToolTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static void Click(MainWindow window, Position where)
+    internal static void Click(MainWindow window, Position where)
     {
         MapView view = window.FindControl<MapView>("MapArea")!;
         Point at = ToWindow(window, view, where);
@@ -208,7 +217,7 @@ public sealed class RiverAndCityToolTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static Point ToWindow(Window window, MapView view, Position map)
+    internal static Point ToWindow(Window window, MapView view, Position map)
     {
         Position screen = view.Viewport.ToScreen(map);
         return view.TranslatePoint(new Point(screen.X, screen.Y), window)!.Value;

@@ -119,7 +119,7 @@ public sealed partial class TimedAttributes
     }
 
     /// <summary>A copy holding only the given provinces' values and changes (for saving).</summary>
-    /// <param name="keep">Says whether a province ID is to be kept.</param>
+    /// <param name="keep">Says whether a province ID (or, since step 10c, a city ID: cities have values too) is to be kept.</param>
     /// <returns>The new history, or this same object when nothing was dropped.</returns>
     public TimedAttributes OnlyProvinces(Func<string, bool> keep)
     {

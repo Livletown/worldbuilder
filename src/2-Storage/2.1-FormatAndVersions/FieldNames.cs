@@ -162,6 +162,6 @@ public static class FieldNames
     /// <summary>Fields known in one dated change of a province's history (step 9, format 1.5).</summary>
     public static readonly IReadOnlyList<string> KnownInChange = new[] { Date, Value };
 
-    /// <summary>Fields known in a city (step 7b, format 1.4).</summary>
-    public static readonly IReadOnlyList<string> KnownInCity = new[] { Id, Name, X, Y };
+    /// <summary>Fields known in a city (step 7b, format 1.4; "values" and "history" since format 1.7).</summary>
+    public static readonly IReadOnlyList<string> KnownInCity = new[] { Id, Name, X, Y, Values, History };
 }

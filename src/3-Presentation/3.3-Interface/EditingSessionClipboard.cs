@@ -46,7 +46,8 @@ public sealed partial class EditingSession
     public void SelectAll()
     {
         Selection.SelectAll();
-        StatusMessage?.Invoke(this, Selection.Selected.Count.ToString("N0") + " provinces selected.");
+        StatusMessage?.Invoke(this, Selection.Selected.Count.ToString("N0") + " provinces and "
+            + Selection.SelectedCities.Count.ToString("N0") + " cities selected.");
     }
 
     /// <summary>Copies the selected provinces (Ctrl+C).</summary>

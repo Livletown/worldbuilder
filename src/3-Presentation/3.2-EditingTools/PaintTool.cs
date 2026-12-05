@@ -14,6 +14,11 @@
 //
 // Between two mouse positions, points every few pixels are checked too, so
 // a quick sweep does not jump over small provinces.
+//
+// CITIES (step 10c): a sweep over a city's square paints the city
+// (cities behave like provinces for attributes); at that point the
+// province under the square is not painted, as a click there selects the
+// city, not the province. Shift-click on a city picks up its value.
 
 using System;
 using System.Collections.Generic;
@@ -31,7 +36,7 @@ public sealed class PaintTool : IMapTool
     private readonly MapView view;
     private readonly MapEditor editor;
 
-    // The provinces swept over by the stroke in progress, in order.
+    // The provinces and cities swept over by the stroke in progress, in order.
     private readonly List<string> marked = new List<string>();
     private readonly HashSet<string> markedSet = new HashSet<string>(StringComparer.Ordinal);
     private bool painting;
@@ -74,7 +79,7 @@ public sealed class PaintTool : IMapTool
     /// </summary>
     public bool ValueChosen { get; set; }
 
-    /// <summary>The provinces marked by the stroke in progress.</summary>
+    /// <summary>The provinces and cities marked by the stroke in progress.</summary>
     public IReadOnlyList<string> Marked
     {
         get { return marked; }
@@ -151,17 +156,18 @@ public sealed class PaintTool : IMapTool
         try
         {
             result = GroupLevelId == null
-                ? editor.Execute(new SetAttributeValueCommand(AttributeId, provinces, Value))
-                : editor.Execute(new PlaceInGroupCommand(AttributeId, provinces, GroupLevelId, Value?.ChoiceId));
+                ? editor.Execute(new SetAttributeValueCommand(AttributeId, provinces, Value, editor.Features))
+                : editor.Execute(new PlaceInGroupCommand(AttributeId, provinces, GroupLevelId, Value?.ChoiceId, null, editor.Features));
         }
         catch (Exception problem)
         {
             result = CommandResult.Refused("Set value", "internal error: " + problem.Message);
         }
 
+        int cities = provinces.FindAll(id => editor.Features.FindCity(id) != null).Count;
         string what = Value == null ? "Removed the value of " : "Painted ";
         StatusMessage?.Invoke(this, result.WasDone
-            ? what + provinces.Count + " province" + (provinces.Count == 1 ? "." : "s.")
+            ? what + (provinces.Count - cities) + " province(s) and " + cities + " city(ies)."
             : "Not painted: " + result.RefusalReason);
     }
 
@@ -200,11 +206,33 @@ public sealed class PaintTool : IMapTool
                 }
             }
         }
+
+        // A marked city: a square in the stroke colour round it.
+        Pen cityPen = new Pen(new SolidColorBrush(ToolSettings.StrokeColour), 3);
+        double half = FeaturePainter.CityHalfPixels + 3;
+        foreach (string id in marked)
+        {
+            City? city = editor.Features.FindCity(id);
+            if (city != null)
+            {
+                Position centre = viewport.ToScreen(city.Position);
+                context.DrawRectangle(null, cityPen, new Avalonia.Rect(centre.X - half, centre.Y - half, 2 * half, 2 * half));
+            }
+        }
+    }
+
+    // The city whose square is under a screen position, or null.
+    private string? CityAt(Position screen)
+    {
+        double reach = (FeaturePainter.CityHalfPixels + 2) / view.Viewport.Scale;
+        return FeaturePicker.NearestCity(editor.Features, view.Viewport.ToMap(screen), reach);
     }
 
     private void MarkAt(Position screen)
     {
-        string? under = editor.Map.FindProvinceAt(view.Viewport.ToMap(screen));
+        // On a city's square the city wins, as in the Select tool: painting
+        // one city does not repaint the province under it.
+        string? under = CityAt(screen) ?? editor.Map.FindProvinceAt(view.Viewport.ToMap(screen));
         if (under != null && markedSet.Add(under))
         {
             marked.Add(under);
@@ -213,7 +241,7 @@ public sealed class PaintTool : IMapTool
 
     private void PickValue(Position screen)
     {
-        string? under = editor.Map.FindProvinceAt(view.Viewport.ToMap(screen));
+        string? under = CityAt(screen) ?? editor.Map.FindProvinceAt(view.Viewport.ToMap(screen));
         if (under == null || AttributeId == null)
         {
             return;
@@ -228,6 +256,6 @@ public sealed class PaintTool : IMapTool
         Value = editor.Attributes.ValueOf(AttributeId, under);
         ValueChosen = true;
         ValuePicked?.Invoke(this, EventArgs.Empty);
-        StatusMessage?.Invoke(this, "Value picked up from the province.");
+        StatusMessage?.Invoke(this, editor.Features.FindCity(under) != null ? "Value picked up from the city." : "Value picked up from the province.");
     }
 }

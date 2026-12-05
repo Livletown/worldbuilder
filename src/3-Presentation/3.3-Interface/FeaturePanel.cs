@@ -5,6 +5,8 @@
 //   - its name (applied with Enter or when leaving the box);
 //   - for a river: its three effects, each on or off (magnet, split, water
 //     channel), and the channel's width in map units;
+//   - for a city (step 10c): a reminder that its values are in the
+//     attribute panel below (picking a city also selects it there);
 //   - a Delete button (the Delete key does the same).
 //
 // WHY: Alban's choice (5 December 2026): each effect is the user's choice,
@@ -113,6 +115,15 @@ public sealed class FeaturePanel : UserControl
         {
             AddRiverSettings(river);
         }
+        else
+        {
+            content.Children.Add(new TextBlock
+            {
+                Text = "Its values and groups are under \"Selected provinces and cities\" in the attribute panel.",
+                TextWrapping = TextWrapping.Wrap,
+                Opacity = 0.7,
+            });
+        }
 
         Button delete = new Button { Content = river != null ? "Delete river" : "Delete city" };
         delete.Click += (sender, e) => session?.DeleteSelectedFeature();
@@ -180,16 +191,18 @@ public sealed class FeaturePanel : UserControl
 
     private CommandResult? Run(IFeatureCommand command)
     {
-        if (session == null)
-        {
-            return null;
-        }
+        EditingSession? current = session;
+        return current == null ? null : RunGuarded(() => current.Editor.Execute(command));
+    }
 
+    // Runs one command and tells the status line what happened.
+    private CommandResult? RunGuarded(Func<CommandResult> execute)
+    {
         CommandResult result;
         applying = true;
         try
         {
-            result = session.Editor.Execute(command);
+            result = execute();
         }
         catch (Exception problem)
         {
@@ -202,7 +215,7 @@ public sealed class FeaturePanel : UserControl
             applying = false;
         }
 
-        StatusMessage?.Invoke(this, result.WasDone ? result.CommandName + ": done." : result.CommandName + " refused: " + result.RefusalReason);
+        StatusMessage?.Invoke(this, result.WasDone ? result.CommandName + ": done (Ctrl+Z to undo)." : result.CommandName + " refused: " + result.RefusalReason);
         return result;
     }
 

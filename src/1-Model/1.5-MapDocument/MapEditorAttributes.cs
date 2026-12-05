@@ -48,7 +48,7 @@ public sealed partial class MapEditor
     public event EventHandler? AttributesChanged;
 
     /// <summary>
-    /// The attributes and the provinces' values at the date shown (see
+    /// The attributes and the provinces' and cities' values at the date shown (see
     /// <see cref="ShownDateId"/>). Read it; change it only with commands.
     /// </summary>
     public AttributeBook Attributes
