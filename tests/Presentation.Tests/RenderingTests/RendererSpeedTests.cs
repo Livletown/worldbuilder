@@ -62,9 +62,11 @@ public sealed class RendererSpeedTests
         MapPainter painter = new MapPainter();
         Viewport viewport = new Viewport();
         viewport.FitTo(shapes.MapBox()!.Value, Width, Height, 10);
-        RenderTargetBitmap whole = MapImages.Paint(painter, shapes, viewport, Width, Height);
+        // Pictures are disposed at once (see MapModeSpeedTests.cs: left to
+        // the garbage collector, they made the test process crash now and then).
+        using RenderTargetBitmap whole = MapImages.Paint(painter, shapes, viewport, Width, Height);
         double firstWholeMs = Lap(watch);
-        MapImages.Paint(painter, shapes, viewport, Width, Height);
+        MapImages.Paint(painter, shapes, viewport, Width, Height).Dispose();
         double wholeMs = Lap(watch);
         int drawnWhole = painter.LastDrawnCount;
         if (columns * rows == 10000)
@@ -74,10 +76,10 @@ public sealed class RendererSpeedTests
 
         // Zoomed in on the middle (about 200 provinces visible), then panned.
         viewport.ZoomAt(new Position(Width / 2.0, Height / 2.0), 8);
-        MapImages.Paint(painter, shapes, viewport, Width, Height);
+        MapImages.Paint(painter, shapes, viewport, Width, Height).Dispose();
         Lap(watch);
         viewport.Pan(37, 21);
-        MapImages.Paint(painter, shapes, viewport, Width, Height);
+        MapImages.Paint(painter, shapes, viewport, Width, Height).Dispose();
         double zoomedMs = Lap(watch);
         int drawnZoomed = painter.LastDrawnCount;
 

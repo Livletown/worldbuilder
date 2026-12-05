@@ -1,0 +1,136 @@
+// MapModeList.cs (subset 3.3 Interface)
+//
+// WHAT: the list of map modes of a map, in the order they are shown and
+// numbered (step 8):
+//   1  Provinces (each its own colour)
+//   2  Culture
+//   3  Geography: Region      (a group family: one mode per level,
+//   4  Geography: Area        largest level first)
+//   ...
+// Key 1 shows mode 1, key 2 mode 2, ... key 9 mode 9, and key 0 mode 10.
+// Modes after the tenth have no key; they are still in the "Map mode" list.
+//
+// WHY A SEPARATE CLASS: the window's "Map mode" list, the keys and the tests all
+// need the same list in the same order. Building it here, from the
+// attribute book alone, keeps that order in one place and makes it
+// testable without a window.
+
+using System;
+using System.Collections.Generic;
+using Avalonia.Input;
+using FantasyMap.Model.Attributes;
+
+namespace FantasyMap.Presentation.Interface;
+
+/// <summary>One map mode: what it shows, its name and its key.</summary>
+/// <param name="AttributeId">The attribute shown, or null for plain provinces.</param>
+/// <param name="LevelId">For a group family: the level shown; otherwise null.</param>
+/// <param name="Name">Its name, for example "Geography: Region" (the list shows "3  Geography: Region").</param>
+/// <param name="KeyLabel">The key that shows it ("1" to "9", "0"), or "" when it has none.</param>
+public sealed record MapModeEntry(string? AttributeId, string? LevelId, string Name, string KeyLabel);
+
+/// <summary>Builds the numbered list of map modes of a map (see the file header).</summary>
+public static class MapModeList
+{
+    /// <summary>How many modes have a key (1 to 9, then 0 for the tenth).</summary>
+    public const int ModesWithKeys = 10;
+
+    /// <summary>The map modes of a map, in order: plain provinces first, then each attribute.</summary>
+    /// <param name="book">The map's attribute book.</param>
+    /// <returns>The modes. Attributes made by a newer app are left out (they cannot be shown).</returns>
+    public static List<MapModeEntry> Build(AttributeBook book)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        List<MapModeEntry> modes = new List<MapModeEntry>();
+        modes.Add(new MapModeEntry(null, null, "Provinces", KeyLabelFor(0)));
+        foreach (AttributeDefinition attribute in book.Attributes)
+        {
+            if (attribute.Kind == AttributeKind.Groups)
+            {
+                // One mode per level, largest (last in the list) first.
+                for (int i = attribute.Levels.Count - 1; i >= 0; i--)
+                {
+                    string levelId = attribute.Levels[i].Id;
+                    modes.Add(new MapModeEntry(attribute.Id, levelId, MapLegend.TitleOf(attribute, levelId), KeyLabelFor(modes.Count)));
+                }
+            }
+            else if (attribute.Kind != AttributeKind.FromNewerApp)
+            {
+                modes.Add(new MapModeEntry(attribute.Id, null, MapLegend.TitleOf(attribute, null), KeyLabelFor(modes.Count)));
+            }
+        }
+
+        return modes;
+    }
+
+    /// <summary>
+    /// The position in the list of the mode a key shows: D1 (or NumPad1)
+    /// gives 0, D2 gives 1, ... D9 gives 8, D0 gives 9.
+    /// </summary>
+    /// <param name="key">The key pressed.</param>
+    /// <returns>The position, or -1 for any other key.</returns>
+    public static int PositionOfKey(Key key)
+    {
+        if (key >= Key.D1 && key <= Key.D9)
+        {
+            return key - Key.D1;
+        }
+
+        if (key >= Key.NumPad1 && key <= Key.NumPad9)
+        {
+            return key - Key.NumPad1;
+        }
+
+        if (key == Key.D0 || key == Key.NumPad0)
+        {
+            return 9;
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// The position of a mode in the list. When a group family's level is
+    /// not found (it was deleted), the family's first mode (its largest
+    /// level) is used; when the attribute is not found, plain provinces (0).
+    /// </summary>
+    /// <param name="modes">The list from Build.</param>
+    /// <param name="attributeId">The attribute, or null for plain provinces.</param>
+    /// <param name="levelId">The level, or null.</param>
+    /// <returns>The position, from 0.</returns>
+    public static int PositionOf(IReadOnlyList<MapModeEntry> modes, string? attributeId, string? levelId)
+    {
+        ArgumentNullException.ThrowIfNull(modes);
+        int familyFirst = -1;
+        for (int i = 0; i < modes.Count; i++)
+        {
+            if (modes[i].AttributeId != attributeId)
+            {
+                continue;
+            }
+
+            if (modes[i].LevelId == levelId)
+            {
+                return i;
+            }
+
+            if (familyFirst < 0)
+            {
+                familyFirst = i;
+            }
+        }
+
+        return familyFirst >= 0 ? familyFirst : 0;
+    }
+
+    // "1" for position 0, ... "9" for position 8, "0" for position 9, "" after.
+    private static string KeyLabelFor(int position)
+    {
+        if (position < 9)
+        {
+            return (position + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        return position == 9 ? "0" : "";
+    }
+}
