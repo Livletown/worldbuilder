@@ -120,6 +120,20 @@ public sealed class MapLegendTests
     }
 
     [Fact]
+    public void A_value_whose_choice_was_deleted_counts_as_no_value()
+    {
+        AttributeDefinition culture = AttributeDefinition.MakeCategory("at-culture", "Culture",
+            new[] { new CategoryChoice("ch-breton", "Breton", Red), new CategoryChoice("ch-norman", "Norman", Blue) });
+        AttributeBook book = AttributeBook.Empty.WithNewAttribute(culture)
+            .WithValue("at-culture", "pv-1", AttributeValue.FromChoice("ch-norman"))
+            .WithChangedAttribute(culture.WithChoices(new[] { culture.Choices[0] }));
+
+        MapLegend legend = MapLegend.For(book, "at-culture", null, FourProvinces);
+
+        Assert.Equal(new[] { new LegendEntry(Red, "Breton", 0), new LegendEntry(null, MapLegend.NoValueLabel, 4) }, legend.Entries);
+    }
+
+    [Fact]
     public void Missing_attributes_and_plain_provinces_give_a_note_and_no_lines()
     {
         MapLegend missing = MapLegend.For(AttributeBook.Empty, "at-nothing", null, FourProvinces);

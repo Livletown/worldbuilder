@@ -22,6 +22,7 @@ using System;
 using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Threading;
 using FantasyMap.Model.Attributes;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.MapDocument;
@@ -37,6 +38,9 @@ public sealed partial class MainWindow
     private bool fillingModes;
     private bool modesConnected;
     private bool legendWanted = true;
+
+    // True while a legend update waits on the window's thread (see UpdateLegend).
+    private bool legendPending;
 
     // The editor whose change notices the modes and the legend follow (the open map's).
     private MapEditor? followedEditor;
@@ -159,17 +163,25 @@ public sealed partial class MainWindow
     }
 
     // Keys 1 to 9 and 0 show the first ten modes and L hides or shows the
-    // legend, unless the key is typing in a box or comes with Ctrl, Cmd,
-    // Alt or Shift (called by OnKeyDown, MainWindowToolbar.cs).
+    // legend (called by OnKeyDown, MainWindowToolbar.cs). Not while typing
+    // in a box, and not with Ctrl, Cmd or Alt (those are other shortcuts).
+    // Shift is allowed with a digit: on a French (AZERTY) keyboard the top
+    // row needs Shift to give a digit. The keys also work while a list or
+    // a slider has the focus; that is wanted (the same key, everywhere).
     private bool TryMapModeKey(KeyEventArgs e)
     {
-        if (e.Source is TextBox || e.KeyModifiers != KeyModifiers.None)
+        if (e.Source is TextBox || (e.KeyModifiers & ~KeyModifiers.Shift) != KeyModifiers.None)
         {
             return false;
         }
 
         if (e.Key == Key.L)
         {
+            if (e.KeyModifiers != KeyModifiers.None)
+            {
+                return false;
+            }
+
             LegendWanted = !LegendWanted;
             return true;
         }
@@ -206,9 +218,24 @@ public sealed partial class MainWindow
         UpdateLegend();
     }
 
-    // Makes the legend of the shown mode again (counts change with every edit).
+    // Asks for the legend of the shown mode to be made again (counts change
+    // with every edit). One value edit raises two notices (Changed, then
+    // AttributesChanged), so the work is posted once and done after both:
+    // the legend is made once per edit, not twice (review of step 8).
     private void UpdateLegend()
     {
+        if (legendPending)
+        {
+            return;
+        }
+
+        legendPending = true;
+        Dispatcher.UIThread.Post(MakeLegend);
+    }
+
+    private void MakeLegend()
+    {
+        legendPending = false;
         Legend.IsVisible = legendWanted && session != null;
         if (!Legend.IsVisible)
         {

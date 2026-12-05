@@ -103,10 +103,16 @@ public sealed class MapModeTests
             Assert.True(legend.IsVisible);
             Assert.Equal(new[] { new LegendEntry(Red, "Breton", 1), new LegendEntry(null, MapLegend.NoValueLabel, 1) }, legend.Shown!.Entries);
 
-            // A new value: the legend counts again.
+            // A new value: the legend counts again; undo and redo too.
             Assert.True(session.Editor.Execute(new SetAttributeValueCommand(culture.Id, new[] { east }, AttributeValue.FromChoice("ch-breton"))).WasDone);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(new[] { new LegendEntry(Red, "Breton", 2) }, legend.Shown!.Entries);
+            session.Undo();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(1, legend.Shown!.Entries[0].ProvinceCount);
+            session.Redo();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(2, legend.Shown!.Entries[0].ProvinceCount);
 
             // A key with no mode (9) changes nothing; key 1: plain provinces.
             window.KeyPressQwerty(PhysicalKey.Digit9, RawInputModifiers.None);
@@ -117,6 +123,15 @@ public sealed class MapModeTests
             Assert.Equal(0, list.SelectedIndex);
             Assert.IsType<DistinctColouring>(view.Painter.Colouring);
             Assert.Equal("Provinces", legend.Shown!.Title);
+
+            // Shift+2 also works (a French keyboard needs Shift for digits); Ctrl+2 does not.
+            window.KeyPressQwerty(PhysicalKey.Digit2, RawInputModifiers.Control);
+            Assert.Null(window.ShownAttributeId);
+            window.KeyPressQwerty(PhysicalKey.Digit2, RawInputModifiers.Shift);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(culture.Id, window.ShownAttributeId);
+            window.ShowMapMode(null);
+            Dispatcher.UIThread.RunJobs();
 
             // Picking in the list still works.
             list.SelectedIndex = 1;
@@ -133,6 +148,14 @@ public sealed class MapModeTests
             window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.None);
             Dispatcher.UIThread.RunJobs();
             Assert.True(legend.IsVisible);
+
+            // Undoing the attribute's creation (three steps) goes back to plain provinces.
+            session.Undo();
+            session.Undo();
+            session.Undo();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(window.ShownAttributeId);
+            Assert.Equal("Provinces", legend.Shown!.Title);
         }
         finally
         {
@@ -190,6 +213,49 @@ public sealed class MapModeTests
         {
             window.Close();
         }
+    }
+
+    [AvaloniaFact]
+    public void A_long_legend_shows_its_first_lines_and_counts_the_rest()
+    {
+        AttributeBook book = AttributeBook.Empty.WithNewAttribute(AttributeDefinition.MakeCategory("at-big", "Big", MakeChoices(1000)));
+        List<string> ids = new List<string>();
+        for (int i = 0; i < 1000; i++)
+        {
+            ids.Add("pv-" + i);
+            book = book.WithValue("at-big", "pv-" + i, AttributeValue.FromChoice("ch-" + i));
+        }
+
+        ids.Add("pv-without");
+        LegendBox box = new LegendBox();
+        System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
+        box.Show(MapLegend.For(book, "at-big", null, ids));
+        Assert.True(watch.ElapsedMilliseconds < 2000, $"the legend box took {watch.ElapsedMilliseconds} ms");
+
+        List<string> texts = new List<string>();
+        foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(box))
+        {
+            if (item is TextBlock text)
+            {
+                texts.Add(text.Text ?? "");
+            }
+        }
+
+        Assert.Contains("Area 19", texts);
+        Assert.DoesNotContain("Area 20", texts);
+        Assert.Contains(MapLegend.NoValueLabel, texts);
+        Assert.Contains("... and 980 more", texts);
+    }
+
+    private static List<CategoryChoice> MakeChoices(int count)
+    {
+        List<CategoryChoice> choices = new List<CategoryChoice>();
+        for (int i = 0; i < count; i++)
+        {
+            choices.Add(new CategoryChoice("ch-" + i, "Area " + i, Red));
+        }
+
+        return choices;
     }
 
     // An empty map with two square provinces (West and East), Select tool on.

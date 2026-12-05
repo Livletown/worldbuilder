@@ -8,9 +8,9 @@
 //   4  Geography: Area        largest level first)
 //   ...
 // Key 1 shows mode 1, key 2 mode 2, ... key 9 mode 9, and key 0 mode 10.
-// Modes after the tenth have no key; their button still works.
+// Modes after the tenth have no key; they are still in the "Map mode" list.
 //
-// WHY A SEPARATE CLASS: the window's buttons, the keys and the tests all
+// WHY A SEPARATE CLASS: the window's "Map mode" list, the keys and the tests all
 // need the same list in the same order. Building it here, from the
 // attribute book alone, keeps that order in one place and makes it
 // testable without a window.
@@ -25,7 +25,7 @@ namespace FantasyMap.Presentation.Interface;
 /// <summary>One map mode: what it shows, its name and its key.</summary>
 /// <param name="AttributeId">The attribute shown, or null for plain provinces.</param>
 /// <param name="LevelId">For a group family: the level shown; otherwise null.</param>
-/// <param name="Name">The name shown on its button, for example "Geography: Region".</param>
+/// <param name="Name">Its name, for example "Geography: Region" (the list shows "3  Geography: Region").</param>
 /// <param name="KeyLabel">The key that shows it ("1" to "9", "0"), or "" when it has none.</param>
 public sealed record MapModeEntry(string? AttributeId, string? LevelId, string Name, string KeyLabel);
 

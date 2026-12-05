@@ -7,12 +7,19 @@
 //   [■] (no value)   3
 // For a number attribute: a gradient bar from the scale's low colour to
 // its high colour, its two ends written below, then the smallest and
-// largest values found on the map. Long lists (hundreds of groups) scroll.
+// largest values found on the map. A long list (hundreds of groups) shows
+// its first MostLines lines and then "... and 980 more".
 //
 // WHY: the legend's CONTENT comes from the model (MapLegend, subset 1.3),
 // so the screen and later exported pictures (step 11) agree; this box only
 // draws it. "(no value)" uses the same neutral grey as the map
 // (AttributeColouring.NoValueColour), so its square matches the provinces.
+//
+// WHY A LIMIT, AND NO MOUSE: the review of step 8 measured about 380 ms to
+// build a box of 1,000 lines, and the legend is made again after every
+// edit. Twenty lines take a few milliseconds and fit beside the map, so
+// the box needs no scroll bar; it then lets every click and mouse-wheel
+// turn pass through to the map below (IsHitTestVisible = false).
 
 using System.Globalization;
 using Avalonia;
@@ -27,14 +34,15 @@ namespace FantasyMap.Presentation.Interface;
 /// <summary>Draws a map mode's legend (see the file header).</summary>
 public sealed class LegendBox : UserControl
 {
-    /// <summary>Most legend lines shown before the box scrolls, in pixels of height.</summary>
-    public const double MostLinesHeight = 260;
+    /// <summary>Most coloured lines shown; the rest are summed up in one last line.</summary>
+    public const int MostLines = 20;
 
     private readonly StackPanel content = new StackPanel { Spacing = 3 };
 
     /// <summary>Creates an empty legend box.</summary>
     public LegendBox()
     {
+        IsHitTestVisible = false;
         Content = new Border
         {
             Background = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)),
@@ -71,24 +79,38 @@ public sealed class LegendBox : UserControl
             return;
         }
 
-        // The lines go in a grid (square, name, count) inside a scroll area.
+        // The lines go in a grid (square, name, count). Past MostLines,
+        // only "(no value)" (always last) is still shown, after a summary line.
         Grid lines = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        int hidden = 0;
         for (int i = 0; i < legend.Entries.Count; i++)
         {
+            bool isNoValue = legend.Entries[i].Colour == null;
+            if (i >= MostLines && !isNoValue)
+            {
+                hidden++;
+                continue;
+            }
+
+            int row = lines.RowDefinitions.Count;
             LegendEntry entry = legend.Entries[i];
             lines.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            AddCell(lines, ColourSquare(entry.Colour), i, 0);
-            AddCell(lines, new TextBlock { Text = entry.Label, Margin = new Thickness(6, 1, 12, 1), VerticalAlignment = VerticalAlignment.Center }, i, 1);
+            AddCell(lines, ColourSquare(entry.Colour), row, 0);
+            AddCell(lines, new TextBlock { Text = entry.Label, Margin = new Thickness(6, 1, 12, 1), VerticalAlignment = VerticalAlignment.Center }, row, 1);
             AddCell(lines, new TextBlock
             {
                 Text = entry.ProvinceCount.ToString(CultureInfo.InvariantCulture),
                 Opacity = 0.7,
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center,
-            }, i, 2);
+            }, row, 2);
         }
 
-        content.Children.Add(new ScrollViewer { Content = lines, MaxHeight = MostLinesHeight });
+        content.Children.Add(lines);
+        if (hidden > 0)
+        {
+            content.Children.Add(new TextBlock { Text = "... and " + hidden + " more", Opacity = 0.75 });
+        }
     }
 
     // The gradient bar of a number attribute, its two ends, and the values found.
