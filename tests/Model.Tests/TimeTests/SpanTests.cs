@@ -75,7 +75,7 @@ public sealed class SpanTests
             .WithChange("at-culture", "pv-1", new ValueChange("dt-1150", null))
             .WithChange("at-culture", "pv-1", new ValueChange("dt-1300", Norman));
         history = new TimedAttributes(history.Starting, history.Timeline, log);
-        Assert.Equal(1, history.CountChangesInside("at-culture", OneProvince, "dt-1066", "dt-1204"));
+        Assert.Equal(1, history.CountChangesOverwritten("at-culture", OneProvince, Norman, "dt-1066", "dt-1204"));
 
         TimedAttributes after = history.WithValueOverSpan("at-culture", OneProvince, Norman, "dt-1066", "dt-1204");
 
@@ -84,7 +84,7 @@ public sealed class SpanTests
         // At 1204, the value it had there before: none (from the 1150 change).
         Assert.Null(At(after, "dt-1204"));
         Assert.Equal(Norman, At(after, "dt-1300"));
-        Assert.Equal(0, after.CountChangesInside("at-culture", OneProvince, "dt-1066", "dt-1204"));
+        Assert.Equal(0, after.CountChangesOverwritten("at-culture", OneProvince, Norman, "dt-1066", "dt-1204"));
     }
 
     [Fact]
@@ -133,6 +133,52 @@ public sealed class SpanTests
 
         // pv-3 had no value anywhere: nothing written for it.
         Assert.Empty(after.SortedChanges("at-culture", "pv-3"));
+    }
+
+    [Fact]
+    public void A_span_that_changes_nothing_keeps_the_existing_change_and_its_extra_fields()
+    {
+        // A change at 1066 written by a newer app, with a field this app does not know.
+        ExtraFields extras = new ExtraFields(new[] { new KeyValuePair<string, string>("note", "\"a fort\"") });
+        TimedAttributes history = FiveDates();
+        ChangeLog log = history.Log.WithChange("at-culture", "pv-1", new ValueChange("dt-1066", Norman, extras));
+        history = new TimedAttributes(history.Starting, history.Timeline, log);
+        Assert.Equal(0, history.CountChangesOverwritten("at-culture", OneProvince, Norman, "dt-1066", null));
+
+        Assert.Same(history, history.WithValueOverSpan("at-culture", OneProvince, Norman, "dt-1066", null));
+
+        // A span that removes a change planned inside it (none from 1150)
+        // does change something; the 1066 change still keeps its field.
+        history = new TimedAttributes(history.Starting, history.Timeline,
+            history.Log.WithChange("at-culture", "pv-1", new ValueChange("dt-1150", null)));
+        TimedAttributes after = history.WithValueOverSpan("at-culture", OneProvince, Norman, "dt-1066", "dt-1204");
+        Assert.Equal(1, after.Log.ChangeAt("at-culture", "pv-1", "dt-1066")!.Extras.Count);
+        Assert.Equal(Norman, At(after, "dt-1150"));
+        Assert.Null(At(after, "dt-1204"));
+    }
+
+    [Fact]
+    public void Spans_work_at_the_ends_of_the_timeline_and_for_numbers()
+    {
+        // From the first date until the second; from the last date with no end.
+        TimedAttributes history = FiveDates().WithValueOverSpan("at-culture", OneProvince, Norman, "dt-1000", "dt-1066");
+        Assert.Equal(Breton, history.ValueAt("at-culture", "pv-1", null));
+        Assert.Equal(Norman, At(history, "dt-1000"));
+        Assert.Equal(Breton, At(history, "dt-1066"));
+        history = history.WithValueOverSpan("at-culture", OneProvince, null, "dt-1300", null);
+        Assert.Equal(Breton, At(history, "dt-1204"));
+        Assert.Null(At(history, "dt-1300"));
+
+        // A number attribute, on a province with no starting value.
+        AttributeBook starting = history.Starting.WithNewAttribute(AttributeBookTests.Population());
+        history = new TimedAttributes(starting, history.Timeline, history.Log);
+        history = history.WithValueOverSpan("at-population", new[] { "pv-9" }, AttributeValue.FromNumber(40), "dt-1066", "dt-1204");
+        Assert.Null(history.ValueAt("at-population", "pv-9", "dt-1000"));
+        Assert.Equal(AttributeValue.FromNumber(40), history.ValueAt("at-population", "pv-9", "dt-1150"));
+        Assert.Null(history.ValueAt("at-population", "pv-9", "dt-1204"));
+
+        // "No value" over a span on a province that never had one: nothing written.
+        Assert.Same(history, history.WithValueOverSpan("at-population", new[] { "pv-8" }, null, "dt-1066", "dt-1204"));
     }
 
     [Fact]
@@ -225,10 +271,12 @@ public sealed class SpanTests
         editor.Undo();
         Assert.Null(editor.Attributes.ValueOf("at-culture", id));
 
-        // Refusals: same span again after redo (nothing changes), groups,
+        // Refusals: same span again after redo (nothing changes, no undo step), groups,
         // a value of another attribute, the end before the start, unknown things.
         editor.Redo();
+        int stepsBefore = editor.History.UndoCount;
         Assert.False(editor.Execute(new ValueOverSpanCommand("at-culture", new[] { id }, Norman, "dt-1066", "dt-1204")).WasDone);
+        Assert.Equal(stepsBefore, editor.History.UndoCount);
         Assert.False(editor.Execute(new ValueOverSpanCommand("at-geo", new[] { id }, AttributeValue.FromGroup("gr-leon"), "dt-1066", null)).WasDone);
         Assert.False(editor.Execute(new ValueOverSpanCommand("at-culture", new[] { id }, AttributeValue.FromNumber(3), "dt-1066", null)).WasDone);
         Assert.False(editor.Execute(new ValueOverSpanCommand("at-culture", new[] { id }, Breton, "dt-1204", "dt-1066")).WasDone);

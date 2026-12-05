@@ -1,13 +1,15 @@
 // ITimeCommand.cs
 //
-// WHAT: what every command on the history's dates looks like (step 9): a
-// name, and one method that takes the attributes with their history and
-// gives the new ones. Example: add the date "Year 1066".
+// WHAT: what every command on the whole HISTORY looks like (steps 9 and
+// 10): a name, and one method that takes the attributes with their history
+// and gives the new ones. Examples: add the date "Year 1066" (DateCommands.cs);
+// give provinces a value from 1066 until 1204 (ValueOverSpanCommand.cs).
 //
 // WHY A THIRD KIND OF COMMAND: map commands change shapes, attribute
 // commands change one book of values (the state at the date shown). Adding,
-// renaming or deleting a DATE changes the timeline itself, which only the
-// whole history (TimedAttributes, subset 1.4) holds. All three kinds run
+// renaming or deleting a DATE changes the timeline itself, and a value over
+// a span of dates touches several dates at once: only the whole history
+// (TimedAttributes, subset 1.4) holds those. All three kinds run
 // through MapEditor.Execute, so the rule "the map changes ONLY through
 // commands" (CLAUDE.md, rule 6) still holds, and each is one undo step.
 
@@ -16,7 +18,7 @@ using FantasyMap.Model.Time;
 namespace FantasyMap.Model.MapDocument;
 
 /// <summary>
-/// A named change of the history's dates. Run it with <see cref="MapEditor.Execute(ITimeCommand)"/>, never directly.
+/// A named change of the history (its dates, or values over several dates). Run it with <see cref="MapEditor.Execute(ITimeCommand)"/>, never directly.
 /// Example: <c>editor.Execute(new AddDateCommand(new HistoryDate(StableIds.NewDateId(), "Year 1066", 1066)))</c>.
 /// </summary>
 public interface ITimeCommand

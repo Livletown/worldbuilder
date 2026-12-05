@@ -66,12 +66,12 @@ public sealed class SpanDialog : Window
             dateNames.Add(DateDraft.Describe(date));
         }
 
-        filling = true;
+        // The lists' reactions are connected only below, so filling them
+        // here runs nothing.
         attributeBox.ItemsSource = attributeNames;
-        attributeBox.SelectedIndex = 0;
+        attributeBox.SelectedIndex = attributeNames.Count > 0 ? 0 : -1;
         fromBox.ItemsSource = dateNames;
-        fromBox.SelectedIndex = System.Math.Max(0, history.Timeline.IndexOf(shownDateId));
-        filling = false;
+        fromBox.SelectedIndex = dateNames.Count > 0 ? System.Math.Max(0, history.Timeline.IndexOf(shownDateId)) : -1;
         FillValues();
         FillEndDates();
 
@@ -89,10 +89,15 @@ public sealed class SpanDialog : Window
     /// <param name="history">The attributes with their history (at least one date and one attribute that fits).</param>
     /// <param name="provinceIds">The selected provinces.</param>
     /// <param name="shownDateId">The date shown, offered as the first date (null: the first date).</param>
-    /// <returns>The choice after OK, or null after Cancel.</returns>
+    /// <returns>The choice after OK, or null after Cancel (or when there is no date or no attribute to choose).</returns>
     public static async Task<SpanDialogResult?> AskAsync(Window owner, TimedAttributes history, IEnumerable<string> provinceIds,
         string? shownDateId)
     {
+        if (history.Timeline.Dates.Count == 0 || SpanDraft.Attributes(history.Starting).Count == 0)
+        {
+            return null;
+        }
+
         SpanDialog dialog = new SpanDialog(history, new List<string>(provinceIds), shownDateId);
         return await dialog.ShowDialog<SpanDialogResult?>(owner);
     }
@@ -138,11 +143,16 @@ public sealed class SpanDialog : Window
     // The value editor follows the attribute: a list or a box.
     private void FillValues()
     {
+        if (!HasChoices())
+        {
+            return;
+        }
+
         AttributeDefinition attribute = attributes[attributeBox.SelectedIndex];
-        bool picked = SpanDraft.IsPicked(attribute);
+        bool picked = ValueChoices.IsPicked(attribute);
         pickedValueBox.IsVisible = picked;
         typedValueBox.IsVisible = !picked;
-        pickedValues = picked ? SpanDraft.PickedValues(attribute) : new List<KeyValuePair<string, AttributeValue?>>();
+        pickedValues = picked ? ValueChoices.PickedValues(attribute) : new List<KeyValuePair<string, AttributeValue?>>();
         List<string> names = new List<string>();
         foreach (KeyValuePair<string, AttributeValue?> entry in pickedValues)
         {
@@ -158,6 +168,11 @@ public sealed class SpanDialog : Window
     // The end-date list follows the first date: "no end", then the later dates.
     private void FillEndDates()
     {
+        if (!HasChoices())
+        {
+            return;
+        }
+
         HistoryDate from = history.Timeline.Dates[fromBox.SelectedIndex];
         endDates = SpanDraft.EndDates(history.Timeline, from.Id);
         List<string> names = new List<string> { SpanDraft.NoEndName };
@@ -175,15 +190,20 @@ public sealed class SpanDialog : Window
     // Reads the boxes; null (and a message) when the value is wrong.
     private SpanDialogResult? Read()
     {
+        if (!HasChoices())
+        {
+            return null;
+        }
+
         AttributeDefinition attribute = attributes[attributeBox.SelectedIndex];
         AttributeValue? value = null;
-        if (SpanDraft.IsPicked(attribute))
+        if (ValueChoices.IsPicked(attribute))
         {
             value = pickedValues[System.Math.Max(0, pickedValueBox.SelectedIndex)].Value;
         }
         else
         {
-            string? problem = SpanDraft.ReadTyped(attribute, typedValueBox.Text ?? "", out value);
+            string? problem = ValueChoices.ReadTyped(attribute, typedValueBox.Text ?? "", out value);
             problemText.Text = problem ?? "";
             if (problem != null)
             {
@@ -194,6 +214,13 @@ public sealed class SpanDialog : Window
         string fromId = history.Timeline.Dates[fromBox.SelectedIndex].Id;
         string? untilId = untilBox.SelectedIndex >= 1 ? endDates[untilBox.SelectedIndex - 1].Id : null;
         return new SpanDialogResult(attribute.Id, value, fromId, untilId);
+    }
+
+    // False when there is no attribute or no date to pick (AskAsync never
+    // opens the window then; this keeps the window safe if it is made anyway).
+    private bool HasChoices()
+    {
+        return attributeBox.SelectedIndex >= 0 && fromBox.SelectedIndex >= 0;
     }
 
     private void Refresh()

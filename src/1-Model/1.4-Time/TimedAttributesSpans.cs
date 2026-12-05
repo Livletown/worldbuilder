@@ -50,8 +50,17 @@ public sealed partial class TimedAttributes
         SpanLimits span = CheckSpan(fromDateId, untilDateId);
         Dictionary<string, double> orders = OrdersById();
         ChangeLog log = Log;
+
+        // Each province once: a province listed twice would otherwise be
+        // worked out twice from the same old list (harmless, but wasted).
+        HashSet<string> done = new HashSet<string>(StringComparer.Ordinal);
         foreach (string provinceId in provinceIds)
         {
+            if (!done.Add(provinceId))
+            {
+                continue;
+            }
+
             List<ValueChange> changes = SortedList(attributeId, provinceId, orders);
             List<ValueChange> written = WriteSpan(changes, span, value, orders,
                 Starting.ValueOf(attributeId, provinceId));
@@ -65,28 +74,33 @@ public sealed partial class TimedAttributes
     }
 
     /// <summary>
-    /// How many changes of these provinces lie strictly inside a span (after
-    /// its first date, before its end): the changes a span would remove.
+    /// How many planned changes a span would overwrite: changes of these
+    /// provinces at its first date or strictly inside it (before its end)
+    /// whose value differs from the span's value. Changes that already give
+    /// that value are not counted: nothing visible is lost with them.
     /// </summary>
     /// <param name="attributeId">The attribute's ID.</param>
     /// <param name="provinceIds">The provinces.</param>
     /// <param name="fromDateId">The first date of the span.</param>
     /// <param name="untilDateId">The end date (not part of the span), or null for "to the end".</param>
+    /// <param name="value">The span's value, or null for "no value".</param>
     /// <returns>The count.</returns>
     /// <exception cref="ArgumentException">When a date is unknown, or the end does not come after the beginning.</exception>
-    public int CountChangesInside(string attributeId, IEnumerable<string> provinceIds, string fromDateId, string? untilDateId)
+    public int CountChangesOverwritten(string attributeId, IEnumerable<string> provinceIds, AttributeValue? value,
+        string fromDateId, string? untilDateId)
     {
         ArgumentNullException.ThrowIfNull(attributeId);
         ArgumentNullException.ThrowIfNull(provinceIds);
         SpanLimits span = CheckSpan(fromDateId, untilDateId);
         Dictionary<string, double> orders = OrdersById();
         int count = 0;
-        foreach (string provinceId in provinceIds)
+        foreach (string provinceId in new HashSet<string>(provinceIds, StringComparer.Ordinal))
         {
             foreach (ValueChange change in Log.ChangesOf(attributeId, provinceId))
             {
                 double order = orders[change.DateId];
-                if (order > span.From.Order && order < span.UntilOrder)
+                bool inSpan = order >= span.From.Order && order < span.UntilOrder;
+                if (inSpan && !Equals(change.Value, value))
                 {
                     count++;
                 }
@@ -134,14 +148,22 @@ public sealed partial class TimedAttributes
         AttributeValue? oldAtEnd = ValueInList(changes, span.UntilOrder, orders, startingValue);
 
         // 2. Remove the change at the first date (it is replaced) and every
-        //    change strictly inside the span.
+        //    change strictly inside the span. A change at the first date that
+        //    already gives the value is kept as it is, with any fields a newer
+        //    app wrote in it (review of step 10: replacing it lost them).
         List<ValueChange> result = new List<ValueChange>();
+        bool startKept = false;
         foreach (ValueChange change in changes)
         {
             double order = orders[change.DateId];
             bool atStart = change.DateId == span.From.Id;
             bool inside = order > span.From.Order && order < span.UntilOrder;
-            if (!atStart && !inside)
+            if (atStart && Equals(change.Value, value))
+            {
+                startKept = true;
+                result.Add(change);
+            }
+            else if (!atStart && !inside)
             {
                 result.Add(change);
             }
@@ -149,7 +171,11 @@ public sealed partial class TimedAttributes
 
         // 3. Write the value at the first date, and at the end date the
         //    value it had there before, when it would otherwise differ.
-        result.Add(new ValueChange(span.From.Id, value));
+        if (!startKept)
+        {
+            result.Add(new ValueChange(span.From.Id, value));
+        }
+
         if (span.Until != null && !HasChangeAt(result, span.Until.Id))
         {
             AttributeValue? newAtEnd = ValueInList(result, span.UntilOrder, orders, startingValue);

@@ -90,7 +90,12 @@ public sealed class SpanWindowTests
         Assert.Equal(AttributeValue.FromChoice("ch-ash"), chosen.Value);
         Assert.Equal("dt-1066", chosen.FromDateId);
         Assert.Equal("dt-1204", chosen.UntilDateId);
-        Assert.StartsWith("2 provinces get Realm of Ash from Year 1066  (1066) until Year 1204  (1204).", dialog.SummaryShown);
+        Assert.StartsWith("2 provinces get Realm of Ash from Year 1066 (1066) until Year 1204 (1204).", dialog.SummaryShown);
+
+        // From the last date, the only end offered is "no end".
+        SpanDialog fromLast = new SpanDialog(history, new List<string> { "pv-1" }, "dt-1204");
+        Assert.Null(fromLast.ChoiceNow()!.UntilDateId);
+        Assert.EndsWith("on, with no end.", fromLast.SummaryShown);
     }
 
     [Fact]
@@ -109,16 +114,16 @@ public sealed class SpanWindowTests
         // Group families are not offered.
         List<AttributeDefinition> offered = SpanDraft.Attributes(book);
         Assert.Equal(2, offered.Count);
-        Assert.True(SpanDraft.IsPicked(owner));
-        Assert.False(SpanDraft.IsPicked(population));
-        Assert.Equal(new[] { "(none)", "Realm of Ash" }, NamesOf(SpanDraft.PickedValues(owner)));
+        Assert.True(ValueChoices.IsPicked(owner));
+        Assert.False(ValueChoices.IsPicked(population));
+        Assert.Equal(new[] { "(none)", "Realm of Ash" }, NamesOf(ValueChoices.PickedValues(owner)));
 
         // Typed values: a number, an empty box (no value), a wrong number.
-        Assert.Null(SpanDraft.ReadTyped(population, "12", out AttributeValue? value));
+        Assert.Null(ValueChoices.ReadTyped(population, "12", out AttributeValue? value));
         Assert.Equal(AttributeValue.FromNumber(12), value);
-        Assert.Null(SpanDraft.ReadTyped(population, " ", out value));
+        Assert.Null(ValueChoices.ReadTyped(population, " ", out value));
         Assert.Null(value);
-        Assert.NotNull(SpanDraft.ReadTyped(population, "many", out _));
+        Assert.NotNull(ValueChoices.ReadTyped(population, "many", out _));
 
         // End dates come after the first date; the sentence counts what is replaced.
         Timeline timeline = Timeline.From(new[]
@@ -130,7 +135,7 @@ public sealed class SpanWindowTests
         ChangeLog log = ChangeLog.Empty.WithChange("at-owner", "pv-1", new ValueChange("dt-2", null));
         TimedAttributes history = new TimedAttributes(book, timeline, log);
         string sentence = SpanDraft.Summary(history, owner, new[] { "pv-1" }, AttributeValue.FromChoice("ch-ash"), "dt-1", null);
-        Assert.Equal("1 province gets Realm of Ash from One  (1) on, with no end. 1 change planned later will be replaced.", sentence);
+        Assert.Equal("1 province gets Realm of Ash from One (1) on, with no end. 1 planned change from then on will be overwritten.", sentence);
     }
 
     // Shows a date and reads the colour at the centre of the map.

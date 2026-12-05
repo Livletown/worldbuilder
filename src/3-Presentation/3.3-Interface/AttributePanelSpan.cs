@@ -55,7 +55,7 @@ public sealed partial class AttributePanel
             {
                 Text = !hasDates
                     ? "Add dates first (New date...): a value can then hold from one date until another."
-                    : "Create an attribute first (groups cannot be set over dates).",
+                    : "Group families cannot be set over dates. Create a category, number, text or yes/no attribute to use this.",
                 TextWrapping = TextWrapping.Wrap,
                 Opacity = 0.7,
             });
