@@ -121,7 +121,13 @@ public sealed class CityAttributeTests
         {
             EditingSession session = window.Session!;
             session.UseTool(ToolChoice.Paint);
-            session.Painter.AttributeId = "at-culture";
+
+            // The window paints the map mode shown (and resets the Paint
+            // tool's attribute when its paint row is refreshed), so the
+            // mode is shown and every queued job run before the value is set.
+            window.ShowMapMode("at-culture");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("at-culture", session.Painter.AttributeId);
             session.Painter.Value = AttributeValue.FromChoice("ch-red");
             session.Painter.ValueChosen = true;
 
