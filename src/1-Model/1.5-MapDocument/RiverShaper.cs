@@ -37,7 +37,7 @@
 //
 // The split is in a second part of this class, RiverShaperSplit.cs.
 //
-// WHY THESE RULES: Alban's choice (5 December 2026): a water channel for
+// WHY THESE RULES: the project owner's choice (5 December 2026): a water channel for
 // fjords, and the user decides per river. Recording the carving is the
 // only way to give back exactly the land it removed.
 
