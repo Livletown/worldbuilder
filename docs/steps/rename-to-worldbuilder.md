@@ -37,9 +37,9 @@ The change was made by a plain search and replace of `FantasyMap` with
 - Map files: the file marker is `worldbuilder-map`; nothing in the file
   format stores a C# type or namespace name, so every saved map still opens.
 - Installed app: the Windows installer's AppId (the identity code
-  Windows uses to recognise the app) is a fixed number (`3f82c4d8-…`), and the Mac bundle id was already
-  `io.github.livletown.worldbuilder`. Neither changed, so an update
-  replaces the installed app as before.
+  Windows uses to recognise the app) is a fixed number (`3f82c4d8-…`),
+  and the Mac bundle id was already `io.github.livletown.worldbuilder`.
+  Neither changed, so an update replaces the installed app as before.
 - Settings and autosave folders are named "Worldbuilder" already.
 
 ## Independent review
