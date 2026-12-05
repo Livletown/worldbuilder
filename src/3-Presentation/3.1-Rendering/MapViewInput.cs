@@ -7,6 +7,8 @@
 //   - without a tool: any button drags the map;
 //   - mouse wheel (or two-finger scroll): zoom round the cursor;
 //   - Escape: the tool stops what it was doing (for example a stroke);
+//   - Enter and Backspace (step 10c): a tool that builds a line node by
+//     node (INodeTool) finishes the line, or takes back the last node;
 //   - mouse lost in the middle of a drag: the drag or stroke is dropped.
 //
 // WHY A SECOND FILE: MapView.cs keeps the map, the sheets and the fitting;
@@ -110,6 +112,20 @@ public sealed partial class MapView
 
             // Not marked as handled: the window may also react to Escape
             // (it clears the selection).
+        }
+        else if (tool is INodeTool nodeTool && nodeTool.HasNodes)
+        {
+            if (e.Key == Key.Enter)
+            {
+                nodeTool.FinishNodes();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Back || e.Key == Key.Delete)
+            {
+                // Handled: the window must not also delete a selected river or city.
+                nodeTool.RemoveLastNode();
+                e.Handled = true;
+            }
         }
     }
 

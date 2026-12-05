@@ -156,6 +156,7 @@ public sealed partial class MapEditor
         try
         {
             attributesAfter = AttributeInheritance.CopyToNewPieces(Timed, before, after, Map);
+            attributesAfter = AttributeInheritance.CopyAsked(attributesAfter, mapCommand, Map);
         }
         catch (Exception)
         {

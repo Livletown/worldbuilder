@@ -16,17 +16,31 @@ namespace Worldbuilder.Model.Geometry;
 /// <summary>Helpers of ProvinceMover (see the file header).</summary>
 internal static partial class ProvinceMover
 {
-    // After step 5, the moved province may be in several pieces that touch
+    // After step 5, a placed province may be in several pieces that touch
     // each other: a thin gap given to it by the fit rule, or a part cut off
     // by a lone line it was dropped on, is a separate area, because a border
-    // runs between it and the rest. Such pieces are merged back (their
-    // shared borders removed, as ProvinceMerger does). Pieces that do not
-    // touch (separated by a neighbour's land) stay separate provinces.
-    // Every province ADDED by step 5 is a piece of the moved province: the
+    // runs between it and the rest. Such pieces are merged back into their
+    // own province (their shared borders removed, as ProvinceMerger does).
+    // Pieces that do not touch (separated by a neighbour's land) stay
+    // separate provinces, and pieceOrigins says which province each one
+    // came from (so the editor can give it the same values).
+    // Every province ADDED by step 5 is a piece of a placed province: the
     // neighbours are never cut (step 4) and unclaimed areas stay empty.
-    private static ProvinceChanges JoinTouchingPieces(BorderGraph graph, ProvinceStore store, string provinceId, ProvinceChanges changes)
+    // Which one is found again with the same rule as step 5 (ownerOf).
+    private static ProvinceChanges JoinTouchingPieces(BorderGraph graph, ProvinceStore store, IReadOnlyList<ShapeToPlace> shapes,
+        ProvinceChanges changes, Func<IReadOnlyList<IReadOnlyList<Position>>, Position, string?> ownerOf,
+        Dictionary<string, string> pieceOrigins)
     {
         List<string> pieces = new List<string>(changes.AddedProvinceIds);
+        Dictionary<string, string> origins = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (string piece in pieces)
+        {
+            IReadOnlyList<IReadOnlyList<Position>> area = store.OutlinesOf(piece);
+            Position? inside = PolygonMath.InnerPosition(area);
+            string? origin = inside == null ? null : ownerOf(area, inside.Value);
+            origins[piece] = origin ?? shapes[0].ProvinceId;
+        }
+
         List<string> removedBorders = new List<string>(changes.Borders.RemovedBorderIds);
         List<string> removedPoints = new List<string>(changes.RemovedPointIds);
         bool progress = true;
@@ -35,7 +49,7 @@ internal static partial class ProvinceMover
             progress = false;
             for (int i = 0; i < pieces.Count; i++)
             {
-                ProvinceChanges merged = ProvinceMerger.Merge(graph, store, provinceId, pieces[i]);
+                ProvinceChanges merged = ProvinceMerger.Merge(graph, store, origins[pieces[i]], pieces[i]);
                 if (!merged.WasRefused)
                 {
                     removedBorders.AddRange(merged.Borders.RemovedBorderIds);
@@ -47,6 +61,11 @@ internal static partial class ProvinceMover
             }
         }
 
+        foreach (string piece in pieces)
+        {
+            pieceOrigins[piece] = origins[piece];
+        }
+
         List<string> addedBorders = new List<string>();
         foreach (string id in changes.Borders.AddedBorderIds)
         {
@@ -56,7 +75,18 @@ internal static partial class ProvinceMover
             }
         }
 
-        AddLineResult borders = new AddLineResult(addedBorders, changes.Borders.ChangedBorderIds, removedBorders, changes.Borders.AddedPointIds);
+        // Only points that still exist: a later drawing or step 4 may have
+        // removed a junction an earlier drawing had added.
+        List<string> addedPoints = new List<string>();
+        foreach (string id in changes.Borders.AddedPointIds)
+        {
+            if (graph.HasPoint(id))
+            {
+                addedPoints.Add(id);
+            }
+        }
+
+        AddLineResult borders = new AddLineResult(addedBorders, changes.Borders.ChangedBorderIds, removedBorders, addedPoints);
         return new ProvinceChanges(pieces, changes.ChangedProvinceIds, changes.RemovedProvinceIds, borders, removedPoints);
     }
 
@@ -121,17 +151,49 @@ internal static partial class ProvinceMover
         return true;
     }
 
-    private static bool AllOnOutline(List<Position> line, List<Position> outline, double tolerance)
+    // True when every position of the line lies within the tolerance of
+    // one and the same outline (a piece of that outline). The boxes (each
+    // outline's box grown by the tolerance) skip far outlines quickly: a
+    // whole map moved at once has thousands of them.
+    private static bool OnOneOutline(List<Position> line, List<List<Position>> outlines, List<BoundingBox> boxes, double tolerance)
     {
-        foreach (Position p in line)
+        for (int i = 0; i < outlines.Count; i++)
         {
-            if (OutlineFitter.DistanceToOutline(outline, p) > tolerance)
+            if (!boxes[i].Contains(line[0]))
             {
-                return false;
+                continue;
+            }
+
+            List<Position> outline = outlines[i];
+            bool allOn = true;
+            foreach (Position p in line)
+            {
+                if (OutlineFitter.DistanceToOutline(outline, p) > tolerance)
+                {
+                    allOn = false;
+                    break;
+                }
+            }
+
+            if (allOn)
+            {
+                return true;
             }
         }
 
-        return true;
+        return false;
+    }
+
+    // Each outline's box, grown by a margin.
+    private static List<BoundingBox> BoxesAround(List<List<Position>> outlines, double margin)
+    {
+        List<BoundingBox> boxes = new List<BoundingBox>();
+        foreach (List<Position> outline in outlines)
+        {
+            boxes.Add(BoundingBox.Around(outline).Grow(margin));
+        }
+
+        return boxes;
     }
 
     private static Position MiddleOfLongestSegment(List<Position> line)

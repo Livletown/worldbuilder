@@ -79,6 +79,37 @@ internal static class AttributeInheritance
         return result;
     }
 
+    /// <summary>
+    /// Gives new provinces the values a command asked for (ICopiesValues,
+    /// step 10c: pasted copies, pieces of a moved province), with their
+    /// whole history. Asked copies win over the copies made by position.
+    /// </summary>
+    /// <param name="book">The values (with their history) so far.</param>
+    /// <param name="command">The command just applied (null or not ICopiesValues: nothing asked).</param>
+    /// <param name="map">The map after the command.</param>
+    /// <returns>The new book, or the same book when nothing was copied.</returns>
+    public static TimedAttributes CopyAsked(TimedAttributes book, IMapCommand? command, ProvinceMap map)
+    {
+        if (command is not ICopiesValues copier || book.Starting.Attributes.Count == 0)
+        {
+            return book;
+        }
+
+        // Sorted by the new ID, so the result never depends on a dictionary's order.
+        List<string> newIds = new List<string>(copier.ValuesFrom.Keys);
+        newIds.Sort(string.CompareOrdinal);
+        TimedAttributes result = book;
+        foreach (string newId in newIds)
+        {
+            if (map.HasProvince(newId))
+            {
+                result = result.WithProvinceCopied(copier.ValuesFrom[newId], newId);
+            }
+        }
+
+        return result;
+    }
+
     private static Province? FindOldProvinceAt(List<Province> oldProvinces, Position where, ElementStates before, ProvinceMap map)
     {
         foreach (Province old in oldProvinces)

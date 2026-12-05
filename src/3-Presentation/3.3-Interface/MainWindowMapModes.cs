@@ -216,6 +216,7 @@ public sealed partial class MainWindow
 
         MapArea.RedrawMap();
         UpdateLegend();
+        RefreshPaintRow();
     }
 
     // Asks for the legend of the shown mode to be made again (counts change

@@ -16,6 +16,9 @@
 // uses the very same rule as the map (ProvinceMap.FindSnapTarget), so what
 // is shown is what happens.
 //
+// STRAIGHT SEGMENTS (step 10c): the same pen can instead build a line
+// node by node, click after click (PenToolNodes.cs).
+//
 // Speed: while drawing, only the stroke and the marker are redrawn (the top
 // sheet of MapView); the map changes once, on release.
 
@@ -31,7 +34,7 @@ using Worldbuilder.Presentation.Rendering;
 namespace Worldbuilder.Presentation.EditingTools;
 
 /// <summary>The pen tool (see the file header).</summary>
-public sealed class PenTool : IMapTool
+public sealed partial class PenTool : IMapTool, INodeTool
 {
     private readonly MapView view;
     private readonly MapEditor editor;
@@ -79,6 +82,12 @@ public sealed class PenTool : IMapTool
     /// <inheritdoc/>
     public void Pressed(Position screen, bool extend)
     {
+        if (StraightSegments)
+        {
+            PressedWithNodes(screen);
+            return;
+        }
+
         stroke.Clear();
         stroke.Add(view.Viewport.ToMap(screen));
         drawing = true;
@@ -89,7 +98,11 @@ public sealed class PenTool : IMapTool
     /// <inheritdoc/>
     public void Moved(Position screen, bool buttonDown)
     {
-        if (drawing && buttonDown)
+        if (StraightSegments)
+        {
+            cursor = view.Viewport.ToMap(screen);
+        }
+        else if (drawing && buttonDown)
         {
             // Keep a position only once the cursor has moved a little:
             // fewer positions, same line.
@@ -131,6 +144,13 @@ public sealed class PenTool : IMapTool
             return;  // a click without a line: nothing to draw
         }
 
+        Draw(line);
+    }
+
+    // Turns a finished line (a freehand stroke, or the nodes of a straight
+    // route) into one DrawLineCommand, and says how it went.
+    private void Draw(List<Position> line)
+    {
         double snapDistance = ToolSettings.SnapPixels / view.Viewport.Scale;
         CommandResult result;
         DrawLineCommand command;
@@ -175,6 +195,7 @@ public sealed class PenTool : IMapTool
     {
         drawing = false;
         stroke.Clear();
+        nodes.Clear();
         snap = null;
         view.RedrawOverlay();
     }
@@ -192,6 +213,8 @@ public sealed class PenTool : IMapTool
             Position b = viewport.ToScreen(stroke[i + 1]);
             context.DrawLine(pen, new Point(a.X, a.Y), new Point(b.X, b.Y));
         }
+
+        PaintNodes(context, viewport, brush, pen);
 
         if (snap != null && snap.Value.Kind != SnapKind.None)
         {

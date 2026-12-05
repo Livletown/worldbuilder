@@ -18,4 +18,6 @@ Step 6b: lone borders (no province on either side) and loose ends, for the scree
 
 Step 7b (rivers): `ChannelOutline.cs` (the outline of a river's water channel: banks at half the width, pointed at the ends asked for; since step 10b an angular fjord: a few straight pieces, tapering from the mouth to a sharp tip on land, `Taper`); in `ProvinceMapWater.cs`, removing a province while keeping its borders (its area becomes water), an inner recording of one part of a command (`EditJournal` passes everything on to the outer one), and putting such a record back only if nothing in it changed since.
 
+Step 10c: `PlaceShapes` (`ProvinceMapPlacing.cs`, algorithm in `ProvinceGroupMover.cs`) puts several outlines (`ShapeToPlace`) on the map at once: a whole selection moved, resized or turned, or pasted copies. All of the group is lifted out first, so neighbours inside the group stay together; provinces outside it never lose land; if one of the group would vanish, nothing is done. A single move is now the same algorithm with one province. `TransformedOutline` gives a province's outline after a transform, optionally with new lines for some borders; `DeleteProvinces` removes provinces and the borders only they used.
+
 **Not yet.** Province names, owners and attributes are edited through commands (steps 4 and 7).

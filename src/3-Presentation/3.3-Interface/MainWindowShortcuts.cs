@@ -1,0 +1,181 @@
+// MainWindowShortcuts.cs (subset 3.3 Interface)
+//
+// WHAT: another part of the MainWindow class ("partial class"): the
+// keyboard shortcuts. Ctrl is Cmd on a Mac.
+//   - Escape: the tool drops what it was doing (the map view handles
+//     that), and the selection is cleared;
+//   - Delete (or Backspace): with Select / move or Scale and rotate, deletes the
+//     selected provinces; with River or City, the selected river or city;
+//   - Ctrl+A: select every province; Ctrl+Shift+A: select none;
+//   - Ctrl+C, Ctrl+X, Ctrl+V: copy, cut, paste provinces (step 10c,
+//     EditingSessionClipboard.cs); Ctrl+M: merge the selected provinces;
+//   - Ctrl+Z: undo; Ctrl+Y or Ctrl+Shift+Z: redo;
+//   - Ctrl+O, Ctrl+S, Ctrl+Shift+S: open, save, save as;
+//   - 1 to 9 and 0: map modes (MainWindowMapModes.cs); L: the legend;
+//   - Page Up / Page Down: previous / next date (MainWindowDates.cs);
+//   - one letter picks a tool (step 10c): H pan, D draw, N draw straight,
+//     S select / move, E erase, B paint (brush), T scale and rotate,
+//     R river, C city.
+//
+// WHY: the project owner asked for the usual shortcuts (Ctrl+A, Ctrl+C,
+// Ctrl+V...). Keys typed in a text box stay there: a name being typed
+// must never pick a tool or delete provinces.
+
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+
+namespace Worldbuilder.Presentation.Interface;
+
+/// <summary>The keyboard shortcuts of the main window (see the file header).</summary>
+public sealed partial class MainWindow
+{
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && session != null)
+        {
+            session.Selection.ClearSelection();
+            return;
+        }
+
+        bool command = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
+        bool shift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
+        // A text box, or a list (letters jump to an entry in it), keeps its keys.
+        bool typing = e.Source is TextBox || e.Source is ComboBox || e.Source is ComboBoxItem;
+        if (!command)
+        {
+            if (!typing && (TryDeleteKey(e) || TryMapModeKey(e) || TryDateKey(e) || TryToolKey(e)))
+            {
+                e.Handled = true;
+            }
+
+            return;
+        }
+
+        if (e.Key == Key.O || e.Key == Key.S)
+        {
+            e.Handled = true;
+            RunFileShortcut(e.Key == Key.O, shift);
+            return;
+        }
+
+        if (session == null)
+        {
+            return;
+        }
+
+        if (e.Key == Key.Z && !shift)
+        {
+            session.Undo();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Y || (e.Key == Key.Z && shift))
+        {
+            session.Redo();
+            e.Handled = true;
+        }
+        else if (!typing && TrySelectionShortcut(e.Key, shift))
+        {
+            // In a text box, Ctrl+A, C, X and V keep their usual meaning (the text).
+            e.Handled = true;
+        }
+    }
+
+    // Ctrl+A, Ctrl+Shift+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+M.
+    private bool TrySelectionShortcut(Key key, bool shift)
+    {
+        if (session == null)
+        {
+            return false;
+        }
+
+        if (key == Key.A)
+        {
+            if (shift)
+            {
+                session.Selection.ClearSelection();
+            }
+            else
+            {
+                session.SelectAll();
+            }
+        }
+        else if (key == Key.C)
+        {
+            session.CopySelected();
+        }
+        else if (key == Key.X)
+        {
+            session.CutSelected();
+        }
+        else if (key == Key.V)
+        {
+            session.Paste();
+        }
+        else if (key == Key.M)
+        {
+            session.Selection.MergeSelected();
+        }
+        else
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    // Delete (or Backspace, the Mac's delete key).
+    private bool TryDeleteKey(KeyEventArgs e)
+    {
+        if (session == null || (e.Key != Key.Delete && e.Key != Key.Back))
+        {
+            return false;
+        }
+
+        ToolChoice tool = session.CurrentTool;
+        if (tool == ToolChoice.River || tool == ToolChoice.City)
+        {
+            session.DeleteSelectedFeature();
+            return true;
+        }
+
+        if ((tool == ToolChoice.Select || tool == ToolChoice.Transform) && session.Selection.Selected.Count > 0)
+        {
+            session.DeleteSelected();
+            return true;
+        }
+
+        return false;
+    }
+
+    // One letter, no modifier: picks a tool, as if its button were clicked.
+    private bool TryToolKey(KeyEventArgs e)
+    {
+        if (e.KeyModifiers != KeyModifiers.None)
+        {
+            return false;
+        }
+
+        ToggleButton? button = e.Key switch
+        {
+            Key.H => PanToolButton,
+            Key.D => DrawToolButton,
+            Key.N => StraightToolButton,
+            Key.S => SelectToolButton,
+            Key.E => EraseToolButton,
+            Key.B => PaintToolButton,
+            Key.T => TransformToolButton,
+            Key.R => RiverToolButton,
+            Key.C => CityToolButton,
+            _ => null,
+        };
+        if (button == null)
+        {
+            return false;
+        }
+
+        button.IsChecked = true;
+        OnToolClick(button, new Avalonia.Interactivity.RoutedEventArgs());
+        return true;
+    }
+}

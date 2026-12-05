@@ -1,0 +1,233 @@
+// PaintTool.cs
+//
+// WHAT: the Paint tool (step 10c): "paint" one attribute value onto many
+// provinces. Hold the left button and sweep over the map: every province
+// the cursor passes over is marked; on release they all get the value, as
+// ONE undo step (SetAttributeValueCommand, subset 1.5), at the date shown.
+// Shift-click a province instead to pick up its value (an "eyedropper").
+// The window chooses the attribute (the map mode shown) and the value.
+//
+// WHY: the project owner asked for a tool to paint an attribute on several
+// provinces, like painting a culture or an owner in a strategy game's map
+// editor. Painting the map mode that is shown lets the user see the
+// colours change under the brush.
+//
+// Between two mouse positions, points every few pixels are checked too, so
+// a quick sweep does not jump over small provinces.
+
+using System;
+using System.Collections.Generic;
+using Avalonia.Media;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Rendering;
+
+namespace Worldbuilder.Presentation.EditingTools;
+
+/// <summary>Paints one attribute value onto the provinces swept over (see the file header).</summary>
+public sealed class PaintTool : IMapTool
+{
+    private readonly MapView view;
+    private readonly MapEditor editor;
+
+    // The provinces swept over by the stroke in progress, in order.
+    private readonly List<string> marked = new List<string>();
+    private readonly HashSet<string> markedSet = new HashSet<string>(StringComparer.Ordinal);
+    private bool painting;
+    private Position lastScreen;
+
+    /// <summary>Creates the tool.</summary>
+    /// <param name="view">The map view.</param>
+    /// <param name="editor">The editor that receives the command.</param>
+    public PaintTool(MapView view, MapEditor editor)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(editor);
+        this.view = view;
+        this.editor = editor;
+    }
+
+    /// <summary>Raised with a short message for the status line.</summary>
+    public event EventHandler<string>? StatusMessage;
+
+    /// <summary>Raised when Shift-click picked up a province's value (the window shows it as the paint value).</summary>
+    public event EventHandler? ValuePicked;
+
+    /// <summary>The attribute painted, or null (nothing to paint: plain province colours are shown).</summary>
+    public string? AttributeId { get; set; }
+
+    /// <summary>
+    /// For a group family's map mode: the level shown (the value is then a
+    /// group of that level, and painting puts the provinces in it with
+    /// PlaceInGroupCommand, which keeps groups nested). Null otherwise.
+    /// </summary>
+    public string? GroupLevelId { get; set; }
+
+    /// <summary>The value painted; null paints "no value" (an eraser for values).</summary>
+    public AttributeValue? Value { get; set; }
+
+    /// <summary>
+    /// True once a value was really chosen (in the Paint row, or picked up
+    /// with Shift-click). Until then the tool paints nothing: a forgotten
+    /// choice must not erase values by painting "no value" (review of step 10c).
+    /// </summary>
+    public bool ValueChosen { get; set; }
+
+    /// <summary>The provinces marked by the stroke in progress.</summary>
+    public IReadOnlyList<string> Marked
+    {
+        get { return marked; }
+    }
+
+    /// <inheritdoc/>
+    public void Pressed(Position screen, bool extend)
+    {
+        if (extend)
+        {
+            PickValue(screen);
+            return;
+        }
+
+        if (AttributeId == null)
+        {
+            StatusMessage?.Invoke(this, "Pick an attribute's map mode first: the Paint tool paints the map mode shown.");
+            return;
+        }
+
+        if (!ValueChosen)
+        {
+            StatusMessage?.Invoke(this, "Choose the value to paint in the Paint row first (\"(none)\" removes values).");
+            return;
+        }
+
+        painting = true;
+        marked.Clear();
+        markedSet.Clear();
+        lastScreen = screen;
+        MarkAt(screen);
+        view.RedrawOverlay();
+    }
+
+    /// <inheritdoc/>
+    public void Moved(Position screen, bool buttonDown)
+    {
+        if (!painting || !buttonDown)
+        {
+            return;
+        }
+
+        // Points every 3 pixels between the last position and this one.
+        double distance = SegmentMath.Distance(lastScreen, screen);
+        int steps = Math.Max(1, (int)Math.Ceiling(distance / 3));
+        for (int k = 1; k <= steps; k++)
+        {
+            MarkAt(SegmentMath.PointAt(lastScreen, screen, (double)k / steps));
+        }
+
+        lastScreen = screen;
+        view.RedrawOverlay();
+    }
+
+    /// <inheritdoc/>
+    public void Released(Position screen)
+    {
+        if (!painting)
+        {
+            return;
+        }
+
+        painting = false;
+        List<string> provinces = new List<string>(marked);
+        marked.Clear();
+        markedSet.Clear();
+        view.RedrawOverlay();
+        if (provinces.Count == 0 || AttributeId == null)
+        {
+            return;
+        }
+
+        CommandResult result;
+        try
+        {
+            result = GroupLevelId == null
+                ? editor.Execute(new SetAttributeValueCommand(AttributeId, provinces, Value))
+                : editor.Execute(new PlaceInGroupCommand(AttributeId, provinces, GroupLevelId, Value?.ChoiceId));
+        }
+        catch (Exception problem)
+        {
+            result = CommandResult.Refused("Set value", "internal error: " + problem.Message);
+        }
+
+        string what = Value == null ? "Removed the value of " : "Painted ";
+        StatusMessage?.Invoke(this, result.WasDone
+            ? what + provinces.Count + " province" + (provinces.Count == 1 ? "." : "s.")
+            : "Not painted: " + result.RefusalReason);
+    }
+
+    /// <inheritdoc/>
+    public void Cancel()
+    {
+        painting = false;
+        marked.Clear();
+        markedSet.Clear();
+        view.RedrawOverlay();
+    }
+
+    /// <inheritdoc/>
+    public void PaintOverlay(DrawingContext context, Viewport viewport)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(viewport);
+        ProvinceShapes? shapes = view.Shapes;
+        if (shapes == null || marked.Count == 0)
+        {
+            return;
+        }
+
+        // The marked provinces get a see-through fill, so the user sees
+        // what the stroke will paint before letting go.
+        IBrush fill = new SolidColorBrush(ToolSettings.StrokeColour, 0.35);
+        int level = DetailLevels.LevelFor(viewport.Scale);
+        Avalonia.Matrix toScreen = new Avalonia.Matrix(viewport.Scale, 0, 0, viewport.Scale, viewport.OffsetX, viewport.OffsetY);
+        using (context.PushTransform(toScreen))
+        {
+            foreach (string provinceId in marked)
+            {
+                if (shapes.Has(provinceId))
+                {
+                    context.DrawGeometry(fill, null, shapes.GeometryAt(provinceId, level));
+                }
+            }
+        }
+    }
+
+    private void MarkAt(Position screen)
+    {
+        string? under = editor.Map.FindProvinceAt(view.Viewport.ToMap(screen));
+        if (under != null && markedSet.Add(under))
+        {
+            marked.Add(under);
+        }
+    }
+
+    private void PickValue(Position screen)
+    {
+        string? under = editor.Map.FindProvinceAt(view.Viewport.ToMap(screen));
+        if (under == null || AttributeId == null)
+        {
+            return;
+        }
+
+        if (GroupLevelId != null)
+        {
+            StatusMessage?.Invoke(this, "For groups, pick the group in the paint row (picking up is for other attributes).");
+            return;
+        }
+
+        Value = editor.Attributes.ValueOf(AttributeId, under);
+        ValueChosen = true;
+        ValuePicked?.Invoke(this, EventArgs.Empty);
+        StatusMessage?.Invoke(this, "Value picked up from the province.");
+    }
+}

@@ -2,9 +2,12 @@
 //
 // WHAT: everything needed to edit one map in the window, connected
 // together: the MapEditor (1.5), the tools of 3.2 (pen, selection, eraser,
-// province mover, and since step 7b the River and City tools with the
-// selected river or city), and the map view (3.1). It switches tools, runs undo and redo, and passes the
-// tools' messages on to the window.
+// since step 7b the River and City tools with the selected river or city,
+// since step 10c the Paint tool and the Scale and rotate tool; the Move
+// province tool became part of the Select tool), and the map view (3.1).
+// It switches tools, runs undo and redo, and passes the tools' messages on
+// to the window. Copy, cut, paste and delete of provinces are in
+// EditingSessionClipboard.cs.
 //
 // WHY: the window's code-behind (MainWindow.axaml.cs) should only react to
 // buttons. Keeping the wiring here means "open another map" is one line:
@@ -29,14 +32,20 @@ public enum ToolChoice
     /// <summary>The pen: draw lines.</summary>
     Draw,
 
-    /// <summary>The selection tool: click provinces, merge them.</summary>
+    /// <summary>The pen in straight-segment mode: click nodes, then the style makes the border (step 10c).</summary>
+    DrawStraight,
+
+    /// <summary>The selection tool: click or drag round provinces, drag selected ones to move them, merge them.</summary>
     Select,
 
     /// <summary>The eraser: click or drag over borders to erase them (step 6b).</summary>
     Erase,
 
-    /// <summary>Drag a province to another place (step 6b).</summary>
-    MoveProvince,
+    /// <summary>Paint an attribute value onto provinces (step 10c).</summary>
+    Paint,
+
+    /// <summary>Resize and turn the selected provinces (step 10c).</summary>
+    Transform,
 
     /// <summary>The River tool: draw a river, or click one to select it (step 7b).</summary>
     River,
@@ -46,7 +55,7 @@ public enum ToolChoice
 }
 
 /// <summary>One map being edited in a map view (see the file header).</summary>
-public sealed class EditingSession
+public sealed partial class EditingSession
 {
     private readonly MapView view;
 
@@ -62,7 +71,8 @@ public sealed class EditingSession
         Pen = new PenTool(view, editor);
         Selection = new SelectTool(view, editor);
         Eraser = new EraserTool(view, editor);
-        Mover = new MoveProvinceTool(view, editor);
+        Painter = new PaintTool(view, editor);
+        Transformer = new TransformTool(view, editor, Selection);
         Features = new FeatureSelection(editor);
         Rivers = new RiverTool(view, editor, Features);
         Cities = new CityTool(view, editor, Features);
@@ -73,7 +83,8 @@ public sealed class EditingSession
         Pen.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Selection.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Eraser.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
-        Mover.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
+        Painter.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
+        Transformer.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Editor.Changed += OnMapChanged;
         view.Tool = null;
         view.ShowMap(editor.Map);
@@ -98,8 +109,11 @@ public sealed class EditingSession
     /// <summary>The eraser.</summary>
     public EraserTool Eraser { get; }
 
-    /// <summary>The province-moving tool.</summary>
-    public MoveProvinceTool Mover { get; }
+    /// <summary>The Paint tool (step 10c).</summary>
+    public PaintTool Painter { get; }
+
+    /// <summary>The Scale and rotate tool (step 10c).</summary>
+    public TransformTool Transformer { get; }
 
     /// <summary>The selected river or city (step 7b).</summary>
     public FeatureSelection Features { get; }
@@ -125,8 +139,9 @@ public sealed class EditingSession
             Features.Select(null);
         }
 
-        if (choice == ToolChoice.Draw)
+        if (choice == ToolChoice.Draw || choice == ToolChoice.DrawStraight)
         {
+            Pen.StraightSegments = choice == ToolChoice.DrawStraight;
             view.Tool = Pen;
         }
         else if (choice == ToolChoice.Select)
@@ -137,9 +152,13 @@ public sealed class EditingSession
         {
             view.Tool = Eraser;
         }
-        else if (choice == ToolChoice.MoveProvince)
+        else if (choice == ToolChoice.Paint)
         {
-            view.Tool = Mover;
+            view.Tool = Painter;
+        }
+        else if (choice == ToolChoice.Transform)
+        {
+            view.Tool = Transformer;
         }
         else if (choice == ToolChoice.River)
         {
@@ -167,13 +186,7 @@ public sealed class EditingSession
             return;
         }
 
-        foreach (string provinceId in new List<string>(Selection.Selected))
-        {
-            if (Editor.Map.HasProvince(provinceId))
-            {
-                Mover.FitProvince(provinceId);
-            }
-        }
+        Selection.FitSelected();
     }
 
     /// <summary>Undoes the last change and says so in the status line.</summary>

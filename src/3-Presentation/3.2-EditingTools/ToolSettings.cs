@@ -18,7 +18,7 @@ public static class ToolSettings
     public const double SnapPixels = 8.0;
 
     /// <summary>
-    /// "Fit to neighbours" (Move province tool): gaps and overlaps narrower
+    /// "Fit to neighbours" (Select / move and Scale and rotate tools): gaps and overlaps narrower
     /// than this are closed. Wider than the snap distance, because a
     /// province dropped by hand rarely lands closer than a few pixels.
     /// </summary>

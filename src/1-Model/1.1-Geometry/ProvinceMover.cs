@@ -37,6 +37,10 @@
 // (8 screen pixels each side) can be crossed by such a piece and is then
 // cut, instead of being left whole.
 //
+// STEP 10c: the five steps are now written once, for a whole group of
+// provinces (ProvinceGroupMover.cs); a single move is a group of one. The
+// group's checks (CheckShapes, VanishedProvince) are at the end of this file.
+//
 // WHY "NEIGHBOURS WIN": a province is usually moved to fill a gap or to sit
 // against a coast; cutting into the neighbours would silently change
 // provinces the user did not touch. If nothing of the province remains
@@ -85,99 +89,31 @@ internal static partial class ProvinceMover
             throw new ArgumentException($"Province '{provinceId}' does not exist.", nameof(provinceId));
         }
 
-        Province province = store.Get(provinceId);
-        if (province.Rings.Count > 1)
-        {
-            return ProvinceChanges.Refused("Provinces with a hole (a lake or a province inside) cannot be moved yet.");
-        }
-
         bool fitting = fitDistance > 0;
         if (offset.X == 0 && offset.Y == 0 && !fitting)
         {
             return ProvinceChanges.Refused("The province was not moved.");
         }
 
-        // Step 1. The outline, closed (first position repeated at the end), then shifted.
+        Province province = store.Get(provinceId);
+        if (province.Rings.Count > 1)
+        {
+            return ProvinceChanges.Refused("Provinces with a hole (a lake or a province inside) cannot be moved yet.");
+        }
+
+        // Step 1. The outline, shifted. Steps 2 to 5 are those of a group
+        // with one province (ProvinceGroupMover.cs). Fitting in place with
+        // no border near enough is refused: rebuilding the borders would
+        // only give them new IDs (and lose their recipes).
         List<Position> shifted = new List<Position>();
         foreach (Position p in FaceCycle.OutlineOf(graph, province.Rings[0].Steps))
         {
             shifted.Add(new Position(p.X + offset.X, p.Y + offset.Y));
         }
 
-        shifted.Add(shifted[0]);
-
-        // Step 2.
-        List<string> removedBorders = new List<string>();
-        List<string> removedPoints = new List<string>();
-        LiftOut(graph, store, provinceId, removedBorders, removedPoints);
-
-        // Step 3.
-        bool pulled = false;
-        List<Position> outline = fitting
-            ? OutlineFitter.SnapToBorders(graph, OutlineFitter.Densify(shifted, fitDistance / 2), fitDistance, out pulled)
-            : shifted;
-        if (offset.X == 0 && offset.Y == 0 && !pulled)
-        {
-            // Fitting in place with no border near enough: rebuilding the
-            // borders would only give them new IDs (and lose their recipes).
-            return ProvinceChanges.Refused("Nothing to fit: no other border is near enough.");
-        }
-
-        if (outline.Count < 4)
-        {
-            return ProvinceChanges.Refused("The moved outline would be too small.");
-        }
-
-        // Step 4.
-        AddLineResult drawn = graph.AddLine(outline, snapDistance);
-        if (drawn.WasRefused)
-        {
-            return ProvinceChanges.Refused("The province could not be placed cleanly there; try again, zoomed in.");
-        }
-
-        List<string> erasedPieces = EraseInsideNeighbours(graph, store, drawn.AddedBorderIds, outline, snapDistance, removedPoints);
-        removedBorders.AddRange(drawn.RemovedBorderIds);
-        removedBorders.AddRange(erasedPieces);
-
-        // Step 5.
-        ClaimRules rules = new ClaimRules
-        {
-            Detached = province,
-            LeaveUnclaimedEmpty = true,
-            ClaimUnclaimed = (face, inside) =>
-                PolygonMath.Contains(new[] { outline }, inside)
-                || (fitting && OutlineFitter.LiesAlong(face.Outlines(graph), inside, shifted, fitDistance))
-                    ? provinceId : null,
-        };
-        ProvinceChanges changes = GiveAreas(graph, store, drawn, erasedPieces, removedBorders, removedPoints, rules);
-        if (!store.Has(provinceId))
-        {
-            return ProvinceChanges.Refused("Nothing of the province would remain there: other provinces cover that place.");
-        }
-
-        return JoinTouchingPieces(graph, store, provinceId, changes);
-    }
-
-    // Step 2: takes the province out and erases the borders only it used
-    // (no province on the other side, or itself on both sides).
-    private static void LiftOut(BorderGraph graph, ProvinceStore store, string provinceId, List<string> removedBorders, List<string> removedPoints)
-    {
-        List<string> ownBorders = new List<string>();
-        foreach (BorderStep side in store.SidesOf(provinceId))
-        {
-            string? other = store.OwnerOf(new BorderStep(side.BorderId, !side.Reversed));
-            if ((other == null || other == provinceId) && !ownBorders.Contains(side.BorderId))
-            {
-                ownBorders.Add(side.BorderId);
-            }
-        }
-
-        store.Remove(provinceId);
-        foreach (string borderId in ownBorders)
-        {
-            RemoveBorderAndLonePoints(graph, borderId, removedPoints);
-            removedBorders.Add(borderId);
-        }
+        ShapeToPlace shape = new ShapeToPlace(provinceId, shifted, province.Name, province.Extras);
+        bool inPlace = offset.X == 0 && offset.Y == 0;
+        return Place(graph, store, new[] { shape }, fitDistance, snapDistance, inPlace, new Dictionary<string, string>(StringComparer.Ordinal));
     }
 
     // Step 4, "neighbours win": erases the new pieces that lie inside an
@@ -186,13 +122,14 @@ internal static partial class ProvinceMover
     // since AddLine may bend the line that far to reach a junction); the
     // other added borders are pieces of existing borders that were cut.
     private static List<string> EraseInsideNeighbours(BorderGraph graph, ProvinceStore store, IReadOnlyList<string> addedIds,
-        List<Position> outline, double snapDistance, List<string> removedPoints)
+        List<List<Position>> outlines, double snapDistance, List<string> removedPoints)
     {
         List<string> erased = new List<string>();
+        List<BoundingBox> boxes = BoxesAround(outlines, snapDistance);
         foreach (string borderId in addedIds)
         {
             List<Position> line = graph.FullLine(graph.GetBorder(borderId));
-            if (!AllOnOutline(line, outline, snapDistance))
+            if (!OnOneOutline(line, outlines, boxes, snapDistance))
             {
                 continue;
             }
@@ -257,5 +194,50 @@ internal static partial class ProvinceMover
         });
         AddLineResult report = new AddLineResult(added, drawn.ChangedBorderIds, removedBorders, drawn.AddedPointIds);
         return ProvinceUpdater.Apply(graph, store, faces, affected, report, removedPoints, rules);
+    }
+
+    // Step 5's last check: why the edit is refused when a province of the
+    // group got no land at all, or null when every one is still there.
+    private static string? VanishedProvince(ProvinceStore store, IReadOnlyList<ShapeToPlace> shapes, List<Province> records)
+    {
+        for (int i = 0; i < shapes.Count; i++)
+        {
+            if (!store.Has(shapes[i].ProvinceId))
+            {
+                string name = records[i].Name;
+                return shapes.Count == 1
+                    ? "Nothing of the province would remain there: other provinces cover that place."
+                    : "One of the provinces would be completely covered by other provinces there" + (name.Length > 0 ? " (" + name + ")." : ".");
+            }
+        }
+
+        return null;
+    }
+
+    // Problems found before anything is changed: an ID used twice, or a
+    // province with a hole (what should happen to what is inside is still
+    // an open question, as for a single move).
+    private static string? CheckShapes(ProvinceStore store, IReadOnlyList<ShapeToPlace> shapes)
+    {
+        if (shapes.Count == 0)
+        {
+            return "No province to place.";
+        }
+
+        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (ShapeToPlace shape in shapes)
+        {
+            if (!seen.Add(shape.ProvinceId))
+            {
+                return "The same province was given twice.";
+            }
+
+            if (store.Has(shape.ProvinceId) && store.Get(shape.ProvinceId).Rings.Count > 1)
+            {
+                return "Provinces with a hole (a lake or a province inside) cannot be moved yet.";
+            }
+        }
+
+        return null;
     }
 }

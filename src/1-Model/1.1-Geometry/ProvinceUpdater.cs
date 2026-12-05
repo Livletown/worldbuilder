@@ -108,9 +108,12 @@ internal static class ProvinceUpdater
         HashSet<string> concerned = new HashSet<string>(affected, StringComparer.Ordinal);
         concerned.UnionWith(claims.Keys);
         Dictionary<string, Province> old = RemoveAll(store, concerned);
-        if (usedRules.Detached != null)
+        if (usedRules.DetachedProvinces != null)
         {
-            old[usedRules.Detached.Id] = usedRules.Detached;
+            foreach (Province detached in usedRules.DetachedProvinces)
+            {
+                old[detached.Id] = detached;
+            }
         }
 
         // 3. Put them back, one per area; unclaimed areas become new provinces.
