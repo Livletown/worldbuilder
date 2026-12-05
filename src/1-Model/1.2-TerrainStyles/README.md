@@ -1,9 +1,11 @@
 # 1.2 Terrain styles
 
-**What it does.** Turns a rough guide line into a natural-looking border: seeded random numbers, smooth noise, the style recipes (fjord coast, smooth coast, mountain, fragmented political, river), a versioned recipe registry and the line generator.
+**What it does.** Turns a rough guide line into a natural-looking border. Five styles (fjord coast, smooth coast, mountain border, fragmented political border, river), each tuned against three real places (see `tests/Model.Tests/TerrainStyleTests/References`). Building blocks: `PlainMath` (sine, cosine), `SeededRandom`, `SmoothNoise`, `GuideFrame` (the guide as a ruler), `StyleTools` (sideways offset, domain warp), `CrossingFinder` and `CrossingRepair` (no self-crossing). `TerrainStyle` holds the shared steps; `StyleRegistry` lists every style version. `BorderRecipe` is what a file stores (guide, style, version, roughness, seed).
 
-**What it may use / must not do.** May use: 1.1 Geometry. Must use plain arithmetic only (no platform maths shortcuts), so Windows and macOS produce identical borders.
+**What it may use / must not do.** May use: 1.1 Geometry. Must use plain arithmetic only (+ - * / and square roots; no Math.Sin, Math.Pow, System.Random), so Windows and macOS produce identical borders; `SameOnEveryComputerTests` checks this on both systems.
 
-**Why it is built this way.** Decision 7: terrain styles over smooth noise. A released recipe never changes; improvements become new recipe versions, so old maps never change shape.
+**Why it is built this way.** Decision 7: terrain styles over smooth noise. A released style never changes; improvements become new versions kept side by side in `StyleRegistry`, so old recipes rebuild the same lines. Ends never move, so borders still meet at their junctions.
 
-**What is here now (step 1).** Only `BorderRecipe`: what a border's line was made from (guide, style, style version, roughness, seed), so files can store it beside the final line (decision 8b). Generating lines arrives in step 5 (style lab, approved by Alban against reference images).
+**Sides.** Land is on the RIGHT of the guide as drawn on screen (y points down). Fjords cut into that side; draw the other way to flip them. An island coast drawn clockwise has its land inside.
+
+**Not done here.** Skerries and enclaves (they are separate provinces); restyling an existing border (the "style brush", later).

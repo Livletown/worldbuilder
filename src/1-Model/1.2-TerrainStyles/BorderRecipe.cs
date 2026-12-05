@@ -2,7 +2,7 @@
 //
 // WHAT: the "recipe" of a border: the rough line the user drew (the guide),
 // the terrain style, its version, the roughness and the random seed. From
-// these, step 5 will generate the natural-looking final line.
+// these, the style (TerrainStyle.Generate) makes the natural-looking line.
 //
 // WHY BOTH RECIPE AND FINAL LINE ARE SAVED (design decision 8b): the final
 // line (Border.InnerLine) is what is drawn, so a map looks identical forever
@@ -13,7 +13,6 @@
 // become new versions (design document, section 4). The version says which
 // one generated this line.
 //
-// This step only stores recipes; nothing generates lines yet (step 5).
 
 using System;
 using System.Collections.Generic;

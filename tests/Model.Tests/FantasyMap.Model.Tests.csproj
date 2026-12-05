@@ -16,6 +16,10 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Real coastlines and borders the terrain styles are compared with (step 5). -->
+    <None Include="TerrainStyleTests\References\reference-lines.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- One helper file shared by both test projects (see its header). -->
     <Compile Include="..\Shared\SpeedTestLock.cs" Link="Shared\SpeedTestLock.cs" />
   </ItemGroup>

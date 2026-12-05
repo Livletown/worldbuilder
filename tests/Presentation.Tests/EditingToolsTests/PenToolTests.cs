@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using Avalonia.Headless.XUnit;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.MapDocument;
+using FantasyMap.Model.TerrainStyles;
 using FantasyMap.Presentation.EditingTools;
 using FantasyMap.Presentation.Rendering;
 using Xunit;
@@ -34,6 +35,21 @@ public sealed class PenToolTests
         editor.Undo();
         Assert.Equal(0, editor.Map.ProvinceCount);
         Assert.Equal(0, view.Shapes.Count);
+    }
+
+    [AvaloniaFact]
+    public void A_stroke_with_a_terrain_style_becomes_a_generated_border_with_a_recipe()
+    {
+        (MapView view, MapEditor editor, PenTool pen) = Setup();
+        pen.Style = StyleRegistry.FindNewest("fjord-coast");
+        pen.Roughness = 0.5;
+        Stroke(pen, 100, 100, 500, 100, 500, 500, 100, 500, 100, 100);
+        Assert.Equal(1, editor.Map.ProvinceCount);
+        Border coast = editor.Map.Borders[0];
+        Assert.True(coast.InnerLine.Count > 100, "a fjord coast has far more positions than the stroke");
+        Assert.Equal("fjord-coast", editor.FindRecipe(coast.Id)!.StyleName);
+        Assert.Equal("Draw fjord coast", editor.History.NextUndoName);
+        Assert.Equal(1, view.Shapes!.Count);
     }
 
     [AvaloniaFact]

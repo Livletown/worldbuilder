@@ -167,6 +167,14 @@ public sealed partial class ProvinceMap
         return graph.GetBorder(borderId);
     }
 
+    /// <summary>True when a border with this ID exists.</summary>
+    /// <param name="borderId">The ID to look for.</param>
+    /// <returns>True if found.</returns>
+    public bool HasBorder(string borderId)
+    {
+        return graph.HasBorder(borderId);
+    }
+
     /// <summary>The whole line of a border, junctions included.</summary>
     /// <param name="border">A border of this map.</param>
     /// <returns>A new list of positions.</returns>

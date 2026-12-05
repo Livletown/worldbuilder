@@ -2,7 +2,8 @@
   MainWindow.axaml (subset 3.3 Interface)
   The layout of the main window:
     - top: name and version, then the toolbar (maps, tools, undo and redo,
-      background image to trace over);
+      background image to trace over), then the line style row (terrain
+      style and roughness for the pen);
     - bottom: two status lines (the province under the cursor; the last
       message from a tool, for example why a line was refused);
     - the map (MapView, subset 3.1) fills the rest.
@@ -35,6 +36,13 @@
         <Button x:Name="RemoveImageButton" Content="Remove image" Margin="0,0,12,0" Click="OnRemoveImageClick" />
         <TextBlock Text="Map colours:" VerticalAlignment="Center" Margin="0,0,6,0" />
         <Slider x:Name="OpacitySlider" Minimum="0" Maximum="1" Value="1" Width="120" VerticalAlignment="Center" />
+      </WrapPanel>
+      <WrapPanel Orientation="Horizontal">
+        <TextBlock Text="Line style:" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <ComboBox x:Name="StyleBox" Width="230" Margin="0,0,12,0" />
+        <TextBlock Text="Roughness:" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <Slider x:Name="RoughnessSlider" Minimum="0" Maximum="1" Value="0.5" Width="140" VerticalAlignment="Center" Margin="0,0,12,0" />
+        <TextBlock x:Name="StyleHint" Opacity="0.7" VerticalAlignment="Center" />
       </WrapPanel>
     </StackPanel>
     <StackPanel DockPanel.Dock="Bottom" Margin="10,4">

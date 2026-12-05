@@ -22,6 +22,7 @@ using Avalonia;
 using Avalonia.Media;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.MapDocument;
+using FantasyMap.Model.TerrainStyles;
 using FantasyMap.Presentation.Rendering;
 
 namespace FantasyMap.Presentation.EditingTools;
@@ -56,6 +57,15 @@ public sealed class PenTool : IMapTool
     {
         get { return drawing; }
     }
+
+    /// <summary>
+    /// The terrain style for new lines (step 5), or null to keep lines
+    /// exactly as drawn. Each line gets a new random seed.
+    /// </summary>
+    public TerrainStyle? Style { get; set; }
+
+    /// <summary>The roughness for styled lines, from 0 to 1 (0.5 is the typical look).</summary>
+    public double Roughness { get; set; } = 0.5;
 
     /// <summary>What the cursor would snap to now, or null when unknown (no cursor yet).</summary>
     public SnapTarget? CurrentSnap
@@ -116,9 +126,16 @@ public sealed class PenTool : IMapTool
 
         double snapDistance = ToolSettings.SnapPixels / view.Viewport.Scale;
         CommandResult result;
+        DrawLineCommand command;
         try
         {
-            result = editor.Execute(new DrawLineCommand(line, snapDistance));
+            // A fresh seed for every styled line: two coasts drawn alike
+            // still get different fjords. The seed is kept in the recipe.
+            BorderStyleChoice? choice = Style == null
+                ? null
+                : new BorderStyleChoice(Style, Math.Clamp(Roughness, 0, 1), Random.Shared.Next());
+            command = new DrawLineCommand(line, snapDistance, choice);
+            result = editor.Execute(command);
         }
         catch (Exception problem)
         {
@@ -128,8 +145,15 @@ public sealed class PenTool : IMapTool
             return;
         }
 
+        string calmer = "";
+        if (result.WasDone && command.UsedRoughness != null && Style != null && command.UsedRoughness < Roughness)
+        {
+            calmer = " Roughness lowered to " + command.UsedRoughness.Value.ToString("0.00")
+                + " so the line does not cut through other borders.";
+        }
+
         StatusMessage?.Invoke(this, result.WasDone
-            ? "Line drawn. " + editor.Map.ProvinceCount.ToString("N0") + " provinces."
+            ? "Line drawn. " + editor.Map.ProvinceCount.ToString("N0") + " provinces." + calmer
             : "Line not drawn: " + result.RefusalReason);
     }
 
