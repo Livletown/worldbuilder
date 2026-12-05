@@ -228,4 +228,4 @@ What changed, and why:
 - Merged main (step 7, groups), version 0.3.1. Fingerprints refreshed (all changed styles are unreleased version 2 or new).
 - Known: rare small spike clusters on political lines; fjord at the finest scale is still smoother than Norway.
 - Tests: 334 + 109 + 80 + 22 pass locally (Model suite run before the merge of main).
-Still waiting: Alban's visual approval of the round-3 gallery before merge.
+Merged 2026-12-05 at Alban's request ("not it yet, but merge it as it is"): the styles are NOT visually approved. He will give better feedback after testing them in the app; tuning then means new style versions (keep the merged ones in StyleRegistry).
