@@ -7,8 +7,9 @@
 //   2. Check the "format" marker and the "formatVersion".
 //   3. Refuse a NEWER major version (this app would misread it); upgrade an
 //      OLDER major version through the migration chain.
-//   4. Read points, borders (with recipes) and provinces, noting every missing
-//      or wrong field. Unknown fields are kept (ExtraFields).
+//   4. Read points, borders (with recipes), provinces and (format 1.2)
+//      attributes with the provinces' values, noting every missing or wrong
+//      field. Unknown fields are kept (ExtraFields).
 //   5. Check the map's consistency with MapValidator (IDs exist, rings close...).
 //   6. If anything went wrong, throw ONE MapFileException listing every problem.
 //      Problems come in two rounds: if step 4 found any, the file is refused
@@ -26,6 +27,7 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using FantasyMap.Model.Attributes;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.MapDocument;
 using FantasyMap.Model.TerrainStyles;
@@ -80,11 +82,14 @@ public static class MapJsonReader
         recipes = KeepFirstRecipePerBorder(recipes);
 
         List<Province> provinces = new List<Province>();
+        List<FoundValues> foundValues = new List<FoundValues>();
         foreach (JsonFieldReader item in ObjectsInList(top, FieldNames.Provinces, problems))
         {
-            provinces.Add(ReadProvince(item, problems));
+            provinces.Add(ReadProvince(item, foundValues, problems));
         }
 
+        AttributeBook attributes = AttributesJson.Read(top, problems);
+        attributes = ProvinceValuesJson.ReadAll(attributes, foundValues, problems);
         BackgroundImage? background = BackgroundJson.Read(top, problems);
         ExtraFields mapExtras = top.Extras(FieldNames.KnownAtTop);
 
@@ -93,7 +98,7 @@ public static class MapJsonReader
             throw new MapFileException(problems);
         }
 
-        MapDocument map = new MapDocument(points, borders, recipes, provinces, mapExtras, background);
+        MapDocument map = new MapDocument(points, borders, recipes, provinces, mapExtras, background, attributes);
         List<string> consistencyProblems = MapValidator.FindProblems(map);
         if (consistencyProblems.Count > 0)
         {
@@ -234,9 +239,17 @@ public static class MapJsonReader
         return new Border(id, start, end, line, extras);
     }
 
-    private static Province ReadProvince(JsonFieldReader item, List<string> problems)
+    // Reads a province; its "values" (format 1.2) are noted in foundValues,
+    // to be read once every attribute is known.
+    private static Province ReadProvince(JsonFieldReader item, List<FoundValues> foundValues, List<string> problems)
     {
         string id = item.Text(FieldNames.Id);
+        JsonObject? values = item.OptionalObject(FieldNames.Values);
+        if (values != null)
+        {
+            foundValues.Add(new FoundValues(id, values, JsonFieldReader.Join(item.Path, FieldNames.Values)));
+        }
+
         string name = item.Text(FieldNames.Name);
         List<ProvinceRing> rings = new List<ProvinceRing>();
         JsonArray ringList = item.List(FieldNames.Rings);

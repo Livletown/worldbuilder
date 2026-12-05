@@ -138,6 +138,19 @@ internal sealed class ProvinceStore
         shapes.Remove(provinceId);
     }
 
+    /// <summary>Gives a province a new name; its area and sides stay as they are (step 7).</summary>
+    /// <param name="provinceId">An existing province's ID.</param>
+    /// <param name="name">The new name (may be empty).</param>
+    public void Rename(string provinceId, string name)
+    {
+        Province old = provinces[provinceId];
+        Journal?.RememberProvince(provinceId, old);
+
+        // Provinces are never changed in place (undo keeps the old object):
+        // a renamed province is a new object with the same ID, rings and extras.
+        provinces[provinceId] = new Province(old.Id, name, old.Rings, old.Extras);
+    }
+
     /// <summary>Twice the area a province covers (twice, because that is what the area formula gives; only comparisons use it).</summary>
     /// <param name="provinceId">An existing province's ID.</param>
     /// <returns>Twice the area, above 0.</returns>

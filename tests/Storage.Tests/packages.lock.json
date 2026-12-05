@@ -163,7 +163,7 @@
       "fantasymap.storage": {
         "type": "Project",
         "dependencies": {
-          "FantasyMap.Model": "[0.1.2, )"
+          "FantasyMap.Model": "[0.2.1, )"
         }
       }
     }

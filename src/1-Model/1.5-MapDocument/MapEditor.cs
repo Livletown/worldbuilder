@@ -16,13 +16,15 @@
 // and is set aside in the undo step, to come back on undo.
 //
 // The background image and the change counter (for "unsaved changes" and
-// autosave) are in the second half of this class, MapEditorBackground.cs.
+// autosave) are in another part of this class, MapEditorBackground.cs; the
+// attributes (step 7) in MapEditorAttributes.cs.
 //
 // Speed: an undo step only holds the elements the command touched, so
 // undo and redo cost about as much as the edit, not the whole map.
 
 using System;
 using System.Collections.Generic;
+using FantasyMap.Model.Attributes;
 using FantasyMap.Model.Geometry;
 using FantasyMap.Model.TerrainStyles;
 
@@ -58,6 +60,7 @@ public sealed partial class MapEditor
 
         extras = document.Extras;
         Background = document.Background;
+        Attributes = document.Attributes;
     }
 
     /// <summary>Creates an editor around a map built elsewhere (for example the demo map).</summary>
@@ -123,12 +126,33 @@ public sealed partial class MapEditor
             return CommandResult.Refused(command.Name, "Nothing changed.");
         }
 
+        // Values for new pieces of cut provinces, worked out before anything
+        // else is stored: if this fails, the shapes are put back as for a
+        // failed command, and no half-recorded step is left.
+        AttributeBook attributesBefore = Attributes;
+        AttributeBook attributesAfter;
+        try
+        {
+            attributesAfter = AttributeInheritance.CopyToNewPieces(Attributes, before, after, Map);
+        }
+        catch (Exception)
+        {
+            Map.RestoreStates(before);
+            throw;
+        }
+
         List<BorderRecipe> setAside = SetAsideRecipes(before, after);
         List<BorderRecipe> made = KeepMadeRecipes(command);
-        History.AddNew(new HistoryEntry(command.Name, before, after, setAside, made));
+        Attributes = attributesAfter;
+        History.AddNew(new HistoryEntry(command.Name, before, after, setAside, made, attributesBefore, Attributes));
         ProvinceChanges changes = ElementStates.Compare(before, after);
         ChangeCount++;
         Changed?.Invoke(this, changes);
+        if (!ReferenceEquals(attributesBefore, Attributes))
+        {
+            AttributesChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         return CommandResult.Done(command.Name, changes);
     }
 
@@ -153,8 +177,7 @@ public sealed partial class MapEditor
             recipes[recipe.BorderId] = recipe;
         }
 
-        ChangeCount++;
-        Changed?.Invoke(this, changes);
+        PutBackAttributesAndTell(entry.AttributesBefore, changes);
         return entry.Name;
     }
 
@@ -179,8 +202,7 @@ public sealed partial class MapEditor
             recipes[recipe.BorderId] = recipe;
         }
 
-        ChangeCount++;
-        Changed?.Invoke(this, changes);
+        PutBackAttributesAndTell(entry.AttributesAfter, changes);
         return entry.Name;
     }
 
@@ -199,7 +221,11 @@ public sealed partial class MapEditor
     {
         List<BorderRecipe> recipeList = new List<BorderRecipe>(recipes.Values);
         recipeList.Sort((first, second) => string.CompareOrdinal(first.BorderId, second.BorderId));
-        return new MapDocument(Map.Points, Map.Borders, recipeList, Map.Provinces, extras, Background);
+        // Values of provinces that no longer exist (merged away, for
+        // example) stay in the book, so that undo can bring them back; they
+        // are left out of the saved picture.
+        AttributeBook attributes = Attributes.OnlyProvinces(Map.HasProvince);
+        return new MapDocument(Map.Points, Map.Borders, recipeList, Map.Provinces, extras, Background, attributes);
     }
 
     // Puts back what a failed command touched. If even that fails, the

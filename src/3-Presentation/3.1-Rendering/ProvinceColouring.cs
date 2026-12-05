@@ -1,9 +1,9 @@
 // ProvinceColouring.cs
 //
 // WHAT: the colouring module: decides the fill colour of each province.
-// For now there is one way to colour ("each province its own colour");
-// map modes (owner, culture, terrain...) arrive in step 8 as more classes
-// with the same job.
+// DistinctColouring (below) gives each province its own colour. Since step 7,
+// each user-created attribute is a map mode too (AttributeColouring.cs);
+// step 8 adds the legend and quick switching.
 //
 // WHY: design document, decision 6: "picking and map-mode colouring live
 // behind one separate module". The painter asks only

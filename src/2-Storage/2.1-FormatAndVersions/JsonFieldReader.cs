@@ -24,7 +24,7 @@ using FantasyMap.Model.Geometry;
 namespace FantasyMap.Storage.FormatAndVersions;
 
 /// <summary>Reads the fields of one JSON object, collecting problems.</summary>
-internal sealed class JsonFieldReader
+internal sealed partial class JsonFieldReader
 {
     // Used to turn an unknown field back into text. The relaxed encoder keeps
     // letters such as "é" and signs such as ">" as they are, instead of
@@ -58,6 +58,14 @@ internal sealed class JsonFieldReader
     public static string Join(string parentPath, string name)
     {
         return parentPath.Length == 0 ? name : parentPath + "." + name;
+    }
+
+    /// <summary>True when the object has a field with this name (whatever its value).</summary>
+    /// <param name="name">The field's name.</param>
+    /// <returns>True when present.</returns>
+    public bool Has(string name)
+    {
+        return source.ContainsKey(name);
     }
 
     /// <summary>Reads a required text field. Returns "" if missing or not text.</summary>

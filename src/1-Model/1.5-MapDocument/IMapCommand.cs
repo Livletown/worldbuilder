@@ -14,7 +14,7 @@ using FantasyMap.Model.Geometry;
 namespace FantasyMap.Model.MapDocument;
 
 /// <summary>
-/// A named change of the map. Run it with <see cref="MapEditor.Execute"/>, never directly.
+/// A named change of the map. Run it with <see cref="MapEditor.Execute(IMapCommand)"/>, never directly.
 /// Example: <c>editor.Execute(new DrawLineCommand(line, 0.5))</c>.
 /// </summary>
 public interface IMapCommand
