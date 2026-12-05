@@ -30,6 +30,24 @@ be understandable by a beginner with a C# book at hand.
 7. Geometry and terrain styles use plain arithmetic, so Windows and macOS give
    identical results.
 
+## Map files from older versions (the owner's rule, step 12)
+- A newer app must always open files made by any older app version.
+  `tests/Storage.Tests/TestFiles/old-versions/` holds one file per format
+  version: never change or delete them; add one whenever the format version
+  is raised (a test fails otherwise).
+- Removing or changing a feature: ASK THE OWNER EACH TIME which he wants:
+  (a) convert the old data to the new feature: a migration in subset 2.3
+  (`src/2-Storage/2.3-OldFileUpgrades`); this always means a new MAJOR
+  format version, so older apps refuse the converted files; or (b) keep the
+  old data in the file, unchanged, but ignore it in the app (not drawn, not
+  used): stop reading and checking the field, so it becomes an unknown field
+  kept as it is. Limit: inside ring steps, number lists, `background` and
+  `borderStyles` unknown fields are not kept, so (b) is impossible there
+  without a major version. Never delete old data from the file silently.
+- Code that exists ONLY to open older file versions goes in subset 2.3 and
+  nowhere else, so it can be removed for a lighter app (its README says how).
+  Older apps may refuse newer files.
+
 ## Versions are pinned
 - .NET SDK: `global.json`. Packages: `Directory.Packages.props` (exact
   versions) plus `packages.lock.json` files (commit them after any change).

@@ -1,0 +1,175 @@
+// OldFileTests.cs
+//
+// WHAT: the promise "a newer app always opens files made by older apps"
+// (the project owner's rule, 5 December 2026), checked on stored files.
+// TestFiles/old-versions holds one file for every format version ever
+// released, in the exact format of that version (rebuilt from the sample
+// map, each with the features its version had). Each must open in this app
+// with its content intact, also after being saved again.
+//
+// RULES FOR LATER VERSIONS (also in CLAUDE.md and docs/file-format.md):
+//   - never change or delete a file in TestFiles/old-versions;
+//   - when the format version is raised, add its file and its line in
+//     ReleasedVersions below (a test fails otherwise);
+//   - when a feature is removed or changed, the project owner chooses, each
+//     time: CONVERT its old data to the new feature (a migration, in subset
+//     2.3), or KEEP it in the file but ignore it in the app. Both ways are
+//     shown by the last two tests.
+
+using System.Collections.Generic;
+using System.IO;
+using System.Text.Json.Nodes;
+
+using Worldbuilder.Storage.FormatAndVersions;
+using Xunit;
+
+using Map = Worldbuilder.Model.MapDocument.MapDocument;
+
+namespace Worldbuilder.Storage.Tests;
+
+public sealed class OldFileTests
+{
+    // Every format version ever released, oldest first. Add each new one.
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7" };
+
+    /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
+    /// <returns>One case per version, such as "1.4".</returns>
+    public static IEnumerable<object[]> Versions()
+    {
+        foreach (string version in ReleasedVersions)
+        {
+            yield return new object[] { version };
+        }
+    }
+
+    // The main promise: every old file opens, with everything its version could hold.
+    [Theory]
+    [MemberData(nameof(Versions))]
+    public void A_file_of_every_released_version_opens_with_its_content(string version)
+    {
+        CheckContent(MapJsonReader.Read(ReadOldFile(version)), Parse(version));
+    }
+
+    // Saving an old file again (in today's version) loses nothing.
+    [Theory]
+    [MemberData(nameof(Versions))]
+    public void An_old_file_saved_again_keeps_its_content(string version)
+    {
+        string saved = MapJsonWriter.Write(MapJsonReader.Read(ReadOldFile(version)));
+        Assert.Contains("\"formatVersion\": \"" + FormatVersion.Current + "\"", saved);
+        CheckContent(MapJsonReader.Read(saved), Parse(version));
+    }
+
+    // Raising the version without adding its stored file fails here, and so
+    // does deleting a stored file.
+    [Fact]
+    public void Every_released_version_has_its_stored_file()
+    {
+        Assert.Contains(FormatVersion.Current.ToString(), ReleasedVersions);
+        foreach (string version in ReleasedVersions)
+        {
+            Assert.True(File.Exists(OldFilePath(version)), "Missing TestFiles/old-versions/format-" + version + ".map.json");
+        }
+    }
+
+    // How a changed feature is CONVERTED. Pretend that 1.x files called
+    // cities "towns" and that format 2 calls them "cities": the migration
+    // converts the old data, so the old file opens with its cities.
+    private sealed class TownsToCitiesMigration : FormatMigration
+    {
+        public override int FromMajor
+        {
+            get { return 1; }
+        }
+
+        public override string Description
+        {
+            get { return "Pretend: the old \"towns\" became \"cities\"."; }
+        }
+
+        public override void Upgrade(JsonObject root)
+        {
+            // A file without towns has nothing to convert: writing
+            // "cities": null would make the file invalid.
+            JsonNode? towns = root["towns"];
+            if (towns == null)
+            {
+                return;
+            }
+
+            root.Remove("towns");
+            root["cities"] = towns;
+        }
+    }
+
+    [Fact]
+    public void Data_of_a_changed_feature_can_be_converted_by_a_migration()
+    {
+        JsonObject root = JsonNode.Parse(ReadOldFile("1.7"))!.AsObject();
+        JsonNode? cities = root["cities"];
+        root.Remove("cities");
+        root["towns"] = cities;
+
+        MigrationChain chain = new MigrationChain(2, new List<FormatMigration> { new TownsToCitiesMigration() });
+        Map map = MapJsonReader.Read(root.ToJsonString(), chain);
+        Assert.Equal(2, map.Features.Cities.Count);
+    }
+
+    [Fact]
+    public void Data_of_a_feature_the_app_no_longer_knows_is_kept_in_the_file_but_not_used()
+    {
+        // The other choice: the data stays in the file, the app ignores it
+        // (not drawn, not editable). A field the app does not know is kept
+        // unchanged when saving.
+        JsonObject root = JsonNode.Parse(ReadOldFile("1.7"))!.AsObject();
+        root["oldFeature"] = new JsonArray(1, 2, 3);
+        Map map = MapJsonReader.Read(root.ToJsonString());
+        Assert.Contains("\"oldFeature\": [1,2,3]", MapJsonWriter.Write(map));
+    }
+
+    // What each version's file holds (all files come from the same sample
+    // map, so the numbers are the same; only features appear over versions).
+    private static void CheckContent(Map map, FormatVersion version)
+    {
+        Assert.Equal(7, map.Points.Count);
+        Assert.Equal(8, map.Borders.Count);
+        Assert.Equal(2, map.Recipes.Count);
+        Assert.Equal(2, map.Provinces.Count);
+        Assert.Equal(AtLeast(version, 1), map.Background != null);
+        Assert.Equal(AtLeast(version, 2), map.Attributes.Find("at-culture") != null);
+        Assert.Equal(AtLeast(version, 2), map.Attributes.ValueOf("at-population", "pv-westmarch")?.Number == 12000);
+        Assert.Equal(AtLeast(version, 3), map.Attributes.ValueOf("at-geography", "pv-westmarch")?.ChoiceId == "gr-lakeland");
+        Assert.Equal(AtLeast(version, 4) ? 1 : 0, map.Features.Rivers.Count);
+        Assert.Equal(AtLeast(version, 4) ? 2 : 0, map.Features.Cities.Count);
+        Assert.Equal(AtLeast(version, 5) ? 3 : 0, map.Time.Timeline.Dates.Count);
+        Assert.Equal(AtLeast(version, 5), map.Time.StateAt("dt-1066").ValueOf("at-population", "pv-westmarch")?.Number == 15000);
+        Assert.Equal(AtLeast(version, 6), map.Features.CustomStyles.Count > 0);
+        Assert.Equal(AtLeast(version, 7), map.Attributes.ValueOf("at-population", "ct-westhold") != null);
+        if (version.Major == 1 && version.Minor == 7)
+        {
+            Assert.Equal(9000, map.Time.StateAt("dt-1066").ValueOf("at-population", "ct-westhold")?.Number);
+        }
+    }
+
+    // True when the file's version is 1.minor or later (every 2.x file holds all 1.x features).
+    private static bool AtLeast(FormatVersion version, int minor)
+    {
+        return version.Major > 1 || version.Minor >= minor;
+    }
+
+    private static FormatVersion Parse(string version)
+    {
+        Assert.True(FormatVersion.TryParse(version, out FormatVersion parsed));
+        return parsed;
+    }
+
+    private static string OldFilePath(string version)
+    {
+        return Path.Combine(TestMaps.TestFilesFolder, "old-versions", "format-" + version + ".map.json");
+    }
+
+    private static string ReadOldFile(string version)
+    {
+        return File.ReadAllText(OldFilePath(version)).Replace("\r\n", "\n");
+    }
+}

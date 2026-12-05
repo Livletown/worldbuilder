@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Text.Json.Nodes;
 
 using Worldbuilder.Storage.FormatAndVersions;
+using Worldbuilder.Storage.OldFileUpgrades;
 using Xunit;
 
 using Map = Worldbuilder.Model.MapDocument.MapDocument;
@@ -130,7 +131,7 @@ public sealed class VersionAndMigrationTests
     }
 
     [Fact]
-    public void The_real_app_has_no_migrations_yet_and_writes_format_1_6()
+    public void The_real_app_has_no_migrations_yet_and_writes_format_1_7()
     {
         Assert.Equal(new FormatVersion(1, 7), FormatVersion.Current);
         Assert.Empty(KnownMigrations.All());
