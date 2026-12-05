@@ -89,10 +89,10 @@ public class BasicsTests
     }
 
     [Fact]
-    public void RegistryListsFiveStylesAndFindsThem()
+    public void RegistryListsSixStylesAndFindsThem()
     {
         List<TerrainStyle> newest = StyleRegistry.Newest();
-        Assert.Equal(5, newest.Count);
+        Assert.Equal(6, newest.Count);
         HashSet<string> names = new HashSet<string>();
         foreach (TerrainStyle style in newest)
         {
@@ -106,6 +106,12 @@ public class BasicsTests
         Assert.Contains("mountain", names);
         Assert.Contains("fragmented-political", names);
         Assert.Contains("river", names);
+        Assert.Contains("rocky-coast", names);
+
+        // Version 1 of the fitted styles is kept, so old recipes rebuild the same lines.
+        Assert.NotNull(StyleRegistry.Find("fjord-coast", 1));
+        Assert.Equal(2, StyleRegistry.FindNewest("fjord-coast")!.Version);
+        Assert.Equal(1, StyleRegistry.FindNewest("smooth-coast")!.Version);
         Assert.Null(StyleRegistry.Find("river", 99));
         Assert.Null(StyleRegistry.FindNewest("lava"));
     }

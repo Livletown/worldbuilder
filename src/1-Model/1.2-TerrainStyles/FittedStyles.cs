@@ -25,43 +25,56 @@ public static class FittedStyles
     /// <summary>Fjord coast, version 2: fitted to western Norway, Baffin Island and Vancouver Island (GSHHG).</summary>
     public static readonly FittedSettings FjordCoast = new FittedSettings
     {
-        SampleCount = 1200, WanderAmount = 0.06, WanderFrequency = 3, WanderPersistence = 0.7,
-        DetailAmount = 0.004, DetailFrequency = 50, DetailPersistence = 0.6,
-        WarpWavelength = 0.08, WarpAmount = 0.035,
-        InletsPerLine = 18, InletDepth = 0.12, InletDepthSpread = 0.6, InletWidth = 0.05,
+        SampleCount = 1200, WanderAmount = 0.04256, WanderFrequency = 3, WanderPersistence = 0.7023,
+        DetailAmount = 0.0034, DetailFrequency = 50, DetailPersistence = 0.5636, RidgeAmount = 0,
+        WarpWavelength = 0.08, WarpAmount = 0.035, InletsPerLine = 11.44, InletDepth = 0.04974,
+        InletDepthSpread = 0.6, InletWidth = 0.101, MeanderSwing = 0, MeanderBends = 6,
+        SalientCount = 0, SalientHeight = 0, CoarseAmount = 0.8762, CoarseFrequency = 1.199,
+        CoarseInletGain = 0.5239,
     };
 
     /// <summary>Rocky coast, version 1: fitted to Brittany (GSHHG).</summary>
     public static readonly FittedSettings RockyCoast = new FittedSettings
     {
-        SampleCount = 1000, WanderAmount = 0.04, WanderFrequency = 3, WanderPersistence = 0.65,
-        DetailAmount = 0.01, DetailFrequency = 40, DetailPersistence = 0.65,
-        WarpWavelength = 0.06, WarpAmount = 0.03,
-        InletsPerLine = 8, InletDepth = 0.06, InletDepthSpread = 0.6, InletWidth = 0.15,
+        SampleCount = 1000, WanderAmount = 0.02378, WanderFrequency = 3, WanderPersistence = 0.6617,
+        DetailAmount = 0.01755, DetailFrequency = 40, DetailPersistence = 0.6375, RidgeAmount = 0,
+        WarpWavelength = 0.06, WarpAmount = 0.01929, InletsPerLine = 10.77, InletDepth = 0.04715,
+        InletDepthSpread = 0.6, InletWidth = 0.15, MeanderSwing = 0, MeanderBends = 6,
+        SalientCount = 0, SalientHeight = 0, CoarseAmount = 0.6765, CoarseFrequency = 2.326,
+        CoarseInletGain = 0.289,
     };
 
     /// <summary>Mountain border, version 2: fitted to the Pyrenees, the Alps and the Andes (WDBII).</summary>
     public static readonly FittedSettings Mountain = new FittedSettings
     {
-        SampleCount = 800, WanderAmount = 0.135, WanderFrequency = 2.5, WanderPersistence = 0.58,
-        DetailAmount = 0.01, DetailFrequency = 30, DetailPersistence = 0.6,
-        RidgeAmount = 0.05, WarpWavelength = 0.1, WarpAmount = 0.055,
+        SampleCount = 800, WanderAmount = 0.01785, WanderFrequency = 2.5, WanderPersistence = 0.8523,
+        DetailAmount = 0.02249, DetailFrequency = 30, DetailPersistence = 0.7226, RidgeAmount = 0.02764,
+        WarpWavelength = 0.1, WarpAmount = 0.01015, InletsPerLine = 0, InletDepth = 0,
+        InletDepthSpread = 0.5, InletWidth = 0.05, MeanderSwing = 0, MeanderBends = 6,
+        SalientCount = 0, SalientHeight = 0, CoarseAmount = 0.4744, CoarseFrequency = 2.359,
+        CoarseInletGain = 0,
     };
 
     /// <summary>River, version 2: fitted to the lower Mississippi, the Jurua and Purus, and the lower Danube (WDBII).</summary>
     public static readonly FittedSettings River = new FittedSettings
     {
-        SampleCount = 600, MeanderSwing = 0.85, MeanderBends = 6,
-        WanderAmount = 0.1, WanderFrequency = 2, WanderPersistence = 0.55,
-        DetailAmount = 0.002, DetailFrequency = 90, DetailPersistence = 0.5,
+        SampleCount = 600, WanderAmount = 0.01848, WanderFrequency = 2, WanderPersistence = 0.55,
+        DetailAmount = 0.002986, DetailFrequency = 90, DetailPersistence = 0.5, RidgeAmount = 0,
+        WarpWavelength = 0.1, WarpAmount = 0, InletsPerLine = 0, InletDepth = 0,
+        InletDepthSpread = 0.5, InletWidth = 0.05, MeanderSwing = 0.6835, MeanderBends = 16.33,
+        SalientCount = 0, SalientHeight = 0, CoarseAmount = 0.4298, CoarseFrequency = 1.626,
+        CoarseInletGain = 0,
     };
 
     /// <summary>Fragmented political border, version 2: fitted to the Holy Roman Empire in 1783 and today's German states.</summary>
     public static readonly FittedSettings FragmentedPolitical = new FittedSettings
     {
-        SampleCount = 800, WanderAmount = 0.17, WanderFrequency = 3, WanderPersistence = 0.62,
-        DetailAmount = 0.018, DetailFrequency = 25, DetailPersistence = 0.6,
-        SalientCount = 4.5, SalientHeight = 0.035, WarpWavelength = 0.1, WarpAmount = 0.06,
+        SampleCount = 800, WanderAmount = 0.01138, WanderFrequency = 3, WanderPersistence = 0.801,
+        DetailAmount = 0.03281, DetailFrequency = 25, DetailPersistence = 0.8386, RidgeAmount = 0,
+        WarpWavelength = 0.1, WarpAmount = 0.00957, InletsPerLine = 0, InletDepth = 0,
+        InletDepthSpread = 0.5, InletWidth = 0.05, MeanderSwing = 0, MeanderBends = 6,
+        SalientCount = 4.5, SalientHeight = 0.01644, CoarseAmount = 0.6317, CoarseFrequency = 1.802,
+        CoarseInletGain = 0,
     };
 
     /// <summary>The fitted styles, made once, for StyleRegistry.</summary>

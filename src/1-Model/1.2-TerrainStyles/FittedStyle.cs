@@ -80,16 +80,82 @@ public sealed class FittedStyle : TerrainStyle
     /// <inheritdoc/>
     protected override ShapedLine Shape(GuideFrame frame, double strength, int seed)
     {
-        ShapedLine line = Settings.MeanderSwing > 0
-            ? MeanderWalk.Walk(frame, Settings, strength, seed)
-            : StyleTools.OffsetLine(frame, Offsets(frame, strength, seed));
-        if (Settings.WarpAmount > 0)
+        FittedSettings s = ForGuide(frame);
+        ShapedLine line = s.MeanderSwing > 0
+            ? MeanderWalk.Walk(frame, s, strength, seed)
+            : StyleTools.OffsetLine(frame, Offsets(frame, s, strength, seed));
+        if (s.WarpAmount > 0)
         {
-            StyleTools.Warp(line, frame, StyleTools.Key(seed, 62), Settings.WarpWavelength, Settings.WarpAmount * strength);
+            StyleTools.Warp(line, frame, StyleTools.Key(seed, 62), s.WarpWavelength, s.WarpAmount * strength);
         }
 
-        InletCutter.Cut(line, frame, Settings, strength, seed);
+        InletCutter.Cut(line, frame, s, strength, seed);
         return line;
+    }
+
+    /// <summary>How many pieces the guides of the real borders had in the fitting (12 ruler steps).</summary>
+    public const int FittedGuideBends = 12;
+
+    /// <summary>
+    /// The sideways offset of the big shapes that a coarse guide leaves out,
+    /// as a part of the guide length (multiply by strength and length).
+    /// </summary>
+    /// <param name="frame">The guide; its Bends say how coarse it is.</param>
+    /// <param name="settings">CoarseAmount and CoarseFrequency are used.</param>
+    /// <param name="key">The noise key.</param>
+    /// <param name="u">The place along the guide, 0 to 1.</param>
+    /// <returns>0 for a guide of 12 bends or more, or when CoarseAmount is 0.</returns>
+    public static double CoarseOffset(GuideFrame frame, FittedSettings settings, ulong key, double u)
+    {
+        // WHY: a person who draws a straight line across a coast leaves out
+        // its big bays and headlands; one who draws 12 bends leaves out only
+        // the smaller ones. The real borders were measured against guides of
+        // 12, 4 and 1 pieces, and the size of what was left out grew about
+        // in proportion to the pieces' length (its distance from the guide
+        // grew about 3 times from 12 to 4 pieces, about 5 times from 4 to 1).
+        // So the added shapes are waves of the pieces' size, of height
+        // CoarseAmount times a piece's length, fading out as the guide
+        // nears 12 pieces (where the fit needs none).
+        ArgumentNullException.ThrowIfNull(frame);
+        ArgumentNullException.ThrowIfNull(settings);
+        int pieces = frame.Bends;
+        if (pieces >= FittedGuideBends || settings.CoarseAmount <= 0)
+        {
+            return 0;
+        }
+
+        double fade = 1 - (pieces / (double)FittedGuideBends);
+        double frequency = pieces * settings.CoarseFrequency;
+        int layers = 1;
+        while (frequency * (1 << layers) <= 2 * FittedGuideBends && layers < 6)
+        {
+            layers++;
+        }
+
+        // Persistence 0.5: each finer layer half as strong, so the big
+        // shapes stay big and do not crumple the line.
+        return settings.CoarseAmount / pieces * fade * SmoothNoise.FractalLine(key, u * frequency, layers, 0.5);
+    }
+
+    /// <summary>The inlet depth multiplier for a guide of this many pieces (see CoarseInletGain).</summary>
+    /// <param name="pieces">The guide's bends, 1 or more.</param>
+    /// <param name="gain">The style's CoarseInletGain.</param>
+    /// <returns>1 + gain * (12 / pieces - 1), never below 1. Example: gain 0.2, 1 piece: 3.2.</returns>
+    public static double CoarseInletScale(int pieces, double gain)
+    {
+        double ratio = FittedGuideBends / (double)Math.Max(1, pieces);
+        return Math.Max(1, 1 + (gain * (ratio - 1)));
+    }
+
+    // The settings with deeper inlets for a coarse guide (CoarseInletScale).
+    private FittedSettings ForGuide(GuideFrame frame)
+    {
+        if (Settings.CoarseInletGain <= 0)
+        {
+            return Settings;
+        }
+
+        return Settings with { InletDepth = Settings.InletDepth * CoarseInletScale(frame.Bends, Settings.CoarseInletGain) };
     }
 
     /// <summary>
@@ -114,15 +180,15 @@ public sealed class FittedStyle : TerrainStyle
     }
 
     // Part 1 of the file header: the sideways offset of each guide sample.
-    private double[] Offsets(GuideFrame frame, double strength, int seed)
+    private static double[] Offsets(GuideFrame frame, FittedSettings s, double strength, int seed)
     {
-        FittedSettings s = Settings;
         int wanderLayers = LayersFor(s.WanderFrequency, s.SampleCount);
         int detailLayers = LayersFor(s.DetailFrequency, s.SampleCount);
         Salients salients = new Salients(s, seed);
         ulong wanderKey = StyleTools.Key(seed, 60);
         ulong detailKey = StyleTools.Key(seed, 61);
         ulong ridgeKey = StyleTools.Key(seed, 63);
+        ulong coarseKey = StyleTools.Key(seed, 64);
         double[] offsets = new double[frame.StepCount + 1];
         for (int k = 0; k < offsets.Length; k++)
         {
@@ -139,6 +205,7 @@ public sealed class FittedStyle : TerrainStyle
             }
 
             offset += salients.HeightAt(u);
+            offset += CoarseOffset(frame, s, coarseKey, u);
             offsets[k] = offset * strength * frame.Length;
         }
 

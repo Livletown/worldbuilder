@@ -56,6 +56,14 @@ public class StyleLabTests
             }
         }
 
+        if (name == "rocky-coast")
+        {
+            // Added in step 6b with no step-5 reference lines: its realism
+            // is checked by the fitting tool's real windows (tools/StyleFitting).
+            Assert.Empty(real);
+            return;
+        }
+
         Assert.Equal(3, real.Count);
         double sinuosity = 0;
         double dimension = 0;

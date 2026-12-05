@@ -1,0 +1,108 @@
+// FittedStyleTests.cs
+//
+// WHAT: checks the parts of the fitted styles (step 6b, part B) that the
+// general style rules (StyleRulesTests) do not: the guide's bends, the big
+// shapes added to coarse guides, and that version 1 styles are untouched.
+//
+// WHY: the fitted settings only match real borders if a coarse guide gets
+// bigger shapes than a detailed one, as the real data showed; a mistake
+// there would make straight-line borders far too tame (or wild).
+
+using System;
+using System.Collections.Generic;
+using FantasyMap.Model.Geometry;
+using FantasyMap.Model.TerrainStyles;
+using Xunit;
+
+namespace FantasyMap.Model.Tests.TerrainStyleTests;
+
+public class FittedStyleTests
+{
+    [Fact]
+    public void BendsCountTheGuidesStraightPieces()
+    {
+        List<Position> straight = new List<Position> { new Position(0, 0), new Position(500, 0), new Position(1000, 0) };
+        Assert.Equal(1, new GuideFrame(straight, 100).Bends);
+        Assert.Equal(12, new GuideFrame(Zigzag(12), 100).Bends);
+    }
+
+    [Fact]
+    public void CoarseShapesAreAddedOnlyToGuidesCoarserThanTwelvePieces()
+    {
+        FittedSettings settings = new FittedSettings { CoarseAmount = 0.5, CoarseFrequency = 1.5 };
+        GuideFrame detailed = new GuideFrame(Zigzag(12), 100);
+        GuideFrame straight = new GuideFrame(new List<Position> { new Position(0, 0), new Position(1000, 0) }, 100);
+        double largest = 0;
+        for (int k = 0; k <= 100; k++)
+        {
+            Assert.Equal(0, FittedStyle.CoarseOffset(detailed, settings, 7, k / 100.0));
+            largest = Math.Max(largest, Math.Abs(FittedStyle.CoarseOffset(straight, settings, 7, k / 100.0)));
+        }
+
+        Assert.True(largest > 0.05, "a straight guide got almost no big shapes: " + largest);
+        Assert.Equal(1, FittedStyle.CoarseInletScale(12, 0.3));
+        Assert.Equal(1 + (0.3 * 11), FittedStyle.CoarseInletScale(1, 0.3), 9);
+    }
+
+    [Theory]
+    [InlineData("fjord-coast")]
+    [InlineData("rocky-coast")]
+    [InlineData("mountain")]
+    [InlineData("fragmented-political")]
+    [InlineData("river")]
+    public void AStraightGuideGetsBiggerShapesThanADetailedOne(string name)
+    {
+        TerrainStyle style = StyleRegistry.FindNewest(name)!;
+        Assert.IsType<FittedStyle>(style);
+        List<Position> straight = new List<Position> { new Position(0, 0), new Position(1000, 0) };
+        double straightSum = 0;
+        double detailedSum = 0;
+        for (int seed = 1; seed <= 6; seed++)
+        {
+            straightSum += LargestDistance(style.Generate(straight, 0.5, seed), straight);
+            detailedSum += LargestDistance(style.Generate(Zigzag(12), 0.5, seed), Zigzag(12));
+        }
+
+        Assert.True(straightSum > 1.5 * detailedSum, name + ": straight " + straightSum + ", detailed " + detailedSum);
+    }
+
+    [Fact]
+    public void VersionOneStylesAreStillThere()
+    {
+        foreach (string name in new[] { "fjord-coast", "mountain", "fragmented-political", "river" })
+        {
+            Assert.False(StyleRegistry.Find(name, 1) is FittedStyle, name + " version 1 must stay the hand-made style");
+            Assert.True(StyleRegistry.Find(name, 2) is FittedStyle, name + " version 2 must be the fitted style");
+        }
+    }
+
+    // A 1,000-unit guide of the given number of pieces, gently zigzagging.
+    private static List<Position> Zigzag(int pieces)
+    {
+        List<Position> guide = new List<Position>();
+        for (int i = 0; i <= pieces; i++)
+        {
+            guide.Add(new Position(i * 1000.0 / pieces, i % 2 == 0 ? 0 : 40));
+        }
+
+        return guide;
+    }
+
+    // The largest distance from a line's positions to its guide.
+    private static double LargestDistance(List<Position> line, List<Position> guide)
+    {
+        double largest = 0;
+        foreach (Position p in line)
+        {
+            double nearest = double.MaxValue;
+            for (int i = 1; i < guide.Count; i++)
+            {
+                nearest = Math.Min(nearest, SegmentMath.DistanceToSegment(p, guide[i - 1], guide[i]));
+            }
+
+            largest = Math.Max(largest, nearest);
+        }
+
+        return largest;
+    }
+}

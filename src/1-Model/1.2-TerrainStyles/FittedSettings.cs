@@ -73,4 +73,20 @@ public sealed record FittedSettings
 
     /// <summary>Average salient height, as a part of the guide length.</summary>
     public double SalientHeight { get; init; }
+
+    /// <summary>
+    /// Size of the big shapes added when the guide is coarser than the real
+    /// borders' guides in the fitting (12 pieces), as a part of one guide
+    /// piece's length. 0: none. See FittedStyle.CoarseOffset.
+    /// </summary>
+    public double CoarseAmount { get; init; }
+
+    /// <summary>Waves of the big shapes per guide piece (see CoarseAmount).</summary>
+    public double CoarseFrequency { get; init; } = 1.5;
+
+    /// <summary>
+    /// How much deeper inlets get on a coarse guide: their depth is
+    /// multiplied by 1 + CoarseInletGain * (12 / pieces - 1). 0: the same depth.
+    /// </summary>
+    public double CoarseInletGain { get; init; }
 }

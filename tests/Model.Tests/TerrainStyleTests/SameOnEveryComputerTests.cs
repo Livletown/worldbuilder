@@ -28,6 +28,11 @@ public class SameOnEveryComputerTests
     [InlineData("mountain", 1, 8717672421659936386UL)]
     [InlineData("fragmented-political", 1, 3801362259536050845UL)]
     [InlineData("river", 1, 15012966852702273169UL)]
+    [InlineData("fjord-coast", 2, 11447079656745706788UL)]
+    [InlineData("rocky-coast", 1, 12063538857717007122UL)]
+    [InlineData("mountain", 2, 11475346597559050930UL)]
+    [InlineData("fragmented-political", 2, 13849659122060738565UL)]
+    [InlineData("river", 2, 8437506409206755266UL)]
     public void FixedRecipesGiveTheRecordedLines(string name, int version, ulong expected)
     {
         TerrainStyle style = StyleRegistry.Find(name, version)!;

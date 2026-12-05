@@ -64,6 +64,7 @@ public sealed class GuideFrame
         }
 
         Length = length;
+        Bends = Math.Max(1, LineSimplifier.Simplify(guide, length * BendTolerance).Count - 1);
         Start = guide[0];
         End = guide[guide.Count - 1];
         IsClosed = Start == End;
@@ -71,6 +72,20 @@ public sealed class GuideFrame
         samples = Resample(guide, sampleCount, StepLength);
         sideways = SmoothSideways(samples, IsClosed);
     }
+
+    /// <summary>
+    /// The size of a wiggle, as a part of the guide length, below which a
+    /// guide position does not count as a bend (see Bends).
+    /// </summary>
+    public const double BendTolerance = 0.005;
+
+    /// <summary>
+    /// How many straight pieces the guide has once wiggles smaller than
+    /// BendTolerance are ignored: 1 for a straight guide, more for a guide
+    /// that already follows the big shape of the border. Fitted styles use
+    /// it to add the big shapes a coarse guide leaves out (FittedStyle.CoarseScale).
+    /// </summary>
+    public int Bends { get; }
 
     /// <summary>Total length of the guide.</summary>
     public double Length { get; }

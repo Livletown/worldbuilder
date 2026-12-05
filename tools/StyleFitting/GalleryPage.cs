@@ -1,9 +1,11 @@
 // GalleryPage.cs
 //
 // WHAT: writes the gallery page Alban checks the fitted styles with: for
-// each fitted style, 4 real borders (labelled "real") and 20 borders the
-// style generated from other real guides, all drawn as small pictures with
-// the guide in light grey. 5 styles x 20 = 100 generated borders.
+// each fitted style, three rows, one per coarseness of guide (12 pieces:
+// the guide follows the big shape; 4 pieces; 1 piece: a straight line).
+// Each row has 2 real borders (orange frame, labelled) and 6 borders the
+// style generated from other real guides, drawn as small pictures with the
+// guide in light grey. 5 styles x 18 = 90 generated borders.
 //
 // WHY: statistics say the borders are "on average" like real ones; only a
 // person can say whether they look real. Alban approves (or not) the
@@ -21,7 +23,7 @@ namespace FantasyMap.Tools.StyleFitting;
 /// <summary>Builds the gallery page (see the file header).</summary>
 public static class GalleryPage
 {
-    private const int Size = 230;
+    private const int Size = 210;
 
     /// <summary>Builds the page.</summary>
     /// <param name="data">The real windows by style.</param>
@@ -31,22 +33,29 @@ public static class GalleryPage
         StringBuilder html = new StringBuilder();
         html.Append("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Worldbuilder: fitted terrain styles</title>");
         html.Append("<style>body{font-family:system-ui,sans-serif;margin:24px;background:#f4f2ec;color:#222}h2{margin-top:36px}");
-        html.Append(".grid{display:flex;flex-wrap:wrap;gap:8px}.cell{background:#fff;border:1px solid #ccc;border-radius:4px;padding:4px;font-size:11px}");
-        html.Append(".real{border:2px solid #b0602a}svg{display:block}</style></head><body>");
+        html.Append(".grid{display:grid;grid-template-columns:repeat(8,max-content);gap:8px}.cell{background:#fff;border:1px solid #ccc;border-radius:4px;padding:4px;font-size:11px}");
+        html.Append(".real{border:2px solid #b0602a}.row{grid-column:1/-1;font-weight:600;margin-top:6px}svg{display:block}</style></head><body>");
         html.Append("<h1>Fitted terrain styles: do they look real?</h1>");
-        html.Append("<p>For each style: 4 real borders (orange frame, labelled) and 20 generated ones, each drawn by the style from the guide (light grey) of another real border, at roughness 0.5. Land is on the right of the direction of drawing.</p>");
+        html.Append("<p>For each style, three rows: guides that follow the big shape (12 pieces), rougher guides (4 pieces) and straight guides (1 piece). Each row has 2 real borders (orange frame, labelled) and 6 generated ones, drawn by the style from the guide (light grey) of another real border, at roughness 0.5.</p>");
         foreach (KeyValuePair<string, FitPlan> entry in FitPlans.All)
         {
             List<RealWindow> windows = data[entry.Key];
             TerrainStyle style = StyleRegistry.FindNewest(entry.Key) ?? throw new InvalidOperationException(entry.Key);
             html.Append($"<h2>{entry.Value.DisplayName} (version {style.Version})</h2><div class=\"grid\">");
-            for (int i = 0; i < 24; i++)
+            int[] rows = { 12, 4, 1 };
+            for (int row = 0; row < rows.Length; row++)
             {
-                RealWindow window = windows[(i * 7919) % windows.Count];
-                bool real = i % 6 == 0;
-                List<Position> line = real ? window.Real : style.Generate(window.Guide, 0.5, 500 + i);
-                string label = real ? "REAL: " + window.Source : "generated #" + i.ToString(CultureInfo.InvariantCulture);
-                html.Append($"<div class=\"cell{(real ? " real" : "")}\">{Svg(line, window.Guide)}{label}</div>");
+                html.Append($"<div class=\"row\">Guide of {rows[row]} piece{(rows[row] == 1 ? "" : "s")}</div>");
+                for (int i = 0; i < 8; i++)
+                {
+                    int n = (row * 8) + i;
+                    RealWindow window = windows[(n * 7919) % windows.Count];
+                    List<Position> guide = MomentFit.CoarserGuide(window.Guide, rows[row]);
+                    bool real = i == 0 || i == 5;
+                    List<Position> line = real ? window.Real : style.Generate(guide, 0.5, 500 + n);
+                    string label = real ? "REAL: " + window.Source : "generated #" + n.ToString(CultureInfo.InvariantCulture);
+                    html.Append($"<div class=\"cell{(real ? " real" : "")}\">{Svg(line, guide)}{label}</div>");
+                }
             }
 
             html.Append("</div>");

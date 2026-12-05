@@ -69,6 +69,7 @@ public static class MeanderWalk
         double endX = xs[xs.Count - 1];
         ulong wanderKey = StyleTools.Key(seed, 52);
         ulong detailKey = StyleTools.Key(seed, 53);
+        ulong coarseKey = StyleTools.Key(seed, 54);
         int wanderLayers = FittedStyle.LayersFor(settings.WanderFrequency, settings.SampleCount);
         int detailLayers = FittedStyle.LayersFor(settings.DetailFrequency, settings.SampleCount);
         ShapedLine line = new ShapedLine();
@@ -79,6 +80,7 @@ public static class MeanderWalk
             double t = ys[k] - (endY * xs[k] / endX);
             t += length * strength * settings.WanderAmount * SmoothNoise.FractalLine(wanderKey, u * settings.WanderFrequency, wanderLayers, settings.WanderPersistence);
             t += length * strength * settings.DetailAmount * SmoothNoise.FractalLine(detailKey, u * settings.DetailFrequency, detailLayers, settings.DetailPersistence);
+            t += length * strength * FittedStyle.CoarseOffset(frame, settings, coarseKey, u);
             line.Add(frame.Map(s, t * frame.Envelope(s)), s);
         }
 

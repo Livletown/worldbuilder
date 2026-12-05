@@ -98,3 +98,83 @@ a province. Erase: drag over a few borders of the demo map; Ctrl+Z.
 Draw two shapes a little apart, then Move province: drag one against the
 other with "Fit to neighbours" ticked: they share a border (Select both,
 Merge selected works).
+
+# Part B: terrain styles fitted to real borders (version 0.1.2)
+
+## What was built, and where
+- **Real border data** (`tests/Model.Tests/TerrainStyleTests/References/real-borders.json`,
+  rebuilt by `tools/StyleFitting/Data/extract_real_borders.py`): 250 windows of
+  real line, each with the rough guide a person would draw for it (the line
+  walked with a ruler of 1/12 of the window, 12 steps). Fjords: Norway,
+  Baffin Island, Vancouver Island (60). Rocky coast: Brittany (43). Mountain
+  borders: Pyrenees, Alps, Andes (27). Rivers: Mississippi, Juruá/Purus,
+  Danube (60). Political: Holy Roman Empire 1783 and today's German states (60).
+- **Fitted styles** (1.2): `FittedStyle`, `FittedSettings`, `FittedStyles`,
+  `InletCutter`, `MeanderWalk`. New versions: fjord coast 2, mountain 2,
+  fragmented political 2, river 2, and a new style, rocky coast 1. Smooth
+  coast keeps version 1 (as asked). Version 1 of every style is kept, so
+  saved maps rebuild the same lines.
+- **Guide coarseness** (1.2): `GuideFrame.Bends` counts the guide's straight
+  pieces; a fitted style adds big shapes (bays, headlands, bulges) to a
+  guide coarser than 12 pieces, and deeper inlets on coasts
+  (`FittedStyle.CoarseOffset`, `CoarseInletScale`).
+- **Fitting tool** (`tools/StyleFitting`, see its README): method of
+  simulated moments with 11 statistics per guide coarseness (12, 4 and 1
+  pieces): length with 6 rulers, mean turn, sharp turns, distance from the
+  guide (median, 90 %, maximum). Nelder–Mead search, fixed seeds.
+- **Gallery** for the visual check: `gallery` command; copy in project files
+  `visuals/fitted-styles-step-6b.html`.
+
+## Why it is built this way
+Alban chose fitting by simulated moments (not a learned model) for cost.
+The first fit used only guides of 12 pieces and matched them well, but the
+step-5 checks (straight guide against whole real coasts) showed those
+styles 3 to 6 times too tame on a straight guide: what a border should add
+depends on how much of the shape the guide already has. So each window is
+also used with guides of 4 pieces and 1 piece, and the styles learned how
+much big shape to add for each. Measured: the real borders' distance from
+their guide grows about 3 times from 12 to 4 pieces and about 5 times from
+4 pieces to 1, so the added shapes are waves the size of the guide's
+pieces, of a height proportional to a piece's length.
+
+## Results (established: measured by the tool)
+Distance between real and generated statistics (sum of squared differences
+in units of the real spread, about 27 to 33 statistics per style; lower is
+better): fjord coast 674 (version 1) to 5.9; mountain 472 to 5.0; political
+739 to 6.2; river 77 to 5.1; rocky coast (new) 5.5. Version 1 had 3 to 8 times
+too much large-scale wander for guides of 12 pieces. All step-5 roughness
+bands (straight guide against Natural Earth references) now pass for the new
+versions too.
+
+## Data quality (Alban asked)
+- GSHHG full resolution (coasts) is good, about 100 to 200 m between points:
+  measurable down to 1/256 of a window.
+- WDBII rivers and borders are coarser: rivers and political borders are
+  only measured down to 1/64 of a window (finer statistics left out).
+- The 1783 Holy Roman Empire borders (historical-basemaps) were drawn for
+  world maps: about 20 points per 100 km, so their small wiggles are
+  missing; the German states (Natural Earth) add finer modern detail.
+  Contested: whether modern German state borders look like 1783 ones at
+  small scale.
+- The guide definition (a ruler of 1/12, 1/3 or the whole window) is my
+  choice of how people draw; real users may draw differently (inferred).
+
+## Tests
+445 tests (17 new or changed for part B): bit-exact fingerprints of the five
+new versions (`SameOnEveryComputerTests`), `FittedStyleTests` (bends, big
+shapes only on coarse guides, straight guides get bigger shapes, version 1
+kept), registry of 6 styles, style rules (ends, no crossing, same seed same
+line) for all new versions, fjords on the right side (version 1 and the inlet
+cutter).
+
+## Not done (part B)
+- Alban's visual approval of the gallery (required before merging).
+- Statistics say nothing about taste: some generated rocky coasts have long
+  thin inlets that Brittany lacks; tell me and they can be refitted.
+- Rivers: meander bends are fitted, braided channels and deltas are not.
+- Each terrain style is fitted to a few regions only (listed above).
+
+## What to try (part B)
+Draw with each style both a straight line and a line that follows the shape
+you want: the straight line gets big bays and headlands, the detailed one
+mostly small detail. Old maps still look the same (version 1 kept).

@@ -121,14 +121,30 @@ public class StyleRulesTests
     [Fact]
     public void FjordsCutIntoTheRightHandSide()
     {
-        // Drawn eastward on a y-down screen, the right-hand side is +y.
+        // Version 1, and the inlet cutter of the fitted styles alone (in
+        // version 2 the big shapes added to a straight guide go both ways,
+        // which would hide the side of the inlets in this measure).
+        TerrainStyle inletsOnly = new FittedStyle("inlets-only", 1, "Inlets only", new FittedSettings
+        {
+            SampleCount = 800, InletsPerLine = 12, InletDepth = 0.08, InletDepthSpread = 0.6, InletWidth = 0.08,
+        });
+        foreach (TerrainStyle style in new[] { StyleRegistry.Find("fjord-coast", 1)!, inletsOnly })
+        {
+            Assert.True(DeeperOnTheRight(style) >= 9, style.Name + ": fjords went right in fewer than 9 of 10 coasts");
+        }
+    }
+
+    // In how many of 10 coasts drawn eastward the line goes much further
+    // right (+y on a y-down screen) than left.
+    private static int DeeperOnTheRight(TerrainStyle style)
+    {
         List<Position> guide = new List<Position> { new Position(0, 0), new Position(1000, 0) };
         int deeperRight = 0;
         for (int seed = 1; seed <= 10; seed++)
         {
             double lowest = 0;
             double highest = 0;
-            foreach (Position p in StyleRegistry.FindNewest("fjord-coast")!.Generate(guide, 0.5, seed))
+            foreach (Position p in style.Generate(guide, 0.5, seed))
             {
                 lowest = Math.Min(lowest, p.Y);
                 highest = Math.Max(highest, p.Y);
@@ -140,6 +156,6 @@ public class StyleRulesTests
             }
         }
 
-        Assert.True(deeperRight >= 9, "fjords went right in only " + deeperRight + " of 10 coasts");
+        return deeperRight;
     }
 }

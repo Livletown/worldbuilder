@@ -44,7 +44,15 @@ public static class Program
         if (args[0] == "fit")
         {
             int evaluations = args.Length > 2 ? int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 150;
-            FittedSettings best = Fitter.Fit(plan, fit, evaluations);
+            // Warm start: from the settings now in FittedStyles.cs when the
+            // style has them (a refit), else from the plan's first guesses.
+            FittedSettings start = FittedStyles.SettingsOf(plan.Name) ?? plan.Start;
+            if (start.CoarseAmount <= 0)
+            {
+                start = start with { CoarseAmount = 0.3, CoarseInletGain = start.InletDepth > 0 ? 0.2 : 0 };
+            }
+
+            FittedSettings best = Fitter.Fit(plan with { Start = start }, fit, evaluations);
             Console.WriteLine(Fitter.AsCode(best));
             Report(plan, fit, best);
             return 0;
@@ -75,12 +83,12 @@ public static class Program
     private static void Report(FitPlan plan, MomentFit fit, FittedSettings settings)
     {
         TerrainStyle? old = StyleRegistry.Find(plan.Name, 1);
-        double[] oldMoments = old != null && plan.Version > 1 ? fit.Simulate(old) : new double[LineStatistics.Count];
+        double[] oldMoments = old != null && plan.Version > 1 ? fit.Simulate(old) : new double[MomentFit.MomentCount];
         double[] fitted = fit.Simulate(new FittedStyle(plan.Name, plan.Version, plan.DisplayName, settings));
-        Console.WriteLine($"{"moment",-18}{"real",10}{"spread",10}{"version 1",12}{"fitted",10}");
-        for (int k = 0; k < LineStatistics.Count; k++)
+        Console.WriteLine($"{"moment (guide pieces)",-24}{"real",10}{"spread",10}{"version 1",12}{"fitted",10}");
+        for (int k = 0; k < MomentFit.MomentCount; k++)
         {
-            Console.WriteLine($"{LineStatistics.Names[k],-18}{fit.Targets[k],10:0.000}{fit.Spreads[k],10:0.000}{oldMoments[k],12:0.000}{fitted[k],10:0.000}");
+            Console.WriteLine($"{MomentFit.NameOf(k),-24}{fit.Targets[k],10:0.000}{fit.Spreads[k],10:0.000}{oldMoments[k],12:0.000}{fitted[k],10:0.000}");
         }
 
         Console.WriteLine($"distance: version 1 {(old != null && plan.Version > 1 ? fit.Distance(oldMoments) : double.NaN):0.00}, fitted {fit.Distance(fitted):0.00}");
