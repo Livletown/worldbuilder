@@ -24,6 +24,19 @@
 //      touch are merged into one (ProvinceMoverPieces.cs). Other empty areas
 //      stay empty.
 //
+// STEP 10b BUG (found with a map of the project owner): where the moved
+// outline runs within the snap distance along a neighbour's border, the
+// border graph keeps ONE line for both (DuplicateFinder.cs), with the moved
+// outline's positions. That piece could then lie a hair inside the
+// neighbour, so step 4 erased it as "running through the neighbour": the
+// neighbour's ring was broken, the neighbour vanished, and its remaining
+// borders were left as lone (orange) lines. A piece now stays when the
+// whole piece (its positions and points along each segment) lies within
+// the snap distance of the neighbour's outline: it IS the border between
+// the two. Known limit: a neighbour narrower than twice the snap distance
+// (8 screen pixels each side) can be crossed by such a piece and is then
+// cut, instead of being left whole.
+//
 // WHY "NEIGHBOURS WIN": a province is usually moved to fill a gap or to sit
 // against a coast; cutting into the neighbours would silently change
 // provinces the user did not touch. If nothing of the province remains
@@ -46,6 +59,10 @@ internal static partial class ProvinceMover
     // counts as lying on it. Junctions are placed exactly on existing
     // borders, so pieces of them lie on their old outline to within rounding.
     private const double OnOutlineFraction = 0.001;
+
+    // At most this many points are checked along one segment of a piece
+    // (AllOnOutlines, ProvinceMoverPieces.cs), so a check stays fast at any zoom.
+    private const int MostChecksPerSegment = 32;
 
     /// <summary>Moves a province.</summary>
     /// <param name="graph">The map's graph (changed).</param>
@@ -185,9 +202,18 @@ internal static partial class ProvinceMover
             // neighbours as they were, so this asks "whose land is this?".
             // A piece lying ON the neighbour's outline is a piece of the
             // neighbour's own border (the outline ran along it): it stays.
+            // Its middle is tested exactly, and the whole piece within the
+            // snap distance (step 10b bug, see the file header).
             Position middle = MiddleOfLongestSegment(line);
             string? owner = store.FindAt(middle);
-            if (owner != null && !IsOnOutlines(store.OutlinesOf(owner), middle, snapDistance * OnOutlineFraction))
+            if (owner == null)
+            {
+                continue;
+            }
+
+            List<List<Position>> ownerOutlines = ClosedOutlines(store.OutlinesOf(owner));
+            if (!IsOnOutlines(ownerOutlines, middle, snapDistance * OnOutlineFraction)
+                && !AllOnOutlines(ownerOutlines, line, snapDistance))
             {
                 RemoveBorderAndLonePoints(graph, borderId, removedPoints);
                 erased.Add(borderId);

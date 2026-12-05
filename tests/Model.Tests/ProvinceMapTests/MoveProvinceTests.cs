@@ -55,6 +55,54 @@ public sealed class MoveProvinceTests
         Assert.False(map.MergeProvinces(left, right).WasRefused);
     }
 
+    // Step 10b bug (a map of the project owner): a province moved so that
+    // its edge runs a hair inside a round neighbour's border used to erase
+    // that shared piece; the neighbour then vanished, its borders left as
+    // lone lines. Every move over the neighbour must now keep it whole.
+    [Fact]
+    public void A_province_moved_along_a_round_neighbour_never_destroys_it()
+    {
+        for (int dx = 40; dx <= 180; dx += 20)
+        {
+            for (int dy = -40; dy <= 40; dy += 10)
+            {
+                foreach (double fit in new[] { 0.0, 10.0, 20.0 })
+                {
+                    ProvinceMap map = RoundNeighbourAndAQuadrilateral();
+                    string round = map.FindProvinceAt(new Position(200, 0))!;
+                    string moved = map.FindProvinceAt(new Position(30, 0))!;
+
+                    ProvinceChanges changes = map.MoveProvince(moved, new Position(dx, dy), fit, 4);
+                    if (changes.WasRefused)
+                    {
+                        continue;
+                    }
+
+                    Assert.True(map.HasProvince(round), $"moving by ({dx}, {dy}) with fit {fit} destroyed the neighbour");
+                    AssertConsistent(map, 4, true);
+                }
+            }
+        }
+    }
+
+    // A round province (radius 60 round (200, 0), slightly wavy, one closed
+    // border) and a four-sided one round (30, 0), apart from each other.
+    private static ProvinceMap RoundNeighbourAndAQuadrilateral()
+    {
+        ProvinceMap map = new ProvinceMap();
+        List<Position> ring = new List<Position>();
+        for (int i = 0; i < 40; i++)
+        {
+            double a = 2 * System.Math.PI * i / 40;
+            ring.Add(new Position(200 + (60 * System.Math.Cos(a)) + (3 * System.Math.Sin(7 * a)), 60 * System.Math.Sin(a)));
+        }
+
+        ring.Add(ring[0]);
+        map.AddLine(ring, 2);
+        map.AddLine(Line(0, -50, 60, -40, 70, 40, -10, 50, 0, -50), 2);
+        return map;
+    }
+
     [Fact]
     public void Fitting_closes_a_thin_gap_against_the_neighbour()
     {

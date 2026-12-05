@@ -60,20 +60,65 @@ internal static partial class ProvinceMover
         return new ProvinceChanges(pieces, changes.ChangedProvinceIds, changes.RemovedProvinceIds, borders, removedPoints);
     }
 
-    private static bool IsOnOutlines(IReadOnlyList<IReadOnlyList<Position>> outlines, Position where, double tolerance)
+    // Stored outlines do not repeat their first position: copies closed
+    // here once, so the checks below do not copy them again for every point.
+    private static List<List<Position>> ClosedOutlines(IReadOnlyList<IReadOnlyList<Position>> outlines)
     {
+        List<List<Position>> closed = new List<List<Position>>();
         foreach (IReadOnlyList<Position> outline in outlines)
         {
-            // Stored outlines do not repeat their first position: close them here.
-            List<Position> closed = new List<Position>(outline);
-            closed.Add(outline[0]);
-            if (OutlineFitter.DistanceToOutline(closed, where) <= tolerance)
+            List<Position> copy = new List<Position>(outline);
+            copy.Add(outline[0]);
+            closed.Add(copy);
+        }
+
+        return closed;
+    }
+
+    private static bool IsOnOutlines(List<List<Position>> closedOutlines, Position where, double tolerance)
+    {
+        foreach (List<Position> outline in closedOutlines)
+        {
+            if (OutlineFitter.DistanceToOutline(outline, where) <= tolerance)
             {
                 return true;
             }
         }
 
         return false;
+    }
+
+    // True when the whole line lies within the tolerance (above 0, checked
+    // by the caller) of one of the closed outlines. It is checked at its
+    // positions and at points along each segment. Checking only the
+    // positions is not enough: a straight piece from one side of a
+    // neighbour to the other has both ends on its outline but its middle
+    // deep inside. The points are "tolerance" apart, but at most 32 per
+    // segment: zoomed far in, the tolerance is tiny and a long segment
+    // would otherwise need many thousands of checks. 32 is still safe: a
+    // piece crossing a neighbour lies deep inside it over a long stretch.
+    private static bool AllOnOutlines(List<List<Position>> closedOutlines, List<Position> line, double tolerance)
+    {
+        if (!IsOnOutlines(closedOutlines, line[0], tolerance))
+        {
+            return false;
+        }
+
+        for (int i = 1; i < line.Count; i++)
+        {
+            double length = SegmentMath.Distance(line[i - 1], line[i]);
+            int parts = Math.Min(MostChecksPerSegment, Math.Max(1, (int)Math.Ceiling(length / tolerance)));
+            for (int k = 1; k <= parts; k++)
+            {
+                Position p = SegmentMath.PointAt(line[i - 1], line[i], (double)k / parts);
+                if (!IsOnOutlines(closedOutlines, p, tolerance))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private static bool AllOnOutline(List<Position> line, List<Position> outline, double tolerance)
