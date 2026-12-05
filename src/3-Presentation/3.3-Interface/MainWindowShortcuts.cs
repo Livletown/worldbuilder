@@ -15,7 +15,8 @@
 //   - Page Up / Page Down: previous / next date (MainWindowDates.cs);
 //   - one letter picks a tool (step 10c): H pan, D draw, N draw straight,
 //     S select / move, E erase, B paint (brush), T scale and rotate,
-//     R river, C city.
+//     R river, C city, P split, O edit shape (step 10e);
+//   - Delete with the Edit shape tool: deletes the selected nodes.
 //
 // WHY: the project owner asked for the usual shortcuts (Ctrl+A, Ctrl+C,
 // Ctrl+V...). Keys typed in a text box stay there: a name being typed
@@ -139,6 +140,12 @@ public sealed partial class MainWindow
             return true;
         }
 
+        if (tool == ToolChoice.Shape)
+        {
+            session.ShapeEditor.DeleteSelectedNodes();
+            return true;
+        }
+
         if ((tool == ToolChoice.Select || tool == ToolChoice.Transform) && session.Selection.Selected.Count > 0)
         {
             session.DeleteSelected();
@@ -168,6 +175,7 @@ public sealed partial class MainWindow
             Key.R => RiverToolButton,
             Key.C => CityToolButton,
             Key.P => SplitToolButton,
+            Key.O => ShapeToolButton,
             _ => null,
         };
         if (button == null)

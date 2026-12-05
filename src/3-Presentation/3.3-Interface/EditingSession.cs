@@ -56,6 +56,9 @@ public enum ToolChoice
 
     /// <summary>The Split tool: split one province into several, with a preview (step 10d).</summary>
     Split,
+
+    /// <summary>The Edit shape tool: move, add and delete the nodes of provinces' borders (step 10e).</summary>
+    Shape,
 }
 
 /// <summary>One map being edited in a map view (see the file header).</summary>
@@ -79,6 +82,8 @@ public sealed partial class EditingSession
         Transformer = new TransformTool(view, editor, Selection);
         Splitter = new SplitTool(view, editor);
         Splitter.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
+        ShapeEditor = new ShapeTool(view, editor);
+        ShapeEditor.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Features = new FeatureSelection(editor);
         Rivers = new RiverTool(view, editor, Features);
         Cities = new CityTool(view, editor, Features);
@@ -160,6 +165,12 @@ public sealed partial class EditingSession
             Features.Select(null);
         }
 
+        // Leaving Edit shape drops its provinces (no node upkeep in other tools).
+        if (choice != ToolChoice.Shape)
+        {
+            ShapeEditor.Edit(new string[0]);
+        }
+
         if (choice == ToolChoice.Draw || choice == ToolChoice.DrawStraight)
         {
             Pen.StraightSegments = choice == ToolChoice.DrawStraight;
@@ -195,25 +206,14 @@ public sealed partial class EditingSession
             view.Tool = Splitter;
             Splitter.Start(Selection.Selected.Count == 1 ? Selection.Selected[0] : null);
         }
+        else if (choice == ToolChoice.Shape)
+        {
+            StartShapeEditing();
+        }
         else
         {
             view.Tool = null;
         }
-    }
-
-    /// <summary>
-    /// Fits each selected province to its neighbours, where it is (closes
-    /// thin gaps and overlaps). Each province is one undo step.
-    /// </summary>
-    public void FitSelected()
-    {
-        if (Selection.Selected.Count == 0)
-        {
-            StatusMessage?.Invoke(this, "Select a province first (Select tool), then press Fit selected.");
-            return;
-        }
-
-        Selection.FitSelected();
     }
 
     /// <summary>Undoes the last change and says so in the status line.</summary>
@@ -238,6 +238,7 @@ public sealed partial class EditingSession
         Editor.FeaturesChanged -= OnFeaturesChanged;
         Selection.Detach();
         Features.Detach();
+        ShapeEditor.Detach();
     }
 
     /// <summary>The pen's snap distance at the current zoom, in map units (river commands need it).</summary>

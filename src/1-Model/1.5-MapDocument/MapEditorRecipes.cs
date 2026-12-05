@@ -26,8 +26,11 @@ public sealed partial class MapEditor
         return recipes.TryGetValue(borderId, out BorderRecipe? recipe) ? recipe : null;
     }
 
-    // Stores the recipes a command made, for borders that exist now.
-    private List<BorderRecipe> KeepMadeRecipes(IMapCommand? command)
+    // Stores the recipes a command made, for borders that exist now. A
+    // recipe it replaces is added to the set-aside list, so undo puts it
+    // back (step 10e: a styled border made again with the same inner line
+    // counts as unchanged, so its old recipe was not set aside before).
+    private List<BorderRecipe> KeepMadeRecipes(IMapCommand? command, List<BorderRecipe> setAside)
     {
         List<BorderRecipe> kept = new List<BorderRecipe>();
         if (command is IMakesRecipes maker)
@@ -36,6 +39,11 @@ public sealed partial class MapEditor
             {
                 if (Map.HasBorder(recipe.BorderId))
                 {
+                    if (recipes.TryGetValue(recipe.BorderId, out BorderRecipe? replaced))
+                    {
+                        setAside.Add(replaced);
+                    }
+
                     recipes[recipe.BorderId] = recipe;
                     kept.Add(recipe);
                 }

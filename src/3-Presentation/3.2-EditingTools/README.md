@@ -12,4 +12,6 @@
 
 **Split tool (step 10d).** `SplitTool.cs` (+ `SplitToolPaint.cs` for the preview): click a province to split it; clicks inside pin centres (Shift-click removes one, a click selects one so its province can get its own border style); Re-roll and Apply. It only asks the planner of subset 1.6 for a plan, shows it, and runs `SplitProvinceCommand` on Apply.
 
+**Edit shape tool (step 10e).** `ShapeTool.cs` (+ `ShapeToolEdits.cs` for the commands, `ShapeToolPaint.cs` for the drawing): click a province to show the nodes of its borders (`ShapeNodes.cs`: junctions once, inner nodes per border), drag nodes, box-select several, drag a segment, double-click a segment to add a node, Delete removes inner nodes (junctions only move). "Edit routes" (the project owner's choice): a styled border with a recipe shows its route, and the style makes the border again. Each gesture is one `ReshapeBordersCommand` (1.5).
+
 **Not here yet.** Style and roughness brush (after the terrain style lab, step 5).

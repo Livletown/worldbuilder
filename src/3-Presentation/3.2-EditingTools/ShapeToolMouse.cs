@@ -1,0 +1,210 @@
+// ShapeToolMouse.cs
+//
+// WHAT: the mouse part of the Edit shape tool ("partial class": one class
+// written in several files): what a press, a drag and a release do, the
+// rectangle selection of nodes, and a click that picks a province. The
+// gestures themselves are listed in ShapeTool.cs.
+//
+// WHY A SEPARATE FILE: ShapeTool.cs stays under the 300-line limit.
+
+using System;
+using System.Collections.Generic;
+using Worldbuilder.Model.Geometry;
+
+namespace Worldbuilder.Presentation.EditingTools;
+
+/// <summary>The mouse handling of the Edit shape tool (see the file header).</summary>
+public sealed partial class ShapeTool
+{
+    /// <inheritdoc/>
+    public void Pressed(Position screen, bool extend)
+    {
+        long now = Environment.TickCount64;
+        bool doubleClick = now - lastPressTicks <= DoubleClickMilliseconds
+            && SegmentMath.Distance(screen, lastPressScreen) <= DragPixels;
+        lastPressTicks = now;
+        lastPressScreen = screen;
+        pressedScreen = screen;
+        currentScreen = screen;
+        dragging = false;
+        pressExtends = extend;
+        grab = Grab.Box;
+        if (nodes == null)
+        {
+            return;
+        }
+
+        ShapeNode? node = NodeNear(screen);
+        if (node != null)
+        {
+            PressOnNode(node.Value, extend);
+            return;
+        }
+
+        (ShapeLine Line, int Segment, Position Where)? segment = SegmentNear(screen);
+        if (segment != null && doubleClick)
+        {
+            grab = Grab.None;
+            InsertNode(segment.Value.Line, segment.Value.Segment, segment.Value.Where);
+            return;
+        }
+
+        if (segment != null)
+        {
+            ShapeLine line = segment.Value.Line;
+            if (!extend)
+            {
+                selected.Clear();
+            }
+
+            selected.Add(line.NodeAt(segment.Value.Segment));
+            selected.Add(line.NodeAt(segment.Value.Segment + 1));
+            grab = Grab.Nodes;
+            view.RedrawOverlay();
+        }
+    }
+
+    private void PressOnNode(ShapeNode node, bool extend)
+    {
+        if (extend)
+        {
+            // Shift: add or take away, and nothing moves on this press.
+            if (!selected.Remove(node))
+            {
+                selected.Add(node);
+            }
+
+            grab = Grab.None;
+        }
+        else
+        {
+            if (!selected.Contains(node))
+            {
+                selected.Clear();
+                selected.Add(node);
+            }
+
+            grab = Grab.Nodes;
+        }
+
+        view.RedrawOverlay();
+    }
+
+    /// <inheritdoc/>
+    public void Moved(Position screen, bool buttonDown)
+    {
+        if (!buttonDown || grab == Grab.None)
+        {
+            return;
+        }
+
+        currentScreen = screen;
+        if (!dragging && SegmentMath.Distance(screen, pressedScreen) >= DragPixels)
+        {
+            dragging = true;
+        }
+
+        if (dragging)
+        {
+            view.RedrawOverlay();
+        }
+    }
+
+    /// <inheritdoc/>
+    public void Released(Position screen)
+    {
+        Grab was = grab;
+        bool dragged = dragging;
+        grab = Grab.None;
+        dragging = false;
+        currentScreen = screen;
+        if (was == Grab.Nodes && dragged)
+        {
+            Position from = view.Viewport.ToMap(pressedScreen);
+            Position to = view.Viewport.ToMap(screen);
+            MoveSelected(new Position(to.X - from.X, to.Y - from.Y));
+        }
+        else if (was == Grab.Box && dragged)
+        {
+            SelectInRectangle(pressedScreen, screen, extendOnly: pressExtends);
+        }
+        else if (was == Grab.Box)
+        {
+            ClickOnMap(screen);
+        }
+
+        view.RedrawOverlay();
+    }
+
+    /// <inheritdoc/>
+    public void Cancel()
+    {
+        if (grab == Grab.None)
+        {
+            selected.Clear();
+        }
+
+        grab = Grab.None;
+        dragging = false;
+        view.RedrawOverlay();
+    }
+
+    /// <summary>Selects the nodes inside a rectangle drawn on screen.</summary>
+    /// <param name="corner">One corner, in pixels.</param>
+    /// <param name="opposite">The opposite corner, in pixels.</param>
+    /// <param name="extendOnly">True: add to the selection; false: the rectangle's nodes replace it.</param>
+    public void SelectInRectangle(Position corner, Position opposite, bool extendOnly)
+    {
+        if (nodes == null)
+        {
+            return;
+        }
+
+        if (!extendOnly)
+        {
+            selected.Clear();
+        }
+
+        double left = Math.Min(corner.X, opposite.X);
+        double right = Math.Max(corner.X, opposite.X);
+        double top = Math.Min(corner.Y, opposite.Y);
+        double bottom = Math.Max(corner.Y, opposite.Y);
+        foreach (KeyValuePair<ShapeNode, Position> entry in nodes.AllNodes())
+        {
+            Position at = view.Viewport.ToScreen(entry.Value);
+            if (at.X >= left && at.X <= right && at.Y >= top && at.Y <= bottom)
+            {
+                selected.Add(entry.Key);
+            }
+        }
+
+        StatusMessage?.Invoke(this, selected.Count + " node(s) selected. Drag one of them to move them all; Delete removes them.");
+        view.RedrawOverlay();
+    }
+
+    // A click with no drag on the map, away from nodes and segments: start
+    // editing the province there (with Shift: edit it too).
+    private void ClickOnMap(Position screen)
+    {
+        string? provinceId = editor.Map.FindProvinceAt(view.Viewport.ToMap(screen));
+        if (provinceId == null)
+        {
+            selected.Clear();
+            return;
+        }
+
+        if (pressExtends)
+        {
+            AddProvince(provinceId);
+        }
+        else if (!provinceIds.Contains(provinceId))
+        {
+            provinceIds.Clear();
+            provinceIds.Add(provinceId);
+            selected.Clear();
+            Refresh();
+        }
+
+        StatusMessage?.Invoke(this, "Editing " + DescribeProvinces() + ": drag nodes or segments; double-click a segment to add a node.");
+    }
+}

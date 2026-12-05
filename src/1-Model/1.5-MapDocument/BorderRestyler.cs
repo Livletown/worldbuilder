@@ -53,6 +53,46 @@ public sealed class BorderRestyler
             (name, version) => StyleRegistry.Find(name, version) ?? editor.Features.FindCustomStyle(name, version));
     }
 
+    /// <summary>The recipe of a border, or null when it has none (step 10e: the Edit shape tool's route mode).</summary>
+    /// <param name="borderId">The border.</param>
+    /// <returns>The recipe, or null.</returns>
+    public BorderRecipe? RecipeOf(string borderId)
+    {
+        ArgumentNullException.ThrowIfNull(borderId);
+        return recipeOf(borderId);
+    }
+
+    /// <summary>
+    /// Generates a border's line again from a new guide, with the style,
+    /// roughness and seed of its recipe (step 10e: a route edited with the
+    /// Edit shape tool). The line starts and ends exactly on the guide's ends.
+    /// </summary>
+    /// <param name="recipe">The border's recipe.</param>
+    /// <param name="guide">The new guide, at least 2 positions, from the border's start to its end.</param>
+    /// <param name="gap">How close the new line may come to itself (as in <see cref="NewLine"/>).</param>
+    /// <returns>The new line and its new recipe, or null when the style is unknown here or the line would touch itself.</returns>
+    public (List<Position> Line, BorderRecipe Recipe)? FromGuide(BorderRecipe recipe, IReadOnlyList<Position> guide, double gap)
+    {
+        ArgumentNullException.ThrowIfNull(recipe);
+        ArgumentNullException.ThrowIfNull(guide);
+        TerrainStyle? style = styleOf(recipe.StyleName, recipe.StyleVersion);
+        if (style == null || guide.Count < 2)
+        {
+            return null;
+        }
+
+        double roughness = Math.Clamp(recipe.Roughness, BorderRecipe.MinimumRoughness, BorderRecipe.MaximumRoughness);
+        List<Position> line = style.Generate(guide, roughness, recipe.Seed);
+        if (CrossingFinder.FindSelfCrossings(line, gap).Count != 0)
+        {
+            return null;
+        }
+
+        BorderRecipe newRecipe = new BorderRecipe(recipe.BorderId, guide, recipe.StyleName, recipe.StyleVersion,
+            recipe.Roughness, recipe.Seed, recipe.Extras);
+        return (line, newRecipe);
+    }
+
     /// <summary>
     /// The new line of one border after a transform, from its start to its
     /// end, or null when it has no recipe (or its style is unknown here).

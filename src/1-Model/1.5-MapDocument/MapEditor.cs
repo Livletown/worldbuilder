@@ -165,7 +165,7 @@ public sealed partial class MapEditor
         }
 
         List<BorderRecipe> setAside = SetAsideRecipes(before, after);
-        List<BorderRecipe> made = KeepMadeRecipes(mapCommand);
+        List<BorderRecipe> made = KeepMadeRecipes(mapCommand, setAside);
         MapFeatures featuresBefore = Features;
         Timed = attributesAfter;
         Features = featuresAfter;
