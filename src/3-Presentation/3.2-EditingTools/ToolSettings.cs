@@ -30,6 +30,12 @@ public static class ToolSettings
     /// <summary>A drawn line is simplified with this tolerance (Douglas-Peucker, LineSimplifier in 1.1).</summary>
     public const double SimplifyPixels = 0.5;
 
+    /// <summary>How near a pen line must pass to a magnet river to be pulled onto it (step 7b), in screen pixels.</summary>
+    public const double MagnetPixels = 12.0;
+
+    /// <summary>How near a click must be to a river or a city to pick it (step 7b), in screen pixels.</summary>
+    public const double PickFeaturePixels = 8.0;
+
     /// <summary>The colour of a stroke being drawn and of snap markers.</summary>
     public static readonly Color StrokeColour = Color.FromRgb(0xC0, 0x39, 0x2B);
 

@@ -319,22 +319,22 @@
           "Avalonia": "[12.2.1, )",
           "Avalonia.Fonts.Inter": "[12.2.1, )",
           "Avalonia.Themes.Fluent": "[12.2.1, )",
-          "FantasyMap.Model": "[0.3.0, )"
+          "FantasyMap.Model": "[0.4.0, )"
         }
       },
       "fantasymap.storage": {
         "type": "Project",
         "dependencies": {
-          "FantasyMap.Model": "[0.3.0, )"
+          "FantasyMap.Model": "[0.4.0, )"
         }
       },
       "Worldbuilder": {
         "type": "Project",
         "dependencies": {
           "Avalonia.Desktop": "[12.2.1, )",
-          "FantasyMap.Model": "[0.3.0, )",
-          "FantasyMap.Presentation": "[0.3.0, )",
-          "FantasyMap.Storage": "[0.3.0, )"
+          "FantasyMap.Model": "[0.4.0, )",
+          "FantasyMap.Presentation": "[0.4.0, )",
+          "FantasyMap.Storage": "[0.4.0, )"
         }
       },
       "Avalonia": {

@@ -97,6 +97,7 @@ public static class MapJsonWriter
             writer.WriteEndArray();
 
             BackgroundJson.Write(writer, map.Background);
+            FeaturesJson.Write(writer, map.Features);
             WriteExtras(writer, map.Extras);
             writer.WriteEndObject();
         }
@@ -122,18 +123,7 @@ public static class MapJsonWriter
         writer.WriteString(FieldNames.Start, border.StartPointId);
         writer.WriteString(FieldNames.End, border.EndPointId);
         WritePositions(writer, FieldNames.Line, border.InnerLine);
-        if (recipe != null)
-        {
-            writer.WriteStartObject(FieldNames.Recipe);
-            WritePositions(writer, FieldNames.Guide, recipe.Guide);
-            writer.WriteString(FieldNames.Style, recipe.StyleName);
-            writer.WriteNumber(FieldNames.StyleVersion, recipe.StyleVersion);
-            writer.WriteNumber(FieldNames.Roughness, recipe.Roughness);
-            writer.WriteNumber(FieldNames.Seed, recipe.Seed);
-            WriteExtras(writer, recipe.Extras);
-            writer.WriteEndObject();
-        }
-
+        RecipeJson.Write(writer, recipe);
         WriteExtras(writer, border.Extras);
         writer.WriteEndObject();
     }
@@ -167,7 +157,7 @@ public static class MapJsonWriter
     // Writes "name": [x1, y1, x2, y2, ...] on one line. The writer would put
     // each number on its own line, so the list is built as text and handed
     // over "raw" (the writer still checks that it is valid JSON).
-    private static void WritePositions(Utf8JsonWriter writer, string name, IReadOnlyList<Position> positions)
+    internal static void WritePositions(Utf8JsonWriter writer, string name, IReadOnlyList<Position> positions)
     {
         StringBuilder text = new StringBuilder("[");
         for (int i = 0; i < positions.Count; i++)

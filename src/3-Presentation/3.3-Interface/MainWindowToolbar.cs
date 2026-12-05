@@ -64,6 +64,7 @@ public sealed partial class MainWindow
         session.Mover.FitToNeighbours = FitCheckBox.IsChecked == true;
         ApplyStyleChoice();
         ConnectAttributes(editor);
+        ConnectFeatures();
         UpdateButtons();
     }
 
@@ -82,6 +83,16 @@ public sealed partial class MainWindow
         if (EraseToolButton.IsChecked == true)
         {
             return ToolChoice.Erase;
+        }
+
+        if (RiverToolButton.IsChecked == true)
+        {
+            return ToolChoice.River;
+        }
+
+        if (CityToolButton.IsChecked == true)
+        {
+            return ToolChoice.City;
         }
 
         return MoveProvinceToolButton.IsChecked == true ? ToolChoice.MoveProvince : ToolChoice.Pan;
@@ -148,6 +159,14 @@ public sealed partial class MainWindow
         {
             MessageText.Text = "Move province: drag a province. With Fit to neighbours, it closes thin gaps against them.";
         }
+        else if (choice == ToolChoice.River)
+        {
+            MessageText.Text = "River: draw a river with the left button (effects in the river row); click a river to select it.";
+        }
+        else if (choice == ToolChoice.City)
+        {
+            MessageText.Text = "City: click to add a city; click or drag a city to select or move it. Delete removes the selected one.";
+        }
         else
         {
             MessageText.Text = "Pan: drag to move the view.";
@@ -191,7 +210,8 @@ public sealed partial class MainWindow
         }
     }
 
-    // Escape: clear the selection. Undo: Ctrl+Z (Cmd+Z on Mac).
+    // Escape: clear the selection. Delete: delete the selected river or city.
+    // Undo: Ctrl+Z (Cmd+Z on Mac).
     // Redo: Ctrl+Y, or Ctrl+Shift+Z (Cmd+Shift+Z on Mac).
     // Open: Ctrl+O. Save: Ctrl+S. Save as: Ctrl+Shift+S (Cmd on Mac).
     private void OnKeyDown(object? sender, KeyEventArgs e)
@@ -208,6 +228,14 @@ public sealed partial class MainWindow
         bool shift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
         if (!command)
         {
+            // Delete (or Backspace, the Mac's delete key): removes the
+            // selected river or city, unless the key is typing in a box.
+            if ((e.Key == Key.Delete || e.Key == Key.Back) && session != null && e.Source is not TextBox)
+            {
+                session.DeleteSelectedFeature();
+                e.Handled = true;
+            }
+
             return;
         }
 

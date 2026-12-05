@@ -2,7 +2,8 @@
 //
 // WHAT: makes the IDs of points, borders and provinces, such as
 // "bd-7k2m9q4x1c0z", and (since step 7) of attributes and their choices,
-// and of group families' levels and groups.
+// and of group families' levels and groups, and (since step 7b) of rivers
+// and cities.
 //
 // WHY RANDOM: design document, section 5: "random stable IDs, so two friends'
 // copies can be merged later without collisions". A counter (1, 2, 3...) would
@@ -96,6 +97,26 @@ public static class StableIds
     public static string NewLevelId()
     {
         return NewId(LevelPrefix);
+    }
+
+    /// <summary>The start of every river ID (step 7b).</summary>
+    public const string RiverPrefix = "rv-";
+
+    /// <summary>The start of every city ID (step 7b).</summary>
+    public const string CityPrefix = "ct-";
+
+    /// <summary>Makes a new river ID (step 7b). Example: "rv-7k2m9q4x1c0z".</summary>
+    /// <returns>A new ID.</returns>
+    public static string NewRiverId()
+    {
+        return NewId(RiverPrefix);
+    }
+
+    /// <summary>Makes a new city ID (step 7b). Example: "ct-7k2m9q4x1c0z".</summary>
+    /// <returns>A new ID.</returns>
+    public static string NewCityId()
+    {
+        return NewId(CityPrefix);
     }
 
     /// <summary>Makes a new province group ID (step 7 part B). Example: "gr-5d7f9h1k3m5p".</summary>

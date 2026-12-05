@@ -1,0 +1,83 @@
+// MainWindowRivers.cs (subset 3.3 Interface)
+//
+// WHAT: another part of the MainWindow class ("partial class": one class
+// written in several files): the river row of the toolbar (step 7b): the
+// effects new rivers get (magnet, split provinces, water channel) and the
+// channel width, and the side panel of the selected river or city.
+//
+// WHY: Alban's choice (5 December 2026): each effect is the user's own
+// choice. The row sets the effects of the NEXT rivers drawn; a river
+// already on the map is changed in the side panel (FeaturePanel.cs).
+
+using System;
+using Avalonia;
+using Avalonia.Controls.Primitives;
+using Avalonia.Interactivity;
+using FantasyMap.Model.MapDocument;
+
+namespace FantasyMap.Presentation.Interface;
+
+/// <summary>The river row and the river or city panel of the main window (see the file header).</summary>
+public sealed partial class MainWindow
+{
+    private bool featuresConnected;
+
+    // Called when a map is opened: the panel follows the new map, and the
+    // River tool gets the row's choices.
+    private void ConnectFeatures()
+    {
+        if (!featuresConnected)
+        {
+            featuresConnected = true;
+            FeatureSidePanel.StatusMessage += (sender, message) => MessageText.Text = message;
+            RiverWidthSlider.PropertyChanged += OnRiverWidthChanged;
+        }
+
+        FeatureSidePanel.Attach(session);
+        ApplyRiverChoice();
+    }
+
+    private void OnRiverChoiceClick(object? sender, RoutedEventArgs e)
+    {
+        ApplyRiverChoice();
+    }
+
+    private void OnRiverWidthChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == RangeBase.ValueProperty)
+        {
+            ApplyRiverChoice();
+        }
+    }
+
+    // Gives the row's choices to the River tool and explains them in a short hint.
+    private void ApplyRiverChoice()
+    {
+        bool magnet = RiverMagnetCheck.IsChecked == true;
+        bool split = RiverSplitCheck.IsChecked == true;
+        bool channel = RiverChannelCheck.IsChecked == true;
+        if (session != null)
+        {
+            session.Rivers.Effects = new RiverEffects(magnet, split, channel, RiverEffects.None.ChannelWidth);
+            session.Rivers.ChannelWidthPixels = RiverWidthSlider.Value;
+        }
+
+        RiverWidthSlider.IsEnabled = channel;
+        if (channel)
+        {
+            RiverHint.Text = "Draw from out at sea into the land: the end on land is pointed, like a fjord.";
+        }
+        else if (split)
+        {
+            RiverHint.Text = "The river will cut the provinces it crosses.";
+        }
+        else if (magnet)
+        {
+            RiverHint.Text = "Lines drawn with the pen near the river will follow it.";
+        }
+        else
+        {
+            RiverHint.Text = "The river is only drawn on top of the map.";
+        }
+    }
+}

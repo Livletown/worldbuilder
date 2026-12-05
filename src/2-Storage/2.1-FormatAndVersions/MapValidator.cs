@@ -10,6 +10,7 @@
 //   - every recipe has a guide of at least 2 positions, a style name, a style
 //     version of 1 or more, and a roughness from 0 to 1;
 //   - (step 7) attributes and their choices: see MapValidatorAttributes.cs;
+//   - (step 7b) rivers and cities: see MapValidatorFeatures.cs;
 //   - every province has at least one ring; every ring has at least one step,
 //     follows borders that exist, and closes (each step ends where the next
 //     one starts, and the last step ends where the first one started).
@@ -57,6 +58,7 @@ public static partial class MapValidator
         Dictionary<string, string> placeOfId = new Dictionary<string, string>(StringComparer.Ordinal);
 
         CheckAttributes(map.Attributes, placeOfId, problems);
+        CheckFeatures(map.Features, placeOfId, problems);
 
         Dictionary<string, MapPoint> pointsById = new Dictionary<string, MapPoint>(StringComparer.Ordinal);
         for (int i = 0; i < map.Points.Count; i++)

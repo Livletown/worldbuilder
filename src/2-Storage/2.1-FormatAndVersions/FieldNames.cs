@@ -26,6 +26,8 @@ public static class FieldNames
     public const string Provinces = "provinces";
     public const string Background = "background";
     public const string Attributes = "attributes";
+    public const string Rivers = "rivers";
+    public const string Cities = "cities";
 
     // Shared by several elements.
     public const string Id = "id";
@@ -69,6 +71,12 @@ public static class FieldNames
     public const string Level = "level";
     public const string Parent = "parent";
 
+    // A river (step 7b, format 1.4). "id", "name", "line" and "recipe" are shared above.
+    public const string Magnet = "magnet";
+    public const string Split = "split";
+    public const string Channel = "channel";
+    public const string ChannelWidth = "channelWidth";
+
     // The values of "kind".
     public const string KindCategory = "category";
     public const string KindNumber = "number";
@@ -82,7 +90,7 @@ public static class FieldNames
     // these names (the file would then hold the same field twice).
 
     /// <summary>Fields known at the top of the file.</summary>
-    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, Attributes };
+    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, Attributes, Rivers, Cities };
 
     /// <summary>Fields known in a point.</summary>
     public static readonly IReadOnlyList<string> KnownInPoint = new[] { Id, X, Y };
@@ -113,4 +121,10 @@ public static class FieldNames
 
     /// <summary>Fields known in a group of a group family (step 7 part B).</summary>
     public static readonly IReadOnlyList<string> KnownInGroup = new[] { Id, Name, Colour, Level, Parent };
+
+    /// <summary>Fields known in a river (step 7b, format 1.4).</summary>
+    public static readonly IReadOnlyList<string> KnownInRiver = new[] { Id, Name, Line, Recipe, Magnet, Split, Channel, ChannelWidth };
+
+    /// <summary>Fields known in a city (step 7b, format 1.4).</summary>
+    public static readonly IReadOnlyList<string> KnownInCity = new[] { Id, Name, X, Y };
 }

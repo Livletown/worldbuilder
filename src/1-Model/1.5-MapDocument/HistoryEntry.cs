@@ -2,8 +2,9 @@
 //
 // WHAT: one step of the undo history: the command's name, the touched
 // elements before and after, the border recipes the command set aside,
-// and the recipes it made (step 5: styled lines), and (step 7) the
-// attribute book before and after.
+// and the recipes it made (step 5: styled lines), (step 7) the
+// attribute book before and after, and (step 7b) the rivers and cities
+// before and after.
 //
 // WHY: undo puts "Before" back, redo puts "After" back (ProvinceMap.RestoreStates).
 // Only touched elements are kept, so a step is small whatever the map's size.
@@ -30,9 +31,16 @@ public sealed class HistoryEntry
     /// <param name="addedRecipes">Recipes the command made (taken out on undo, back on redo); null means none.</param>
     /// <param name="attributesBefore">The attribute book before the command (required: undo puts it back).</param>
     /// <param name="attributesAfter">The attribute book after it (the same object when the command did not touch attributes).</param>
+    /// <param name="featuresBefore">The rivers and cities before the command (required: undo puts them back).</param>
+    /// <param name="featuresAfter">The rivers and cities after it (the same object when the command did not touch them).</param>
     public HistoryEntry(string name, ElementStates before, ElementStates after, IReadOnlyList<BorderRecipe> removedRecipes,
-        IReadOnlyList<BorderRecipe>? addedRecipes, AttributeBook attributesBefore, AttributeBook attributesAfter)
+        IReadOnlyList<BorderRecipe>? addedRecipes, AttributeBook attributesBefore, AttributeBook attributesAfter,
+        MapFeatures featuresBefore, MapFeatures featuresAfter)
     {
+        ArgumentNullException.ThrowIfNull(featuresBefore);
+        ArgumentNullException.ThrowIfNull(featuresAfter);
+        FeaturesBefore = featuresBefore;
+        FeaturesAfter = featuresAfter;
         ArgumentNullException.ThrowIfNull(attributesBefore);
         ArgumentNullException.ThrowIfNull(attributesAfter);
         ArgumentNullException.ThrowIfNull(name);
@@ -68,4 +76,10 @@ public sealed class HistoryEntry
 
     /// <summary>The attributes and values after the command (put back by redo).</summary>
     public AttributeBook AttributesAfter { get; }
+
+    /// <summary>The rivers and cities before the command (put back by undo).</summary>
+    public MapFeatures FeaturesBefore { get; }
+
+    /// <summary>The rivers and cities after the command (put back by redo).</summary>
+    public MapFeatures FeaturesAfter { get; }
 }

@@ -13,6 +13,8 @@ text (see `tests/Storage.Tests/SampleFileTests.cs`).
   One group family (format 1.3), Geography: the march "Lakeland" lies in the
   realm "The Old Crown"; Westmarch is in Lakeland, Côte-d'Estval directly in
   the realm (so both are in The Old Crown).
+  A river and two cities (format 1.4): the Little Brook, whose magnet is on
+  (pen lines drawn near it snap onto it), and the cities Westhold and Estval.
 
 The IDs here are readable names ("bd-river") to make the sample easy to
 follow. Maps made by the app use random IDs such as "bd-7k2m9q4x1c0z".

@@ -2,7 +2,8 @@
 //
 // WHAT: everything needed to edit one map in the window, connected
 // together: the MapEditor (1.5), the tools of 3.2 (pen, selection, eraser,
-// province mover), and the map view (3.1). It switches tools, runs undo and redo, and passes the
+// province mover, and since step 7b the River and City tools with the
+// selected river or city), and the map view (3.1). It switches tools, runs undo and redo, and passes the
 // tools' messages on to the window.
 //
 // WHY: the window's code-behind (MainWindow.axaml.cs) should only react to
@@ -36,6 +37,12 @@ public enum ToolChoice
 
     /// <summary>Drag a province to another place (step 6b).</summary>
     MoveProvince,
+
+    /// <summary>The River tool: draw a river, or click one to select it (step 7b).</summary>
+    River,
+
+    /// <summary>The City tool: click to add a city, click or drag one to select or move it (step 7b).</summary>
+    City,
 }
 
 /// <summary>One map being edited in a map view (see the file header).</summary>
@@ -56,6 +63,13 @@ public sealed class EditingSession
         Selection = new SelectTool(view, editor);
         Eraser = new EraserTool(view, editor);
         Mover = new MoveProvinceTool(view, editor);
+        Features = new FeatureSelection(editor);
+        Rivers = new RiverTool(view, editor, Features);
+        Cities = new CityTool(view, editor, Features);
+        Rivers.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
+        Cities.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
+        Features.Changed += (sender, e) => view.RedrawOverlay();
+        Editor.FeaturesChanged += OnFeaturesChanged;
         Pen.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Selection.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Eraser.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
@@ -63,6 +77,7 @@ public sealed class EditingSession
         Editor.Changed += OnMapChanged;
         view.Tool = null;
         view.ShowMap(editor.Map);
+        view.ShowFeatures(editor.Features);
     }
 
     /// <summary>Raised with a short message for the status line.</summary>
@@ -85,6 +100,15 @@ public sealed class EditingSession
 
     /// <summary>The province-moving tool.</summary>
     public MoveProvinceTool Mover { get; }
+
+    /// <summary>The selected river or city (step 7b).</summary>
+    public FeatureSelection Features { get; }
+
+    /// <summary>The River tool (step 7b).</summary>
+    public RiverTool Rivers { get; }
+
+    /// <summary>The City tool (step 7b).</summary>
+    public CityTool Cities { get; }
 
     /// <summary>The tool in use.</summary>
     public ToolChoice CurrentTool { get; private set; } = ToolChoice.Pan;
@@ -109,6 +133,14 @@ public sealed class EditingSession
         else if (choice == ToolChoice.MoveProvince)
         {
             view.Tool = Mover;
+        }
+        else if (choice == ToolChoice.River)
+        {
+            view.Tool = Rivers;
+        }
+        else if (choice == ToolChoice.City)
+        {
+            view.Tool = Cities;
         }
         else
         {
@@ -156,7 +188,52 @@ public sealed class EditingSession
     {
         view.Tool = null;
         Editor.Changed -= OnMapChanged;
+        Editor.FeaturesChanged -= OnFeaturesChanged;
         Selection.Detach();
+        Features.Detach();
+    }
+
+    /// <summary>The pen's snap distance at the current zoom, in map units (river commands need it).</summary>
+    public double SnapDistance
+    {
+        get { return ToolSettings.SnapPixels / view.Viewport.Scale; }
+    }
+
+    /// <summary>Deletes the selected river or city, if any (Delete key or the panel's button).</summary>
+    public void DeleteSelectedFeature()
+    {
+        string? id = Features.SelectedId;
+        if (id == null)
+        {
+            return;
+        }
+
+        CommandResult result;
+        string? leftWater = null;
+        if (Features.SelectedRiver != null)
+        {
+            DeleteRiverCommand command = new DeleteRiverCommand(id, SnapDistance);
+            result = Editor.Execute(command);
+            leftWater = command.LeftWater;
+        }
+        else
+        {
+            result = Editor.Execute(new DeleteCityCommand(id));
+        }
+
+        string message = result.WasDone ? "Deleted." : "Not deleted: " + result.RefusalReason;
+        if (leftWater != null)
+        {
+            message += " The water channel stays: " + leftWater;
+        }
+
+        StatusMessage?.Invoke(this, message);
+    }
+
+    // Rivers and cities changed (command, undo, redo): redraw them.
+    private void OnFeaturesChanged(object? sender, EventArgs e)
+    {
+        view.ShowFeatures(Editor.Features);
     }
 
     // Every change (command, undo, redo) is redrawn here, and only here.

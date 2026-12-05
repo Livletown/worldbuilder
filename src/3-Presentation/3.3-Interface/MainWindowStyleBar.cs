@@ -2,7 +2,8 @@
 //
 // WHAT: the "line style" row of the main window: a list of terrain styles
 // ("Exact (as drawn)" first) and a roughness slider. The pen tool uses
-// the choice for every new line.
+// the choice for every new line, and (step 7b) the River tool for every
+// new river (pick "River" for meanders).
 //
 // WHY: step 5 (terrain style lab): Alban draws a rough line, picks "Fjord
 // coast" or "Mountain border", and gets a natural-looking border. Kept in
@@ -63,6 +64,8 @@ public sealed partial class MainWindow
         {
             session.Pen.Style = style;
             session.Pen.Roughness = RoughnessSlider.Value;
+            session.Rivers.Style = style;
+            session.Rivers.Roughness = RoughnessSlider.Value;
         }
 
         RoughnessSlider.IsEnabled = style != null;

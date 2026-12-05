@@ -27,6 +27,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using FantasyMap.Model.Geometry;
+using FantasyMap.Model.MapDocument;
 
 namespace FantasyMap.Presentation.Rendering;
 
@@ -80,6 +81,9 @@ public sealed partial class MapView : Control
     /// <summary>The lines of the shown map that belong to no province (drawn in their own colour).</summary>
     public LoneLines Lone { get; } = new LoneLines();
 
+    /// <summary>The rivers and cities drawn on top of the provinces (step 7b).</summary>
+    public MapFeatures Features { get; private set; } = MapFeatures.Empty;
+
     /// <summary>The province under the cursor, or null.</summary>
     public string? HoveredProvinceId { get; private set; }
 
@@ -113,6 +117,15 @@ public sealed partial class MapView : Control
         fittedOnce = false;
         SetHovered(null);
         FitIfSized();
+        RedrawMap();
+    }
+
+    /// <summary>Shows other rivers and cities (after a change, an undo or a new map) and redraws the map.</summary>
+    /// <param name="features">The rivers and cities.</param>
+    public void ShowFeatures(MapFeatures features)
+    {
+        ArgumentNullException.ThrowIfNull(features);
+        Features = features;
         RedrawMap();
     }
 
