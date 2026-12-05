@@ -18,9 +18,9 @@
 //   - Provinces are never split by a group: a group is a set of whole provinces.
 
 using System;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.Attributes;
+namespace Worldbuilder.Model.Attributes;
 
 /// <summary>One level of a group family, such as "Area" or "Region". Example: <c>new GroupLevel("lv-1", "Area")</c>.</summary>
 public sealed class GroupLevel

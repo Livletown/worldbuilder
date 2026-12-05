@@ -15,9 +15,9 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Presentation.Rendering;
+namespace Worldbuilder.Presentation.Rendering;
 
 /// <summary>The lone lines of a map and their loose ends (see the file header).</summary>
 public sealed class LoneLines

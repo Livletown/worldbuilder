@@ -12,7 +12,7 @@
 // properties and the equality check for us. Two positions are equal when
 // their X are equal and their Y are equal.
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>
 /// A position on the map. Example: <c>new Position(12.5, 40)</c> is 12.5 units

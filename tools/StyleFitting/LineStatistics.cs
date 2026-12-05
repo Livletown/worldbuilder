@@ -30,9 +30,9 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Tools.StyleFitting;
+namespace Worldbuilder.Tools.StyleFitting;
 
 /// <summary>Shape statistics of a border against its guide (see the file header).</summary>
 public static class LineStatistics

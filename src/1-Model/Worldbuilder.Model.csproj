@@ -5,7 +5,7 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <RootNamespace>FantasyMap.Model</RootNamespace>
-    <AssemblyName>FantasyMap.Model</AssemblyName>
+    <RootNamespace>Worldbuilder.Model</RootNamespace>
+    <AssemblyName>Worldbuilder.Model</AssemblyName>
   </PropertyGroup>
 </Project>

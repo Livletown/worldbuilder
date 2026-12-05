@@ -13,9 +13,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
-using FantasyMap.Model.MapDocument;
+using Worldbuilder.Model.MapDocument;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>A map left behind by an app that did not close normally.</summary>
 /// <param name="Id">An ID the files service understands.</param>

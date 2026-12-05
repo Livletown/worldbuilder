@@ -7,9 +7,9 @@
 // share no border), not an error: the tools show the reason and carry on.
 
 using System;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>The outcome of one command (see the file header).</summary>
 public sealed class CommandResult

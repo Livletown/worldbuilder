@@ -19,9 +19,9 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>Pulls pen lines onto magnet rivers (see the file header).</summary>
 public static class RiverMagnet

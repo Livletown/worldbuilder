@@ -10,9 +10,9 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.Tests.EditingTests;
+namespace Worldbuilder.Model.Tests.EditingTests;
 
 /// <summary>A text describing every element of a map (see the file header).</summary>
 internal static class MapFingerprint

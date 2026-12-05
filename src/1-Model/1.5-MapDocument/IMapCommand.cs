@@ -9,9 +9,9 @@
 // touched and undoes it (see ProvinceMapUndo.cs in 1.1), so no command can
 // forget to undo part of its work.
 
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>
 /// A named change of the map. Run it with <see cref="MapEditor.Execute(IMapCommand)"/>, never directly.

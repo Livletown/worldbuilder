@@ -18,11 +18,11 @@
 using System;
 using System.Collections.Generic;
 
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.Tests.BorderGraphTests;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.Tests.BorderGraphTests;
 using Xunit;
 
-namespace FantasyMap.Model.Tests.ProvinceMapTests;
+namespace Worldbuilder.Model.Tests.ProvinceMapTests;
 
 internal static class ProvinceChecks
 {

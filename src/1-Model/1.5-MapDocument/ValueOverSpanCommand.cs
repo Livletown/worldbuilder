@@ -20,10 +20,10 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Time;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Time;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>
 /// Sets one attribute's value for some provinces from one date until another (see the file header).

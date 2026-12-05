@@ -15,10 +15,10 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>One choice of a category being edited: its ID (kept when editing), name and colour text.</summary>
 public sealed class ChoiceDraft

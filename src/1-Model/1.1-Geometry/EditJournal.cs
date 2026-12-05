@@ -20,7 +20,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Remembers the elements an edit touches, as they were before (see the file header).</summary>
 internal sealed class EditJournal

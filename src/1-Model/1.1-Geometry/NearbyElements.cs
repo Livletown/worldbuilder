@@ -24,7 +24,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Points and border segments near an outline, by cell (see the file header).</summary>
 internal sealed class NearbyElements

@@ -29,7 +29,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Makes the outline of a water channel along a line (see the file header).</summary>
 public static class ChannelOutline

@@ -9,12 +9,12 @@
 
 using Avalonia;
 using Avalonia.Headless;
-using FantasyMap.Presentation.Interface;
-using FantasyMap.Presentation.Tests;
+using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.Tests;
 
 [assembly: AvaloniaTestApplication(typeof(HeadlessTestApp))]
 
-namespace FantasyMap.Presentation.Tests;
+namespace Worldbuilder.Presentation.Tests;
 
 /// <summary>Builds the app in headless (no screen) mode for tests.</summary>
 public static class HeadlessTestApp

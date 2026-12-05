@@ -13,10 +13,10 @@
 using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Media;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.MapDocument;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.MapDocument;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The "Set a value over dates" part of the attribute panel (see the file header).</summary>
 public sealed partial class AttributePanel

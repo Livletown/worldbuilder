@@ -9,7 +9,7 @@
 
 using Avalonia.Media;
 
-namespace FantasyMap.Presentation.EditingTools;
+namespace Worldbuilder.Presentation.EditingTools;
 
 /// <summary>Shared distances (in screen pixels) and colours of the editing tools.</summary>
 public static class ToolSettings

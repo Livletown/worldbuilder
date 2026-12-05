@@ -9,13 +9,13 @@
 // must never be silently damaged.
 
 using System.Collections.Generic;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Model.TerrainStyles;
-using FantasyMap.Storage.FormatAndVersions;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.TerrainStyles;
+using Worldbuilder.Storage.FormatAndVersions;
 using Xunit;
-using Map = FantasyMap.Model.MapDocument.MapDocument;
+using Map = Worldbuilder.Model.MapDocument.MapDocument;
 
-namespace FantasyMap.Storage.Tests;
+namespace Worldbuilder.Storage.Tests;
 
 public sealed class CustomStyleFileTests
 {

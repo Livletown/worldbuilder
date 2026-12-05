@@ -11,14 +11,14 @@
 using System;
 using System.Collections.Generic;
 
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Model.TerrainStyles;
-using FantasyMap.Model.Tests.BorderGraphTests;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.TerrainStyles;
+using Worldbuilder.Model.Tests.BorderGraphTests;
 using Xunit;
-using Map = FantasyMap.Model.MapDocument.MapDocument;
+using Map = Worldbuilder.Model.MapDocument.MapDocument;
 
-namespace FantasyMap.Model.Tests.FeatureTests;
+namespace Worldbuilder.Model.Tests.FeatureTests;
 
 public sealed class FeatureBasicsTests
 {

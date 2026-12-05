@@ -19,9 +19,9 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Storage.FormatAndVersions;
+namespace Worldbuilder.Storage.FormatAndVersions;
 
 /// <summary>Reads the fields of one JSON object, collecting problems.</summary>
 internal sealed partial class JsonFieldReader

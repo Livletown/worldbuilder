@@ -7,7 +7,7 @@
 // move, so it must stay fast and simple to check. Every candidate is first
 // tested with a rectangle (cheap), and only nearby ones are measured.
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Finds what a position snaps to (see BorderGraph.FindSnapTarget).</summary>
 internal static class SnapFinder

@@ -9,9 +9,9 @@
 // them here and keeps them in the undo step (removed on undo, back on redo).
 
 using System.Collections.Generic;
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.TerrainStyles;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>A command that generates borders from recipes (see the file header).</summary>
 public interface IMakesRecipes

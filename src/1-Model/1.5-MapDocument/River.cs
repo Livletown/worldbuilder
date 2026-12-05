@@ -18,10 +18,10 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.TerrainStyles;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>
 /// A river. Example: <c>new River(StableIds.NewRiverId(), "Aulne", line, null, RiverEffects.None)</c>.

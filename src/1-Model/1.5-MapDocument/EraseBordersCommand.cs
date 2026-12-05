@@ -9,9 +9,9 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>
 /// Erases borders. Example: <c>editor.Execute(new EraseBordersCommand(new[] { "bd-a" }))</c>

@@ -8,10 +8,10 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <RootNamespace>FantasyMap.Tools.StyleFitting</RootNamespace>
+    <RootNamespace>Worldbuilder.Tools.StyleFitting</RootNamespace>
     <AssemblyName>StyleFitting</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\1-Model\FantasyMap.Model.csproj" />
+    <ProjectReference Include="..\..\src\1-Model\Worldbuilder.Model.csproj" />
   </ItemGroup>
 </Project>

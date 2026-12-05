@@ -46,7 +46,7 @@
         "resolved": "0.11.7",
         "contentHash": "zCwrbHqXE77aR5+fMh+WVDBfnAFSqwsC69pM9iutyuuxGWXAB0KeAhhX7akWsqRcXSbgRNvRsVweXP2zVeVaEg=="
       },
-      "fantasymap.model": {
+      "worldbuilder.model": {
         "type": "Project"
       }
     },

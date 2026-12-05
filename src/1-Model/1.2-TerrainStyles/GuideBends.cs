@@ -21,9 +21,9 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>Counts a guide's straight pieces (see the file header).</summary>
 public static class GuideBends

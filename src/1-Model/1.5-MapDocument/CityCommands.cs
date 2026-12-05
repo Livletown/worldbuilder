@@ -8,9 +8,9 @@
 // a city; one command keeps the name panel simple.
 
 using System;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>Adds a city. Example: <c>editor.Execute(new AddCityCommand(city))</c>.</summary>
 public sealed class AddCityCommand : IFeatureCommand

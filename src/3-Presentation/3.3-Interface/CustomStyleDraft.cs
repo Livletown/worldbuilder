@@ -10,9 +10,9 @@
 // with a changed copy, "Big with { PieceLength = 40 }"), and ToSettings puts
 // them together.
 
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.TerrainStyles;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>Changeable values of a whole custom style (see the file header).</summary>
 public sealed class CustomStyleDraft

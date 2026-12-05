@@ -17,7 +17,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Outline arithmetic for fitting a moved province (see the file header).</summary>
 internal static class OutlineFitter

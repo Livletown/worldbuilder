@@ -8,13 +8,13 @@
 
 using System.Collections.Generic;
 using Avalonia.Headless.XUnit;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Presentation.EditingTools;
-using FantasyMap.Presentation.Rendering;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.EditingTools;
+using Worldbuilder.Presentation.Rendering;
 using Xunit;
 
-namespace FantasyMap.Presentation.Tests.EditingToolsTests;
+namespace Worldbuilder.Presentation.Tests.EditingToolsTests;
 
 public sealed class SelectToolTests
 {

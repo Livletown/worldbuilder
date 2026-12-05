@@ -25,9 +25,9 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using FantasyMap.Model.Attributes;
+using Worldbuilder.Model.Attributes;
 
-namespace FantasyMap.Model.Time;
+namespace Worldbuilder.Model.Time;
 
 /// <summary>
 /// Starting values, dates and dated changes together (see the file header).

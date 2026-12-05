@@ -18,7 +18,7 @@
 
 using System;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>Background image and change counter of a map open for editing.</summary>
 public sealed partial class MapEditor

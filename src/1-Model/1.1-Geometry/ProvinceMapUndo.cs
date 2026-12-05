@@ -18,7 +18,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Recording and restoring for undo (see the file header and ProvinceMap.cs).</summary>
 public sealed partial class ProvinceMap

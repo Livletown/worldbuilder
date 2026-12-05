@@ -12,7 +12,7 @@
 
 using System;
 
-namespace FantasyMap.Tools.StyleFitting;
+namespace Worldbuilder.Tools.StyleFitting;
 
 /// <summary>The Nelder-Mead search (see the file header).</summary>
 public static class NelderMead

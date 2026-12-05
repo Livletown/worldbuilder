@@ -29,13 +29,13 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Model.TerrainStyles;
-using FantasyMap.Model.Time;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.TerrainStyles;
+using Worldbuilder.Model.Time;
 
-namespace FantasyMap.Storage.FormatAndVersions;
+namespace Worldbuilder.Storage.FormatAndVersions;
 
 /// <summary>Writes map files. Example: <c>string text = MapJsonWriter.Write(map);</c>.</summary>
 public static class MapJsonWriter

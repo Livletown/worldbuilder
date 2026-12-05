@@ -18,9 +18,9 @@
 using System;
 using System.Threading.Tasks;
 using Avalonia.Threading;
-using FantasyMap.Model.MapDocument;
+using Worldbuilder.Model.MapDocument;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The answer to "save the changes?".</summary>
 public enum UnsavedChoice

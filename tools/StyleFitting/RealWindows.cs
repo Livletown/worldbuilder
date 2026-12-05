@@ -9,9 +9,9 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Tools.StyleFitting;
+namespace Worldbuilder.Tools.StyleFitting;
 
 /// <summary>One piece of a real border with the rough guide a person would draw for it.</summary>
 /// <param name="Source">Where it comes from, for example "GSHHG full, Brittany".</param>

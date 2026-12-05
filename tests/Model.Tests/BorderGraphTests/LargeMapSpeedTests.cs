@@ -14,11 +14,11 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 
-using FantasyMap.Model.Geometry;
-using FantasyMap.Tests.Shared;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Tests.Shared;
 using Xunit;
 
-namespace FantasyMap.Model.Tests.BorderGraphTests;
+namespace Worldbuilder.Model.Tests.BorderGraphTests;
 
 public sealed class LargeMapSpeedTests
 {

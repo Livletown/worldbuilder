@@ -10,7 +10,7 @@
 // friends with different versions). Such an attribute is kept unchanged, not
 // shown, and written back as it was read.
 
-namespace FantasyMap.Model.Attributes;
+namespace Worldbuilder.Model.Attributes;
 
 /// <summary>The kind of an attribute: what its values look like.</summary>
 public enum AttributeKind

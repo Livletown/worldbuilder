@@ -25,7 +25,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Creates random, stable IDs for map elements.</summary>
 public static class StableIds

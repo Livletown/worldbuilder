@@ -12,10 +12,10 @@
 
 using System.Collections.Generic;
 
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
 
-namespace FantasyMap.Storage.FormatAndVersions;
+namespace Worldbuilder.Storage.FormatAndVersions;
 
 /// <summary>River and city checks of <see cref="MapValidator"/> (see the file header).</summary>
 public static partial class MapValidator

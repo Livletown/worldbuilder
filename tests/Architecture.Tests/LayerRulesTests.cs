@@ -14,7 +14,7 @@ using System.Reflection;
 using NetArchTest.Rules;
 using Xunit;
 
-namespace FantasyMap.Architecture.Tests;
+namespace Worldbuilder.Architecture.Tests;
 
 /// <summary>Checks the compiled code against the architecture tree.</summary>
 public sealed class LayerRulesTests
@@ -23,10 +23,10 @@ public sealed class LayerRulesTests
     // Sets 1 and 2 are loaded by name: it works whatever types they contain.
     private static readonly Assembly[] AllSets =
     {
-        Assembly.Load("FantasyMap.Model"),
-        Assembly.Load("FantasyMap.Storage"),
-        typeof(FantasyMap.Presentation.Interface.App).Assembly,
-        typeof(FantasyMap.AppHost.StartupAndWiring.Program).Assembly,
+        Assembly.Load("Worldbuilder.Model"),
+        Assembly.Load("Worldbuilder.Storage"),
+        typeof(Worldbuilder.Presentation.Interface.App).Assembly,
+        typeof(Worldbuilder.AppHost.StartupAndWiring.Program).Assembly,
     };
 
     /// <summary>Gives xunit one test case per subset, so a failure names the subset.</summary>
@@ -60,10 +60,10 @@ public sealed class LayerRulesTests
     public void Presentation_never_references_Storage()
     {
         // The design's strongest rule: screens never touch files directly.
-        Assembly presentation = typeof(FantasyMap.Presentation.Interface.App).Assembly;
+        Assembly presentation = typeof(Worldbuilder.Presentation.Interface.App).Assembly;
         bool referencesStorage = presentation.GetReferencedAssemblies()
-            .Any(a => a.Name == "FantasyMap.Storage");
-        Assert.False(referencesStorage, "FantasyMap.Presentation must not reference FantasyMap.Storage.");
+            .Any(a => a.Name == "Worldbuilder.Storage");
+        Assert.False(referencesStorage, "Worldbuilder.Presentation must not reference Worldbuilder.Storage.");
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class LayerRulesTests
         // The model is pure C#: it must stay usable without any screen.
         Assembly model = AllSets[0];
         string[] names = model.GetReferencedAssemblies().Select(a => a.Name ?? "").ToArray();
-        Assert.DoesNotContain(names, n => n.StartsWith("Avalonia") || n.StartsWith("FantasyMap."));
+        Assert.DoesNotContain(names, n => n.StartsWith("Avalonia") || n.StartsWith("Worldbuilder."));
     }
 
     [Fact]
@@ -83,14 +83,14 @@ public sealed class LayerRulesTests
 
         // Avalonia generates some helper types at build time (not written by us); only
         string[] strays = Types.InAssemblies(AllSets).GetTypes()
-        // types whose namespace starts with "FantasyMap" are ours. A type with NO
+        // types whose namespace starts with "Worldbuilder" are ours. A type with NO
         // namespace at all is also reported, since it would dodge every rule.
         // (Compiler-made helper types have names starting with "<" and are
         // skipped, with the types nested in them, such as
         // "<PrivateImplementationDetails>+__StaticArrayInitTypeSize=16",
         // made for a constant array since step 7.)
             .Where(t => !t.Name.StartsWith("<") && !(t.FullName ?? "").StartsWith("<"))
-            .Where(t => t.Namespace == null || t.Namespace.StartsWith("FantasyMap"))
+            .Where(t => t.Namespace == null || t.Namespace.StartsWith("Worldbuilder"))
             .Where(t => t.Namespace == null || !known.Any(ns => t.Namespace == ns || t.Namespace.StartsWith(ns + ".")))
             .Select(t => t.FullName ?? t.Name)
             .ToArray();

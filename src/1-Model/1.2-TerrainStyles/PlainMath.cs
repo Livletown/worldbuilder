@@ -18,7 +18,7 @@
 
 using System;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>Sine, cosine and smooth steps in plain arithmetic (see the file header).</summary>
 public static class PlainMath

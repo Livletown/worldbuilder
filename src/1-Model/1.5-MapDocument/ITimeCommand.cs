@@ -13,9 +13,9 @@
 // through MapEditor.Execute, so the rule "the map changes ONLY through
 // commands" (CLAUDE.md, rule 6) still holds, and each is one undo step.
 
-using FantasyMap.Model.Time;
+using Worldbuilder.Model.Time;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>
 /// A named change of the history (its dates, or values over several dates). Run it with <see cref="MapEditor.Execute(ITimeCommand)"/>, never directly.

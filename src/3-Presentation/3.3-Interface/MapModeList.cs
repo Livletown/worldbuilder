@@ -18,9 +18,9 @@
 using System;
 using System.Collections.Generic;
 using Avalonia.Input;
-using FantasyMap.Model.Attributes;
+using Worldbuilder.Model.Attributes;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>One map mode: what it shows, its name and its key.</summary>
 /// <param name="AttributeId">The attribute shown, or null for plain provinces.</param>

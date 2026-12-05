@@ -11,7 +11,7 @@
 
 using System;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>
 /// A map and its background image's bytes. Example:

@@ -18,7 +18,7 @@
 // Enclaves (islands of one state inside another) are not part of a single
 // border line; they can be drawn as separate small provinces.
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>Fragmented political border, version 1 (see the file header).</summary>
 public sealed class FragmentedPoliticalStyle : TerrainStyle

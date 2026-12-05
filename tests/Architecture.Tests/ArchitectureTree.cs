@@ -20,7 +20,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace FantasyMap.Architecture.Tests;
+namespace Worldbuilder.Architecture.Tests;
 
 /// <summary>One subset of the tree: its folder, its C# namespace, and what it may use.</summary>
 /// <param name="Folder">Path of the folder under src/, for example "1-Model/1.1-Geometry".</param>
@@ -33,20 +33,20 @@ public static class ArchitectureTree
 {
     // Namespaces of the 14 subsets, named once so the table below stays readable.
 #pragma warning disable CS1591 // the names explain themselves
-    public const string Geometry = "FantasyMap.Model.Geometry";
-    public const string TerrainStyles = "FantasyMap.Model.TerrainStyles";
-    public const string Attributes = "FantasyMap.Model.Attributes";
-    public const string Time = "FantasyMap.Model.Time";
-    public const string MapDocument = "FantasyMap.Model.MapDocument";
-    public const string FormatAndVersions = "FantasyMap.Storage.FormatAndVersions";
-    public const string FilesAndSaving = "FantasyMap.Storage.FilesAndSaving";
-    public const string Rendering = "FantasyMap.Presentation.Rendering";
-    public const string EditingTools = "FantasyMap.Presentation.EditingTools";
-    public const string Interface = "FantasyMap.Presentation.Interface";
-    public const string Export = "FantasyMap.Presentation.Export";
-    public const string StartupAndWiring = "FantasyMap.AppHost.StartupAndWiring";
-    public const string OsServices = "FantasyMap.AppHost.OsServices";
-    public const string Settings = "FantasyMap.AppHost.Settings";
+    public const string Geometry = "Worldbuilder.Model.Geometry";
+    public const string TerrainStyles = "Worldbuilder.Model.TerrainStyles";
+    public const string Attributes = "Worldbuilder.Model.Attributes";
+    public const string Time = "Worldbuilder.Model.Time";
+    public const string MapDocument = "Worldbuilder.Model.MapDocument";
+    public const string FormatAndVersions = "Worldbuilder.Storage.FormatAndVersions";
+    public const string FilesAndSaving = "Worldbuilder.Storage.FilesAndSaving";
+    public const string Rendering = "Worldbuilder.Presentation.Rendering";
+    public const string EditingTools = "Worldbuilder.Presentation.EditingTools";
+    public const string Interface = "Worldbuilder.Presentation.Interface";
+    public const string Export = "Worldbuilder.Presentation.Export";
+    public const string StartupAndWiring = "Worldbuilder.AppHost.StartupAndWiring";
+    public const string OsServices = "Worldbuilder.AppHost.OsServices";
+    public const string Settings = "Worldbuilder.AppHost.Settings";
 #pragma warning restore CS1591
 
     private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument };

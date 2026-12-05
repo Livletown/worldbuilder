@@ -10,10 +10,10 @@
 // the old book back. Both kinds go through MapEditor.Execute, so the rule
 // "the map changes ONLY through commands" (CLAUDE.md, rule 6) still holds.
 
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>
 /// A named change of the attributes. Run it with <see cref="MapEditor.Execute(IAttributeCommand)"/>, never directly.

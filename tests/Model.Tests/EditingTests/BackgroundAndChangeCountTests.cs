@@ -6,14 +6,14 @@
 
 using System;
 
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Model.Tests.BorderGraphTests;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.Tests.BorderGraphTests;
 using Xunit;
 
-using Map = FantasyMap.Model.MapDocument.MapDocument;
+using Map = Worldbuilder.Model.MapDocument.MapDocument;
 
-namespace FantasyMap.Model.Tests.EditingTests;
+namespace Worldbuilder.Model.Tests.EditingTests;
 
 public sealed class BackgroundAndChangeCountTests
 {

@@ -22,7 +22,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Attributes;
+namespace Worldbuilder.Model.Attributes;
 
 /// <summary>One line of a legend: a colour, what it means, and how many provinces have it.</summary>
 /// <param name="Colour">The colour on the map, or null for "no value" (the screen's neutral grey).</param>

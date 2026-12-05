@@ -15,9 +15,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.TerrainStyles;
 
-namespace FantasyMap.Tools.StyleFitting;
+namespace Worldbuilder.Tools.StyleFitting;
 
 /// <summary>Fits one style (see the file header).</summary>
 public static class Fitter

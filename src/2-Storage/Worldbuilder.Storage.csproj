@@ -5,10 +5,10 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <RootNamespace>FantasyMap.Storage</RootNamespace>
-    <AssemblyName>FantasyMap.Storage</AssemblyName>
+    <RootNamespace>Worldbuilder.Storage</RootNamespace>
+    <AssemblyName>Worldbuilder.Storage</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\1-Model\FantasyMap.Model.csproj" />
+    <ProjectReference Include="..\1-Model\Worldbuilder.Model.csproj" />
   </ItemGroup>
 </Project>

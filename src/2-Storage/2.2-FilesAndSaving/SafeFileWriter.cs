@@ -26,7 +26,7 @@
 using System;
 using System.IO;
 
-namespace FantasyMap.Storage.FilesAndSaving;
+namespace Worldbuilder.Storage.FilesAndSaving;
 
 /// <summary>Writes files safely (temporary file, then swap).</summary>
 public static class SafeFileWriter

@@ -16,10 +16,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.TerrainStyles;
 
-namespace FantasyMap.Tools.StyleFitting;
+namespace Worldbuilder.Tools.StyleFitting;
 
 /// <summary>The tool's entry point (see the file header).</summary>
 public static class Program
@@ -101,7 +101,7 @@ public static class Program
     public static string DataPath()
     {
         string? folder = AppContext.BaseDirectory;
-        while (folder != null && !File.Exists(Path.Combine(folder, "FantasyMap.slnx")))
+        while (folder != null && !File.Exists(Path.Combine(folder, "Worldbuilder.slnx")))
         {
             folder = Path.GetDirectoryName(folder);
         }

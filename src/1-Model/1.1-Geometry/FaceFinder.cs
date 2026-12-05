@@ -30,7 +30,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Finds the closed areas of a border graph (see the file header).</summary>
 internal static class FaceFinder

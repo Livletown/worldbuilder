@@ -13,9 +13,9 @@
 // can never make the line turn back on itself).
 
 using System;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>Shared helpers for terrain styles (see the file header).</summary>
 public static class StyleTools

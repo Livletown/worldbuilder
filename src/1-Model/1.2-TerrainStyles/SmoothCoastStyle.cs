@@ -15,9 +15,9 @@
 // steeper near the cape that shelters them than at their far end
 // ("headland-bay beaches", J. Yasso 1965); 3) a light domain warp.
 
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>Smooth coast, version 1 (see the file header).</summary>
 public sealed class SmoothCoastStyle : TerrainStyle

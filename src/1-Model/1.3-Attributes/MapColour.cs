@@ -14,7 +14,7 @@
 using System;
 using System.Globalization;
 
-namespace FantasyMap.Model.Attributes;
+namespace Worldbuilder.Model.Attributes;
 
 /// <summary>
 /// A colour (red, green, blue, each 0 to 255).

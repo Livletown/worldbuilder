@@ -29,10 +29,10 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Storage.FormatAndVersions;
+namespace Worldbuilder.Storage.FormatAndVersions;
 
 /// <summary>Reads and writes the "attributes" list of a map file (see the file header).</summary>
 internal static partial class AttributesJson

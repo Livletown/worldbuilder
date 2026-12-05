@@ -18,7 +18,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>One closed walk along borders (see the file header).</summary>
 internal sealed class FaceCycle

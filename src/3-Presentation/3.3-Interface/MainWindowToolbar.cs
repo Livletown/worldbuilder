@@ -21,10 +21,10 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>Toolbar and keyboard handling of the main window (see the file header).</summary>
 public sealed partial class MainWindow

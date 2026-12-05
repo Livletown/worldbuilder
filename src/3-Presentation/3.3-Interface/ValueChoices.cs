@@ -11,9 +11,9 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Attributes;
+using Worldbuilder.Model.Attributes;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The values offered for an attribute, and how a typed value is read (see the file header).</summary>
 public static class ValueChoices

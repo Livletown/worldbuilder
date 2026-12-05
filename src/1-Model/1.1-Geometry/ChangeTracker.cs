@@ -15,7 +15,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Records the changes of one AddLine call (see the file header).</summary>
 internal sealed class ChangeTracker

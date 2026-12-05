@@ -12,7 +12,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Orders positions and borders by geometry.</summary>
 internal static class GeometricOrder

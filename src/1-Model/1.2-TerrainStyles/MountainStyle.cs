@@ -19,7 +19,7 @@
 
 using System;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>Mountain border, version 1 (see the file header).</summary>
 public sealed class MountainStyle : TerrainStyle

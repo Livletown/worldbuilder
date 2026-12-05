@@ -8,9 +8,9 @@
 // thousands of provinces, and two choices may even share a name.
 
 using System;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.Attributes;
+namespace Worldbuilder.Model.Attributes;
 
 /// <summary>
 /// One choice of a category attribute (see the file header).

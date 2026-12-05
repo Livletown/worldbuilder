@@ -12,7 +12,7 @@
 
 using System;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>Rivers and cities of a map open for editing (see the file header).</summary>
 public sealed partial class MapEditor

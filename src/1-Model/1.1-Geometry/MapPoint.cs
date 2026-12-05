@@ -10,7 +10,7 @@
 
 using System;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>
 /// A junction point of the border network.

@@ -12,7 +12,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Finds or creates the junction for each contact.</summary>
 internal sealed class JunctionPicker

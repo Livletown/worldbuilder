@@ -6,12 +6,12 @@
 // for attributes changed or deleted, and dates moved or deleted.
 
 using System;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Tests.AttributeTests;
-using FantasyMap.Model.Time;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Tests.AttributeTests;
+using Worldbuilder.Model.Time;
 using Xunit;
 
-namespace FantasyMap.Model.Tests.TimeTests;
+namespace Worldbuilder.Model.Tests.TimeTests;
 
 public sealed class TimedAttributesTests
 {

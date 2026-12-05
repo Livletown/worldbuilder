@@ -10,13 +10,13 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Model.TerrainStyles;
-using FantasyMap.Tests.Shared;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.TerrainStyles;
+using Worldbuilder.Tests.Shared;
 using Xunit;
 
-namespace FantasyMap.Model.Tests.EditingTests;
+namespace Worldbuilder.Model.Tests.EditingTests;
 
 public class StyledDrawingTests
 {

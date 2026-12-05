@@ -25,7 +25,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>
 /// A two-layer walk style (see the file header). Example:

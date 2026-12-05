@@ -28,10 +28,10 @@ using System.IO.Compression;
 using System.Text;
 using System.Threading.Tasks;
 
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Storage.FormatAndVersions;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Storage.FormatAndVersions;
 
-namespace FantasyMap.Storage.FilesAndSaving;
+namespace Worldbuilder.Storage.FilesAndSaving;
 
 /// <summary>Saves and opens map files. Example: <c>await MapFileStore.SaveAsync(map, path);</c>.</summary>
 public static class MapFileStore

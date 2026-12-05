@@ -22,7 +22,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Sorts the border steps leaving one junction by direction (see the file header).</summary>
 internal static class AngleOrder

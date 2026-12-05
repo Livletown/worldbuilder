@@ -17,7 +17,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Merges two provinces (see the file header).</summary>
 internal static class ProvinceMerger

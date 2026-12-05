@@ -32,7 +32,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Adds one line to a <see cref="BorderGraph"/> (see the file header). Used once, then thrown away.</summary>
 internal sealed class LineAdder

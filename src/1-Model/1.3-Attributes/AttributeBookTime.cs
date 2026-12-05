@@ -13,7 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 
-namespace FantasyMap.Model.Attributes;
+namespace Worldbuilder.Model.Attributes;
 
 /// <summary>Helpers of the attribute book for values at a date (see the file header).</summary>
 public sealed partial class AttributeBook

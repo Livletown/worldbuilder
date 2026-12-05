@@ -26,10 +26,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
 
-namespace FantasyMap.Presentation.Rendering;
+namespace Worldbuilder.Presentation.Rendering;
 
 /// <summary>A control that draws a province map and handles pan, zoom and hover (see the file header).</summary>
 public sealed partial class MapView : Control

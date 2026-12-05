@@ -5,10 +5,10 @@
 // overlapping segments, segments that only touch at an end, and a segment of
 // length zero.
 
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 using Xunit;
 
-namespace FantasyMap.Model.Tests.BorderGraphTests;
+namespace Worldbuilder.Model.Tests.BorderGraphTests;
 
 public sealed class SegmentMathTests
 {

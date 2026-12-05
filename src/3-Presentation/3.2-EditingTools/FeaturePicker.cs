@@ -8,10 +8,10 @@
 // nothing noticeable [inferred].
 
 using System;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
 
-namespace FantasyMap.Presentation.EditingTools;
+namespace Worldbuilder.Presentation.EditingTools;
 
 /// <summary>Finds rivers and cities near a position (see the file header).</summary>
 public static class FeaturePicker

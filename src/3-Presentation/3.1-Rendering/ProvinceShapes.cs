@@ -25,9 +25,9 @@ using System;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Media;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Presentation.Rendering;
+namespace Worldbuilder.Presentation.Rendering;
 
 /// <summary>The renderer's prepared provinces (see the file header).</summary>
 public sealed class ProvinceShapes

@@ -12,7 +12,7 @@
 
 using System;
 
-namespace FantasyMap.Model.Attributes;
+namespace Worldbuilder.Model.Attributes;
 
 /// <summary>
 /// The colour scale of a number attribute (see the file header).

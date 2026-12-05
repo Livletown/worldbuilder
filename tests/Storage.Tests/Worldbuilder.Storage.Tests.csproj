@@ -7,10 +7,10 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <RootNamespace>FantasyMap.Storage.Tests</RootNamespace>
+    <RootNamespace>Worldbuilder.Storage.Tests</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\2-Storage\FantasyMap.Storage.csproj" />
+    <ProjectReference Include="..\..\src\2-Storage\Worldbuilder.Storage.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />

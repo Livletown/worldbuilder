@@ -5,12 +5,12 @@
 // the high end above the low end; editing keeps the attribute's and the
 // choices' IDs (so provinces keep their values) and their extra fields.
 
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Presentation.Interface;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Presentation.Interface;
 using Xunit;
 
-namespace FantasyMap.Presentation.Tests.InterfaceTests;
+namespace Worldbuilder.Presentation.Tests.InterfaceTests;
 
 public sealed class AttributeDraftTests
 {

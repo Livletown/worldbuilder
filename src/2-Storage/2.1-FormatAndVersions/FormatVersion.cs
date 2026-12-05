@@ -14,7 +14,7 @@
 using System;
 using System.Globalization;
 
-namespace FantasyMap.Storage.FormatAndVersions;
+namespace Worldbuilder.Storage.FormatAndVersions;
 
 /// <summary>
 /// A file format version such as 1.0 or 2.3.

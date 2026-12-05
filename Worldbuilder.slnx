@@ -1,29 +1,29 @@
 <Solution>
   <Folder Name="/src/" />
   <Folder Name="/src/1-Model/">
-    <Project Path="src/1-Model/FantasyMap.Model.csproj" />
+    <Project Path="src/1-Model/Worldbuilder.Model.csproj" />
   </Folder>
   <Folder Name="/src/2-Storage/">
-    <Project Path="src/2-Storage/FantasyMap.Storage.csproj" />
+    <Project Path="src/2-Storage/Worldbuilder.Storage.csproj" />
   </Folder>
   <Folder Name="/src/3-Presentation/">
-    <Project Path="src/3-Presentation/FantasyMap.Presentation.csproj" />
+    <Project Path="src/3-Presentation/Worldbuilder.Presentation.csproj" />
   </Folder>
   <Folder Name="/src/4-AppHost/">
-    <Project Path="src/4-AppHost/FantasyMap.AppHost.csproj" />
+    <Project Path="src/4-AppHost/Worldbuilder.AppHost.csproj" />
   </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/Architecture.Tests/">
-    <Project Path="tests/Architecture.Tests/FantasyMap.Architecture.Tests.csproj" />
+    <Project Path="tests/Architecture.Tests/Worldbuilder.Architecture.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Model.Tests/">
-    <Project Path="tests/Model.Tests/FantasyMap.Model.Tests.csproj" />
+    <Project Path="tests/Model.Tests/Worldbuilder.Model.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Storage.Tests/">
-    <Project Path="tests/Storage.Tests/FantasyMap.Storage.Tests.csproj" />
+    <Project Path="tests/Storage.Tests/Worldbuilder.Storage.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Presentation.Tests/">
-    <Project Path="tests/Presentation.Tests/FantasyMap.Presentation.Tests.csproj" />
+    <Project Path="tests/Presentation.Tests/Worldbuilder.Presentation.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/" />
   <Folder Name="/tools/StyleFitting/">

@@ -8,10 +8,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Presentation.Interface;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Interface;
 
-namespace FantasyMap.Presentation.Tests.InterfaceTests;
+namespace Worldbuilder.Presentation.Tests.InterfaceTests;
 
 /// <summary>Files in memory (see the file header).</summary>
 public sealed class PretendFiles : IMapFiles

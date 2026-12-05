@@ -19,7 +19,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>A side-panel text box applied on Enter or when left (see the file header).</summary>
 internal sealed class TypedValueBox

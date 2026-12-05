@@ -12,10 +12,10 @@
 // Each is one undo step (MapEditor.Execute).
 
 using System;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>Adds a new attribute at the end of the list. Example: <c>new CreateAttributeCommand(culture)</c>.</summary>
 public sealed class CreateAttributeCommand : IAttributeCommand

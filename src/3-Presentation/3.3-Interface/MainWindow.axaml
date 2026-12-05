@@ -18,9 +18,9 @@
 -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:rendering="using:FantasyMap.Presentation.Rendering"
-        xmlns:interface="using:FantasyMap.Presentation.Interface"
-        x:Class="FantasyMap.Presentation.Interface.MainWindow"
+        xmlns:rendering="using:Worldbuilder.Presentation.Rendering"
+        xmlns:interface="using:Worldbuilder.Presentation.Interface"
+        x:Class="Worldbuilder.Presentation.Interface.MainWindow"
         Title="Worldbuilder"
         Width="1280" Height="800"
         WindowStartupLocation="CenterScreen">

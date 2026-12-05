@@ -17,11 +17,11 @@ using System;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Media;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Presentation.Rendering;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Rendering;
 
-namespace FantasyMap.Presentation.EditingTools;
+namespace Worldbuilder.Presentation.EditingTools;
 
 /// <summary>The eraser tool (see the file header).</summary>
 public sealed class EraserTool : IMapTool

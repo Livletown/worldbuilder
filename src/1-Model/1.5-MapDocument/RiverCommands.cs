@@ -18,9 +18,9 @@
 // depends on the zoom (RiverShaper.cs).
 
 using System;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>
 /// Adds a river. Example: <c>editor.Execute(new AddRiverCommand(river, 2.0))</c>.

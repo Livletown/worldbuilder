@@ -23,7 +23,7 @@
 using System;
 using System.Globalization;
 
-namespace FantasyMap.Model.Attributes;
+namespace Worldbuilder.Model.Attributes;
 
 /// <summary>Colours and words for attribute values (see the file header).</summary>
 public static class AttributeColours

@@ -15,14 +15,14 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Threading;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Time;
-using FantasyMap.Presentation.Interface;
-using FantasyMap.Presentation.Rendering;
-using FantasyMap.Presentation.Tests.RenderingTests;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Time;
+using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.Rendering;
+using Worldbuilder.Presentation.Tests.RenderingTests;
 using Xunit;
 
-namespace FantasyMap.Presentation.Tests.InterfaceTests;
+namespace Worldbuilder.Presentation.Tests.InterfaceTests;
 
 public sealed class SpanWindowTests
 {

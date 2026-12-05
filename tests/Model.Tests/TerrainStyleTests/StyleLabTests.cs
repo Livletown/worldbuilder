@@ -18,11 +18,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using FantasyMap.Model.TerrainStyles;
-using FantasyMap.Tests.Shared;
+using Worldbuilder.Model.TerrainStyles;
+using Worldbuilder.Tests.Shared;
 using Xunit;
 
-namespace FantasyMap.Model.Tests.TerrainStyleTests;
+namespace Worldbuilder.Model.Tests.TerrainStyleTests;
 
 public class StyleLabTests
 {

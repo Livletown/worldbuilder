@@ -17,10 +17,10 @@ using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.TerrainStyles;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The line style row of the main window (see the file header).</summary>
 public sealed partial class MainWindow

@@ -15,9 +15,9 @@
 
 using System;
 using Avalonia.Media;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Presentation.Rendering;
+namespace Worldbuilder.Presentation.Rendering;
 
 /// <summary>Decides the fill colour of each province (one implementation per map mode).</summary>
 public interface IProvinceColouring

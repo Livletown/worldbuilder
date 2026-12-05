@@ -14,7 +14,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Searches for borders (see the file header).</summary>
 internal static class BorderFinder

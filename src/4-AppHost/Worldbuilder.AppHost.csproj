@@ -7,13 +7,13 @@
   <PropertyGroup>
     <!-- WinExe = a windowed program (no black console window on Windows). -->
     <OutputType>WinExe</OutputType>
-    <RootNamespace>FantasyMap.AppHost</RootNamespace>
+    <RootNamespace>Worldbuilder.AppHost</RootNamespace>
     <AssemblyName>Worldbuilder</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\1-Model\FantasyMap.Model.csproj" />
-    <ProjectReference Include="..\2-Storage\FantasyMap.Storage.csproj" />
-    <ProjectReference Include="..\3-Presentation\FantasyMap.Presentation.csproj" />
+    <ProjectReference Include="..\1-Model\Worldbuilder.Model.csproj" />
+    <ProjectReference Include="..\2-Storage\Worldbuilder.Storage.csproj" />
+    <ProjectReference Include="..\3-Presentation\Worldbuilder.Presentation.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" />

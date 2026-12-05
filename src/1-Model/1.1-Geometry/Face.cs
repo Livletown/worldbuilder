@@ -9,7 +9,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>One closed area of the map: an outer walk and the walks around its holes.</summary>
 internal sealed class Face

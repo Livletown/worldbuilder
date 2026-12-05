@@ -12,7 +12,7 @@
 using System;
 using System.IO;
 
-namespace FantasyMap.AppHost.OsServices;
+namespace Worldbuilder.AppHost.OsServices;
 
 /// <summary>The app's private folders on this computer.</summary>
 public static class AppFolders

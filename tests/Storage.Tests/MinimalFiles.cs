@@ -3,7 +3,7 @@
 // WHAT: a tiny valid map file as text, which tests change in one place to
 // produce exactly one mistake at a time.
 
-namespace FantasyMap.Storage.Tests;
+namespace Worldbuilder.Storage.Tests;
 
 internal static class MinimalFiles
 {

@@ -7,13 +7,13 @@
 // no longer exist are not saved.
 
 using System.Collections.Generic;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Model.Tests.BorderGraphTests;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.Tests.BorderGraphTests;
 using Xunit;
 
-namespace FantasyMap.Model.Tests.AttributeTests;
+namespace Worldbuilder.Model.Tests.AttributeTests;
 
 public sealed class AttributeCommandTests
 {

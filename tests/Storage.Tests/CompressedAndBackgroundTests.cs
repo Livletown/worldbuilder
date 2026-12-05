@@ -8,15 +8,15 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Storage.FilesAndSaving;
-using FantasyMap.Storage.FormatAndVersions;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Storage.FilesAndSaving;
+using Worldbuilder.Storage.FormatAndVersions;
 using Xunit;
 
-using Map = FantasyMap.Model.MapDocument.MapDocument;
+using Map = Worldbuilder.Model.MapDocument.MapDocument;
 
-namespace FantasyMap.Storage.Tests;
+namespace Worldbuilder.Storage.Tests;
 
 public sealed class CompressedAndBackgroundTests : IDisposable
 {

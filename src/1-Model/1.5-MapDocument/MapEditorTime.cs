@@ -15,9 +15,9 @@
 // screen then draws with no further work.
 
 using System;
-using FantasyMap.Model.Time;
+using Worldbuilder.Model.Time;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>The date shown and the history commands (see the file header).</summary>
 public sealed partial class MapEditor

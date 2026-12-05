@@ -12,11 +12,11 @@
 using System;
 using Avalonia;
 using Avalonia.Media;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Presentation.Rendering;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Rendering;
 
-namespace FantasyMap.Presentation.EditingTools;
+namespace Worldbuilder.Presentation.EditingTools;
 
 /// <summary>Adds, selects and moves cities (see the file header).</summary>
 public sealed class CityTool : IMapTool

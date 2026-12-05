@@ -9,9 +9,9 @@
 using System;
 using System.Collections.Generic;
 
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.Tests.BorderGraphTests;
+namespace Worldbuilder.Model.Tests.BorderGraphTests;
 
 internal static class Shapes
 {

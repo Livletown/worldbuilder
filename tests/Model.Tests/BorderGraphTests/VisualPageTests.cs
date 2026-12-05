@@ -9,7 +9,7 @@ using System.IO;
 
 using Xunit;
 
-namespace FantasyMap.Model.Tests.BorderGraphTests;
+namespace Worldbuilder.Model.Tests.BorderGraphTests;
 
 public sealed class VisualPageTests
 {

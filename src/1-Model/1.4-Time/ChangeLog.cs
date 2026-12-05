@@ -22,9 +22,9 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using FantasyMap.Model.Attributes;
+using Worldbuilder.Model.Attributes;
 
-namespace FantasyMap.Model.Time;
+namespace Worldbuilder.Model.Time;
 
 /// <summary>
 /// The dated changes of all provinces (see the file header).

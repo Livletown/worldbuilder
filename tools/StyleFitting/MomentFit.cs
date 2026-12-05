@@ -25,10 +25,10 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.TerrainStyles;
 
-namespace FantasyMap.Tools.StyleFitting;
+namespace Worldbuilder.Tools.StyleFitting;
 
 /// <summary>Compares generated borders with real ones (see the file header).</summary>
 public sealed class MomentFit

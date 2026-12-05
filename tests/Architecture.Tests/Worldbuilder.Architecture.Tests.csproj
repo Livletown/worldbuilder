@@ -6,13 +6,13 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <RootNamespace>FantasyMap.Architecture.Tests</RootNamespace>
+    <RootNamespace>Worldbuilder.Architecture.Tests</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\1-Model\FantasyMap.Model.csproj" />
-    <ProjectReference Include="..\..\src\2-Storage\FantasyMap.Storage.csproj" />
-    <ProjectReference Include="..\..\src\3-Presentation\FantasyMap.Presentation.csproj" />
-    <ProjectReference Include="..\..\src\4-AppHost\FantasyMap.AppHost.csproj" />
+    <ProjectReference Include="..\..\src\1-Model\Worldbuilder.Model.csproj" />
+    <ProjectReference Include="..\..\src\2-Storage\Worldbuilder.Storage.csproj" />
+    <ProjectReference Include="..\..\src\3-Presentation\Worldbuilder.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\4-AppHost\Worldbuilder.AppHost.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />

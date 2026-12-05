@@ -15,9 +15,9 @@
 // It is a "record": two dates with the same content count as equal.
 
 using System;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.Time;
+namespace Worldbuilder.Model.Time;
 
 /// <summary>
 /// One date of the history (see the file header).

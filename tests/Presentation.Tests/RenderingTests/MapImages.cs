@@ -11,9 +11,9 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-using FantasyMap.Presentation.Rendering;
+using Worldbuilder.Presentation.Rendering;
 
-namespace FantasyMap.Presentation.Tests.RenderingTests;
+namespace Worldbuilder.Presentation.Tests.RenderingTests;
 
 /// <summary>Drawing a map into an image, and reading it back.</summary>
 internal static class MapImages

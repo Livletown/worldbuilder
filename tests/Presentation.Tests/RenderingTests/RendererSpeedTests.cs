@@ -19,13 +19,13 @@ using System.IO;
 using System.Text;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Presentation.Interface;
-using FantasyMap.Presentation.Rendering;
-using FantasyMap.Tests.Shared;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.Rendering;
+using Worldbuilder.Tests.Shared;
 using Xunit;
 
-namespace FantasyMap.Presentation.Tests.RenderingTests;
+namespace Worldbuilder.Presentation.Tests.RenderingTests;
 
 /// <summary>Speed measurements of the renderer on large demo maps.</summary>
 public sealed class RendererSpeedTests

@@ -16,7 +16,7 @@
 
 using System;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>
 /// Repeatable random numbers. Example: <c>new SeededRandom(7, 1).NextDouble()</c>

@@ -5,15 +5,15 @@
 
 using System;
 
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.TerrainStyles;
 using Xunit;
 
 // "MapDocument" is both the subset's namespace and the class name; this alias
 // says we mean the class.
-using Map = FantasyMap.Model.MapDocument.MapDocument;
+using Map = Worldbuilder.Model.MapDocument.MapDocument;
 
-namespace FantasyMap.Model.Tests;
+namespace Worldbuilder.Model.Tests;
 
 public sealed class MapDocumentTests
 {

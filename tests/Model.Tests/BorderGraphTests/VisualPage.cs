@@ -19,9 +19,9 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.Tests.BorderGraphTests;
+namespace Worldbuilder.Model.Tests.BorderGraphTests;
 
 /// <summary>One example: lines drawn one after the other, with a title and an explanation.</summary>
 internal sealed record VisualCase(string Title, string Explanation, double SnapDistance, double[][] Lines);

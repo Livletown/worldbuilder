@@ -27,7 +27,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Douglas-Peucker line simplification (see the file header).</summary>
 public static class LineSimplifier

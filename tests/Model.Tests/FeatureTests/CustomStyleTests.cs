@@ -10,12 +10,12 @@
 // rule 6), and a style version never changes (design document section 4).
 
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.TerrainStyles;
 using Xunit;
 
-namespace FantasyMap.Model.Tests.FeatureTests;
+namespace Worldbuilder.Model.Tests.FeatureTests;
 
 public sealed class CustomStyleTests
 {

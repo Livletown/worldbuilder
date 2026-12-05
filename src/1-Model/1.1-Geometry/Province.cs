@@ -20,7 +20,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>One step of a ring: follow a border forwards or backwards.</summary>
 /// <param name="BorderId">The border to follow.</param>

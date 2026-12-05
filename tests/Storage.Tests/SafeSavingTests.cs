@@ -8,13 +8,13 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 
-using FantasyMap.Storage.FilesAndSaving;
-using FantasyMap.Storage.FormatAndVersions;
+using Worldbuilder.Storage.FilesAndSaving;
+using Worldbuilder.Storage.FormatAndVersions;
 using Xunit;
 
-using Map = FantasyMap.Model.MapDocument.MapDocument;
+using Map = Worldbuilder.Model.MapDocument.MapDocument;
 
-namespace FantasyMap.Storage.Tests;
+namespace Worldbuilder.Storage.Tests;
 
 public sealed class SafeSavingTests : IDisposable
 {

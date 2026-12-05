@@ -5,11 +5,11 @@
 // which group lies in which; removing a level puts the groups below it in
 // the nearest larger group left, so nesting stays valid.
 
-using FantasyMap.Model.Attributes;
-using FantasyMap.Presentation.Interface;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Presentation.Interface;
 using Xunit;
 
-namespace FantasyMap.Presentation.Tests.InterfaceTests;
+namespace Worldbuilder.Presentation.Tests.InterfaceTests;
 
 public sealed class FamilyDraftTests
 {

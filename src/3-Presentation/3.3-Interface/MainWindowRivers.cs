@@ -13,9 +13,9 @@ using System;
 using Avalonia;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
-using FantasyMap.Model.MapDocument;
+using Worldbuilder.Model.MapDocument;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The river row and the river or city panel of the main window (see the file header).</summary>
 public sealed partial class MainWindow

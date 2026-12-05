@@ -5,10 +5,10 @@
 // when their number changes.
 
 using System;
-using FantasyMap.Model.Time;
+using Worldbuilder.Model.Time;
 using Xunit;
 
-namespace FantasyMap.Model.Tests.TimeTests;
+namespace Worldbuilder.Model.Tests.TimeTests;
 
 public sealed class TimelineTests
 {

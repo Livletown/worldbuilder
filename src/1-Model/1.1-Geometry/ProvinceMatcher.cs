@@ -14,7 +14,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Matches provinces to the closed areas of a map (see the file header).</summary>
 internal static class ProvinceMatcher

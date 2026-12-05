@@ -5,11 +5,11 @@
 // away while zooming, the most annoying bug a map viewer can have.
 
 using System;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Presentation.Rendering;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Presentation.Rendering;
 using Xunit;
 
-namespace FantasyMap.Presentation.Tests.RenderingTests;
+namespace Worldbuilder.Presentation.Tests.RenderingTests;
 
 /// <summary>Tests of Viewport and DetailLevels.</summary>
 public sealed class ViewportTests

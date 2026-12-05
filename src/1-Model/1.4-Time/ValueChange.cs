@@ -12,10 +12,10 @@
 // note), kept unchanged so a friend's newer file loses nothing here.
 
 using System;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.Time;
+namespace Worldbuilder.Model.Time;
 
 /// <summary>
 /// "From this date on, the value is Value" (see the file header).

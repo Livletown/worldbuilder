@@ -26,7 +26,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Finds shape problems in an opened map (see the file header).</summary>
 internal static class MapChecker

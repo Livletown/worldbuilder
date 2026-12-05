@@ -28,9 +28,9 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>A terrain style made from fitted settings (see the file header).</summary>
 public sealed partial class FittedStyle : TerrainStyle

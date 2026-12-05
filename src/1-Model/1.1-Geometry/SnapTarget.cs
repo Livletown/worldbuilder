@@ -7,7 +7,7 @@
 // where the line will really start or end. The same rules are used by
 // BorderGraph.AddLine, so what is shown is what happens.
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>What kind of thing a position snaps to.</summary>
 public enum SnapKind

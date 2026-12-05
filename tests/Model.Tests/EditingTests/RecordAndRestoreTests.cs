@@ -12,15 +12,15 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.Tests.BorderGraphTests;
-using FantasyMap.Model.Tests.ProvinceMapTests;
-using FantasyMap.Tests.Shared;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.Tests.BorderGraphTests;
+using Worldbuilder.Model.Tests.ProvinceMapTests;
+using Worldbuilder.Tests.Shared;
 using Xunit;
 
-using static FantasyMap.Model.Tests.ProvinceMapTests.ProvinceChecks;
+using static Worldbuilder.Model.Tests.ProvinceMapTests.ProvinceChecks;
 
-namespace FantasyMap.Model.Tests.EditingTests;
+namespace Worldbuilder.Model.Tests.EditingTests;
 
 public sealed class RecordAndRestoreTests
 {

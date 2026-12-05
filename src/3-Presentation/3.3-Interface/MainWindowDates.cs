@@ -19,11 +19,11 @@
 using System;
 using System.Collections.Generic;
 using Avalonia.Input;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Model.Time;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.Time;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The date list and the date buttons of the main window (see the file header).</summary>
 public sealed partial class MainWindow

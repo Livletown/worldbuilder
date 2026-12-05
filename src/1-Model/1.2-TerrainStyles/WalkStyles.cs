@@ -15,7 +15,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>The built-in walk styles (see the file header).</summary>
 public static class WalkStyles

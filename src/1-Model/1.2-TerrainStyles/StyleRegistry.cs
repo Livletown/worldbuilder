@@ -13,7 +13,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>All terrain styles and versions (see the file header).</summary>
 public static class StyleRegistry

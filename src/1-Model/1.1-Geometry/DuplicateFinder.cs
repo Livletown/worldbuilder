@@ -17,7 +17,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Finds new pieces that double an existing border.</summary>
 internal static class DuplicateFinder

@@ -6,13 +6,13 @@
 // wrong level, a missing level, a value that is no group) give clear messages.
 
 using System;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Storage.FormatAndVersions;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Storage.FormatAndVersions;
 using Xunit;
 
-using Map = FantasyMap.Model.MapDocument.MapDocument;
+using Map = Worldbuilder.Model.MapDocument.MapDocument;
 
-namespace FantasyMap.Storage.Tests;
+namespace Worldbuilder.Storage.Tests;
 
 public sealed class GroupFamilyFileTests
 {

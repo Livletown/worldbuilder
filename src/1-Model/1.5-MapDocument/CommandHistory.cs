@@ -10,7 +10,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>The undo and redo lists (see the file header).</summary>
 public sealed class CommandHistory

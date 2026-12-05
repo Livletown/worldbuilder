@@ -17,9 +17,9 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.TerrainStyles;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>
 /// The rivers and cities of a map (see the file header).

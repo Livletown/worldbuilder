@@ -10,13 +10,13 @@
 using System;
 using System.Collections.Generic;
 using Avalonia.Headless.XUnit;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Presentation.Interface;
-using FantasyMap.Presentation.Rendering;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.Rendering;
 using Xunit;
 
-namespace FantasyMap.Presentation.Tests.RenderingTests;
+namespace Worldbuilder.Presentation.Tests.RenderingTests;
 
 /// <summary>Tests of ProvinceShapes and ProvincePicker.</summary>
 public sealed class ProvinceShapesTests
