@@ -156,7 +156,7 @@ public sealed partial class MapEditor
         try
         {
             attributesAfter = AttributeInheritance.CopyToNewPieces(Timed, before, after, Map);
-            attributesAfter = AttributeInheritance.CopyAsked(attributesAfter, mapCommand, Map);
+            attributesAfter = AttributeInheritance.CopyAsked(attributesAfter, (object?)mapCommand ?? featureCommand, Map);
         }
         catch (Exception)
         {
@@ -165,7 +165,7 @@ public sealed partial class MapEditor
         }
 
         List<BorderRecipe> setAside = SetAsideRecipes(before, after);
-        List<BorderRecipe> made = KeepMadeRecipes(mapCommand, setAside);
+        List<BorderRecipe> made = KeepMadeRecipes((object?)mapCommand ?? featureCommand, setAside);
         made.AddRange(KeepPieceRecipes(before, after, setAside));
         MapFeatures featuresBefore = Features;
         Timed = attributesAfter;

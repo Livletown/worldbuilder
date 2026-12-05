@@ -93,6 +93,12 @@ public sealed partial class SelectTool
         DragTo(screen);
         Position offset = moveOffset;
         StopMove();
+        if (selectedCities.Count + selectedLines.Count + selectedRivers.Count > 0)
+        {
+            MoveEverything(offset);
+            return;
+        }
+
         if (selected.Count == 0)
         {
             return;
@@ -118,6 +124,7 @@ public sealed partial class SelectTool
         if (moving)
         {
             PaintMovingOutlines(context, viewport);
+            PaintMovingFeatures(context, viewport);
         }
     }
 

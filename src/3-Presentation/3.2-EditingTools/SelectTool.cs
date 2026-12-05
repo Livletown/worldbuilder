@@ -72,7 +72,8 @@ public sealed partial class SelectTool : IMapTool
     private Position pressedAt;          // screen pixels
     private bool pressedWithShift;
     private string? pressedOn;           // the province under the press, or null
-    private bool clickWaits;             // the press was on a selected province: click or move?
+    private bool clickWaits;             // the press was on a selected province (or city, river, lone line): click or move?
+    private Action? waitingClick;        // what a click (no drag) on a selected city, river or lone line does, or null
     private readonly List<Position> area = new List<Position>();  // the rectangle's corners or the lasso, map units
 
     /// <summary>Creates a selection tool for one map view and one editor.</summary>
@@ -138,10 +139,21 @@ public sealed partial class SelectTool : IMapTool
         // click (GroupOf) is for provinces; a city is selected alone. A drag
         // that starts on a city draws a selection area.
         string? city = CityAt(screen);
+        waitingClick = null;
         if (city != null)
         {
-            clickWaits = false;
-            ClickCity(city, extend);
+            // A press on a selected city (no Shift) may start a move of the
+            // whole selection (after 0.15.0); else it is a click at once.
+            clickWaits = !extend && selectedCities.Contains(city);
+            if (clickWaits)
+            {
+                waitingClick = () => ClickCity(city, false);
+            }
+            else
+            {
+                ClickCity(city, extend);
+            }
+
             return;
         }
 
@@ -154,8 +166,19 @@ public sealed partial class SelectTool : IMapTool
         string? loneLine = mayMove || river != null ? null : LoneLineAt(screen);
         if (river != null || loneLine != null)
         {
-            clickWaits = false;
-            ClickLine(river != null ? selectedRivers : selectedLines, (river ?? loneLine)!, extend);
+            // As for a city: a press on a selected river or lone line may start a move.
+            List<string> list = river != null ? selectedRivers : selectedLines;
+            string id = (river ?? loneLine)!;
+            clickWaits = !extend && list.Contains(id);
+            if (clickWaits)
+            {
+                waitingClick = () => ClickLine(list, id, false);
+            }
+            else
+            {
+                ClickLine(list, id, extend);
+            }
+
             return;
         }
 
@@ -184,7 +207,7 @@ public sealed partial class SelectTool : IMapTool
                 return;
             }
 
-            // Only a press on an already selected province, without Shift, moves.
+            // Only a press on something already selected, without Shift, moves.
             gesture = clickWaits ? Gesture.Moving : Gesture.AreaSelecting;
             if (clickWaits)
             {
@@ -215,8 +238,16 @@ public sealed partial class SelectTool : IMapTool
         gesture = Gesture.None;
         if (was == Gesture.Undecided && clickWaits)
         {
-            // A click (no drag) on a selected province: it alone is selected now.
-            Click(pressedOn, false);
+            // A click (no drag) on a selected province (or city, river, lone
+            // line): it alone is selected now.
+            if (waitingClick != null)
+            {
+                waitingClick();
+            }
+            else
+            {
+                Click(pressedOn, false);
+            }
         }
         else if (was == Gesture.AreaSelecting)
         {

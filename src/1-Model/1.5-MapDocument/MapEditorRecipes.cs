@@ -32,7 +32,7 @@ public sealed partial class MapEditor
     // recipe it replaces is added to the set-aside list, so undo puts it
     // back (step 10e: a styled border made again with the same inner line
     // counts as unchanged, so its old recipe was not set aside before).
-    private List<BorderRecipe> KeepMadeRecipes(IMapCommand? command, List<BorderRecipe> setAside)
+    private List<BorderRecipe> KeepMadeRecipes(object? command, List<BorderRecipe> setAside)
     {
         List<BorderRecipe> kept = new List<BorderRecipe>();
         if (command is IMakesRecipes maker)
