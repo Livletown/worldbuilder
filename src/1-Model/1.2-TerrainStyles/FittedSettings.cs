@@ -15,7 +15,7 @@
 // style looks the same whatever the map's units. Every amount is the value
 // at roughness 0.5; roughness 1 doubles it, roughness 0 gives the guide.
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>The settings of a fitted terrain style (see the file header). Zero switches a part off.</summary>
 public sealed record FittedSettings

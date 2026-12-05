@@ -20,7 +20,7 @@
 
 using System;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>Repeatable smooth noise in 1D and 2D (see the file header).</summary>
 public static class SmoothNoise

@@ -16,7 +16,7 @@
 using System;
 using System.Threading;
 
-namespace FantasyMap.Tests.Shared;
+namespace Worldbuilder.Tests.Shared;
 
 /// <summary>Only one speed test at a time, across test programs (see the file header).</summary>
 internal static class SpeedTestLock

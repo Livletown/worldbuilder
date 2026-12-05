@@ -9,9 +9,9 @@
 
 using System;
 using System.Globalization;
-using FantasyMap.Model.Time;
+using Worldbuilder.Model.Time;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>Checks a typed date and writes dates for the list (see the file header).</summary>
 public static class DateDraft

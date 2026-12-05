@@ -18,10 +18,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.Tests.BorderGraphTests;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.Tests.BorderGraphTests;
 
-namespace FantasyMap.Model.Tests.ProvinceMapTests;
+namespace Worldbuilder.Model.Tests.ProvinceMapTests;
 
 /// <summary>One example: lines drawn in order, then merges (each merges the province at one position into the one at another).</summary>
 internal sealed record ProvinceCase(string Title, string Explanation, double[][] Lines, double[][] Merges);

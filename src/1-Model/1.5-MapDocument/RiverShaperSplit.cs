@@ -8,9 +8,9 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>Split rivers (see RiverShaper.cs).</summary>
 internal static partial class RiverShaper

@@ -17,9 +17,9 @@
 using System;
 using System.Collections.Generic;
 
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>
 /// How a border's final line was (or will be) generated.

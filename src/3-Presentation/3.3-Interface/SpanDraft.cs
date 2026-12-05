@@ -17,10 +17,10 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Time;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Time;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The rules of the "Set a value over dates" window (see the file header).</summary>
 public static class SpanDraft

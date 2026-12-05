@@ -11,7 +11,7 @@ be understandable by a beginner with a C# book at hand.
 ## The architecture tree (never break it)
 - 4 sets = 4 C# projects in `src/`: 1 Model, 2 Storage, 3 Presentation, 4 AppHost.
 - Each subset = one numbered folder (e.g. `src/1-Model/1.1-Geometry`) with its
-  own namespace (e.g. `FantasyMap.Model.Geometry`) and a README.md.
+  own namespace (e.g. `Worldbuilder.Model.Geometry`) and a README.md.
 - Who may use whom is written in `tests/Architecture.Tests/ArchitectureTree.cs`
   and checked by tests. Presentation (3) NEVER uses Storage (2).
 - A new folder needs: a README.md, an entry in ArchitectureTree.cs, and the

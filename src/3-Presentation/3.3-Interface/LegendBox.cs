@@ -26,10 +26,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Presentation.Rendering;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Presentation.Rendering;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>Draws a map mode's legend (see the file header).</summary>
 public sealed class LegendBox : UserControl

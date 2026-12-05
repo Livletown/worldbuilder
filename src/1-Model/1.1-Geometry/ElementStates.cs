@@ -19,7 +19,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>
 /// Some elements of a map at one moment (see the file header).

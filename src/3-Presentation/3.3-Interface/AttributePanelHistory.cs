@@ -15,10 +15,10 @@
 using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Media;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Time;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Time;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The "history of this province" part of the attribute panel (see the file header).</summary>
 public sealed partial class AttributePanel

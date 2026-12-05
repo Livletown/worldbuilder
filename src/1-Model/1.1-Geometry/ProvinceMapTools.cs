@@ -19,7 +19,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Step 6b edits and questions of a province map (see the file header).</summary>
 public sealed partial class ProvinceMap

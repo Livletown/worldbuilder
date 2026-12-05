@@ -11,7 +11,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Helpers of ProvinceMover (see the file header).</summary>
 internal static partial class ProvinceMover

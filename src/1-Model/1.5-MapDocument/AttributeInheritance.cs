@@ -23,10 +23,10 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.Time;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.Time;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>Copies values to provinces cut from others (see the file header).</summary>
 internal static class AttributeInheritance

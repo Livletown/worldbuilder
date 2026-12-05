@@ -14,14 +14,14 @@ using Avalonia;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Presentation.EditingTools;
-using FantasyMap.Presentation.Rendering;
-using FantasyMap.Presentation.Tests.RenderingTests;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.EditingTools;
+using Worldbuilder.Presentation.Rendering;
+using Worldbuilder.Presentation.Tests.RenderingTests;
 using Xunit;
 
-namespace FantasyMap.Presentation.Tests.EditingToolsTests;
+namespace Worldbuilder.Presentation.Tests.EditingToolsTests;
 
 public sealed class EraseAndMoveToolTests
 {

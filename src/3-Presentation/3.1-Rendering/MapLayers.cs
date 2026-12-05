@@ -17,7 +17,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 
-namespace FantasyMap.Presentation.Rendering;
+namespace Worldbuilder.Presentation.Rendering;
 
 /// <summary>The bottom sheet of MapView: the map (see the file header).</summary>
 internal sealed class MapLayer : Control

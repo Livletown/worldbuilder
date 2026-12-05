@@ -9,15 +9,15 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Model.Tests.AttributeTests;
-using FantasyMap.Model.Tests.BorderGraphTests;
-using FantasyMap.Model.Time;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.Tests.AttributeTests;
+using Worldbuilder.Model.Tests.BorderGraphTests;
+using Worldbuilder.Model.Time;
 using Xunit;
 
-namespace FantasyMap.Model.Tests.TimeTests;
+namespace Worldbuilder.Model.Tests.TimeTests;
 
 public sealed class SpanTests
 {

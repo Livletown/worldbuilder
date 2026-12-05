@@ -19,9 +19,9 @@
 using System;
 using System.IO;
 
-using FantasyMap.Model.MapDocument;
+using Worldbuilder.Model.MapDocument;
 
-namespace FantasyMap.Storage.FilesAndSaving;
+namespace Worldbuilder.Storage.FilesAndSaving;
 
 /// <summary>Writes and reads background images beside map files (see the file header).</summary>
 public static class BackgroundFiles

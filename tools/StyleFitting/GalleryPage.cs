@@ -15,10 +15,10 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.TerrainStyles;
 
-namespace FantasyMap.Tools.StyleFitting;
+namespace Worldbuilder.Tools.StyleFitting;
 
 /// <summary>Builds the gallery page (see the file header).</summary>
 public static class GalleryPage

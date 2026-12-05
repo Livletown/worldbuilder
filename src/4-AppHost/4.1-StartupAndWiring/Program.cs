@@ -10,10 +10,10 @@
 
 using System;
 using Avalonia;
-using FantasyMap.AppHost.OsServices;
-using FantasyMap.Presentation.Interface;
+using Worldbuilder.AppHost.OsServices;
+using Worldbuilder.Presentation.Interface;
 
-namespace FantasyMap.AppHost.StartupAndWiring;
+namespace Worldbuilder.AppHost.StartupAndWiring;
 
 /// <summary>
 /// Starts the application.

@@ -9,7 +9,7 @@
 
 using System;
 
-namespace FantasyMap.Storage.FilesAndSaving;
+namespace Worldbuilder.Storage.FilesAndSaving;
 
 /// <summary>An autosaved map left by an app that did not close normally.</summary>
 /// <param name="Id">The editing session's ID (part of the autosave file names).</param>

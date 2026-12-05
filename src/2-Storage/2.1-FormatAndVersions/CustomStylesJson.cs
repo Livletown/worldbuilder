@@ -24,10 +24,10 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.TerrainStyles;
 
-namespace FantasyMap.Storage.FormatAndVersions;
+namespace Worldbuilder.Storage.FormatAndVersions;
 
 /// <summary>Reads and writes the "borderStyles" list (see the file header).</summary>
 internal static class CustomStylesJson

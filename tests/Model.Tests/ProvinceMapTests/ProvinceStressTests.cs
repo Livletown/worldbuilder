@@ -12,13 +12,13 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 
-using FantasyMap.Model.Geometry;
-using FantasyMap.Tests.Shared;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Tests.Shared;
 using Xunit;
 
-using static FantasyMap.Model.Tests.ProvinceMapTests.ProvinceChecks;
+using static Worldbuilder.Model.Tests.ProvinceMapTests.ProvinceChecks;
 
-namespace FantasyMap.Model.Tests.ProvinceMapTests;
+namespace Worldbuilder.Model.Tests.ProvinceMapTests;
 
 public sealed class ProvinceStressTests
 {

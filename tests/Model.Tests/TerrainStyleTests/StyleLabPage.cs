@@ -17,11 +17,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.TerrainStyles;
-using FantasyMap.Model.Tests.BorderGraphTests;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.TerrainStyles;
+using Worldbuilder.Model.Tests.BorderGraphTests;
 
-namespace FantasyMap.Model.Tests.TerrainStyleTests;
+namespace Worldbuilder.Model.Tests.TerrainStyleTests;
 
 /// <summary>Builds the style lab page (see the file header).</summary>
 public static class StyleLabPage

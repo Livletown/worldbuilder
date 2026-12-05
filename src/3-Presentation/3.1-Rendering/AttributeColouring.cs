@@ -12,10 +12,10 @@
 
 using System;
 using Avalonia.Media;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Presentation.Rendering;
+namespace Worldbuilder.Presentation.Rendering;
 
 /// <summary>Colours provinces by one attribute (see the file header).</summary>
 public sealed class AttributeColouring : IProvinceColouring

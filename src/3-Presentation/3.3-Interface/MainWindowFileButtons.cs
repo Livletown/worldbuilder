@@ -17,9 +17,9 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
-using FantasyMap.Model.MapDocument;
+using Worldbuilder.Model.MapDocument;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>File buttons, dialogs and start-up of the main window (see the file header).</summary>
 public sealed partial class MainWindow

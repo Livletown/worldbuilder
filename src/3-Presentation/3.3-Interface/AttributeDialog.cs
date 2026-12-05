@@ -15,9 +15,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using FantasyMap.Model.Attributes;
+using Worldbuilder.Model.Attributes;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>Creates or changes an attribute (see the file header). Example: <c>AttributeDraft? done = await AttributeDialog.AskAsync(window, null);</c>.</summary>
 public sealed partial class AttributeDialog : Window

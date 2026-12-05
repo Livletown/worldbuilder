@@ -11,12 +11,12 @@ using System.Threading.Tasks;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Model.TerrainStyles;
-using FantasyMap.Presentation.Interface;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.TerrainStyles;
+using Worldbuilder.Presentation.Interface;
 using Xunit;
 
-namespace FantasyMap.Presentation.Tests.InterfaceTests;
+namespace Worldbuilder.Presentation.Tests.InterfaceTests;
 
 public sealed class CustomStyleWindowTests
 {
@@ -77,7 +77,7 @@ public sealed class CustomStyleWindowTests
             Dispatcher.UIThread.RunJobs();
             using Avalonia.Media.Imaging.WriteableBitmap? frame = dialog.CaptureRenderedFrame();
             Assert.NotNull(frame);
-            FantasyMap.Presentation.Tests.RenderingTests.MapImages.Save(frame!, "custom-style-window-step-6c.png");
+            Worldbuilder.Presentation.Tests.RenderingTests.MapImages.Save(frame!, "custom-style-window-step-6c.png");
         }
         finally
         {

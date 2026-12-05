@@ -28,7 +28,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Erases borders and updates the provinces (see the file header).</summary>
 internal static class BorderEraser

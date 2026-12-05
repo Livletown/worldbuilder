@@ -11,14 +11,14 @@
 using System;
 using System.Collections.Generic;
 
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Model.Tests.BorderGraphTests;
-using FantasyMap.Model.Tests.EditingTests;
-using FantasyMap.Model.Tests.ProvinceMapTests;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.Tests.BorderGraphTests;
+using Worldbuilder.Model.Tests.EditingTests;
+using Worldbuilder.Model.Tests.ProvinceMapTests;
 using Xunit;
 
-namespace FantasyMap.Model.Tests.FeatureTests;
+namespace Worldbuilder.Model.Tests.FeatureTests;
 
 public sealed class RiverShapingTests
 {

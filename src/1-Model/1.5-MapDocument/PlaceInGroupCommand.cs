@@ -31,10 +31,10 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>
 /// Puts provinces in a group of one level (see the file header).

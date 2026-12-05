@@ -16,7 +16,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>"Save as" of the main window (see the file header).</summary>
 public sealed partial class MainWindow

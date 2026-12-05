@@ -6,12 +6,12 @@
 
 using System.IO;
 
-using FantasyMap.Storage.FormatAndVersions;
+using Worldbuilder.Storage.FormatAndVersions;
 using Xunit;
 
-using Map = FantasyMap.Model.MapDocument.MapDocument;
+using Map = Worldbuilder.Model.MapDocument.MapDocument;
 
-namespace FantasyMap.Storage.Tests;
+namespace Worldbuilder.Storage.Tests;
 
 public sealed class ExtraFieldTests
 {

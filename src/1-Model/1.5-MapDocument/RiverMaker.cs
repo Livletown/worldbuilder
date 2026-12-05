@@ -12,10 +12,10 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.TerrainStyles;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>Makes a river from a stroke (see the file header).</summary>
 public static class RiverMaker

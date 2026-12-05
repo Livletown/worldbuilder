@@ -7,14 +7,14 @@
 // clear message.
 
 using System;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Time;
-using FantasyMap.Storage.FormatAndVersions;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Time;
+using Worldbuilder.Storage.FormatAndVersions;
 using Xunit;
 
-using Map = FantasyMap.Model.MapDocument.MapDocument;
+using Map = Worldbuilder.Model.MapDocument.MapDocument;
 
-namespace FantasyMap.Storage.Tests;
+namespace Worldbuilder.Storage.Tests;
 
 public sealed class HistoryFileTests
 {

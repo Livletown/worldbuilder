@@ -14,7 +14,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Finds borders that cross others without a shared junction.</summary>
 internal static class CrossingChecker

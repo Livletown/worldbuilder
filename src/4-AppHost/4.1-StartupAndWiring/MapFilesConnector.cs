@@ -15,11 +15,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Presentation.Interface;
-using FantasyMap.Storage.FilesAndSaving;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Storage.FilesAndSaving;
 
-namespace FantasyMap.AppHost.StartupAndWiring;
+namespace Worldbuilder.AppHost.StartupAndWiring;
 
 /// <summary>Connects IMapFiles (set 3) to MapFileStore and AutosaveStore (set 2).</summary>
 public sealed class MapFilesConnector : IMapFiles, IDisposable

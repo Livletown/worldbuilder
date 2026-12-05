@@ -19,7 +19,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>The provinces of a map and their lookup tables (see the file header).</summary>
 internal sealed class ProvinceStore

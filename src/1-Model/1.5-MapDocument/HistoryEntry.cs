@@ -14,12 +14,12 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.TerrainStyles;
-using FantasyMap.Model.Time;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.TerrainStyles;
+using Worldbuilder.Model.Time;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>One undoable step (see the file header).</summary>
 public sealed class HistoryEntry

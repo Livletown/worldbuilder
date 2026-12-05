@@ -13,12 +13,12 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Presentation.EditingTools;
-using FantasyMap.Presentation.Rendering;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.EditingTools;
+using Worldbuilder.Presentation.Rendering;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The tools a user can pick in the toolbar.</summary>
 public enum ToolChoice

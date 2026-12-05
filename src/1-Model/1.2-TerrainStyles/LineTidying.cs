@@ -18,7 +18,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>Corner rounding and loop cutting for walk lines (see the file header).</summary>
 public static class LineTidying

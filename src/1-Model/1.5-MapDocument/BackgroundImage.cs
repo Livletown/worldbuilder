@@ -19,9 +19,9 @@
 using System;
 using System.IO;
 
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>
 /// A background image's file name and its place on the map.

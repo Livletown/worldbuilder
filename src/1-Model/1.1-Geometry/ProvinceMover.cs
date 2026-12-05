@@ -37,7 +37,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Moves a province, optionally fitting it to its new neighbours (see the file header).</summary>
 internal static partial class ProvinceMover

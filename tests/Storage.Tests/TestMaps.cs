@@ -6,12 +6,12 @@
 using System;
 using System.IO;
 
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.TerrainStyles;
 
-using Map = FantasyMap.Model.MapDocument.MapDocument;
+using Map = Worldbuilder.Model.MapDocument.MapDocument;
 
-namespace FantasyMap.Storage.Tests;
+namespace Worldbuilder.Storage.Tests;
 
 internal static class TestMaps
 {

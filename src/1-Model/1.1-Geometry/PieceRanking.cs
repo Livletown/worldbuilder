@@ -21,7 +21,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Orders the pieces of a cut province (see the file header).</summary>
 internal static class PieceRanking

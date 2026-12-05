@@ -5,14 +5,14 @@
 -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <RootNamespace>FantasyMap.Presentation</RootNamespace>
-    <AssemblyName>FantasyMap.Presentation</AssemblyName>
+    <RootNamespace>Worldbuilder.Presentation</RootNamespace>
+    <AssemblyName>Worldbuilder.Presentation</AssemblyName>
     <!-- Avalonia turns .axaml layout files into C# at build time, with
          bindings checked by the compiler ("compiled bindings"). -->
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\1-Model\FantasyMap.Model.csproj" />
+    <ProjectReference Include="..\1-Model\Worldbuilder.Model.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />
@@ -21,6 +21,6 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Lets the Presentation tests see "internal" members. -->
-    <InternalsVisibleTo Include="FantasyMap.Presentation.Tests" />
+    <InternalsVisibleTo Include="Worldbuilder.Presentation.Tests" />
   </ItemGroup>
 </Project>

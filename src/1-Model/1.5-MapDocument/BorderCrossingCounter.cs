@@ -11,9 +11,9 @@
 // (finding of the step 5 independent review).
 
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>Counts crossings of a line with the map's borders (see the file header).</summary>
 public static class BorderCrossingCounter

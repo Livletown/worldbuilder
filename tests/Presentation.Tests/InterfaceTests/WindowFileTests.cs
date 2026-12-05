@@ -11,14 +11,14 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Presentation.Interface;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Interface;
 using Xunit;
 
-using Map = FantasyMap.Model.MapDocument.MapDocument;
+using Map = Worldbuilder.Model.MapDocument.MapDocument;
 
-namespace FantasyMap.Presentation.Tests.InterfaceTests;
+namespace Worldbuilder.Presentation.Tests.InterfaceTests;
 
 public sealed class WindowFileTests
 {

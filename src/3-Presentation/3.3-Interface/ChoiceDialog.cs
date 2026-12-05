@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Layout;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>A question with buttons. Example: <c>int choice = await ChoiceDialog.AskAsync(window, "Title", "Question?", "Yes", "No");</c>.</summary>
 public sealed class ChoiceDialog : Window

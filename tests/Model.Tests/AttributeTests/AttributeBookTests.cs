@@ -6,10 +6,10 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Attributes;
+using Worldbuilder.Model.Attributes;
 using Xunit;
 
-namespace FantasyMap.Model.Tests.AttributeTests;
+namespace Worldbuilder.Model.Tests.AttributeTests;
 
 public sealed class AttributeBookTests
 {

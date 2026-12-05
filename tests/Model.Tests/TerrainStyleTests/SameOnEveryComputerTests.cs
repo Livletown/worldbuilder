@@ -14,11 +14,11 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.TerrainStyles;
 using Xunit;
 
-namespace FantasyMap.Model.Tests.TerrainStyleTests;
+namespace Worldbuilder.Model.Tests.TerrainStyleTests;
 
 public class SameOnEveryComputerTests
 {

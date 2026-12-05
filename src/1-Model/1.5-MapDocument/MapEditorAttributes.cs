@@ -24,12 +24,12 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.TerrainStyles;
-using FantasyMap.Model.Time;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.TerrainStyles;
+using Worldbuilder.Model.Time;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>Attributes of a map open for editing (see the file header).</summary>
 public sealed partial class MapEditor

@@ -13,9 +13,9 @@
 // changes ONLY through commands" (CLAUDE.md, rule 6) still holds.
 
 using System;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>
 /// A named change of the rivers and cities. Run it with <see cref="MapEditor.Execute(IFeatureCommand)"/>, never directly.

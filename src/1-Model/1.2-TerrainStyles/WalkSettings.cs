@@ -22,7 +22,7 @@
 
 using System;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>How one layer of a border is shaped.</summary>
 public enum LayerShape

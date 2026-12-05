@@ -29,7 +29,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Where two segments cross (see <see cref="SegmentMath.TryCrossing"/>).</summary>
 /// <param name="Where">The crossing position.</param>

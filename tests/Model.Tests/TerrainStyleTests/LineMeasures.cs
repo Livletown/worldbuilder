@@ -16,9 +16,9 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.Tests.TerrainStyleTests;
+namespace Worldbuilder.Model.Tests.TerrainStyleTests;
 
 /// <summary>Roughness measures of a line (see the file header).</summary>
 public sealed record LineMeasures(double Sinuosity, double FractalDimension, double Deviation)

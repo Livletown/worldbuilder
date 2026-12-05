@@ -24,9 +24,9 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using FantasyMap.Model.Attributes;
+using Worldbuilder.Model.Attributes;
 
-namespace FantasyMap.Model.Time;
+namespace Worldbuilder.Model.Time;
 
 /// <summary>Values given over a span of dates (see the file header).</summary>
 public sealed partial class TimedAttributes

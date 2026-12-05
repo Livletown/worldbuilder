@@ -14,7 +14,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Presentation.Rendering;
+namespace Worldbuilder.Presentation.Rendering;
 
 /// <summary>Picks a level of detail from the zoom (see the file header).</summary>
 public static class DetailLevels

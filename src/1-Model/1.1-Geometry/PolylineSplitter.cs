@@ -17,7 +17,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>A cut of a line at a place, ending the pieces there at a junction point.</summary>
 /// <param name="Place">Segment number plus parameter along that segment (see the file header).</param>

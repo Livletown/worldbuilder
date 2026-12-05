@@ -10,9 +10,9 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Attributes;
+using Worldbuilder.Model.Attributes;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>Rules of <see cref="PlaceInGroupCommand"/> for one province (see the file header).</summary>
 public sealed partial class PlaceInGroupCommand

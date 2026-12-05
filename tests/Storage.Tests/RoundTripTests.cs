@@ -4,14 +4,14 @@
 // Checked on awkward values: decimals that have no exact binary form
 // (0.1 + 0.2), tiny numbers (3e-7), negative seeds, quotes and accents.
 
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.TerrainStyles;
-using FantasyMap.Storage.FormatAndVersions;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.TerrainStyles;
+using Worldbuilder.Storage.FormatAndVersions;
 using Xunit;
 
-using Map = FantasyMap.Model.MapDocument.MapDocument;
+using Map = Worldbuilder.Model.MapDocument.MapDocument;
 
-namespace FantasyMap.Storage.Tests;
+namespace Worldbuilder.Storage.Tests;
 
 public sealed class RoundTripTests
 {

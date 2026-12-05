@@ -10,9 +10,9 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.TerrainStyles;
 
-namespace FantasyMap.Tools.StyleFitting;
+namespace Worldbuilder.Tools.StyleFitting;
 
 /// <summary>One setting the search may change.</summary>
 /// <param name="Name">Its name, for reports.</param>

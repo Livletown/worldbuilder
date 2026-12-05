@@ -11,7 +11,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Storage.FormatAndVersions;
+namespace Worldbuilder.Storage.FormatAndVersions;
 
 /// <summary>All migrations shipped with the app, oldest first.</summary>
 public static class KnownMigrations

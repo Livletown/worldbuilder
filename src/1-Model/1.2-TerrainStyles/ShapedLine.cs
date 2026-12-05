@@ -10,9 +10,9 @@
 // to the fjord's mouth.
 
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>Positions plus, for each, its distance along the guide (see the file header).</summary>
 public sealed class ShapedLine

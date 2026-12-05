@@ -12,9 +12,9 @@
 // keeps undo simple (MapFeatures.cs).
 
 using System;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>A city. Example: <c>new City(StableIds.NewCityId(), "Kemper", new Position(120, 80))</c>.</summary>
 public sealed class City

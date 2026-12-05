@@ -14,10 +14,10 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
 
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Time;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Time;
 
-namespace FantasyMap.Storage.FormatAndVersions;
+namespace Worldbuilder.Storage.FormatAndVersions;
 
 /// <summary>Attribute checks of <see cref="MapValidator"/> (see the file header).</summary>
 public static partial class MapValidator

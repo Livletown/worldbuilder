@@ -16,7 +16,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 
-namespace FantasyMap.Model.Time;
+namespace Worldbuilder.Model.Time;
 
 /// <summary>
 /// The dates of a history, sorted by number (see the file header).

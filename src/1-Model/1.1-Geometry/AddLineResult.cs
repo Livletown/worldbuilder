@@ -10,7 +10,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>
 /// What one added line changed. Example: a line drawn across one existing

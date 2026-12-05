@@ -21,7 +21,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Puts elements of a map back to recorded states (see the file header).</summary>
 internal static class StateRestorer

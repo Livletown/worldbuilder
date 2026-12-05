@@ -14,7 +14,7 @@
 
 using System.Text.Json.Nodes;
 
-namespace FantasyMap.Storage.FormatAndVersions;
+namespace Worldbuilder.Storage.FormatAndVersions;
 
 /// <summary>
 /// One upgrade step from major version <see cref="FromMajor"/> to the next.

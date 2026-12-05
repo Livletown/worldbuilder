@@ -23,11 +23,11 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>Group family part of the attribute panel (see the file header).</summary>
 public sealed partial class AttributePanel

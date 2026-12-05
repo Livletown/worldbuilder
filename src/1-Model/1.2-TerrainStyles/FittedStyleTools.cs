@@ -9,9 +9,9 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <content>Shaping calculations of the fitted styles (see the file header).</content>
 public sealed partial class FittedStyle

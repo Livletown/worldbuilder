@@ -13,9 +13,9 @@
 // These commands give a plain refusal message instead.
 
 using System;
-using FantasyMap.Model.Time;
+using Worldbuilder.Model.Time;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>Adds a date to the history. Example: <c>new AddDateCommand(new HistoryDate("dt-1", "Year 1066", 1066))</c>.</summary>
 public sealed class AddDateCommand : ITimeCommand

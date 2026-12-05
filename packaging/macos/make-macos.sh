@@ -31,7 +31,7 @@ trap 'rm -rf "$WORK"' EXIT   # delete the temporary folder however the script en
 APP="$WORK/Worldbuilder.app"
 
 # 1. Compile and publish.
-dotnet publish "$REPO_ROOT/src/4-AppHost/FantasyMap.AppHost.csproj" \
+dotnet publish "$REPO_ROOT/src/4-AppHost/Worldbuilder.AppHost.csproj" \
   -c Release -r "$RID" --self-contained true -o "$WORK/publish"
 
 # Native debug files of the drawing libraries are about 100 MB and useless to users.

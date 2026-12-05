@@ -9,11 +9,11 @@ using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
-using FantasyMap.Presentation.Interface;
-using FantasyMap.Presentation.Rendering;
+using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.Rendering;
 using Xunit;
 
-namespace FantasyMap.Presentation.Tests;
+namespace Worldbuilder.Presentation.Tests;
 
 /// <summary>Tests of the main window.</summary>
 public sealed class MainWindowTests

@@ -25,10 +25,10 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.TerrainStyles;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>Makes or changes a custom border style (see the file header). Example: <c>await CustomStyleDialog.AskAsync(window, draft, false)</c>.</summary>
 public sealed class CustomStyleDialog : Window

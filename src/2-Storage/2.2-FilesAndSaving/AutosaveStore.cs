@@ -28,9 +28,9 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 
-using FantasyMap.Model.MapDocument;
+using Worldbuilder.Model.MapDocument;
 
-namespace FantasyMap.Storage.FilesAndSaving;
+namespace Worldbuilder.Storage.FilesAndSaving;
 
 /// <summary>Autosaves the map being edited and finds maps left by a crash (see the file header).</summary>
 public sealed class AutosaveStore : IDisposable
@@ -108,7 +108,7 @@ public sealed class AutosaveStore : IDisposable
     /// <summary>Opens a left-over copy.</summary>
     /// <param name="entry">A copy from FindLeftOver.</param>
     /// <returns>The map and its image.</returns>
-    /// <exception cref="FantasyMap.Storage.FormatAndVersions.MapFileException">The copy is damaged.</exception>
+    /// <exception cref="Worldbuilder.Storage.FormatAndVersions.MapFileException">The copy is damaged.</exception>
     public Task<MapWithImage> LoadAsync(AutosaveEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);

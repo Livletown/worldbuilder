@@ -10,9 +10,9 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Attributes;
+using Worldbuilder.Model.Attributes;
 
-namespace FantasyMap.Model.Time;
+namespace Worldbuilder.Model.Time;
 
 /// <summary>Changes of the attributes through time (see the file header).</summary>
 public sealed partial class TimedAttributes

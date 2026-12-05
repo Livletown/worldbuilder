@@ -19,7 +19,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Area, inside test and inner position for closed outlines (see the file header).</summary>
 public static class PolygonMath

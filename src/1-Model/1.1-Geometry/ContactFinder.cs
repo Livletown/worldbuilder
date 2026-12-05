@@ -28,7 +28,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>The four kinds of contact of the file header, in the order they get their junctions.</summary>
 internal enum ContactKind

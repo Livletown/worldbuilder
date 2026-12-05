@@ -9,7 +9,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Storage.FormatAndVersions;
+namespace Worldbuilder.Storage.FormatAndVersions;
 
 /// <summary>Field names used in map files (format 1.x).</summary>
 public static class FieldNames

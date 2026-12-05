@@ -17,7 +17,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>The fitted styles and their settings (see the file header).</summary>
 public static class FittedStyles

@@ -9,7 +9,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>The walks of a graph and how they nest (see the file header).</summary>
 internal sealed class FaceLayout

@@ -12,7 +12,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json.Nodes;
 
-namespace FantasyMap.Storage.FormatAndVersions;
+namespace Worldbuilder.Storage.FormatAndVersions;
 
 /// <summary>Raw text helpers of <see cref="JsonFieldReader"/> (see the file header).</summary>
 internal sealed partial class JsonFieldReader

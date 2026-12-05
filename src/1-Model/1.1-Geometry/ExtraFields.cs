@@ -17,7 +17,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>
 /// Read-only collection of fields from a newer file version, kept unchanged.

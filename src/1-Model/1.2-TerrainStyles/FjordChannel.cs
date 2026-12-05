@@ -17,7 +17,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>Builds fjords for a Square big layer (see the file header).</summary>
 public sealed class FjordChannel

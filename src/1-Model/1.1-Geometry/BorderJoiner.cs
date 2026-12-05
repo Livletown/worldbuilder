@@ -16,7 +16,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Removes useless junctions created by one added line (see the file header).</summary>
 internal static class BorderJoiner

@@ -17,15 +17,15 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Presentation.Interface;
-using FantasyMap.Presentation.Rendering;
-using FantasyMap.Presentation.Tests.RenderingTests;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.Rendering;
+using Worldbuilder.Presentation.Tests.RenderingTests;
 using Xunit;
 
-namespace FantasyMap.Presentation.Tests.InterfaceTests;
+namespace Worldbuilder.Presentation.Tests.InterfaceTests;
 
 public sealed class AttributePanelTests
 {

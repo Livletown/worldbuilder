@@ -14,12 +14,12 @@ param(
 $ErrorActionPreference = "Stop"
 
 $RepoRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..")
-$Publish = Join-Path ([System.IO.Path]::GetTempPath()) ("fantasymap-publish-" + [guid]::NewGuid())
+$Publish = Join-Path ([System.IO.Path]::GetTempPath()) ("worldbuilder-publish-" + [guid]::NewGuid())
 New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
 $OutputDir = Resolve-Path $OutputDir
 
 # 1. Compile and publish, bundling .NET so friends install nothing else.
-dotnet publish (Join-Path $RepoRoot "src\4-AppHost\FantasyMap.AppHost.csproj") `
+dotnet publish (Join-Path $RepoRoot "src\4-AppHost\Worldbuilder.AppHost.csproj") `
     -c Release -r win-x64 --self-contained true -o $Publish
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 

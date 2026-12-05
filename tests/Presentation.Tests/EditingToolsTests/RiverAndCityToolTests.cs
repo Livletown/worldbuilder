@@ -19,13 +19,13 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Presentation.Interface;
-using FantasyMap.Presentation.Rendering;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.Rendering;
 using Xunit;
 
-namespace FantasyMap.Presentation.Tests.EditingToolsTests;
+namespace Worldbuilder.Presentation.Tests.EditingToolsTests;
 
 public sealed class RiverAndCityToolTests
 {
@@ -145,7 +145,7 @@ public sealed class RiverAndCityToolTests
 
     private static bool HasPositionNear(ProvinceMap map, Position where)
     {
-        foreach (FantasyMap.Model.Geometry.Border border in map.Borders)
+        foreach (Worldbuilder.Model.Geometry.Border border in map.Borders)
         {
             foreach (Position position in map.FullLine(border))
             {

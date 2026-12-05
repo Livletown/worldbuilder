@@ -8,7 +8,7 @@
 using System;
 using System.IO;
 
-namespace FantasyMap.Architecture.Tests;
+namespace Worldbuilder.Architecture.Tests;
 
 /// <summary>Locates the repository root folder.</summary>
 public static class RepositoryRoot

@@ -11,9 +11,9 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Presentation.Rendering;
+namespace Worldbuilder.Presentation.Rendering;
 
 /// <summary>Border lines per level of detail, computed on demand and kept (see the file header).</summary>
 internal sealed class BorderLines

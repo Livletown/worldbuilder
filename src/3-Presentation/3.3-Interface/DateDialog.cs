@@ -12,9 +12,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using FantasyMap.Model.Time;
+using Worldbuilder.Model.Time;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>
 /// Asks for a date's label and number (see the file header).

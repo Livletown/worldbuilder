@@ -20,7 +20,7 @@
 
 using System;
 
-namespace FantasyMap.Model.Attributes;
+namespace Worldbuilder.Model.Attributes;
 
 /// <summary>
 /// One province's value for one attribute (see the file header).

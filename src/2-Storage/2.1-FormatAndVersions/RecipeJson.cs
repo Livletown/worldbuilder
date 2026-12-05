@@ -11,9 +11,9 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.TerrainStyles;
 
-namespace FantasyMap.Storage.FormatAndVersions;
+namespace Worldbuilder.Storage.FormatAndVersions;
 
 /// <summary>Reads and writes recipes (see the file header).</summary>
 internal static class RecipeJson

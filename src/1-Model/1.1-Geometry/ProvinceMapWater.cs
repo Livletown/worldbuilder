@@ -19,7 +19,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Province map: the parts used by rivers (see the file header).</summary>
 public sealed partial class ProvinceMap

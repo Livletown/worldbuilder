@@ -11,12 +11,12 @@
 
 using System;
 
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 using Xunit;
 
-using static FantasyMap.Model.Tests.BorderGraphTests.Shapes;
+using static Worldbuilder.Model.Tests.BorderGraphTests.Shapes;
 
-namespace FantasyMap.Model.Tests.BorderGraphTests;
+namespace Worldbuilder.Model.Tests.BorderGraphTests;
 
 public sealed class AddLineStressTests
 {

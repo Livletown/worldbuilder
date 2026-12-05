@@ -8,7 +8,7 @@ using System.IO;
 
 using Xunit;
 
-namespace FantasyMap.Model.Tests.ProvinceMapTests;
+namespace Worldbuilder.Model.Tests.ProvinceMapTests;
 
 public sealed class ProvincePageTests
 {

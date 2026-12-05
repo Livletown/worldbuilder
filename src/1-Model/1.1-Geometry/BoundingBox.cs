@@ -12,7 +12,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>
 /// An upright rectangle. Example: the box of (0,0), (4,1) and (2,3) goes from

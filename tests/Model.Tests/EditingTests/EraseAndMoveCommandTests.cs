@@ -10,13 +10,13 @@
 using System;
 using System.Collections.Generic;
 
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Model.Tests.BorderGraphTests;
-using FantasyMap.Model.Tests.ProvinceMapTests;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.Tests.BorderGraphTests;
+using Worldbuilder.Model.Tests.ProvinceMapTests;
 using Xunit;
 
-namespace FantasyMap.Model.Tests.EditingTests;
+namespace Worldbuilder.Model.Tests.EditingTests;
 
 public sealed class EraseAndMoveCommandTests
 {

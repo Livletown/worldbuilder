@@ -15,7 +15,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Xunit;
 
-namespace FantasyMap.Architecture.Tests;
+namespace Worldbuilder.Architecture.Tests;
 
 /// <summary>Checks the folders and files on disk against the architecture tree.</summary>
 public sealed class FolderRulesTests

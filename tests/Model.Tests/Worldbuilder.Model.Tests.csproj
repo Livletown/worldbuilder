@@ -5,10 +5,10 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <RootNamespace>FantasyMap.Model.Tests</RootNamespace>
+    <RootNamespace>Worldbuilder.Model.Tests</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\1-Model\FantasyMap.Model.csproj" />
+    <ProjectReference Include="..\..\src\1-Model\Worldbuilder.Model.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />

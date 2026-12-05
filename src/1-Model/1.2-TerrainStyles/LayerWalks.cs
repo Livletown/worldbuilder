@@ -19,7 +19,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>The rules of a Square walk at one place along the line (rivers change them along the way).</summary>
 /// <param name="PieceLength">Typical length of a piece, km.</param>

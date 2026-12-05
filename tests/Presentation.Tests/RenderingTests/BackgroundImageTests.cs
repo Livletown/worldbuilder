@@ -11,11 +11,11 @@ using Avalonia;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Presentation.Rendering;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Presentation.Rendering;
 using Xunit;
 
-namespace FantasyMap.Presentation.Tests.RenderingTests;
+namespace Worldbuilder.Presentation.Tests.RenderingTests;
 
 public sealed class BackgroundImageTests
 {

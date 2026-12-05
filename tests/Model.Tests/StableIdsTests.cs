@@ -5,10 +5,10 @@
 
 using System.Collections.Generic;
 
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 using Xunit;
 
-namespace FantasyMap.Model.Tests;
+namespace Worldbuilder.Model.Tests;
 
 public sealed class StableIdsTests
 {

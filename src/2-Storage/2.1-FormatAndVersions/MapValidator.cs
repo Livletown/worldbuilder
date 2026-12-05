@@ -32,11 +32,11 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.TerrainStyles;
 
-namespace FantasyMap.Storage.FormatAndVersions;
+namespace Worldbuilder.Storage.FormatAndVersions;
 
 /// <summary>Finds consistency problems in a map.</summary>
 public static partial class MapValidator

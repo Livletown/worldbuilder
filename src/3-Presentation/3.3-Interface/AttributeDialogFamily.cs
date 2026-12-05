@@ -14,7 +14,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>Group family part of the attribute window (see the file header).</summary>
 public sealed partial class AttributeDialog

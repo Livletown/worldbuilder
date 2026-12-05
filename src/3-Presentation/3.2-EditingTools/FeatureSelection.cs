@@ -10,9 +10,9 @@
 // river or city that no longer exists (deleted, or undone) is unselected.
 
 using System;
-using FantasyMap.Model.MapDocument;
+using Worldbuilder.Model.MapDocument;
 
-namespace FantasyMap.Presentation.EditingTools;
+namespace Worldbuilder.Presentation.EditingTools;
 
 /// <summary>The selected river or city (see the file header).</summary>
 public sealed class FeatureSelection

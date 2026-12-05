@@ -17,7 +17,7 @@
 
 using System;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>
 /// The effects of a river on the provinces (see the file header).

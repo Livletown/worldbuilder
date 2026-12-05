@@ -21,7 +21,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>A uniform grid of square cells holding shape IDs by their boxes (see the file header).</summary>
 public sealed class GridIndex

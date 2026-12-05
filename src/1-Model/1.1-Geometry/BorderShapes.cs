@@ -8,7 +8,7 @@
 
 using System.Collections.Generic;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Exact shape comparisons of borders.</summary>
 internal static class BorderShapes

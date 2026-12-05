@@ -10,7 +10,7 @@
 
 using System;
 
-namespace FantasyMap.Model.Geometry;
+namespace Worldbuilder.Model.Geometry;
 
 /// <summary>Optional rules for ProvinceUpdater.Apply (see the file header). Every rule is off by default.</summary>
 internal sealed class ClaimRules

@@ -12,9 +12,9 @@
 // tool converts them to map units with the viewport.
 
 using Avalonia.Media;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Presentation.Rendering;
+namespace Worldbuilder.Presentation.Rendering;
 
 /// <summary>An editing tool plugged into a <see cref="MapView"/> (see the file header).</summary>
 public interface IMapTool

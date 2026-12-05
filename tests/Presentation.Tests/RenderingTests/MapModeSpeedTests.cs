@@ -25,14 +25,14 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using Avalonia.Headless.XUnit;
-using FantasyMap.Model.Attributes;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Presentation.Interface;
-using FantasyMap.Presentation.Rendering;
-using FantasyMap.Tests.Shared;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.Rendering;
+using Worldbuilder.Tests.Shared;
 using Xunit;
 
-namespace FantasyMap.Presentation.Tests.RenderingTests;
+namespace Worldbuilder.Presentation.Tests.RenderingTests;
 
 /// <summary>Speed of switching map modes on large maps.</summary>
 public sealed class MapModeSpeedTests

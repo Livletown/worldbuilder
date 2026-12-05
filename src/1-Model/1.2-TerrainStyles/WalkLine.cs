@@ -19,9 +19,9 @@
 
 using System;
 using System.Collections.Generic;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.TerrainStyles;
+namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>One corner of a walk, relative to the line it follows. Example: (120, -8) is 120 km along, 8 km to the left.</summary>
 /// <param name="Along">Distance along the followed line.</param>

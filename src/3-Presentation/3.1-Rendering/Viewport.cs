@@ -10,9 +10,9 @@
 // small class, with no screen code, lets tests check it exactly.
 
 using System;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Presentation.Rendering;
+namespace Worldbuilder.Presentation.Rendering;
 
 /// <summary>Pan and zoom state: map position to screen pixel and back (see the file header).</summary>
 public sealed class Viewport

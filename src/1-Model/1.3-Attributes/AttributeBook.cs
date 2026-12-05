@@ -24,7 +24,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 
-namespace FantasyMap.Model.Attributes;
+namespace Worldbuilder.Model.Attributes;
 
 /// <summary>
 /// The attributes of a map and the provinces' values (see the file header).

@@ -11,9 +11,9 @@
 // is explained in ProvinceMover.cs (1.1).
 
 using System;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>
 /// Moves (and optionally fits) one province. Example:

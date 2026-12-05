@@ -57,7 +57,8 @@ and docs. Accepted and written down:
   risk: the reader holds the whole file in memory several times over).
 - Open and save dialogs, autosave, crash recovery, compressed files: step 6.
 - Internal code names still start with `FantasyMap.` (namespaces, project
-  files). Renaming them changes nothing for users.
+  files). Renaming them changes nothing for users. (Done on 5 December 2026,
+  see `rename-to-worldbuilder.md`.)
 
 ## What to try
 Nothing new is visible in the app except its name. Open

@@ -8,9 +8,9 @@
 // file since format 1.0), not a user-created attribute.
 
 using System;
-using FantasyMap.Model.Geometry;
+using Worldbuilder.Model.Geometry;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>Renames a province. Example: <c>new RenameProvinceCommand("pv-1", "Westmarch")</c>.</summary>
 public sealed class RenameProvinceCommand : IMapCommand

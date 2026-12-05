@@ -15,10 +15,10 @@ using System;
 using System.Reflection;
 using System.Threading.Tasks;
 using Avalonia.Controls;
-using FantasyMap.Model.Geometry;
-using FantasyMap.Model.MapDocument;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
 
-namespace FantasyMap.Presentation.Interface;
+namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>
 /// The app's main window: version, the map view (with a demo map) and a status line.

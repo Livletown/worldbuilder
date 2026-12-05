@@ -6,9 +6,9 @@
 // rough stroke into a natural-looking border (design document, section 4).
 
 using System;
-using FantasyMap.Model.TerrainStyles;
+using Worldbuilder.Model.TerrainStyles;
 
-namespace FantasyMap.Model.MapDocument;
+namespace Worldbuilder.Model.MapDocument;
 
 /// <summary>
 /// A style choice for drawing. Example:

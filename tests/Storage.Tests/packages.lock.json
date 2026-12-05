@@ -157,13 +157,13 @@
           "xunit.v3.runner.common": "[3.2.2]"
         }
       },
-      "fantasymap.model": {
+      "worldbuilder.model": {
         "type": "Project"
       },
-      "fantasymap.storage": {
+      "worldbuilder.storage": {
         "type": "Project",
         "dependencies": {
-          "FantasyMap.Model": "[0.8.0, )"
+          "Worldbuilder.Model": "[0.8.0, )"
         }
       }
     }
