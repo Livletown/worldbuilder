@@ -1,0 +1,87 @@
+// BorderRestyler.cs
+//
+// WHAT: generates a border's style again at a new size (step 10c, the
+// "Regenerate border styles" option of the Scale tool). For a border that
+// still has its recipe (the rough guide, style, roughness and seed, step
+// 5), the guide is resized and turned like the province, and the style
+// makes a brand new line from it.
+//
+// WHY: a styled border has details of a certain size (small bays, crests).
+// Simply resizing a province 3 times makes those details 3 times bigger,
+// which looks wrong next to the borders around it. Generating the line
+// again from the resized guide keeps details at their usual size. With the
+// same seed, the new line keeps the "personality" of the old one.
+//
+// Borders without a recipe (drawn exactly, or cut by a later line) are
+// simply resized. The new line's ends are set exactly on the resized
+// junctions, so the outline stays closed.
+
+using System;
+using System.Collections.Generic;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.TerrainStyles;
+
+namespace Worldbuilder.Model.MapDocument;
+
+/// <summary>Generates border styles again after a resize (see the file header).</summary>
+public sealed class BorderRestyler
+{
+    private readonly Func<string, BorderRecipe?> recipeOf;
+    private readonly Func<string, int, TerrainStyle?> styleOf;
+
+    /// <summary>Creates a restyler from two look-ups.</summary>
+    /// <param name="recipeOf">A border ID -> its recipe, or null.</param>
+    /// <param name="styleOf">A style name and version -> the style, or null when unknown.</param>
+    public BorderRestyler(Func<string, BorderRecipe?> recipeOf, Func<string, int, TerrainStyle?> styleOf)
+    {
+        ArgumentNullException.ThrowIfNull(recipeOf);
+        ArgumentNullException.ThrowIfNull(styleOf);
+        this.recipeOf = recipeOf;
+        this.styleOf = styleOf;
+    }
+
+    /// <summary>A restyler reading an editor's recipes, built-in styles and the map's own styles.</summary>
+    /// <param name="editor">The editor.</param>
+    /// <returns>The restyler.</returns>
+    public static BorderRestyler For(MapEditor editor)
+    {
+        ArgumentNullException.ThrowIfNull(editor);
+        return new BorderRestyler(editor.FindRecipe,
+            (name, version) => StyleRegistry.Find(name, version) ?? editor.Features.FindCustomStyle(name, version));
+    }
+
+    /// <summary>
+    /// The new line of one border after a transform, from its start to its
+    /// end, or null when it has no recipe (or its style is unknown here).
+    /// </summary>
+    /// <param name="map">The map, to read the border's present ends.</param>
+    /// <param name="borderId">The border.</param>
+    /// <param name="transform">The resize (and turn, and move).</param>
+    /// <returns>The new line, or null.</returns>
+    public List<Position>? NewLine(ProvinceMap map, string borderId, ShapeTransform transform)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(borderId);
+        ArgumentNullException.ThrowIfNull(transform);
+        BorderRecipe? recipe = recipeOf(borderId);
+        TerrainStyle? style = recipe == null ? null : styleOf(recipe.StyleName, recipe.StyleVersion);
+        if (recipe == null || style == null || recipe.Guide.Count < 2)
+        {
+            return null;
+        }
+
+        List<Position> guide = new List<Position>();
+        foreach (Position p in recipe.Guide)
+        {
+            guide.Add(transform.Apply(p));
+        }
+
+        // The ends exactly on the resized junctions (the guide's ends are
+        // the junctions as they were drawn, within rounding).
+        List<Position> present = map.FullLine(map.GetBorder(borderId));
+        guide[0] = transform.Apply(present[0]);
+        guide[guide.Count - 1] = transform.Apply(present[present.Count - 1]);
+        double roughness = Math.Clamp(recipe.Roughness, BorderRecipe.MinimumRoughness, BorderRecipe.MaximumRoughness);
+        return style.Generate(guide, roughness, recipe.Seed);
+    }
+}

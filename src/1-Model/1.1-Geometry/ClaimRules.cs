@@ -9,6 +9,7 @@
 // names each rule and keeps the call short.
 
 using System;
+using System.Collections.Generic;
 
 namespace Worldbuilder.Model.Geometry;
 
@@ -30,10 +31,11 @@ internal sealed class ClaimRules
     public Func<Face, Position, string?>? ClaimUnclaimed { get; init; }
 
     /// <summary>
-    /// Move: the moved province, already taken out of the store. Areas
-    /// given to its ID by ClaimUnclaimed get its name and extra fields.
+    /// Move (and since step 10c also paste): the moved provinces, already
+    /// taken out of the store, or new pasted ones. Areas given to one of
+    /// their IDs by ClaimUnclaimed get its name and extra fields.
     /// </summary>
-    public Province? Detached { get; init; }
+    public IReadOnlyList<Province>? DetachedProvinces { get; init; }
 
     /// <summary>
     /// Move: an area that nobody claims stays empty, instead of becoming a
