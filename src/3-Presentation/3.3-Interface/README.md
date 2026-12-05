@@ -19,4 +19,6 @@ Rivers and cities (step 7b): River and City tools; the "New rivers" row (magnet,
 
 Split tool (step 10d): `MainWindowSplit.cs`, the Split row shown only while the Split tool is in use (key P): exact number or average size, method, the shape sliders in plain words, the style of new borders and of the selected centre's province, Re-roll, Apply, and a hint with the sizes the preview will make.
 
+Export (step 11): the "Export..." button (`MainWindowExport.cs`) opens `ExportDialog` (PNG or SVG, width, whole map or the part on screen, legend, rivers, cities, names; SVG: every date as a layer, values stored), suggests a file name (`ExportNames`), and hands the shown map mode and date to `IMapExport`. The pictures are made by 3.4, which this subset may not use: the app host (4.1) connects the two, as it does for files.
+
 Layout lives in .axaml files; the matching .axaml.cs file holds the code behind it.

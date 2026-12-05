@@ -20,6 +20,7 @@ public sealed class App : Application
 {
     private readonly IMapFiles? files;
     private readonly string? startupFile;
+    private readonly IMapExport? exporter;
 
     /// <summary>An app without file services (used by tests and design tools): open and save are off.</summary>
     public App()
@@ -29,10 +30,12 @@ public sealed class App : Application
     /// <summary>An app with file services.</summary>
     /// <param name="files">Opening, saving and autosaving maps.</param>
     /// <param name="startupFile">A map file to open at start, or null.</param>
-    public App(IMapFiles files, string? startupFile)
+    /// <param name="exporter">Making SVG and PNG pictures (step 11), or null to switch Export off.</param>
+    public App(IMapFiles files, string? startupFile, IMapExport? exporter = null)
     {
         this.files = files;
         this.startupFile = startupFile;
+        this.exporter = exporter;
     }
 
     /// <summary>
@@ -52,7 +55,7 @@ public sealed class App : Application
         // (as opposed to a phone or a browser, which we do not target).
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow(files, startupFile);
+            desktop.MainWindow = new MainWindow(files, startupFile, exporter);
         }
 
         base.OnFrameworkInitializationCompleted();

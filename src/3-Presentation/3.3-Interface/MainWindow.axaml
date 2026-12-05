@@ -39,7 +39,8 @@
       <WrapPanel Orientation="Horizontal">
         <Button x:Name="OpenButton" Content="Open..." Margin="0,0,6,0" Click="OnOpenClick" />
         <Button x:Name="SaveButton" Content="Save" Margin="0,0,6,0" Click="OnSaveClick" />
-        <Button x:Name="SaveAsButton" Content="Save as..." Margin="0,0,18,0" Click="OnSaveAsClick" />
+        <Button x:Name="SaveAsButton" Content="Save as..." Margin="0,0,6,0" Click="OnSaveAsClick" />
+        <Button x:Name="ExportButton" Content="Export..." Margin="0,0,18,0" Click="OnExportClick" ToolTip.Tip="Save the map mode and date shown as a PNG or SVG picture" />
         <Button x:Name="NewMapButton" Content="New empty map" Margin="0,0,6,0" Click="OnNewMapClick" />
         <Button x:Name="DemoMapButton" Content="Demo map" Margin="0,0,18,0" Click="OnDemoMapClick" />
         <RadioButton x:Name="PanToolButton" GroupName="Tools" Content="Pan" IsChecked="True" Margin="0,0,6,0" Click="OnToolClick" />

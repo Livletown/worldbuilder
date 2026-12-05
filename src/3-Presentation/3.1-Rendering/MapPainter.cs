@@ -88,6 +88,14 @@ public sealed class MapPainter
         }
     }
 
+    /// <summary>
+    /// How many real pixels one screen pixel covers (1 on screen). An
+    /// exported picture (step 11, ExportLayout) is drawn on a pretend screen
+    /// and enlarged; this tells the painter, so borders keep enough detail
+    /// for the enlarged picture (DetailLevels: error under half a REAL pixel).
+    /// </summary>
+    public double PixelRatio { get; set; } = 1.0;
+
     /// <summary>How many provinces the last picture drew (for tests and speed reports).</summary>
     public int LastDrawnCount { get; private set; }
 
@@ -129,7 +137,7 @@ public sealed class MapPainter
         }
 
         BoundingBox visible = viewport.VisibleMapBox(size.Width, size.Height);
-        int level = DetailLevels.LevelFor(viewport.Scale);
+        int level = DetailLevels.LevelFor(viewport.Scale * Math.Max(1.0, PixelRatio));
 
         // Pens are given in map units because the transform below scales
         // them too; dividing by the scale keeps them 1 pixel wide on screen.

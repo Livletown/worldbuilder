@@ -46,9 +46,11 @@ public sealed partial class MainWindow : Window
     /// </summary>
     /// <param name="files">Opening, saving and autosaving maps, or null to switch them off.</param>
     /// <param name="startupFile">A map file to open at start, or null for the demo map.</param>
-    public MainWindow(IMapFiles? files, string? startupFile)
+    /// <param name="exporter">Making SVG and PNG pictures (step 11), or null to switch Export off.</param>
+    public MainWindow(IMapFiles? files, string? startupFile, IMapExport? exporter = null)
     {
         this.files = files;
+        this.exporter = exporter;
         this.startupFile = startupFile;
         AskToSaveChanges = AskToSaveChangesWithDialogAsync;
         AskToRecover = AskToRecoverWithDialogAsync;
