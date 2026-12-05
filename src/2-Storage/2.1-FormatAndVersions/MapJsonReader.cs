@@ -11,7 +11,8 @@
 //      attributes with the provinces' values, (format 1.4) rivers and
 //      cities (FeaturesJson.cs) and (format 1.5) the history's dates and
 //      each province's dated values (HistoryJson.cs), (format 1.6) custom
-//      border styles (CustomStylesJson.cs), noting every missing or wrong
+//      border styles (CustomStylesJson.cs), (format 1.7) the cities' values
+//      (read with the provinces' values), noting every missing or wrong
 //      field. Unknown fields are kept (ExtraFields).
 //   5. Check the map's consistency with MapValidator (IDs exist, rings close...).
 //   6. If anything went wrong, throw ONE MapFileException listing every problem.
@@ -93,12 +94,17 @@ public static class MapJsonReader
             provinces.Add(ReadProvince(item, foundValues, foundHistory, problems));
         }
 
+        // Since format 1.7 cities have values too. Their problems are
+        // forgiven: a wrong city value is left out (CityValuesJson.cs says why).
+        List<FoundValues> cityValues = new List<FoundValues>();
+        List<FoundValues> cityHistory = new List<FoundValues>();
+        MapFeatures features = FeaturesJson.Read(top, cityValues, cityHistory, problems);
         AttributeBook attributes = AttributesJson.Read(top, problems);
         attributes = ProvinceValuesJson.ReadAll(attributes, foundValues, problems);
         Timeline timeline = HistoryJson.ReadDates(top, problems);
         ChangeLog changes = HistoryJson.ReadAll(attributes, timeline, foundHistory, problems);
+        (attributes, changes) = CityValuesJson.ReadAll(attributes, timeline, changes, cityValues, cityHistory);
         BackgroundImage? background = BackgroundJson.Read(top, problems);
-        MapFeatures features = FeaturesJson.Read(top, problems);
         ExtraFields mapExtras = top.Extras(FieldNames.KnownAtTop);
 
         if (problems.Count > 0)

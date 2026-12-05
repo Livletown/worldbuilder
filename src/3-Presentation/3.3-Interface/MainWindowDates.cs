@@ -233,7 +233,7 @@ public sealed partial class MainWindow
         if (changes > 0)
         {
             string question = "Delete the date '" + date.Label + "' and the " + changes
-                + " value change(s) made at it? (Undo brings them back.)";
+                + " value change(s) made at it, on provinces and cities? (Undo brings them back.)";
             if (await ChoiceDialog.AskAsync(this, "Delete date", question, "Delete", "Cancel") != 0)
             {
                 return;

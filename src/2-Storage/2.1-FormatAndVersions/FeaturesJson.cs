@@ -7,10 +7,16 @@
 //       "recipe": { "guide": [...], "style": "river", "styleVersion": 1,
 //                   "roughness": 0.4, "seed": 7 },        (optional)
 //       "magnet": false, "split": false, "channel": true, "channelWidth": 12 } ],
-//   "cities": [ { "id": "ct-...", "name": "Kemper", "x": 120, "y": 80 } ]
+//   "cities": [ { "id": "ct-...", "name": "Kemper", "x": 120, "y": 80,
+//                 "values": { ... }, "history": { ... } } ]
 //
-// Since format 1.6 (step 6c) it also reads and writes the custom border
-// styles, through CustomStylesJson.
+// Since format 1.7 (step 10c) a city may have "values" and "history",
+// written exactly like a province's (ProvinceValuesJson.cs, HistoryJson.cs):
+// cities have the same attributes as provinces. Both are optional; an
+// older app keeps them as unknown fields.
+//
+// Wrong city values are left out instead of refusing the file: see
+// CityValuesJson.cs, which reads them.
 //
 // WHY A SEPARATE FILE: MapJsonReader and MapJsonWriter are near the
 // 300-line limit; this keeps everything about rivers and cities in one place.
@@ -27,6 +33,7 @@ using System.Text.Json.Nodes;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.TerrainStyles;
+using Worldbuilder.Model.Time;
 
 namespace Worldbuilder.Storage.FormatAndVersions;
 
@@ -35,9 +42,12 @@ internal static class FeaturesJson
 {
     /// <summary>Reads both lists; absent lists give no rivers or no cities.</summary>
     /// <param name="top">The top of the file.</param>
+    /// <param name="foundValues">Where each city's "values" object is added (read later, with the provinces' values).</param>
+    /// <param name="foundHistory">Where each city's "history" object is added.</param>
     /// <param name="problems">Where problems are added.</param>
     /// <returns>The rivers and cities (wrong ones are left out; problems say why).</returns>
-    public static MapFeatures Read(JsonFieldReader top, List<string> problems)
+    public static MapFeatures Read(JsonFieldReader top, List<FoundValues> foundValues, List<FoundValues> foundHistory,
+        List<string> problems)
     {
         List<River> rivers = new List<River>();
         foreach (JsonFieldReader item in Items(top, FieldNames.Rivers, problems))
@@ -56,6 +66,7 @@ internal static class FeaturesJson
             string name = item.Text(FieldNames.Name);
             Position position = new Position(item.Number(FieldNames.X), item.Number(FieldNames.Y));
             cities.Add(new City(id, name, position, item.Extras(FieldNames.KnownInCity)));
+            FindValues(item, id, foundValues, foundHistory);
         }
 
         // Two features with the same ID: the problem is reported here, and
@@ -93,7 +104,8 @@ internal static class FeaturesJson
     /// <summary>Writes both lists (nothing for an empty list, so such files look as before).</summary>
     /// <param name="writer">The JSON writer, inside the top object.</param>
     /// <param name="features">The rivers and cities.</param>
-    public static void Write(Utf8JsonWriter writer, MapFeatures features)
+    /// <param name="time">The attributes with their history (for the cities' values).</param>
+    public static void Write(Utf8JsonWriter writer, MapFeatures features, TimedAttributes time)
     {
         if (features.Rivers.Count > 0)
         {
@@ -126,6 +138,8 @@ internal static class FeaturesJson
                 writer.WriteString(FieldNames.Name, city.Name);
                 writer.WriteNumber(FieldNames.X, city.Position.X);
                 writer.WriteNumber(FieldNames.Y, city.Position.Y);
+                ProvinceValuesJson.Write(writer, time.Starting, city.Id);
+                HistoryJson.WriteProvince(writer, time, city.Id);
                 MapJsonWriter.WriteExtras(writer, city.Extras);
                 writer.WriteEndObject();
             }
@@ -134,6 +148,23 @@ internal static class FeaturesJson
         }
 
         CustomStylesJson.Write(writer, features.CustomStyles);
+    }
+
+    // Notes a city's optional "values" and "history" objects; they are read
+    // once every attribute and date is known (MapJsonReader.Read).
+    private static void FindValues(JsonFieldReader item, string cityId, List<FoundValues> foundValues, List<FoundValues> foundHistory)
+    {
+        JsonObject? values = item.OptionalObject(FieldNames.Values);
+        if (values != null)
+        {
+            foundValues.Add(new FoundValues(cityId, values, JsonFieldReader.Join(item.Path, FieldNames.Values)));
+        }
+
+        JsonObject? history = item.OptionalObject(FieldNames.History);
+        if (history != null)
+        {
+            foundHistory.Add(new FoundValues(cityId, history, JsonFieldReader.Join(item.Path, FieldNames.History)));
+        }
     }
 
     // Reads one river; null (with a problem) when it cannot be made.

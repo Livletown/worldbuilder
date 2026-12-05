@@ -69,7 +69,7 @@ internal static partial class HistoryJson
         writer.WriteEndArray();
     }
 
-    /// <summary>Writes a province's "history", in the attributes' order, each list sorted by date (nothing when it has none).</summary>
+    /// <summary>Writes a province's (or, since format 1.7, a city's) "history", in the attributes' order, each list sorted by date (nothing when it has none).</summary>
     /// <param name="writer">The JSON writer, inside the province's object.</param>
     /// <param name="history">The attributes with their history.</param>
     /// <param name="provinceId">The province's ID.</param>

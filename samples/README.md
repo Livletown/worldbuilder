@@ -19,6 +19,7 @@ text (see `tests/Storage.Tests/SampleFileTests.cs`).
   Year 1204). From 1066 Westmarch has 15,000 people and Côte-d'Estval is
   Westron; from 1204 Côte-d'Estval is Estvalais again and Westmarch's note is
   gone (a change to "no value").
+  City values (format 1.7): Westhold is Westron and has 8,000 people.
 
 The IDs here are readable names ("bd-river") to make the sample easy to
 follow. Maps made by the app use random IDs such as "bd-7k2m9q4x1c0z".

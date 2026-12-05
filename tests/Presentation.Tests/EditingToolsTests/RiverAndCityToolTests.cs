@@ -5,8 +5,9 @@
 // carves a fjord into an island, the side panel switches it off again, a
 // click adds a city, dragging moves it, the Delete key removes it, Ctrl+Z
 // brings it back, leaving the City tool unselects, and the pen follows a
-// magnet river. A picture of the
-// result is saved for the step report.
+// magnet river. Step 10c: the panel sets a city's value, and the map mode
+// of that attribute fills the city's square with the value's colour.
+// A picture of the result is saved for the step report.
 //
 // WHY: as WindowDrawingTests: the whole chain a user goes through
 // (window -> map view -> tool -> command -> redraw) is checked.
@@ -18,7 +19,9 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Threading;
+using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Interface;
@@ -141,6 +144,52 @@ public sealed class RiverAndCityToolTests
         {
             window.Close();
         }
+    }
+
+    [AvaloniaFact]
+    public void The_panel_sets_a_city_value_and_its_map_mode_colours_the_city()
+    {
+        MainWindow window = OpenWithIsland();
+        try
+        {
+            EditingSession session = window.Session!;
+            CategoryChoice red = new CategoryChoice("ch-red", "Red folk", new MapColour(0xE0, 0x10, 0x10));
+            AttributeDefinition culture = AttributeDefinition.MakeCategory("at-culture", "Culture", new[] { red });
+            Assert.True(session.Editor.Execute(new CreateAttributeCommand(culture)).WasDone);
+            session.UseTool(ToolChoice.City);
+            Click(window, new Position(600, 600));
+            City city = Assert.Single(session.Editor.Features.Cities);
+
+            FeaturePanel panel = window.FindControl<FeaturePanel>("FeatureSidePanel")!;
+            CommandResult result = panel.SetCityValue("at-culture", AttributeValue.FromChoice("ch-red"))!;
+            Assert.True(result.WasDone, result.RefusalReason);
+            Assert.Equal(AttributeValue.FromChoice("ch-red"), session.Editor.Attributes.ValueOf("at-culture", city.Id));
+
+            // Leave the City tool so its selection mark does not cover the square.
+            session.UseTool(ToolChoice.Pan);
+            window.ShowMapMode("at-culture");
+            Dispatcher.UIThread.RunJobs();
+            Color seen = PixelAtMap(window, city.Position);
+            Assert.True(seen.R > 180 && seen.G < 80 && seen.B < 80, seen.ToString());
+            RenderingTests.MapImages.Save(window.CaptureRenderedFrame()!, "city-values-step-10c.png");
+
+            // Undo removes the value: the square is drawn as usual again (dark).
+            session.Undo();
+            Dispatcher.UIThread.RunJobs();
+            Color after = PixelAtMap(window, city.Position);
+            Assert.True(after.R < 100, after.ToString());
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static Color PixelAtMap(MainWindow window, Position where)
+    {
+        MapView view = window.FindControl<MapView>("MapArea")!;
+        Point at = ToWindow(window, view, where);
+        return RenderingTests.MapImages.PixelAt(window.CaptureRenderedFrame()!, (int)at.X, (int)at.Y);
     }
 
     private static bool HasPositionNear(ProvinceMap map, Position where)

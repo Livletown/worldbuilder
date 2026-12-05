@@ -51,7 +51,7 @@ public sealed class MapDocument
     /// <param name="changes">The dated changes of the values (step 9), or null for none.</param>
     /// <exception cref="ArgumentException">
     /// A recipe names a border that does not exist, two recipes name the same border,
-    /// a value or a dated change belongs to a province that does not exist, or a
+    /// a value or a dated change belongs to a province or city that does not exist, or a
     /// dated change names an unknown date or attribute.
     /// </exception>
     public MapDocument(IEnumerable<MapPoint> points, IEnumerable<Border> borders, IEnumerable<BorderRecipe> recipes,
@@ -158,12 +158,20 @@ public sealed class MapDocument
         return null;
     }
 
+    // Since step 10c a value may also belong to a city (cities have the
+    // same attributes as provinces), so both kinds of ID are accepted.
     private void CheckValuesBelongToProvinces()
     {
+        // The IDs that may own values: provinces' and cities'.
         HashSet<string> provinceIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (Province province in Provinces)
         {
             provinceIds.Add(province.Id);
+        }
+
+        foreach (City city in Features.Cities)
+        {
+            provinceIds.Add(city.Id);
         }
 
         foreach (AttributeDefinition attribute in Attributes.Attributes)
@@ -172,7 +180,7 @@ public sealed class MapDocument
             {
                 if (!provinceIds.Contains(provinceId))
                 {
-                    throw new ArgumentException("A value of attribute '" + attribute.Name + "' belongs to province '" + provinceId + "', which does not exist.");
+                    throw new ArgumentException("A value of attribute '" + attribute.Name + "' belongs to province or city '" + provinceId + "', which does not exist.");
                 }
             }
 
@@ -180,7 +188,7 @@ public sealed class MapDocument
             {
                 if (!provinceIds.Contains(provinceId))
                 {
-                    throw new ArgumentException("A dated value of attribute '" + attribute.Name + "' belongs to province '" + provinceId + "', which does not exist.");
+                    throw new ArgumentException("A dated value of attribute '" + attribute.Name + "' belongs to province or city '" + provinceId + "', which does not exist.");
                 }
             }
         }

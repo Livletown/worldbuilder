@@ -6,6 +6,9 @@
 // For a group family (step 7 part B), one level is shown: each province
 // gets the colour of its group on that level.
 //
+// Since step 10c cities have values too: the same map mode also colours
+// each city's square (ICityColouring, used by FeaturePainter).
+//
 // WHY A FUNCTION FOR THE BOOK: the attribute book is replaced by a new one
 // at every change (it is never changed in place). Asking "what is the book
 // now?" each time means this colouring never shows old values.
@@ -18,7 +21,7 @@ using Worldbuilder.Model.Geometry;
 namespace Worldbuilder.Presentation.Rendering;
 
 /// <summary>Colours provinces by one attribute (see the file header).</summary>
-public sealed class AttributeColouring : IProvinceColouring
+public sealed class AttributeColouring : IProvinceColouring, ICityColouring
 {
     /// <summary>The colour of a province that has no value (light grey).</summary>
     public static readonly Color NoValueColour = Color.FromRgb(0xD9, 0xD9, 0xD9);
@@ -48,17 +51,30 @@ public sealed class AttributeColouring : IProvinceColouring
     public Color ColourOf(Province province)
     {
         ArgumentNullException.ThrowIfNull(province);
+        return ColourOfValue(province.Id) ?? NoValueColour;
+    }
+
+    /// <inheritdoc/>
+    public Color? CityColourOf(string cityId)
+    {
+        ArgumentNullException.ThrowIfNull(cityId);
+        return ColourOfValue(cityId);
+    }
+
+    // The colour of a province's or city's value, or null when it has none.
+    private Color? ColourOfValue(string id)
+    {
         AttributeBook book = currentBook();
         AttributeDefinition? attribute = book.Find(AttributeId);
         if (attribute == null)
         {
-            return NoValueColour;
+            return null;
         }
 
-        MapColour? colour = AttributeColours.ColourOf(attribute, book.ValueOf(AttributeId, province.Id), LevelId);
+        MapColour? colour = AttributeColours.ColourOf(attribute, book.ValueOf(AttributeId, id), LevelId);
         if (colour == null)
         {
-            return NoValueColour;
+            return null;
         }
 
         return Color.FromRgb(colour.Value.Red, colour.Value.Green, colour.Value.Blue);

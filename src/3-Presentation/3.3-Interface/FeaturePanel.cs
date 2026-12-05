@@ -5,6 +5,8 @@
 //   - its name (applied with Enter or when leaving the box);
 //   - for a river: its three effects, each on or off (magnet, split, water
 //     channel), and the channel's width in map units;
+//   - for a city (step 10c): its values, one row per attribute
+//     (FeaturePanelValues.cs);
 //   - a Delete button (the Delete key does the same).
 //
 // WHY: Alban's choice (5 December 2026): each effect is the user's choice,
@@ -23,7 +25,7 @@ using Worldbuilder.Model.MapDocument;
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>Shows and edits the selected river or city (see the file header).</summary>
-public sealed class FeaturePanel : UserControl
+public sealed partial class FeaturePanel : UserControl
 {
     private readonly StackPanel content = new StackPanel { Margin = new Thickness(8), Spacing = 6 };
     private EditingSession? session;
@@ -52,6 +54,7 @@ public sealed class FeaturePanel : UserControl
         {
             session.Features.Changed -= OnChanged;
             session.Editor.FeaturesChanged -= OnChanged;
+            session.Editor.AttributesChanged -= OnChanged;
         }
 
         session = newSession;
@@ -59,6 +62,7 @@ public sealed class FeaturePanel : UserControl
         {
             session.Features.Changed += OnChanged;
             session.Editor.FeaturesChanged += OnChanged;
+            session.Editor.AttributesChanged += OnChanged;
         }
 
         Rebuild();
@@ -93,6 +97,7 @@ public sealed class FeaturePanel : UserControl
     {
         nameBox?.Retire();
         widthBox?.Retire();
+        RetireValueBoxes();
         nameBox = null;
         widthBox = null;
         content.Children.Clear();
@@ -112,6 +117,10 @@ public sealed class FeaturePanel : UserControl
         if (river != null)
         {
             AddRiverSettings(river);
+        }
+        else
+        {
+            AddCityValues(city!);
         }
 
         Button delete = new Button { Content = river != null ? "Delete river" : "Delete city" };
@@ -180,16 +189,19 @@ public sealed class FeaturePanel : UserControl
 
     private CommandResult? Run(IFeatureCommand command)
     {
-        if (session == null)
-        {
-            return null;
-        }
+        EditingSession? current = session;
+        return current == null ? null : RunGuarded(() => current.Editor.Execute(command));
+    }
 
+    // Runs one command (a feature command, or a city value command from
+    // FeaturePanelValues.cs) and tells the status line what happened.
+    private CommandResult? RunGuarded(Func<CommandResult> execute)
+    {
         CommandResult result;
         applying = true;
         try
         {
-            result = session.Editor.Execute(command);
+            result = execute();
         }
         catch (Exception problem)
         {
@@ -202,7 +214,7 @@ public sealed class FeaturePanel : UserControl
             applying = false;
         }
 
-        StatusMessage?.Invoke(this, result.WasDone ? result.CommandName + ": done." : result.CommandName + " refused: " + result.RefusalReason);
+        StatusMessage?.Invoke(this, result.WasDone ? result.CommandName + ": done (Ctrl+Z to undo)." : result.CommandName + " refused: " + result.RefusalReason);
         return result;
     }
 

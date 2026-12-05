@@ -207,7 +207,7 @@ internal static class ProvinceValuesJson
 }
 
 /// <summary>A province's "values" object, as found while reading the provinces (read once all attributes are known).</summary>
-/// <param name="ProvinceId">The province's ID.</param>
+/// <param name="ProvinceId">The province's ID (since format 1.7 also a city's ID, see CityValuesJson.cs).</param>
 /// <param name="Values">The "values" object.</param>
 /// <param name="Path">Where it is in the file, for example "provinces[3].values".</param>
 internal sealed record FoundValues(string ProvinceId, JsonObject Values, string Path);

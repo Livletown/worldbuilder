@@ -242,10 +242,12 @@ public sealed partial class MapEditor
     {
         List<BorderRecipe> recipeList = new List<BorderRecipe>(recipes.Values);
         recipeList.Sort((first, second) => string.CompareOrdinal(first.BorderId, second.BorderId));
-        // Values of provinces that no longer exist (merged away, for
-        // example) stay in the book, so that undo can bring them back; they
-        // are left out of the saved picture.
-        TimedAttributes attributes = Timed.OnlyProvinces(Map.HasProvince);
+        // Values of provinces or cities that no longer exist (merged away
+        // or deleted, for example) stay in the book, so that undo can bring
+        // them back; they are left out of the saved picture. Since step 10c
+        // cities have values too.
+        MapFeatures features = Features;
+        TimedAttributes attributes = Timed.OnlyProvinces(id => Map.HasProvince(id) || features.FindCity(id) != null);
         // Channel records are kept in memory only (ShapeRecord.cs).
         return new MapDocument(Map.Points, Map.Borders, recipeList, Map.Provinces, extras, Background, attributes.Starting,
             Features.WithoutRecords(), attributes.Timeline, attributes.Log);

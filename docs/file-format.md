@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.5
+# Worldbuilder map file format, version 1.7
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -165,6 +165,23 @@ Rivers are lines on the map that are not province borders (step 7b).
 ```
 A named place, drawn as a small square. Unknown fields are kept.
 
+Since 1.7 (step 10c) a city may also have `values` and `history`, written
+exactly like a province's (2.6, 2.10): cities have the same attributes as
+provinces, except group families (only provinces are placed in groups).
+```json
+{ "id": "ct-...", "name": "Kemper", "x": 120, "y": 80,
+  "values": { "at-culture": "ch-breton" },
+  "history": { "at-culture": [ { "date": "dt-1066", "value": "ch-ash" } ] } }
+```
+Forgiven on purpose: a city value or dated change that names an attribute,
+a choice or a date that does not exist, or that has the wrong kind, is left
+out and the file is still opened. A 1.6 app keeps these fields as unknown
+fields without reading them, so after its user deletes an attribute, a
+choice or a date, the kept city values may name something gone. A city
+value for a group family is left out the same way (only provinces are
+placed in groups). Still refused: a city `values` or `history` that is not
+an object in curly brackets, which no app writes.
+
 ### 2.9 Dates (since 1.5)
 The history's dates (step 9). Province shapes never change with time;
 only attribute values do (design decision 9a).
@@ -226,7 +243,7 @@ border's recipe (`style`, `styleVersion`) still names what made it.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.6`), even after opening
+- An app always saves in its own version (today `1.7`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -245,6 +262,8 @@ border's recipe (`style`, `styleVersion`) still names what made it.
   new built-in styles (`smooth`, `rule`, `river` version 3,
   `noisy-fractured`, `smooth-fractured`, `fjords`) are kept by older apps;
   their lines are saved, so the map looks the same.
+  1.7 (step 10c) adds the optional city `values` and `history` (2.8); a
+  1.6 app keeps them as unknown fields (it neither shows nor changes them).
 
 **Rules for future versions.** New fields may be added to the top of the file,
 to points, borders, recipes and provinces. They may NOT be added inside ring
