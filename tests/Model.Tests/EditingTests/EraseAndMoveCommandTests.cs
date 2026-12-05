@@ -105,7 +105,9 @@ public sealed class EraseAndMoveCommandTests
             }
 
             done++;
-            ProvinceChecks.AssertConsistent(editor.Map, 0.5, false);
+            // Outlines are drawn with the fine snap distance (MoveProvinceCommand.cs),
+            // so junctions may lie closer together than the pen's 0.5.
+            ProvinceChecks.AssertConsistent(editor.Map, FineSnap.From(0.5), false);
         }
 
         Assert.True(done >= 10, $"only {done} of 25 moves were made");

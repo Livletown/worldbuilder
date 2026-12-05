@@ -31,7 +31,7 @@ public sealed class MoveProvinceCommand : IMapCommand
     /// <param name="provinceId">The province to move.</param>
     /// <param name="offset">How far to move it, in map units.</param>
     /// <param name="fitDistance">0 for no fitting; otherwise the widest gap or overlap to close, in map units.</param>
-    /// <param name="snapDistance">The snap distance, in map units, greater than 0 (as for the pen).</param>
+    /// <param name="snapDistance">The snap distance, in map units, greater than 0 (as for the pen). The outlines are drawn with the smaller FineSnap.From(snapDistance).</param>
     /// <exception cref="ArgumentException">When a distance is not a usable number.</exception>
     public MoveProvinceCommand(string provinceId, Position offset, double fitDistance, double snapDistance)
     {
@@ -67,7 +67,9 @@ public sealed class MoveProvinceCommand : IMapCommand
             return "The province no longer exists.";
         }
 
-        ProvinceChanges changes = map.MoveProvince(provinceId, offset, fitDistance, snapDistance);
+        // Drawn with the fine snap distance, as a moved group is
+        // (TransformProvincesCommand.cs explains why).
+        ProvinceChanges changes = map.MoveProvince(provinceId, offset, fitDistance, FineSnap.From(snapDistance));
         return changes.RefusalReason;
     }
 }

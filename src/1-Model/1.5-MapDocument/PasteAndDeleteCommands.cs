@@ -34,7 +34,7 @@ public sealed class PasteProvincesCommand : IMapCommand, ICopiesValues
     /// <param name="copies">The copied provinces, at least one.</param>
     /// <param name="offset">How far from where they were copied, in map units.</param>
     /// <param name="fitDistance">0 for no fitting; otherwise the widest gap or overlap to close, in map units.</param>
-    /// <param name="snapDistance">The snap distance, in map units, above 0.</param>
+    /// <param name="snapDistance">The snap distance, in map units, above 0. The outlines are drawn with the smaller FineSnap.From(snapDistance).</param>
     /// <exception cref="ArgumentException">No copy, or a distance that is not a usable number.</exception>
     public PasteProvincesCommand(IEnumerable<CopiedProvince> copies, Position offset, double fitDistance, double snapDistance)
     {
@@ -93,7 +93,10 @@ public sealed class PasteProvincesCommand : IMapCommand, ICopiesValues
             valuesFrom[newId] = copy.SourceId;
         }
 
-        ProvinceChanges changes = map.PlaceShapes(shapes, fitDistance, snapDistance, out Dictionary<string, string> pieces);
+        // Drawn with the fine snap distance, as a moved outline is
+        // (TransformProvincesCommand.cs explains why: the pen's snap would
+        // glue the close details of a styled border to each other).
+        ProvinceChanges changes = map.PlaceShapes(shapes, fitDistance, FineSnap.From(snapDistance), out Dictionary<string, string> pieces);
         if (changes.WasRefused)
         {
             valuesFrom.Clear();

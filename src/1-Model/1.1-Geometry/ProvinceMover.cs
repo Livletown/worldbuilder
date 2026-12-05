@@ -3,7 +3,7 @@
 // WHAT: moves a province to another place on the map, and can "fit" it to
 // the borders of the provinces it lands next to (step 6b).
 //
-// HOW, in five steps:
+// HOW, in six steps:
 //   1. Remember the province (ID, name, extra fields) and its outer outline.
 //   2. Lift it out: the province is taken out of the store, and its borders
 //      that no other province uses are erased. Borders it shared with a
@@ -23,6 +23,9 @@
 //      fit distance of it) join the moved province too. Pieces of it that
 //      touch are merged into one (ProvinceMoverPieces.cs). Other empty areas
 //      stay empty.
+//   6. Clean up: a piece of the new outline that no province uses on either
+//      side (a stray line between two empty slivers) is erased
+//      (ProvinceMoverCleanUp.cs).
 //
 // STEP 10b BUG (found with a map of the project owner): where the moved
 // outline runs within the snap distance along a neighbour's border, the
@@ -37,7 +40,7 @@
 // (8 screen pixels each side) can be crossed by such a piece and is then
 // cut, instead of being left whole.
 //
-// STEP 10c: the five steps are now written once, for a whole group of
+// STEP 10c: the steps are now written once, for a whole group of
 // provinces (ProvinceGroupMover.cs); a single move is a group of one. The
 // group's checks (CheckShapes, VanishedProvince) are at the end of this file.
 //
