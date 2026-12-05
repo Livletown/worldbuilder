@@ -128,14 +128,22 @@ public sealed class CityAttributeTests
             window.ShowMapMode("at-culture");
             Dispatcher.UIThread.RunJobs();
             Assert.Equal("at-culture", session.Painter.AttributeId);
-            session.Painter.Value = AttributeValue.FromChoice("ch-red");
-            session.Painter.ValueChosen = true;
+
+            // The value is chosen in the Paint row, as a user does.
+            ComboBox values = window.FindControl<ComboBox>("PaintValueBox")!;
+            values.SelectedIndex = new System.Collections.Generic.List<string>((System.Collections.Generic.IEnumerable<string>)values.ItemsSource!).IndexOf("Red folk");
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(session.Painter.ValueChosen);
 
             Window.Stroke(window, new Position(550, 600), new Position(650, 600));
 
-            Assert.Equal(AttributeValue.FromChoice("ch-red"), session.Editor.Attributes.ValueOf("at-culture", city.Id));
             string provinceId = session.Editor.Map.Provinces[0].Id;
-            Assert.Equal(AttributeValue.FromChoice("ch-red"), session.Editor.Attributes.ValueOf("at-culture", provinceId));
+            AttributeValue? cityValue = session.Editor.Attributes.ValueOf("at-culture", city.Id);
+            AttributeValue? provinceValue = session.Editor.Attributes.ValueOf("at-culture", provinceId);
+            string state = "city " + cityValue + ", province " + provinceValue + ", city at " + city.Position
+                + ", scale " + window.FindControl<Rendering.MapView>("MapArea")!.Viewport.Scale;
+            Assert.True(Equals(AttributeValue.FromChoice("ch-red"), cityValue), state);
+            Assert.True(Equals(AttributeValue.FromChoice("ch-red"), provinceValue), state);
         }
         finally
         {
