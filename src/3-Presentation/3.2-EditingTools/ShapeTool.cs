@@ -13,6 +13,11 @@
 //   - Delete (or Backspace): delete the selected inner nodes (junctions
 //     can only be moved: deleting one would change which borders meet);
 //   - Escape: unselect the nodes.
+//   - a click on a lone line (a border with no province) or a river edits
+//     it (Shift-click: edits it too); lines chosen with the Select tool
+//     are edited when this tool is picked. A river's two ends are ordinary
+//     nodes: they can be moved and deleted (2 nodes always stay). After
+//     0.15.0, the project owner's request "editing rivers and lone edges".
 // Each drag, new node or deletion is one "Edit shape" command
 // (ReshapeBordersCommand, subset 1.5), so one undo step.
 //
@@ -38,7 +43,7 @@ using Worldbuilder.Presentation.Rendering;
 namespace Worldbuilder.Presentation.EditingTools;
 
 /// <summary>Edits provinces' borders node by node (see the file header).</summary>
-public sealed partial class ShapeTool : IMapTool
+public sealed partial class ShapeTool : IMapTool, IUndoesOwnSteps
 {
     /// <summary>How near (in pixels) a press must be to grab a node.</summary>
     public const double NodePixels = 6.0;
@@ -61,6 +66,8 @@ public sealed partial class ShapeTool : IMapTool
     private readonly MapView view;
     private readonly MapEditor editor;
     private readonly List<string> provinceIds = new List<string>();
+    private readonly List<string> lineIds = new List<string>();   // lone lines (border IDs) being edited
+    private readonly List<string> riverIds = new List<string>();  // rivers being edited
     private readonly HashSet<ShapeNode> selected = new HashSet<ShapeNode>();
     private bool editRoutes = true;
     private ShapeNodes? nodes;
@@ -103,7 +110,19 @@ public sealed partial class ShapeTool : IMapTool
         get { return provinceIds; }
     }
 
-    /// <summary>The lines and nodes shown, or null when no province is edited.</summary>
+    /// <summary>The lone lines (border IDs) being edited.</summary>
+    public IReadOnlyList<string> EditedLoneLines
+    {
+        get { return lineIds; }
+    }
+
+    /// <summary>The rivers being edited.</summary>
+    public IReadOnlyList<string> EditedRivers
+    {
+        get { return riverIds; }
+    }
+
+    /// <summary>The lines and nodes shown, or null when nothing is edited.</summary>
     public ShapeNodes? Nodes
     {
         get { return nodes; }
@@ -134,54 +153,10 @@ public sealed partial class ShapeTool : IMapTool
         }
     }
 
-    /// <summary>Starts editing some provinces (for example those chosen with the Select tool).</summary>
-    /// <param name="ids">The provinces; may be empty.</param>
-    public void Edit(IEnumerable<string> ids)
-    {
-        ArgumentNullException.ThrowIfNull(ids);
-        provinceIds.Clear();
-        foreach (string id in ids)
-        {
-            if (provinceIds.Count == MostProvinces)
-            {
-                StatusMessage?.Invoke(this, "Only the first " + MostProvinces + " selected provinces are edited (more would be too slow).");
-                break;
-            }
-
-            provinceIds.Add(id);
-        }
-
-        selected.Clear();
-        Refresh();
-    }
-
     /// <summary>Stops listening to the editor (call before throwing the tool away).</summary>
     public void Detach()
     {
         editor.Changed -= OnMapChanged;
-    }
-
-    /// <summary>Adds a province to those being edited (Shift-click in the app).</summary>
-    /// <param name="provinceId">The province.</param>
-    public void AddProvince(string provinceId)
-    {
-        ArgumentNullException.ThrowIfNull(provinceId);
-        if (!provinceIds.Contains(provinceId) && provinceIds.Count < MostProvinces)
-        {
-            provinceIds.Add(provinceId);
-            Refresh();
-        }
-    }
-
-    private string DescribeProvinces()
-    {
-        if (provinceIds.Count == 1)
-        {
-            string name = editor.Map.HasProvince(provinceIds[0]) ? editor.Map.GetProvince(provinceIds[0]).Name : "";
-            return name.Length > 0 ? "\"" + name + "\"" : "the province";
-        }
-
-        return provinceIds.Count + " provinces";
     }
 
     // The map changed (this tool's command, undo, another tool): the nodes
@@ -195,6 +170,8 @@ public sealed partial class ShapeTool : IMapTool
     {
         ShapeNodes? before = nodes;
         provinceIds.RemoveAll(id => !editor.Map.HasProvince(id));
+        lineIds.RemoveAll(id => !editor.Map.HasBorder(id));
+        riverIds.RemoveAll(id => editor.Features.FindRiver(id) == null);
         Refresh();
         selected.RemoveWhere(node => !node.IsJunction && !(movingSelection && SameNodeCount(before, node.BorderId!)));
     }
@@ -209,7 +186,19 @@ public sealed partial class ShapeTool : IMapTool
 
     private void Refresh()
     {
-        nodes = provinceIds.Count == 0 ? null : ShapeNodes.Build(editor.Map, provinceIds, editor.FindRecipe, editRoutes);
+        List<River> rivers = new List<River>();
+        foreach (string riverId in riverIds)
+        {
+            River? river = editor.Features.FindRiver(riverId);
+            if (river != null)
+            {
+                rivers.Add(river);
+            }
+        }
+
+        nodes = provinceIds.Count + lineIds.Count + rivers.Count == 0
+            ? null
+            : ShapeNodes.Build(editor.Map, provinceIds, lineIds, rivers, editor.FindRecipe, editRoutes);
         if (nodes == null)
         {
             selected.Clear();

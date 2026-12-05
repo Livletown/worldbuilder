@@ -72,6 +72,13 @@ public sealed class MapPainter
     public Rect BackgroundImageArea { get; set; }
 
     /// <summary>
+    /// True (the default): the background image is drawn. False: it is
+    /// hidden for now, without being removed from the map (after 0.15.0,
+    /// the project owner's request "option to hide the background").
+    /// </summary>
+    public bool ShowBackgroundImage { get; set; } = true;
+
+    /// <summary>
     /// How opaque province fills are, from 0 (invisible, only borders) to 1
     /// (solid, the default). Lower it to see a background image through the map.
     /// </summary>
@@ -122,7 +129,7 @@ public sealed class MapPainter
         ArgumentNullException.ThrowIfNull(viewport);
         context.FillRectangle(BrushOf(BackgroundColour), new Rect(size));
         LastDrawnCount = 0;
-        if (BackgroundImage != null)
+        if (BackgroundImage != null && ShowBackgroundImage)
         {
             using (context.PushClip(new Rect(size)))
             using (context.PushTransform(MapToScreen(viewport)))

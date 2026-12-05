@@ -172,6 +172,52 @@ public sealed class SplitPlannerTests
     }
 
     [Fact]
+    public void Curved_cuts_bend_more_than_straight_cuts_and_keep_halves_balanced()
+    {
+        // After 0.15.0, "straight cuts but less straight": the line between
+        // the two halves of a 400 x 300 rectangle wanders further across
+        // its rows than a straight cut's, and neither half is tiny.
+        (MapEditor editor, string land) = Rectangle();
+        double straight = 0;
+        double curved = 0;
+        for (int seed = 1; seed <= 8; seed++)
+        {
+            straight += CutWander(SplitPlanner.Plan(editor.Map, land, SplitTestMaps.NoRivers,
+                new SplitSettings { Number = 2, Method = SplitMethod.StraightCuts, Seed = seed }));
+            SplitPlan plan = SplitPlanner.Plan(editor.Map, land, SplitTestMaps.NoRivers,
+                new SplitSettings { Number = 2, Method = SplitMethod.CurvedCuts, Seed = seed });
+            curved += CutWander(plan);
+            Assert.Equal(2, plan.ProvinceCount);
+            Assert.True(Math.Min(plan.Areas[0], plan.Areas[1]) > 400 * 300 * 0.1, "seed " + seed);
+        }
+
+        Assert.True(curved > straight * 1.3, $"curved {curved / 8:0.0}, straight {straight / 8:0.0}");
+    }
+
+    // How far (map units) the place where the two halves meet moves across
+    // the rows of the rectangle: the largest minus the smallest.
+    private static double CutWander(SplitPlan plan)
+    {
+        double low = double.MaxValue;
+        double high = double.MinValue;
+        for (double y = 15; y < 300; y += 10)
+        {
+            int? left = plan.ProvinceAt(new Position(2, y));
+            for (double x = 2; x < 400; x += 2)
+            {
+                if (plan.ProvinceAt(new Position(x, y)) != left)
+                {
+                    low = Math.Min(low, x);
+                    high = Math.Max(high, x);
+                    break;
+                }
+            }
+        }
+
+        return high == double.MinValue ? 0 : high - low;
+    }
+
+    [Fact]
     public void A_province_too_small_for_the_grid_is_refused_in_plain_words()
     {
         MapEditor editor = new MapEditor();

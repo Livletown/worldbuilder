@@ -94,6 +94,46 @@ internal static partial class RiverShaper
 
     private static string? Unsplit(ProvinceMap map, River river, bool onlyBetweenProvinces)
     {
+        List<string> erase = BordersToErase(map, river, onlyBetweenProvinces);
+        return erase.Count > 0 ? map.EraseBorders(erase).RefusalReason : null;
+    }
+
+    /// <summary>
+    /// The pairs of provinces that taking back a split river's cut would
+    /// join into one (MoveSelectionCommand checks them before moving a
+    /// river with only one of the two provinces selected).
+    /// </summary>
+    /// <param name="map">The map (not changed).</param>
+    /// <param name="river">Any river; only a Split one gives pairs.</param>
+    /// <returns>Each pair once per border between them; empty when nothing would be joined.</returns>
+    public static List<(string Left, string Right)> ProvincesJoinedByUnshaping(ProvinceMap map, River river)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(river);
+        List<(string Left, string Right)> pairs = new List<(string Left, string Right)>();
+        if (river.Effects.Shaping != RiverShaping.Split)
+        {
+            return pairs;
+        }
+
+        foreach (string borderId in BordersToErase(map, river, false))
+        {
+            string? left = map.ProvinceOnLeftOf(new BorderStep(borderId, false));
+            string? right = map.ProvinceOnLeftOf(new BorderStep(borderId, true));
+            if (left != null && right != null)
+            {
+                pairs.Add((left, right));
+            }
+        }
+
+        return pairs;
+    }
+
+    // The borders along the river that its cut made (those the map already
+    // had before, its "kept lines", stay; with onlyBetweenProvinces, coasts
+    // stay too).
+    private static List<string> BordersToErase(ProvinceMap map, River river, bool onlyBetweenProvinces)
+    {
         double tolerance = SplitTolerance(river.Line);
         IReadOnlyList<IReadOnlyList<Position>> kept = river.ShapingRecord?.KeptLines ?? new List<IReadOnlyList<Position>>();
         List<string> erase = new List<string>();
@@ -117,7 +157,7 @@ internal static partial class RiverShaper
             }
         }
 
-        return erase.Count > 0 ? map.EraseBorders(erase).RefusalReason : null;
+        return erase;
     }
 
     // True when a province lies on each side of the border.

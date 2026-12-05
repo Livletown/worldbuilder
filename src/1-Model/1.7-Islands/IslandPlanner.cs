@@ -120,8 +120,17 @@ public static class IslandPlanner
         return false;
     }
 
-    // True when the outline crosses no border and holds no junction inside it.
-    private static bool FitsOnMap(ProvinceMap map, List<Position> outline, double snapDistance)
+    /// <summary>
+    /// True when an island's outline crosses no border, holds no junction
+    /// inside it and keeps the snap distance away from every border (the
+    /// check used for each planned island; AddIslandsCommand uses it again
+    /// for islands of later groups, which earlier groups may now cover).
+    /// </summary>
+    /// <param name="map">The map (only read).</param>
+    /// <param name="outline">The closed outline.</param>
+    /// <param name="snapDistance">The pen's snap distance, in map units.</param>
+    /// <returns>True when it fits.</returns>
+    public static bool FitsOnMap(ProvinceMap map, IReadOnlyList<Position> outline, double snapDistance)
     {
         // The two ends of a closed outline are the same position, so no
         // crossing is "at an end": a tolerance of 0 counts every crossing.

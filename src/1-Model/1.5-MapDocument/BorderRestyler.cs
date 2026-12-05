@@ -12,12 +12,13 @@
 // again from the resized guide keeps details at their usual size. With the
 // same seed, the new line keeps the "personality" of the old one.
 //
-// Borders without a recipe (drawn exactly, or cut by a later line) are
-// simply resized, and so is a border whose new line would come too close
-// to itself. Known limit: the new borders get no recipe of their own (the
-// whole outline is drawn as one line and cut), so a second resize cannot
-// generate them again. The new line's ends are set exactly on the resized
-// junctions, so the outline stays closed.
+// Borders without a recipe (drawn exactly) are simply resized, and so is
+// a border whose new line would come too close to itself with six seeds.
+// The new line comes with its new recipe (TransformProvincesCommand gives
+// it to the placed border), so a second resize can generate it again: the
+// fix of "the noise stretches when scaling, sometimes" (after 0.15.0).
+// The new line's ends are set exactly on the resized junctions, so the
+// outline stays closed.
 
 using System;
 using System.Collections.Generic;
@@ -95,26 +96,33 @@ public sealed class BorderRestyler
 
     /// <summary>
     /// The new line of one border after a transform, from its start to its
-    /// end, or null when it has no recipe (or its style is unknown here).
+    /// end, with the recipe that makes it; or null when the border has no
+    /// recipe.
     /// </summary>
     /// <param name="map">The map, to read the border's present ends.</param>
     /// <param name="borderId">The border.</param>
     /// <param name="transform">The resize (and turn, and move).</param>
     /// <param name="gap">How close the new line may come to itself, in map units (as for a styled pen line:
-    /// twice the fine snap distance). A line coming closer is not used: the border is then only resized.</param>
-    /// <returns>The new line, or null.</returns>
-    public List<Position>? NewLine(ProvinceMap map, string borderId, ShapeTransform transform, double gap)
+    /// twice the fine snap distance).</param>
+    /// <param name="regenerate">True: the style makes a brand new line from the transformed guide (a resize keeps
+    /// details at their usual size). False: the present line is only transformed, and the recipe's guide with it.</param>
+    /// <returns>The new line and its recipe (with the border's present ID), or null when the border has no recipe.
+    /// With a style unknown here, the line is only transformed.</returns>
+    public (List<Position> Line, BorderRecipe Recipe)? NewLine(ProvinceMap map, string borderId, ShapeTransform transform,
+        double gap, bool regenerate = true)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(borderId);
         ArgumentNullException.ThrowIfNull(transform);
         BorderRecipe? recipe = recipeOf(borderId);
-        TerrainStyle? style = recipe == null ? null : styleOf(recipe.StyleName, recipe.StyleVersion);
-        if (recipe == null || style == null || recipe.Guide.Count < 2)
+        if (recipe == null || recipe.Guide.Count < 2)
         {
             return null;
         }
 
+        // A style unknown here (made by a newer app version) cannot generate
+        // a line, but its recipe must still follow the border, not be lost.
+        TerrainStyle? style = styleOf(recipe.StyleName, recipe.StyleVersion);
         List<Position> guide = new List<Position>();
         foreach (Position p in recipe.Guide)
         {
@@ -126,11 +134,37 @@ public sealed class BorderRestyler
         List<Position> present = map.FullLine(map.GetBorder(borderId));
         guide[0] = transform.Apply(present[0]);
         guide[guide.Count - 1] = transform.Apply(present[present.Count - 1]);
-        double roughness = Math.Clamp(recipe.Roughness, BorderRecipe.MinimumRoughness, BorderRecipe.MaximumRoughness);
-        List<Position> line = style.Generate(guide, roughness, recipe.Seed);
+        List<Position> transformed = new List<Position>();
+        foreach (Position p in present)
+        {
+            transformed.Add(transform.Apply(p));
+        }
 
-        // As for the pen (DrawLineCommand): a line touching itself would be
-        // glued together when drawn; the plain resized line is used instead.
-        return CrossingFinder.FindSelfCrossings(line, gap).Count == 0 ? line : null;
+        if (regenerate && style != null)
+        {
+            // As for the pen (DrawLineCommand): a line touching itself would
+            // be glued together when drawn, so up to five other seeds are
+            // tried first. The seed that worked goes into the new recipe.
+            // (Before, the first failure fell back to the stretched line:
+            // one of the "noise stretches when scaling" cases.)
+            double roughness = Math.Clamp(recipe.Roughness, BorderRecipe.MinimumRoughness, BorderRecipe.MaximumRoughness);
+            for (int attempt = 0; attempt < 6; attempt++)
+            {
+                int seed = unchecked(recipe.Seed + attempt);
+                List<Position> line = style.Generate(guide, roughness, seed);
+                if (CrossingFinder.FindSelfCrossings(line, gap).Count == 0)
+                {
+                    BorderRecipe made = new BorderRecipe(borderId, guide, recipe.StyleName, recipe.StyleVersion,
+                        recipe.Roughness, seed, recipe.Extras);
+                    return (line, made);
+                }
+            }
+        }
+
+        // Not regenerated: the present line, transformed; its recipe's guide
+        // is transformed too, so a later resize can still regenerate it.
+        BorderRecipe kept = new BorderRecipe(borderId, guide, recipe.StyleName, recipe.StyleVersion, recipe.Roughness,
+            recipe.Seed, recipe.Extras);
+        return (transformed, kept);
     }
 }

@@ -85,10 +85,10 @@ internal static class AttributeInheritance
     /// whole history. Asked copies win over the copies made by position.
     /// </summary>
     /// <param name="book">The values (with their history) so far.</param>
-    /// <param name="command">The command just applied (null or not ICopiesValues: nothing asked).</param>
+    /// <param name="command">The command just applied, map or feature command (null or not ICopiesValues: nothing asked).</param>
     /// <param name="map">The map after the command.</param>
     /// <returns>The new book, or the same book when nothing was copied.</returns>
-    public static TimedAttributes CopyAsked(TimedAttributes book, IMapCommand? command, ProvinceMap map)
+    public static TimedAttributes CopyAsked(TimedAttributes book, object? command, ProvinceMap map)
     {
         if (command is not ICopiesValues copier || book.Starting.Attributes.Count == 0)
         {

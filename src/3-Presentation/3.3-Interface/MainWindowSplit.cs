@@ -41,7 +41,9 @@ public sealed partial class MainWindow
     {
         SplitCountModeBox.ItemsSource = new List<string> { "Exact number", "Average size (km²)" };
         SplitCountModeBox.SelectedIndex = 0;
-        SplitMethodBox.ItemsSource = new List<string> { "Grow from centres", "Straight cuts" };
+        // The order of the list (after 0.15.0): from the most organic to the
+        // straightest; ChosenSplitMethod turns a position into a method.
+        SplitMethodBox.ItemsSource = new List<string> { "Grow from centres", "Curved cuts", "Straight cuts" };
         SplitMethodBox.SelectedIndex = 0;
         splitWait.Tick += (sender, e) =>
         {
@@ -169,7 +171,7 @@ public sealed partial class MainWindow
             ByAverageSize = SplitCountModeBox.SelectedIndex == 1,
             Number = (int)Math.Clamp(SplitNumberBox.Value ?? 10, 2, SplitSettings.MaximumCount),
             AverageSize = (double)Math.Max(SplitSizeBox.Value ?? 10000, 1),
-            Method = SplitMethodBox.SelectedIndex == 1 ? SplitMethod.StraightCuts : SplitMethod.GrowFromCentres,
+            Method = ChosenSplitMethod(),
             Evenness = SplitEvennessSlider.Value,
             Irregular = SplitIrregularSlider.Value,
             SizeVariation = SplitVariationSlider.Value,
@@ -247,5 +249,16 @@ public sealed partial class MainWindow
         SplitHint.Text = string.Format(CultureInfo.InvariantCulture,
             "{0} provinces: smallest {1:N0} km², average {2:N0}, largest {3:N0}. {4} pinned centres.",
             plan.ProvinceCount, smallest, total / plan.ProvinceCount, largest, tool!.Pins.Count);
+    }
+
+    // The method chosen in the list (see the order where it is filled).
+    private SplitMethod ChosenSplitMethod()
+    {
+        if (SplitMethodBox.SelectedIndex == 1)
+        {
+            return SplitMethod.CurvedCuts;
+        }
+
+        return SplitMethodBox.SelectedIndex == 2 ? SplitMethod.StraightCuts : SplitMethod.GrowFromCentres;
     }
 }

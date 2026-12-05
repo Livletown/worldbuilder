@@ -72,22 +72,7 @@ public sealed partial class SelectTool
     /// <returns>The border's ID, or null.</returns>
     public string? LoneLineAt(Position screen)
     {
-        // Only lone lines are looked at (usually few), so a province's
-        // border right beside one never gets in the way.
-        Position where = view.Viewport.ToMap(screen);
-        double bestDistance = LinePickPixels / view.Viewport.Scale;
-        string? best = null;
-        foreach (string borderId in editor.Map.FindLoneBorderIds())
-        {
-            double away = SegmentMath.DistanceToLine(where, editor.Map.FullLine(editor.Map.GetBorder(borderId)));
-            if (away <= bestDistance)
-            {
-                bestDistance = away;
-                best = borderId;
-            }
-        }
-
-        return best;
+        return FeaturePicker.NearestLoneLine(editor.Map, view.Viewport.ToMap(screen), LinePickPixels / view.Viewport.Scale);
     }
 
     // A click on a lone line or a river: it alone is selected; with Shift it

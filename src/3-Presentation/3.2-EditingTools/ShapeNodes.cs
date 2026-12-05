@@ -1,7 +1,11 @@
 // ShapeNodes.cs
 //
 // WHAT: the nodes the Edit shape tool (step 10e) shows for the provinces
-// being edited: one "line" per border around them, with its nodes.
+// being edited: one "line" per border around them, with its nodes. Lone
+// lines (borders with no province) and rivers can be edited too (after
+// 0.15.0, the project owner's request "editing rivers and lone edges"):
+// a lone line is a border like any other; a river is a line of its own,
+// whose two ends are ordinary nodes (it meets no other line there).
 //   - junction nodes: where borders meet (the ends of every line). One
 //     junction is one node, even when several lines end there;
 //   - inner nodes: the positions between a line's two ends.
@@ -16,88 +20,10 @@
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.TerrainStyles;
 
 namespace Worldbuilder.Presentation.EditingTools;
-
-/// <summary>What a line of the Edit shape tool shows.</summary>
-public enum ShapeLineKind
-{
-    /// <summary>The border's exact line (every position of its final line).</summary>
-    Exact,
-
-    /// <summary>The border's route: the rough guide its style generated it from.</summary>
-    Route,
-}
-
-/// <summary>
-/// One node: a junction (PointId set, the others null and -1) or an inner
-/// node of a line (BorderId and Index set, Index from 1 to the line's
-/// length minus 2). Example: <c>new ShapeNode(null, "b-7", 3)</c>.
-/// </summary>
-/// <param name="PointId">The junction point's ID, or null for an inner node.</param>
-/// <param name="BorderId">The border's ID, or null for a junction.</param>
-/// <param name="Index">The position's index in the line (start = 0), or -1 for a junction.</param>
-public readonly record struct ShapeNode(string? PointId, string? BorderId, int Index)
-{
-    /// <summary>True for a junction node.</summary>
-    public bool IsJunction
-    {
-        get { return PointId != null; }
-    }
-}
-
-/// <summary>One border as the Edit shape tool shows it.</summary>
-public sealed class ShapeLine
-{
-    /// <summary>Creates a line.</summary>
-    /// <param name="borderId">The border.</param>
-    /// <param name="kind">Exact line or route.</param>
-    /// <param name="startPointId">The junction at its start.</param>
-    /// <param name="endPointId">The junction at its end (the same for a loop).</param>
-    /// <param name="positions">Every position from start to end. Copied.</param>
-    public ShapeLine(string borderId, ShapeLineKind kind, string startPointId, string endPointId, IEnumerable<Position> positions)
-    {
-        BorderId = borderId;
-        Kind = kind;
-        StartPointId = startPointId;
-        EndPointId = endPointId;
-        Positions = new List<Position>(positions);
-    }
-
-    /// <summary>The border's ID.</summary>
-    public string BorderId { get; }
-
-    /// <summary>Exact line or route.</summary>
-    public ShapeLineKind Kind { get; }
-
-    /// <summary>The junction at the start.</summary>
-    public string StartPointId { get; }
-
-    /// <summary>The junction at the end.</summary>
-    public string EndPointId { get; }
-
-    /// <summary>Every position from start to end, in map units (at least 2).</summary>
-    public IReadOnlyList<Position> Positions { get; }
-
-    /// <summary>The node at a position of this line: a junction at either end, an inner node elsewhere.</summary>
-    /// <param name="index">From 0 to Positions.Count - 1.</param>
-    /// <returns>The node.</returns>
-    public ShapeNode NodeAt(int index)
-    {
-        if (index == 0)
-        {
-            return new ShapeNode(StartPointId, null, -1);
-        }
-
-        if (index == Positions.Count - 1)
-        {
-            return new ShapeNode(EndPointId, null, -1);
-        }
-
-        return new ShapeNode(null, BorderId, index);
-    }
-}
 
 /// <summary>The lines and nodes of the provinces being edited (see the file header).</summary>
 public sealed class ShapeNodes
@@ -125,7 +51,7 @@ public sealed class ShapeNodes
             int count = junctions.Count;
             foreach (ShapeLine line in lines)
             {
-                count += line.Positions.Count - 2;
+                count += line.LastOwnIndex - line.FirstOwnIndex + 1;
             }
 
             return count;
@@ -140,10 +66,34 @@ public sealed class ShapeNodes
     /// <returns>The lines and nodes.</returns>
     public static ShapeNodes Build(ProvinceMap map, IEnumerable<string> provinceIds, Func<string, BorderRecipe?> recipeOf, bool routes)
     {
+        return Build(map, provinceIds, Array.Empty<string>(), Array.Empty<River>(), recipeOf, routes);
+    }
+
+    /// <summary>Finds the lines of some provinces, lone lines and rivers.</summary>
+    /// <param name="map">The map.</param>
+    /// <param name="provinceIds">The provinces being edited (IDs that no longer exist are skipped).</param>
+    /// <param name="borderIds">More borders to show (lone lines; IDs that no longer exist are skipped).</param>
+    /// <param name="rivers">The rivers being edited.</param>
+    /// <param name="recipeOf">A border ID -> its recipe, or null.</param>
+    /// <param name="routes">True: a border or river with a recipe shows its route; false: its exact line.</param>
+    /// <returns>The lines and nodes.</returns>
+    public static ShapeNodes Build(ProvinceMap map, IEnumerable<string> provinceIds, IEnumerable<string> borderIds,
+        IEnumerable<River> rivers, Func<string, BorderRecipe?> recipeOf, bool routes)
+    {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(provinceIds);
+        ArgumentNullException.ThrowIfNull(borderIds);
+        ArgumentNullException.ThrowIfNull(rivers);
         ArgumentNullException.ThrowIfNull(recipeOf);
-        SortedSet<string> borderIds = new SortedSet<string>(StringComparer.Ordinal);
+        SortedSet<string> shownBorders = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (string borderId in borderIds)
+        {
+            if (map.HasBorder(borderId))
+            {
+                shownBorders.Add(borderId);
+            }
+        }
+
         foreach (string provinceId in provinceIds)
         {
             if (!map.HasProvince(provinceId))
@@ -155,13 +105,13 @@ public sealed class ShapeNodes
             {
                 foreach (BorderStep step in ring.Steps)
                 {
-                    borderIds.Add(step.BorderId);
+                    shownBorders.Add(step.BorderId);
                 }
             }
         }
 
         ShapeNodes nodes = new ShapeNodes();
-        foreach (string borderId in borderIds)
+        foreach (string borderId in shownBorders)
         {
             Border border = map.GetBorder(borderId);
             List<Position> exact = map.FullLine(border);
@@ -187,7 +137,26 @@ public sealed class ShapeNodes
             nodes.junctions[border.EndPointId] = exact[exact.Count - 1];
         }
 
+        foreach (River river in rivers)
+        {
+            bool showRoute = routes && river.Recipe != null && river.Recipe.Guide.Count >= 2;
+            ShapeLine line = showRoute
+                ? new ShapeLine(river.Id, ShapeLineKind.Route, null, null, RouteOf(river))
+                : new ShapeLine(river.Id, ShapeLineKind.Exact, null, null, river.Line);
+            nodes.lines.Add(line);
+            nodes.lineOfBorder[river.Id] = line;
+        }
+
         return nodes;
+    }
+
+    // A river's route, with its ends exactly on the river's ends.
+    private static List<Position> RouteOf(River river)
+    {
+        List<Position> guide = new List<Position>(river.Recipe!.Guide);
+        guide[0] = river.Line[0];
+        guide[guide.Count - 1] = river.Line[river.Line.Count - 1];
+        return guide;
     }
 
     /// <summary>The line of a border, or null when it is not shown.</summary>
@@ -209,7 +178,7 @@ public sealed class ShapeNodes
         }
 
         ShapeLine? line = node.BorderId == null ? null : LineOf(node.BorderId);
-        if (line == null || node.Index < 1 || node.Index > line.Positions.Count - 2)
+        if (line == null || node.Index < line.FirstOwnIndex || node.Index > line.LastOwnIndex)
         {
             return null;
         }
@@ -236,7 +205,7 @@ public sealed class ShapeNodes
 
         foreach (ShapeLine line in lines)
         {
-            for (int i = 1; i < line.Positions.Count - 1; i++)
+            for (int i = line.FirstOwnIndex; i <= line.LastOwnIndex; i++)
             {
                 all.Add(new KeyValuePair<ShapeNode, Position>(line.NodeAt(i), line.Positions[i]));
             }

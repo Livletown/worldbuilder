@@ -152,12 +152,22 @@ public sealed class MapEditorTests
         MapEditor editor = new MapEditor(withRecipe);
 
         editor.Execute(new DrawLineCommand(AcrossTheMiddle, 1));
-        Assert.Empty(editor.ToDocument().Recipes);
+        // The whole recipe is set aside; the pieces get their part of it
+        // (RecipePieces.cs, fix of the stretched details when resizing).
+        int pieces = editor.ToDocument().Recipes.Count;
+        Assert.True(pieces >= 1);
+        foreach (BorderRecipe piece in editor.ToDocument().Recipes)
+        {
+            Assert.NotSame(recipe, piece);
+            Assert.Equal("coast-smooth", piece.StyleName);
+        }
 
         editor.Undo();
         Assert.Same(recipe, editor.ToDocument().FindRecipe(border.Id));
+        Assert.Single(editor.ToDocument().Recipes);
         editor.Redo();
-        Assert.Empty(editor.ToDocument().Recipes);
+        Assert.Equal(pieces, editor.ToDocument().Recipes.Count);
+        Assert.DoesNotContain(recipe, editor.ToDocument().Recipes);
     }
 
     [Fact]

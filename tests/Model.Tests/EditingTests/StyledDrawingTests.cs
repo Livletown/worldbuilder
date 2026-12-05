@@ -83,11 +83,20 @@ public class StyledDrawingTests
         MapEditor editor = new MapEditor();
         editor.Execute(new DrawLineCommand(Ring(), 2, Choice("fragmented-political", 5)));
         string borderId = editor.Map.Borders[0].Id;
+        BorderRecipe whole = editor.FindRecipe(borderId)!;
 
         // A plain line straight across the island cuts the styled border.
+        // The whole recipe is set aside; each piece gets its part of the
+        // guide (RecipePieces.cs), with the piece's ends as its ends.
         Assert.True(editor.Execute(new DrawLineCommand(new List<Position> { new Position(0, 300), new Position(800, 300) }, 2)).WasDone);
-        Assert.Null(editor.FindRecipe(borderId));
-        Assert.Empty(editor.ToDocument().Recipes);
+        Assert.NotSame(whole, editor.FindRecipe(borderId));
+        foreach (BorderRecipe piece in editor.ToDocument().Recipes)
+        {
+            List<Position> line = editor.Map.FullLine(editor.Map.GetBorder(piece.BorderId));
+            Assert.Equal(line[0], piece.Guide[0]);
+            Assert.Equal(line[line.Count - 1], piece.Guide[piece.Guide.Count - 1]);
+            Assert.Equal(whole.Seed, piece.Seed);
+        }
 
         editor.Undo();
         Assert.Equal(1, editor.Map.ProvinceCount);
@@ -97,17 +106,26 @@ public class StyledDrawingTests
     }
 
     [Fact]
-    public void A_styled_line_cut_into_pieces_keeps_no_recipe()
+    public void A_styled_line_cut_into_pieces_gives_each_piece_its_part_of_the_recipe()
     {
         MapEditor editor = new MapEditor();
         editor.Execute(new DrawLineCommand(Ring(), 2));
 
-        // A river drawn right across the island is cut where it meets the coast.
+        // A river drawn right across the island is cut where it meets the
+        // coast. No piece is the whole line, but each piece with a bend
+        // gets the part of the guide between its ends (RecipePieces.cs).
         DrawLineCommand river = new DrawLineCommand(
             new List<Position> { new Position(0, 290), new Position(400, 310), new Position(800, 290) }, 2, Choice("river", 8));
         Assert.True(editor.Execute(river).WasDone);
-        Assert.Empty(river.MadeRecipes);
-        Assert.Empty(editor.ToDocument().Recipes);
+        Assert.NotEmpty(river.MadeRecipes);
+        foreach (BorderRecipe piece in river.MadeRecipes)
+        {
+            List<Position> line = editor.Map.FullLine(editor.Map.GetBorder(piece.BorderId));
+            Assert.True(line.Count > 2);
+            Assert.Equal(line[0], piece.Guide[0]);
+            Assert.Equal(line[line.Count - 1], piece.Guide[piece.Guide.Count - 1]);
+        }
+
         Assert.True(editor.Map.ProvinceCount >= 2);
     }
 

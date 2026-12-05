@@ -163,6 +163,11 @@
               <CheckBox x:Name="LegendMenuCheck" IsChecked="True" IsHitTestVisible="False" />
             </MenuItem.Icon>
           </MenuItem>
+          <MenuItem x:Name="ShowImageMenuItem" Header="Show the _background image" Click="OnShowImageMenuClick">
+            <MenuItem.Icon>
+              <CheckBox x:Name="ShowImageMenuCheck" IsChecked="True" IsHitTestVisible="False" />
+            </MenuItem.Icon>
+          </MenuItem>
           <MenuItem x:Name="ZoomAllMenuItem" Header="_Zoom to the whole map" Click="OnZoomAllClick" />
         </MenuItem>
         <MenuItem Header="_Map">
@@ -391,6 +396,8 @@
               <Button x:Name="MoveImageButton" Content="Move or resize..." Margin="0,0,6,6" Click="OnMoveImageClick" ToolTip.Tip="Picks the Move image tool (G)" />
               <Button x:Name="RemoveImageButton" Content="Remove" Margin="0,0,6,6" Click="OnRemoveImageClick" />
             </WrapPanel>
+            <CheckBox x:Name="ShowImageCheck" Content="Show the image" IsChecked="True"
+                      ToolTip.Tip="Hide the image for a moment without removing it (also in View)" />
             <TextBlock Text="Strength of the map colours" Margin="0,6,0,0" />
             <Slider x:Name="OpacitySlider" Minimum="0" Maximum="1" Value="1" />
           </StackPanel>

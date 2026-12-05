@@ -61,6 +61,38 @@ public sealed class IslandToolTests
     }
 
     [AvaloniaFact]
+    public void Shift_places_more_islands_and_Apply_adds_them_all_in_one_step()
+    {
+        MapView view = new MapView();
+        MapEditor editor = new MapEditor();
+        view.ShowMap(editor.Map);
+        editor.Changed += (sender, changes) => view.ApplyChanges(changes);
+        IslandTool tool = new IslandTool(view, editor);
+
+        DragIsland(tool, view.Viewport.ToScreen(new Position(300, 300)), false);
+        DragIsland(tool, view.Viewport.ToScreen(new Position(800, 300)), true);
+        DragIsland(tool, view.Viewport.ToScreen(new Position(1300, 300)), true);
+        Assert.Equal(3, tool.PlacedGroups);
+
+        // Ctrl+Z (the tool's own step) takes back the last one placed.
+        Assert.NotNull(tool.UndoOwnStep());
+        Assert.Equal(2, tool.PlacedGroups);
+
+        Assert.True(tool.Apply());
+        Assert.Equal(2, editor.Map.ProvinceCount);
+        Assert.Equal("Add islands", editor.History.NextUndoName);
+        editor.Undo();
+        Assert.Equal(0, editor.Map.ProvinceCount);
+    }
+
+    private static void DragIsland(IslandTool tool, Position centre, bool shift)
+    {
+        tool.Pressed(centre, shift);
+        tool.Moved(new Position(centre.X + 100, centre.Y), true);
+        tool.Released(new Position(centre.X + 100, centre.Y));
+    }
+
+    [AvaloniaFact]
     public void The_window_bar_sets_islands_and_provinces_and_Apply_adds_them()
     {
         MainWindow window = Window.OpenWithIsland();

@@ -75,6 +75,67 @@ public sealed class AddIslandsCommandTests
     }
 
     [Fact]
+    public void A_split_island_coast_keeps_a_recipe_on_every_piece()
+    {
+        // Fix after 0.15.0 (stretched details when resizing): the coast cut
+        // by the island's inland borders keeps its style in piece recipes.
+        MapEditor editor = new MapEditor();
+        IslandSettings settings = new IslandSettings { Radius = 200, IslandCount = 1, Provinces = 4, Seed = 3 };
+        IslandPlan plan = IslandPlanner.Plan(editor.Map, new Position(600, 600), settings, 2);
+
+        Assert.True(editor.Execute(new AddIslandsCommand(plan)).WasDone);
+
+        int coastPieces = 0;
+        foreach (Border border in editor.Map.Borders)
+        {
+            bool coast = editor.Map.FindProvinceAt(new Position(0, 0)) == null && IsCoast(editor.Map, border.Id);
+            if (coast && editor.Map.FullLine(border).Count > 2)
+            {
+                coastPieces++;
+                Assert.NotNull(editor.FindRecipe(border.Id));
+            }
+        }
+
+        Assert.True(coastPieces >= 2, "expected the coast in several pieces, found " + coastPieces);
+    }
+
+    [Fact]
+    public void Two_groups_are_added_in_one_step_and_a_covered_island_is_left_out()
+    {
+        MapEditor editor = new MapEditor();
+        IslandSettings settings = new IslandSettings { Radius = 100, IslandCount = 1, Provinces = 1, Seed = 1 };
+        IslandPlan first = IslandPlanner.Plan(editor.Map, new Position(300, 300), settings, 2);
+        IslandPlan far = IslandPlanner.Plan(editor.Map, new Position(900, 300), settings with { Seed = 2 }, 2);
+        IslandPlan same = IslandPlanner.Plan(editor.Map, new Position(310, 300), settings with { Seed = 3 }, 2);
+        AddIslandsCommand command = new AddIslandsCommand(new[] { first, far, same });
+
+        Assert.True(editor.Execute(command).WasDone);
+
+        Assert.Equal(2, editor.Map.ProvinceCount);
+        Assert.Equal(1, command.LeftOut);
+        Assert.Equal(1, editor.History.UndoCount);
+        Assert.Empty(ProvinceMap.FindProblems(editor.Map.Points, editor.Map.Borders, editor.Map.Provinces));
+    }
+
+    // True when only one province uses the border (the other side is sea).
+    private static bool IsCoast(ProvinceMap map, string borderId)
+    {
+        int users = 0;
+        foreach (Province province in map.Provinces)
+        {
+            foreach (ProvinceRing ring in province.Rings)
+            {
+                foreach (BorderStep step in ring.Steps)
+                {
+                    users += step.BorderId == borderId ? 1 : 0;
+                }
+            }
+        }
+
+        return users == 1;
+    }
+
+    [Fact]
     public void An_island_inside_a_province_becomes_a_lake_island_and_the_province_keeps_its_ID()
     {
         MapEditor editor = new MapEditor();

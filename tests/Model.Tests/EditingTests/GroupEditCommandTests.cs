@@ -108,7 +108,7 @@ public sealed class GroupEditCommandTests
         string borderId = editor.Map.Borders[0].Id;
         ShapeTransform bigger = new ShapeTransform(new Position(0, 0), new Position(350, 300), 3, 0);
 
-        List<Position> regenerated = BorderRestyler.For(editor).NewLine(editor.Map, borderId, bigger, 0.02)!;
+        List<Position> regenerated = BorderRestyler.For(editor).NewLine(editor.Map, borderId, bigger, 0.02)!.Value.Line;
         List<Position> present = editor.Map.FullLine(editor.Map.GetBorder(borderId));
         Assert.Equal(bigger.Apply(present[0]), regenerated[0]);
         Assert.Equal(bigger.Apply(present[present.Count - 1]), regenerated[regenerated.Count - 1]);

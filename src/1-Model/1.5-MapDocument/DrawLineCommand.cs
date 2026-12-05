@@ -18,8 +18,9 @@
 //  4. if it became exactly one new border, identical to the generated line,
 //     that border gets a recipe (guide, style, version, roughness, seed:
 //     decision 8b). If it was cut into several borders (it crossed or
-//     joined other lines on the way), the pieces keep their final lines
-//     but get no recipe, since no recipe would rebuild one piece alone.
+//     joined other lines on the way), each piece gets the part of the
+//     recipe between its ends (RecipePieces.cs), so a later resize can
+//     generate it again instead of stretching it.
 
 using System;
 using System.Collections.Generic;
@@ -147,19 +148,33 @@ public sealed class DrawLineCommand : IMapCommand, IMakesRecipes
             return changes.RefusalReason;
         }
 
-        // 4. A recipe only for a border that is the whole, uncut line. (The
-        //    added borders can also include pieces of old borders that the
-        //    new line's ends cut; those never match the generated line.)
+        // 4. The recipe for a border that is the whole, uncut line. A piece
+        //    of the line (cut where it crosses other borders) gets the part
+        //    of the guide between its ends (RecipePieces.cs: without it, a
+        //    later resize stretches the piece's details). The added borders
+        //    can also include pieces of old borders that the new line's
+        //    ends cut; those never match the generated line.
+        // The recipe of the whole line, before it has a border: the ID is a
+        // stand-in, never stored (each piece's recipe gets its own ID).
+        BorderRecipe wholeRecipe = new BorderRecipe(StandInId, guide, style.Style.Name, style.Style.Version, UsedRoughness.Value, usedSeed);
+        RecipePieceIndex pieces = new RecipePieceIndex(new[] { (wholeRecipe, final) });
         foreach (string borderId in changes.Borders.AddedBorderIds)
         {
-            if (SameLine(map.FullLine(map.GetBorder(borderId)), final))
+            List<Position> added = map.FullLine(map.GetBorder(borderId));
+            BorderRecipe? made = SameLine(added, final)
+                ? new BorderRecipe(borderId, guide, style.Style.Name, style.Style.Version, UsedRoughness.Value, usedSeed)
+                : (UsedRoughness.Value > 0 ? pieces.Find(borderId, added) : null);
+            if (made != null)
             {
-                madeRecipes.Add(new BorderRecipe(borderId, guide, style.Style.Name, style.Style.Version, UsedRoughness.Value, usedSeed));
+                madeRecipes.Add(made);
             }
         }
 
         return null;
     }
+
+    // The stand-in border ID of the whole line's recipe (see step 4).
+    private const string StandInId = "whole-line";
 
     private static bool SameLine(List<Position> first, List<Position> second)
     {

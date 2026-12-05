@@ -26,6 +26,13 @@ public enum SplitMethod
 
     /// <summary>The land is halved again and again across its longest direction (pinned centres are ignored).</summary>
     StraightCuts,
+
+    /// <summary>
+    /// As StraightCuts, but each cut is bent (an arc or an S) and wavier:
+    /// "straight cuts but less straight" (the project owner, after 0.15.0).
+    /// Added last, so the numbers of the two older methods never change.
+    /// </summary>
+    CurvedCuts,
 }
 
 /// <summary>

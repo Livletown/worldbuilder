@@ -240,9 +240,12 @@ public sealed partial class TransformTool : IMapTool
             try
             {
                 ShapeTransform transform = new ShapeTransform(new Position(0, 0), middle, factor, degrees);
-                BorderRestyler? restyler = RegenerateStyles ? BorderRestyler.For(editor) : null;
+                // The restyler is always given, so the recipes follow the
+                // provinces even when styles are not regenerated this time.
+                BorderRestyler restyler = BorderRestyler.For(editor);
                 double fit = FitToNeighbours ? ToolSettings.FitPixels / zoom : 0;
-                result = editor.Execute(new TransformProvincesCommand(group, transform, fit, ToolSettings.SnapPixels / zoom, restyler));
+                result = editor.Execute(new TransformProvincesCommand(group, transform, fit, ToolSettings.SnapPixels / zoom,
+                    restyler, RegenerateStyles));
             }
             catch (Exception problem)
             {

@@ -23,4 +23,8 @@ Erase many (after step 13): `DeleteSelectionCommand` deletes provinces, lone lin
 
 Step 10e: `ReshapeBordersCommand` ("Edit shape"): moved junctions, new exact lines, and new routes for styled borders (the style makes them again with the same seed; `BorderRestyler.FromGuide`), as one undo step. An edited exact line loses its recipe (set aside until undo, as for any changed border).
 
+Fix after 0.15.0 (stretched details): recipes follow their borders. A cut styled border's pieces get their part of the recipe (`RecipePieces`, found fast with `RecipePieceIndex`); `TransformProvincesCommand` gives moved or resized borders their moved or regenerated recipe.
+
 **Name note.** The class and its namespace are both called `MapDocument`. Inside other files, `using Map = Worldbuilder.Model.MapDocument.MapDocument;` is sometimes used to make clear the class is meant.
+
+0.16.0: `RiverLinesCommand` gives rivers new lines (Edit shape on rivers); `MoveSelectionCommand` moves provinces, lone lines, rivers and cities together as one step.

@@ -137,6 +137,34 @@ public sealed partial class ShapeTool
     }
 
     /// <inheritdoc/>
+    /// <remarks>Ctrl+Z while a drag still goes on (the mouse button down) drops that drag: the nodes go back to
+    /// where they were. Otherwise each finished drag is a map command, which the map's undo takes back.</remarks>
+    public string? UndoOwnStep()
+    {
+        if (grab == Grab.None)
+        {
+            return null;
+        }
+
+        grab = Grab.None;
+        dragging = false;
+        view.RedrawOverlay();
+        return "the drag in progress";
+    }
+
+    /// <inheritdoc/>
+    public string? RedoOwnStep()
+    {
+        return null;
+    }
+
+    /// <inheritdoc/>
+    public void ForgetRedo()
+    {
+        // Nothing to forget: this tool never puts an own step back.
+    }
+
+    /// <inheritdoc/>
     public void Cancel()
     {
         if (grab == Grab.None)
@@ -180,31 +208,5 @@ public sealed partial class ShapeTool
 
         StatusMessage?.Invoke(this, selected.Count + " node(s) selected. Drag one of them to move them all; Delete removes them.");
         view.RedrawOverlay();
-    }
-
-    // A click with no drag on the map, away from nodes and segments: start
-    // editing the province there (with Shift: edit it too).
-    private void ClickOnMap(Position screen)
-    {
-        string? provinceId = editor.Map.FindProvinceAt(view.Viewport.ToMap(screen));
-        if (provinceId == null)
-        {
-            selected.Clear();
-            return;
-        }
-
-        if (pressExtends)
-        {
-            AddProvince(provinceId);
-        }
-        else if (!provinceIds.Contains(provinceId))
-        {
-            provinceIds.Clear();
-            provinceIds.Add(provinceId);
-            selected.Clear();
-            Refresh();
-        }
-
-        StatusMessage?.Invoke(this, "Editing " + DescribeProvinces() + ": drag nodes or segments; double-click a segment to add a node.");
     }
 }

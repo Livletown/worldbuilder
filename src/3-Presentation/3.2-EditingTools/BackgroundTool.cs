@@ -16,10 +16,15 @@
 //
 // The new place goes through MapEditor.SetBackground: it is saved in the
 // map file (the "background" field, which always held the image's place:
-// no file format change). It is not an undo step, like the rest of the
-// background image (MapEditorBackground.cs explains why).
+// no file format change). It is not a step of the map's undo history, like
+// the rest of the background image (MapEditorBackground.cs explains why),
+// but while this tool is in use, Ctrl+Z and Ctrl+Y take back and put back
+// the image's moves (IUndoesOwnSteps; the project owner's request after
+// 0.15.0). The tool keeps those places itself; they are forgotten when
+// another picture is chosen.
 
 using System;
+using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Media;
 using Worldbuilder.Model.Geometry;
@@ -29,7 +34,7 @@ using Worldbuilder.Presentation.Rendering;
 namespace Worldbuilder.Presentation.EditingTools;
 
 /// <summary>Moves and resizes the background image (see the file header).</summary>
-public sealed class BackgroundTool : IMapTool
+public sealed class BackgroundTool : IMapTool, IUndoesOwnSteps
 {
     // The corner squares' half-size, and how near the cursor must be to grab one, in pixels.
     private const double HandlePixels = 5;
@@ -46,6 +51,11 @@ public sealed class BackgroundTool : IMapTool
     private Position grabbedAt;      // map position where a move started
     private Position fixedCorner;    // the corner that stays still while resizing
     private BoundingBox? candidate;  // the new place while dragging
+
+    // Earlier places of the image (Ctrl+Z), the latest last, and places
+    // taken back (Ctrl+Y). Each remembers the picture it belongs to.
+    private readonly List<BackgroundImage> earlier = new List<BackgroundImage>();
+    private readonly List<BackgroundImage> takenBack = new List<BackgroundImage>();
 
     /// <summary>Creates the tool.</summary>
     /// <param name="view">The map view.</param>
@@ -114,8 +124,68 @@ public sealed class BackgroundTool : IMapTool
             return;
         }
 
+        earlier.Add(image);
+        takenBack.Clear();
         editor.SetBackground(new BackgroundImage(image.FileName, place.Value));
-        StatusMessage?.Invoke(this, "Background image placed. Its place is saved with the map.");
+        StatusMessage?.Invoke(this, "Background image placed. Its place is saved with the map (Ctrl+Z takes it back).");
+    }
+
+    /// <inheritdoc/>
+    public string? UndoOwnStep()
+    {
+        if (moving || resizing)
+        {
+            Cancel();
+            return "the image move in progress";
+        }
+
+        return Swap(earlier, takenBack) ? "the image's last move" : null;
+    }
+
+    /// <inheritdoc/>
+    public string? RedoOwnStep()
+    {
+        if (moving || resizing)
+        {
+            return null;
+        }
+
+        return Swap(takenBack, earlier) ? "the image's move" : null;
+    }
+
+    /// <inheritdoc/>
+    public void ForgetRedo()
+    {
+        takenBack.Clear();
+    }
+
+    /// <summary>Forgets every move of the image (called when the image is removed or replaced, so that
+    /// choosing the same file again does not bring back the old moves).</summary>
+    public void ForgetMoves()
+    {
+        earlier.Clear();
+        takenBack.Clear();
+    }
+
+    // Puts the image back at the latest place of "from", and remembers the
+    // present place in "to". False when "from" holds no place of the
+    // picture shown now (another picture was chosen meanwhile: both lists
+    // are then forgotten).
+    private bool Swap(List<BackgroundImage> from, List<BackgroundImage> to)
+    {
+        BackgroundImage? image = editor.Background;
+        if (from.Count == 0 || image == null || from[from.Count - 1].FileName != image.FileName)
+        {
+            earlier.Clear();
+            takenBack.Clear();
+            return false;
+        }
+
+        BackgroundImage place = from[from.Count - 1];
+        from.RemoveAt(from.Count - 1);
+        to.Add(image);
+        editor.SetBackground(place);
+        return true;
     }
 
     /// <inheritdoc/>
