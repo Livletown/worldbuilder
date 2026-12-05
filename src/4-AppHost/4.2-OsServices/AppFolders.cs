@@ -1,0 +1,40 @@
+// AppFolders.cs (subset 4.2 OS services)
+//
+// WHAT: where the app keeps its own private files on this computer.
+//
+// WHY HERE: Windows and macOS put such files in different places; this is
+// the one file that knows them.
+//   Windows: C:\Users\<name>\AppData\Local\Worldbuilder
+//   macOS:   /Users/<name>/Library/Application Support/Worldbuilder
+// (.NET's "LocalApplicationData" gives these two folders [established for
+// .NET 8 and later on macOS].)
+
+using System;
+using System.IO;
+
+namespace FantasyMap.AppHost.OsServices;
+
+/// <summary>The app's private folders on this computer.</summary>
+public static class AppFolders
+{
+    /// <summary>The app's own folder (created when first used, by whoever writes in it).</summary>
+    /// <returns>For example "C:\Users\Alban\AppData\Local\Worldbuilder".</returns>
+    public static string AppData()
+    {
+        string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (string.IsNullOrEmpty(root))
+        {
+            // Very unusual (no user profile): fall back to the temporary folder.
+            root = Path.GetTempPath();
+        }
+
+        return Path.Combine(root, "Worldbuilder");
+    }
+
+    /// <summary>Where autosaved copies of maps are kept for crash recovery.</summary>
+    /// <returns>The "Recovery" folder inside AppData().</returns>
+    public static string Recovery()
+    {
+        return Path.Combine(AppData(), "Recovery");
+    }
+}

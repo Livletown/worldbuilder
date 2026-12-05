@@ -1,6 +1,7 @@
 // MapDocument.cs
 //
-// WHAT: one whole map: its points, borders, border recipes and provinces.
+// WHAT: one whole map: its points, borders, border recipes and provinces,
+// and (since step 6) where its background image is.
 //
 // WHY ONE CLASS: everything else in the app (drawing, saving, editing) needs
 // "the map" as one thing it can be handed.
@@ -38,9 +39,10 @@ public sealed class MapDocument
     /// <param name="recipes">Recipes, at most one per border. Borders without a recipe are allowed.</param>
     /// <param name="provinces">Provinces, each described by rings of borders.</param>
     /// <param name="extras">Map-level fields from newer file versions (null means none).</param>
+    /// <param name="background">The background image to trace over, or null for none.</param>
     /// <exception cref="ArgumentException">A recipe names a border that does not exist, or two recipes name the same border.</exception>
     public MapDocument(IEnumerable<MapPoint> points, IEnumerable<Border> borders, IEnumerable<BorderRecipe> recipes,
-        IEnumerable<Province> provinces, ExtraFields? extras = null)
+        IEnumerable<Province> provinces, ExtraFields? extras = null, BackgroundImage? background = null)
     {
         ArgumentNullException.ThrowIfNull(points);
         ArgumentNullException.ThrowIfNull(borders);
@@ -52,6 +54,7 @@ public sealed class MapDocument
         Recipes = new List<BorderRecipe>(recipes);
         Provinces = new List<Province>(provinces);
         Extras = extras ?? ExtraFields.None;
+        Background = background;
 
         HashSet<string> borderIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (Border border in Borders)
@@ -90,6 +93,20 @@ public sealed class MapDocument
 
     /// <summary>Map-level fields written by a newer version of the app, kept unchanged.</summary>
     public ExtraFields Extras { get; }
+
+    /// <summary>The background image to trace over (its file name and place), or null for none.</summary>
+    public BackgroundImage? Background { get; }
+
+    /// <summary>
+    /// A copy of this map with another background image (the elements are shared,
+    /// not copied again: a document is never changed, so sharing is safe).
+    /// </summary>
+    /// <param name="background">The new background, or null for none.</param>
+    /// <returns>The new document.</returns>
+    public MapDocument WithBackground(BackgroundImage? background)
+    {
+        return new MapDocument(Points, Borders, Recipes, Provinces, Extras, background);
+    }
 
     /// <summary>Creates a map with nothing on it.</summary>
     /// <returns>An empty map.</returns>

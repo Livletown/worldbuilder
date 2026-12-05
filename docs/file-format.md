@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.0
+# Worldbuilder map file format, version 1.1
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -14,6 +14,7 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `points` | list | Junction points (2.1). |
 | `borders` | list | Border lines between points (2.2). |
 | `provinces` | list | Provinces (2.3). |
+| `background` | object | Optional, since 1.1: the background image (2.4). |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -54,6 +55,21 @@ so two friends' copies can be merged later. Any non-empty text is accepted.
   (`"reversed": false`, start to end) or backwards; each step ends where the
   next begins, and the last ends where the first began.
 
+### 2.4 Background image (since 1.1)
+```json
+"background": { "file": "Europe.background.png",
+                "x": 0, "y": 0, "width": 1600, "height": 1000 }
+```
+- `file`: the image file, in the SAME folder as the map file (Alban's choice,
+  5 December 2026: a copy beside the map, not inside it). A plain file name:
+  no folders, no `..`, no `\ / : < > " | ? *`. The app names its copy after
+  the map: `Europe.map.json` gets `Europe.background.png`.
+- `x`, `y`: the image's top-left corner on the map; `width`, `height`: its
+  size, in map units, above 0.
+- No other field is allowed inside `background` (see section 3).
+- To share a map with its image, send both files. A map whose image is
+  missing still opens, without the picture.
+
 ## 3. Versions and compatibility
 
 - **Minor** version (1.0 to 1.1): only adds optional fields. Older apps open
@@ -61,13 +77,16 @@ so two friends' copies can be merged later. Any non-empty text is accepted.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.0`), even after opening
+- An app always saves in its own version (today `1.1`), even after opening
   a newer minor file; the newer fields are kept.
+- History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
+  app keeps `background` as an unknown field.
 
 **Rules for future versions.** New fields may be added to the top of the file,
 to points, borders, recipes and provinces. They may NOT be added inside ring
 steps (`{"border", "reversed"}`) or inside number lists: those are refused
-by version 1.0 apps, so such a change needs a major version.
+by version 1.0 apps, so such a change needs a major version. The same holds
+inside `background` (refused by 1.1 apps).
 
 ## 4. What the app checks when opening a file
 
@@ -88,6 +107,12 @@ is allowed (for example a lake). Ring directions are not checked: rings may
 be written clockwise or anticlockwise.
 
 ## 5. Saving
+
+**Compressed files.** A file whose name ends in `.gz` (the app offers
+`.map.json.gz`) holds exactly the same text, compressed with gzip (like
+`.svgz` for SVG). The demo map of 5,000 provinces: 9.3 MB plain, 2.8 MB
+compressed (measured in step 6). The app recognises a compressed file by its
+first two bytes (`1F 8B`), whatever its name. Any gzip tool can unpack it.
 
 The file is written to a temporary `name.(random).saving` beside the real
 file, flushed to disk, then swapped in with one rename, so a crash while

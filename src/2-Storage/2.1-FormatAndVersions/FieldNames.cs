@@ -24,6 +24,7 @@ public static class FieldNames
     public const string Points = "points";
     public const string Borders = "borders";
     public const string Provinces = "provinces";
+    public const string Background = "background";
 
     // Shared by several elements.
     public const string Id = "id";
@@ -57,7 +58,7 @@ public static class FieldNames
     // these names (the file would then hold the same field twice).
 
     /// <summary>Fields known at the top of the file.</summary>
-    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces };
+    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background };
 
     /// <summary>Fields known in a point.</summary>
     public static readonly IReadOnlyList<string> KnownInPoint = new[] { Id, X, Y };

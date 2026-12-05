@@ -1,6 +1,6 @@
 // MapJsonWriter.cs
 //
-// WHAT: turns a MapDocument into the text of a map file (format 1.0).
+// WHAT: turns a MapDocument into the text of a map file (format 1.1).
 //
 // RULES IT FOLLOWS (so files are easy to read, compare and share):
 //   - The map is checked first (MapValidator): the app never saves a file it
@@ -91,6 +91,7 @@ public static class MapJsonWriter
 
             writer.WriteEndArray();
 
+            BackgroundJson.Write(writer, map.Background);
             WriteExtras(writer, map.Extras);
             writer.WriteEndObject();
         }

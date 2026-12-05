@@ -6,6 +6,6 @@
 
 **Why it is built this way.** If every change goes through a command, every change can be undone and traced; there is no hidden way to modify a map.
 
-**What is here now (step 4).** `MapDocument`: a read-only picture of a whole map (for saving). `MapEditor`: a map open for editing, the one door for changes: `Execute(command)`, `Undo()`, `Redo()`, and a `Changed` notice. Commands: `DrawLineCommand`, `MergeProvincesCommand`. An undo step (`HistoryEntry`) keeps only the elements the command touched, so undo is as fast as the edit.
+**What is here now (step 4).** `MapDocument`: a read-only picture of a whole map (for saving). `MapEditor`: a map open for editing, the one door for changes: `Execute(command)`, `Undo()`, `Redo()`, and a `Changed` notice. Commands: `DrawLineCommand`, `MergeProvincesCommand`. An undo step (`HistoryEntry`) keeps only the elements the command touched, so undo is as fast as the edit. Step 6: `BackgroundImage` (the image's file name and place; not an undo step, see `MapEditorBackground.cs`), `MapEditor.ChangeCount` (for "unsaved changes" and autosave), `MapWithImage` (a map with its image's bytes, shared by storage and the window).
 
 **Name note.** The class and its namespace are both called `MapDocument`. Inside other files, `using Map = FantasyMap.Model.MapDocument.MapDocument;` is sometimes used to make clear the class is meant.

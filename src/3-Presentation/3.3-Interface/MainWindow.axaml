@@ -1,7 +1,7 @@
 <!--
   MainWindow.axaml (subset 3.3 Interface)
   The layout of the main window:
-    - top: name and version, then the toolbar (maps, tools, undo and redo,
+    - top: name and version, then the toolbar (open and save, maps, tools, undo and redo,
       background image to trace over), then the line style row (terrain
       style and roughness for the pen);
     - bottom: two status lines (the province under the cursor; the last
@@ -21,9 +21,12 @@
         <TextBlock x:Name="WelcomeText" Text="Worldbuilder" FontWeight="Bold" />
         <TextBlock x:Name="VersionText" Opacity="0.6" />
         <TextBlock x:Name="HelpText" Opacity="0.8"
-                   Text="Mouse wheel: zoom. Right-drag: move the map. Ctrl+Z / Ctrl+Y (Cmd on Mac): undo / redo. Esc: cancel." />
+                   Text="Mouse wheel: zoom. Right-drag: move the map. Ctrl+Z / Ctrl+Y (Cmd on Mac): undo / redo. Ctrl+S: save. Esc: cancel." />
       </StackPanel>
       <WrapPanel Orientation="Horizontal">
+        <Button x:Name="OpenButton" Content="Open..." Margin="0,0,6,0" Click="OnOpenClick" />
+        <Button x:Name="SaveButton" Content="Save" Margin="0,0,6,0" Click="OnSaveClick" />
+        <Button x:Name="SaveAsButton" Content="Save as..." Margin="0,0,18,0" Click="OnSaveAsClick" />
         <Button x:Name="NewMapButton" Content="New empty map" Margin="0,0,6,0" Click="OnNewMapClick" />
         <Button x:Name="DemoMapButton" Content="Demo map" Margin="0,0,18,0" Click="OnDemoMapClick" />
         <RadioButton x:Name="MoveToolButton" GroupName="Tools" Content="Move" IsChecked="True" Margin="0,0,6,0" Click="OnToolClick" />

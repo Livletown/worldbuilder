@@ -15,6 +15,9 @@
 // command changes or removes a border, its recipe no longer describes it
 // and is set aside in the undo step, to come back on undo.
 //
+// The background image and the change counter (for "unsaved changes" and
+// autosave) are in the second half of this class, MapEditorBackground.cs.
+//
 // Speed: an undo step only holds the elements the command touched, so
 // undo and redo cost about as much as the edit, not the whole map.
 
@@ -29,7 +32,7 @@ namespace FantasyMap.Model.MapDocument;
 /// A map open for editing (see the file header). Example:
 /// <c>MapEditor editor = new MapEditor(); editor.Execute(new DrawLineCommand(square, 1)); editor.Undo();</c>
 /// </summary>
-public sealed class MapEditor
+public sealed partial class MapEditor
 {
     private readonly Dictionary<string, BorderRecipe> recipes = new Dictionary<string, BorderRecipe>(StringComparer.Ordinal);
     private readonly ExtraFields extras;
@@ -54,6 +57,7 @@ public sealed class MapEditor
         }
 
         extras = document.Extras;
+        Background = document.Background;
     }
 
     /// <summary>Creates an editor around a map built elsewhere (for example the demo map).</summary>
@@ -123,6 +127,7 @@ public sealed class MapEditor
         List<BorderRecipe> made = KeepMadeRecipes(command);
         History.AddNew(new HistoryEntry(command.Name, before, after, setAside, made));
         ProvinceChanges changes = ElementStates.Compare(before, after);
+        ChangeCount++;
         Changed?.Invoke(this, changes);
         return CommandResult.Done(command.Name, changes);
     }
@@ -148,6 +153,7 @@ public sealed class MapEditor
             recipes[recipe.BorderId] = recipe;
         }
 
+        ChangeCount++;
         Changed?.Invoke(this, changes);
         return entry.Name;
     }
@@ -173,6 +179,7 @@ public sealed class MapEditor
             recipes[recipe.BorderId] = recipe;
         }
 
+        ChangeCount++;
         Changed?.Invoke(this, changes);
         return entry.Name;
     }
@@ -192,7 +199,7 @@ public sealed class MapEditor
     {
         List<BorderRecipe> recipeList = new List<BorderRecipe>(recipes.Values);
         recipeList.Sort((first, second) => string.CompareOrdinal(first.BorderId, second.BorderId));
-        return new MapDocument(Map.Points, Map.Borders, recipeList, Map.Provinces, extras);
+        return new MapDocument(Map.Points, Map.Borders, recipeList, Map.Provinces, extras, Background);
     }
 
     // Puts back what a failed command touched. If even that fails, the
