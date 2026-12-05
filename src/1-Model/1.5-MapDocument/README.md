@@ -13,4 +13,6 @@
 
  Step 7b: rivers and cities (`River`, `RiverEffects`, `City`, kept in the never-changed `MapFeatures`, before and after in each undo step like the attributes), feature commands (`IFeatureCommand`, run by `MapEditor.Execute` exactly like map commands, so a river can change shapes and itself in one undo step): `AddRiverCommand`, `ChangeRiverEffectsCommand`, `DeleteRiverCommand`, `AddCityCommand`, `MoveCityCommand`, `DeleteCityCommand`, `RenameFeatureCommand`. `RiverShaper` makes and takes back a river's cut or water channel (a channel keeps the record of its carving, `ShapeRecord`, in memory only), `RiverMagnet` pulls pen lines onto magnet rivers, `RiverMaker` styles a river's stroke. Rivers and cities are not a subset of their own: they are part of the map document, and a new subset would have to come after 1.5 while 1.5 needs them.
 
+Step 6c: custom border styles live in `MapFeatures` too (`MapFeaturesStyles.cs`: every version of every style, so recipes keep their meaning), changed by `SaveCustomStyleCommand` (new style, or the next version of one) and `DeleteCustomStyleCommand`, each one undo step.
+
 **Name note.** The class and its namespace are both called `MapDocument`. Inside other files, `using Map = FantasyMap.Model.MapDocument.MapDocument;` is sometimes used to make clear the class is meant.

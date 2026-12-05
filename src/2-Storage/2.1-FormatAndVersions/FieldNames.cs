@@ -28,6 +28,29 @@ public static class FieldNames
     public const string Attributes = "attributes";
     public const string Rivers = "rivers";
     public const string Cities = "cities";
+    public const string BorderStyles = "borderStyles";
+
+    // A custom border style (format 1.5, step 6c).
+    public const string Version = "version";
+    public const string DisplayName = "displayName";
+    public const string Big = "big";
+    public const string Small = "small";
+    public const string Shape = "shape";
+    public const string PieceLength = "pieceLength";
+    public const string MaxDistance = "maxDistance";
+    public const string CornerVariety = "cornerVariety";
+    public const string AcuteShare = "acuteShare";
+    public const string WidestTurn = "widestTurn";
+    public const string RoundCorners = "roundCorners";
+    public const string Twist = "twist";
+    public const string ChangeAlongRiver = "changeAlongRiver";
+    public const string ChangeBetweenRivers = "changeBetweenRivers";
+    public const string Fjords = "fjords";
+    public const string Chance = "chance";
+    public const string StartsFrom = "startsFrom";
+    public const string Length = "length";
+    public const string MouthWidth = "mouthWidth";
+    public const string Bend = "bend";
 
     // Shared by several elements.
     public const string Id = "id";
@@ -90,7 +113,7 @@ public static class FieldNames
     // these names (the file would then hold the same field twice).
 
     /// <summary>Fields known at the top of the file.</summary>
-    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, Attributes, Rivers, Cities };
+    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, Attributes, Rivers, Cities, BorderStyles };
 
     /// <summary>Fields known in a point.</summary>
     public static readonly IReadOnlyList<string> KnownInPoint = new[] { Id, X, Y };

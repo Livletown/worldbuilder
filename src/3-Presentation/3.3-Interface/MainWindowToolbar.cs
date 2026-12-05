@@ -65,6 +65,7 @@ public sealed partial class MainWindow
         ApplyStyleChoice();
         ConnectAttributes(editor);
         ConnectFeatures();
+        ConnectCustomStyles(editor);
         UpdateButtons();
     }
 

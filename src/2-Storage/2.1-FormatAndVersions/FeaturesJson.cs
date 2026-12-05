@@ -9,6 +9,9 @@
 //       "magnet": false, "split": false, "channel": true, "channelWidth": 12 } ],
 //   "cities": [ { "id": "ct-...", "name": "Kemper", "x": 120, "y": 80 } ]
 //
+// Since format 1.5 (step 6c) it also reads and writes the custom border
+// styles, through CustomStylesJson.
+//
 // WHY A SEPARATE FILE: MapJsonReader and MapJsonWriter are near the
 // 300-line limit; this keeps everything about rivers and cities in one place.
 //
@@ -84,7 +87,7 @@ internal static class FeaturesJson
             }
         }
 
-        return new MapFeatures(keptRivers, keptCities);
+        return new MapFeatures(keptRivers, keptCities, CustomStylesJson.Read(top, problems));
     }
 
     /// <summary>Writes both lists (nothing for an empty list, so such files look as before).</summary>
@@ -129,6 +132,8 @@ internal static class FeaturesJson
 
             writer.WriteEndArray();
         }
+
+        CustomStylesJson.Write(writer, features.CustomStyles);
     }
 
     // Reads one river; null (with a problem) when it cannot be made.

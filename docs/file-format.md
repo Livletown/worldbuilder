@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.4
+# Worldbuilder map file format, version 1.5
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -18,6 +18,7 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `attributes` | list | Optional, since 1.2: the attributes the user created (2.5). Written right after `formatVersion`. |
 | `rivers` | list | Optional, since 1.4: rivers (2.7). |
 | `cities` | list | Optional, since 1.4: cities (2.8). |
+| `borderStyles` | list | Optional, since 1.5: the map's custom border styles (2.9). |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -161,6 +162,29 @@ Rivers are lines on the map that are not province borders (step 7b).
 ```
 A named place, drawn as a small square. Unknown fields are kept.
 
+### 2.9 Custom border styles (since 1.5)
+```json
+"borderStyles": [
+  { "name": "custom-1", "version": 1, "displayName": "Desert border",
+    "big":   { "shape": "square", "pieceLength": 56, "maxDistance": 20,
+               "cornerVariety": 11, "acuteShare": 0.18, "widestTurn": 45 },
+    "small": { "shape": "smooth", "pieceLength": 14, "maxDistance": 5.5,
+               "cornerVariety": 45, "acuteShare": 0, "widestTurn": 45 },
+    "roundCorners": false,
+    "twist":  { "twist": 0.3, "changeAlongRiver": 1, "changeBetweenRivers": 0.3 },
+    "fjords": { "chance": 0.6, "startsFrom": 0.4, "length": 3, "mouthWidth": 22, "bend": 35 } } ]
+```
+Border styles the user made for this map (step 6c). One entry per
+VERSION: editing a style adds the next version, and old versions stay, so a
+border's recipe (`style`, `styleVersion`) still names what made it.
+- `name`: `custom-` and a number; `version`: 1 or more; the pair is unique.
+- `shape`: `none`, `smooth`, `square` or `fewTurns` (big layer only).
+- Sizes are in map units (the app treats them as km): `pieceLength` 0.5 to
+  5000, `maxDistance` 0 to 5000; angles 0 to 80 degrees; shares 0 to 1.
+- `twist` and `fjords` are optional (absent = none). Fjord `length` is 0.1
+  to 20 times the big layer's `maxDistance`, `mouthWidth` 0.5 to 500.
+- Unknown fields inside a style are NOT kept (a 1.5 app drops them).
+
 ## 3. Versions and compatibility
 
 - **Minor** version (1.0 to 1.1): only adds optional fields. Older apps open
@@ -168,7 +192,7 @@ A named place, drawn as a small square. Unknown fields are kept.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.4`), even after opening
+- An app always saves in its own version (today `1.5`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -178,6 +202,11 @@ A named place, drawn as a small square. Unknown fields are kept.
   an attribute and its values whole and unchanged, without showing them.
   1.4 (step 7b) adds the optional `rivers` and `cities`; a 1.3 app keeps
   them as unknown fields (it does not show them, and its pen has no magnet).
+  1.5 (step 6c) adds the optional `borderStyles`; a 1.4 app keeps the list
+  as an unknown field (it does not offer the styles). Recipes naming the
+  new built-in styles (`smooth`, `rule`, `river` version 3,
+  `noisy-fractured`, `smooth-fractured`, `fjords`) are kept by older apps;
+  their lines are saved, so the map looks the same.
 
 **Rules for future versions.** New fields may be added to the top of the file,
 to points, borders, recipes and provinces. They may NOT be added inside ring
@@ -205,7 +234,8 @@ wrong kind; (1.3) a group on a level that does not exist, a parent that is
 not on the level just above, a family without levels, values naming no group
 of their family; (1.4) a river with fewer than 2 positions or a
 `channelWidth` not above 0, rivers and cities whose IDs are not unique in
-the whole file.
+the whole file; (1.5) a custom style with a wrong name, an unknown shape,
+a number out of range, or a name and version listed twice.
 The shape checks (since step 2b; messages start with "Map shape:") are:
 two points at the same place; borders crossing or touching each other or
 themselves away from a shared junction point; a province whose rings do not

@@ -74,7 +74,8 @@ public class FittedStyleTests
     [InlineData("river")]
     public void AStraightGuideGetsBiggerShapesThanADetailedOne(string name)
     {
-        TerrainStyle style = StyleRegistry.FindNewest(name)!;
+        // The last fitted version of each (step 6c's walk styles are newer).
+        TerrainStyle style = StyleRegistry.Find(name, name == "rocky-coast" ? 1 : 2)!;
         Assert.IsType<FittedStyle>(style);
         List<Position> straight = new List<Position> { new Position(0, 0), new Position(1000, 0) };
         double straightSum = 0;

@@ -29,6 +29,25 @@ public static class StyleLabPage
     /// <summary>The guide used for generated samples: a straight line, drawn left to right.</summary>
     public static readonly List<Position> StraightGuide = new List<Position> { new Position(0, 0), new Position(1000, 0) };
 
+    /// <summary>
+    /// The styles on the lab page: the last versions of the step 5 and 6b
+    /// styles, which were compared with real places. The walk styles of
+    /// step 6c are not here: the project owner set them by eye, on purpose
+    /// away from the real-place measures (docs/steps/step-06c.md).
+    /// </summary>
+    public static List<TerrainStyle> LabStyles()
+    {
+        return new List<TerrainStyle>
+        {
+            StyleRegistry.Find("fjord-coast", 2)!,
+            StyleRegistry.Find("smooth-coast", 1)!,
+            StyleRegistry.Find("mountain", 2)!,
+            StyleRegistry.Find("fragmented-political", 2)!,
+            StyleRegistry.Find("river", 2)!,
+            StyleRegistry.Find("rocky-coast", 1)!,
+        };
+    }
+
     private static readonly Dictionary<string, string> Explanations = new Dictionary<string, string>
     {
         ["fjord-coast"] = "Long, narrow, winding inlets with side arms, cut into the land on the right-hand side of the drawn line. Skerries (small islands) are not drawn: an island is its own province.",
@@ -59,7 +78,7 @@ public static class StyleLabPage
         html.Append("Measures: <i>length ratio</i> = length / straight distance; <i>fractal dimension</i> = roughness at all scales (1 = smooth, Norway about 1.3 to 1.5 at this data scale); ");
         html.Append("<i>deviation</i> = farthest point from the straight line, as a share of its length.</p>");
 
-        foreach (TerrainStyle style in StyleRegistry.Newest())
+        foreach (TerrainStyle style in LabStyles())
         {
             html.Append("<h2>").Append(style.DisplayName).Append(" <small style=\"color:#888\">(").Append(style.Name).Append(", version ").Append(style.Version).Append(")</small></h2>");
             html.Append("<p>").Append(Explanations[style.Name]).Append("</p>");
