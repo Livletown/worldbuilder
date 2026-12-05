@@ -119,6 +119,11 @@ public sealed partial class MainWindow
             return ToolChoice.Split;
         }
 
+        if (ShapeToolButton.IsChecked == true)
+        {
+            return ToolChoice.Shape;
+        }
+
         return ToolChoice.Pan;
     }
 
@@ -200,6 +205,10 @@ public sealed partial class MainWindow
         {
             MessageText.Text = "Split: click a province, set the row below, then Apply. Click inside it to pin a centre; Shift-click a pin removes it.";
         }
+        else if (choice == ToolChoice.Shape)
+        {
+            MessageText.Text = "Edit shape: click a province; drag nodes (box-select several) or segments; double-click a segment adds a node; Delete removes nodes. Dashed orange = route.";
+        }
         else if (choice == ToolChoice.City)
         {
             MessageText.Text = "City: click to add a city; click or drag a city to select or move it. Delete removes the selected one.";
@@ -232,6 +241,10 @@ public sealed partial class MainWindow
         session.Transformer.FitToNeighbours = FitCheckBox.IsChecked == true;
         session.Selection.Lasso = LassoCheckBox.IsChecked == true;
         session.Transformer.RegenerateStyles = RegenerateCheckBox.IsChecked == true;
+        if (session.ShapeEditor.EditRoutes != (RoutesCheckBox.IsChecked == true))
+        {
+            session.ShapeEditor.EditRoutes = RoutesCheckBox.IsChecked == true;
+        }
     }
 
     private void OnFitSelectedClick(object? sender, RoutedEventArgs e)

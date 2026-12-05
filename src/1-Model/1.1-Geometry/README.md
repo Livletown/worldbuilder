@@ -20,4 +20,6 @@ Step 7b (rivers): `ChannelOutline.cs` (the outline of a river's water channel: b
 
 Step 10c: `PlaceShapes` (`ProvinceMapPlacing.cs`, algorithm in `ProvinceGroupMover.cs`) puts several outlines (`ShapeToPlace`) on the map at once: a whole selection moved, resized or turned, or pasted copies. All of the group is lifted out first, so neighbours inside the group stay together; provinces outside it never lose land; if one of the group would vanish, nothing is done. A single move is now the same algorithm with one province. `TransformedOutline` gives a province's outline after a transform, optionally with new lines for some borders; `DeleteProvinces` removes provinces and the borders only they used.
 
+Step 10e: `ReshapeBorders` (`ProvinceMapReshaping.cs`, algorithm in `BorderReshaper.cs`, request in `BorderReshape.cs`) moves junction points and gives borders new lines IN PLACE: every ID stays, so a shared border changes for both provinces. Refused if a border would cross another, a junction would land on another, or a province would no longer go round the same area (checked with `ProvinceMatcher`). `ElementStates.Compare` now reports borders at a moved point, and provinces along a changed border, as changed (points used to be only added or removed).
+
 **Not yet.** Province names, owners and attributes are edited through commands (steps 4 and 7).

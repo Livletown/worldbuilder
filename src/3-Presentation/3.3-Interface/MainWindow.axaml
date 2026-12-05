@@ -34,7 +34,7 @@
         <TextBlock x:Name="WelcomeText" Text="Worldbuilder" FontWeight="Bold" />
         <TextBlock x:Name="VersionText" Opacity="0.6" />
         <TextBlock x:Name="HelpText" Opacity="0.8"
-                   Text="Wheel: zoom. Right-drag: move the map. Ctrl+Z / Ctrl+Y: undo / redo. Ctrl+A / C / X / V: select all, copy, cut, paste. Delete: delete. Ctrl+S: save. Esc: cancel. 1-9, 0: map modes. L: legend. Page Up / Down: dates. Tools: S D N E B T P (Cmd on Mac)." />
+                   Text="Wheel: zoom. Right-drag: move the map. Ctrl+Z / Ctrl+Y: undo / redo. Ctrl+A / C / X / V: select all, copy, cut, paste. Delete: delete. Ctrl+S: save. Esc: cancel. 1-9, 0: map modes. L: legend. Page Up / Down: dates. Tools: S D N E B T P O (Cmd on Mac)." />
       </StackPanel>
       <WrapPanel Orientation="Horizontal">
         <Button x:Name="OpenButton" Content="Open..." Margin="0,0,6,0" Click="OnOpenClick" />
@@ -52,6 +52,8 @@
         <RadioButton x:Name="RiverToolButton" GroupName="Tools" Content="River" Margin="0,0,6,0" Click="OnToolClick" />
         <RadioButton x:Name="CityToolButton" GroupName="Tools" Content="City" Margin="0,0,6,0" Click="OnToolClick" />
         <RadioButton x:Name="SplitToolButton" GroupName="Tools" Content="Split" Margin="0,0,6,0" Click="OnToolClick" ToolTip.Tip="Split a province into several, with a preview (P)" />
+        <RadioButton x:Name="ShapeToolButton" GroupName="Tools" Content="Edit shape" Margin="0,0,6,0" Click="OnToolClick" ToolTip.Tip="Move, add and delete the nodes of a province's borders, like Inkscape's node tool (O)" />
+        <CheckBox x:Name="RoutesCheckBox" Content="Edit routes" IsChecked="True" Margin="0,0,6,0" Click="OnSelectOptionClick" ToolTip.Tip="Edit shape: a styled border that still has its route shows the route; the style redraws the border. Off: every border shows its exact nodes" />
         <CheckBox x:Name="LassoCheckBox" Content="Lasso" Margin="0,0,6,0" Click="OnSelectOptionClick" ToolTip.Tip="Select / move: a drag draws a free shape instead of a rectangle" />
         <CheckBox x:Name="FitCheckBox" Content="Fit to neighbours" IsChecked="True" Margin="0,0,6,0" Click="OnFitCheckClick" />
         <CheckBox x:Name="RegenerateCheckBox" Content="Regenerate styles" IsChecked="True" Margin="0,0,6,0" Click="OnSelectOptionClick" ToolTip.Tip="Scale and rotate: styled borders are made again at the new size" />

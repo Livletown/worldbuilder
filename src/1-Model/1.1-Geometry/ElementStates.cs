@@ -90,8 +90,14 @@ public sealed class ElementStates
         Lists borderLists = Sort(earlier.borders, later.borders, SameBorder);
         Lists provinceLists = Sort(earlier.provinces, later.provinces, SameProvince);
 
-        // Points are never changed in place by an edit (only added or
-        // removed), so a "changed" point does not exist in the report.
+        // Since step 10e (Edit shape), a point can move in place. Its
+        // borders and their provinces then keep their content (same IDs,
+        // same inner lines, same rings) but not their shape, so they are
+        // reported as changed too, for the renderer to redraw them.
+        AddMovedShapes(pointLists.Changed, later, borderLists.Changed, provinceLists.Changed);
+
+        // The report has no list of changed points: a moved point shows
+        // through its borders.
         AddLineResult borderReport = new AddLineResult(
             borderLists.Added, borderLists.Changed, borderLists.Removed, pointLists.Added);
         return new ProvinceChanges(
@@ -204,6 +210,43 @@ public sealed class ElementStates
         }
 
         return true;
+    }
+
+    // Adds to the changed lists: the borders ending at a moved point, and
+    // the provinces (touched by the edit) along a changed border. Both are found in the "later"
+    // record, which holds every element the edit touched.
+    private static void AddMovedShapes(List<string> movedPoints, ElementStates later, List<string> changedBorders,
+        List<string> changedProvinces)
+    {
+        HashSet<string> moved = new HashSet<string>(movedPoints, StringComparer.Ordinal);
+        HashSet<string> borders = new HashSet<string>(changedBorders, StringComparer.Ordinal);
+        foreach (Border? border in later.borders.Values)
+        {
+            if (border != null && (moved.Contains(border.StartPointId) || moved.Contains(border.EndPointId)) && borders.Add(border.Id))
+            {
+                changedBorders.Add(border.Id);
+            }
+        }
+
+        HashSet<string> provinces = new HashSet<string>(changedProvinces, StringComparer.Ordinal);
+        foreach (Province? province in later.provinces.Values)
+        {
+            if (province == null || provinces.Contains(province.Id))
+            {
+                continue;
+            }
+
+            foreach (ProvinceRing ring in province.Rings)
+            {
+                foreach (BorderStep step in ring.Steps)
+                {
+                    if (borders.Contains(step.BorderId) && provinces.Add(province.Id))
+                    {
+                        changedProvinces.Add(province.Id);
+                    }
+                }
+            }
+        }
     }
 
     // Three lists of IDs.
