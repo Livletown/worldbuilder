@@ -65,11 +65,15 @@ public sealed class AutosaveStore : IDisposable
         string mapPath = PathOf(sessionId, MapEnding);
         return Task.Run(async () =>
         {
-            // The image goes beside the copy, named after it, like any save.
-            await MapFileStore.SaveWithImageAsync(content, mapPath);
+            // The original path first: a crash between the two writes then
+            // leaves the new path with the older copy, never a newer copy
+            // with an old path (which could be saved over the wrong file).
             string original = originalPath ?? "";
             byte[] bytes = Encoding.UTF8.GetBytes(original);
             SafeFileWriter.Write(PathOf(sessionId, OriginalEnding), stream => stream.Write(bytes, 0, bytes.Length));
+
+            // The image goes beside the copy, named after it, like any save.
+            await MapFileStore.SaveWithImageAsync(content, mapPath);
         });
     }
 

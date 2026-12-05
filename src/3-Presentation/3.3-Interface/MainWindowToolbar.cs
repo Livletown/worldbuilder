@@ -52,8 +52,12 @@ public sealed partial class MainWindow
         session.StatusMessage += (sender, message) => MessageText.Text = message;
         session.MapChanged += (sender, e) => UpdateButtons();
         editor.BackgroundChanged += (sender, e) => UpdateButtons();
-        backgroundBytes = imageBytes;
-        ShowPicture(editor.Background, MakePicture(imageBytes));
+        // The bytes are kept only when they really are a picture: a map file
+        // from someone else could name any file in its folder, and keeping
+        // non-image bytes would copy that file on the next save.
+        Bitmap? picture = MakePicture(imageBytes);
+        backgroundBytes = picture == null ? null : imageBytes;
+        ShowPicture(editor.Background, picture);
         ForgetFile();
         session.Selection.SelectionChanged += (sender, e) => UpdateButtons();
         session.UseTool(SelectedTool());

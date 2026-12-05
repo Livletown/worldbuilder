@@ -70,7 +70,7 @@ internal static class BackgroundJson
 
         if (!BackgroundImage.IsPlainFileName(fileName))
         {
-            problems.Add("background.file: '" + fileName + "' must be a plain file name, without folders.");
+            problems.Add("background.file: '" + fileName + "' must be a plain image file name (such as \"map.background.png\"), without folders.");
             return null;
         }
 

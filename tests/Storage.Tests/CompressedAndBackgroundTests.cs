@@ -140,8 +140,9 @@ public sealed class CompressedAndBackgroundTests : IDisposable
     }
 
     [Theory]
-    [InlineData("\"file\": \"../secret.png\", \"x\": 0, \"y\": 0, \"width\": 10, \"height\": 10", "plain file name")]
-    [InlineData("\"file\": \"C:\\\\x.png\", \"x\": 0, \"y\": 0, \"width\": 10, \"height\": 10", "plain file name")]
+    [InlineData("\"file\": \"../secret.png\", \"x\": 0, \"y\": 0, \"width\": 10, \"height\": 10", "plain image file name")]
+    [InlineData("\"file\": \"C:\\\\x.png\", \"x\": 0, \"y\": 0, \"width\": 10, \"height\": 10", "plain image file name")]
+    [InlineData("\"file\": \"passwords.txt\", \"x\": 0, \"y\": 0, \"width\": 10, \"height\": 10", "plain image file name")]
     [InlineData("\"file\": \"a.png\", \"x\": 0, \"y\": 0, \"width\": 0, \"height\": 10", "above 0")]
     [InlineData("\"file\": \"a.png\", \"x\": 1e308, \"y\": 0, \"width\": 1e308, \"height\": 10", "too large")]
     [InlineData("\"file\": \"a.png\", \"x\": 0, \"y\": 0, \"width\": 10", "height")]

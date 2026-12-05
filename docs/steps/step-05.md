@@ -70,10 +70,11 @@ undo/redo, recipe attachment or cross-platform arithmetic. Findings:
   is added).
 
 ## Not done yet
-- **Alban's visual approval** of the five styles (the step is not done
-  without it). Tuning rounds after his feedback become small changes to
-  the numbers in each style file (allowed until the step is merged; after
-  that, a new style version).
+- **Alban's visual approval** of the five styles. Correction (5 December
+  2026): Alban chose "merge now, tune later", and the step was merged
+  without that approval. The styles stay version 1 as they are; any tuning
+  after his feedback becomes style version 2 (version 1 is kept in
+  `StyleRegistry`, so borders already drawn do not change).
 - Skerries (islands off a fjord coast) and enclaves: each is its own
   province, which a single border line cannot create.
 - Restyling an existing border (the "style brush"), and keeping a recipe

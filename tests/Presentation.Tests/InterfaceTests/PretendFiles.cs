@@ -31,8 +31,11 @@ public sealed class PretendFiles : IMapFiles
     /// <summary>The content of each left-over map, by ID.</summary>
     public Dictionary<string, MapWithImage> LeftOverContent { get; } = new Dictionary<string, MapWithImage>();
 
-    /// <summary>When true, saving fails like a full disk.</summary>
+    /// <summary>When true, saving and autosaving fail like a full disk.</summary>
     public bool DiskFull { get; set; }
+
+    /// <summary>When set, saving waits for this task (a slow disk).</summary>
+    public Task? SlowDisk { get; set; }
 
     /// <inheritdoc/>
     public Task<MapWithImage> OpenAsync(string path)
@@ -46,20 +49,29 @@ public sealed class PretendFiles : IMapFiles
     }
 
     /// <inheritdoc/>
-    public Task SaveAsync(MapWithImage content, string path)
+    public async Task SaveAsync(MapWithImage content, string path)
     {
         if (DiskFull)
         {
             throw new IOException("The disk is full.");
         }
 
+        if (SlowDisk != null)
+        {
+            await SlowDisk;
+        }
+
         Saved[path] = content;
-        return Task.CompletedTask;
     }
 
     /// <inheritdoc/>
     public Task AutosaveAsync(MapWithImage content, string? originalPath)
     {
+        if (DiskFull)
+        {
+            throw new IOException("The disk is full.");
+        }
+
         Autosaves.Add(content);
         return Task.CompletedTask;
     }

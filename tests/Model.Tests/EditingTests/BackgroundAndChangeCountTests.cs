@@ -84,6 +84,11 @@ public sealed class BackgroundAndChangeCountTests
     [InlineData("C:a.png", false)]
     [InlineData("a?.png", false)]
     [InlineData("a\u0001.png", false)]
+    [InlineData("notes.txt", false)]
+    [InlineData("noending", false)]
+    [InlineData("CON.png", false)]
+    [InlineData("com1.JPG", false)]
+    [InlineData("Map.WEBP", true)]
     public void Only_plain_file_names_are_accepted(string name, bool expected)
     {
         Assert.Equal(expected, BackgroundImage.IsPlainFileName(name));

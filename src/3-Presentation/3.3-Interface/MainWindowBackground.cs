@@ -67,7 +67,9 @@ public sealed partial class MainWindow
         double scale = Math.Min(width / picture.Size.Width, height / picture.Size.Height);
         BoundingBox area = new BoundingBox(visible.MinX, visible.MinY,
             visible.MinX + (picture.Size.Width * scale), visible.MinY + (picture.Size.Height * scale));
-        string safeName = BackgroundImage.IsPlainFileName(fileName) ? fileName : "background" + Path.GetExtension(fileName);
+        // A name the map file cannot hold (an unusual ending, a device name)
+        // is replaced: the picture itself was already read above.
+        string safeName = BackgroundImage.IsPlainFileName(fileName) ? fileName : "background.png";
         BackgroundImage background = new BackgroundImage(safeName, area);
 
         backgroundBytes = bytes;

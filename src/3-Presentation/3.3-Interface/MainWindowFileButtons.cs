@@ -8,7 +8,8 @@
 //
 // WHY SEPARATE FROM MainWindowFiles.cs: that file holds the rules (when to
 // save, what is unsaved); this one holds the dialogs and buttons around
-// them. Tests call the rules directly, without dialogs.
+// them. Tests call the rules directly, without dialogs. "Save as" has its
+// own file, MainWindowSaveAs.cs.
 
 using System;
 using System.Collections.Generic;
@@ -23,17 +24,6 @@ namespace FantasyMap.Presentation.Interface;
 /// <summary>File buttons, dialogs and start-up of the main window (see the file header).</summary>
 public sealed partial class MainWindow
 {
-    // The two kinds of file offered by "Save as" and accepted by "Open".
-    private static readonly FilePickerFileType PlainMapType = new FilePickerFileType("Worldbuilder map")
-    {
-        Patterns = new[] { "*.map.json", "*.json" },
-    };
-
-    private static readonly FilePickerFileType CompressedMapType = new FilePickerFileType("Compressed Worldbuilder map (smaller, to send)")
-    {
-        Patterns = new[] { "*.map.json.gz", "*.gz" },
-    };
-
     /// <summary>
     /// Asks about unsaved changes, if there are any, and saves if asked.
     /// </summary>
@@ -61,43 +51,6 @@ public sealed partial class MainWindow
     public async Task<bool> SaveAsync()
     {
         return currentPath == null ? await SaveAsAsync() : await SaveToFileAsync(currentPath);
-    }
-
-    private async Task<bool> SaveAsAsync()
-    {
-        if (files == null || session == null)
-        {
-            return false;
-        }
-
-        FilePickerSaveOptions options = new FilePickerSaveOptions
-        {
-            Title = "Save the map",
-            SuggestedFileName = currentPath == null ? "My map.map.json" : System.IO.Path.GetFileName(currentPath),
-            DefaultExtension = "map.json",
-            FileTypeChoices = new List<FilePickerFileType> { PlainMapType, CompressedMapType },
-            ShowOverwritePrompt = true,
-        };
-        IStorageFile? picked = await StorageProvider.SaveFilePickerAsync(options);
-        string? path = picked?.TryGetLocalPath();
-        if (picked == null)
-        {
-            return false; // the user cancelled
-        }
-
-        if (path == null)
-        {
-            MessageText.Text = "This place cannot be used for saving; pick a folder on this computer.";
-            return false;
-        }
-
-        // A name typed without an ending gets the usual one.
-        if (!path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) && !path.EndsWith(".gz", StringComparison.OrdinalIgnoreCase))
-        {
-            path += ".map.json";
-        }
-
-        return await SaveToFileAsync(path);
     }
 
     private async Task OpenWithDialogAsync()
@@ -180,10 +133,17 @@ public sealed partial class MainWindow
         }
 
         e.Cancel = true;
+        if (closeAsked)
+        {
+            return; // the question is already on screen: one is enough
+        }
+
+        closeAsked = true;
         try
         {
             if (!await ConfirmDropChangesAsync())
             {
+                closeAsked = false;
                 return;
             }
 
@@ -198,6 +158,7 @@ public sealed partial class MainWindow
         }
         catch (Exception problem)
         {
+            closeAsked = false;
             MessageText.Text = "Something went wrong: " + problem.Message;
             return;
         }
@@ -253,13 +214,20 @@ public sealed partial class MainWindow
             MapWithImage content = await files.RecoverAsync(newest);
             ShowMapFromFile(content);
             currentPath = newest.OriginalPath;
-            savedChangeCount = -1;     // recovered changes are not saved yet...
-            autosavedChangeCount = -1; // ...nor autosaved by this app
-            AutosaveNow();             // this app's own copy first...
-            await autosaveQueue;
-            files.DiscardRecoverable(newest); // ...then the old one can go
+            savedChangeCount = -1; // recovered changes are not saved yet
             UpdateButtons();
-            MessageText.Text = "Map recovered. Save it to keep it.";
+
+            // This app's own copy first; only once it is safely written may
+            // the old one go. If writing fails, the old copy stays.
+            if (await AutosaveForRecoveryAsync())
+            {
+                files.DiscardRecoverable(newest);
+                MessageText.Text = "Map recovered. Save it to keep it.";
+            }
+            else
+            {
+                MessageText.Text = "Map recovered, but it could not be autosaved again: the old copy is kept. Save it now.";
+            }
         }
         catch (Exception problem)
         {

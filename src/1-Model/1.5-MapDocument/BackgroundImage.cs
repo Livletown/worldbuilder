@@ -9,9 +9,12 @@
 // text. The storage set (2.2) copies the picture next to the map and writes
 // this name into the map file.
 //
-// WHY "A PLAIN FILE NAME" ONLY: a map file can come from a friend. A name
-// such as "../../secret.txt" would make the app read a file outside the
-// map's folder, so names with folder parts are refused (IsPlainFileName).
+// WHY "A PLAIN IMAGE FILE NAME" ONLY: a map file can come from a friend. A
+// name such as "../../secret.txt" would make the app read a file outside the
+// map's folder, and "passwords.txt" a private file inside it (which the next
+// save would copy beside the map). So only plain names (no folders) with an
+// image ending are accepted, and never a Windows device name such as "CON"
+// (IsPlainFileName).
 
 using System;
 using System.IO;
@@ -26,8 +29,18 @@ namespace FantasyMap.Model.MapDocument;
 /// </summary>
 public sealed record BackgroundImage
 {
+    // The image kinds the app can show (those Avalonia's pictures read).
+    private static readonly string[] ImageEndings = { ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp" };
+
+    // Names Windows keeps for devices (CON = the console, COM1 = a serial port...).
+    private static readonly string[] WindowsDeviceNames =
+    {
+        "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+    };
+
     /// <summary>Creates the description of a background image.</summary>
-    /// <param name="fileName">A plain file name (no folders), for example "europe.background.png".</param>
+    /// <param name="fileName">A plain image file name (see IsPlainFileName), for example "europe.background.png".</param>
     /// <param name="area">Where the image lies, in map units; width and height above 0.</param>
     /// <exception cref="ArgumentException">The name has folder parts, or the area is empty or not finite.</exception>
     public BackgroundImage(string fileName, BoundingBox area)
@@ -54,11 +67,12 @@ public sealed record BackgroundImage
     public BoundingBox Area { get; }
 
     /// <summary>
-    /// Says whether a name is a plain file name: not empty, no folder
-    /// separators, not "." or "..", no characters Windows forbids in names.
+    /// Says whether a name is a plain image file name: not empty, no folder
+    /// separators, not "." or "..", no characters Windows forbids in names, an
+    /// image ending, and not a Windows device name.
     /// </summary>
     /// <param name="name">The name to check.</param>
-    /// <returns>True for names like "map.background.png"; false for "../x.png" or "C:\x.png".</returns>
+    /// <returns>True for names like "map.background.png"; false for "../x.png", "C:\x.png", "notes.txt" or "CON.png".</returns>
     public static bool IsPlainFileName(string name)
     {
         if (string.IsNullOrWhiteSpace(name) || name == "." || name == "..")
@@ -84,7 +98,26 @@ public sealed record BackgroundImage
             }
         }
 
-        return name == Path.GetFileName(name);
+        if (name != Path.GetFileName(name) || !HasImageEnding(name))
+        {
+            return false;
+        }
+
+        // Windows treats these names as devices, even with an ending
+        // ("CON.png") on older versions [established, Microsoft's "Naming
+        // Files" page]; refused everywhere so files behave the same on a Mac.
+        string baseName = name.Substring(0, name.IndexOf('.')).Trim().ToUpperInvariant();
+        return Array.IndexOf(WindowsDeviceNames, baseName) < 0;
+    }
+
+    /// <summary>Says whether a name ends like an image file (.png, .jpg, .jpeg, .bmp, .gif or .webp, any letter case).</summary>
+    /// <param name="name">A file name.</param>
+    /// <returns>True for "map.PNG"; false for "notes.txt".</returns>
+    public static bool HasImageEnding(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        string ending = Path.GetExtension(name).ToLowerInvariant();
+        return Array.IndexOf(ImageEndings, ending) >= 0;
     }
 
     /// <summary>Says whether an area can hold an image: finite corners, width and height above 0.</summary>

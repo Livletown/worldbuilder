@@ -16,6 +16,8 @@ using FantasyMap.Model.MapDocument;
 using FantasyMap.Presentation.Interface;
 using Xunit;
 
+using Map = FantasyMap.Model.MapDocument.MapDocument;
+
 namespace FantasyMap.Presentation.Tests.InterfaceTests;
 
 public sealed class WindowFileTests
@@ -178,6 +180,29 @@ public sealed class WindowFileTests
     }
 
     [AvaloniaFact]
+    public void A_recovered_map_whose_new_copy_cannot_be_written_keeps_the_old_copy()
+    {
+        PretendFiles files = new PretendFiles();
+        MainWindow window = OpenWindow(files);
+        try
+        {
+            RecoverableMap left = new RecoverableMap("id1", null, DateTime.Now);
+            files.LeftOver.Add(left);
+            files.LeftOverContent["id1"] = new MapWithImage(Map.CreateEmpty(), null);
+            files.DiskFull = true;
+            window.AskToRecover = map => Task.FromResult<bool?>(true);
+            Wait(window.OfferRecoveryAsync());
+            Assert.Single(files.LeftOver);
+            Assert.True(window.HasUnsavedChanges);
+        }
+        finally
+        {
+            files.DiskFull = false;
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void The_background_image_is_part_of_the_map_and_saved_with_it()
     {
         PretendFiles files = new PretendFiles();
@@ -207,6 +232,64 @@ public sealed class WindowFileTests
         {
             window.Close();
         }
+    }
+
+    [AvaloniaFact]
+    public void Bytes_that_are_not_a_picture_are_not_kept_so_never_copied_on_saving()
+    {
+        PretendFiles files = new PretendFiles();
+        MainWindow window = OpenWindow(files);
+        try
+        {
+            // A friend's map naming a file that is not an image (here: bytes
+            // that no picture reader accepts).
+            Map map = Map.CreateEmpty().WithBackground(new BackgroundImage("x.png", new BoundingBox(0, 0, 10, 10)));
+            files.Saved["/maps/x.map.json"] = new MapWithImage(map, new byte[] { 1, 2, 3 });
+            Assert.True(Wait(window.OpenFileAsync("/maps/x.map.json")));
+            Assert.True(Wait(window.SaveToFileAsync("/maps/y.map.json")));
+            Assert.Null(files.Saved["/maps/y.map.json"].ImageBytes);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_save_that_ends_after_another_map_was_opened_does_not_touch_the_new_map()
+    {
+        PretendFiles files = new PretendFiles();
+        MainWindow window = OpenWindow(files);
+        try
+        {
+            files.Saved["/maps/b.map.json"] = new MapWithImage(Map.CreateEmpty(), null);
+            Draw(window);
+            TaskCompletionSource slowDisk = new TaskCompletionSource();
+            files.SlowDisk = slowDisk.Task;
+            Task<bool> saving = window.SaveToFileAsync("/maps/a.map.json");
+            Assert.False(Wait(window.SaveToFileAsync("/maps/a2.map.json"))); // one save at a time
+            Assert.True(Wait(window.OpenFileAsync("/maps/b.map.json")));
+            slowDisk.SetResult();
+            Assert.True(Wait(saving));
+            Assert.Equal("/maps/b.map.json", window.CurrentPath);
+            Assert.False(window.HasUnsavedChanges);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [Theory]
+    [InlineData("/m/Europe", false, "/m/Europe.map.json")]
+    [InlineData("/m/Europe", true, "/m/Europe.map.json.gz")]
+    [InlineData("/m/Europe.map.json", true, "/m/Europe.map.json.gz")]
+    [InlineData("/m/Europe.map.json", false, "/m/Europe.map.json")]
+    [InlineData("/m/Europe.map.json.gz", false, "/m/Europe.map.json.gz")]
+    [InlineData("/m/Europe.v2", false, "/m/Europe.v2.map.json")]
+    public void Save_as_gives_the_name_the_ending_of_the_kind_picked(string picked, bool compressed, string expected)
+    {
+        Assert.Equal(expected, MainWindow.WithMapEnding(picked, compressed));
     }
 
     // Opens the window with pretend files, waits for the demo map, then

@@ -48,6 +48,8 @@ public sealed partial class MainWindow
     private long autosavedChangeCount;
     private Task autosaveQueue = Task.CompletedTask;
     private bool closeConfirmed;
+    private bool closeAsked;
+    private bool saving;
 
     /// <summary>The file the map was opened from or last saved to, or null.</summary>
     public string? CurrentPath
@@ -115,9 +117,18 @@ public sealed partial class MainWindow
             return false;
         }
 
+        if (saving)
+        {
+            // Two saves at once could finish in the wrong order.
+            MessageText.Text = "A save is already running; try again in a moment.";
+            return false;
+        }
+
+        EditingSession savedSession = session;
         long changeCount = session.Editor.ChangeCount;
         MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes);
         MessageText.Text = "Saving...";
+        saving = true;
         try
         {
             await files.SaveAsync(snapshot, path);
@@ -126,6 +137,17 @@ public sealed partial class MainWindow
         {
             MessageText.Text = "The map could not be saved; the file on disk is unchanged. " + problem.Message;
             return false;
+        }
+        finally
+        {
+            saving = false;
+        }
+
+        if (session != savedSession)
+        {
+            // Another map was opened while this one was being written: the
+            // file is saved, but the window now shows a different map.
+            return true;
         }
 
         currentPath = path;
@@ -165,6 +187,36 @@ public sealed partial class MainWindow
                 MessageText.Text = "Autosave failed (your map is still open, save it yourself): " + problem.Message;
             }
         });
+    }
+
+    // After a recovery: writes this app's own autosaved copy at once and
+    // says whether it is safely written (the old copy may then be deleted).
+    private async Task<bool> AutosaveForRecoveryAsync()
+    {
+        if (files == null || session == null)
+        {
+            return false;
+        }
+
+        IMapFiles service = files;
+        string? original = currentPath;
+        autosavedChangeCount = session.Editor.ChangeCount;
+        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes);
+        bool written = false;
+        QueueAutosaveWork(async () =>
+        {
+            try
+            {
+                await service.AutosaveAsync(snapshot, original);
+                written = true;
+            }
+            catch (Exception)
+            {
+                // Reported by the caller (written stays false).
+            }
+        });
+        await autosaveQueue;
+        return written;
     }
 
     // Shows a map that came from a file (opened or recovered).
