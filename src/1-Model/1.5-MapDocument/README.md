@@ -15,5 +15,6 @@
 
 Step 6c: custom border styles live in `MapFeatures` too (`MapFeaturesStyles.cs`: every version of every style, so recipes keep their meaning), changed by `SaveCustomStyleCommand` (new style, or the next version of one) and `DeleteCustomStyleCommand`, each one undo step.
  Step 9: time. The editor keeps the attributes with their history (`Timed`, a `TimedAttributes` from 1.4) and the date shown (`ShowDate`, `ShownDateId`; not an undo step, not saved). `Attributes` is the state at the date shown, so attribute commands work unchanged: what they change is written "from this date on" (`MapEditorAttributes.cs`). Date commands (`ITimeCommand`: `AddDateCommand`, `ChangeDateCommand`, `DeleteDateCommand` in `DateCommands.cs`, run by `MapEditorTime.cs`). A province cut in two gives its history to the new piece (`AttributeInheritance`). `MapDocument.Time` holds the dates and dated values for saving.
+ Step 10: `ValueOverSpanCommand` (a time command): the selected provinces get one value from a first date until an end date, as one undo step; refused for group families, whose placing rules cannot be applied over a span.
 
 **Name note.** The class and its namespace are both called `MapDocument`. Inside other files, `using Map = FantasyMap.Model.MapDocument.MapDocument;` is sometimes used to make clear the class is meant.

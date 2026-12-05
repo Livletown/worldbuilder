@@ -9,7 +9,8 @@
 //   - yes/no: "(none)", "yes", "no";
 //   - group family: one row per level (AttributePanelGroups.cs).
 // With several provinces selected, a value picked applies to all of them
-// (one undo step); a row whose provinces differ shows "(mixed)".
+// (one undo step); a row whose provinces differ shows "(mixed)". Under the
+// rows, "Set a value over dates..." (step 10, AttributePanelSpan.cs).
 //
 // WHY "applying": while the panel runs its own command, the change notices
 // it causes are ignored, so the panel is not rebuilt under the cursor
@@ -155,6 +156,7 @@ public sealed partial class AttributePanel
             }
         }
 
+        selectionArea.Children.Add(MakeSpanArea(selected));
         if (selected.Count == 1)
         {
             selectionArea.Children.Add(MakeHistoryArea(selected[0]));
