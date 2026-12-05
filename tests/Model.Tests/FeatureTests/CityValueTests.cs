@@ -1,12 +1,12 @@
 // CityValueTests.cs
 //
 // WHAT: tests of attribute values on cities (step 10c): a city takes a
-// value of any attribute except a group family, in one undo step; a value
+// value of any attribute, and is placed in groups, in one undo step; a value
 // set while a date is shown holds from that date on; a missing city is
 // refused; and the saved picture keeps the values of existing cities only.
 //
 // WHY: cities share the provinces' attributes, with their values in the
-// same book (SetCityValueCommand.cs), so every rule of province values
+// same book (SetAttributeValueCommand.cs), so every rule of province values
 // must hold for them too.
 
 using System.Collections.Generic;
@@ -35,9 +35,9 @@ public sealed class CityValueTests
         return editor;
     }
 
-    private static SetCityValueCommand Set(MapEditor editor, AttributeValue? value, params string[] cityIds)
+    private static SetAttributeValueCommand Set(MapEditor editor, AttributeValue? value, params string[] cityIds)
     {
-        return new SetCityValueCommand("at-culture", cityIds, value, editor.Features);
+        return new SetAttributeValueCommand("at-culture", cityIds, value, editor.Features);
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class CityValueTests
         CommandResult result = editor.Execute(Set(editor, Breton, "ct-kemper", "ct-brest"));
 
         Assert.True(result.WasDone);
-        Assert.Equal("Set city value", result.CommandName);
+        Assert.Equal("Set value", result.CommandName);
         Assert.Equal(steps + 1, editor.History.UndoCount);
         Assert.Equal(Breton, editor.Attributes.ValueOf("at-culture", "ct-kemper"));
         Assert.Equal(Breton, editor.Attributes.ValueOf("at-culture", "ct-brest"));
@@ -79,17 +79,36 @@ public sealed class CityValueTests
     }
 
     [Fact]
-    public void Missing_cities_group_families_and_wrong_values_are_refused()
+    public void Missing_cities_and_wrong_values_are_refused()
     {
         MapEditor editor = TwoCities();
-        Assert.True(editor.Execute(new CreateAttributeCommand(GroupFamilyTests.Geography())).WasDone);
 
         Assert.False(editor.Execute(Set(editor, Breton, "ct-nowhere")).WasDone);
         Assert.False(editor.Execute(Set(editor, AttributeValue.FromNumber(3), "ct-kemper")).WasDone);
-        Assert.False(editor.Execute(new SetCityValueCommand("at-missing", new[] { "ct-kemper" }, Breton, editor.Features)).WasDone);
-        string familyId = editor.Attributes.Attributes[1].Id;
-        Assert.False(editor.Execute(new SetCityValueCommand(familyId, new[] { "ct-kemper" }, null, editor.Features)).WasDone);
-        Assert.Throws<System.ArgumentException>(() => new SetCityValueCommand("at-culture", new List<string>(), Breton, editor.Features));
+        Assert.False(editor.Execute(new SetAttributeValueCommand("at-missing", new[] { "ct-kemper" }, Breton, editor.Features)).WasDone);
+        // Without the map's cities, a city ID is not accepted.
+        Assert.False(editor.Execute(new SetAttributeValueCommand("at-culture", new[] { "ct-kemper" }, Breton)).WasDone);
+    }
+
+    [Fact]
+    public void Cities_and_provinces_are_placed_in_one_group_together()
+    {
+        MapEditor editor = TwoCities();
+        editor.Execute(new DrawLineCommand(new List<Position> { new(0, 0), new(100, 0), new(100, 100), new(0, 100), new(0, 0) }, 1));
+        string provinceId = editor.Map.Provinces[0].Id;
+        AttributeDefinition geography = GroupFamilyTests.Geography();
+        Assert.True(editor.Execute(new CreateAttributeCommand(geography)).WasDone);
+        GroupLevel area = geography.Levels[0];
+        ProvinceGroup group = new ProvinceGroup("gr-new", "Cornouaille", new MapColour(10, 20, 30), area.Id, null);
+
+        CommandResult result = editor.Execute(new PlaceInGroupCommand(geography.Id, new[] { provinceId, "ct-kemper" }, area.Id, group.Id, group, editor.Features));
+
+        Assert.True(result.WasDone, result.RefusalReason);
+        Assert.Equal(AttributeValue.FromGroup("gr-new"), editor.Attributes.ValueOf(geography.Id, "ct-kemper"));
+        Assert.Equal(AttributeValue.FromGroup("gr-new"), editor.Attributes.ValueOf(geography.Id, provinceId));
+        Assert.False(editor.Execute(new PlaceInGroupCommand(geography.Id, new[] { "ct-brest" }, area.Id, "gr-new")).WasDone); // cities not handed over
+        Map saved = editor.ToDocument();
+        Assert.Equal(AttributeValue.FromGroup("gr-new"), saved.Attributes.ValueOf(geography.Id, "ct-kemper"));
     }
 
     [Fact]

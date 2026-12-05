@@ -33,12 +33,8 @@ public sealed partial class AttributePanel
     public CommandResult? SetValueOverSpanForSelection(string attributeId, AttributeValue? value, string fromDateId,
         string? untilDateId)
     {
-        if (session == null || session.Selection.Selected.Count == 0)
-        {
-            return null;
-        }
-
-        return RunSpan(new List<string>(session.Selection.Selected), new SpanDialogResult(attributeId, value, fromDateId, untilDateId));
+        List<string> owners = SelectedOwners();
+        return owners.Count == 0 ? null : RunSpan(owners, new SpanDialogResult(attributeId, value, fromDateId, untilDateId));
     }
 
     private Control MakeSpanArea(List<string> selected)
@@ -85,20 +81,12 @@ public sealed partial class AttributePanel
             return null;
         }
 
-        // Only provinces that still exist (a change may have removed one
-        // while the window was open).
-        List<string> existing = new List<string>();
-        foreach (string provinceId in provinceIds)
-        {
-            if (session.Editor.Map.HasProvince(provinceId))
-            {
-                existing.Add(provinceId);
-            }
-        }
-
+        // Only provinces and cities that still exist (a change may have
+        // removed one while the window was open).
+        List<string> existing = provinceIds.FindAll(Exists);
         if (existing.Count == 0)
         {
-            StatusMessage?.Invoke(this, "Set value over dates: the selected provinces no longer exist.");
+            StatusMessage?.Invoke(this, "Set value over dates: the selected provinces and cities no longer exist.");
             return null;
         }
 

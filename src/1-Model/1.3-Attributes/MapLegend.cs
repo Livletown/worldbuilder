@@ -24,10 +24,10 @@ using System.Collections.Generic;
 
 namespace Worldbuilder.Model.Attributes;
 
-/// <summary>One line of a legend: a colour, what it means, and how many provinces have it.</summary>
+/// <summary>One line of a legend: a colour, what it means, and how many provinces (and, in the window since step 10c, cities) have it.</summary>
 /// <param name="Colour">The colour on the map, or null for "no value" (the screen's neutral grey).</param>
 /// <param name="Label">What the colour means, for example "Breton" or "yes".</param>
-/// <param name="ProvinceCount">How many provinces of the map have this colour.</param>
+/// <param name="ProvinceCount">How many provinces of the map have this colour (since step 10c the window counts cities too).</param>
 public sealed record LegendEntry(MapColour? Colour, string Label, int ProvinceCount);
 
 /// <summary>

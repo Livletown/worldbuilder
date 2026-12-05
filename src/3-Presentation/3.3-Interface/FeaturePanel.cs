@@ -5,8 +5,8 @@
 //   - its name (applied with Enter or when leaving the box);
 //   - for a river: its three effects, each on or off (magnet, split, water
 //     channel), and the channel's width in map units;
-//   - for a city (step 10c): its values, one row per attribute
-//     (FeaturePanelValues.cs);
+//   - for a city (step 10c): a reminder that its values are in the
+//     attribute panel below (picking a city also selects it there);
 //   - a Delete button (the Delete key does the same).
 //
 // WHY: Alban's choice (5 December 2026): each effect is the user's choice,
@@ -25,7 +25,7 @@ using Worldbuilder.Model.MapDocument;
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>Shows and edits the selected river or city (see the file header).</summary>
-public sealed partial class FeaturePanel : UserControl
+public sealed class FeaturePanel : UserControl
 {
     private readonly StackPanel content = new StackPanel { Margin = new Thickness(8), Spacing = 6 };
     private EditingSession? session;
@@ -54,7 +54,6 @@ public sealed partial class FeaturePanel : UserControl
         {
             session.Features.Changed -= OnChanged;
             session.Editor.FeaturesChanged -= OnChanged;
-            session.Editor.AttributesChanged -= OnChanged;
         }
 
         session = newSession;
@@ -62,7 +61,6 @@ public sealed partial class FeaturePanel : UserControl
         {
             session.Features.Changed += OnChanged;
             session.Editor.FeaturesChanged += OnChanged;
-            session.Editor.AttributesChanged += OnChanged;
         }
 
         Rebuild();
@@ -97,7 +95,6 @@ public sealed partial class FeaturePanel : UserControl
     {
         nameBox?.Retire();
         widthBox?.Retire();
-        RetireValueBoxes();
         nameBox = null;
         widthBox = null;
         content.Children.Clear();
@@ -120,7 +117,12 @@ public sealed partial class FeaturePanel : UserControl
         }
         else
         {
-            AddCityValues(city!);
+            content.Children.Add(new TextBlock
+            {
+                Text = "Its values and groups are under \"Selected provinces and cities\" in the attribute panel.",
+                TextWrapping = TextWrapping.Wrap,
+                Opacity = 0.7,
+            });
         }
 
         Button delete = new Button { Content = river != null ? "Delete river" : "Delete city" };
@@ -193,8 +195,7 @@ public sealed partial class FeaturePanel : UserControl
         return current == null ? null : RunGuarded(() => current.Editor.Execute(command));
     }
 
-    // Runs one command (a feature command, or a city value command from
-    // FeaturePanelValues.cs) and tells the status line what happened.
+    // Runs one command and tells the status line what happened.
     private CommandResult? RunGuarded(Func<CommandResult> execute)
     {
         CommandResult result;

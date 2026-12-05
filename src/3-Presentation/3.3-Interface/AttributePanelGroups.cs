@@ -1,7 +1,8 @@
 // AttributePanelGroups.cs (subset 3.3 Interface)
 //
 // WHAT: the part of the attribute panel ("partial class") for group
-// families (step 7 part B). For the selected provinces, one row per level,
+// families (step 7 part B). For the selected provinces (and, since step 10c,
+// cities: they are placed in groups exactly like provinces), one row per level,
 // largest first:
 //   - a list: "(none)" and the groups of that level; picking one places
 //     the selected provinces in it (PlaceInGroupCommand, one undo step);
@@ -39,12 +40,13 @@ public sealed partial class AttributePanel
     /// <returns>What happened, or null when nothing is selected.</returns>
     public CommandResult? PlaceSelectionInGroup(string familyId, string levelId, string? groupId)
     {
-        if (session == null || session.Selection.Selected.Count == 0)
+        List<string> owners = SelectedOwners();
+        if (session == null || owners.Count == 0)
         {
             return null;
         }
 
-        return Place(new PlaceInGroupCommand(familyId, session.Selection.Selected, levelId, groupId));
+        return Place(new PlaceInGroupCommand(familyId, owners, levelId, groupId, null, session.Editor.Features));
     }
 
     /// <summary>Creates a group and places the selected provinces in it, as one undoable command.</summary>
@@ -54,12 +56,8 @@ public sealed partial class AttributePanel
     /// <returns>What happened, or null when nothing is selected or the family is gone.</returns>
     public CommandResult? PlaceSelectionInNewGroup(string familyId, string levelId, string name)
     {
-        if (session == null || session.Selection.Selected.Count == 0)
-        {
-            return null;
-        }
-
-        return PlaceInNewGroup(familyId, new List<string>(session.Selection.Selected), levelId, name);
+        List<string> owners = SelectedOwners();
+        return owners.Count == 0 ? null : PlaceInNewGroup(familyId, owners, levelId, name);
     }
 
     private CommandResult? PlaceInNewGroup(string familyId, List<string> provinceIds, string levelId, string name)
@@ -73,7 +71,7 @@ public sealed partial class AttributePanel
         MapColour.TryParse(AttributeDraft.PaletteColour(family.Groups.Count), out MapColour colour);
         string groupId = StableIds.NewGroupId();
         ProvinceGroup group = new ProvinceGroup(groupId, name.Trim(), colour, levelId, null);
-        return Place(new PlaceInGroupCommand(familyId, provinceIds, levelId, groupId, group));
+        return Place(new PlaceInGroupCommand(familyId, provinceIds, levelId, groupId, group, session!.Editor.Features));
     }
 
     // Runs the command, then rebuilds the panel once the current click is over (file header).
@@ -146,7 +144,7 @@ public sealed partial class AttributePanel
         {
             if (box.SelectedIndex >= 0)
             {
-                Place(new PlaceInGroupCommand(family.Id, selected, level.Id, ids[box.SelectedIndex]));
+                Place(new PlaceInGroupCommand(family.Id, selected, level.Id, ids[box.SelectedIndex], null, session?.Editor.Features));
             }
         };
 

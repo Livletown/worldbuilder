@@ -25,6 +25,7 @@ public sealed partial class SelectTool
         if (!extend)
         {
             selected.Clear();
+            selectedCities.Clear();
         }
 
         if (under != null)
@@ -45,6 +46,7 @@ public sealed partial class SelectTool
             if (extend && selected.Contains(under))
             {
                 selected.RemoveAll(clicked.Contains);
+                selectedCities.RemoveAll(clicked.Contains);
             }
             else
             {
@@ -84,24 +86,40 @@ public sealed partial class SelectTool
         if (!pressedWithShift)
         {
             selected.Clear();
+            selectedCities.Clear();
         }
 
         List<string> inside = AreaSelection.ProvincesInside(view.Shapes, area);
+        List<string> cities = CitiesInside();
         AddAll(inside);
+        AddAll(cities);
         SelectionWasChanged();
-        StatusMessage?.Invoke(this, inside.Count + " province" + (inside.Count == 1 ? "" : "s") + " in the area; "
-            + selected.Count + " selected.");
+        StatusMessage?.Invoke(this, inside.Count + " province" + (inside.Count == 1 ? "" : "s") + " and " + cities.Count
+            + " cit" + (cities.Count == 1 ? "y" : "ies") + " in the area; " + selected.Count + " provinces and "
+            + selectedCities.Count + " cities selected.");
     }
 
-    private void AddAll(IEnumerable<string> provinceIds)
+    // Adds provinces and cities (a whole group can hold both): each ID goes
+    // to its own list.
+    private void AddAll(IEnumerable<string> ids)
     {
         // A set for the check: a rectangle over the whole map can hold thousands.
         HashSet<string> already = new HashSet<string>(selected, StringComparer.Ordinal);
-        foreach (string provinceId in provinceIds)
+        already.UnionWith(selectedCities);
+        foreach (string id in ids)
         {
-            if (already.Add(provinceId))
+            if (!already.Add(id))
             {
-                selected.Add(provinceId);
+                continue;
+            }
+
+            if (editor.Features.FindCity(id) != null)
+            {
+                selectedCities.Add(id);
+            }
+            else
+            {
+                selected.Add(id);
             }
         }
     }

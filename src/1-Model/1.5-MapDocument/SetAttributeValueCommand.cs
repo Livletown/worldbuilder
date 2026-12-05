@@ -7,6 +7,13 @@
 // WHY SEVERAL PROVINCES AT ONCE: the user selects provinces (Select tool,
 // Shift-click for more) and picks a value once; one Undo must take the
 // whole change back, so it is one command.
+//
+// CITIES (step 10c): the project owner asked for cities to behave like
+// provinces, so a city can hold a value of any attribute too. Its values
+// sit in the same book, under the city's ID (IDs are unique in the whole
+// map), so dates, undo and saving work exactly as for provinces. The
+// command then needs the map's cities (an attribute command only sees the
+// book and the shapes, IAttributeCommand.cs), handed over by the caller.
 
 using System;
 using System.Collections.Generic;
@@ -24,22 +31,25 @@ public sealed class SetAttributeValueCommand : IAttributeCommand
     private readonly string attributeId;
     private readonly List<string> provinceIds;
     private readonly AttributeValue? value;
+    private readonly MapFeatures? features;
 
     /// <summary>Prepares the command.</summary>
     /// <param name="attributeId">The attribute's ID.</param>
-    /// <param name="provinceIds">The provinces, at least one.</param>
+    /// <param name="provinceIds">The provinces (and, when <paramref name="features"/> is given, cities), at least one.</param>
     /// <param name="value">The new value, or null to remove their value.</param>
+    /// <param name="features">The map's rivers and cities as they are now, so city IDs are accepted; null: provinces only.</param>
     /// <exception cref="ArgumentException">When no province is given.</exception>
-    public SetAttributeValueCommand(string attributeId, IEnumerable<string> provinceIds, AttributeValue? value)
+    public SetAttributeValueCommand(string attributeId, IEnumerable<string> provinceIds, AttributeValue? value, MapFeatures? features = null)
     {
         ArgumentNullException.ThrowIfNull(attributeId);
         ArgumentNullException.ThrowIfNull(provinceIds);
         this.attributeId = attributeId;
         this.provinceIds = new List<string>(provinceIds);
         this.value = value;
+        this.features = features;
         if (this.provinceIds.Count == 0)
         {
-            throw new ArgumentException("Give at least one province.", nameof(provinceIds));
+            throw new ArgumentException("Give at least one province or city.", nameof(provinceIds));
         }
     }
 
@@ -73,9 +83,9 @@ public sealed class SetAttributeValueCommand : IAttributeCommand
         AttributeBook result = book;
         foreach (string provinceId in provinceIds)
         {
-            if (!map.HasProvince(provinceId))
+            if (!map.HasProvince(provinceId) && features?.FindCity(provinceId) == null)
             {
-                return AttributeEdit.Refused("A selected province no longer exists.");
+                return AttributeEdit.Refused("A selected province or city no longer exists.");
             }
 
             result = result.WithValue(attributeId, provinceId, value);

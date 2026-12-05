@@ -4,7 +4,7 @@
 // "values" and "history" are read and saved back the same, written like a
 // province's; a city without values gets no new field; and city values
 // left behind by an older app (naming a deleted attribute, choice or date)
-// are left out instead of locking the map.
+// are left out instead of locking the map. A city may be in a group.
 
 using System;
 using System.Collections.Generic;
@@ -44,12 +44,13 @@ public sealed class CityValueFileTests
     [Fact]
     public void City_values_and_history_are_read_and_saved_back_the_same()
     {
-        string fields = ", \"values\": { \"at-culture\": \"ch-breton\", \"at-pop\": 640 },"
+        string fields = ", \"values\": { \"at-culture\": \"ch-breton\", \"at-pop\": 640, \"at-family\": \"gr-realm\" },"
             + " \"history\": { \"at-culture\": [ { \"date\": \"dt-1066\", \"value\": \"ch-norman\" } ] }";
         Map map = MapJsonReader.Read(Triangle(fields));
 
         Assert.Equal(AttributeValue.FromChoice("ch-breton"), map.Attributes.ValueOf("at-culture", "ct-kemper"));
         Assert.Equal(640, map.Attributes.ValueOf("at-pop", "ct-kemper")!.Number);
+        Assert.Equal(AttributeValue.FromGroup("gr-realm"), map.Attributes.ValueOf("at-family", "ct-kemper"));
         Assert.Equal(AttributeValue.FromChoice("ch-norman"), map.Time.StateAt("dt-1066").ValueOf("at-culture", "ct-kemper"));
         // Known fields: not kept a second time as fields from a newer app.
         Assert.Equal(0, map.Features.FindCity("ct-kemper")!.Extras.Count);
@@ -76,7 +77,6 @@ public sealed class CityValueFileTests
     [InlineData(", \"values\": { \"at-pop\": \"many\" }")]
     [InlineData(", \"history\": { \"at-culture\": [ { \"date\": \"dt-gone\", \"value\": \"ch-breton\" } ] }")]
     [InlineData(", \"history\": { \"at-gone\": [ { \"date\": \"dt-1066\", \"value\": 1 } ] }")]
-    [InlineData(", \"values\": { \"at-family\": \"gr-realm\" }")]
     public void City_values_left_behind_by_an_older_app_do_not_lock_the_map(string fields)
     {
         // A 1.6 app keeps a city's values as unknown fields; its user may
@@ -86,7 +86,6 @@ public sealed class CityValueFileTests
         Assert.Null(map.Attributes.ValueOf("at-culture", "ct-kemper"));
         Assert.Null(map.Attributes.ValueOf("at-pop", "ct-kemper"));
         Assert.Null(map.Time.StateAt("dt-1066").ValueOf("at-culture", "ct-kemper"));
-        Assert.Null(map.Attributes.ValueOf("at-family", "ct-kemper")); // only provinces are placed in groups
     }
 
     [Fact]
@@ -95,7 +94,7 @@ public sealed class CityValueFileTests
         MapEditor editor = new MapEditor(MapJsonReader.Read(Triangle("")));
         City brest = new City("ct-brest", "Brest", new Position(1, 1));
         Assert.True(editor.Execute(new AddCityCommand(brest)).WasDone);
-        Assert.True(editor.Execute(new SetCityValueCommand("at-pop", new[] { "ct-kemper", "ct-brest" }, AttributeValue.FromNumber(5), editor.Features)).WasDone);
+        Assert.True(editor.Execute(new SetAttributeValueCommand("at-pop", new[] { "ct-kemper", "ct-brest" }, AttributeValue.FromNumber(5), editor.Features)).WasDone);
         Assert.True(editor.Execute(new DeleteCityCommand("ct-brest")).WasDone);
 
         Map reopened = MapJsonReader.Read(MapJsonWriter.Write(editor.ToDocument()));

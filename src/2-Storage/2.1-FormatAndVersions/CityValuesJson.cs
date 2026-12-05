@@ -12,13 +12,8 @@
 // app, so every problem found here is thrown away and the wrong value is
 // simply left out. (A "values" or "history" that is not an object at all is
 // still refused, by FeaturesJson: no app writes that.)
-//
-// WHY NO GROUP FAMILIES: only provinces are placed in groups
-// (SetCityValueCommand.cs). A group value on a city, written by hand or by
-// a newer app, is left out too, so the app never shows what it forbids.
 
 using System.Collections.Generic;
-using System.Text.Json.Nodes;
 
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Time;
@@ -39,30 +34,8 @@ internal static class CityValuesJson
         List<FoundValues> cityValues, List<FoundValues> cityHistory)
     {
         List<string> forgiven = new List<string>();
-        AttributeBook withCities = ProvinceValuesJson.ReadAll(book, WithoutGroupFamilies(book, cityValues), forgiven);
-        ChangeLog allChanges = HistoryJson.ReadAll(withCities, timeline, WithoutGroupFamilies(book, cityHistory), forgiven, changes);
+        AttributeBook withCities = ProvinceValuesJson.ReadAll(book, cityValues, forgiven);
+        ChangeLog allChanges = HistoryJson.ReadAll(withCities, timeline, cityHistory, forgiven, changes);
         return (withCities, allChanges);
-    }
-
-    // The same objects without the entries of group families.
-    private static List<FoundValues> WithoutGroupFamilies(AttributeBook book, List<FoundValues> found)
-    {
-        List<FoundValues> kept = new List<FoundValues>();
-        foreach (FoundValues item in found)
-        {
-            JsonObject copy = new JsonObject();
-            foreach (KeyValuePair<string, JsonNode?> entry in item.Values)
-            {
-                AttributeDefinition? attribute = book.Find(entry.Key);
-                if (attribute == null || attribute.Kind != AttributeKind.Groups)
-                {
-                    copy[entry.Key] = entry.Value?.DeepClone();
-                }
-            }
-
-            kept.Add(item with { Values = copy });
-        }
-
-        return kept;
     }
 }

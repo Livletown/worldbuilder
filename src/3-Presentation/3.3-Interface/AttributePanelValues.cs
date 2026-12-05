@@ -1,7 +1,9 @@
 // AttributePanelValues.cs (subset 3.3 Interface)
 //
 // WHAT: the second part of the attribute panel ("partial class"): the
-// provinces selected with the Select tool, their name and their values.
+// provinces and (step 10c) cities selected with the Select tool (or a city
+// picked with the City tool), their name and their values. Cities behave
+// like provinces here: same rows, same commands, given the map's cities.
 // One row per attribute:
 //   - category: a list of its choices, "(none)" first;
 //   - number and text: a box; Enter or leaving the box applies it
@@ -44,25 +46,17 @@ public sealed partial class AttributePanel
     /// <returns>What happened, or null when nothing is selected.</returns>
     public CommandResult? SetValueForSelection(string attributeId, AttributeValue? value)
     {
-        if (session == null || session.Selection.Selected.Count == 0)
-        {
-            return null;
-        }
-
-        return SetValueFor(new List<string>(session.Selection.Selected), attributeId, value);
+        List<string> owners = SelectedOwners();
+        return owners.Count == 0 ? null : SetValueFor(owners, attributeId, value);
     }
 
-    /// <summary>Renames the one selected province, as one undoable command.</summary>
+    /// <summary>Renames the one selected province or city, as one undoable command.</summary>
     /// <param name="name">The new name.</param>
-    /// <returns>What happened, or null when not exactly one province is selected.</returns>
+    /// <returns>What happened, or null when not exactly one province or city is selected.</returns>
     public CommandResult? RenameSelected(string name)
     {
-        if (session == null || session.Selection.Selected.Count != 1)
-        {
-            return null;
-        }
-
-        return Rename(session.Selection.Selected[0], name);
+        List<string> owners = SelectedOwners();
+        return owners.Count == 1 ? Rename(owners[0], name) : null;
     }
 
     private CommandResult? SetValueFor(List<string> provinceIds, string attributeId, AttributeValue? value)
@@ -70,29 +64,7 @@ public sealed partial class AttributePanel
         applying = true;
         try
         {
-            return Run(new SetAttributeValueCommand(attributeId, provinceIds, value));
-        }
-        finally
-        {
-            applying = false;
-        }
-    }
-
-    private CommandResult? Rename(string provinceId, string name)
-    {
-        if (session == null)
-        {
-            return null;
-        }
-
-        applying = true;
-        try
-        {
-            CommandResult result = session.Editor.Execute(new RenameProvinceCommand(provinceId, name));
-            StatusMessage?.Invoke(this, result.WasDone
-                ? "Rename province: done (Ctrl+Z to undo)."
-                : "Rename province: " + result.RefusalReason);
-            return result;
+            return Run(new SetAttributeValueCommand(attributeId, provinceIds, value, session?.Editor.Features));
         }
         finally
         {
@@ -109,26 +81,15 @@ public sealed partial class AttributePanel
 
         typedBoxes.Clear();
         selectionArea.Children.Clear();
-        selectionArea.Children.Add(new TextBlock { Text = "Selected provinces", FontWeight = FontWeight.Bold });
+        selectionArea.Children.Add(new TextBlock { Text = "Selected provinces and cities", FontWeight = FontWeight.Bold });
 
-        // Only provinces that still exist (a change may have removed one).
-        List<string> selected = new List<string>();
-        if (session != null)
-        {
-            foreach (string provinceId in session.Selection.Selected)
-            {
-                if (session.Editor.Map.HasProvince(provinceId))
-                {
-                    selected.Add(provinceId);
-                }
-            }
-        }
-
+        // Only provinces and cities that still exist (a change may have removed one).
+        List<string> selected = SelectedOwners();
         if (session == null || selected.Count == 0)
         {
             selectionArea.Children.Add(new TextBlock
             {
-                Text = "Pick the Select tool and click a province (Shift-click for more) to see and set its values.",
+                Text = "Pick the Select tool and click a province or a city (Shift-click for more) to see and set its values.",
                 TextWrapping = TextWrapping.Wrap,
                 Opacity = 0.7,
             });
@@ -141,7 +102,7 @@ public sealed partial class AttributePanel
         }
         else
         {
-            selectionArea.Children.Add(new TextBlock { Text = selected.Count + " provinces: a value picked applies to all." });
+            selectionArea.Children.Add(new TextBlock { Text = DescribeCount(selected) + ": a value picked applies to all." });
         }
 
         foreach (AttributeDefinition attribute in session.Editor.Attributes.Attributes)
@@ -165,11 +126,11 @@ public sealed partial class AttributePanel
 
     private Control MakeNameRow(string provinceId)
     {
-        string name = session!.Editor.Map.GetProvince(provinceId).Name;
-        TypedValueBox box = MakeTypedBox(name, "Province name", text =>
+        string name = NameOf(provinceId) ?? "";
+        TypedValueBox box = MakeTypedBox(name, "Name", text =>
         {
             Rename(provinceId, text);
-            return session?.Editor.Map.HasProvince(provinceId) == true ? session.Editor.Map.GetProvince(provinceId).Name : null;
+            return NameOf(provinceId);
         });
         return Labelled("Name", box.Box);
     }

@@ -97,48 +97,61 @@ Model group-edit tests 12, Presentation 112, Architecture 22. New files:
 
 | Question | Answer |
 |---|---|
-| Which attributes a city can have (my call) | The same ones as provinces, so a city coloured by a map mode means the same as a province of that colour. Not group families: their rules place provinces in groups. |
+| Which attributes a city can have | The same ones as provinces, group families included. First built without groups (my call); the project owner then asked for cities to "behave pretty much like provinces": groups, Paint, rectangle selection and the legend. |
 | Where the values are kept (my call) | In the same attribute book as the provinces' values, under the city's ID (IDs are unique in the whole map). Dates, undo and saving then work as for provinces. |
 
 What was built:
-1. `SetCityValueCommand` (1.5): one or several cities get one value (or
-   none), one undo step, at the date shown. Refused for a missing city, a
-   group family, an attribute from a newer app, a value that does not fit.
-   `MapDocument` accepts values owned by cities; `MapEditor.ToDocument`
-   keeps the values of existing provinces and cities only (a deleted city's
-   values stay in memory so Undo brings them back).
-2. File format 1.7 (`FeaturesJson.cs`, `CityValuesJson.cs`, docs/file-format.md):
-   a city may have `values` and `history`, written like a province's. A
-   1.6 app keeps them as unknown fields. Wrong city values (naming a deleted
-   attribute, choice or date, or a group family) are left out instead of
-   refusing the file, because a 1.6 app keeps them without understanding them.
-   The sample map gives Westhold a culture and a population.
-3. Side panel (`FeaturePanelValues.cs`): with the City tool, the selected
-   city shows one row per attribute (list or box, as for provinces).
-4. Map (`CityColouring.cs`, `FeaturePainter.cs`): in an attribute's map
-   mode, a city with a value is filled with the value's colour (dark edge).
+1. Model (1.5): `SetAttributeValueCommand` and `PlaceInGroupCommand` accept
+   city IDs when given the map's features (one undo step for provinces and
+   cities together). `MapDocument` accepts values owned by cities;
+   `MapEditor.ToDocument` keeps the values of existing provinces and
+   cities only (a deleted city's values stay in memory so Undo brings them
+   back).
+2. File format 1.7 (`FeaturesJson.cs`, `CityValuesJson.cs`,
+   docs/file-format.md): a city may have `values` and `history`, written
+   like a province's. A 1.6 app keeps them as unknown fields. Wrong city
+   values (naming a deleted attribute, choice or date) are left out instead
+   of refusing the file, because a 1.6 app keeps them without understanding
+   them. The sample map gives Westhold a culture and a population.
+3. Selecting (`SelectToolCities.cs`): with Select / move, a click on a
+   city's square selects the city (Shift-click adds or takes out), a
+   rectangle or lasso selects the cities inside, Ctrl+A selects them,
+   a group click in a group map mode includes the group's cities. A city
+   picked with the City tool is selected too. Selected cities get a blue square.
+4. Attribute panel (`AttributePanelOwners.cs` and the other AttributePanel
+   files): "Selected provinces and cities": values, groups, values over
+   dates, history and the name work on both at once.
+5. Paint: a sweep over a city's square paints the city (not the province
+   under the square); Shift-click on a city picks up its value.
+6. Map and legend (`CityColouring.cs`, `FeaturePainter.cs`): in an
+   attribute's map mode, a city with a value is filled with the value's
+   colour (dark edge); the legend's counts include cities.
 
-Not done: cities in groups; the Paint tool, rectangle selection and
-"values over dates" work on provinces only; the legend counts provinces
-only (a coloured city is not counted); `MapJsonReader.cs` was already over
-the 300-line guide (307 lines) and is now 313.
+Not done: dragging selected cities with the provinces (cities move with
+the City tool only); Delete, copy and paste with Select / move act on
+provinces only; the legend gives one count per colour for provinces and
+cities together; `MapJsonReader.cs` was already over the 300-line guide
+(307 lines) and is now 313.
 
-Independent review of part B (11 findings). Fixed: group values on cities
-read from a file are now left out; each value row applies to the city it
-was made for, not to the city selected later; a refused list choice is
-shown as it really is; one shared helper runs the panel's commands; comments
-now say that value owners may be cities; the "delete date" question says
-the count includes cities; the format document says which wrong city
-fields are still refused; tests added for deleting a choice, an attribute
-and a date while cities have values, and for a group value on a city. Not
-done: renaming `OnlyProvinces` and `FoundValues.ProvinceId` (comments added
-instead), the legend count, splitting `MapJsonReader.Read`.
+Independent reviews of part B (11 findings, then 11 for the "like
+provinces" part). Fixed: each value row applies to what was selected when
+it was made; a refused list choice is shown as it really is; comments now
+say value owners may be cities; the "delete date" question says the count
+includes cities; the format document says which wrong city fields are
+still refused; "values over dates" dropped cities; the panel did not show a
+renamed city's new name; Paint repainted the province under a city; city
+counts and plurals in the panel; the panel file over the size guide.
+Written down instead: renaming `OnlyProvinces`, `FoundValues.ProvinceId`,
+`LegendEntry.ProvinceCount` and the commands' `provinceIds` parameters
+(comments added); splitting `MapJsonReader.Read`.
 
-Tests: new `CityValueTests.cs` (Model, 6), `CityValueFileTests.cs` (Storage,
-9 cases), and a window test in `RiverAndCityToolTests.cs` (sets a city's
-value in the panel and checks the square's colour on screen). Picture:
-`city-values-step-10c.png`.
+Tests: `CityValueTests.cs` (Model), `CityValueFileTests.cs` (Storage),
+`CityAttributeTests.cs` (Presentation: City tool then panel then colour and
+legend, rectangle then group, Paint, Shift-clicks, Ctrl+A, rename, values
+over dates, deletion). Picture: `city-values-step-10c.png`.
 
-What to try: open the demo or a map with an attribute, pick the City tool,
-click a city, set its culture in the right panel, then show the Culture map
-mode. Save, reopen: the value is still there. Ctrl+Z takes it back.
+What to try: create a Culture attribute and a group family, draw some
+provinces and add cities. With Select / move, drag a rectangle over a
+region: provinces and cities are selected together; set their culture and
+their group in the right panel. Show the Culture map mode: the city squares
+take the colours. Paint over a city. Save, reopen: everything is still there.

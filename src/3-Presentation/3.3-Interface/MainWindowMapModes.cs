@@ -256,10 +256,17 @@ public sealed partial class MainWindow
             ids.Add(province.Id);
         }
 
+        // Cities behave like provinces for attributes (step 10c): a city
+        // with a value counts in its line like a province does.
+        foreach (City city in session.Editor.Features.Cities)
+        {
+            ids.Add(city.Id);
+        }
+
         Legend.Show(MapLegend.For(session.Editor.Attributes, ShownAttributeId, ShownLevelId, ids));
     }
 
-    // For the Select tool: every province of the clicked province's group on the shown level.
+    // For the Select tool: every province (and city, step 10c) of the clicked province's group on the shown level.
     private static Func<string, IReadOnlyList<string>> GroupSelector(EditingSession shown, string familyId, string levelId)
     {
         return provinceId =>
@@ -273,7 +280,7 @@ public sealed partial class MainWindow
                 return new[] { provinceId };
             }
 
-            return book.ProvincesInGroup(familyId, group.Id).FindAll(shown.Editor.Map.HasProvince);
+            return book.ProvincesInGroup(familyId, group.Id).FindAll(id => shown.Editor.Map.HasProvince(id) || shown.Editor.Features.FindCity(id) != null);
         };
     }
 

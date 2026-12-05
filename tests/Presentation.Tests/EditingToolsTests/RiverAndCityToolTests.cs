@@ -5,9 +5,8 @@
 // carves a fjord into an island, the side panel switches it off again, a
 // click adds a city, dragging moves it, the Delete key removes it, Ctrl+Z
 // brings it back, leaving the City tool unselects, and the pen follows a
-// magnet river. Step 10c: the panel sets a city's value, and the map mode
-// of that attribute fills the city's square with the value's colour.
-// A picture of the result is saved for the step report.
+// magnet river. A picture of the result is saved for the step report.
+// (City values: CityAttributeTests.cs.)
 //
 // WHY: as WindowDrawingTests: the whole chain a user goes through
 // (window -> map view -> tool -> command -> redraw) is checked.
@@ -146,46 +145,7 @@ public sealed class RiverAndCityToolTests
         }
     }
 
-    [AvaloniaFact]
-    public void The_panel_sets_a_city_value_and_its_map_mode_colours_the_city()
-    {
-        MainWindow window = OpenWithIsland();
-        try
-        {
-            EditingSession session = window.Session!;
-            CategoryChoice red = new CategoryChoice("ch-red", "Red folk", new MapColour(0xE0, 0x10, 0x10));
-            AttributeDefinition culture = AttributeDefinition.MakeCategory("at-culture", "Culture", new[] { red });
-            Assert.True(session.Editor.Execute(new CreateAttributeCommand(culture)).WasDone);
-            session.UseTool(ToolChoice.City);
-            Click(window, new Position(600, 600));
-            City city = Assert.Single(session.Editor.Features.Cities);
-
-            FeaturePanel panel = window.FindControl<FeaturePanel>("FeatureSidePanel")!;
-            CommandResult result = panel.SetCityValue("at-culture", AttributeValue.FromChoice("ch-red"))!;
-            Assert.True(result.WasDone, result.RefusalReason);
-            Assert.Equal(AttributeValue.FromChoice("ch-red"), session.Editor.Attributes.ValueOf("at-culture", city.Id));
-
-            // Leave the City tool so its selection mark does not cover the square.
-            session.UseTool(ToolChoice.Pan);
-            window.ShowMapMode("at-culture");
-            Dispatcher.UIThread.RunJobs();
-            Color seen = PixelAtMap(window, city.Position);
-            Assert.True(seen.R > 180 && seen.G < 80 && seen.B < 80, seen.ToString());
-            RenderingTests.MapImages.Save(window.CaptureRenderedFrame()!, "city-values-step-10c.png");
-
-            // Undo removes the value: the square is drawn as usual again (dark).
-            session.Undo();
-            Dispatcher.UIThread.RunJobs();
-            Color after = PixelAtMap(window, city.Position);
-            Assert.True(after.R < 100, after.ToString());
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    private static Color PixelAtMap(MainWindow window, Position where)
+    internal static Color PixelAtMap(MainWindow window, Position where)
     {
         MapView view = window.FindControl<MapView>("MapArea")!;
         Point at = ToWindow(window, view, where);
@@ -210,7 +170,7 @@ public sealed class RiverAndCityToolTests
 
     // Opens the main window with an empty map, then draws a square island
     // from map position (400, 300) to (1200, 700) with the Draw tool.
-    private static MainWindow OpenWithIsland()
+    internal static MainWindow OpenWithIsland()
     {
         MainWindow window = new MainWindow();
         window.Show();
@@ -229,7 +189,7 @@ public sealed class RiverAndCityToolTests
     }
 
     // Holds the left button and moves through the given map positions in small steps.
-    private static void Stroke(MainWindow window, params Position[] corners)
+    internal static void Stroke(MainWindow window, params Position[] corners)
     {
         MapView view = window.FindControl<MapView>("MapArea")!;
         window.MouseDown(ToWindow(window, view, corners[0]), MouseButton.Left);
@@ -248,7 +208,7 @@ public sealed class RiverAndCityToolTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static void Click(MainWindow window, Position where)
+    internal static void Click(MainWindow window, Position where)
     {
         MapView view = window.FindControl<MapView>("MapArea")!;
         Point at = ToWindow(window, view, where);
@@ -257,7 +217,7 @@ public sealed class RiverAndCityToolTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static Point ToWindow(Window window, MapView view, Position map)
+    internal static Point ToWindow(Window window, MapView view, Position map)
     {
         Position screen = view.Viewport.ToScreen(map);
         return view.TranslatePoint(new Point(screen.X, screen.Y), window)!.Value;

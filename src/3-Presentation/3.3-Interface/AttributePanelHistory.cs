@@ -26,7 +26,7 @@ public sealed partial class AttributePanel
     private Control MakeHistoryArea(string provinceId)
     {
         StackPanel area = new StackPanel { Spacing = 2, Margin = new Avalonia.Thickness(0, 8, 0, 0) };
-        area.Children.Add(new TextBlock { Text = "History of this province", FontWeight = FontWeight.Bold });
+        area.Children.Add(new TextBlock { Text = "History", FontWeight = FontWeight.Bold });
         List<string> lines = HistoryLines.For(session!.Editor.Timed, provinceId);
         if (lines.Count == 0)
         {

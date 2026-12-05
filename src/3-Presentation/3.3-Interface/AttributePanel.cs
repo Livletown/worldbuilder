@@ -75,6 +75,7 @@ public sealed partial class AttributePanel : UserControl
         {
             session.Editor.AttributesChanged -= OnMapOrSelectionChanged;
             session.Editor.Changed -= OnMapChanged;
+            session.Editor.FeaturesChanged -= OnMapOrSelectionChanged;
             session.Selection.SelectionChanged -= OnMapOrSelectionChanged;
         }
 
@@ -83,6 +84,9 @@ public sealed partial class AttributePanel : UserControl
         {
             session.Editor.AttributesChanged += OnMapOrSelectionChanged;
             session.Editor.Changed += OnMapChanged;
+
+            // A city renamed (or its renaming undone) shows its new name.
+            session.Editor.FeaturesChanged += OnMapOrSelectionChanged;
             session.Selection.SelectionChanged += OnMapOrSelectionChanged;
         }
 

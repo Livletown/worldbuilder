@@ -167,7 +167,8 @@ A named place, drawn as a small square. Unknown fields are kept.
 
 Since 1.7 (step 10c) a city may also have `values` and `history`, written
 exactly like a province's (2.6, 2.10): cities have the same attributes as
-provinces, except group families (only provinces are placed in groups).
+provinces, group families included (a city's group value is its own,
+smallest group, as for a province).
 ```json
 { "id": "ct-...", "name": "Kemper", "x": 120, "y": 80,
   "values": { "at-culture": "ch-breton" },
@@ -177,9 +178,7 @@ Forgiven on purpose: a city value or dated change that names an attribute,
 a choice or a date that does not exist, or that has the wrong kind, is left
 out and the file is still opened. A 1.6 app keeps these fields as unknown
 fields without reading them, so after its user deletes an attribute, a
-choice or a date, the kept city values may name something gone. A city
-value for a group family is left out the same way (only provinces are
-placed in groups). Still refused: a city `values` or `history` that is not
+choice or a date, the kept city values may name something gone. Still refused: a city `values` or `history` that is not
 an object in curly brackets, which no app writes.
 
 ### 2.9 Dates (since 1.5)
