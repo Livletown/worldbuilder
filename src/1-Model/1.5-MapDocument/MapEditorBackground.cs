@@ -59,15 +59,15 @@ public sealed partial class MapEditor
     /// switching or removing an image). Not an undo step (see the file header).
     /// </summary>
     /// <param name="background">The shown image, or null for none.</param>
-    /// <param name="others">The other images, in order; must be empty when <paramref name="background"/> is null.</param>
+    /// <param name="otherBackgrounds">The other images, in order; must be empty when <paramref name="background"/> is null.</param>
     /// <exception cref="ArgumentException">Other images without a shown one.</exception>
-    public void SetBackgrounds(BackgroundImage? background, IEnumerable<BackgroundImage> others)
+    public void SetBackgrounds(BackgroundImage? background, IEnumerable<BackgroundImage> otherBackgrounds)
     {
-        ArgumentNullException.ThrowIfNull(others);
-        List<BackgroundImage> list = new List<BackgroundImage>(others);
+        ArgumentNullException.ThrowIfNull(otherBackgrounds);
+        List<BackgroundImage> list = new List<BackgroundImage>(otherBackgrounds);
         if (background == null && list.Count > 0)
         {
-            throw new ArgumentException("Other background images need a shown one.", nameof(others));
+            throw new ArgumentException("Other background images need a shown one.", nameof(otherBackgrounds));
         }
 
         Background = background;

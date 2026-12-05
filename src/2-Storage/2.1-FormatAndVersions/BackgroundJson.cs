@@ -51,10 +51,9 @@ internal static class BackgroundJson
 
     /// <summary>Reads the "otherBackgrounds" list (format 1.8): empty when the file has none or it is wrong (problems are then added).</summary>
     /// <param name="top">The top of the file.</param>
-    /// <param name="hasShownImage">True when the file has a "background": other images are only allowed beside it.</param>
     /// <param name="problems">Where problems are added.</param>
     /// <returns>The other images, in file order.</returns>
-    public static List<BackgroundImage> ReadOthers(JsonFieldReader top, bool hasShownImage, List<string> problems)
+    public static List<BackgroundImage> ReadOthers(JsonFieldReader top, List<string> problems)
     {
         List<BackgroundImage> others = new List<BackgroundImage>();
         if (!top.Has(FieldNames.OtherBackgrounds))
@@ -63,11 +62,6 @@ internal static class BackgroundJson
         }
 
         JsonArray list = top.List(FieldNames.OtherBackgrounds);
-        if (list.Count > 0 && !hasShownImage)
-        {
-            problems.Add(FieldNames.OtherBackgrounds + ": other images are only allowed beside a \"background\".");
-            return others;
-        }
 
         for (int i = 0; i < list.Count; i++)
         {

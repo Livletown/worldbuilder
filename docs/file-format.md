@@ -79,10 +79,14 @@ so two friends' copies can be merged later. Any non-empty text is accepted.
   missing still opens, without the picture.
 - Since 1.8, `otherBackgrounds` lists more images kept with the map, each
   written exactly like `background` (the project owner's choice, 5 December
-  2026: several images saved, one shown at a time). The app names their
-  copies with a number: `Europe.background-2.jpg`, `Europe.background-3.png`...
-  The list is only allowed beside a `background` (an older app shows that
-  one). Unknown fields inside its objects are refused, as in `background`.
+  2026: several images saved, one shown at a time). With several images
+  the app names EVERY copy after its content (12 letters of a SHA-256
+  fingerprint): `Europe.background-3f9a0c1d2e4b.jpg`, so a save never writes
+  one picture over the file of another (safe if the app stops mid-save).
+  Copies the map no longer names (a removed image) are left in the folder.
+- A file with `otherBackgrounds` but no `background` (a 1.7 app removed the
+  shown image and kept the list) opens with the first listed image shown.
+  Unknown fields inside the list's objects are refused, as in `background`.
 
 ### 2.5 Attributes (since 1.2)
 No attribute is built in: the user creates them (the project owner's rule, step 7), and
@@ -271,7 +275,9 @@ border's recipe (`style`, `styleVersion`) still names what made it.
   1.7 (step 10c) adds the optional city `values` and `history` (2.8); a
   1.6 app keeps them as unknown fields (it neither shows nor changes them).
   1.8 (0.17.0) adds the optional `otherBackgrounds`; a 1.7 app keeps the
-  list as an unknown field and shows only the `background` image.
+  list as an unknown field and shows only the `background` image. Known
+  limit: "Save as" into another folder in a 1.7 app copies only the shown
+  image, so the other images are missing there (the map still opens).
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file

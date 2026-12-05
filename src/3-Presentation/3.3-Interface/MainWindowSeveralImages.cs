@@ -1,4 +1,4 @@
-// MainWindowBackgrounds.cs (subset 3.3 Interface)
+// MainWindowSeveralImages.cs (subset 3.3 Interface)
 //
 // WHAT: another part of the MainWindow class: SEVERAL background images
 // (format 1.8, the project owner's choice of 5 December 2026: "several
@@ -60,21 +60,19 @@ public sealed partial class MainWindow
             return SetBackgroundImage(fileName, bytes);
         }
 
-        BackgroundImage keptImage = editor.Background;
-        byte[]? keptBytes = backgroundBytes;
-        List<BackgroundImage> others = new List<BackgroundImage>(editor.OtherBackgrounds);
-        List<byte[]?> othersBytes = new List<byte[]?>(otherBytes);
-        // SetBackgroundImage replaces the shown image (keeping the others);
-        // the replaced one then goes first in the list of kept images.
-        if (!SetBackgroundImage(fileName, bytes))
+        (BackgroundImage Image, Bitmap Picture)? placed = PlaceNewImage(fileName, bytes);
+        if (placed == null)
         {
             return false;
         }
 
-        others.Insert(0, keptImage);
-        othersBytes.Insert(0, keptBytes);
-        otherBytes = othersBytes;
-        editor.SetBackgrounds(editor.Background, others);
+        // The image shown until now goes first in the list of kept images;
+        // the editor is told once, with the whole new list.
+        List<BackgroundImage> others = new List<BackgroundImage>(editor.OtherBackgrounds);
+        others.Insert(0, editor.Background);
+        otherBytes.Insert(0, backgroundBytes);
+        ShowNewImage(placed.Value.Image, placed.Value.Picture, bytes);
+        editor.SetBackgrounds(placed.Value.Image, others);
         MessageText.Text = "Image added and shown; the map now has " + BackgroundImageCount + " images (Next image switches).";
         return true;
     }
@@ -169,9 +167,9 @@ public sealed partial class MainWindow
         try
         {
             (string Name, byte[] Bytes)? picked = await PickImageFileAsync();
-            if (picked != null)
+            if (picked != null && !AddBackgroundImage(picked.Value.Name, picked.Value.Bytes))
             {
-                AddBackgroundImage(picked.Value.Name, picked.Value.Bytes);
+                MessageText.Text = "The image was not added. " + MessageText.Text;
             }
         }
         catch (Exception problem)

@@ -3,8 +3,15 @@
 // WHAT: keeps a map's background image as a file BESIDE the map file, named
 // after the map: "Europe.map.json" gets "Europe.background.png".
 //
-// Other images (format 1.8: kept, not shown) go beside it too, numbered:
-// "Europe.background-2.jpg", "Europe.background-3.png"...
+// A map with several images (format 1.8: one shown, others kept) names
+// EVERY copy after its content instead: "Europe.background-3f9a0c1d2e4b.jpg"
+// (12 letters from a SHA-256 fingerprint of the picture's bytes). So a save
+// never writes one picture over the file of another one that the map file
+// on disk still names: if the app stops in the middle of a save (after
+// "Next image" swapped the order, for example), every picture is still
+// there. The same picture always gets the same name, so saving again only
+// rewrites identical files. Known limit: copies that the map no longer
+// names (a removed image) stay in the folder; they do no harm.
 //
 // WHY BESIDE: the project owner's choice (5 December 2026). The map file stays small,
 // plain text; the picture stays an ordinary image file anyone can open. The
@@ -21,8 +28,8 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
+using System.Security.Cryptography;
 
 using Worldbuilder.Model.MapDocument;
 
@@ -43,19 +50,19 @@ public static class BackgroundFiles
     /// <returns>A plain file name, without folder.</returns>
     public static string NameBeside(string mapFilePath, string imageExtension)
     {
-        return NameBeside(mapFilePath, imageExtension, 1);
+        return NameBeside(mapFilePath, imageExtension, null);
     }
 
     /// <summary>
-    /// The name of the image file number <paramref name="number"/> that goes with a map file:
-    /// 1 is the shown image, 2 and more the other images.
-    /// Example: <c>NameBeside("Europe.map.json", ".jpg", 2)</c> gives <c>"Europe.background-2.jpg"</c>.
+    /// The name of an image file that goes with a map file, with a tag after
+    /// "background" (null for none). Example:
+    /// <c>NameBeside("Europe.map.json", ".jpg", "3f9a0c1d2e4b")</c> gives <c>"Europe.background-3f9a0c1d2e4b.jpg"</c>.
     /// </summary>
     /// <param name="mapFilePath">The map file's path.</param>
     /// <param name="imageExtension">The image's extension with its dot (may be empty).</param>
-    /// <param name="number">1 for the shown image; 2, 3... for the others.</param>
+    /// <param name="tag">Letters added after "background-", or null for the plain name.</param>
     /// <returns>A plain file name, without folder.</returns>
-    public static string NameBeside(string mapFilePath, string imageExtension, int number)
+    public static string NameBeside(string mapFilePath, string imageExtension, string? tag)
     {
         ArgumentNullException.ThrowIfNull(mapFilePath);
         ArgumentNullException.ThrowIfNull(imageExtension);
@@ -70,7 +77,7 @@ public static class BackgroundFiles
             }
         }
 
-        string suffix = number <= 1 ? "" : "-" + number.ToString(CultureInfo.InvariantCulture);
+        string suffix = tag == null ? "" : "-" + tag;
         return baseName + ".background" + suffix + imageExtension;
     }
 
@@ -93,30 +100,44 @@ public static class BackgroundFiles
         }
 
         // An image whose bytes were lost (file not found when opening) is
-        // saved as it is, still naming its old file.
-        BackgroundImage shown = WriteOne(background, content.ImageBytes, mapFilePath, 1);
+        // saved as it is, still naming its old file. With one image the copy
+        // has the plain name, as before format 1.8; with several, each copy
+        // is named after its content (see the file header).
+        bool several = content.Map.OtherBackgrounds.Count > 0;
+        BackgroundImage shown = WriteOne(background, content.ImageBytes, mapFilePath, several);
         List<BackgroundImage> others = new List<BackgroundImage>();
         for (int i = 0; i < content.Map.OtherBackgrounds.Count; i++)
         {
-            others.Add(WriteOne(content.Map.OtherBackgrounds[i], content.OtherImageBytes[i], mapFilePath, i + 2));
+            others.Add(WriteOne(content.Map.OtherBackgrounds[i], content.OtherImageBytes[i], mapFilePath, true));
         }
 
         return content.Map.WithBackground(shown, others);
     }
 
-    // Writes one image as file number "number" beside the map; returns the
-    // image naming that copy (or unchanged when its bytes are unknown).
-    private static BackgroundImage WriteOne(BackgroundImage image, byte[]? bytes, string mapFilePath, int number)
+    // Writes one image beside the map (named after its content when
+    // "byContent"); returns the image naming that copy (or unchanged when
+    // its bytes are unknown).
+    private static BackgroundImage WriteOne(BackgroundImage image, byte[]? bytes, string mapFilePath, bool byContent)
     {
         if (bytes == null)
         {
             return image;
         }
 
-        string imageName = NameBeside(mapFilePath, Path.GetExtension(image.FileName), number);
+        string? tag = byContent ? ContentTag(bytes) : null;
+        string imageName = NameBeside(mapFilePath, Path.GetExtension(image.FileName), tag);
         string folder = Path.GetDirectoryName(Path.GetFullPath(mapFilePath)) ?? "";
         SafeFileWriter.Write(Path.Combine(folder, imageName), stream => stream.Write(bytes, 0, bytes.Length));
         return new BackgroundImage(imageName, image.Area);
+    }
+
+    // 12 lowercase letters and digits from the SHA-256 fingerprint of the
+    // bytes (a standard fingerprint: two different pictures practically
+    // never share one; 12 letters keep the name short).
+    private static string ContentTag(byte[] bytes)
+    {
+        byte[] hash = SHA256.HashData(bytes);
+        return Convert.ToHexString(hash, 0, 6).ToLowerInvariant();
     }
 
     /// <summary>Reads the image a map names, from the map file's folder.</summary>
