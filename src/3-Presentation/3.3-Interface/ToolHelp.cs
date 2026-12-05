@@ -1,0 +1,79 @@
+// ToolHelp.cs (subset 3.3 Interface)
+//
+// WHAT: the name, key and one-line help of every tool, in one table. The
+// window uses it for the tool controls bar (the tool's name), the Tools
+// menu (name and key) and the message line when a tool is picked.
+//
+// WHY ONE TABLE: before step 13 these texts were spread over a long chain
+// of "if" in the toolbar code; a table keeps each tool's words together,
+// and adding a tool means adding one line.
+
+using System.Collections.Generic;
+
+namespace Worldbuilder.Presentation.Interface;
+
+/// <summary>Names, keys and help texts of the tools (see the file header).</summary>
+public static class ToolHelp
+{
+    /// <summary>Every tool, in the toolbox's order: what it is called, its key, and how to use it.</summary>
+    public static readonly IReadOnlyList<(ToolChoice Tool, string Name, string Key, string Help)> Tools =
+        new List<(ToolChoice Tool, string Name, string Key, string Help)>
+    {
+        (ToolChoice.Select, "Select / move", "S",
+            "Select / move: click a province (Shift: add); drag round provinces to select them; drag a SELECTED province to move the selection."),
+        (ToolChoice.Shape, "Edit shape", "O",
+            "Edit shape: click a province; drag nodes (box-select several) or segments; double-click a segment adds a node; Delete removes nodes. Dashed orange = route."),
+        (ToolChoice.Transform, "Scale and rotate", "T",
+            "Scale and rotate: drag a corner square to resize the selection, the round handle to turn it (Shift: 15 degree steps)."),
+        (ToolChoice.Draw, "Draw", "D",
+            "Draw: hold the left button and draw. A dot or ring shows where the line joins the map."),
+        (ToolChoice.DrawStraight, "Draw straight", "N",
+            "Draw straight: click nodes; click the last node again (or Enter) to finish, the first one to close. The line style makes the border."),
+        (ToolChoice.Erase, "Erase", "E",
+            "Erase: click a border, or drag over several. Orange lines belong to no province yet."),
+        (ToolChoice.Split, "Split", "P",
+            "Split: click a province, set the bar above, then Apply. Click inside it to pin a centre; Shift-click a pin removes it."),
+        (ToolChoice.Paint, "Paint", "B",
+            "Paint: sweep over provinces to give them the value chosen above (map mode shown). Shift-click picks up a value."),
+        (ToolChoice.River, "River", "R",
+            "River: draw a river with the left button (effects in the bar above); click a river to select it."),
+        (ToolChoice.City, "City", "C",
+            "City: click to add a city; click or drag a city to select or move it. Delete removes the selected one."),
+        (ToolChoice.Island, "Island", "I",
+            "Island: press where the island's centre goes and drag outwards (size and direction). Re-roll for another shape, then Apply."),
+        (ToolChoice.Pan, "Move the view", "H",
+            "Move the view: drag to move it. With every tool, right-drag moves the view and the wheel zooms."),
+    };
+
+    /// <summary>The tool's name, for example "Select / move".</summary>
+    /// <param name="tool">The tool.</param>
+    /// <returns>Its name; "" for an unknown tool.</returns>
+    public static string NameOf(ToolChoice tool)
+    {
+        foreach ((ToolChoice Tool, string Name, string Key, string Help) entry in Tools)
+        {
+            if (entry.Tool == tool)
+            {
+                return entry.Name;
+            }
+        }
+
+        return string.Empty;
+    }
+
+    /// <summary>The tool's one-line help, shown in the message line when it is picked.</summary>
+    /// <param name="tool">The tool.</param>
+    /// <returns>The help text; "" for an unknown tool.</returns>
+    public static string Describe(ToolChoice tool)
+    {
+        foreach ((ToolChoice Tool, string Name, string Key, string Help) entry in Tools)
+        {
+            if (entry.Tool == tool)
+            {
+                return entry.Help;
+            }
+        }
+
+        return string.Empty;
+    }
+}

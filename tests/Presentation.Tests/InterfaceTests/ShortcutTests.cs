@@ -72,13 +72,15 @@ public sealed class ShortcutTests
         try
         {
             EditingSession session = window.Session!;
+            // The box is in the Paint tool's controls, shown only with that tool (step 13).
+            window.PickTool(ToolChoice.Paint);
             TextBox box = window.FindControl<TextBox>("PaintTextBox")!;
             box.IsVisible = true;
             box.Focus();
-            window.KeyPressQwerty(PhysicalKey.B, RawInputModifiers.None);
+            window.KeyPressQwerty(PhysicalKey.S, RawInputModifiers.None);
             window.KeyPressQwerty(PhysicalKey.A, RawInputModifiers.Control);
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(ToolChoice.Select, session.CurrentTool);
+            Assert.Equal(ToolChoice.Paint, session.CurrentTool);
             Assert.Empty(session.Selection.Selected);
         }
         finally

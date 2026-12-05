@@ -35,12 +35,12 @@ public sealed class WindowDrawingTests
             window.Session!.UseTool(ToolChoice.Draw);
             DrawSquare(window, MouseButton.Left);
             Assert.Equal(1, window.Session.Editor.Map.ProvinceCount);
-            Assert.True(window.FindControl<Button>("UndoButton")!.IsEnabled);
+            Assert.True(window.FindControl<MenuItem>("UndoButton")!.IsEnabled);
 
             window.KeyPressQwerty(PhysicalKey.Z, RawInputModifiers.Control);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(0, window.Session.Editor.Map.ProvinceCount);
-            Assert.False(window.FindControl<Button>("UndoButton")!.IsEnabled);
+            Assert.False(window.FindControl<MenuItem>("UndoButton")!.IsEnabled);
 
             window.KeyPressQwerty(PhysicalKey.Y, RawInputModifiers.Control);
             Dispatcher.UIThread.RunJobs();

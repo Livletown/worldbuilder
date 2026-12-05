@@ -238,6 +238,7 @@ public sealed partial class MainWindow
     {
         legendPending = false;
         Legend.IsVisible = legendWanted && session != null;
+        LegendMenuCheck.IsChecked = legendWanted;
         if (!Legend.IsVisible)
         {
             return;

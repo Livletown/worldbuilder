@@ -59,6 +59,9 @@ public enum ToolChoice
 
     /// <summary>The Edit shape tool: move, add and delete the nodes of provinces' borders (step 10e).</summary>
     Shape,
+
+    /// <summary>The Island tool: add an island or a group of islands, with a preview (step 13).</summary>
+    Island,
 }
 
 /// <summary>One map being edited in a map view (see the file header).</summary>
@@ -82,6 +85,8 @@ public sealed partial class EditingSession
         Transformer = new TransformTool(view, editor, Selection);
         Splitter = new SplitTool(view, editor);
         Splitter.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
+        Islands = new IslandTool(view, editor);
+        Islands.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         ShapeEditor = new ShapeTool(view, editor);
         ShapeEditor.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
         Features = new FeatureSelection(editor);
@@ -140,6 +145,9 @@ public sealed partial class EditingSession
 
     /// <summary>The Split tool (step 10d).</summary>
     public SplitTool Splitter { get; }
+
+    /// <summary>The Island tool (step 13).</summary>
+    public IslandTool Islands { get; }
 
     /// <summary>The selected river or city (step 7b).</summary>
     public FeatureSelection Features { get; }
@@ -205,6 +213,10 @@ public sealed partial class EditingSession
             // The one selected province, if any, is the one to split.
             view.Tool = Splitter;
             Splitter.Start(Selection.Selected.Count == 1 ? Selection.Selected[0] : null);
+        }
+        else if (choice == ToolChoice.Island)
+        {
+            view.Tool = Islands;
         }
         else if (choice == ToolChoice.Shape)
         {
@@ -298,6 +310,7 @@ public sealed partial class EditingSession
     {
         view.ApplyChanges(changes);
         Splitter.OnMapChanged();
+        Islands.OnMapChanged();
         MapChanged?.Invoke(this, EventArgs.Empty);
     }
 }

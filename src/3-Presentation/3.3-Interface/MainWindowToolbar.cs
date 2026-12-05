@@ -69,6 +69,7 @@ public sealed partial class MainWindow
         ConnectFeatures();
         ConnectCustomStyles(editor);
         ConnectSplit();
+        ConnectIslands();
         UpdateButtons();
     }
 
@@ -124,6 +125,11 @@ public sealed partial class MainWindow
             return ToolChoice.Shape;
         }
 
+        if (IslandToolButton.IsChecked == true)
+        {
+            return ToolChoice.Island;
+        }
+
         return ToolChoice.Pan;
     }
 
@@ -133,11 +139,15 @@ public sealed partial class MainWindow
         RedoButton.IsEnabled = session != null && session.Editor.History.CanRedo;
         MergeButton.IsEnabled = session != null && session.Selection.Selected.Count >= 2;
         FitButton.IsEnabled = session != null && session.Selection.Selected.Count >= 1;
+        MergeSelectedButton.IsEnabled = MergeButton.IsEnabled;
+        FitSelectedButton.IsEnabled = FitButton.IsEnabled;
         string? undoName = session?.Editor.History.NextUndoName;
         string? redoName = session?.Editor.History.NextRedoName;
-        UndoButton.Content = undoName == null ? "Undo" : "Undo " + undoName.ToLowerInvariant();
-        RedoButton.Content = redoName == null ? "Redo" : "Redo " + redoName.ToLowerInvariant();
+        UndoButton.Header = undoName == null ? "_Undo" : "_Undo " + undoName.ToLowerInvariant();
+        RedoButton.Header = redoName == null ? "_Redo" : "_Redo " + redoName.ToLowerInvariant();
         RemoveImageButton.IsEnabled = MapArea.Painter.BackgroundImage != null;
+        ImageButton.IsEnabled = session != null;
+        ImageMenuItem.IsEnabled = session != null;
         SaveButton.IsEnabled = files != null && session != null;
         SaveAsButton.IsEnabled = files != null && session != null;
         ExportButton.IsEnabled = exporter != null && session != null;
@@ -173,51 +183,8 @@ public sealed partial class MainWindow
     {
         ToolChoice choice = SelectedTool();
         session?.UseTool(choice);
-        SplitRow.IsVisible = choice == ToolChoice.Split;
-        if (choice == ToolChoice.Draw)
-        {
-            MessageText.Text = "Draw: hold the left button and draw. A dot or ring shows where the line joins the map.";
-        }
-        else if (choice == ToolChoice.DrawStraight)
-        {
-            MessageText.Text = "Draw straight: click nodes; click the last node again (or Enter) to finish, the first one to close. The line style makes the border.";
-        }
-        else if (choice == ToolChoice.Select)
-        {
-            MessageText.Text = "Select / move: click a province (Shift: add); drag round provinces to select them; drag a SELECTED province to move the selection.";
-        }
-        else if (choice == ToolChoice.Paint)
-        {
-            MessageText.Text = "Paint: sweep over provinces to give them the value chosen in the Paint row (map mode shown). Shift-click picks up a value.";
-        }
-        else if (choice == ToolChoice.Transform)
-        {
-            MessageText.Text = "Scale and rotate: drag a corner square to resize the selection, the round handle to turn it (Shift: 15 degree steps).";
-        }
-        else if (choice == ToolChoice.Erase)
-        {
-            MessageText.Text = "Erase: click a border, or drag over several. Orange lines belong to no province yet.";
-        }
-        else if (choice == ToolChoice.River)
-        {
-            MessageText.Text = "River: draw a river with the left button (effects in the river row); click a river to select it.";
-        }
-        else if (choice == ToolChoice.Split)
-        {
-            MessageText.Text = "Split: click a province, set the row below, then Apply. Click inside it to pin a centre; Shift-click a pin removes it.";
-        }
-        else if (choice == ToolChoice.Shape)
-        {
-            MessageText.Text = "Edit shape: click a province; drag nodes (box-select several) or segments; double-click a segment adds a node; Delete removes nodes. Dashed orange = route.";
-        }
-        else if (choice == ToolChoice.City)
-        {
-            MessageText.Text = "City: click to add a city; click or drag a city to select or move it. Delete removes the selected one.";
-        }
-        else
-        {
-            MessageText.Text = "Pan: drag to move the view.";
-        }
+        ShowToolControls(choice);
+        MessageText.Text = ToolHelp.Describe(choice);
     }
 
     private void OnFitCheckClick(object? sender, RoutedEventArgs e)

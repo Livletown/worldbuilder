@@ -100,6 +100,9 @@ public sealed partial class MainWindow
             NewDateButton.Click += async (sender, e) => await AskNewDate();
             ChangeDateButton.Click += async (sender, e) => await AskChangeDate();
             DeleteDateButton.Click += async (sender, e) => await AskDeleteDate();
+            NewDateMenuItem.Click += async (sender, e) => await AskNewDate();
+            ChangeDateMenuItem.Click += async (sender, e) => await AskChangeDate();
+            DeleteDateMenuItem.Click += async (sender, e) => await AskDeleteDate();
         }
 
         if (datesEditor != null)
@@ -143,6 +146,8 @@ public sealed partial class MainWindow
         fillingDates = false;
         ChangeDateButton.IsEnabled = shownDate != null;
         DeleteDateButton.IsEnabled = shownDate != null;
+        ChangeDateMenuItem.IsEnabled = shownDate != null;
+        DeleteDateMenuItem.IsEnabled = shownDate != null;
         PreviousDateButton.IsEnabled = shownDate != null;
         NextDateButton.IsEnabled = shown < names.Count - 1;
         DateHint.Text = shownDate == null

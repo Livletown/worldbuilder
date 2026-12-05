@@ -113,6 +113,7 @@ public sealed partial class MainWindow
         StyleBox.SelectedIndex = chosenIndex;
         ApplyStyleChoice();
         RefreshSplitStyles();
+        RefreshIslandStyles();
     }
 
     private void OnRoughnessChanged(object? sender, AvaloniaPropertyChangedEventArgs e)

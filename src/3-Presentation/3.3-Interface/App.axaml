@@ -9,6 +9,7 @@
              x:Class="Worldbuilder.Presentation.Interface.App"
              RequestedThemeVariant="Default">
   <Application.Styles>
-    <FluentTheme />
+    <!-- Compact: smaller controls and spacing, closer to Inkscape and other drawing programs (step 13). -->
+    <FluentTheme DensityStyle="Compact" />
   </Application.Styles>
 </Application>
