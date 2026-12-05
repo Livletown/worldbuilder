@@ -135,7 +135,10 @@ public sealed class CityAttributeTests
             Dispatcher.UIThread.RunJobs();
             Assert.True(session.Painter.ValueChosen);
 
-            Window.Stroke(window, new Position(550, 600), new Position(650, 600));
+            // Through the city's real place: on macOS the window's layout
+            // differs, so the click meant for (600, 600) lands elsewhere.
+            Position at = city.Position;
+            Window.Stroke(window, new Position(at.X - 50, at.Y), new Position(at.X + 50, at.Y));
 
             string provinceId = session.Editor.Map.Provinces[0].Id;
             AttributeValue? cityValue = session.Editor.Attributes.ValueOf("at-culture", city.Id);
