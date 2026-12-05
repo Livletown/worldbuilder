@@ -76,6 +76,13 @@ public static class GrowthSplitter
             labels = Grow(grid, centres, weights, costs);
         }
 
+        return FixEnclavesAndTiny(grid, centres, weights, costs, labels, fewestCells);
+    }
+
+    // Step 4 of the file header: up to 6 more growths, each giving heavier
+    // centres to the enclaves and the tiny provinces of the one before.
+    private static int[] FixEnclavesAndTiny(SplitGrid grid, List<int> centres, double[] weights, GrowthCosts costs, int[] labels, int fewestCells)
+    {
         for (int attempt = 0; attempt < 6; attempt++)
         {
             List<(int Hole, int Around)> enclaves = Enclaves.Find(grid, labels, centres.Count);

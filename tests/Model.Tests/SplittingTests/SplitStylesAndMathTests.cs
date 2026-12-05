@@ -9,6 +9,8 @@
 // (spec 4.4, 4.5); the plain arithmetic is rule 7 of CLAUDE.md.
 
 using System;
+using System.Collections.Generic;
+using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Splitting;
 using Worldbuilder.Model.TerrainStyles;
@@ -100,5 +102,13 @@ public sealed class SplitStylesAndMathTests
         // Bit-exact fingerprints, recorded on Linux; Windows and macOS CI must give the same.
         Assert.Equal("1793001.208595148", SplitPlannerTests.Fingerprint(grow).ToString("R", System.Globalization.CultureInfo.InvariantCulture));
         Assert.Equal("1245874.027420289", SplitPlannerTests.Fingerprint(cuts).ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+
+        // With a river: river cells, crossing tests, river pieces.
+        List<IReadOnlyList<Position>> river = new List<IReadOnlyList<Position>>
+        {
+            new List<Position> { new Position(-20, 150), new Position(130, 120), new Position(260, 180), new Position(420, 140) },
+        };
+        SplitPlan withRiver = SplitPlanner.Plan(editor.Map, land, river, new SplitSettings { Number = 9, Seed = 11 });
+        Assert.Equal("1730864.9753687785", SplitPlannerTests.Fingerprint(withRiver).ToString("R", System.Globalization.CultureInfo.InvariantCulture));
     }
 }

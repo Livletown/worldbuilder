@@ -117,6 +117,39 @@ public static class SplitCleanup
         }
     }
 
+    /// <summary>
+    /// Erases the new borders that end nowhere (a loose end: a point used by
+    /// this border only), again and again until none is left, so a refused
+    /// piece never leaves half a border inside a province.
+    /// </summary>
+    /// <param name="map">The map.</param>
+    /// <param name="bordersBefore">The IDs of the borders that existed before the split (never erased).</param>
+    public static void RemoveLooseEnds(ProvinceMap map, HashSet<string> bordersBefore)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(bordersBefore);
+        for (int round = 0; round < 1000; round++)
+        {
+            List<string> loose = new List<string>();
+            foreach (Border border in map.Borders)
+            {
+                bool closedLoop = border.StartPointId == border.EndPointId;
+                bool endsNowhere = map.BorderCountAt(border.StartPointId) == 1 || map.BorderCountAt(border.EndPointId) == 1;
+                if (!bordersBefore.Contains(border.Id) && !closedLoop && endsNowhere)
+                {
+                    loose.Add(border.Id);
+                }
+            }
+
+            if (loose.Count == 0)
+            {
+                return;
+            }
+
+            map.EraseBorders(loose);
+        }
+    }
+
     // Merges a piece into the piece of the split it shares the longest border with.
     private static void MergeIntoBestNeighbour(ProvinceMap map, string splitId, string extra, HashSet<string> pieces)
     {

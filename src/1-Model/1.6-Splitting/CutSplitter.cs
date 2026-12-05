@@ -16,7 +16,7 @@
 //      k1 / k of them, varied by "size variation" (between 15 % and 85 %);
 //   4. RIVERS (spec 3.6, "rivers act as borders here too"): if the river
 //      cells divide the piece into separate parts and one part's share is
-//      close to the wished share (within 20 %), the cut follows the river
+//      close to the wished share (RiverDivision.cs says how close), the cut follows the river
 //      instead, and the numbers of provinces follow the share;
 //   5. repeat on both halves (a "k-d tree" style division).
 

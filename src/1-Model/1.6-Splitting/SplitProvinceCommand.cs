@@ -10,6 +10,9 @@
 // it if it would cross other borders, add it). Lines along a river have no
 // style, so they sit exactly on the river. A line the map refuses is
 // skipped: its two provinces simply stay one, and the message says so.
+// A border drawn in pieces (along a river) whose other piece was refused
+// would leave a loose line inside a province: such loose ends are erased
+// (SplitCleanup.RemoveLooseEnds).
 //
 // SLIVERS: where a styled line wanders across a line drawn before it,
 // tiny extra provinces appear. They are joined to their neighbours
@@ -89,7 +92,17 @@ public sealed class SplitProvinceCommand : IMapCommand, IMakesRecipes
             before.Add(province.Id);
         }
 
+        HashSet<string> bordersBefore = new HashSet<string>(StringComparer.Ordinal);
+        foreach (Border border in map.Borders)
+        {
+            bordersBefore.Add(border.Id);
+        }
+
         Dictionary<string, List<Position>> recipeLines = DrawLines(map);
+        if (SkippedLines > 0)
+        {
+            SplitCleanup.RemoveLooseEnds(map, bordersBefore);
+        }
         SplitCleanup.JoinSlivers(map, plan, PiecesOf(map, before));
         List<string> made = NameNewProvinces(map, PiecesOf(map, before), oldName);
         if (made.Count < 2)
@@ -108,6 +121,17 @@ public sealed class SplitProvinceCommand : IMapCommand, IMakesRecipes
         Dictionary<string, List<Position>> recipeLines = new Dictionary<string, List<Position>>(StringComparer.Ordinal);
         foreach (PlannedLine line in plan.Lines)
         {
+            // An open line whose ends are closer than the snap distance would
+            // be drawn as a closed loop by DrawLineCommand: leave it out (its
+            // two provinces stay one, and SplitCleanup tidies up).
+            Position first = line.Guide[0];
+            Position last = line.Guide[line.Guide.Count - 1];
+            if (first != last && SegmentMath.Distance(first, last) <= plan.SnapDistance)
+            {
+                SkippedLines++;
+                continue;
+            }
+
             BorderStyleChoice? choice = line.Style == null ? null : new BorderStyleChoice(line.Style, plan.Roughness, line.Seed);
             DrawLineCommand draw = new DrawLineCommand(line.Guide, plan.SnapDistance, choice);
             if (draw.Apply(map) != null)

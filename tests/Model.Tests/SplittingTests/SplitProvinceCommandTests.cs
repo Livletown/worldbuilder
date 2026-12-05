@@ -133,6 +133,34 @@ public sealed class SplitProvinceCommandTests
     }
 
     [Fact]
+    public void Loose_ends_left_by_a_refused_piece_are_erased_and_old_borders_kept()
+    {
+        MapEditor editor = new MapEditor();
+        SplitTestMaps.TwoProvinces(editor);
+        HashSet<string> before = new HashSet<string>(StringComparer.Ordinal);
+        foreach (Border border in editor.Map.Borders)
+        {
+            before.Add(border.Id);
+        }
+
+        // A line that starts on the outline and stops inside: a loose end, then a second piece from its end.
+        editor.Map.StartRecording();
+        Assert.False(editor.Map.AddLine(Shapes.Line(0, 100, 100, 100), 1).WasRefused);
+        Assert.False(editor.Map.AddLine(Shapes.Line(100, 100, 150, 120), 1).WasRefused);
+        SplitCleanup.RemoveLooseEnds(editor.Map, before);
+        editor.Map.StopRecording();
+
+        // No border ends nowhere any more (the outline may keep an extra point at (0, 100)).
+        foreach (Border border in editor.Map.Borders)
+        {
+            Assert.True(editor.Map.BorderCountAt(border.StartPointId) >= 2);
+            Assert.True(editor.Map.BorderCountAt(border.EndPointId) >= 2);
+        }
+
+        Assert.Equal(2, editor.Map.ProvinceCount);
+    }
+
+    [Fact]
     public void Styled_borders_keep_their_recipes_and_softened_ones_do_not()
     {
         MapEditor editor = new MapEditor();

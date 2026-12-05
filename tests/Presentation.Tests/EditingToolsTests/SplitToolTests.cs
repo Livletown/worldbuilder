@@ -106,7 +106,7 @@ public sealed class SplitToolTests
             Assert.StartsWith("12 provinces", window.FindControl<TextBlock>("SplitHint")!.Text);
 
             window.FindControl<Button>("SplitApplyButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert.Equal(12, session.Editor.Map.ProvinceCount);
+            WaitFor(() => session.Editor.Map.ProvinceCount == 12); // the split runs once "Splitting..." is shown
             Assert.Equal("Split province", session.Editor.History.NextUndoName);
         }
         finally

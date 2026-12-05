@@ -32,6 +32,10 @@ public sealed partial class MainWindow
     private readonly DispatcherTimer splitWait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
     private bool fillingSplit;
 
+    // The name of the style chosen for all new borders ("" for straight). Kept by
+    // name, because the style list is rebuilt when the map's custom styles change.
+    private string splitStyleName = "smooth-fractured";
+
     // Fills the row's lists once, when the window opens, and listens to its controls.
     private void FillSplitRow()
     {
@@ -46,7 +50,15 @@ public sealed partial class MainWindow
         };
         SplitCountModeBox.SelectionChanged += (sender, e) => OnSplitSettingChanged(false);
         SplitMethodBox.SelectionChanged += (sender, e) => OnSplitSettingChanged(false);
-        SplitStyleBox.SelectionChanged += (sender, e) => OnSplitSettingChanged(false);
+        SplitStyleBox.SelectionChanged += (sender, e) =>
+        {
+            if (!fillingSplit)
+            {
+                splitStyleName = ChosenSplitStyle()?.Name ?? string.Empty;
+            }
+
+            OnSplitSettingChanged(false);
+        };
         SplitNumberBox.ValueChanged += (sender, e) => OnSplitSettingChanged(false);
         SplitSizeBox.ValueChanged += (sender, e) => OnSplitSettingChanged(false);
         SplitPinStyleBox.SelectionChanged += (sender, e) => OnPinStylePicked();
@@ -85,7 +97,6 @@ public sealed partial class MainWindow
             return;
         }
 
-        string? chosen = ChosenSplitStyle()?.Name ?? (SplitStyleBox.SelectedIndex == 0 ? string.Empty : "smooth-fractured");
         fillingSplit = true;
         List<string> names = new List<string> { "Straight (no style)" };
         List<string> pinNames = new List<string> { "Same as all new borders" };
@@ -94,7 +105,7 @@ public sealed partial class MainWindow
         {
             names.Add(listedStyles[i].DisplayName);
             pinNames.Add(listedStyles[i].DisplayName);
-            if (listedStyles[i].Name == chosen)
+            if (listedStyles[i].Name == splitStyleName)
             {
                 index = i + 1;
             }
@@ -104,6 +115,9 @@ public sealed partial class MainWindow
         SplitStyleBox.SelectedIndex = index;
         SplitPinStyleBox.ItemsSource = pinNames;
         fillingSplit = false;
+
+        // The tool gets the style objects of the new list (an edited custom style is a new object).
+        ApplySplitSettings();
         RefreshSplitHint();
     }
 
@@ -192,8 +206,12 @@ public sealed partial class MainWindow
         if (session != null)
         {
             splitWait.Stop();
-            MessageText.Text = "Splitting...";
-            session.Splitter.Apply();
+            MessageText.Text = "Splitting... (on a large map this can take several seconds)";
+            SplitApplyButton.IsEnabled = false;
+
+            // Split once the message is on screen: a job of lower priority than drawing.
+            EditingSession current = session;
+            Dispatcher.UIThread.Post(() => current.Splitter.Apply(), DispatcherPriority.Background);
         }
     }
 
@@ -206,7 +224,9 @@ public sealed partial class MainWindow
         SplitRerollButton.IsEnabled = plan != null;
         SplitPinStyleBox.IsEnabled = tool != null && tool.SelectedPin >= 0;
         fillingSplit = true;
-        SplitPinStyleBox.SelectedIndex = tool == null || tool.SelectedPin < 0 ? 0 : listedStyles.IndexOf(tool.Pins[tool.SelectedPin].OwnStyle!) + 1;
+        TerrainStyle? pinStyle = tool == null || tool.SelectedPin < 0 ? null : tool.Pins[tool.SelectedPin].OwnStyle;
+        // "Same as all new borders" (0) when the pin has no style of its own, or its style is no longer listed.
+        SplitPinStyleBox.SelectedIndex = pinStyle == null ? 0 : listedStyles.IndexOf(pinStyle) + 1;
         fillingSplit = false;
         if (plan == null)
         {

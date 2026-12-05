@@ -120,6 +120,10 @@ public sealed partial class MainWindow
         if (e.Property == RangeBase.ValueProperty)
         {
             ApplyStyleChoice();
+            if (SplitRow.IsVisible)
+            {
+                OnSplitSettingChanged(true); // the Split preview uses this roughness too
+            }
         }
     }
 

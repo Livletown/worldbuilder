@@ -154,6 +154,34 @@ public sealed class SplitPlannerTests
     }
 
     [Fact]
+    public void Straight_cuts_never_take_a_small_corner_cut_off_by_a_river_as_a_half()
+    {
+        // A river cuts off the top-left corner (about 3 % of the land).
+        List<IReadOnlyList<Position>> corner = new List<IReadOnlyList<Position>>
+        {
+            new List<Position> { new Position(-10, 70), new Position(60, 40), new Position(90, -10) },
+        };
+        (MapEditor editor, string land) = Rectangle();
+        for (int seed = 1; seed <= 8; seed++)
+        {
+            SplitSettings settings = new SplitSettings { Number = 2, Method = SplitMethod.StraightCuts, Seed = seed };
+            SplitPlan plan = SplitPlanner.Plan(editor.Map, land, corner, settings);
+            Assert.Equal(2, plan.ProvinceCount);
+            Assert.True(Math.Min(plan.Areas[0], plan.Areas[1]) > 400 * 300 * 0.1, "seed " + seed);
+        }
+    }
+
+    [Fact]
+    public void A_province_too_small_for_the_grid_is_refused_in_plain_words()
+    {
+        MapEditor editor = new MapEditor();
+        Assert.True(editor.Execute(new DrawLineCommand(new[] { new Position(0, 0), new Position(1000, 0), new Position(1000, 0.001), new Position(0, 0.001), new Position(0, 0) }, 1e-5)).WasDone);
+        string thin = editor.Map.Provinces[0].Id;
+        ArgumentException problem = Assert.Throws<ArgumentException>(() => SplitPlanner.Plan(editor.Map, thin, SplitTestMaps.NoRivers, new SplitSettings()));
+        Assert.Contains("too thin", problem.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Stretch_makes_provinces_long_in_its_direction()
     {
         (MapEditor editor, string land) = Rectangle();

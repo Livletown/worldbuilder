@@ -21,6 +21,7 @@
 // real line, not only the cells, means a province that starts ON a river
 // still cannot spread to both banks for free, and a diagonal step cannot
 // slip through between two river cells (a leak seen in the prototype).
+// The river part is in SplitGridRivers.cs.
 
 using System;
 using System.Collections.Generic;
@@ -29,13 +30,16 @@ using Worldbuilder.Model.Geometry;
 namespace Worldbuilder.Model.Splitting;
 
 /// <summary>The cells laid over a province (see the file header).</summary>
-public sealed class SplitGrid
+public sealed partial class SplitGrid
 {
     /// <summary>The usual number of land cells.</summary>
     public const int UsualCells = 40000;
 
     /// <summary>The fewest land cells per new province.</summary>
     public const int CellsPerProvince = 80;
+
+    /// <summary>The most cells of the whole grid (land or not).</summary>
+    public const int MostCells = 1000000;
 
     private SplitGrid(Position origin, double cellSize, int width, int height)
     {
@@ -96,6 +100,16 @@ public sealed class SplitGrid
         int wanted = Math.Max(UsualCells, provinces * CellsPerProvince);
         double cellSize = Math.Sqrt(area / wanted);
         BoundingBox box = BoundingBox.Around(outlines[0]);
+
+        // A long thin diagonal province fills little of its box: never more
+        // than MostCells cells in the whole grid (memory and speed), even if
+        // the province then gets fewer land cells than usual.
+        double boxCells = (box.MaxX - box.MinX) * (box.MaxY - box.MinY) / (cellSize * cellSize);
+        if (boxCells > MostCells)
+        {
+            cellSize *= Math.Sqrt(boxCells / MostCells);
+        }
+
         Position origin = new Position(box.MinX - cellSize, box.MinY - cellSize);
         int width = (int)Math.Ceiling((box.MaxX - box.MinX) / cellSize) + 3;
         int height = (int)Math.Ceiling((box.MaxY - box.MinY) / cellSize) + 3;
@@ -149,38 +163,6 @@ public sealed class SplitGrid
         }
 
         return ((int)row * Width) + (int)column;
-    }
-
-    /// <summary>True when the straight step between the middles of two neighbouring cells crosses a river line.</summary>
-    /// <param name="from">A cell.</param>
-    /// <param name="to">A neighbouring cell (side or corner).</param>
-    /// <returns>True when a river lies across the step.</returns>
-    public bool StepCrossesRiver(int from, int to)
-    {
-        if (!River[from] && !River[to])
-        {
-            return false;
-        }
-
-        Position a = CentreOf(from);
-        Position b = CentreOf(to);
-        foreach (int cell in new[] { from, to })
-        {
-            if (!riverSegments.TryGetValue(cell, out List<(Position A, Position B)>? list))
-            {
-                continue;
-            }
-
-            foreach ((Position start, Position end) in list)
-            {
-                if (SegmentMath.TryCrossing(a, b, start, end, out SegmentCrossing _))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     /// <summary>The area of a province: its outer edge minus its holes.</summary>
@@ -240,77 +222,17 @@ public sealed class SplitGrid
     {
         int first = (int)Math.Ceiling(((fromX - Origin.X) / CellSize) - 0.5);
         int last = (int)Math.Floor(((toX - Origin.X) / CellSize) - 0.5);
-        first = Math.Max(first, 1);
-        last = Math.Min(last, Width - 2);
-        for (int column = first; column <= last; column++)
-        {
-            int cell = (row * Width) + column;
-            if (!Land[cell] && row >= 1 && row <= Height - 2)
-            {
-                Land[cell] = true;
-            }
-        }
-    }
-
-    // Marks the river cells along one river: points every half cell, each
-    // marking a 2 x 2 block of land cells. Segments that miss the grid are skipped.
-    private void MarkRiver(IReadOnlyList<Position> river)
-    {
-        for (int i = 0; i + 1 < river.Count; i++)
-        {
-            Position a = river[i];
-            Position b = river[i + 1];
-            if (!BoundingBox.OfSegment(a, b).Touches(GridBox()))
-            {
-                continue;
-            }
-
-            int steps = (int)Math.Ceiling(SegmentMath.Distance(a, b) / (CellSize / 2)) + 1;
-
-            for (int k = 0; k <= steps; k++)
-            {
-                MarkRiverBlock(SegmentMath.PointAt(a, b, (double)k / steps), a, b);
-            }
-        }
-    }
-
-    private BoundingBox GridBox()
-    {
-        return new BoundingBox(Origin.X, Origin.Y, Origin.X + (Width * CellSize), Origin.Y + (Height * CellSize));
-    }
-
-    private void MarkRiverBlock(Position where, Position segmentStart, Position segmentEnd)
-    {
-        int start = CellAt(where);
-        if (start < 0)
+        // The first and last rows and columns stay empty (see the file header).
+        if (row < 1 || row > Height - 2)
         {
             return;
         }
 
-        int column = start % Width;
-        int row = start / Width;
-        for (int dy = 0; dy <= 1; dy++)
+        first = Math.Max(first, 1);
+        last = Math.Min(last, Width - 2);
+        for (int column = first; column <= last; column++)
         {
-            for (int dx = 0; dx <= 1; dx++)
-            {
-                int c = column + dx;
-                int r = row + dy;
-                int cell = (r * Width) + c;
-                if (c < Width && r < Height && Land[cell])
-                {
-                    River[cell] = true;
-                    if (!riverSegments.TryGetValue(cell, out List<(Position A, Position B)>? list))
-                    {
-                        list = new List<(Position A, Position B)>();
-                        riverSegments[cell] = list;
-                    }
-
-                    if (list.Count == 0 || list[list.Count - 1] != (segmentStart, segmentEnd))
-                    {
-                        list.Add((segmentStart, segmentEnd));
-                    }
-                }
-            }
+            Land[(row * Width) + column] = true;
         }
     }
 }

@@ -50,6 +50,11 @@ public static class SplitPlanner
         IReadOnlyList<IReadOnlyList<Position>> outlines = map.OutlinesOf(provinceId);
         int count = settings.CountFor(SplitGrid.AreaOf(outlines));
         SplitGrid grid = SplitGrid.Build(outlines, rivers, count);
+        if (grid.LandCells.Count < 2 * SplitGrid.CellsPerProvince)
+        {
+            throw new ArgumentException("This province is too thin or too small to split.", nameof(provinceId));
+        }
+
         count = Math.Min(count, grid.LandCells.Count);
         double provinceWidth = Math.Sqrt((double)grid.LandCells.Count / count);
         SeededRandom random = new SeededRandom(settings.Seed, 30);

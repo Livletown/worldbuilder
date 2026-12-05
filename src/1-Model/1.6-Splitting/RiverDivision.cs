@@ -8,7 +8,8 @@
 // A straight cut cannot bend along a river, so instead a river that
 // happens to divide the land well becomes the cut.
 //
-// "About the wished share": from 0.6 to 1.6 times it (inferred; wide
+// "About the wished share": from 0.6 to 1.6 times it, and the rest from
+// 0.6 to 1.6 times the wished rest (inferred; wide
 // enough to prefer rivers, narrow enough that a tiny corner cut off by a
 // river bend is never taken as a whole half).
 
@@ -45,8 +46,13 @@ public static class RiverDivision
             foreach (bool rest in new[] { false, true })
             {
                 double candidate = rest ? 1 - partShare : partShare;
+                // Both sides must be about right: the first part near the
+                // wished share AND the rest near the rest (so "everything but
+                // a tiny corner" is never taken for a big first part).
                 double ratio = candidate / share;
-                if (ratio >= 0.6 && ratio <= 1.6 && Math.Abs(candidate - share) < bestGap)
+                double restRatio = (1 - candidate) / (1 - share);
+                bool close = ratio >= 0.6 && ratio <= 1.6 && restRatio >= 0.6 && restRatio <= 1.6;
+                if (close && Math.Abs(candidate - share) < bestGap)
                 {
                     bestGap = Math.Abs(candidate - share);
                     best = part;
