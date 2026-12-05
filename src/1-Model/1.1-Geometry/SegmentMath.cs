@@ -27,6 +27,7 @@
 //   segments in 2 dimensions" (1989).
 
 using System;
+using System.Collections.Generic;
 
 namespace FantasyMap.Model.Geometry;
 
@@ -119,6 +120,22 @@ public static class SegmentMath
     {
         double t = ClosestParameter(p, a, b);
         return Distance(p, PointAt(a, b, t));
+    }
+
+    /// <summary>The distance from position p to the closest point of a line made of several segments (step 7b).</summary>
+    /// <param name="p">The position to look from.</param>
+    /// <param name="line">The line, at least 1 position.</param>
+    /// <returns>The distance. Example: (5, 3) to the line (0,0)-(10,0)-(10,10) gives 3.</returns>
+    public static double DistanceToLine(Position p, IReadOnlyList<Position> line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        double best = Distance(p, line[0]);
+        for (int i = 1; i < line.Count; i++)
+        {
+            best = Math.Min(best, DistanceToSegment(p, line[i - 1], line[i]));
+        }
+
+        return best;
     }
 
     /// <summary>

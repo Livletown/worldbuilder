@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.3
+# Worldbuilder map file format, version 1.4
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -16,6 +16,8 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `provinces` | list | Provinces (2.3). |
 | `background` | object | Optional, since 1.1: the background image (2.4). |
 | `attributes` | list | Optional, since 1.2: the attributes the user created (2.5). Written right after `formatVersion`. |
+| `rivers` | list | Optional, since 1.4: rivers (2.7). |
+| `cities` | list | Optional, since 1.4: cities (2.8). |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -23,7 +25,7 @@ Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
 Every ID must be unique in the whole file. The app makes random IDs such as
 `"bd-7k2m9q4x1c0z"` (prefix `pt-`, `bd-`, `pv-`, `at-` for attributes or
-`ch-` for choices, then 12 random characters),
+`ch-` for choices, `rv-` for rivers, `ct-` for cities, then 12 random characters),
 so two friends' copies can be merged later. Any non-empty text is accepted.
 
 ### 2.1 Point
@@ -130,6 +132,35 @@ own, smallest group (its larger groups follow from the parents). Each key must n
 When a line cuts a province in two, the new piece gets the values of the
 province it was cut from.
 
+### 2.7 Rivers (since 1.4)
+Rivers are lines on the map that are not province borders (step 7b).
+```json
+"rivers": [
+  { "id": "rv-...", "name": "Aulne", "line": [x1, y1, x2, y2, ...],
+    "recipe": { "guide": [...], "style": "river", "styleVersion": 1, "roughness": 0.4, "seed": 7 },
+    "magnet": false, "split": false, "channel": true, "channelWidth": 12 } ]
+```
+- `line`: the river's final line, at least 2 positions (all of them, ends
+  included, unlike a border's `line`).
+- `recipe` (optional): as for a border (2.2), when the river was drawn
+  with a terrain style.
+- Three effects, each `true` or `false`, all the user's choice (Alban,
+  5 December 2026):
+  - `magnet`: lines drawn with the pen near the river snap onto it;
+  - `split`: the river also cuts the provinces it crosses (those cuts are
+    ordinary borders, saved in `borders`);
+  - `channel`: the river carves a strip of water `channelWidth` map units
+    wide (above 0), like a fjord. The carved shapes are ordinary borders and
+    provinces; only the effect is saved here, not how to give the land back
+    (that record is kept in memory while the map is open).
+- Unknown fields in a river are kept.
+
+### 2.8 Cities (since 1.4)
+```json
+"cities": [ { "id": "ct-...", "name": "Kemper", "x": 120, "y": 80 } ]
+```
+A named place, drawn as a small square. Unknown fields are kept.
+
 ## 3. Versions and compatibility
 
 - **Minor** version (1.0 to 1.1): only adds optional fields. Older apps open
@@ -137,7 +168,7 @@ province it was cut from.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.3`), even after opening
+- An app always saves in its own version (today `1.4`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -145,6 +176,8 @@ province it was cut from.
   unknown fields (a province it cuts in two gives no values to the new piece).
   1.3 (step 7 part B) adds the attribute kind `groups`; a 1.2 app keeps such
   an attribute and its values whole and unchanged, without showing them.
+  1.4 (step 7b) adds the optional `rivers` and `cities`; a 1.3 app keeps
+  them as unknown fields (it does not show them, and its pen has no magnet).
 
 **Rules for future versions.** New fields may be added to the top of the file,
 to points, borders, recipes and provinces. They may NOT be added inside ring
@@ -152,7 +185,7 @@ steps (`{"border", "reversed"}`) or inside number lists: those are refused
 by version 1.0 apps, so such a change needs a major version. The same holds
 inside `background` (refused by 1.1 apps). New fields MAY be added to
 attributes and choices (kept by 1.2 apps), to levels and groups (kept by
-1.3 apps), and new
+1.3 apps), to rivers and cities (kept by 1.4 apps), and new
 attribute kinds may be added (kept whole by 1.2 apps), but not inside
 `values` entries of the kinds above.
 
@@ -170,7 +203,9 @@ that are not `"#rrggbb"`, a number scale whose `high` is not above `low`,
 values naming an attribute or a choice that does not exist, values of the
 wrong kind; (1.3) a group on a level that does not exist, a parent that is
 not on the level just above, a family without levels, values naming no group
-of their family.
+of their family; (1.4) a river with fewer than 2 positions or a
+`channelWidth` not above 0, rivers and cities whose IDs are not unique in
+the whole file.
 The shape checks (since step 2b; messages start with "Map shape:") are:
 two points at the same place; borders crossing or touching each other or
 themselves away from a shared junction point; a province whose rings do not

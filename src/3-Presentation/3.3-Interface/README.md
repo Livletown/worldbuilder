@@ -10,5 +10,6 @@ Files (step 6): `MainWindowFiles.cs` holds the rules (what is unsaved, when to a
 
 Tools (step 6b): Pan (called Move before), Draw, Select, Erase, Move province, with "Fit to neighbours" (on by default) and "Fit selected".
 Attributes (step 7): `AttributePanel` (right side: the user's attributes with New, Edit, Delete; then the name and values of the selected provinces, `AttributePanelValues.cs`), `AttributeDialog` (create or change one attribute) with its checks in `AttributeDraft` (testable without a window), and `MainWindowMapModes.cs` (the "Map mode" list: plain provinces or one attribute; a new attribute is shown at once). Group families (step 7 part B): `FamilyDraft.cs` and `AttributeDialogFamily.cs` (levels and groups in the attribute window), `AttributePanelGroups.cs` (one row per level to place the selection in a group, or in a new one), and one map mode per level, where a Select click picks the whole group.
+Rivers and cities (step 7b): River and City tools; the "New rivers" row (magnet, split provinces, water channel, channel width: `MainWindowRivers.cs`); `FeaturePanel` (right side, above the attributes, only while a river or city is selected: name, the river's three effects and width, Delete; the Delete key does the same).
 
 Layout lives in .axaml files; the matching .axaml.cs file holds the code behind it.

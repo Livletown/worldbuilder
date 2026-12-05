@@ -4,8 +4,10 @@
     - top: name and version, then the toolbar (open and save, maps, tools, undo and redo,
       background image to trace over), then the line style row (terrain
       style and roughness for the pen, and the map mode: plain provinces or
-      one of the attributes the user created);
-    - right: the attribute panel (attributes, and the selected provinces' values);
+      one of the attributes the user created), then the river row (the
+      effects and channel width of new rivers, step 7b);
+    - right: the selected river or city (step 7b, only while one is selected),
+      then the attribute panel (attributes, and the selected provinces' values);
     - bottom: two status lines (the province under the cursor; the last
       message from a tool, for example why a line was refused);
     - the map (MapView, subset 3.1) fills the rest.
@@ -37,6 +39,8 @@
         <RadioButton x:Name="SelectToolButton" GroupName="Tools" Content="Select" Margin="0,0,6,0" Click="OnToolClick" />
         <RadioButton x:Name="EraseToolButton" GroupName="Tools" Content="Erase" Margin="0,0,6,0" Click="OnToolClick" />
         <RadioButton x:Name="MoveProvinceToolButton" GroupName="Tools" Content="Move province" Margin="0,0,6,0" Click="OnToolClick" />
+        <RadioButton x:Name="RiverToolButton" GroupName="Tools" Content="River" Margin="0,0,6,0" Click="OnToolClick" />
+        <RadioButton x:Name="CityToolButton" GroupName="Tools" Content="City" Margin="0,0,6,0" Click="OnToolClick" />
         <CheckBox x:Name="FitCheckBox" Content="Fit to neighbours" IsChecked="True" Margin="0,0,6,0" Click="OnFitCheckClick" />
         <Button x:Name="MergeButton" Content="Merge selected" Margin="0,0,6,0" Click="OnMergeClick" />
         <Button x:Name="FitButton" Content="Fit selected" Margin="0,0,18,0" Click="OnFitSelectedClick" />
@@ -56,13 +60,25 @@
         <TextBlock Text="Map mode:" VerticalAlignment="Center" Margin="0,0,6,0" />
         <ComboBox x:Name="MapModeBox" Width="200" />
       </WrapPanel>
+      <WrapPanel Orientation="Horizontal">
+        <TextBlock Text="New rivers:" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <CheckBox x:Name="RiverMagnetCheck" Content="Magnet" Margin="0,0,6,0" Click="OnRiverChoiceClick" />
+        <CheckBox x:Name="RiverSplitCheck" Content="Split provinces" Margin="0,0,6,0" Click="OnRiverChoiceClick" />
+        <CheckBox x:Name="RiverChannelCheck" Content="Water channel" Margin="0,0,12,0" Click="OnRiverChoiceClick" />
+        <TextBlock Text="Channel width (pixels):" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <Slider x:Name="RiverWidthSlider" Minimum="2" Maximum="60" Value="12" Width="140" VerticalAlignment="Center" Margin="0,0,12,0" />
+        <TextBlock x:Name="RiverHint" Opacity="0.7" VerticalAlignment="Center" />
+      </WrapPanel>
     </StackPanel>
     <StackPanel DockPanel.Dock="Bottom" Margin="10,4">
       <TextBlock x:Name="StatusText" Text="Preparing the demo map..." />
       <TextBlock x:Name="MessageText" Opacity="0.8" />
     </StackPanel>
     <Border DockPanel.Dock="Right" Width="290" BorderBrush="#C8CDD2" BorderThickness="1,0,0,0">
-      <interface:AttributePanel x:Name="AttributeSidePanel" />
+      <DockPanel>
+        <interface:FeaturePanel x:Name="FeatureSidePanel" DockPanel.Dock="Top" />
+        <interface:AttributePanel x:Name="AttributeSidePanel" />
+      </DockPanel>
     </Border>
     <rendering:MapView x:Name="MapArea" />
   </DockPanel>

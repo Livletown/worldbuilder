@@ -9,6 +9,9 @@
 //   - nothing: the line starts or ends freely.
 // A stroke that ends near its own start is closed exactly.
 //
+// RIVER MAGNET (step 7b): parts of the line passing near a river whose
+// magnet is on are pulled onto it and follow it (RiverMagnet.cs in 1.5).
+//
 // WHY: design document, step 4: "Pen tool, snapping feedback". The marker
 // uses the very same rule as the map (ProvinceMap.FindSnapTarget), so what
 // is shown is what happens.
@@ -131,11 +134,17 @@ public sealed class PenTool : IMapTool
         double snapDistance = ToolSettings.SnapPixels / view.Viewport.Scale;
         CommandResult result;
         DrawLineCommand command;
+        bool pulled;
         try
         {
+            // The river magnet (step 7b): parts of the line near a magnet
+            // river follow it exactly. Such a line keeps its shape (no style).
+            double magnet = ToolSettings.MagnetPixels / view.Viewport.Scale;
+            line = RiverMagnet.Pull(line, editor.Features, magnet, out pulled);
+
             // A fresh seed for every styled line: two coasts drawn alike
             // still get different fjords. The seed is kept in the recipe.
-            BorderStyleChoice? choice = Style == null
+            BorderStyleChoice? choice = Style == null || pulled
                 ? null
                 : new BorderStyleChoice(Style, Math.Clamp(Roughness, 0, 1), Random.Shared.Next());
             command = new DrawLineCommand(line, snapDistance, choice);
@@ -149,7 +158,7 @@ public sealed class PenTool : IMapTool
             return;
         }
 
-        string calmer = "";
+        string calmer = pulled ? " It follows the river (magnet)." : "";
         if (result.WasDone && command.UsedRoughness != null && Style != null && command.UsedRoughness < Roughness)
         {
             calmer = " Roughness lowered to " + command.UsedRoughness.Value.ToString("0.00")

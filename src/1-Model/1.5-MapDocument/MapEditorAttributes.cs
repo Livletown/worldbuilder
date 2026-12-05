@@ -57,7 +57,7 @@ public sealed partial class MapEditor
         ElementStates noElements = EmptyStates();
         AttributeBook before = Attributes;
         Attributes = edit.Book;
-        History.AddNew(new HistoryEntry(command.Name, noElements, noElements, new List<BorderRecipe>(), null, before, Attributes));
+        History.AddNew(new HistoryEntry(command.Name, noElements, noElements, new List<BorderRecipe>(), null, before, Attributes, Features, Features));
         ProvinceChanges noShapeChanges = ElementStates.Compare(noElements, noElements);
         ChangeCount++;
         Changed?.Invoke(this, noShapeChanges);
@@ -65,18 +65,25 @@ public sealed partial class MapEditor
         return CommandResult.Done(command.Name, noShapeChanges);
     }
 
-    // Undo and redo: puts a book back, THEN tells the listeners (shapes
-    // first, then attributes), so that no listener ever sees the new shapes
-    // with the old values.
-    private void PutBackAttributesAndTell(AttributeBook book, ProvinceChanges changes)
+    // Undo and redo: puts a book and the features back, THEN tells the
+    // listeners (shapes first, then attributes, then features), so that no
+    // listener ever sees the new shapes with the old values.
+    private void PutBackAndTell(AttributeBook book, MapFeatures features, ProvinceChanges changes)
     {
         bool attributesDiffer = !ReferenceEquals(book, Attributes);
+        bool featuresDiffer = !ReferenceEquals(features, Features);
         Attributes = book;
+        Features = features;
         ChangeCount++;
         Changed?.Invoke(this, changes);
         if (attributesDiffer)
         {
             AttributesChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        if (featuresDiffer)
+        {
+            FeaturesChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 

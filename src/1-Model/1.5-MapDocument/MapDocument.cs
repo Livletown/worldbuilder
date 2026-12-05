@@ -2,7 +2,8 @@
 //
 // WHAT: one whole map: its points, borders, border recipes and provinces,
 // (since step 6) where its background image is, and (since step 7) its
-// attributes and the provinces' values.
+// attributes and the provinces' values, and (since step 7b) its rivers and
+// cities.
 //
 // WHY ONE CLASS: everything else in the app (drawing, saving, editing) needs
 // "the map" as one thing it can be handed.
@@ -44,13 +45,14 @@ public sealed class MapDocument
     /// <param name="extras">Map-level fields from newer file versions (null means none).</param>
     /// <param name="background">The background image to trace over, or null for none.</param>
     /// <param name="attributes">The attributes and the provinces' values, or null for none.</param>
+    /// <param name="features">The rivers and cities, or null for none.</param>
     /// <exception cref="ArgumentException">
     /// A recipe names a border that does not exist, two recipes name the same border,
     /// or a value belongs to a province that does not exist.
     /// </exception>
     public MapDocument(IEnumerable<MapPoint> points, IEnumerable<Border> borders, IEnumerable<BorderRecipe> recipes,
         IEnumerable<Province> provinces, ExtraFields? extras = null, BackgroundImage? background = null,
-        AttributeBook? attributes = null)
+        AttributeBook? attributes = null, MapFeatures? features = null)
     {
         ArgumentNullException.ThrowIfNull(points);
         ArgumentNullException.ThrowIfNull(borders);
@@ -64,6 +66,7 @@ public sealed class MapDocument
         Extras = extras ?? ExtraFields.None;
         Background = background;
         Attributes = attributes ?? AttributeBook.Empty;
+        Features = features ?? MapFeatures.Empty;
         CheckValuesBelongToProvinces();
 
         HashSet<string> borderIds = new HashSet<string>(StringComparer.Ordinal);
@@ -110,6 +113,9 @@ public sealed class MapDocument
     /// <summary>The attributes the user created and the provinces' values (step 7).</summary>
     public AttributeBook Attributes { get; }
 
+    /// <summary>The rivers and cities (step 7b).</summary>
+    public MapFeatures Features { get; }
+
     /// <summary>
     /// A copy of this map with another background image (the elements are shared,
     /// not copied again: a document is never changed, so sharing is safe).
@@ -118,7 +124,7 @@ public sealed class MapDocument
     /// <returns>The new document.</returns>
     public MapDocument WithBackground(BackgroundImage? background)
     {
-        return new MapDocument(Points, Borders, Recipes, Provinces, Extras, background, Attributes);
+        return new MapDocument(Points, Borders, Recipes, Provinces, Extras, background, Attributes, Features);
     }
 
     /// <summary>Creates a map with nothing on it.</summary>

@@ -1,6 +1,6 @@
 {
   "format": "worldbuilder-map",
-  "formatVersion": "1.3",
+  "formatVersion": "1.4",
   "attributes": [
     {
       "id": "at-culture",
@@ -239,6 +239,31 @@
         "at-coastal": true,
         "at-geography": "gr-old-crown"
       }
+    }
+  ],
+  "rivers": [
+    {
+      "id": "rv-little-brook",
+      "name": "Little Brook",
+      "line": [150, 30, 158, 45, 170, 52, 180, 70],
+      "magnet": true,
+      "split": false,
+      "channel": false,
+      "channelWidth": 6
+    }
+  ],
+  "cities": [
+    {
+      "id": "ct-westhold",
+      "name": "Westhold",
+      "x": 25,
+      "y": 30
+    },
+    {
+      "id": "ct-estval",
+      "name": "Estval",
+      "x": 150,
+      "y": 80
     }
   ]
 }

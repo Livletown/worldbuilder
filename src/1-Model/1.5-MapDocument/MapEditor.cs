@@ -17,7 +17,9 @@
 //
 // The background image and the change counter (for "unsaved changes" and
 // autosave) are in another part of this class, MapEditorBackground.cs; the
-// attributes (step 7) in MapEditorAttributes.cs.
+// attributes (step 7) in MapEditorAttributes.cs; the rivers and cities
+// (step 7b) in MapEditorFeatures.cs. Map commands and feature commands are
+// both run by Run (below), so they are recorded in exactly the same way.
 //
 // Speed: an undo step only holds the elements the command touched, so
 // undo and redo cost about as much as the edit, not the whole map.
@@ -61,6 +63,7 @@ public sealed partial class MapEditor
         extras = document.Extras;
         Background = document.Background;
         Attributes = document.Attributes;
+        Features = document.Features;
     }
 
     /// <summary>Creates an editor around a map built elsewhere (for example the demo map).</summary>
@@ -93,11 +96,28 @@ public sealed partial class MapEditor
     public CommandResult Execute(IMapCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
+        return Run(command.Name, command, null);
+    }
+
+    // Runs a map command or a feature command (exactly one of the two is
+    // given), records it as one undo step and raises the change events.
+    private CommandResult Run(string name, IMapCommand? mapCommand, IFeatureCommand? featureCommand)
+    {
         Map.StartRecording();
         string? refusal;
+        MapFeatures featuresAfter = Features;
         try
         {
-            refusal = command.Apply(Map);
+            if (mapCommand != null)
+            {
+                refusal = mapCommand.Apply(Map);
+            }
+            else
+            {
+                FeatureEdit edit = featureCommand!.Apply(Features, Map);
+                refusal = edit.RefusalReason;
+                featuresAfter = edit.Features ?? Features;
+            }
         }
         catch (Exception)
         {
@@ -118,12 +138,13 @@ public sealed partial class MapEditor
                 Map.RestoreStates(before);
             }
 
-            return CommandResult.Refused(command.Name, refusal);
+            return CommandResult.Refused(name, refusal);
         }
 
-        if (ElementStates.AreSame(before, after))
+        bool featuresChanged = !ReferenceEquals(featuresAfter, Features);
+        if (ElementStates.AreSame(before, after) && !featuresChanged)
         {
-            return CommandResult.Refused(command.Name, "Nothing changed.");
+            return CommandResult.Refused(name, "Nothing changed.");
         }
 
         // Values for new pieces of cut provinces, worked out before anything
@@ -142,9 +163,11 @@ public sealed partial class MapEditor
         }
 
         List<BorderRecipe> setAside = SetAsideRecipes(before, after);
-        List<BorderRecipe> made = KeepMadeRecipes(command);
+        List<BorderRecipe> made = KeepMadeRecipes(mapCommand);
+        MapFeatures featuresBefore = Features;
         Attributes = attributesAfter;
-        History.AddNew(new HistoryEntry(command.Name, before, after, setAside, made, attributesBefore, Attributes));
+        Features = featuresAfter;
+        History.AddNew(new HistoryEntry(name, before, after, setAside, made, attributesBefore, Attributes, featuresBefore, Features));
         ProvinceChanges changes = ElementStates.Compare(before, after);
         ChangeCount++;
         Changed?.Invoke(this, changes);
@@ -153,7 +176,12 @@ public sealed partial class MapEditor
             AttributesChanged?.Invoke(this, EventArgs.Empty);
         }
 
-        return CommandResult.Done(command.Name, changes);
+        if (featuresChanged)
+        {
+            FeaturesChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        return CommandResult.Done(name, changes);
     }
 
     /// <summary>Undoes the most recent step, if any, and raises Changed.</summary>
@@ -177,7 +205,7 @@ public sealed partial class MapEditor
             recipes[recipe.BorderId] = recipe;
         }
 
-        PutBackAttributesAndTell(entry.AttributesBefore, changes);
+        PutBackAndTell(entry.AttributesBefore, entry.FeaturesBefore, changes);
         return entry.Name;
     }
 
@@ -202,17 +230,8 @@ public sealed partial class MapEditor
             recipes[recipe.BorderId] = recipe;
         }
 
-        PutBackAttributesAndTell(entry.AttributesAfter, changes);
+        PutBackAndTell(entry.AttributesAfter, entry.FeaturesAfter, changes);
         return entry.Name;
-    }
-
-    /// <summary>Finds the recipe of a border (how its line was generated).</summary>
-    /// <param name="borderId">The border's ID.</param>
-    /// <returns>The recipe, or null when the border has none (drawn exactly, or cut by a later line).</returns>
-    public BorderRecipe? FindRecipe(string borderId)
-    {
-        ArgumentNullException.ThrowIfNull(borderId);
-        return recipes.TryGetValue(borderId, out BorderRecipe? recipe) ? recipe : null;
     }
 
     /// <summary>A read-only picture of the map as it is now (for saving).</summary>
@@ -225,7 +244,9 @@ public sealed partial class MapEditor
         // example) stay in the book, so that undo can bring them back; they
         // are left out of the saved picture.
         AttributeBook attributes = Attributes.OnlyProvinces(Map.HasProvince);
-        return new MapDocument(Map.Points, Map.Borders, recipeList, Map.Provinces, extras, Background, attributes);
+        // Channel records are kept in memory only (ShapeRecord.cs).
+        return new MapDocument(Map.Points, Map.Borders, recipeList, Map.Provinces, extras, Background, attributes,
+            Features.WithoutRecords());
     }
 
     // Puts back what a failed command touched. If even that fails, the
@@ -242,42 +263,5 @@ public sealed partial class MapEditor
         {
             // Deliberately ignored: the caller rethrows the first error.
         }
-    }
-
-    // Stores the recipes a command made, for borders that exist now.
-    private List<BorderRecipe> KeepMadeRecipes(IMapCommand command)
-    {
-        List<BorderRecipe> kept = new List<BorderRecipe>();
-        if (command is IMakesRecipes maker)
-        {
-            foreach (BorderRecipe recipe in maker.MadeRecipes)
-            {
-                if (Map.HasBorder(recipe.BorderId))
-                {
-                    recipes[recipe.BorderId] = recipe;
-                    kept.Add(recipe);
-                }
-            }
-        }
-
-        return kept;
-    }
-
-    // Takes out the recipes of borders that the command changed or removed.
-    private List<BorderRecipe> SetAsideRecipes(ElementStates before, ElementStates after)
-    {
-        List<BorderRecipe> setAside = new List<BorderRecipe>();
-        foreach (KeyValuePair<string, Border?> entry in before.Borders)
-        {
-            Border? now = after.Borders[entry.Key];
-            bool same = entry.Value != null && now != null && ElementStates.SameBorder(entry.Value, now);
-            if (!same && recipes.TryGetValue(entry.Key, out BorderRecipe? recipe))
-            {
-                setAside.Add(recipe);
-                recipes.Remove(entry.Key);
-            }
-        }
-
-        return setAside;
     }
 }

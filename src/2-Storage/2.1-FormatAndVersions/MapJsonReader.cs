@@ -7,8 +7,9 @@
 //   2. Check the "format" marker and the "formatVersion".
 //   3. Refuse a NEWER major version (this app would misread it); upgrade an
 //      OLDER major version through the migration chain.
-//   4. Read points, borders (with recipes), provinces and (format 1.2)
-//      attributes with the provinces' values, noting every missing or wrong
+//   4. Read points, borders (with recipes), provinces, (format 1.2)
+//      attributes with the provinces' values and (format 1.4) rivers and
+//      cities (FeaturesJson.cs), noting every missing or wrong
 //      field. Unknown fields are kept (ExtraFields).
 //   5. Check the map's consistency with MapValidator (IDs exist, rings close...).
 //   6. If anything went wrong, throw ONE MapFileException listing every problem.
@@ -91,6 +92,7 @@ public static class MapJsonReader
         AttributeBook attributes = AttributesJson.Read(top, problems);
         attributes = ProvinceValuesJson.ReadAll(attributes, foundValues, problems);
         BackgroundImage? background = BackgroundJson.Read(top, problems);
+        MapFeatures features = FeaturesJson.Read(top, problems);
         ExtraFields mapExtras = top.Extras(FieldNames.KnownAtTop);
 
         if (problems.Count > 0)
@@ -98,7 +100,7 @@ public static class MapJsonReader
             throw new MapFileException(problems);
         }
 
-        MapDocument map = new MapDocument(points, borders, recipes, provinces, mapExtras, background, attributes);
+        MapDocument map = new MapDocument(points, borders, recipes, provinces, mapExtras, background, attributes, features);
         List<string> consistencyProblems = MapValidator.FindProblems(map);
         if (consistencyProblems.Count > 0)
         {
@@ -222,18 +224,10 @@ public static class MapJsonReader
         List<Position> line = item.Positions(FieldNames.Line);
         ExtraFields extras = item.Extras(FieldNames.KnownInBorder);
 
-        JsonObject? recipeObject = item.OptionalObject(FieldNames.Recipe);
-        if (recipeObject != null)
+        BorderRecipe? recipe = RecipeJson.Read(item, id, problems);
+        if (recipe != null)
         {
-            JsonFieldReader recipe = new JsonFieldReader(recipeObject, JsonFieldReader.Join(item.Path, FieldNames.Recipe), problems);
-            recipes.Add(new BorderRecipe(
-                id,
-                recipe.Positions(FieldNames.Guide),
-                recipe.Text(FieldNames.Style),
-                recipe.WholeNumber(FieldNames.StyleVersion),
-                recipe.Number(FieldNames.Roughness),
-                recipe.WholeNumber(FieldNames.Seed),
-                recipe.Extras(FieldNames.KnownInRecipe)));
+            recipes.Add(recipe);
         }
 
         return new Border(id, start, end, line, extras);
