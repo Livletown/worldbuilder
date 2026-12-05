@@ -51,8 +51,9 @@ public sealed class SplitStylesAndMathTests
         WalkStyle softClean = (WalkStyle)SplitStyles.Soften(Clean, 0.5)!;
         WalkSettings original = ((WalkStyle)Clean).Settings;
         Assert.Equal(original.Big.MaxDistance * 0.5, softClean.Settings.Big.MaxDistance, 12);
-        Assert.Equal(original.Big.PieceLength * 0.5, softClean.Settings.Big.PieceLength, 12);
-        Assert.Equal(original.Small.PieceLength * 0.5, softClean.Settings.Small.PieceLength, 12);
+        Assert.Equal(original.Big.PieceLength, softClean.Settings.Big.PieceLength);
+        Assert.Equal(original.Small.PieceLength, softClean.Settings.Small.PieceLength);
+        Assert.Equal(original.Small.MaxDistance * 0.5, softClean.Settings.Small.MaxDistance, 12);
 
         WalkStyle softRule = (WalkStyle)SplitStyles.Soften(Rule, 0.2)!;
         Assert.Equal(((WalkStyle)Rule).Settings.Big.PieceLength, softRule.Settings.Big.PieceLength);

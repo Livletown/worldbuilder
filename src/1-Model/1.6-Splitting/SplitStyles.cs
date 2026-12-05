@@ -15,12 +15,16 @@
 //     spec places it); a tie is broken by the style's name, so the result
 //     never depends on which province is named first.
 //
-// SOFTER BENDS ON SMALL PROVINCES (the owner's choice B, spec 4.5): every
-// distance of a walk style (piece lengths and sideways distances of both
-// layers, fjord mouths) is multiplied by
+// SOFTER BENDS ON SMALL PROVINCES (the owner's choice B, spec 4.5): the
+// SIDEWAYS distances of a walk style (how far a line may wander from its
+// guide, in both layers) are multiplied by
 //     clamp(sqrt(area of the smaller province) / (4 x the big layer's max distance), 0.1, 1).
-// "Rule" keeps its km between turns: a short rule line just gets fewer
-// turns. Only borders made by this tool are softened (inferred, not
+// Lengths ALONG the line (piece lengths, km between turns, fjord mouths)
+// are kept in km. A first version shrank them too, which gave small split
+// provinces finer steps than hand-drawn borders on the same map; the
+// owner saw this as "not respecting the scale" (0.11.1). So a softened
+// border has the same step sizes as any other border, only flatter.
+// Only borders made by this tool are softened (inferred, not
 // contradicted); everywhere else the styles keep their fixed km scale.
 // A softened style is a new, unnamed version of the style, so its border
 // keeps no recipe (SplitProvinceCommand.cs explains why).
@@ -104,7 +108,7 @@ public static class SplitStyles
         return PlainMath.Clamp(across / (4 * walk.Settings.Big.MaxDistance), 0.1, 1);
     }
 
-    /// <summary>A copy of a walk style with every distance multiplied (see the file header).</summary>
+    /// <summary>A copy of a walk style with its sideways distances multiplied (see the file header).</summary>
     /// <param name="style">The style.</param>
     /// <param name="factor">From 0.1 to 1; 1 gives the style itself.</param>
     /// <returns>The softened style (same name and version, for display), or the style itself when the factor is 1 or it is not a walk style.</returns>
@@ -122,15 +126,15 @@ public static class SplitStyles
             Small = SoftenLayer(settings.Small, factor),
             RoundCorners = settings.RoundCorners,
             Twist = settings.Twist,
-            Fjords = settings.Fjords == null ? null : settings.Fjords with { MouthWidth = settings.Fjords.MouthWidth * factor },
+            Fjords = settings.Fjords,
         };
         return new WalkStyle(walk.Name, walk.Version, walk.DisplayName, softened);
     }
 
     private static LayerSettings SoftenLayer(LayerSettings layer, double factor)
     {
-        // "Rule" (few turns): the km between turns stay, only the sideways distance shrinks.
-        double pieceLength = layer.Shape == LayerShape.FewTurns ? layer.PieceLength : Math.Max(0.5, layer.PieceLength * factor);
-        return layer with { PieceLength = pieceLength, MaxDistance = layer.MaxDistance * factor };
+        // Only the sideways distance shrinks: the piece length is a size along
+        // the line, and keeping it in km keeps the map's scale (file header).
+        return layer with { MaxDistance = layer.MaxDistance * factor };
     }
 }
