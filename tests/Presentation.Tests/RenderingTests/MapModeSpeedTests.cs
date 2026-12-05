@@ -11,6 +11,12 @@
 // 5,000-province map without delay". As in RendererSpeedTests.cs, the
 // limits asserted are generous (build machines are slow); they only catch
 // a disaster. The real numbers go in the step report.
+//
+// Every picture is disposed at once ("using"): each holds about 6 MB of
+// memory outside .NET. The first version left them to the garbage
+// collector, and the test process crashed now and then inside Skia while
+// drawing (seen on Windows, macOS and Linux under load; crash report
+// pointed at MapPainter.PaintMap called from this test).
 
 using System;
 using System.Collections.Generic;
@@ -64,7 +70,10 @@ public sealed class MapModeSpeedTests
         MapPainter painter = new MapPainter();
         Viewport viewport = new Viewport();
         viewport.FitTo(shapes.MapBox()!.Value, Width, Height, 10);
-        MapImages.Paint(painter, shapes, viewport, Width, Height); // warm-up
+        using (MapImages.Paint(painter, shapes, viewport, Width, Height))
+        {
+            // Warm-up picture, thrown away.
+        }
 
         // Each switch: a new colouring, then a whole-map picture (what the
         // window does), then the legend of the new mode.
@@ -78,8 +87,10 @@ public sealed class MapModeSpeedTests
             painter.Colouring = mode.AttributeId == null
                 ? new DistinctColouring()
                 : new AttributeColouring(() => book, mode.AttributeId, mode.LevelId);
-            MapImages.Paint(painter, shapes, viewport, Width, Height);
-            slowestSwitch = Math.Max(slowestSwitch, watch.Elapsed.TotalMilliseconds);
+            using (MapImages.Paint(painter, shapes, viewport, Width, Height))
+            {
+                slowestSwitch = Math.Max(slowestSwitch, watch.Elapsed.TotalMilliseconds);
+            }
 
             watch.Restart();
             MapLegend legend = mode.AttributeId == null

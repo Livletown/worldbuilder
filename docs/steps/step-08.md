@@ -62,6 +62,12 @@ A separate session reviewed the step. Fixed:
 - missing tests added: legend after undo and redo, after undoing an
   attribute's creation, Shift and Ctrl with digits, a value whose choice
   was deleted.
+CI then showed a rare crash of the test process inside Skia (Windows and
+macOS, then reproduced on Linux under load, about 1 run in 8). A crash
+report pointed at the new speed test drawing its pictures: it left 12
+pictures of 6 MB each to the garbage collector. The pictures are now
+disposed at once (also in the older renderer speed test); 16 repeated runs
+then gave no crash [inferred: the cause is very likely, not proven].
 Written down, not changed: digits and L also act while a list or slider
 has the focus (wanted: the same key everywhere).
 
