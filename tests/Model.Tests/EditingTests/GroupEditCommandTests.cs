@@ -278,7 +278,8 @@ public sealed class GroupEditCommandTests
             }
 
             done++;
-            ProvinceChecks.AssertConsistent(editor.Map, 0.5, false);
+            // Outlines are drawn with the fine snap distance (TransformProvincesCommand.cs).
+            ProvinceChecks.AssertConsistent(editor.Map, FineSnap.From(0.5), false);
             foreach (string id in chosen)
             {
                 Assert.True(editor.Map.HasProvince(id), "a moved province vanished");

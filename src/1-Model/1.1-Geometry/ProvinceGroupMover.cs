@@ -7,7 +7,7 @@
 //     (moved, scaled or rotated: the caller worked out the new outline);
 //   - an outline with a new ID is a pasted copy, a new province.
 //
-// HOW: the same five steps as a single move (ProvinceMover.cs), done for
+// HOW: the same six steps as a single move (ProvinceMover.cs), done for
 // the whole group together:
 //   1. remember every existing province of the group;
 //   2. lift them ALL out first: a border is erased when no province
@@ -25,6 +25,9 @@
 //      If one province of the group would vanish entirely (it landed on
 //      other provinces), the whole edit is refused: the user would lose a
 //      province without noticing.
+//   6. clean-up: a piece of a drawn outline that no province uses on
+//      either side (a stray line between two empty slivers) is erased
+//      (ProvinceMoverCleanUp.cs).
 //
 // WHY ONE PLACE FOR MOVE, SCALE, ROTATE AND PASTE: all four are "put these
 // outlines there without taking land from the others"; one tested
@@ -61,6 +64,10 @@ internal static partial class ProvinceMover
         List<string> removedBorders = new List<string>();
         List<string> removedPoints = new List<string>();
         List<Province> records = RememberAndLiftOut(graph, store, shapes, removedBorders, removedPoints);
+
+        // Lone lines the user drew, remembered before step 3 cuts them:
+        // step 6 must never erase them.
+        List<List<Position>> loneLines = LoneLinesNear(graph, store, shapes, Math.Max(fitDistance, snapDistance));
 
         // Step 3.
         bool fitting = fitDistance > 0;
@@ -101,7 +108,9 @@ internal static partial class ProvinceMover
             return ProvinceChanges.Refused(vanished);
         }
 
-        return JoinTouchingPieces(graph, store, shapes, changes, ownerOf, pieceOrigins);
+        // Step 6.
+        ProvinceChanges joined = JoinTouchingPieces(graph, store, shapes, changes, ownerOf, pieceOrigins);
+        return EraseUnusedNewBorders(graph, store, joined, drawnOutlines, loneLines, snapDistance);
     }
 
     // Steps 1 and 2: remembers every province of the group (existing ones
@@ -205,8 +214,12 @@ internal static partial class ProvinceMover
                 : outline;
             pulledAny = pulledAny || pulled;
             // Fitting can pull a tiny outline onto a single junction: then
-            // nothing is left to draw (refused, as "too small").
-            if (Math.Abs(PolygonMath.TwiceSignedArea(final)) <= snapDistance * snapDistance * 1e-6)
+            // nothing is left to draw (refused, as "too small"). The limit
+            // uses the larger of the fit and snap distances: the outlines
+            // are drawn with a very small (fine) snap distance, and its
+            // square alone would only refuse an area of exactly zero.
+            double sizeUnit = Math.Max(fitDistance, snapDistance);
+            if (Math.Abs(PolygonMath.TwiceSignedArea(final)) <= sizeUnit * sizeUnit * 1e-6)
             {
                 return null;
             }

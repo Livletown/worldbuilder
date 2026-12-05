@@ -38,7 +38,7 @@ public sealed class TransformProvincesCommand : IMapCommand, ICopiesValues
     /// <param name="provinceIds">The provinces, at least one.</param>
     /// <param name="transform">The move, resize and turn.</param>
     /// <param name="fitDistance">0 for no fitting; otherwise the widest gap or overlap to close, in map units.</param>
-    /// <param name="snapDistance">The snap distance, in map units, above 0 (as for the pen).</param>
+    /// <param name="snapDistance">The snap distance, in map units, above 0 (as for the pen). The outlines are drawn with the smaller FineSnap.From(snapDistance).</param>
     /// <param name="restyler">Null: borders are only resized. Otherwise, when the size changes, borders with a
     /// recipe are generated again at the new size.</param>
     /// <exception cref="ArgumentException">No province, or a distance that is not a usable number.</exception>
@@ -134,11 +134,17 @@ public sealed class TransformProvincesCommand : IMapCommand, ICopiesValues
             shapes.Add(new ShapeToPlace(provinceId, outline, string.Empty));
         }
 
-        // Generated lines have details finer than the pen's snap distance,
-        // which would glue them together: as for a styled pen line, they are
-        // drawn with the fine snap distance (FineSnap.cs). Fitting, if on,
-        // still pulls the outlines onto the neighbours' borders.
-        double drawSnap = newLineOf == null ? snapDistance : FineSnap.From(snapDistance);
+        // The outlines are always drawn with the fine snap distance
+        // (FineSnap.cs), as a styled pen line is. Bug found with a map of
+        // the project owner: a moved outline used to be drawn with the
+        // pen's snap distance (8 screen pixels). A styled border ("fjords")
+        // comes closer than that to itself, so its close parts were glued
+        // together: the moved province fell into a big province, tiny loop
+        // provinces and stray lines. The outline's details already exist
+        // (they were drawn, or regenerated just above), so nothing needs
+        // the pen's coarse snap. Fitting, if on, still pulls the outlines
+        // onto the neighbours' borders before they are drawn.
+        double drawSnap = FineSnap.From(snapDistance);
         ProvinceChanges changes = map.PlaceShapes(shapes, fitDistance, drawSnap, out Dictionary<string, string> pieces, fitInPlace);
         valuesFrom = pieces;
         return changes.RefusalReason;
