@@ -31,7 +31,7 @@ public sealed record Subset(string Folder, string Namespace, IReadOnlyList<strin
 /// <summary>The whole tree, as a list of subsets.</summary>
 public static class ArchitectureTree
 {
-    // Namespaces of the 16 subsets, named once so the table below stays readable.
+    // Namespaces of the 17 subsets, named once so the table below stays readable.
 #pragma warning disable CS1591 // the names explain themselves
     public const string Geometry = "Worldbuilder.Model.Geometry";
     public const string TerrainStyles = "Worldbuilder.Model.TerrainStyles";
@@ -42,6 +42,7 @@ public static class ArchitectureTree
     public const string Islands = "Worldbuilder.Model.Islands";
     public const string FormatAndVersions = "Worldbuilder.Storage.FormatAndVersions";
     public const string FilesAndSaving = "Worldbuilder.Storage.FilesAndSaving";
+    public const string OldFileUpgrades = "Worldbuilder.Storage.OldFileUpgrades";
     public const string Rendering = "Worldbuilder.Presentation.Rendering";
     public const string EditingTools = "Worldbuilder.Presentation.EditingTools";
     public const string Interface = "Worldbuilder.Presentation.Interface";
@@ -52,7 +53,7 @@ public static class ArchitectureTree
 #pragma warning restore CS1591
 
     private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands };
-    private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving };
+    private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving, OldFileUpgrades };
     private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export };
 
     /// <summary>Every subset of the tree, in tree order.</summary>
@@ -77,6 +78,9 @@ public static class ArchitectureTree
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),
         new("2-Storage/2.2-FilesAndSaving", FilesAndSaving, AllOfModel.Append(FormatAndVersions).ToArray()),
+        // 2.3 (step 12) holds ONLY the code for opening older file versions,
+        // so it can be removed in one go; only the app host (4.1) uses it.
+        new("2-Storage/2.3-OldFileUpgrades", OldFileUpgrades, AllOfModel.Append(FormatAndVersions).ToArray()),
 
         // 3 Presentation: uses set 1, NEVER set 2.
         new("3-Presentation/3.1-Rendering", Rendering, AllOfModel),

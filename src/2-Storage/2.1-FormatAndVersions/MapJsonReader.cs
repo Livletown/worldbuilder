@@ -42,13 +42,13 @@ namespace Worldbuilder.Storage.FormatAndVersions;
 /// <summary>Reads map files. Example: <c>MapDocument map = MapJsonReader.Read(text);</c>.</summary>
 public static class MapJsonReader
 {
-    /// <summary>Reads a map with this app's migration chain.</summary>
+    /// <summary>Reads a map of this app's major version (no upgrade of older majors: see the other Read).</summary>
     /// <param name="text">The whole content of a map file.</param>
     /// <returns>The map.</returns>
     /// <exception cref="MapFileException">The file is not a valid map; Problems lists why.</exception>
     public static MapDocument Read(string text)
     {
-        return Read(text, MigrationChain.ForThisApp());
+        return Read(text, MigrationChain.WithoutUpgrades());
     }
 
     /// <summary>Reads a map with a given migration chain (used by tests).</summary>

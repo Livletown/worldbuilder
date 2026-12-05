@@ -18,6 +18,7 @@ using System.Threading.Tasks;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Storage.FilesAndSaving;
+using Worldbuilder.Storage.OldFileUpgrades;
 
 namespace Worldbuilder.AppHost.StartupAndWiring;
 
@@ -47,7 +48,10 @@ public sealed class MapFilesConnector : IMapFiles, IDisposable
     /// <inheritdoc/>
     public Task<MapWithImage> OpenAsync(string path)
     {
-        return MapFileStore.LoadWithImageAsync(path);
+        // Files of older major versions are upgraded by subset 2.3. To build
+        // the app without it, pass null here
+        // (src/2-Storage/2.3-OldFileUpgrades/README.md).
+        return MapFileStore.LoadWithImageAsync(path, KnownMigrations.Chain());
     }
 
     /// <inheritdoc/>

@@ -264,6 +264,25 @@ border's recipe (`style`, `styleVersion`) still names what made it.
   1.7 (step 10c) adds the optional city `values` and `history` (2.8); a
   1.6 app keeps them as unknown fields (it neither shows nor changes them).
 
+**Old files always open (the project owner's rule, step 12).** Every file
+made by an older app version must open in every newer one. One stored file
+per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
+1.7) is opened by the tests on every change (`OldFileTests.cs`). When a
+feature is removed or changed, the project owner chooses each time:
+- CONVERT its old data to the new feature: a migration (code in
+  `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists
+  just to open old files). A migration always comes with a new major
+  version, so older apps then refuse the new files;
+- or KEEP the old data in the file unchanged while the app ignores it (not
+  drawn, not used): the field is no longer read or checked, so it is kept
+  as an unknown field. Not possible inside ring steps, number lists,
+  `background` or `borderStyles` entries, where unknown fields are refused
+  or dropped (see below), without a major version.
+
+Opening a file made by a NEWER app is not promised: a newer major version
+is refused; a newer minor version still opens, keeping what it does not
+understand.
+
 **Rules for future versions.** New fields may be added to the top of the file,
 to points, borders, recipes and provinces. They may NOT be added inside ring
 steps (`{"border", "reversed"}`) or inside number lists: those are refused

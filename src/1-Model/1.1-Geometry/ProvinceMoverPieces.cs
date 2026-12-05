@@ -5,7 +5,9 @@
 // removing a border with the points it leaves unused, and joining the
 // pieces of the moved province that touch each other.
 //
-// WHY A SEPARATE FILE: ProvinceMover.cs reads as the five steps of a move;
+// (Step 6, the clean-up, is in ProvinceMoverCleanUp.cs.)
+//
+// WHY A SEPARATE FILE: ProvinceMover.cs reads as the steps of a move;
 // these helpers would hide them, and keep the file under 300 lines.
 
 using System;

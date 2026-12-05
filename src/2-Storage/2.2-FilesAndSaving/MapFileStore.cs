@@ -92,14 +92,15 @@ public static class MapFileStore
 
     /// <summary>Opens a map file, reading and checking it in the background.</summary>
     /// <param name="filePath">The file to open (plain or compressed).</param>
+    /// <param name="upgrades">Upgrades files of older major versions (subset 2.3), or null for none.</param>
     /// <returns>The map.</returns>
     /// <exception cref="MapFileException">The file is not a valid map; Problems lists why.</exception>
     /// <exception cref="IOException">The file could not be read (missing, locked...).</exception>
     /// <exception cref="UnauthorizedAccessException">The user has no permission to read the file.</exception>
-    public static Task<MapDocument> LoadAsync(string filePath)
+    public static Task<MapDocument> LoadAsync(string filePath, MigrationChain? upgrades = null)
     {
         ArgumentNullException.ThrowIfNull(filePath);
-        return Task.Run(() => Load(filePath));
+        return Task.Run(() => Load(filePath, upgrades));
     }
 
     /// <summary>
@@ -108,16 +109,17 @@ public static class MapFileStore
     /// (see MapWithImage.IsImageMissing).
     /// </summary>
     /// <param name="filePath">The file to open.</param>
+    /// <param name="upgrades">Upgrades files of older major versions (subset 2.3), or null for none.</param>
     /// <returns>The map and its image.</returns>
     /// <exception cref="MapFileException">The file is not a valid map; Problems lists why.</exception>
     /// <exception cref="IOException">The map file could not be read.</exception>
     /// <exception cref="UnauthorizedAccessException">The user has no permission to read the file.</exception>
-    public static Task<MapWithImage> LoadWithImageAsync(string filePath)
+    public static Task<MapWithImage> LoadWithImageAsync(string filePath, MigrationChain? upgrades = null)
     {
         ArgumentNullException.ThrowIfNull(filePath);
         return Task.Run(() =>
         {
-            MapDocument map = Load(filePath);
+            MapDocument map = Load(filePath, upgrades);
             byte[]? image = BackgroundFiles.ReadBeside(map, filePath);
             return new MapWithImage(map, image);
         });
@@ -146,7 +148,7 @@ public static class MapFileStore
         });
     }
 
-    private static MapDocument Load(string filePath)
+    private static MapDocument Load(string filePath, MigrationChain? upgrades)
     {
         byte[] bytes = File.ReadAllBytes(filePath);
         if (bytes.Length >= 2 && bytes[0] == 0x1F && bytes[1] == 0x8B)
@@ -172,7 +174,7 @@ public static class MapFileStore
             throw new MapFileException(new[] { "The file is not UTF-8 text. Open it in a text editor and save it as \"UTF-8\"." });
         }
 
-        return MapJsonReader.Read(text);
+        return MapJsonReader.Read(text, upgrades ?? MigrationChain.WithoutUpgrades());
     }
 
     private static byte[] Decompress(byte[] compressed)
