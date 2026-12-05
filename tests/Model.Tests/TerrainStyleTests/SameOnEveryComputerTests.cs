@@ -28,11 +28,11 @@ public class SameOnEveryComputerTests
     [InlineData("mountain", 1, 8717672421659936386UL)]
     [InlineData("fragmented-political", 1, 3801362259536050845UL)]
     [InlineData("river", 1, 15012966852702273169UL)]
-    [InlineData("fjord-coast", 2, 10071588305690194676UL)]
-    [InlineData("rocky-coast", 1, 1848623469457977151UL)]
-    [InlineData("mountain", 2, 2403021101563602495UL)]
-    [InlineData("fragmented-political", 2, 1928578066368301543UL)]
-    [InlineData("river", 2, 2173538613755295657UL)]
+    [InlineData("fjord-coast", 2, 9914344922962991165UL)]
+    [InlineData("rocky-coast", 1, 407604760176349129UL)]
+    [InlineData("mountain", 2, 2495233890970707314UL)]
+    [InlineData("fragmented-political", 2, 10862328753396979037UL)]
+    [InlineData("river", 2, 5517290916587063377UL)]
     public void FixedRecipesGiveTheRecordedLines(string name, int version, ulong expected)
     {
         TerrainStyle style = StyleRegistry.Find(name, version)!;
@@ -57,7 +57,7 @@ public class SameOnEveryComputerTests
         }
 
         TerrainStyle style = StyleRegistry.Find("fjord-coast", 2)!;
-        Assert.Equal(10422712341591205284UL, Fingerprint(style.Generate(guide, 0.5, 77)));
+        Assert.Equal(1417473755230629023UL, Fingerprint(style.Generate(guide, 0.5, 77)));
     }
 
     // Mixes the exact bits of every coordinate into one number.

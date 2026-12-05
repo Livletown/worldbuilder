@@ -86,7 +86,7 @@ public sealed partial class FittedStyle : TerrainStyle
     /// <inheritdoc/>
     protected override ShapedLine Shape(GuideFrame frame, double strength, int seed)
     {
-        // A line that cannot be repaired would make TerrainStyle calm it
+        // A line that cannot be repaired (or has parts almost touching) would make TerrainStyle calm it
         // (smaller shapes) or, at last, return the bare guide: straight
         // pieces that look like "triangles". So first try up to three other
         // random patterns at full strength (always the same ones for the
@@ -96,12 +96,43 @@ public sealed partial class FittedStyle : TerrainStyle
         // TerrainStyle does.
         GuideFrame shaping = RoundedFrame(frame, Settings);
         ShapedLine line = ShapeOnce(shaping, strength, seed);
-        for (int retry = 1; retry <= 3 && CrossingRepair.Repair(Copy(line), frame) == null; retry++)
+        for (int retry = 1; retry <= 3 && !IsUsable(line, frame); retry++)
         {
             line = ShapeOnce(shaping, strength, unchecked(seed + (retry * 7919)));
         }
 
         return line;
+    }
+
+    // True when the line can be repaired and, once repaired, no two of its
+    // parts come closer than a ten-thousandth of the guide length (narrow
+    // fjord tips could otherwise be glued together when the line is added
+    // to the map, and the drawing command would then calm the line).
+    private static bool IsUsable(ShapedLine line, GuideFrame frame)
+    {
+        List<Position>? repaired = CrossingRepair.Repair(Copy(line), frame);
+        return repaired != null && CrossingFinder.FindSelfCrossings(repaired, frame.Length * 0.0001).Count == 0;
+    }
+
+    // The big shapes as straight runs between corners: the positions that
+    // Douglas-Peucker simplification keeps (LineSimplifier), with their anchors.
+    private static ShapedLine StraightRunsOf(ShapedLine big, double tolerance)
+    {
+        List<Position> kept = LineSimplifier.Simplify(big.Points, tolerance);
+        ShapedLine runs = new ShapedLine();
+        int k = 0;
+        foreach (Position p in kept)
+        {
+            // The kept positions are the original ones, in order: find each.
+            while (k < big.Count - 1 && big.Points[k] != p)
+            {
+                k++;
+            }
+
+            runs.Add(p, big.Anchors[k]);
+        }
+
+        return runs;
     }
 
     // A copy, because CrossingRepair changes the line it is given.
@@ -130,6 +161,11 @@ public sealed partial class FittedStyle : TerrainStyle
             StyleTools.Warp(big, frame, StyleTools.Key(seed, 62), s.WarpWavelength, s.WarpAmount * strength);
         }
 
+        if (s.StraightRuns > 0)
+        {
+            big = StraightRunsOf(big, s.StraightRuns * frame.Length);
+        }
+
         ShapedLine line = DetailLayer.Add(big, frame, s, strength, seed, out GuideFrame lineFrame);
         InletCutter.Cut(line, lineFrame, frame.Length, s, strength, seed);
         return line;
@@ -143,7 +179,7 @@ public sealed partial class FittedStyle : TerrainStyle
             throw new ArgumentException("SampleCount must be 2 or more.", nameof(s));
         }
 
-        double[] amounts = { s.WanderAmount, s.DetailAmount, s.RidgeAmount, s.WarpAmount, s.InletsPerLine, s.InletDepth, s.MeanderSwing, s.SalientCount, s.SalientHeight, s.CoarseAmount, s.CoarseInletGain, s.Squareness, s.GuideRounding };
+        double[] amounts = { s.WanderAmount, s.DetailAmount, s.RidgeAmount, s.WarpAmount, s.InletsPerLine, s.InletDepth, s.MeanderSwing, s.SalientCount, s.SalientHeight, s.CoarseAmount, s.CoarseInletGain, s.Squareness, s.GuideRounding, s.StraightRuns, s.CoarseDetailCut };
         foreach (double amount in amounts)
         {
             if (!(amount >= 0))

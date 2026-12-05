@@ -145,7 +145,8 @@ public static class FittedStyles
         CoarseAmount = 0.3417,
         CoarseFrequency = 2.054,
         CoarseInletGain = 0,
-        Squareness = 0.7423,
+        Squareness = 4.23,  // Alban's choice from the gallery, not fitted
+        CoarseDetailCut = 0.6,
     };
 
     /// <summary>River, version 2: fitted to the lower Mississippi, the Jurua and Purus, and the lower Danube (WDBII).</summary>
@@ -195,12 +196,12 @@ public static class FittedStyles
         SampleCount = 800,
 
         // Wander: slow sideways drift
-        WanderAmount = 0.01104,
+        WanderAmount = 0.011,  // Alban's choice from the gallery, not fitted
         WanderFrequency = 3,
         WanderPersistence = 0.8475,
 
         // Detail: small wiggles, laid along the big shapes
-        DetailAmount = 0.02685,
+        DetailAmount = 0.006,  // Alban's choice from the gallery, not fitted
         DetailFrequency = 25,
         DetailPersistence = 0.8747,
 
@@ -209,7 +210,7 @@ public static class FittedStyles
         WarpWavelength = 0.1,
         WarpAmount = 0.01114,
         SalientCount = 4.5,
-        SalientHeight = 0.02325,
+        SalientHeight = 0.03,  // Alban's choice from the gallery, not fitted
 
         // Inlets (fjords, coves)
         InletsPerLine = 0,
@@ -222,10 +223,14 @@ public static class FittedStyles
         MeanderBends = 6,
 
         // Big shapes added to coarse guides, and their squareness
-        CoarseAmount = 0.5044,
+        CoarseAmount = 0.45,  // Alban's choice from the gallery, not fitted
         CoarseFrequency = 1.837,
         CoarseInletGain = 0,
-        Squareness = 0.346,
+        Squareness = 3,  // Alban's choice from the gallery, not fitted
+
+        // Chosen by Alban's eye (gallery, 5 December 2026), not fitted
+        StraightRuns = 0.008,
+        CoarseDetailCut = 0.5,
     };
 
     /// <summary>Makes the fitted styles (new objects at each call; StyleRegistry keeps one set).</summary>

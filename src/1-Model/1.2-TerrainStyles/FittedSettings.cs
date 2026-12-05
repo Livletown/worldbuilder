@@ -106,4 +106,19 @@ public sealed record FittedSettings
     /// show through as "triangles". See FittedStyle.RoundedFrame.
     /// </summary>
     public double GuideRounding { get; init; }
+
+    /// <summary>
+    /// Straight stretches (Alban, 5 December 2026: political borders "as if
+    /// drawn with a ruler"): the big shapes are simplified with this
+    /// tolerance, as a part of the guide length, before the detail is laid
+    /// on them, so they become straight runs between sharp corners. 0: off.
+    /// </summary>
+    public double StraightRuns { get; init; }
+
+    /// <summary>
+    /// How much of the small detail is removed on a straight guide (1 piece),
+    /// from 0 (none) to 1 (all); less on finer guides, none from 12 pieces.
+    /// Alban found straight-line mountains too full of small zigzags.
+    /// </summary>
+    public double CoarseDetailCut { get; init; }
 }

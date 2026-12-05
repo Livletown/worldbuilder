@@ -129,6 +129,29 @@ public class FittedStyleTests
         Assert.InRange(highest, 195, 230);
     }
 
+    [Theory]
+    [InlineData("fjord-coast")]
+    [InlineData("rocky-coast")]
+    [InlineData("mountain")]
+    [InlineData("fragmented-political")]
+    [InlineData("river")]
+    public void AnIslandDrawnAsASquareAlmostNeverFallsBackToTheGuide(string name)
+    {
+        // An island drawn in four strokes, closed (the pen test's square).
+        List<Position> square = new List<Position>
+        {
+            new Position(100, 100), new Position(500, 100), new Position(500, 500), new Position(100, 500), new Position(100, 100),
+        };
+        TerrainStyle style = StyleRegistry.FindNewest(name)!;
+        int plain = 0;
+        for (int seed = 1; seed <= 60; seed++)
+        {
+            plain += style.Generate(square, 0.5, seed).Count <= 100 ? 1 : 0;
+        }
+
+        Assert.True(plain <= 0, name + ": " + plain + " of 60 islands came out (almost) as the bare guide");
+    }
+
     [Fact]
     public void VersionOneStylesAreStillThere()
     {

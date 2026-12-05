@@ -49,6 +49,10 @@ public static class DetailLayer
         lineFrame = new GuideFrame(big.Points, samples);
 
         int layers = FittedStyle.LayersFor(settings.DetailFrequency, settings.SampleCount);
+
+        // Less detail on coarse guides when the style asks for it (CoarseDetailCut).
+        double pieces = Math.Min(guide.Bends, FittedStyle.FittedGuideBends);
+        double keep = 1 - (PlainMath.Clamp(settings.CoarseDetailCut, 0, 1) * (1 - (pieces / FittedStyle.FittedGuideBends)));
         ulong key = StyleTools.Key(seed, 61);
         ShapedLine line = new ShapedLine();
         int segment = 0;
@@ -59,7 +63,7 @@ public static class DetailLayer
             if (settings.DetailAmount > 0)
             {
                 double u = s / guide.Length;
-                t = settings.DetailAmount * strength * guide.Length
+                t = settings.DetailAmount * keep * strength * guide.Length
                     * SmoothNoise.FractalLine(key, u * settings.DetailFrequency, layers, settings.DetailPersistence)
                     * lineFrame.Envelope(s);
             }

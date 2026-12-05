@@ -31,12 +31,12 @@ public static class GalleryPage
     private const string Script = """
         <script>{
         const cells=[...document.querySelectorAll('.pick')];
-        let saved={};try{saved=JSON.parse(localStorage.getItem('gallery-6b-2')||'{}')}catch(e){}
+        let saved={};try{saved=JSON.parse(localStorage.getItem('gallery-6b-3')||'{}')}catch(e){}
         const show=()=>{const n=cells.filter(c=>c.classList.contains('good')||c.classList.contains('bad')).length;document.getElementById('count').textContent=n+' marked'};
         cells.forEach(c=>{const v=saved[c.dataset.id];if(v)c.classList.add(v);
           c.addEventListener('click',()=>{const v=c.classList.contains('good')?'bad':c.classList.contains('bad')?'':'good';
             c.classList.remove('good','bad');if(v)c.classList.add(v);saved[c.dataset.id]=v;
-            try{localStorage.setItem('gallery-6b-2',JSON.stringify(saved))}catch(e){}show()})});
+            try{localStorage.setItem('gallery-6b-3',JSON.stringify(saved))}catch(e){}show()})});
         show();
         document.getElementById('copy').addEventListener('click',()=>{
           const pick=k=>cells.filter(c=>c.classList.contains(k)).map(c=>c.dataset.id);
@@ -59,7 +59,7 @@ public static class GalleryPage
         html.Append("<h1>Fitted terrain styles: do they look real?</h1>");
         html.Append("<p><b>How to answer:</b> click a generated border once for <b>Looks real</b> (green), twice for <b>Looks wrong</b> (red), three times to clear it. Mark only those you have an opinion on. Then press <b>Copy my choices</b> and paste the text into the chat.</p>");
         html.Append("<div id=\"bar\"><span id=\"count\">0 marked</span><button type=\"button\" id=\"copy\">Copy my choices</button><textarea id=\"out\" readonly></textarea></div>");
-        html.Append("<p><b>Second round</b> (after your marks): small detail is now laid along the big shapes, the big shapes can be squarer, and the fjord coast is fitted to Norway only. For each style, three rows: guides that follow the big shape (12 pieces), rougher guides (4 pieces) and straight guides (1 piece), plus a fourth row with a squarer variant that the data did not choose, so you can compare. Each row has 2 real borders (orange frame, labelled) and 6 generated ones, drawn by the style from the guide (light grey) of another real border, at roughness 0.5.</p>");
+        html.Append("<p><b>Third round</b> (after your questionnaire): political borders now have straight runs, fewer small zigzags and squarer bulges; mountain borders on straight guides wave less regularly; rocky coast and mountain use the squarer setting you preferred (your taste, not the data). For each style, three rows: guides that follow the big shape (12 pieces), rougher guides (4 pieces) and straight guides (1 piece), plus a fourth row with an even squarer variant, so you can compare. Each row has 2 real borders (orange frame, labelled) and 6 generated ones, drawn by the style from the guide (light grey) of another real border, at roughness 0.5.</p>");
         foreach (KeyValuePair<string, FitPlan> entry in FitPlans.All)
         {
             List<RealWindow> windows = entry.Value.WindowsFrom(data[entry.Key]);
