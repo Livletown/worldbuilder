@@ -167,7 +167,7 @@ public sealed partial class MainWindow
         }
     }
 
-    // New style: starts from the chosen style's settings (or noisy fractured).
+    // New style: starts from the chosen style's settings (or rough steps).
     private async void OnNewStyleClick(object? sender, RoutedEventArgs e)
     {
         WalkStyle? start = ChosenStyle() as WalkStyle;

@@ -18,8 +18,10 @@
 //   length (SplitTolerance), never from the zoom, so switching Split off
 //   finds the same borders at any zoom.
 // CHANNEL (the river carves water):
-//   - on: the outline of the channel (ChannelOutline.cs in 1.1: pointed
-//     at an end on land, full width at an end in water) is added
+//   - on: the outline of the channel (ChannelOutline.cs in 1.1: since
+//     step 10b an angular fjord, a few straight pieces along the river,
+//     full width at an end in water, tapering to a sharp tip at an end on
+//     land) is added
 //     like a closed drawn line; the pieces of land inside it are removed
 //     (their area becomes water); the borders left with water on both sides
 //     (the old coast across the fjord's mouth, the outline's parts at sea,
@@ -49,10 +51,6 @@ namespace Worldbuilder.Model.MapDocument;
 /// <summary>Changes province shapes for a river, and takes the change back (see the file header).</summary>
 internal static partial class RiverShaper
 {
-    // Like DrawLineCommand: the channel's outline is added with a much
-    // smaller snap distance than the pen's, so its details are not glued together.
-    private const double FineSnapDivisor = 100;
-
     /// <summary>Changes the shapes as the river's effects say (nothing when it shapes nothing).</summary>
     /// <param name="map">The map (changed).</param>
     /// <param name="river">The river, with its new effects.</param>
@@ -110,7 +108,9 @@ internal static partial class RiverShaper
             return "the river is too short for a water channel.";
         }
 
-        double fineSnap = snapDistance / FineSnapDivisor;
+        // Like DrawLineCommand: the channel's outline is added with a much
+        // smaller snap distance than the pen's (FineSnap), so its details are not glued together.
+        double fineSnap = FineSnap.From(snapDistance);
         if (CrossingFinder.FindSelfCrossings(outline, 2 * fineSnap).Count > 0)
         {
             return "the channel is too wide for this river's bends. Choose a smaller width.";

@@ -1,8 +1,11 @@
 // WalkStyles.cs
 //
 // WHAT: the six built-in walk styles of step 6c and their settings:
-// smooth, rule, river (version 3), noisy fractured, smooth fractured,
-// fjords. These replace the older styles in the style list; the older
+// smooth, rule, river (version 3), rough steps, clean steps, fjords.
+// (Shown as "Noisy fractured" and "Smooth fractured" until step 10b; the
+// project owner chose the plain names "Rough steps" and "Clean steps" so the
+// list can be understood without knowing how the lines are made. The names
+// stored in files, "noisy-fractured" and "smooth-fractured", never change.) These replace the older styles in the style list; the older
 // styles stay in StyleRegistry so old maps keep their recipes.
 //
 // WHY THESE NUMBERS: the project owner set every number with the sliders of
@@ -43,21 +46,21 @@ public static class WalkStyles
         Twist = new TwistSettings { Twist = 0.3, ChangeAlongRiver = 1, ChangeBetweenRivers = 0.3 },
     };
 
-    /// <summary>Noisy fractured (mountains, rough borders): square big layer, square small layer.</summary>
+    /// <summary>Rough steps (file name "noisy-fractured"; mountains, rough borders): square big layer, square small layer.</summary>
     public static readonly WalkSettings NoisyFractured = new WalkSettings
     {
         Big = new LayerSettings { Shape = LayerShape.Square, PieceLength = 56, MaxDistance = 20, CornerVariety = 11, AcuteShare = 0.18 },
         Small = new LayerSettings { Shape = LayerShape.Square, PieceLength = 14, MaxDistance = 5.5, CornerVariety = 45, AcuteShare = 0 },
     };
 
-    /// <summary>Smooth fractured (fragmented political borders): square big layer, straight small pieces.</summary>
+    /// <summary>Clean steps (file name "smooth-fractured"; fragmented political borders): square big layer, straight small pieces.</summary>
     public static readonly WalkSettings SmoothFractured = new WalkSettings
     {
         Big = new LayerSettings { Shape = LayerShape.Square, PieceLength = 61, MaxDistance = 27, CornerVariety = 13, AcuteShare = 0.17 },
         Small = new LayerSettings { Shape = LayerShape.Square, PieceLength = 14, MaxDistance = 0, CornerVariety = 6, AcuteShare = 0 },
     };
 
-    /// <summary>Fjords: noisy fractured plus bent fjords cutting into the land (on the right of the line as drawn).</summary>
+    /// <summary>Fjords: rough steps plus bent fjords cutting into the land (on the right of the line as drawn).</summary>
     public static readonly WalkSettings Fjords = new WalkSettings
     {
         Big = NoisyFractured.Big,
@@ -80,8 +83,8 @@ public static class WalkStyles
             new WalkStyle("smooth", 1, "Smooth", Smooth),
             new WalkStyle("rule", 1, "Rule (few straight turns)", Rule),
             new WalkStyle("river", 3, "River", River),
-            new WalkStyle("noisy-fractured", 1, "Noisy fractured (mountains)", NoisyFractured),
-            new WalkStyle("smooth-fractured", 1, "Smooth fractured (political)", SmoothFractured),
+            new WalkStyle("noisy-fractured", 1, "Rough steps (mountains, rough borders)", NoisyFractured),
+            new WalkStyle("smooth-fractured", 1, "Clean steps (political borders)", SmoothFractured),
             new WalkStyle("fjords", 1, "Fjords", Fjords),
         };
     }

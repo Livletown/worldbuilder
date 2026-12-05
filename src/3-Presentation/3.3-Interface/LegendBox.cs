@@ -15,6 +15,12 @@
 // draws it. "(no value)" uses the same neutral grey as the map
 // (AttributeColouring.NoValueColour), so its square matches the provinces.
 //
+// WHY A FIXED TEXT COLOUR (step 10b): the box is always nearly white, but
+// text takes the computer's theme colour by default. With a dark theme
+// (macOS or Windows "dark mode") the text was white on white: only the
+// coloured squares could be seen, not the names beside them. The box now
+// sets its own dark text colour, which every line inside inherits.
+//
 // WHY A LIMIT, AND NO MOUSE: the review of step 8 measured about 380 ms to
 // build a box of 1,000 lines, and the legend is made again after every
 // edit. Twenty lines take a few milliseconds and fit beside the map, so
@@ -37,12 +43,18 @@ public sealed class LegendBox : UserControl
     /// <summary>Most coloured lines shown; the rest are summed up in one last line.</summary>
     public const int MostLines = 20;
 
+    /// <summary>The colour of all text in the box: dark grey, readable on its nearly white background in any theme.</summary>
+    public static readonly Color TextColour = Color.FromRgb(0x1E, 0x22, 0x26);
+
     private readonly StackPanel content = new StackPanel { Spacing = 3 };
 
     /// <summary>Creates an empty legend box.</summary>
     public LegendBox()
     {
         IsHitTestVisible = false;
+
+        // Inherited by every TextBlock inside (see "WHY A FIXED TEXT COLOUR").
+        Foreground = new SolidColorBrush(TextColour);
         Content = new Border
         {
             Background = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)),
