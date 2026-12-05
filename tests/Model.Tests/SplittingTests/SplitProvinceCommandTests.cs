@@ -26,6 +26,7 @@ public sealed class SplitProvinceCommandTests
     [Theory]
     [InlineData(SplitMethod.GrowFromCentres)]
     [InlineData(SplitMethod.StraightCuts)]
+    [InlineData(SplitMethod.CurvedCuts)]
     public void A_province_becomes_the_asked_number_of_named_provinces_in_one_undo_step(SplitMethod method)
     {
         MapEditor editor = new MapEditor();

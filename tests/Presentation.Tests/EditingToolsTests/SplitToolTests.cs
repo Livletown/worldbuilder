@@ -11,6 +11,7 @@
 // these tests check the clicks and buttons a user will really use.
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Diagnostics;
 using Avalonia.Headless;
 using Avalonia.Controls;
@@ -108,6 +109,32 @@ public sealed class SplitToolTests
             window.FindControl<Button>("SplitApplyButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             WaitFor(() => session.Editor.Map.ProvinceCount == 12); // the split runs once "Splitting..." is shown
             Assert.Equal("Split province", session.Editor.History.NextUndoName);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_method_list_offers_Curved_cuts_between_Grow_and_Straight()
+    {
+        MainWindow window = Window.OpenWithIsland();
+        try
+        {
+            EditingSession session = window.Session!;
+            window.FindControl<RadioButton>("SplitToolButton")!.IsChecked = true;
+            window.FindControl<RadioButton>("SplitToolButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Window.Click(window, new Position(800, 500));
+            ComboBox method = window.FindControl<ComboBox>("SplitMethodBox")!;
+            Assert.Equal(new[] { "Grow from centres", "Curved cuts", "Straight cuts" }, method.Items.Cast<string>());
+
+            window.FindControl<NumericUpDown>("SplitNumberBox")!.Value = 10;
+            method.SelectedIndex = 1;
+            WaitFor(() => session.Splitter.Plan?.ProvinceCount == 10 && session.Splitter.Settings.Method == SplitMethod.CurvedCuts);
+            Dispatcher.UIThread.RunJobs();
+            RenderingTests.MapImages.Save(window.CaptureRenderedFrame()!, "curved-cuts.png");
         }
         finally
         {

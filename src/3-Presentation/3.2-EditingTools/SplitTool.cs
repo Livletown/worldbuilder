@@ -230,9 +230,9 @@ public sealed partial class SplitTool : IMapTool
             return;
         }
 
-        if (settings.Method == SplitMethod.StraightCuts)
+        if (settings.Method != SplitMethod.GrowFromCentres)
         {
-            StatusMessage?.Invoke(this, "Straight cuts ignore pinned centres: choose \"Grow from centres\" to pin them.");
+            StatusMessage?.Invoke(this, "Cuts ignore pinned centres: choose \"Grow from centres\" to pin them.");
         }
 
         pins.Add(new PinnedCentre(where, null));

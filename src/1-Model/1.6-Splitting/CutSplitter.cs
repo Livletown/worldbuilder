@@ -19,6 +19,15 @@
 //      close to the wished share (RiverDivision.cs says how close), the cut follows the river
 //      instead, and the numbers of provinces follow the share;
 //   5. repeat on both halves (a "k-d tree" style division).
+//
+// CURVED CUTS (after 0.15.0, the owner's "straight cuts but less
+// straight"): the same, except that in step 2 each cut is BENT: a cell's
+// place along the direction gets an extra amount that depends on where
+// the cell lies ACROSS it (t, from -1 at one edge of the piece to +1 at
+// the other): A * (a * t * t + (1 - a) * t * t * t). With a = 1 the cut is
+// an arc, with a = 0 an S; A and a are random for each cut. A smooth bend
+// (unlike stronger noise) never cuts provinces into stray bits. The random
+// turn is wider (about 29 degrees each way) and the cut a little wavier.
 
 using System;
 using System.Collections.Generic;
@@ -61,6 +70,8 @@ public static class CutSplitter
         private readonly int[] labels;
         private readonly double stretchX;
         private readonly double stretchY;
+        private readonly bool curved;
+        private readonly double provinceWidth;
         private int next;
 
         public CutJob(SplitGrid grid, SplitSettings settings, double[] noise, double provinceWidth, SeededRandom random, int[] labels)
@@ -74,7 +85,9 @@ public static class CutSplitter
             // each way. (The prototype's 1.5 widths, with fine noise, cut
             // provinces into stray bits; with only the large waves of the
             // noise, more than about 0.8 widths would too.)
-            waviness = settings.Irregular * 0.6 * provinceWidth;
+            curved = settings.Method == SplitMethod.CurvedCuts;
+            this.provinceWidth = provinceWidth;
+            waviness = settings.Irregular * (curved ? 0.8 : 0.6) * provinceWidth;
             double angle = settings.StretchDirection * PlainMath.Pi / 180;
             // Cuts run ACROSS the direction they sort by; to make provinces
             // long in the stretch direction, sort along the perpendicular.
@@ -122,8 +135,9 @@ public static class CutSplitter
         {
             (double axisX, double axisY) = LongestDirection(cells);
 
-            // A small random turn: up to about 17 degrees each way (0.3 radians).
-            double turn = (random.NextDouble() - 0.5) * 0.6;
+            // A small random turn: up to about 17 degrees each way (0.3
+            // radians); curved cuts about 29 degrees (0.5 radians).
+            double turn = (random.NextDouble() - 0.5) * (curved ? 1.0 : 0.6);
             double cos = PlainMath.Cosine(turn);
             double sin = PlainMath.Sine(turn);
             double x = (axisX * cos) - (axisY * sin);
@@ -134,11 +148,12 @@ public static class CutSplitter
             x = (x * (1 - settings.Stretch)) + (stretchX * sign * settings.Stretch);
             y = (y * (1 - settings.Stretch)) + (stretchY * sign * settings.Stretch);
 
+            Func<int, double> bend = curved ? MakeBend(cells, x, y) : cell => 0;
             List<(double Key, int Cell)> keyed = new List<(double Key, int Cell)>();
             foreach (int cell in cells)
             {
                 double along = ((cell % grid.Width) * x) + ((cell / grid.Width) * y);
-                keyed.Add((along + (waviness * (noise[cell] - 0.5)), cell));
+                keyed.Add((along + (waviness * (noise[cell] - 0.5)) + bend(cell), cell));
             }
 
             // Ties are broken by cell number, so the order never depends on the sorting method.
@@ -150,6 +165,44 @@ public static class CutSplitter
             }
 
             return result;
+        }
+
+        // Curved cuts (see the file header): the extra amount for each cell,
+        // given the direction (x, y) the cells are sorted along.
+        private Func<int, double> MakeBend(List<int> cells, double x, double y)
+        {
+            // Across the direction: the perpendicular (-y, x). The piece's
+            // extent across and along it, to scale t and the bend.
+            double lowAcross = double.MaxValue;
+            double highAcross = double.MinValue;
+            double lowAlong = double.MaxValue;
+            double highAlong = double.MinValue;
+            foreach (int cell in cells)
+            {
+                double across = (-(cell % grid.Width) * y) + ((cell / grid.Width) * x);
+                double along = ((cell % grid.Width) * x) + ((cell / grid.Width) * y);
+                lowAcross = Math.Min(lowAcross, across);
+                highAcross = Math.Max(highAcross, across);
+                lowAlong = Math.Min(lowAlong, along);
+                highAlong = Math.Max(highAlong, along);
+            }
+
+            double middle = (lowAcross + highAcross) / 2;
+            double halfWidth = Math.Max((highAcross - lowAcross) / 2, 1);
+            // The bend: at most 60 % of the piece's half-length (so the cut
+            // stays well inside the piece) and at most one province width;
+            // at least 40 % of that, so every cut visibly bends. The sizes
+            // stay as wished whatever the bend: the cells are still shared
+            // out by count along the sorted order.
+            double most = Math.Min(0.6 * (highAlong - lowAlong) / 2, provinceWidth);
+            double sign = random.NextDouble() < 0.5 ? -1 : 1;
+            double amount = sign * (0.4 + (0.6 * random.NextDouble())) * most * settings.Irregular;
+            double arc = random.NextDouble();
+            return cell =>
+            {
+                double t = ((-(cell % grid.Width) * y) + ((cell / grid.Width) * x) - middle) / halfWidth;
+                return amount * ((arc * t * t) + ((1 - arc) * t * t * t));
+            };
         }
 
         // The main axis of the cells (a unit vector), from their covariance matrix
