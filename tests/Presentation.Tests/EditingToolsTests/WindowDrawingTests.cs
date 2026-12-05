@@ -61,17 +61,28 @@ public sealed class WindowDrawingTests
     }
 
     [AvaloniaFact]
-    public void The_right_button_moves_the_map_and_draws_nothing()
+    public void The_middle_button_moves_the_map_and_draws_nothing()
     {
+        // Since step 13 the RIGHT button erases while a pen is in use
+        // (QuickEraseAndImageTests.cs); the middle button still moves the map.
         MainWindow window = OpenWithEmptyMap();
         try
         {
             window.Session!.UseTool(ToolChoice.Draw);
             MapView view = window.FindControl<MapView>("MapArea")!;
             double offsetBefore = view.Viewport.OffsetX;
-            DrawSquare(window, MouseButton.Right);
+            DrawSquare(window, MouseButton.Middle);
             Assert.Empty(window.Session.Editor.Map.Borders);
             Assert.NotEqual(offsetBefore, view.Viewport.OffsetX);
+
+            // With a tool that does not use it, the right button moves the map too.
+            window.Session.UseTool(ToolChoice.Select);
+            offsetBefore = view.Viewport.OffsetX;
+            Point start = view.TranslatePoint(new Point(view.Bounds.Width / 2, view.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(start, MouseButton.Right);
+            window.MouseMove(new Point(start.X + 60, start.Y), RawInputModifiers.RightMouseButton);
+            window.MouseUp(new Point(start.X + 60, start.Y), MouseButton.Right);
+            Assert.Equal(offsetBefore + 60, view.Viewport.OffsetX, 6);
         }
         finally
         {
