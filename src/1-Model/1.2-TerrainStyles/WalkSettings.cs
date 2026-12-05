@@ -41,7 +41,7 @@ public enum LayerShape
 }
 
 /// <summary>
-/// The settings of one layer. Example: big layer of "noisy fractured":
+/// The settings of one layer. Example: big layer of "rough steps":
 /// pieces of 56 km, at most 20 km from the line, corners 90 ± 11 degrees, 18 % acute.
 /// </summary>
 public sealed record LayerSettings

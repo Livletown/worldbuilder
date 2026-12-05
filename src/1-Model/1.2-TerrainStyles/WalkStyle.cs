@@ -29,7 +29,7 @@ namespace Worldbuilder.Model.TerrainStyles;
 
 /// <summary>
 /// A two-layer walk style (see the file header). Example:
-/// <c>new WalkStyle("noisy-fractured", 1, "Noisy fractured", WalkStyles.NoisyFractured)</c>.
+/// <c>new WalkStyle("noisy-fractured", 1, "Rough steps", WalkStyles.NoisyFractured)</c>.
 /// </summary>
 public sealed class WalkStyle : TerrainStyle
 {

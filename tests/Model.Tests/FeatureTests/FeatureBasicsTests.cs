@@ -166,6 +166,53 @@ public sealed class FeatureBasicsTests
         Assert.Empty(ChannelOutline.Make(Shapes.Line(5, 5, 5, 5), 1, true, true));
     }
 
+    // Step 10b (the project owner's choice): the channel is an angular fjord:
+    // few straight pieces, tapering from the mouth to a sharp tip on land.
+    [Fact]
+    public void The_channel_is_an_angular_fjord_that_tapers_to_its_tip()
+    {
+        // A wiggly river: 200 positions, wiggles 1 unit high, one big bend.
+        List<Position> river = new List<Position>();
+        for (int i = 0; i <= 200; i++)
+        {
+            double x = i;
+            double y = (i <= 100 ? 0 : (i - 100) * 0.8) + (i % 2 == 0 ? 0.5 : -0.5);
+            river.Add(new Position(x, y));
+        }
+
+        List<Position> outline = ChannelOutline.Make(river, 10, false, true);
+        Assert.Equal(outline[0], outline[outline.Count - 1]);
+        Assert.True(outline.Count < 12, "an angular channel has a few corners, not " + outline.Count);
+        Assert.Contains(river[200], outline);
+
+        // The taper: full at the mouth, 0 at the tip, in between in the middle, narrowing.
+        Assert.Equal(1, ChannelOutline.Taper(0, 100, false, true), 12);
+        Assert.Equal(0, ChannelOutline.Taper(100, 100, false, true), 12);
+        // 0.5 ^ 0.75 = (0.5 ^ 3) ^ (1/4) = 0.125 ^ 0.25.
+        Assert.Equal(System.Math.Sqrt(System.Math.Sqrt(0.125)), ChannelOutline.Taper(50, 100, false, true), 12);
+        Assert.True(ChannelOutline.Taper(30, 100, false, true) > ChannelOutline.Taper(60, 100, false, true));
+        Assert.Equal(1, ChannelOutline.Taper(50, 100, true, true), 12);
+        Assert.Equal(1, ChannelOutline.Taper(80, 100, false, false), 12);
+    }
+
+    [Fact]
+    public void A_channel_with_both_ends_on_land_is_widest_half_way_and_a_tiny_one_is_a_diamond()
+    {
+        // A gently bent river, both ends on land: tips at both ends, full width half way.
+        IReadOnlyList<Position> river = Shapes.Line(0, 0, 60, 20, 120, 0);
+        List<Position> outline = ChannelOutline.Make(river, 10, true, true);
+        Assert.Contains(new Position(0, 0), outline);
+        Assert.Contains(new Position(120, 0), outline);
+        Assert.Empty(CrossingFinder.FindSelfCrossings(outline));
+        Assert.True(Height(outline) > 25, "the channel should hold its full width near the middle bend");
+
+        // A river shorter than the channel's width still gives a small closed diamond.
+        List<Position> tiny = ChannelOutline.Make(Shapes.Line(0, 0, 4, 0), 10, true, true);
+        Assert.Equal(tiny[0], tiny[tiny.Count - 1]);
+        Assert.Equal(5, tiny.Count);
+        Assert.Equal(10, Height(tiny), 6);
+    }
+
     [Fact]
     public void A_styled_river_keeps_its_stroke_as_its_recipe_and_an_exact_one_has_none()
     {

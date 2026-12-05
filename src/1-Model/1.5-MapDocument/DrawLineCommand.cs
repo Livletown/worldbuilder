@@ -35,9 +35,6 @@ namespace Worldbuilder.Model.MapDocument;
 /// </summary>
 public sealed class DrawLineCommand : IMapCommand, IMakesRecipes
 {
-    // A styled line snaps with the snap distance divided by this (see Apply).
-    private const double StyledSnapDivisor = 100;
-
     private readonly List<Position> line;
     private readonly double snapDistance;
     private readonly BorderStyleChoice? style;
@@ -109,7 +106,10 @@ public sealed class DrawLineCommand : IMapCommand, IMakesRecipes
         //    five other random patterns (seeds) at the chosen roughness, then
         //    halve the roughness (twice), then keep the stroke as drawn.
         //    The seed that worked is the one stored in the recipe.
-        int strokeCrossings = BorderCrossingCounter.Count(map, guide, snapDistance / StyledSnapDivisor);
+        //    The fine snap distance is at most 0.01 map units, whatever
+        //    the zoom (FineSnap.cs explains the bug this fixed).
+        double fineSnap = FineSnap.From(snapDistance);
+        int strokeCrossings = BorderCrossingCounter.Count(map, guide, fineSnap);
         double roughness = style.Roughness;
         List<Position> final = guide;
         usedSeed = style.Seed;
@@ -119,8 +119,8 @@ public sealed class DrawLineCommand : IMapCommand, IMakesRecipes
             List<Position> candidate = style.Style.Generate(guide, roughness, seed);
             // The line must also not come so close to itself that AddLine
             // would glue two of its parts together.
-            double gap = 2 * snapDistance / StyledSnapDivisor;
-            if (BorderCrossingCounter.Count(map, candidate, snapDistance / StyledSnapDivisor) <= strokeCrossings
+            double gap = 2 * fineSnap;
+            if (BorderCrossingCounter.Count(map, candidate, fineSnap) <= strokeCrossings
                 && CrossingFinder.FindSelfCrossings(candidate, gap).Count == 0)
             {
                 final = candidate;
@@ -138,10 +138,10 @@ public sealed class DrawLineCommand : IMapCommand, IMakesRecipes
 
         // 3. Add.
         //    The ends are already exactly on their junctions, so a much
-        //    smaller snap distance is used: generated details (a narrow
+        //    smaller snap distance (FineSnap) is used: generated details (a narrow
         //    fjord, two close bends) are often closer together than the
         //    pen's snap distance and must not be glued to each other.
-        ProvinceChanges changes = map.AddLine(final, snapDistance / StyledSnapDivisor);
+        ProvinceChanges changes = map.AddLine(final, fineSnap);
         if (changes.WasRefused)
         {
             return changes.RefusalReason;

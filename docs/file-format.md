@@ -152,7 +152,9 @@ Rivers are lines on the map that are not province borders (step 7b).
   - `split`: the river also cuts the provinces it crosses (those cuts are
     ordinary borders, saved in `borders`);
   - `channel`: the river carves a strip of water `channelWidth` map units
-    wide (above 0), like a fjord. The carved shapes are ordinary borders and
+    wide (above 0) at its mouth, like a fjord: since app version 0.8.1 it
+    narrows to a sharp tip at an end on land (the format is unchanged; only
+    newly carved channels get the new shape). The carved shapes are ordinary borders and
     provinces; only the effect is saved here, not how to give the land back
     (that record is kept in memory while the map is open).
 - Unknown fields in a river are kept.

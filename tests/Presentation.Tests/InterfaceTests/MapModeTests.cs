@@ -247,6 +247,41 @@ public sealed class MapModeTests
         Assert.Contains("... and 980 more", texts);
     }
 
+    // Step 10b bug: with the computer in dark mode, the legend's names were
+    // white on the white box. Every text must now be dark, whatever the theme.
+    [AvaloniaFact]
+    public void The_legend_text_is_dark_even_in_dark_mode()
+    {
+        AttributeBook book = AttributeBook.Empty.WithNewAttribute(AttributeDefinition.MakeCategory("at-c", "Culture", MakeChoices(2)));
+        book = book.WithValue("at-c", "pv-1", AttributeValue.FromChoice("ch-0"));
+        Window window = new Window { RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark };
+        LegendBox box = new LegendBox();
+        window.Content = box;
+        window.Show();
+        try
+        {
+            box.Show(MapLegend.For(book, "at-c", null, new List<string> { "pv-1", "pv-2" }));
+            Dispatcher.UIThread.RunJobs();
+            int checkedTexts = 0;
+            foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(box))
+            {
+                if (item is TextBlock text)
+                {
+                    Avalonia.Media.ISolidColorBrush? brush = text.Foreground as Avalonia.Media.ISolidColorBrush;
+                    Assert.NotNull(brush);
+                    Assert.Equal(LegendBox.TextColour, brush!.Color);
+                    checkedTexts++;
+                }
+            }
+
+            Assert.True(checkedTexts >= 4, "the title, a name, its count and (no value) should all be there");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static List<CategoryChoice> MakeChoices(int count)
     {
         List<CategoryChoice> choices = new List<CategoryChoice>();

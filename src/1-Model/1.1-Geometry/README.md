@@ -16,6 +16,6 @@ Step 3: `LineSimplifier` (Douglas-Peucker: fewer positions for zoomed-out views,
 
 Step 6b: lone borders (no province on either side) and loose ends, for the screen (`BorderFinder.cs`); erasing borders, where the provinces on both sides join and the larger keeps its ID (`BorderEraser.cs`); moving a province, which never takes land from its neighbours and can be fitted to them by pulling its outline onto nearby borders (`ProvinceMover.cs`, `OutlineFitter.cs`). These public methods are in `ProvinceMapTools.cs`.
 
-Step 7b (rivers): `ChannelOutline.cs` (the outline of a river's water channel: banks at half the width, pointed at the ends asked for); in `ProvinceMapWater.cs`, removing a province while keeping its borders (its area becomes water), an inner recording of one part of a command (`EditJournal` passes everything on to the outer one), and putting such a record back only if nothing in it changed since.
+Step 7b (rivers): `ChannelOutline.cs` (the outline of a river's water channel: banks at half the width, pointed at the ends asked for; since step 10b an angular fjord: a few straight pieces, tapering from the mouth to a sharp tip on land, `Taper`); in `ProvinceMapWater.cs`, removing a province while keeping its borders (its area becomes water), an inner recording of one part of a command (`EditJournal` passes everything on to the outer one), and putting such a record back only if nothing in it changed since.
 
 **Not yet.** Province names, owners and attributes are edited through commands (steps 4 and 7).

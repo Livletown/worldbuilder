@@ -1,25 +1,38 @@
 // ChannelOutline.cs
 //
-// WHAT: the outline of a river's water channel (step 7b): a closed line
-// that runs along the river at half the channel's width on its left, round
-// its far end, and back along its right. The channel is full width in the
-// middle and narrows to a point at each end that the caller asks for (the
-// ends on land, like the inner end of a fjord). An end that is not
-// narrowed stays full width (a fjord's mouth, out at sea).
+// WHAT: the outline of a river's water channel: a closed line that runs
+// along the river on its left, round its far end, and back along its right.
+// Since step 10b the channel is shaped like a fjord of the "Fjords" border
+// style: a few STRAIGHT pieces with sharp bends, widest at its mouth (an end
+// out at sea) and narrowing steadily to a sharp tip at each end on land.
+//
+// WHY: the project owner tested the 0.7.0 channel (a smooth band of even
+// width that only narrowed near its ends) and found it was "not really what
+// he had in mind"; he chose, on a decision card (5 December 2026), "the
+// river becomes the centre of a fjord: a few straight bent pieces,
+// tapering, sharp tip, no small bumps". Fjords (FjordChannel.cs in 1.2) are
+// built the same way: straight pieces, a width that shrinks towards the tip.
 //
 // HOW, step by step:
-//   1. The river is simplified with a tolerance of half the width: bends
-//      narrower than the channel itself would make its two banks cross.
-//   2. Positions are added along it, at most "Step" apart, so the narrowing
-//      ends have enough positions to look smooth.
-//   3. At each position, the direction across the river ("normal")
-//      is the average of the normals of the two pieces meeting there. The
-//      banks are moved out along it by half the width there; at a sharp
-//      bend that distance is made longer (a "miter", as in drawing
-//      programs), so the bank stays at the full distance from both pieces,
-//      but never more than twice (otherwise a very sharp bend makes a spike).
-//   4. Outline = the left bank, then the right bank backwards, closed.
-//      At a narrowed end both banks meet in one position.
+//   1. The river is simplified with a tolerance of half the channel's
+//      width (the river then stays inside the channel at its mouth; near
+//      a land tip, where the channel is narrow, the river's own small
+//      wiggles may show beside the water: a known limit): its
+//      small wiggles disappear and only a few straight pieces remain, which
+//      still follow the river's big bends ("angular").
+//   2. Where both ends are on land, a corner is added half way along, so the
+//      channel is widest in its middle.
+//   3. The half-width at each corner: the channel's full width at a sea end
+//      (or everywhere, when no end is on land, as for a strait), shrinking
+//      to 0 at a land end, as (distance from that end / distance to the
+//      widest place) to the power 0.75: like a fjord's sides, which
+//      narrow slowly at first and quickly near the tip.
+//   4. At each corner, the banks are moved out along the average of the
+//      two pieces' normals; at a sharp bend that distance is made longer (a
+//      "miter", as in drawing programs), but never more than twice. Between
+//      corners the banks are straight.
+//   5. Outline = the left bank, then the right bank backwards, closed.
+//      At a narrowed end both banks meet in one position (the tip).
 //
 // WHY HERE (1.1): it is plain geometry with plain arithmetic (CLAUDE.md,
 // rule 7), so Windows and macOS give the same outline. Whether the outline
@@ -34,10 +47,6 @@ namespace Worldbuilder.Model.Geometry;
 /// <summary>Makes the outline of a water channel along a line (see the file header).</summary>
 public static class ChannelOutline
 {
-    // How far, in channel widths, each end narrows (at most a third of the
-    // river's length, so a short river still has a full-width middle).
-    private const double NarrowingWidths = 2.0;
-
     // The bank is never moved out more than this many half-widths at a bend.
     private const double MaximumMiter = 2.0;
 
@@ -61,37 +70,39 @@ public static class ChannelOutline
             throw new ArgumentException("The channel width must be a number above 0.", nameof(width));
         }
 
-        // Steps 1 and 2.
-        List<Position> simple = LineSimplifier.Simplify(line, width / 2);
-        double length = LengthOf(simple);
+        // Step 1.
+        List<Position> river = LineSimplifier.Simplify(line, width / 2);
+        double length = LengthOf(river);
         if (length <= 0)
         {
             return new List<Position>();
         }
 
-        List<Position> river = AddPositions(simple, Math.Max(width / 2, length / 400));
+        // Step 2.
+        if (narrowStart && narrowEnd)
+        {
+            river = WithCornerHalfWay(river, length);
+        }
 
-        // Step 3: the distance along the river to each position.
+        // Step 3: the distance along the river to each corner, then its half-width.
         List<double> along = new List<double> { 0 };
         for (int i = 1; i < river.Count; i++)
         {
             along.Add(along[i - 1] + SegmentMath.Distance(river[i - 1], river[i]));
         }
 
-        double narrowing = Math.Min(NarrowingWidths * width, length / 3);
+        // Step 4.
         List<Position> left = new List<Position>();
         List<Position> right = new List<Position>();
         for (int i = 0; i < river.Count; i++)
         {
-            double fromStart = narrowStart ? along[i] : double.PositiveInfinity;
-            double fromEnd = narrowEnd ? length - along[i] : double.PositiveInfinity;
-            double halfWidth = width / 2 * Math.Min(1, Math.Min(fromStart, fromEnd) / narrowing);
+            double halfWidth = width / 2 * Taper(along[i], length, narrowStart, narrowEnd);
             Position across = OutwardAt(river, i);
             left.Add(new Position(river[i].X + across.X * halfWidth, river[i].Y + across.Y * halfWidth));
             right.Add(new Position(river[i].X - across.X * halfWidth, river[i].Y - across.Y * halfWidth));
         }
 
-        // Step 4. At a narrowed end, the two banks meet in the same
+        // Step 5. At a narrowed end, the two banks meet in the same
         // position: it is kept once.
         List<Position> outline = new List<Position>();
         foreach (Position position in left)
@@ -135,25 +146,68 @@ public static class ChannelOutline
         return length;
     }
 
-    // Adds positions so that no piece is longer than "step".
-    private static List<Position> AddPositions(List<Position> line, double step)
+    /// <summary>
+    /// The share of the full width at a distance along the channel (step 3
+    /// of the file header): 1 at a sea end, 0 at a land end.
+    /// Example: one land end, half way along: 0.5 ^ 0.75 = 0.59.
+    /// </summary>
+    /// <param name="along">Distance from the start, in map units.</param>
+    /// <param name="length">The channel's whole length, above 0.</param>
+    /// <param name="narrowStart">True when the start is on land.</param>
+    /// <param name="narrowEnd">True when the end is on land.</param>
+    /// <returns>A share from 0 to 1.</returns>
+    public static double Taper(double along, double length, bool narrowStart, bool narrowEnd)
     {
+        double share;
+        if (narrowStart && narrowEnd)
+        {
+            share = Math.Min(along, length - along) / (length / 2);
+        }
+        else if (narrowStart)
+        {
+            share = along / length;
+        }
+        else if (narrowEnd)
+        {
+            share = (length - along) / length;
+        }
+        else
+        {
+            return 1;
+        }
+
+        share = Math.Clamp(share, 0, 1);
+        // share ^ 0.75, written with square roots only: Math.Pow may differ
+        // in its last digits between computers, square roots never do.
+        double root = Math.Sqrt(share);
+        return root * Math.Sqrt(root);
+    }
+
+    // The line with one more corner at half its length (unless a corner is already there).
+    private static List<Position> WithCornerHalfWay(List<Position> line, double length)
+    {
+        double half = length / 2;
+        double walked = 0;
         List<Position> result = new List<Position> { line[0] };
+        bool added = false;
         for (int i = 1; i < line.Count; i++)
         {
-            double pieceLength = SegmentMath.Distance(line[i - 1], line[i]);
-            int parts = Math.Max(1, (int)Math.Ceiling(pieceLength / step));
-            for (int k = 1; k <= parts; k++)
+            double piece = SegmentMath.Distance(line[i - 1], line[i]);
+            if (!added && walked < half && walked + piece > half && piece > 0)
             {
-                result.Add(SegmentMath.PointAt(line[i - 1], line[i], (double)k / parts));
+                result.Add(SegmentMath.PointAt(line[i - 1], line[i], (half - walked) / piece));
+                added = true;
             }
+
+            walked += piece;
+            result.Add(line[i]);
         }
 
         return result;
     }
 
     // The direction to the LEFT bank at position i (of length 1, made longer
-    // at a bend, see step 3 of the file header).
+    // at a bend, see step 4 of the file header).
     private static Position OutwardAt(List<Position> river, int i)
     {
         // At the first and last positions, there is only one piece.
