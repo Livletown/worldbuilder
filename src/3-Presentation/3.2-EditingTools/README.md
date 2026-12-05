@@ -16,4 +16,6 @@
 
 **Step 13.** `IslandTool.cs`: drag from an island's centre outwards (size and direction), a quick plain preview while dragging and the styled one on release, Re-roll and Apply (`AddIslandsCommand`, subset 1.7). `BackgroundTool.cs` ("Move image"): drag the background image, or a corner square to resize it with its proportions kept. While a pen is in use, the `EraserTool` also answers the right button (`MapView.RightButtonTool`, 3.1), so a right-drag erases without changing tools.
 
+**Erase many (after step 13).** The Select tool also picks lone lines and rivers (`SelectToolLines.cs`: a click within 5 pixels, an area for those entirely inside it, Ctrl+A); Delete erases the whole selection in one undo step. The eraser has Rectangle and Lasso modes (`EraserToolArea.cs`) that delete everything inside the area at once, by the same rules (`AreaSelection`). The pens' right-button eraser is a second `EraserTool` that always stays in Borders mode.
+
 **Not here yet.** Style and roughness brush (after the terrain style lab, step 5).

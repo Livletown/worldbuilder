@@ -35,13 +35,15 @@ public sealed partial class MainWindow
         LassoCheckBox.IsVisible = tool == ToolChoice.Select;
         RegenerateCheckBox.IsVisible = tool == ToolChoice.Transform;
         ShapeControls.IsVisible = tool == ToolChoice.Shape;
+        EraserControls.IsVisible = tool == ToolChoice.Erase;
         PaintControls.IsVisible = tool == ToolChoice.Paint;
         RiverControls.IsVisible = tool == ToolChoice.River;
         SplitRow.IsVisible = tool == ToolChoice.Split;
         IslandControls.IsVisible = tool == ToolChoice.Island;
 
         // Tools with nothing to set: a short reminder in the bar.
-        bool hasControls = pen || selecting || UsesRoughness(tool) || tool == ToolChoice.Shape || tool == ToolChoice.Paint;
+        bool hasControls = pen || selecting || UsesRoughness(tool) || tool == ToolChoice.Shape || tool == ToolChoice.Paint
+            || tool == ToolChoice.Erase;
         ToolHintText.IsVisible = !hasControls;
         ToolHintText.Text = hasControls ? string.Empty : ToolHelp.Describe(tool);
 

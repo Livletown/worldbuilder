@@ -137,7 +137,7 @@ public sealed partial class MainWindow
     }
 
     // Deletes what the tool in use has selected (Delete key, or Edit > Delete):
-    // the selected river or city, nodes, or provinces. False when nothing was selected.
+    // the selected river or city, nodes, or the Select tool's selection. False when nothing was selected.
     private bool DeleteWithCurrentTool()
     {
         if (session == null)
@@ -158,9 +158,18 @@ public sealed partial class MainWindow
             return true;
         }
 
-        if ((tool == ToolChoice.Select || tool == ToolChoice.Transform) && session.Selection.Selected.Count > 0)
+        // Select deletes its whole selection (provinces, cities, lone lines,
+        // rivers). Scale and rotate only shows and works on provinces, so
+        // there Delete never erases things the user cannot see.
+        if (tool == ToolChoice.Select && session.Selection.HasSelection)
         {
-            session.DeleteSelected();
+            session.DeleteSelected(false);
+            return true;
+        }
+
+        if (tool == ToolChoice.Transform && session.Selection.Selected.Count > 0)
+        {
+            session.DeleteSelected(true);
             return true;
         }
 

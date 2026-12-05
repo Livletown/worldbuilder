@@ -2,7 +2,7 @@
 //
 // WHAT: the part of EditingSession ("partial class") behind the selection
 // shortcuts of step 10c:
-//   - Ctrl+A: select every province;
+//   - Ctrl+A: select every province, city, lone line and river;
 //   - Ctrl+C: copy the selected provinces (their outlines, names and,
 //     at paste time, their values);
 //   - Ctrl+X: copy, then delete them (one undo step for the delete);
@@ -11,7 +11,8 @@
 //     provinces become the selection, so they can be dragged at once.
 //     Like a move, a paste fills only EMPTY space (sea, blank map, a hole
 //     left by Ctrl+X): pasted over other provinces, it is refused;
-//   - Delete: delete the selected provinces (their area becomes empty).
+//   - Delete: delete everything selected: provinces (their area becomes
+//     empty), cities, lone lines and rivers, in one undo step.
 //
 // WHY INSIDE THE APP, NOT THE SYSTEM CLIPBOARD: a province only means
 // something in a map; keeping copies here is simpler and cannot leak map
@@ -42,12 +43,14 @@ public sealed partial class EditingSession
         get { return copied.Count; }
     }
 
-    /// <summary>Selects every province (Ctrl+A).</summary>
+    /// <summary>Selects every province, city, lone line and river (Ctrl+A).</summary>
     public void SelectAll()
     {
         Selection.SelectAll();
-        StatusMessage?.Invoke(this, Selection.Selected.Count.ToString("N0") + " provinces and "
-            + Selection.SelectedCities.Count.ToString("N0") + " cities selected.");
+        StatusMessage?.Invoke(this, Selection.Selected.Count.ToString("N0") + " provinces, "
+            + Selection.SelectedCities.Count.ToString("N0") + " cities, "
+            + Selection.SelectedLoneLines.Count.ToString("N0") + " lone lines and "
+            + Selection.SelectedRivers.Count.ToString("N0") + " rivers selected.");
     }
 
     /// <summary>Copies the selected provinces (Ctrl+C).</summary>
@@ -110,18 +113,39 @@ public sealed partial class EditingSession
             : "Not cut: " + result.RefusalReason);
     }
 
-    /// <summary>Deletes the selected provinces, as one undo step (Delete key).</summary>
+    /// <summary>
+    /// Deletes everything selected (Delete key), as one undo step:
+    /// provinces, cities, lone lines and rivers (DeleteSelectionCommand, 1.5).
+    /// </summary>
+    /// <param name="provincesOnly">True (Scale and rotate tool): only the selected provinces, which that tool shows.</param>
     /// <returns>What happened, or null when nothing was selected.</returns>
-    public CommandResult? DeleteSelected()
+    public CommandResult? DeleteSelected(bool provincesOnly = false)
     {
-        if (Selection.Selected.Count == 0)
+        bool others = Selection.SelectedCities.Count + Selection.SelectedLoneLines.Count + Selection.SelectedRivers.Count > 0;
+        if (Selection.Selected.Count == 0 && (provincesOnly || !others))
         {
-            StatusMessage?.Invoke(this, "Nothing to delete: select provinces first.");
+            StatusMessage?.Invoke(this, "Nothing to delete: select provinces, cities, lone lines or rivers first.");
             return null;
         }
 
-        CommandResult result = RunSafely(() => new DeleteProvincesCommand(Selection.Selected), "Delete provinces");
-        StatusMessage?.Invoke(this, result.WasDone ? result.CommandName + ": done (Ctrl+Z brings them back)." : "Not deleted: " + result.RefusalReason);
+        // Provinces only: the older, more precise name stays in the History.
+        if (provincesOnly || !others)
+        {
+            CommandResult provinces = RunSafely(() => new DeleteProvincesCommand(Selection.Selected), "Delete provinces");
+            StatusMessage?.Invoke(this, provinces.WasDone ? provinces.CommandName + ": done (Ctrl+Z brings them back)." : "Not deleted: " + provinces.RefusalReason);
+            return provinces;
+        }
+
+        DeleteSelectionCommand command = new DeleteSelectionCommand(Selection.Selected, Selection.SelectedLoneLines,
+            Selection.SelectedRivers, Selection.SelectedCities);
+        CommandResult result = RunSafely(command);
+        string message = result.WasDone ? result.CommandName + ": done (Ctrl+Z brings it all back)." : "Not deleted: " + result.RefusalReason;
+        if (result.WasDone && command.KeptShape != null)
+        {
+            message += " " + command.KeptShape;
+        }
+
+        StatusMessage?.Invoke(this, message);
         return result;
     }
 
@@ -177,6 +201,20 @@ public sealed partial class EditingSession
         catch (Exception problem)
         {
             return CommandResult.Refused(name, "internal error: " + problem.Message);
+        }
+    }
+
+    // The same for a feature command (rivers and cities, which may also
+    // change shapes): MapEditor has two Execute methods, one per kind.
+    private CommandResult RunSafely(IFeatureCommand command)
+    {
+        try
+        {
+            return Editor.Execute(command);
+        }
+        catch (Exception problem)
+        {
+            return CommandResult.Refused(command.Name, "internal error: " + problem.Message);
         }
     }
 }

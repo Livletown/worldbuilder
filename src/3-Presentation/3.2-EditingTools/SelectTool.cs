@@ -37,6 +37,10 @@
 // kept apart (SelectedCities) and only get values and groups; moving and
 // the other province actions leave them alone.
 //
+// LONE LINES AND RIVERS: a click right on one selects it, an area selects
+// those entirely inside it (SelectToolLines.cs). Delete erases them with
+// the rest of the selection, in one undo step.
+//
 // The moving part (drag, outline preview, the command) is in
 // SelectToolMove.cs, the clicks and areas in SelectToolArea.cs.
 
@@ -141,10 +145,24 @@ public sealed partial class SelectTool : IMapTool
             return;
         }
 
+        // A river or a lone line comes next (drawn on top of provinces too),
+        // but only a click right on it (LinePickPixels) picks it. Not on a
+        // province already selected (without Shift): that press may start a
+        // move, and a river beside the cursor must not steal it.
+        bool mayMove = pressedOn != null && selected.Contains(pressedOn) && !extend;
+        string? river = mayMove ? null : RiverAt(screen);
+        string? loneLine = mayMove || river != null ? null : LoneLineAt(screen);
+        if (river != null || loneLine != null)
+        {
+            clickWaits = false;
+            ClickLine(river != null ? selectedRivers : selectedLines, (river ?? loneLine)!, extend);
+            return;
+        }
+
         // A press on a province already selected (without Shift) may start
         // a move, so the click waits for the release. Any other press is a
         // click at once (a drag that follows then draws an area instead).
-        clickWaits = pressedOn != null && selected.Contains(pressedOn) && !extend;
+        clickWaits = mayMove;
         if (!clickWaits)
         {
             Click(pressedOn, extend);
@@ -225,53 +243,6 @@ public sealed partial class SelectTool : IMapTool
         view.RedrawOverlay();
     }
 
-    /// <summary>Clears the selection (the window calls this on Escape).</summary>
-    public void ClearSelection()
-    {
-        if (selected.Count > 0 || selectedCities.Count > 0)
-        {
-            selected.Clear();
-            selectedCities.Clear();
-            SelectionWasChanged();
-        }
-    }
-
-    /// <summary>Selects every province and city of the map (Ctrl+A).</summary>
-    public void SelectAll()
-    {
-        selected.Clear();
-        selectedCities.Clear();
-        foreach (Province province in editor.Map.Provinces)
-        {
-            selected.Add(province.Id);
-        }
-
-        foreach (City city in editor.Features.Cities)
-        {
-            selectedCities.Add(city.Id);
-        }
-
-        SelectionWasChanged();
-    }
-
-    /// <summary>Replaces the selection (for example with the provinces just pasted); no city stays selected.</summary>
-    /// <param name="provinceIds">The provinces; those that do not exist are left out.</param>
-    public void SelectOnly(IEnumerable<string> provinceIds)
-    {
-        ArgumentNullException.ThrowIfNull(provinceIds);
-        selected.Clear();
-        selectedCities.Clear();
-        foreach (string provinceId in provinceIds)
-        {
-            if (editor.Map.HasProvince(provinceId) && !selected.Contains(provinceId))
-            {
-                selected.Add(provinceId);
-            }
-        }
-
-        SelectionWasChanged();
-    }
-
     /// <summary>Stops listening to the editor (call when the tool is thrown away).</summary>
     public void Detach()
     {
@@ -283,7 +254,8 @@ public sealed partial class SelectTool : IMapTool
     {
         int before = selected.Count;
         selected.RemoveAll(id => !editor.Map.HasProvince(id));
-        if (selected.Count != before)
+        bool linesLeft = ForgetChangedLines();
+        if (selected.Count != before || linesLeft)
         {
             SelectionWasChanged();
         }

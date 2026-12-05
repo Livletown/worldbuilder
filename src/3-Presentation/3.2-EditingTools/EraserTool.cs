@@ -8,10 +8,15 @@
 // separated by an erased border become one, the larger keeping its ID and
 // name; a province whose coast is erased disappears and leaves lone lines.
 //
-// WHY: Alban asked for an eraser. Erasing whole borders (from junction to
+// WHY: the project owner asked for an eraser. Erasing whole borders (from junction to
 // junction) and not pieces of them keeps the map's rules simple: every
 // border still ends at junctions, and nothing is cut where the user did not
 // draw. To erase only part of a border, draw a line across it first.
+//
+// RECTANGLE AND LASSO MODES (the project owner's choice): with Mode set to
+// Rectangle or Lasso, a drag draws an area instead, and at release every
+// province, city, lone line and river inside it is deleted, in one undo
+// step (EraserToolArea.cs). This erases a whole corner of the map at once.
 
 using System;
 using System.Collections.Generic;
@@ -24,7 +29,7 @@ using Worldbuilder.Presentation.Rendering;
 namespace Worldbuilder.Presentation.EditingTools;
 
 /// <summary>The eraser tool (see the file header).</summary>
-public sealed class EraserTool : IMapTool
+public sealed partial class EraserTool : IMapTool
 {
     private readonly MapView view;
     private readonly MapEditor editor;
@@ -63,6 +68,12 @@ public sealed class EraserTool : IMapTool
     /// <inheritdoc/>
     public void Pressed(Position screen, bool extend)
     {
+        if (Mode != EraserMode.Lines)
+        {
+            StartArea(screen);
+            return;
+        }
+
         marked.Clear();
         erasing = true;
         MarkUnder(screen);
@@ -72,6 +83,16 @@ public sealed class EraserTool : IMapTool
     /// <inheritdoc/>
     public void Moved(Position screen, bool buttonDown)
     {
+        if (Mode != EraserMode.Lines)
+        {
+            if (buttonDown)
+            {
+                ExtendArea(screen);
+            }
+
+            return;
+        }
+
         if (erasing && buttonDown)
         {
             MarkUnder(screen);
@@ -87,6 +108,12 @@ public sealed class EraserTool : IMapTool
     /// <inheritdoc/>
     public void Released(Position screen)
     {
+        if (areaDrawing)
+        {
+            FinishArea(screen);
+            return;
+        }
+
         if (!erasing)
         {
             return;
@@ -124,6 +151,8 @@ public sealed class EraserTool : IMapTool
     public void Cancel()
     {
         erasing = false;
+        areaDrawing = false;
+        area.Clear();
         marked.Clear();
         underCursor = null;
         view.RedrawOverlay();
@@ -134,6 +163,7 @@ public sealed class EraserTool : IMapTool
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(viewport);
+        PaintArea(context, viewport);
         Pen pen = new Pen(new SolidColorBrush(ToolSettings.StrokeColour), 3);
         List<string> shown = new List<string>(marked);
         if (underCursor != null && !shown.Contains(underCursor))

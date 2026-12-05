@@ -72,6 +72,28 @@ internal static partial class RiverShaper
 
     private static string? Unsplit(ProvinceMap map, River river)
     {
+        return Unsplit(map, river, false);
+    }
+
+    /// <summary>
+    /// Takes back a split river's cut only where it still runs between TWO
+    /// provinces (DeleteSelectionCommand, after the selected provinces were
+    /// deleted): a border along the river with empty space on one side is
+    /// now a coast, and erasing a coast would make the province beside it
+    /// vanish, so it stays.
+    /// </summary>
+    /// <param name="map">The map (changed).</param>
+    /// <param name="river">A river whose shaping is Split.</param>
+    /// <returns>Null when done (or nothing to take back); otherwise why not, in plain words.</returns>
+    public static string? UnsplitBetweenProvinces(ProvinceMap map, River river)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(river);
+        return Unsplit(map, river, true);
+    }
+
+    private static string? Unsplit(ProvinceMap map, River river, bool onlyBetweenProvinces)
+    {
         double tolerance = SplitTolerance(river.Line);
         IReadOnlyList<IReadOnlyList<Position>> kept = river.ShapingRecord?.KeptLines ?? new List<IReadOnlyList<Position>>();
         List<string> erase = new List<string>();
@@ -84,6 +106,11 @@ internal static partial class RiverShaper
                 keep = keep || LiesAlong(line, keptLine, tolerance);
             }
 
+            if (onlyBetweenProvinces && !HasProvincesOnBothSides(map, borderId))
+            {
+                keep = true;
+            }
+
             if (!keep)
             {
                 erase.Add(borderId);
@@ -91,6 +118,13 @@ internal static partial class RiverShaper
         }
 
         return erase.Count > 0 ? map.EraseBorders(erase).RefusalReason : null;
+    }
+
+    // True when a province lies on each side of the border.
+    private static bool HasProvincesOnBothSides(ProvinceMap map, string borderId)
+    {
+        return map.ProvinceOnLeftOf(new BorderStep(borderId, false)) != null
+            && map.ProvinceOnLeftOf(new BorderStep(borderId, true)) != null;
     }
 
     // The borders lying exactly along a line.

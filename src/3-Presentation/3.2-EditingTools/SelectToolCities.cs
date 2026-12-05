@@ -40,13 +40,13 @@ public sealed partial class SelectTool
     public void SelectOnlyCity(string cityId)
     {
         ArgumentNullException.ThrowIfNull(cityId);
-        if (selected.Count == 0 && selectedCities.Count == 1 && selectedCities[0] == cityId)
+        if (selected.Count == 0 && selectedLines.Count == 0 && selectedRivers.Count == 0
+            && selectedCities.Count == 1 && selectedCities[0] == cityId)
         {
             return;
         }
 
-        selected.Clear();
-        selectedCities.Clear();
+        ClearAllLists();
         if (editor.Features.FindCity(cityId) != null)
         {
             selectedCities.Add(cityId);
@@ -72,8 +72,7 @@ public sealed partial class SelectTool
     {
         if (!extend)
         {
-            selected.Clear();
-            selectedCities.Clear();
+            ClearAllLists();
         }
 
         if (extend && selectedCities.Contains(cityId))
@@ -88,31 +87,12 @@ public sealed partial class SelectTool
         SelectionWasChanged();
     }
 
-    // The cities whose position lies inside the rectangle or lasso.
-    private List<string> CitiesInside()
-    {
-        List<string> inside = new List<string>();
-        if (area.Count < 3)
-        {
-            return inside;
-        }
-
-        foreach (City city in editor.Features.Cities)
-        {
-            if (PolygonMath.Contains(new IReadOnlyList<Position>[] { area }, city.Position))
-            {
-                inside.Add(city.Id);
-            }
-        }
-
-        return inside;
-    }
-
-    // After a change of the rivers and cities: deleted cities leave the selection.
+    // After a change of the rivers and cities: deleted cities and rivers leave the selection.
     private void OnFeaturesChanged(object? sender, EventArgs e)
     {
         int removed = selectedCities.RemoveAll(id => editor.Features.FindCity(id) == null);
-        if (removed > 0)
+        bool riversLeft = ForgetDeletedRivers();
+        if (removed > 0 || riversLeft)
         {
             SelectionWasChanged();
         }

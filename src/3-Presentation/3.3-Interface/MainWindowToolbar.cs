@@ -23,6 +23,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.EditingTools;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -224,6 +225,9 @@ public sealed partial class MainWindow
         session.Transformer.FitToNeighbours = FitCheckBox.IsChecked == true;
         session.Selection.Lasso = LassoCheckBox.IsChecked == true;
         session.Transformer.RegenerateStyles = RegenerateCheckBox.IsChecked == true;
+        session.Eraser.Mode = EraserRectangleRadio.IsChecked == true ? EraserMode.Rectangle
+            : EraserLassoRadio.IsChecked == true ? EraserMode.Lasso
+            : EraserMode.Lines;
         if (session.ShapeEditor.EditRoutes != (RoutesCheckBox.IsChecked == true))
         {
             session.ShapeEditor.EditRoutes = RoutesCheckBox.IsChecked == true;
