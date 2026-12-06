@@ -105,6 +105,7 @@ public static class MapJsonReader
         attributes = ProvinceValuesJson.ReadAll(attributes, foundValues, problems);
         Timeline timeline = HistoryJson.ReadDates(top, problems);
         attributes = AttributesJson.DropMovesAtUnknownDates(attributes, timeline);  // format 1.11
+        attributes = TimedAttributes.WithStateCirclesCut(attributes, timeline);  // format 1.12: a file edited by hand still opens
         ChangeLog changes = HistoryJson.ReadAll(attributes, timeline, foundHistory, problems);
         (attributes, changes) = CityValuesJson.ReadAll(attributes, timeline, changes, cityValues, cityHistory);
         BackgroundImage? background = BackgroundJson.Read(top, problems);

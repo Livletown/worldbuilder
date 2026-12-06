@@ -43,6 +43,7 @@ public sealed partial class StatesWindow : Window
     private readonly List<string> selectedOwners;
     private readonly Action<string> status;
     private readonly GroupBrowser browser;
+    private Dictionary<string, int>? counts;  // see CountOf
     private readonly StackPanel details = new StackPanel { Spacing = 8, Width = 330 };
     private readonly TextBlock problemText = new TextBlock { Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap };
 
@@ -68,7 +69,15 @@ public sealed partial class StatesWindow : Window
             }
         };
 
-        TextBox newState = new TextBox { PlaceholderText = "New state: type a name, Enter" };
+        Content = MakeLayout(MakeNewStateBox());
+        Opened += (sender, e) => browser.FocusSearch();
+        ShowDetails();
+    }
+
+    // "New state: type a name, Enter" under the list.
+    private TextBox MakeNewStateBox()
+    {
+        TextBox newState = new TextBox { PlaceholderText = "New state: type a name, Enter", Margin = new Thickness(0, 6, 0, 0) };
         newState.KeyDown += (sender, e) =>
         {
             if (e.Key == Avalonia.Input.Key.Enter && (newState.Text ?? "").Trim().Length > 0)
@@ -78,26 +87,28 @@ public sealed partial class StatesWindow : Window
                 newState.Text = "";
             }
         };
-        Button close = new Button { Content = "Close", IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right };
+        return newState;
+    }
+
+    // The list (with the new-state box) on the left, the details on the right, Close at the bottom.
+    private Control MakeLayout(TextBox newState)
+    {
+        Button close = new Button { Content = "Close", IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
         close.Click += (sender, e) => Close();
 
         DockPanel left = new DockPanel();
         DockPanel.SetDock(newState, Dock.Bottom);
-        newState.Margin = new Thickness(0, 6, 0, 0);
         left.Children.Add(newState);
         left.Children.Add(browser);
 
         DockPanel content = new DockPanel { Margin = new Thickness(12) };
         DockPanel.SetDock(close, Dock.Bottom);
-        close.Margin = new Thickness(0, 8, 0, 0);
         content.Children.Add(close);
         ScrollViewer right = new ScrollViewer { Content = details, Margin = new Thickness(12, 0, 0, 0) };
         DockPanel.SetDock(right, Dock.Right);
         content.Children.Add(right);
         content.Children.Add(left);
-        Content = content;
-        Opened += (sender, e) => browser.FocusSearch();
-        ShowDetails();
+        return content;
     }
 
     /// <summary>Opens the window and waits until it is closed.</summary>
@@ -127,6 +138,7 @@ public sealed partial class StatesWindow : Window
 
     private List<GroupRow> Rows()
     {
+        counts = null;  // the list is rebuilt: count again (CountOf)
         AttributeDefinition? attribute = Current();
         if (attribute == null)
         {
@@ -137,18 +149,30 @@ public sealed partial class StatesWindow : Window
         return session.ShowHidden ? rows : GroupListing.WithoutHidden(rows, browser?.SelectedRow?.Id);
     }
 
-    // How many provinces and cities have the state as their own state, at the date shown.
+    // How many provinces and cities lie in the state, directly or in a state
+    // below it, at the date shown. All states are counted in one pass over
+    // the values, the first time a row asks (thousands of rows would
+    // otherwise each scan every value).
     private int CountOf(string stateId)
     {
-        int count = 0;
-        foreach (AttributeValue value in session.Editor.Attributes.ValuesOf(attributeId).Values)
+        if (counts == null)
         {
-            if (value.ChoiceId == stateId)
+            counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            AttributeDefinition? attribute = Current();
+            if (attribute != null)
             {
-                count++;
+                foreach (AttributeValue value in session.Editor.Attributes.ValuesOf(attributeId).Values)
+                {
+                    foreach (PoliticalState holder in attribute.UpperChain(value.ChoiceId ?? ""))
+                    {
+                        counts.TryGetValue(holder.Id, out int known);
+                        counts[holder.Id] = known + 1;
+                    }
+                }
             }
         }
 
+        counts.TryGetValue(stateId, out int count);
         return count;
     }
 

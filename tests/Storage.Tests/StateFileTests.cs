@@ -3,8 +3,8 @@
 // WHAT: States attributes in map files (format 1.12): kinds of link,
 // states, links and dated link changes are read and saved back the same;
 // fields from a newer app are kept; broken states (a link to a missing
-// state, a circle at the start or at a date, a value that is no state)
-// give clear messages; a link change at a date that an older app deleted
+// state, a circle at the start, a value that is no state)
+// give clear messages; a circle at one date only is cut; a link change at a date that an older app deleted
 // is dropped instead of refusing the map.
 
 using System;
@@ -79,13 +79,19 @@ public sealed class StateFileTests
     }
 
     [Fact]
-    public void A_circle_at_one_date_only_is_refused_with_its_date()
+    public void A_circle_at_one_date_only_is_cut_so_the_map_still_opens()
     {
-        // From 1600, France lies under Burgundy, which lies under France.
+        // From 1600, France lies under Burgundy, which lies under France
+        // (only a file edited by hand can hold that): one of the two is
+        // made independent from 1600 instead of refusing the whole map.
         string text = Triangle(States, InBurgundy).Replace("\"name\": \"France\", \"colour\": \"#1565c0\",",
             "\"name\": \"France\", \"colour\": \"#1565c0\", \"linkChanges\": [ { \"date\": \"dt-1600\", \"upper\": \"st-burgundy\", \"link\": \"lk-sub\" } ],");
-        MapFileException error = Assert.Throws<MapFileException>(() => MapJsonReader.Read(text));
-        Assert.Contains(error.Problems, problem => problem.Contains("circle at Year 1600", StringComparison.Ordinal));
+        Map map = MapJsonReader.Read(text);
+        AttributeDefinition at1600 = map.Time.StateAt("dt-1600").Find("at-st")!;
+        bool franceFree = at1600.FindState("st-france")!.UpperId == null;
+        bool burgundyFree = at1600.FindState("st-burgundy")!.UpperId == null;
+        Assert.True(franceFree || burgundyFree);
+        Assert.Equal("st-france", map.Time.StateAt("dt-1477").Find("at-st")!.FindState("st-burgundy")!.UpperId);
     }
 
     [Fact]

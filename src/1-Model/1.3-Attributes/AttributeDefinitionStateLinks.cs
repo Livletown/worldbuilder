@@ -17,10 +17,11 @@
 // state or kind removed by the edit are dropped (WithStatesCleaned).
 //
 // A CIRCLE AT A DATE: the rules forbid circles at the start, and the link
-// command refuses a change that makes one at any date. A file edited by
-// hand could still hold one at a later date; the states at that date then
-// cut the circle (the state that closes it is shown under none) rather than
-// stopping the app, and the file check (subset 1.4) reports it on opening.
+// command refuses a change that makes one at any date. Deleting a date, or
+// a file edited by hand, could still make one at a later date: subset 1.4
+// then cuts it for good (TimedAttributes.WithStateCirclesCut). As a last
+// safety, the states at a date also cut any circle left (the state that
+// closes it is shown under none) rather than stopping the app.
 
 using System;
 using System.Collections.Generic;

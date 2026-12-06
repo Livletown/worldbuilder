@@ -123,8 +123,10 @@ public sealed partial class AttributeDefinition
         return null;
     }
 
-    // The states with every link naming a missing state or kind dropped
-    // (see WithStatesCleaned).
+    // The states with every link naming a missing state or kind turned into
+    // "under none" (see WithStatesCleaned). A dated change is turned into
+    // "under none" AT ITS DATE rather than dropped: dropping it would let the
+    // link before it run on, which could close a circle at a later date.
     private static List<PoliticalState> CleanedLinks(List<LinkKind> kinds, List<PoliticalState> states)
     {
         HashSet<string> kindIds = new HashSet<string>(StringComparer.Ordinal);
@@ -149,15 +151,21 @@ public sealed partial class AttributeDefinition
             }
 
             List<StateLinkChange> kept = new List<StateLinkChange>();
+            bool anyChanged = false;
             foreach (StateLinkChange change in state.LinkChanges)
             {
                 if (LinkFits(state.Id, change.UpperId, change.KindId, stateIds, kindIds))
                 {
                     kept.Add(change);
                 }
+                else
+                {
+                    kept.Add(new StateLinkChange(change.DateId, null, null, change.Extras));
+                    anyChanged = true;
+                }
             }
 
-            cleaned.Add(kept.Count == state.LinkChanges.Count ? result : result.WithLinkChanges(kept));
+            cleaned.Add(anyChanged ? result.WithLinkChanges(kept) : result);
         }
 
         return cleaned;

@@ -72,9 +72,9 @@ public sealed partial class AttributeDefinition
     /// <summary>
     /// Like <see cref="WithStates"/>, but links that name a state or a kind
     /// that is not in the new lists are dropped first: a state left under a
-    /// removed state is under none at the start, and a dated change to it is
-    /// forgotten (the history then falls back on the changes around it, as
-    /// for groups whose level was removed).
+    /// removed state is under none at the start, and a dated change to it
+    /// becomes "under none" at the same date (kept, not forgotten, so the
+    /// link before it cannot run on and close a circle later).
     /// </summary>
     /// <param name="kinds">The new kinds of link.</param>
     /// <param name="states">The new states.</param>

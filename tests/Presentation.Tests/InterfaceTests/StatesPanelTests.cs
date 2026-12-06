@@ -7,7 +7,7 @@
 // kind of link keeps the lower state's own colour (a vassal). Also the
 // window-free parts: the map mode list, the side panel's words, the link
 // history, and the attribute window's draft for States; the States window
-// opens on a state and removes it.
+// opens on a state and removes it; hidden states stay out of the Paint list.
 
 using System.Collections.Generic;
 using Avalonia.Controls;
@@ -223,5 +223,19 @@ public sealed class StatesPanelTests
         }
 
         return texts;
+    }
+
+    [Fact]
+    public void Hidden_states_are_left_out_of_picked_lists_unless_in_use()
+    {
+        AttributeDefinition realms = AttributeDefinition.MakeStates("at-s", "States", new[] { new LinkKind("lk-sub", "Substate", true) },
+            new[]
+            {
+                new PoliticalState("st-a", "Arles", new MapColour(1, 2, 3), null, null),
+                new PoliticalState("st-b", "Bern", new MapColour(4, 5, 6), null, null).WithLabels(new string[0], true),
+            });
+        Assert.Equal(3, ValueChoices.PickedValues(realms).Count);  // (none), Arles, Bern
+        Assert.Equal(2, ValueChoices.PickedValues(realms, showHidden: false).Count);
+        Assert.Equal(3, ValueChoices.PickedValues(realms, false, AttributeValue.FromState("st-b")).Count);
     }
 }

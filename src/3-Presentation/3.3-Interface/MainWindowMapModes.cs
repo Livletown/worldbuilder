@@ -26,6 +26,7 @@ using Avalonia.Threading;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Rendering;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -38,6 +39,13 @@ public sealed partial class MainWindow
     private bool fillingModes;
     private bool modesConnected;
     private bool legendWanted = true;
+
+    // The deepest level of each States attribute (by ID), remembered with
+    // the attribute object and the timeline it was worked out from: the
+    // mode list is rebuilt after every edit, but painting provinces changes
+    // neither, so the walk over all dates is not repeated (see DeepestLevel).
+    private readonly Dictionary<string, (object Attribute, object Timeline, int Level)> deepestLevels =
+        new Dictionary<string, (object Attribute, object Timeline, int Level)>(StringComparer.Ordinal);
 
     // True while a legend update waits on the window's thread (see UpdateLegend).
     private bool legendPending;
@@ -149,11 +157,33 @@ public sealed partial class MainWindow
         UpdateLegend();
     }
 
+    // The deepest level a States attribute reaches at any date, from the
+    // remembered table when neither the attribute nor the dates changed.
+    private int DeepestLevel(string attributeId)
+    {
+        TimedAttributes timed = session!.Editor.Timed;
+        AttributeDefinition? attribute = timed.Starting.Find(attributeId);
+        if (attribute == null)
+        {
+            return 0;
+        }
+
+        if (deepestLevels.TryGetValue(attributeId, out (object Attribute, object Timeline, int Level) known)
+            && ReferenceEquals(known.Attribute, attribute) && ReferenceEquals(known.Timeline, timed.Timeline))
+        {
+            return known.Level;
+        }
+
+        int level = timed.DeepestStateLevelEver(attributeId);
+        deepestLevels[attributeId] = (attribute, timed.Timeline, level);
+        return level;
+    }
+
     // Rebuilds the list (names may have changed) and applies the shown mode;
     // a shown attribute or level that was deleted falls back (MapModeList.PositionOf).
     private void FillMapModes()
     {
-        Func<string, int>? deepest = session == null ? null : session.Editor.Timed.DeepestStateLevelEver;
+        Func<string, int>? deepest = session == null ? null : DeepestLevel;
         modes = MapModeList.Build(session?.Editor.Attributes ?? AttributeBook.Empty, session != null && session.ShowHidden, ChosenTag(), deepest);
         int shown = MapModeList.PositionOf(modes, ShownAttributeId, ShownLevelId);
         ShownAttributeId = modes[shown].AttributeId;

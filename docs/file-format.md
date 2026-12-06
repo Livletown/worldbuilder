@@ -184,8 +184,10 @@ value is its own state, the smallest one it belongs to.
   modes above it (a substate), `false` when it keeps its own (a vassal).
 - `states`: each with a name and colour; `upper` and `link` (together, or
   both left out) say which state it lies under at the start, and how.
-  A state never lies under itself, and links never go round in a circle,
-  at the start or at any date (the file is refused otherwise).
+  A state never lies under itself, and links never go round in a circle
+  at the start (the file is refused otherwise). A circle at a later date
+  only (a file edited by hand) is cut on reading: the state that closes
+  it lies under no state from that date, and the map opens.
 - `linkChanges` (optional): dated link changes, each "from this date on",
   as in province histories; `upper` and `link` left out mean "under no
   state" from that date. Each change has its own date. A change at a date

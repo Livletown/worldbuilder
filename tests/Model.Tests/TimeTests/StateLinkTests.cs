@@ -4,7 +4,8 @@
 //   - a link set from a date holds from that date on (SetStateLinkCommand),
 //     a change that gives back the link of just before is not written,
 //     a change making a circle at any date is refused, cancelling a change;
-//   - deleting a date removes the link changes at it;
+//   - deleting a date removes the link changes at it, and never leaves a
+//     circle; removing a state keeps dated links to it as "under none";
 //   - an edit made at a date (renaming a state) keeps the stored links;
 //   - the deepest level at any date (for the map mode list);
 //   - adding, changing and removing states through MapEditor, with undo.
@@ -103,6 +104,53 @@ public sealed class StateLinkTests
         TimedAttributes without = linked.WithoutDate("dt-1477");
         Assert.False(without.Starting.Find("at-states")!.HasStateLinkChanges);
         Assert.Equal("st-france", UpperAt(without, "dt-1600", "st-burgundy"));
+    }
+
+    // Savoy under Paris at the start, under another state (Burgundy, or
+    // none) from 1066, and Paris under Savoy from 1477: no circle while
+    // the 1066 change stands.
+    private static TimedAttributes Crossed(string? savoyUpperFrom1066)
+    {
+        TimedAttributes history = Run(Map(), new SetStateLinkCommand("at-states", "st-savoy", "st-paris", "lk-sub", null));
+        history = Run(history, new SetStateLinkCommand("at-states", "st-savoy", savoyUpperFrom1066,
+            savoyUpperFrom1066 == null ? null : "lk-sub", "dt-1066"));
+        return Run(history, new SetStateLinkCommand("at-states", "st-paris", "st-savoy", "lk-sub", "dt-1477"));
+    }
+
+    [Fact]
+    public void Deleting_a_date_never_leaves_a_circle()
+    {
+        // Without 1066, Savoy would be under Paris again in 1477 while Paris
+        // goes under Savoy: one of the two is made independent from 1477.
+        TimedAttributes without = Crossed(null).WithoutDate("dt-1066");
+        Assert.True(UpperAt(without, "dt-1477", "st-savoy") == null || UpperAt(without, "dt-1477", "st-paris") == null);
+
+        // The result is a valid history (saved and opened again, it would load).
+        TimedAttributes reopened = new TimedAttributes(without.Starting, without.Timeline, without.Log);
+        Assert.Equal("st-paris", UpperAt(reopened, null, "st-savoy"));
+    }
+
+    [Fact]
+    public void Removing_a_state_turns_dated_links_to_it_into_under_none()
+    {
+        // Burgundy removed: Savoy's change of 1066 (under Burgundy) is kept
+        // as "under none" from 1066. Dropping it would put Savoy back under
+        // Paris, closing a circle with Paris under Savoy from 1477.
+        TimedAttributes history = Crossed("st-burgundy");
+        AttributeDefinition stored = history.Starting.Find("at-states")!;
+        List<PoliticalState> kept = new List<PoliticalState>();
+        foreach (PoliticalState state in stored.States)
+        {
+            if (state.Id != "st-burgundy")
+            {
+                kept.Add(state);
+            }
+        }
+
+        AttributeDefinition cleaned = stored.WithStatesCleaned(stored.LinkKinds, kept);
+        TimedAttributes after = new TimedAttributes(history.Starting.WithChangedAttribute(cleaned), history.Timeline, history.Log);
+        Assert.Null(UpperAt(after, "dt-1066", "st-savoy"));
+        Assert.Equal("st-paris", UpperAt(after, null, "st-savoy"));
     }
 
     [Fact]

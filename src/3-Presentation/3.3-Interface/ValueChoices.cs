@@ -30,9 +30,11 @@ public static class ValueChoices
     }
 
     /// <summary>The values offered in a list: "(none)" first, then the choices (or yes and no).</summary>
-    /// <param name="attribute">A category or yes/no attribute.</param>
+    /// <param name="attribute">A category, yes/no or states attribute.</param>
+    /// <param name="showHidden">False to leave out hidden states (format 1.11 "hidden"), as other lists do when hidden things are not shown.</param>
+    /// <param name="keep">A value listed even when hidden (the value in use), or null.</param>
     /// <returns>Names and values, in the same order (the value of "(none)" is null).</returns>
-    public static List<KeyValuePair<string, AttributeValue?>> PickedValues(AttributeDefinition attribute)
+    public static List<KeyValuePair<string, AttributeValue?>> PickedValues(AttributeDefinition attribute, bool showHidden = true, AttributeValue? keep = null)
     {
         ArgumentNullException.ThrowIfNull(attribute);
         List<KeyValuePair<string, AttributeValue?>> result = new List<KeyValuePair<string, AttributeValue?>>();
@@ -49,6 +51,12 @@ public static class ValueChoices
         {
             foreach (GroupRow row in StateListing.Arrange(StateListing.RowsOf(attribute), "", GroupOrder.NameAToZ))
             {
+                AttributeValue value = AttributeValue.FromState(row.Id);
+                if (row.Hidden && !showHidden && !value.Equals(keep))
+                {
+                    continue;
+                }
+
                 result.Add(new KeyValuePair<string, AttributeValue?>(GroupListing.ShortLabel(row), AttributeValue.FromState(row.Id)));
             }
         }

@@ -100,7 +100,11 @@ public sealed partial class TimedAttributes
             starting = starting.WithChangedAttribute(attribute.WithoutParentChangesAt(dateId).WithoutStateLinkChangesAt(dateId));
         }
 
-        return Trusted(starting, Timeline.WithoutDate(dateId), Log.WithoutDate(dateId));
+        // Without that date, an older link can run on and close a circle
+        // with a later one: such circles are cut (TimedAttributesStates.cs).
+        Timeline timeline = Timeline.WithoutDate(dateId);
+        starting = WithStateCirclesCut(starting, timeline);
+        return Trusted(starting, timeline, Log.WithoutDate(dateId));
     }
 
     /// <summary>

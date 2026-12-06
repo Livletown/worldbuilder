@@ -77,37 +77,9 @@ public sealed partial class StatesWindow
             });
         }
 
-        // Upper states: "(none)" first, then every other state by name.
-        List<string> upperNames = new List<string> { "(none: independent)" };
-        List<string?> upperIds = new List<string?> { null };
-        foreach (GroupRow row in StateListing.Arrange(StateListing.RowsOf(attribute), "", GroupOrder.NameAToZ))
-        {
-            if (row.Id != state.Id)
-            {
-                upperNames.Add(GroupListing.ShortLabel(row));
-                upperIds.Add(row.Id);
-            }
-        }
-
-        ComboBox upperBox = new ComboBox { ItemsSource = upperNames, SelectedIndex = System.Math.Max(0, upperIds.IndexOf(state.UpperId)), MinWidth = 200 };
-        List<string> kindNames = new List<string>();
-        foreach (LinkKind kind in attribute.LinkKinds)
-        {
-            kindNames.Add(kind.Name.Length > 0 ? kind.Name : "(no name)");
-        }
-
-        int kindIndex = state.KindId == null ? 0 : FindKindIndex(attribute, state.KindId);
-        ComboBox kindBox = new ComboBox { ItemsSource = kindNames, SelectedIndex = kindNames.Count == 0 ? -1 : kindIndex, MinWidth = 140 };
-
-        List<string> dateNames = new List<string> { "the start" };
-        List<string?> dateIds = new List<string?> { null };
-        foreach (HistoryDate date in timeline.Dates)
-        {
-            dateNames.Add(date.Label);
-            dateIds.Add(date.Id);
-        }
-
-        ComboBox dateBox = new ComboBox { ItemsSource = dateNames, SelectedIndex = System.Math.Max(0, dateIds.IndexOf(session.Editor.ShownDateId)), MinWidth = 140 };
+        (ComboBox upperBox, List<string?> upperIds) = MakeUpperBox(attribute, state);
+        ComboBox kindBox = MakeKindBox(attribute, state);
+        (ComboBox dateBox, List<string?> dateIds) = MakeDateBox(timeline);
         Button set = new Button { Content = "Set" };
         set.Click += (sender, e) =>
         {
@@ -128,6 +100,52 @@ public sealed partial class StatesWindow
         area.Children.Add(Pair("from", dateBox));
         area.Children.Add(set);
         return area;
+    }
+
+    // Upper states: "(none)" first, then every other state by name.
+    private static (ComboBox Box, List<string?> Ids) MakeUpperBox(AttributeDefinition attribute, PoliticalState state)
+    {
+        List<string> upperNames = new List<string> { "(none: independent)" };
+        List<string?> upperIds = new List<string?> { null };
+        foreach (GroupRow row in StateListing.Arrange(StateListing.RowsOf(attribute), "", GroupOrder.NameAToZ))
+        {
+            if (row.Id != state.Id)
+            {
+                upperNames.Add(GroupListing.ShortLabel(row));
+                upperIds.Add(row.Id);
+            }
+        }
+
+        ComboBox box = new ComboBox { ItemsSource = upperNames, SelectedIndex = System.Math.Max(0, upperIds.IndexOf(state.UpperId)), MinWidth = 200 };
+        return (box, upperIds);
+    }
+
+    // The kinds of link, in the attribute's order; the state's own kind picked.
+    private static ComboBox MakeKindBox(AttributeDefinition attribute, PoliticalState state)
+    {
+        List<string> kindNames = new List<string>();
+        foreach (LinkKind kind in attribute.LinkKinds)
+        {
+            kindNames.Add(kind.Name.Length > 0 ? kind.Name : "(no name)");
+        }
+
+        int kindIndex = state.KindId == null ? 0 : FindKindIndex(attribute, state.KindId);
+        return new ComboBox { ItemsSource = kindNames, SelectedIndex = kindNames.Count == 0 ? -1 : kindIndex, MinWidth = 140 };
+    }
+
+    // "the start", then every date; the date shown is picked.
+    private (ComboBox Box, List<string?> Ids) MakeDateBox(Timeline timeline)
+    {
+        List<string> dateNames = new List<string> { "the start" };
+        List<string?> dateIds = new List<string?> { null };
+        foreach (HistoryDate date in timeline.Dates)
+        {
+            dateNames.Add(date.Label);
+            dateIds.Add(date.Id);
+        }
+
+        ComboBox box = new ComboBox { ItemsSource = dateNames, SelectedIndex = System.Math.Max(0, dateIds.IndexOf(session.Editor.ShownDateId)), MinWidth = 140 };
+        return (box, dateIds);
     }
 
     private static int FindKindIndex(AttributeDefinition attribute, string kindId)

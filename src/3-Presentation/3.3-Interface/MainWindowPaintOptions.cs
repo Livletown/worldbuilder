@@ -69,7 +69,8 @@ public sealed partial class MainWindow
     {
         bool all = ValueCount(attribute) <= FavouritesOnlyAbove || PaintAllCheck.IsChecked == true;
         AttributeValue? painted = session != null && session.Painter.ValueChosen ? session.Painter.Value : null;
-        foreach (KeyValuePair<string, AttributeValue?> pair in ValueChoices.PickedValues(attribute))
+        bool showHidden = session == null || session.ShowHidden;
+        foreach (KeyValuePair<string, AttributeValue?> pair in ValueChoices.PickedValues(attribute, showHidden, painted))
         {
             bool listed = all || pair.Value == null || IsFavouriteValue(attribute, pair.Value) || Equals(pair.Value, painted);
             if (listed)

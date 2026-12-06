@@ -78,56 +78,12 @@ public sealed partial class AttributePanel
     // The attribute's name, then its list, buttons, new-state box and place in words.
     private Control MakeStatesRows(AttributeDefinition attribute, List<string> selected)
     {
-        AttributeBook book = session!.Editor.Attributes;
-        string? shared = StateIdOf(attribute, book.ValueOf(attribute.Id, selected[0]));
-        bool mixed = false;
-        foreach (string provinceId in selected)
-        {
-            if (StateIdOf(attribute, book.ValueOf(attribute.Id, provinceId)) != shared)
-            {
-                mixed = true;
-            }
-        }
-
-        List<string> names = new List<string> { "(none)" };
-        List<string?> ids = new List<string?> { null };
-        foreach (GroupRow row in StateListing.ShortList(attribute, mixed ? null : shared, session.ShowHidden))
-        {
-            names.Add(GroupListing.ShortLabel(row));
-            ids.Add(row.Id);
-        }
-
-        ComboBox box = new ComboBox { ItemsSource = names, MinWidth = 150, PlaceholderText = "(mixed)" };
-
-        // Set before the handler is attached, so filling the list runs no command.
-        box.SelectedIndex = mixed ? -1 : ids.IndexOf(shared);
-        box.SelectionChanged += (sender, e) =>
-        {
-            if (box.SelectedIndex >= 0)
-            {
-                string? id = ids[box.SelectedIndex];
-                RunAndRefresh(new SetAttributeValueCommand(attribute.Id, selected, id == null ? null : AttributeValue.FromState(id),
-                    session?.Editor.Features));
-            }
-        };
-
-        Button open = new Button { Content = "States..." };
-        ToolTip.SetTip(open, "Every state, with search: rename, recolour, star, link a state under another from a date, remove");
-        open.Click += async (sender, e) =>
-        {
-            // The provinces selected NOW, for "Put the selected provinces in it".
-            List<string> owners = SelectedOwners();
-            if (session != null && TopLevel.GetTopLevel(this) is Window owner)
-            {
-                await StatesWindow.ShowAsync(owner, session, attribute.Id, owners, mixed ? null : shared,
-                    message => StatusMessage?.Invoke(this, message));
-                Dispatcher.UIThread.Post(Refresh);
-            }
-        };
+        string? shared = SharedStateOf(attribute, selected, out bool mixed);
+        Button open = MakeStatesButton(attribute, mixed ? null : shared);
         DockPanel listRow = new DockPanel();
         DockPanel.SetDock(open, Dock.Right);
         listRow.Children.Add(open);
-        listRow.Children.Add(box);
+        listRow.Children.Add(MakeStateBox(attribute, selected, shared, mixed));
 
         TypedValueBox newState = MakeTypedBox("", "New state: type a name, Enter", typed =>
         {
@@ -157,6 +113,69 @@ public sealed partial class AttributePanel
         rows.Children.Add(new TextBlock { Text = attribute.Name.Length > 0 ? attribute.Name : "(no name)", FontWeight = FontWeight.SemiBold });
         rows.Children.Add(editors);
         return rows;
+    }
+
+    // The state the selected provinces share (null for none), and whether they differ.
+    private string? SharedStateOf(AttributeDefinition attribute, List<string> selected, out bool mixed)
+    {
+        AttributeBook book = session!.Editor.Attributes;
+        string? shared = StateIdOf(attribute, book.ValueOf(attribute.Id, selected[0]));
+        mixed = false;
+        foreach (string provinceId in selected)
+        {
+            if (StateIdOf(attribute, book.ValueOf(attribute.Id, provinceId)) != shared)
+            {
+                mixed = true;
+            }
+        }
+
+        return shared;
+    }
+
+    // The short list of states: picking one puts the selected provinces in it.
+    private ComboBox MakeStateBox(AttributeDefinition attribute, List<string> selected, string? shared, bool mixed)
+    {
+        List<string> names = new List<string> { "(none)" };
+        List<string?> ids = new List<string?> { null };
+        foreach (GroupRow row in StateListing.ShortList(attribute, mixed ? null : shared, session!.ShowHidden))
+        {
+            names.Add(GroupListing.ShortLabel(row));
+            ids.Add(row.Id);
+        }
+
+        ComboBox box = new ComboBox { ItemsSource = names, MinWidth = 150, PlaceholderText = "(mixed)" };
+
+        // Set before the handler is attached, so filling the list runs no command.
+        box.SelectedIndex = mixed ? -1 : ids.IndexOf(shared);
+        box.SelectionChanged += (sender, e) =>
+        {
+            if (box.SelectedIndex >= 0)
+            {
+                string? id = ids[box.SelectedIndex];
+                RunAndRefresh(new SetAttributeValueCommand(attribute.Id, selected, id == null ? null : AttributeValue.FromState(id),
+                    session?.Editor.Features));
+            }
+        };
+        return box;
+    }
+
+    // "States...": opens the States window on the shared state (or none).
+    private Button MakeStatesButton(AttributeDefinition attribute, string? startStateId)
+    {
+        Button open = new Button { Content = "States..." };
+        ToolTip.SetTip(open, "Every state, with search: rename, recolour, star, link a state under another from a date, remove");
+        open.Click += async (sender, e) =>
+        {
+            // The provinces selected NOW, for "Put the selected provinces in it".
+            List<string> owners = SelectedOwners();
+            if (session != null && TopLevel.GetTopLevel(this) is Window owner)
+            {
+                await StatesWindow.ShowAsync(owner, session, attribute.Id, owners, startStateId,
+                    message => StatusMessage?.Invoke(this, message));
+                Dispatcher.UIThread.Post(Refresh);
+            }
+        };
+        return open;
     }
 
     private static string? StateIdOf(AttributeDefinition attribute, AttributeValue? value)
