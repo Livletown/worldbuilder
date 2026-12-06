@@ -100,6 +100,8 @@ public sealed partial class AttributeDialog
         if (index > 0)
         {
             Button insert = new Button { Content = "Insert a level below this one" };
+            ToolTip.SetTip(insert, "On OK, each group of this level with smaller groups inside gets one group on the new level, "
+                + "with its name and colour, so no province leaves a group. Rename, merge or split them afterwards.");
             insert.Click += (sender, e) =>
             {
                 draft.InsertLevelBelow(level);

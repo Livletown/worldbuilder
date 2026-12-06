@@ -5,15 +5,19 @@
 // list, when the selected provinces are all in one group of that level,
 // two buttons act on that group:
 //   - "Rename": shows a box with the group's name; Enter renames it;
-//   - "Remove group": removes the group from the family. Its provinces and
-//     the smaller groups inside it go to the larger group it was in, or to
-//     none (the same rule as the attribute window, AttributeBook.WithChangedAttribute).
+//   - "Remove group": removes the group from the family. Its provinces go
+//     to the larger group it was in, or to none (the same rule as the
+//     attribute window, AttributeBook.WithChangedAttribute). The smaller
+//     groups inside it are left in no group of its level, since a group's
+//     parent must be on the level just above (and so leave the larger
+//     groups too): the status line names them, Ctrl+Z brings all back.
 // Both are one undoable command (ChangeAttributeCommand, subset 1.5).
 //
 // WHY: the project owner made a group by mistake and looked for a way to
 // remove or rename it next to the list where he saw it. The attribute
 // window could already do both, but nobody would look for it there.
 
+using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Threading;
@@ -40,14 +44,15 @@ public sealed partial class AttributePanel
         }
 
         group.Name = name.Trim();
-        return ChangeAndRefresh(draft);
+        return ChangeAndRefresh(draft, "Renamed the group to " + group.Name + " (Ctrl+Z to undo).");
     }
 
     /// <summary>
     /// Removes a group from its family, as one undoable command. Its
-    /// provinces and the smaller groups inside it go to the larger group it
-    /// was in (or to none). Example: removing the area "Léon" puts its
-    /// provinces directly in the region "Brittany".
+    /// provinces go to the larger group it was in (or to none); the smaller
+    /// groups inside it are left without a larger group (see the file
+    /// header). Example: removing the area "Léon" puts its provinces
+    /// directly in the region "Brittany".
     /// </summary>
     /// <param name="familyId">The group family's ID.</param>
     /// <param name="groupId">The group's ID.</param>
@@ -55,19 +60,42 @@ public sealed partial class AttributePanel
     public CommandResult? RemoveGroup(string familyId, string groupId)
     {
         AttributeDraft? draft = DraftOfFamily(familyId);
-        if (draft == null || draft.Groups.RemoveAll(candidate => candidate.Id == groupId) == 0)
+        AttributeDefinition? family = session?.Editor.Attributes.Find(familyId);
+        if (draft == null || family == null || draft.Groups.RemoveAll(candidate => candidate.Id == groupId) == 0)
         {
             return null;
         }
 
-        return ChangeAndRefresh(draft);
+        List<string> inside = new List<string>();
+        foreach (ProvinceGroup group in family.Groups)
+        {
+            if (group.ParentId == groupId)
+            {
+                inside.Add(group.Name);
+            }
+        }
+
+        string what = "Removed the group " + family.FindGroup(groupId)!.Name;
+        string done = inside.Count == 0
+            ? what + " (Ctrl+Z to undo)."
+            : what + "; " + string.Join(", ", inside) + " are now in no larger group (Ctrl+Z to undo).";
+        return ChangeAndRefresh(draft, done);
     }
 
     // Runs the change, then rebuilds the panel once the current click or
     // key press is over: the button or box being used must not be removed
-    // while it is still handling it (as in AttributePanelGroups.cs).
-    private CommandResult? ChangeAndRefresh(AttributeDraft draft)
+    // while it is still handling it (as in AttributePanelGroups.cs). A
+    // family the attribute window would refuse (an empty name, from an
+    // older or hand-edited file) is not changed: the status line says why.
+    private CommandResult? ChangeAndRefresh(AttributeDraft draft, string doneMessage)
     {
+        string? problem = draft.FindProblem();
+        if (problem != null)
+        {
+            StatusMessage?.Invoke(this, "Not done: " + problem + " (Attributes > Edit...)");
+            return null;
+        }
+
         CommandResult? result;
         applying = true;
         try
@@ -77,6 +105,11 @@ public sealed partial class AttributePanel
         finally
         {
             applying = false;
+        }
+
+        if (result != null && result.WasDone)
+        {
+            StatusMessage?.Invoke(this, doneMessage);
         }
 
         Dispatcher.UIThread.Post(Refresh);
@@ -105,6 +138,7 @@ public sealed partial class AttributePanel
             return result != null && result.WasDone ? typed.Trim() : null;
         }, enterOnly: true);
         renameBox.Box.IsVisible = false;
+        renameBox.Box.LostFocus += (sender, e) => renameBox.Box.IsVisible = false;
         renameBox.Box.HorizontalAlignment = HorizontalAlignment.Stretch;
 
         Button rename = new Button { Content = "Rename" };

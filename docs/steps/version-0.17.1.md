@@ -1,4 +1,9 @@
-# Report: the Scale tool regenerates border styles every time (0.17.1, 6 December 2026)
+# Report: version 0.17.1 (6 December 2026)
+
+Part 1: the Scale tool regenerates border styles every time. Part 2: group
+family additions and a Paint row hint (further down).
+
+## Part 1: the Scale tool
 
 The project owner sent four maps: after resizing provinces, the border
 styles were "never regenerated" (maps 5 and 6) or "regenerated only once"
@@ -71,3 +76,39 @@ right segment, tolerance = fit distance + rounding margin, dead
 Draw an island with a style (fjords, for example), select it, and resize
 it with the Scale tool three or four times in a row (fit on): the bays
 should keep their size each time instead of growing.
+
+## Part 2: group families and the Paint row (the project owner's requests)
+No file format change.
+1. **Insert a level between two levels** (3.3 `AttributeDialogFamily.cs`
+   button "Insert a level below this one", `AttributeDraft.InsertLevelBelow`,
+   `FamilyDraft.cs`). The rule "a group's parent is on the level just
+   above" would break, so on OK each larger group with smaller groups
+   inside gets ONE new group on the new level, with its name and colour,
+   between them. Every province keeps all its groups. Choice made without
+   him (he can overrule): the new groups copy the larger group's name and
+   colour; he renames, merges or splits them afterwards. Swapping levels
+   was offered and he chose "Skip it".
+2. **Rename and remove a group from the side panel** (3.3
+   `AttributePanelGroupEdits.cs`): under a level's list, when the selected
+   provinces are all in one group of that level, "Rename" (Enter applies)
+   and "Remove group". One undo step each. Removing a group puts its
+   provinces in the larger group it was in; smaller groups inside it are
+   left with no larger group (the parent rule), and the status line names
+   them. The attribute window could already do both.
+3. **Paint row**: "Select a map mode" just right of "Value" when no
+   attribute's map mode is shown (the empty list is hidden then).
+4. Painting groups already worked (show the level's map mode, pick the
+   group in the Paint row); nothing changed there.
+
+Tests: `GroupEditTests` (Presentation.Tests): inserted level, two levels
+inserted at once with a renamed parent, removal in the middle unchanged,
+rename and remove from the panel with Ctrl+Z, a nameless family refused
+with a message, the Paint hint. An independent review found no data bug;
+its findings were applied (status messages, nameless family check, split
+of `FamilyDraft.Build`, rename box hides, wrong level throws, comments).
+Not done: a direct test of removal with dated values (the review checked
+by reading that history is refitted the same way as current values).
+
+What to try: Attributes > Edit a family > "Insert a level below this
+one", name it, OK, then look at the new level's map mode. Select a
+province, and use "Rename" or "Remove group" under a level in the side panel.

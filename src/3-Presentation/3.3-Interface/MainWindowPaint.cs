@@ -93,6 +93,7 @@ public sealed partial class MainWindow
         PaintHint.Text = attribute == null
             ? "Select a map mode"
             : (attribute.Kind == AttributeKind.FromNewerApp ? "Made by a newer version of the app: cannot be painted here." : "");
+        PaintHint.IsVisible = PaintHint.Text.Length > 0;
         ToolTip.SetTip(PaintHint, attribute == null
             ? "Paint paints the map mode shown: pick an attribute or a group level in the Map mode list (or keys 1-9)."
             : null);

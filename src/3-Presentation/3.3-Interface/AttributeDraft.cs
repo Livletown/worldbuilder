@@ -153,12 +153,18 @@ public sealed class AttributeDraft
     /// </summary>
     /// <param name="above">The level the new one goes just below.</param>
     /// <returns>The new level.</returns>
+    /// <exception cref="ArgumentException">The level is not in <see cref="Levels"/>.</exception>
     public LevelDraft InsertLevelBelow(LevelDraft above)
     {
         ArgumentNullException.ThrowIfNull(above);
-        LevelDraft level = new LevelDraft();
         int index = Levels.IndexOf(above);
-        Levels.Insert(Math.Max(index, 0), level);
+        if (index < 0)
+        {
+            throw new ArgumentException("The level is not one of this family's.", nameof(above));
+        }
+
+        LevelDraft level = new LevelDraft();
+        Levels.Insert(index, level);
         return level;
     }
 

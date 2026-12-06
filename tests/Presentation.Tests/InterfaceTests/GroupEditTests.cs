@@ -62,6 +62,35 @@ public sealed class GroupEditTests
     }
 
     [Fact]
+    public void Two_levels_inserted_at_once_get_a_chain_of_groups()
+    {
+        List<GroupLevel> levels = new List<GroupLevel> { new GroupLevel("lv-area", "Area"), new GroupLevel("lv-region", "Region") };
+        List<ProvinceGroup> groups = new List<ProvinceGroup>
+        {
+            new ProvinceGroup("gr-r", "North", new MapColour(10, 20, 30), "lv-region", null),
+            new ProvinceGroup("gr-a", "A", new MapColour(1, 1, 1), "lv-area", "gr-r"),
+        };
+        AttributeDefinition family = AttributeDefinition.MakeGroups("at-geo", "Geography", levels, groups);
+        AttributeDraft draft = AttributeDraft.From(family);
+        LevelDraft upper = draft.InsertLevelBelow(draft.Levels[1]);
+        upper.Name = "Duchy";
+        LevelDraft lower = draft.InsertLevelBelow(upper);
+        lower.Name = "County";
+        // The parent is renamed in the same window: the new groups take the new name.
+        draft.Groups.Find(group => group.Id == "gr-r")!.Name = "Nord";
+
+        AttributeDefinition built = draft.Build(family);
+
+        ProvinceGroup county = built.FindGroup(built.FindGroup("gr-a")!.ParentId!)!;
+        ProvinceGroup duchy = built.FindGroup(county.ParentId!)!;
+        Assert.Equal(lower.Id, county.LevelId);
+        Assert.Equal(upper.Id, duchy.LevelId);
+        Assert.Equal("gr-r", duchy.ParentId);
+        Assert.Equal("Nord", county.Name);
+        Assert.Equal(4, built.Groups.Count);
+    }
+
+    [Fact]
     public void Removing_a_group_in_the_middle_still_drops_the_link_as_before()
     {
         // Removing a region (not inserting a level) must not make new groups.
@@ -125,6 +154,28 @@ public sealed class GroupEditTests
 
             session.Undo();
             Assert.Equal(AttributeValue.FromGroup(leon), session.Editor.Attributes.ValueOf(draft.Id, westId));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_family_the_window_would_refuse_is_not_changed_from_the_panel()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            EditingSession session = window.Session!;
+            AttributePanel panel = window.FindControl<AttributePanel>("AttributeSidePanel")!;
+            // A family with no name (possible in an older or hand-edited file).
+            List<GroupLevel> levels = new List<GroupLevel> { new GroupLevel("lv-area", "Area") };
+            List<ProvinceGroup> groups = new List<ProvinceGroup> { new ProvinceGroup("gr-a", "A", new MapColour(1, 1, 1), "lv-area", null) };
+            Assert.True(session.Editor.Execute(new CreateAttributeCommand(AttributeDefinition.MakeGroups("at-x", "", levels, groups))).WasDone);
+
+            Assert.Null(panel.RemoveGroup("at-x", "gr-a"));
+            Assert.NotNull(session.Editor.Attributes.Find("at-x")!.FindGroup("gr-a"));
         }
         finally
         {

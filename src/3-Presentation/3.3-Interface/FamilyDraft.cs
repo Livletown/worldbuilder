@@ -87,21 +87,11 @@ internal static class FamilyBuilding
             }
         }
 
-        // The levels that did not exist before (added or inserted now).
-        HashSet<string> newLevels = new HashSet<string>(StringComparer.Ordinal);
-        foreach (LevelDraft level in levels)
-        {
-            if (FindLevel(previous, level.Id) == null)
-            {
-                newLevels.Add(level.Id);
-            }
-        }
-
         // In the user's order (the list), so the file keeps the same order.
         // The new in-between groups come after them (see the file header).
+        HashSet<string> newLevels = NewLevelIds(levels, previous);
+        MiddleGroups middles = new MiddleGroups(groups, builtLevels, levelIndex, colourOf);
         List<ProvinceGroup> builtGroups = new List<ProvinceGroup>();
-        List<ProvinceGroup> middleGroups = new List<ProvinceGroup>();
-        Dictionary<string, string> middleOf = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (GroupDraft group in groups)
         {
             if (!kept.Contains(group.Id))
@@ -112,18 +102,27 @@ internal static class FamilyBuilding
             ProvinceGroup? old = previous?.FindGroup(group.Id);
             int ownLevel = levelIndex[group.LevelId];
             string? parent = old == null ? null : ParentLeft(previous!, old, ownLevel, kept, levelIndex, builtLevels, newLevels);
-            // A parent more than one level up: only across inserted levels
-            // (ParentLeft checks it). Fill each of them with a middle group.
-            for (int level = parent == null ? -1 : levelIndex[GroupDraftLevel(groups, parent)] - 1; level > ownLevel; level--)
-            {
-                parent = MiddleGroup(groups, parent!, builtLevels[level].Id, middleGroups, middleOf, colourOf);
-            }
-
+            parent = middles.Between(parent, ownLevel);
             builtGroups.Add(new ProvinceGroup(group.Id, group.Name.Trim(), colourOf(group.ColourText), group.LevelId, parent, old?.Extras));
         }
 
-        builtGroups.AddRange(middleGroups);
+        builtGroups.AddRange(middles.Made);
         return AttributeDefinition.MakeGroups(id, name, builtLevels, builtGroups, previous?.Extras);
+    }
+
+    // The levels that did not exist before (added or inserted now).
+    private static HashSet<string> NewLevelIds(List<LevelDraft> levels, AttributeDefinition? previous)
+    {
+        HashSet<string> newLevels = new HashSet<string>(StringComparer.Ordinal);
+        foreach (LevelDraft level in levels)
+        {
+            if (FindLevel(previous, level.Id) == null)
+            {
+                newLevels.Add(level.Id);
+            }
+        }
+
+        return newLevels;
     }
 
     // The group's parent, or (when the parent was removed) the nearest larger
@@ -157,33 +156,69 @@ internal static class FamilyBuilding
         return null;
     }
 
-    // The level of a group of the draft.
-    private static string GroupDraftLevel(List<GroupDraft> groups, string groupId)
+    // The middle groups made on inserted levels (see the file header).
+    private sealed class MiddleGroups
     {
-        return groups.Find(group => group.Id == groupId)!.LevelId;
-    }
+        private readonly List<GroupDraft> groups;
+        private readonly List<GroupLevel> builtLevels;
+        private readonly Dictionary<string, int> levelIndex;
+        private readonly Func<string, MapColour> colourOf;
+        private readonly Dictionary<string, string> middleOf = new Dictionary<string, string>(StringComparer.Ordinal);
 
-    // The middle group made for a larger group on an inserted level: made
-    // once, with the larger group's name and colour, inside it; then the
-    // same one for every smaller group of that larger group.
-    private static string MiddleGroup(List<GroupDraft> groups, string parentId, string levelId,
-        List<ProvinceGroup> middleGroups, Dictionary<string, string> middleOf, Func<string, MapColour> colourOf)
-    {
-        string key = parentId + " " + levelId;
-        if (middleOf.TryGetValue(key, out string? made))
+        public MiddleGroups(List<GroupDraft> groups, List<GroupLevel> builtLevels, Dictionary<string, int> levelIndex,
+            Func<string, MapColour> colourOf)
         {
-            return made;
+            this.groups = groups;
+            this.builtLevels = builtLevels;
+            this.levelIndex = levelIndex;
+            this.colourOf = colourOf;
         }
 
-        // The parent may itself be a middle group (two levels inserted at once).
-        ProvinceGroup? middleParent = middleGroups.Find(group => group.Id == parentId);
-        GroupDraft? draftParent = groups.Find(group => group.Id == parentId);
-        string parentName = middleParent?.Name ?? draftParent!.Name.Trim();
-        MapColour colour = middleParent?.Colour ?? colourOf(draftParent!.ColourText);
-        ProvinceGroup middle = new ProvinceGroup(StableIds.NewGroupId(), parentName, colour, levelId, parentId);
-        middleGroups.Add(middle);
-        middleOf[key] = middle.Id;
-        return middle.Id;
+        // The middle groups made so far.
+        public List<ProvinceGroup> Made { get; } = new List<ProvinceGroup>();
+
+        // The parent to give a group on level "ownLevel" whose parent found
+        // by ParentLeft is "parent": the parent itself when it is on the
+        // level just above; otherwise each inserted level in between gets a
+        // middle group (largest first), and the smallest of them is returned.
+        public string? Between(string? parent, int ownLevel)
+        {
+            if (parent == null)
+            {
+                return null;
+            }
+
+            int parentLevel = levelIndex[groups.Find(group => group.Id == parent)!.LevelId];
+            string current = parent;
+            for (int between = parentLevel - 1; between > ownLevel; between--)
+            {
+                current = MiddleIn(current, builtLevels[between].Id);
+            }
+
+            return current;
+        }
+
+        // The middle group inside a larger group on one inserted level: made
+        // once, with the larger group's name and colour; then the same one
+        // for every smaller group of that larger group.
+        private string MiddleIn(string parentId, string levelId)
+        {
+            string key = parentId + " " + levelId;
+            if (middleOf.TryGetValue(key, out string? made))
+            {
+                return made;
+            }
+
+            // The parent may itself be a middle group (two levels inserted at once).
+            ProvinceGroup? middleParent = Made.Find(group => group.Id == parentId);
+            GroupDraft? draftParent = groups.Find(group => group.Id == parentId);
+            string parentName = middleParent?.Name ?? draftParent!.Name.Trim();
+            MapColour colour = middleParent?.Colour ?? colourOf(draftParent!.ColourText);
+            ProvinceGroup middle = new ProvinceGroup(StableIds.NewGroupId(), parentName, colour, levelId, parentId);
+            Made.Add(middle);
+            middleOf[key] = middle.Id;
+            return middle.Id;
+        }
     }
 
     private static GroupLevel? FindLevel(AttributeDefinition? family, string levelId)
