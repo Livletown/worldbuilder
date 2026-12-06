@@ -21,10 +21,20 @@
 // map changes until such a tool is used.
 //
 // HOW (plain geometry, no tricks):
-//   1. the piece's inner positions must appear, in order, in the whole
-//      line (a cut never moves the positions it keeps);
-//   2. its two ends must lie on the whole line (a cut adds a new position
-//      on a segment);
+// (Steps 1 and 2 are in RecipePieceMatching.cs.)
+//   1. the piece's inner positions that are positions of the whole line
+//      must appear there, in order, one after the other (a cut never moves
+//      the positions it keeps). Its other inner positions are ones that
+//      "fit to neighbours" added on the whole line's segments (it adds
+//      positions along long segments: OutlineFitter.Densify, subset 1.1);
+//   2. every position of the piece, its two ends included, must lie on
+//      the whole line, within a tolerance, from start to end (a cut adds
+//      a new position on a segment; fitting may pull a position onto a
+//      neighbour's border, by at most the fit distance). Bug fixed in
+//      0.17.1: before, every inner position had to be one of the whole
+//      line's own, so with "Fit to neighbours" on (the default) a resized
+//      province lost its recipes after the first resize, and the next
+//      resizes only stretched its details;
 //   3. each end is projected on the guide (the closest point on it); the
 //      piece's guide is: its start, the guide's positions between the two
 //      projections, its end. A guide much longer than the piece itself
@@ -69,11 +79,42 @@ public static class RecipePieces
     public static BorderRecipe? PieceOf(BorderRecipe whole, IReadOnlyList<Position> wholeLine, string pieceId,
         IReadOnlyList<Position> piece)
     {
+        return PieceOf(whole, wholeLine, pieceId, piece, EndTolerance);
+    }
+
+    /// <summary>
+    /// As <see cref="PieceOf(BorderRecipe, IReadOnlyList{Position}, string, IReadOnlyList{Position})"/>,
+    /// with a chosen tolerance: how far, in map units, a position of the
+    /// piece may be from the whole line. Example: after a resize with
+    /// "Fit to neighbours", the fit distance (a position pulled onto a
+    /// neighbour's border moved by at most that much).
+    /// </summary>
+    /// <param name="whole">The recipe of the whole line (its border ID is not used).</param>
+    /// <param name="wholeLine">The whole line, from its start to its end.</param>
+    /// <param name="pieceId">The ID of the piece's border, for the new recipe.</param>
+    /// <param name="piece">The piece's line, in the same direction as the whole line.</param>
+    /// <param name="tolerance">The tolerance, in map units; values below <see cref="EndTolerance"/> count as EndTolerance.</param>
+    /// <returns>The piece's recipe, or null.</returns>
+    public static BorderRecipe? PieceOf(BorderRecipe whole, IReadOnlyList<Position> wholeLine, string pieceId,
+        IReadOnlyList<Position> piece, double tolerance)
+    {
+        ArgumentNullException.ThrowIfNull(wholeLine);
+        return PieceOf(whole, wholeLine, new HashSet<Position>(wholeLine), pieceId, piece, tolerance);
+    }
+
+    // As the public PieceOf, with the set of the whole line's positions
+    // made once by the caller (RecipePieceIndex makes it once per line,
+    // not once per piece: a big resize checks hundreds of pieces).
+    internal static BorderRecipe? PieceOf(BorderRecipe whole, IReadOnlyList<Position> wholeLine, HashSet<Position> wholePositions,
+        string pieceId, IReadOnlyList<Position> piece, double tolerance)
+    {
         ArgumentNullException.ThrowIfNull(whole);
         ArgumentNullException.ThrowIfNull(wholeLine);
         ArgumentNullException.ThrowIfNull(pieceId);
         ArgumentNullException.ThrowIfNull(piece);
-        if (piece.Count < 3 || wholeLine.Count < 2 || whole.Guide.Count < 2 || !LiesOnLine(wholeLine, piece))
+        double usedTolerance = double.IsFinite(tolerance) ? Math.Max(tolerance, EndTolerance) : EndTolerance;
+        if (piece.Count < 3 || wholeLine.Count < 2 || whole.Guide.Count < 2
+            || !RecipePieceMatching.LiesOnLine(wholeLine, wholePositions, piece, usedTolerance))
         {
             return null;
         }
@@ -88,31 +129,11 @@ public static class RecipePieces
             whole.Extras);
     }
 
-    // Steps 1 and 2 of the file header: true when the piece is a run of the
-    // whole line, with its two ends on the segments just around that run.
-    private static bool LiesOnLine(IReadOnlyList<Position> wholeLine, IReadOnlyList<Position> piece)
-    {
-        // A closed line (a loop: an island drawn in one stroke) can be cut
-        // anywhere, so a piece may run over the loop's start. Going round
-        // the loop twice lets such a piece be found as one run.
-        List<Position> line = Twice(wholeLine);
-        int first = FindInnerRun(line, piece);
-        if (first < 0)
-        {
-            return false;
-        }
-
-        int last = first + piece.Count - 3;
-        return last + 1 < line.Count
-            && SegmentMath.DistanceToSegment(piece[0], line[first - 1], line[first]) <= EndTolerance
-            && SegmentMath.DistanceToSegment(piece[piece.Count - 1], line[last], line[last + 1]) <= EndTolerance;
-    }
-
     // Step 3 of the file header: the part of the guide between the two
     // ends, starting and ending exactly on them; null when not found.
     private static List<Position>? GuideBetween(IReadOnlyList<Position> wholeGuide, Position start, Position end)
     {
-        List<Position> guide = Twice(wholeGuide);
+        List<Position> guide = RecipePieceMatching.Twice(wholeGuide);
         bool closed = guide.Count > wholeGuide.Count;
         // A loop's end must be found less than one round after its start.
         double oneRound = LengthOf(wholeGuide);
@@ -139,46 +160,6 @@ public static class RecipePieces
 
         result.Add(end);
         return result;
-    }
-
-    // A copy of a line; a closed line (first position = last) goes round twice.
-    private static List<Position> Twice(IReadOnlyList<Position> line)
-    {
-        List<Position> result = new List<Position>(line);
-        if (line.Count > 2 && line[0] == line[line.Count - 1])
-        {
-            for (int i = 1; i < line.Count; i++)
-            {
-                result.Add(line[i]);
-            }
-        }
-
-        return result;
-    }
-
-    // The index in the line where the piece's inner positions (all but its
-    // two ends) start, in the same order, or -1 when they are not there.
-    // The search starts at 1: a run needs a segment before it for the
-    // piece's start (on a loop gone round twice, a run at index 0 is also
-    // found later, in the second round).
-    private static int FindInnerRun(List<Position> line, IReadOnlyList<Position> piece)
-    {
-        int innerCount = piece.Count - 2;
-        for (int start = 1; start + innerCount <= line.Count; start++)
-        {
-            bool same = true;
-            for (int k = 0; k < innerCount && same; k++)
-            {
-                same = line[start + k] == piece[k + 1];
-            }
-
-            if (same)
-            {
-                return start;
-            }
-        }
-
-        return -1;
     }
 
     // The length of a line, in map units.

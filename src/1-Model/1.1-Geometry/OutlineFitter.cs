@@ -3,8 +3,10 @@
 // WHAT: the arithmetic of "fit a moved province to its neighbours" (step 6b):
 //   - Densify: add positions along long straight segments of an outline, so
 //     that no two neighbouring positions are farther apart than a given step;
-//   - SnapToBorders: move every position that lies within the fit distance
-//     of an existing border onto that border;
+//   - FitToBorders: densify, then move every position that lies within the
+//     fit distance of an existing border onto that border (the nearest
+//     junction first, as the pen does), then take out again the added
+//     positions that were not needed (0.17.1);
 //   - DistanceToOutline: how far a position is from a closed outline.
 //
 // WHY: a province dragged next to others never lands exactly against them:
@@ -70,27 +72,51 @@ internal static class OutlineFitter
     }
 
     /// <summary>
-    /// Moves each position that lies within the fit distance of a junction
-    /// or border onto it (the nearest junction first, as the pen does), and
-    /// drops positions that land on the one before them.
+    /// Fits a closed outline to the borders near it: <see cref="Densify"/>
+    /// (step: half the fit distance), then each position within the fit
+    /// distance of a junction or border is moved onto it (a position that
+    /// lands on the one before it is dropped). Last, the positions Densify
+    /// added are taken out again where they were not pulled and their two
+    /// neighbours were not pulled either. Such a position lies on a
+    /// straight segment of the outline between two unmoved positions of that
+    /// same segment, so taking it out leaves the drawn line exactly the same.
+    /// Its neighbours may be taken out too: the nearest kept ones are still
+    /// unmoved and on the same segment (the first and last positions are
+    /// the original's, never taken out).
+    /// WHY (0.17.1): without this, every move or resize with "Fit to
+    /// neighbours" filled the borders with useless positions (a coast of
+    /// 300 positions became one of 2,000 at a close zoom): bigger files,
+    /// slower drawing, and the border no longer matched its styled line, so
+    /// its recipe was lost and the next resize stretched it (RecipePieces.cs).
     /// </summary>
     /// <param name="graph">The borders to fit to.</param>
     /// <param name="outline">A closed outline (first position repeated at the end).</param>
     /// <param name="fitDistance">How far a position may be pulled, greater than 0.</param>
     /// <param name="movedAny">Set to true when at least one position was pulled.</param>
     /// <returns>A new closed outline.</returns>
-    public static List<Position> SnapToBorders(BorderGraph graph, IReadOnlyList<Position> outline, double fitDistance, out bool movedAny)
+    public static List<Position> FitToBorders(BorderGraph graph, IReadOnlyList<Position> outline, double fitDistance, out bool movedAny)
     {
-        NearbyElements nearby = new NearbyElements(graph, BoundingBox.Around(outline), fitDistance);
-        List<Position> result = new List<Position>();
+        List<Position> dense = Densify(outline, fitDistance / 2);
+        List<bool> added = AddedByDensify(outline, dense);
+        NearbyElements nearby = new NearbyElements(graph, BoundingBox.Around(dense), fitDistance);
+        List<Position> pulled = new List<Position>();
+        List<bool> stayed = new List<bool>();
         movedAny = false;
-        for (int i = 0; i < outline.Count; i++)
+        foreach (Position p in dense)
         {
-            Position moved = nearby.Snap(outline[i]);
-            movedAny = movedAny || moved != outline[i];
-            if (result.Count == 0 || result[result.Count - 1] != moved)
+            Position moved = nearby.Snap(p);
+            pulled.Add(moved);
+            stayed.Add(moved == p);
+            movedAny = movedAny || moved != p;
+        }
+
+        List<Position> result = new List<Position>();
+        for (int i = 0; i < pulled.Count; i++)
+        {
+            bool useless = i > 0 && i < pulled.Count - 1 && added[i] && stayed[i - 1] && stayed[i] && stayed[i + 1];
+            if (!useless && (result.Count == 0 || result[result.Count - 1] != pulled[i]))
             {
-                result.Add(moved);
+                result.Add(pulled[i]);
             }
         }
 
@@ -101,6 +127,29 @@ internal static class OutlineFitter
         }
 
         return result;
+    }
+
+    // For each position of the densified outline: true when Densify added
+    // it, false when it is one of the original outline's (Densify keeps
+    // them all, in order, and adds positions only between them).
+    private static List<bool> AddedByDensify(IReadOnlyList<Position> original, List<Position> dense)
+    {
+        List<bool> added = new List<bool>();
+        int next = 0;
+        foreach (Position p in dense)
+        {
+            if (next < original.Count && p == original[next])
+            {
+                added.Add(false);
+                next++;
+            }
+            else
+            {
+                added.Add(true);
+            }
+        }
+
+        return added;
     }
 
     /// <summary>The shortest distance from a position to any segment of an outline.</summary>

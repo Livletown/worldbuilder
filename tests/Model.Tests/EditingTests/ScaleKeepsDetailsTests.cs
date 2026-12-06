@@ -5,7 +5,10 @@
 // province with "Regenerate border styles" must give its styled borders
 // details of the usual size, also when:
 //   - the styled border was cut by a later line (piece recipes);
-//   - the province was already resized or moved once (recipes follow).
+//   - the province was already resized or moved once (recipes follow);
+//   - "Fit to neighbours" is on (the tools' default; 0.17.1 fix: fitting
+//     added positions to the borders, so their recipes were lost after the
+//     first resize and the next resizes only stretched the details).
 //
 // WHY: before the fix, a recipe was kept only for a styled border never
 // cut and never moved, so in a real map most borders were just stretched.
@@ -95,6 +98,82 @@ public sealed class ScaleKeepsDetailsTests
 
         double after = MeanSegment(editor, id);
         Assert.True(after < start * 1.8, $"details stretched after two resizes: {start:0.00} -> {after:0.00}");
+    }
+
+    [Fact]
+    public void Three_resizes_with_fit_to_neighbours_keep_regenerating_the_details()
+    {
+        // As the Scale tool does it: fitting on (12 screen pixels), snap 8
+        // pixels, at a close zoom (1 pixel = 1 map unit) and a far one.
+        foreach (double unitsPerPixel in new[] { 1.0, 10.0 })
+        {
+            MapEditor editor = StyledIsland("noisy-fractured");
+            string id = editor.Map.Provinces[0].Id;
+            double start = MeanSegment(editor, id);
+            for (int resize = 0; resize < 3; resize++)
+            {
+                ShapeTransform bigger = new ShapeTransform(new Position(0, 0), new Position(350, 300), 1.5, 0);
+                CommandResult result = editor.Execute(new TransformProvincesCommand(new[] { id }, bigger,
+                    12 * unitsPerPixel, 8 * unitsPerPixel, BorderRestyler.For(editor)));
+
+                Assert.True(result.WasDone, result.RefusalReason);
+                Assert.NotNull(editor.FindRecipe(editor.Map.Borders[0].Id));
+            }
+
+            double after = MeanSegment(editor, id);
+            Assert.True(after < start * 1.5, $"details stretched after three fitted resizes: {start:0.00} -> {after:0.00}");
+            Assert.True(after > start / 1.5, $"positions were added: mean segment {start:0.00} -> {after:0.00}");
+        }
+    }
+
+    [Fact]
+    public void Moving_with_fit_to_neighbours_in_empty_space_adds_no_positions()
+    {
+        MapEditor editor = StyledIsland("smooth");
+        string id = editor.Map.Provinces[0].Id;
+        int before = editor.Map.FullLine(editor.Map.Borders[0]).Count;
+
+        Assert.True(editor.Execute(new TransformProvincesCommand(new[] { id }, ShapeTransform.Move(new Position(1000, 0)), 12,
+            8, BorderRestyler.For(editor), false)).WasDone);
+
+        Assert.Equal(before, editor.Map.FullLine(editor.Map.Borders[0]).Count);
+        Assert.NotNull(editor.FindRecipe(editor.Map.Borders[0].Id));
+    }
+
+    [Fact]
+    public void A_province_resized_next_to_a_neighbour_keeps_recipes_on_its_free_coast()
+    {
+        // A plain square neighbour on the left, a little away from the
+        // island; the island is resized a little with fitting on, so its
+        // outline is pulled onto the square's side (the coast's ends move by
+        // up to the fit distance), and its coast must keep a recipe, twice.
+        MapEditor editor = StyledIsland("noisy-fractured");
+        string id = editor.Map.Provinces[0].Id;
+        List<Position> square = new List<Position>
+        {
+            new Position(-400, 100), new Position(70, 100), new Position(70, 480), new Position(-400, 480), new Position(-400, 100),
+        };
+        Assert.True(editor.Execute(new DrawLineCommand(square, Snap)).WasDone);
+
+        for (int resize = 0; resize < 2; resize++)
+        {
+            ShapeTransform bigger = new ShapeTransform(new Position(0, 0), new Position(350, 300), 1.05, 0);
+            CommandResult result = editor.Execute(new TransformProvincesCommand(new[] { id }, bigger, 20, Snap, BorderRestyler.For(editor)));
+            Assert.True(result.WasDone, result.RefusalReason);
+            int styledPositions = 0;
+            int allPositions = 0;
+            foreach (ProvinceRing ring in editor.Map.GetProvince(id).Rings)
+            {
+                foreach (BorderStep step in ring.Steps)
+                {
+                    int count = editor.Map.FullLine(editor.Map.GetBorder(step.BorderId)).Count;
+                    allPositions += count;
+                    styledPositions += editor.FindRecipe(step.BorderId) != null ? count : 0;
+                }
+            }
+
+            Assert.True(styledPositions > allPositions / 2, $"only {styledPositions} of {allPositions} positions keep a recipe");
+        }
     }
 
     [Fact]
