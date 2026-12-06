@@ -159,7 +159,7 @@ public sealed class MapLegend
         return name + ": " + levelName;
     }
 
-    // Overlapping families (format 1.10): a province striped in several
+    // Overlapping families (format 1.11): a province striped in several
     // groups of the level shown counts in each of them, not only in its
     // main group (KeyOf gives the main one).
     private static void CountOtherGroups(AttributeDefinition attribute, AttributeValue value, string? levelId,

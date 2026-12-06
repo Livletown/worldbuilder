@@ -176,7 +176,7 @@ public sealed partial class AttributeBook
 
         foreach (KeyValuePair<string, AttributeValue> entry in values[familyId])
         {
-            // Through every parent (format 1.10: in an overlapping family a
+            // Through every parent (format 1.11: in an overlapping family a
             // province may be in several groups of this level).
             if (family.GroupsAtLevel(entry.Value.ChoiceId!, group.LevelId).Exists(found => found.Id == groupId))
             {
@@ -189,7 +189,7 @@ public sealed partial class AttributeBook
     }
 
     /// <summary>
-    /// Every tag used by the attributes and groups of this book (format 1.10),
+    /// Every tag used by the attributes and groups of this book (format 1.11),
     /// each once (capitals ignored), sorted A to Z.
     /// </summary>
     /// <returns>A new list, empty when nothing is tagged.</returns>

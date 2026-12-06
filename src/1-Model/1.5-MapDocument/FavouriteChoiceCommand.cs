@@ -1,7 +1,7 @@
 // FavouriteChoiceCommand.cs
 //
 // WHAT: the command "star this choice" (or take its star away) for a
-// category attribute, for example the religion "Old Faith" (format 1.10).
+// category attribute, for example the religion "Old Faith" (format 1.11).
 //
 // WHY: the project owner asked that, when a map mode has more than 10
 // values, the Paint tool lists only the favourites (as for groups,

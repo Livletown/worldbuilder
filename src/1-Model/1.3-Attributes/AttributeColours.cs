@@ -63,7 +63,7 @@ public static class AttributeColours
     }
 
     /// <summary>
-    /// The colours of the stripes of a value on a group level (format 1.10):
+    /// The colours of the stripes of a value on a group level (format 1.11):
     /// in an overlapping family, a province whose group lies in several
     /// groups of the level shown is striped in all their colours, the main
     /// group's first. Null when there is nothing to stripe (one group or none).

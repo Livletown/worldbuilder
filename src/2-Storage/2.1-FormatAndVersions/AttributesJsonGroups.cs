@@ -32,7 +32,7 @@ internal static partial class AttributesJson
     {
         if (family.GroupsMayOverlap)
         {
-            writer.WriteBoolean(FieldNames.Overlapping, true);  // 1.10, written only when on
+            writer.WriteBoolean(FieldNames.Overlapping, true);  // 1.11, written only when on
         }
 
         writer.WriteStartArray(FieldNames.Levels);
@@ -70,7 +70,7 @@ internal static partial class AttributesJson
                 writer.WriteNumber(FieldNames.LastUsed, group.LastUsed);
             }
 
-            // 1.10, each written only when set.
+            // 1.11, each written only when set.
             if (group.OtherParentIds.Count > 0)
             {
                 WriteTextList(writer, FieldNames.OtherParents, group.OtherParentIds);
@@ -137,7 +137,7 @@ internal static partial class AttributesJson
         }
     }
 
-    // An app of format 1.9 keeps "otherParents" untouched (an unknown
+    // An app of format 1.10 keeps "otherParents" untouched (an unknown
     // field), even when it removes one of those groups or moves a group to
     // another level. Such links no longer mean anything: they are dropped
     // on reading instead of refusing the whole map (as for city values in
@@ -184,7 +184,7 @@ internal static partial class AttributesJson
         return result;
     }
 
-    // Writes "tags" and "hidden" (format 1.10), each only when set.
+    // Writes "tags" and "hidden" (format 1.11), each only when set.
     private static void WriteLabels(Utf8JsonWriter writer, IReadOnlyList<string> tags, bool hidden)
     {
         if (tags.Count > 0)
@@ -272,7 +272,7 @@ internal static partial class AttributesJson
             allowed.AddRange(new[] { FieldNames.Levels, FieldNames.Groups, FieldNames.Overlapping });
         }
 
-        // Every kind may carry tags and be hidden (format 1.10).
+        // Every kind may carry tags and be hidden (format 1.11).
         allowed.AddRange(new[] { FieldNames.Tags, FieldNames.Hidden });
 
         foreach (string known in FieldNames.KnownInAttribute)

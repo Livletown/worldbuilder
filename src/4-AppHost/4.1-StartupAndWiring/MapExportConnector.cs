@@ -54,7 +54,10 @@ public sealed class MapExportConnector : IMapExport
         // full detail. Preparing 5,000 provinces again takes a fraction of a
         // second (measured in the step 11 speed test with the picture itself).
         ProvinceShapes shapes = new ProvinceShapes(request.Map);
-        ExportScene scene = new ExportScene(request.Map, shapes, request.Features, request.Timed, request.AttributeId, request.LevelId);
+        ExportScene scene = new ExportScene(request.Map, shapes, request.Features, request.Timed, request.AttributeId, request.LevelId)
+        {
+            Look = request.Look,
+        };
         return settings.Format == ExportFormat.Svg
             ? SvgMapWriter.Export(scene, settings, request.DateId)
             : PngMapPainter.Export(scene, settings, request.DateId);

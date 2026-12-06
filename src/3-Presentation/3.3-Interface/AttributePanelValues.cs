@@ -109,7 +109,7 @@ public sealed partial class AttributePanel
         {
             if (attribute.Hidden && !session.ShowHidden)
             {
-                continue;  // format 1.10: a hidden attribute has no value rows (View > Show hidden)
+                continue;  // format 1.11: a hidden attribute has no value rows (View > Show hidden)
             }
 
             if (attribute.Kind == AttributeKind.Groups)

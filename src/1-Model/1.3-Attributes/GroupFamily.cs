@@ -24,7 +24,7 @@
 // used: LastUsed is a counter, not a date (bigger = more recent; 0 = never),
 // so the file does not depend on the computer's clock.
 //
-// OVERLAPPING GROUPS (format 1.10, the project owner's choice after
+// OVERLAPPING GROUPS (format 1.11, the project owner's choice after
 // 0.18.0): in a family whose switch "groups may overlap" is on
 // (AttributeDefinition.GroupsMayOverlap), a group may lie in SEVERAL groups
 // of the level just above: its main parent (ParentId, the one an older app
@@ -33,12 +33,12 @@
 // level's map shows them striped in the colours of all of them. The owner
 // wants this to navigate more easily with a suggestive hierarchy.
 //
-// DATED MOVES (format 1.10, the project owner's request "including through
+// DATED MOVES (format 1.11, the project owner's request "including through
 // dates"): a group may move to another larger group from a date on
 // (ParentChanges, ParentChange.cs). The family itself does not change with
 // time; subset 1.4 works out each group's larger group at a date.
 //
-// TAGS AND HIDDEN (format 1.10): a group can carry tags (TagList.cs) and be
+// TAGS AND HIDDEN (format 1.11): a group can carry tags (TagList.cs) and be
 // hidden: a hidden group is left out of the lists (still drawn on the map),
 // so a level with thousands of groups shows only the ones worked on.
 
@@ -89,10 +89,10 @@ public sealed class ProvinceGroup
     /// <param name="extras">Fields from newer app versions, kept unchanged; null means none.</param>
     /// <param name="favourite">True when the user starred it (shown first in the lists).</param>
     /// <param name="lastUsed">When it was last used: bigger is more recent, 0 means never (see the file header).</param>
-    /// <param name="otherParentIds">Its other larger groups (overlapping families only, format 1.10); null means none.</param>
+    /// <param name="otherParentIds">Its other larger groups (overlapping families only, format 1.11); null means none.</param>
     /// <param name="tags">Its tags (cleaned by <see cref="TagList.Clean"/>); null means none.</param>
-    /// <param name="hidden">True when it is left out of the lists (format 1.10).</param>
-    /// <param name="parentChanges">Its dated moves to other larger groups (format 1.10); null means none.</param>
+    /// <param name="hidden">True when it is left out of the lists (format 1.11).</param>
+    /// <param name="parentChanges">Its dated moves to other larger groups (format 1.11); null means none.</param>
     public ProvinceGroup(string id, string name, MapColour colour, string levelId, string? parentId, ExtraFields? extras = null,
         bool favourite = false, int lastUsed = 0, IEnumerable<string>? otherParentIds = null, IEnumerable<string>? tags = null,
         bool hidden = false, IEnumerable<ParentChange>? parentChanges = null)
@@ -138,17 +138,17 @@ public sealed class ProvinceGroup
     /// <summary>When provinces were last put in it: bigger is more recent, 0 means never (0.18.0).</summary>
     public int LastUsed { get; }
 
-    /// <summary>Its other larger groups, after the main one (format 1.10; empty unless its family allows overlaps).</summary>
+    /// <summary>Its other larger groups, after the main one (format 1.11; empty unless its family allows overlaps).</summary>
     public IReadOnlyList<string> OtherParentIds { get; }
 
-    /// <summary>Its tags, for example "draft" (format 1.10).</summary>
+    /// <summary>Its tags, for example "draft" (format 1.11).</summary>
     public IReadOnlyList<string> Tags { get; }
 
-    /// <summary>True when it is left out of the lists (format 1.10); it is still drawn on the map.</summary>
+    /// <summary>True when it is left out of the lists (format 1.11); it is still drawn on the map.</summary>
     public bool Hidden { get; }
 
     /// <summary>
-    /// Its dated moves (format 1.10): from each change's date on, it lies in
+    /// Its dated moves (format 1.11): from each change's date on, it lies in
     /// that change's larger groups instead (ParentChange.cs). ParentId and
     /// OtherParentIds hold before the first change. In a book worked out at
     /// a date (subset 1.4), ParentId and OtherParentIds already are the ones
@@ -205,7 +205,7 @@ public sealed class ProvinceGroup
         return new ProvinceGroup(Id, Name, Colour, LevelId, ParentId, Extras, Favourite, lastUsed, OtherParentIds, Tags, Hidden, ParentChanges);
     }
 
-    /// <summary>A copy with other larger groups besides the main one (format 1.10).</summary>
+    /// <summary>A copy with other larger groups besides the main one (format 1.11).</summary>
     /// <param name="otherParentIds">The other parents' IDs (empty for none).</param>
     /// <returns>The copy.</returns>
     public ProvinceGroup WithOtherParents(IEnumerable<string> otherParentIds)
@@ -214,7 +214,7 @@ public sealed class ProvinceGroup
         return new ProvinceGroup(Id, Name, Colour, LevelId, ParentId, Extras, Favourite, LastUsed, otherParentIds, Tags, Hidden, ParentChanges);
     }
 
-    /// <summary>A copy with other tags and hidden or not (format 1.10).</summary>
+    /// <summary>A copy with other tags and hidden or not (format 1.11).</summary>
     /// <param name="tags">The new tags.</param>
     /// <param name="hidden">True to leave it out of the lists.</param>
     /// <returns>The copy.</returns>
@@ -247,7 +247,7 @@ public sealed class ProvinceGroup
         return new ProvinceGroup(Id, Name, Colour, LevelId, parentId, Extras, Favourite, LastUsed, otherParentIds, Tags, Hidden, ParentChanges);
     }
 
-    /// <summary>A copy with other dated moves (format 1.10).</summary>
+    /// <summary>A copy with other dated moves (format 1.11).</summary>
     /// <param name="parentChanges">The new dated moves (empty for none).</param>
     /// <returns>The copy.</returns>
     public ProvinceGroup WithParentChanges(IEnumerable<ParentChange> parentChanges)

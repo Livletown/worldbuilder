@@ -12,7 +12,7 @@
 // The last rule is what makes groups nest: a province is in at most one
 // group per level, and the larger groups follow from the parents.
 //
-// Overlapping families (format 1.10): AttributeDefinitionOverlap.cs.
+// Overlapping families (format 1.11): AttributeDefinitionOverlap.cs.
 
 using System;
 using System.Collections.Generic;
@@ -34,7 +34,7 @@ public sealed partial class AttributeDefinition
     /// <summary>For a group family: its groups, in the user's order; otherwise empty.</summary>
     public IReadOnlyList<ProvinceGroup> Groups { get; }
 
-    /// <summary>For a group family: true when a group may lie in several groups of the level above (format 1.10).</summary>
+    /// <summary>For a group family: true when a group may lie in several groups of the level above (format 1.11).</summary>
     public bool GroupsMayOverlap { get; }
 
     /// <summary>Makes a group family.</summary>
@@ -43,7 +43,7 @@ public sealed partial class AttributeDefinition
     /// <param name="levels">Its levels, smallest first (at least one).</param>
     /// <param name="groups">Its groups (may be empty).</param>
     /// <param name="extras">Fields from newer versions, or null.</param>
-    /// <param name="overlapping">True when groups may have several parents (format 1.10).</param>
+    /// <param name="overlapping">True when groups may have several parents (format 1.11).</param>
     /// <returns>The family.</returns>
     /// <exception cref="ArgumentException">When the levels and groups break a rule of the file header.</exception>
     public static AttributeDefinition MakeGroups(string id, string name, IEnumerable<GroupLevel> levels,

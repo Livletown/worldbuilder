@@ -1,6 +1,6 @@
 // ParentChange.cs
 //
-// WHAT: one line of a group's history (format 1.10): "from this date on,
+// WHAT: one line of a group's history (format 1.11): "from this date on,
 // the group lies in this larger group" (or in none, when ParentId is
 // null), and, in a family whose groups may overlap, also in these other
 // larger groups. Example: from "Year 1204", the area Léon lies in the

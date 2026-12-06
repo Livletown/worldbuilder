@@ -23,7 +23,7 @@ public sealed class CategoryChoice
     /// <param name="name">The name shown to the user (may be empty).</param>
     /// <param name="colour">Its colour on the map.</param>
     /// <param name="extras">Fields from newer app versions, kept unchanged; null means none.</param>
-    /// <param name="favourite">True when the user starred it (format 1.10).</param>
+    /// <param name="favourite">True when the user starred it (format 1.11).</param>
     public CategoryChoice(string id, string name, MapColour colour, ExtraFields? extras = null, bool favourite = false)
     {
         ArgumentNullException.ThrowIfNull(id);

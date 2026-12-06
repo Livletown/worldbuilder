@@ -1,6 +1,6 @@
 // OverlapDraftTests.cs
 //
-// WHAT: the attribute window's drafts with format 1.10 (found by the
+// WHAT: the attribute window's drafts with format 1.11 (found by the
 // review of the project owner's requests after 0.18.0): tags, hidden,
 // starred values and "Also in" survive a trip through the draft; unticking
 // "groups may overlap" drops the other larger groups; a group whose main

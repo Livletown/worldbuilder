@@ -30,7 +30,7 @@ using Worldbuilder.Model.Geometry;
 namespace Worldbuilder.Presentation.Rendering;
 
 /// <summary>The renderer's prepared provinces (see the file header).</summary>
-public sealed class ProvinceShapes
+public sealed partial class ProvinceShapes
 {
     private readonly ProvinceMap map;
     private readonly BorderLines lines;
@@ -61,6 +61,13 @@ public sealed class ProvinceShapes
 
     /// <summary>The spatial index of province boxes (by province ID).</summary>
     public GridIndex Index { get; }
+
+    /// <summary>
+    /// Goes up by one after every Update that changed something, so that
+    /// things made from the shapes (the names on the map, NameLabels.cs)
+    /// know when to be made again.
+    /// </summary>
+    public long Version { get; private set; }
 
     /// <summary>How many provinces are prepared.</summary>
     public int Count
@@ -158,6 +165,11 @@ public sealed class ProvinceShapes
             {
                 touched.UnionWith(users);
             }
+        }
+
+        if (touched.Count > 0 || changedBorders.Count > 0)
+        {
+            Version++;
         }
 
         foreach (string provinceId in touched)

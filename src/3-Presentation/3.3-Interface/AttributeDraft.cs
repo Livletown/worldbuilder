@@ -64,13 +64,13 @@ public sealed class AttributeDraft
     /// <summary>For yes/no: the colour of "no" as typed.</summary>
     public string NoColourText { get; set; } = AttributeDefinition.UsualNoColour.ToHex();
 
-    /// <summary>Its tags as typed, separated by commas (format 1.10).</summary>
+    /// <summary>Its tags as typed, separated by commas (format 1.11).</summary>
     public string TagsText { get; set; } = "";
 
-    /// <summary>True when the attribute is hidden from the map mode list and the side panel (format 1.10).</summary>
+    /// <summary>True when the attribute is hidden from the map mode list and the side panel (format 1.11).</summary>
     public bool Hidden { get; set; }
 
-    /// <summary>For a group family: true when a group may lie in several larger groups (format 1.10).</summary>
+    /// <summary>For a group family: true when a group may lie in several larger groups (format 1.11).</summary>
     public bool GroupsMayOverlap { get; set; }
 
     /// <summary>For a group family: the levels, smallest first.</summary>
@@ -249,7 +249,7 @@ public sealed class AttributeDraft
             throw new InvalidOperationException(problem);
         }
 
-        // Tags and "hidden" go on whatever kind was built (format 1.10).
+        // Tags and "hidden" go on whatever kind was built (format 1.11).
         return BuildKind(previous).WithLabels(TagList.FromText(TagsText), Hidden);
     }
 
@@ -282,7 +282,7 @@ public sealed class AttributeDraft
         foreach (ChoiceDraft draft in Choices)
         {
             // An existing choice keeps its extra fields (from newer versions)
-            // and its star (format 1.10: stars are given in the Paint row).
+            // and its star (format 1.11: stars are given in the Paint row).
             CategoryChoice? before = previous?.FindChoice(draft.Id);
             choices.Add(new CategoryChoice(draft.Id, draft.Name.Trim(), Colour(draft.ColourText), before?.Extras, before != null && before.Favourite));
         }

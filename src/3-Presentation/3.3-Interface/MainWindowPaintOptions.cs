@@ -106,7 +106,7 @@ public sealed partial class MainWindow
     }
 
     // The groups of a level that the Paint list may offer: all of them, less
-    // the hidden ones unless View > Show hidden is on (format 1.10). The
+    // the hidden ones unless View > Show hidden is on (format 1.11). The
     // group being painted with stays, even hidden. Counting from the same
     // rows as the list keeps "more than 10" and "no favourites" honest.
     private List<GroupRow> PaintableGroupRows(AttributeDefinition family, string levelId)

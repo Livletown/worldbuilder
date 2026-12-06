@@ -232,7 +232,7 @@ public sealed partial class AttributeDialog : Window
             : Brushes.Transparent;
     }
 
-    // Tags and "Hidden" (format 1.10), for every kind: to organise long
+    // Tags and "Hidden" (format 1.11), for every kind: to organise long
     // lists of attributes (the project owner's request after 0.18.0).
     private StackPanel MakeLabelsRow()
     {

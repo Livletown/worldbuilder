@@ -10,7 +10,7 @@
 // Key 1 shows mode 1, key 2 mode 2, ... key 9 mode 9, and key 0 mode 10.
 // Modes after the tenth have no key; they are still in the "Map mode" list.
 //
-// HIDDEN AND TAGS (format 1.10): hidden attributes are left out unless
+// HIDDEN AND TAGS (format 1.11): hidden attributes are left out unless
 // "Show hidden" is ticked (View menu), and the "Tag" list next to the map
 // modes keeps only the attributes with one tag.
 //
@@ -41,8 +41,8 @@ public static class MapModeList
 
     /// <summary>The map modes of a map, in order: plain provinces first, then each attribute.</summary>
     /// <param name="book">The map's attribute book.</param>
-    /// <param name="showHidden">True to list hidden attributes too (format 1.10).</param>
-    /// <param name="tag">Only the attributes with this tag (format 1.10), or null for all.</param>
+    /// <param name="showHidden">True to list hidden attributes too (format 1.11).</param>
+    /// <param name="tag">Only the attributes with this tag (format 1.11), or null for all.</param>
     /// <returns>The modes. Attributes made by a newer app are left out (they cannot be shown).</returns>
     public static List<MapModeEntry> Build(AttributeBook book, bool showHidden = true, string? tag = null)
     {

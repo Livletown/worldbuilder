@@ -12,7 +12,8 @@
 //      cities (FeaturesJson.cs) and (format 1.5) the history's dates and
 //      each province's dated values (HistoryJson.cs), (format 1.6) custom
 //      border styles (CustomStylesJson.cs), (format 1.7) the cities' values
-//      (read with the provinces' values), noting every missing or wrong
+//      (read with the provinces' values), (format 1.10) the look of names
+//      and borders (LookJson.cs), noting every missing or wrong
 //      field. Unknown fields are kept (ExtraFields).
 //   5. Check the map's consistency with MapValidator (IDs exist, rings close...).
 //   6. If anything went wrong, throw ONE MapFileException listing every problem.
@@ -33,6 +34,7 @@ using System.Text.Json.Nodes;
 
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.Labels;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.TerrainStyles;
 using Worldbuilder.Model.Time;
@@ -102,7 +104,7 @@ public static class MapJsonReader
         AttributeBook attributes = AttributesJson.Read(top, problems);
         attributes = ProvinceValuesJson.ReadAll(attributes, foundValues, problems);
         Timeline timeline = HistoryJson.ReadDates(top, problems);
-        attributes = AttributesJson.DropMovesAtUnknownDates(attributes, timeline);  // format 1.10
+        attributes = AttributesJson.DropMovesAtUnknownDates(attributes, timeline);  // format 1.11
         ChangeLog changes = HistoryJson.ReadAll(attributes, timeline, foundHistory, problems);
         (attributes, changes) = CityValuesJson.ReadAll(attributes, timeline, changes, cityValues, cityHistory);
         BackgroundImage? background = BackgroundJson.Read(top, problems);
@@ -114,6 +116,7 @@ public static class MapJsonReader
             background = otherBackgrounds[0];
             otherBackgrounds.RemoveAt(0);
         }
+        MapLook look = LookJson.Read(top, problems);
         ExtraFields mapExtras = top.Extras(FieldNames.KnownAtTop);
 
         if (problems.Count > 0)
@@ -122,7 +125,7 @@ public static class MapJsonReader
         }
 
         MapDocument map = new MapDocument(points, borders, recipes, provinces, mapExtras, background, attributes, features,
-            timeline, changes, otherBackgrounds);
+            timeline, changes, otherBackgrounds, look);
         List<string> consistencyProblems = MapValidator.FindProblems(map);
         if (consistencyProblems.Count > 0)
         {

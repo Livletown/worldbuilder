@@ -1,7 +1,7 @@
 // AttributeDefinitionOverlap.cs
 //
 // WHAT: the part of AttributeDefinition ("partial class") for OVERLAPPING
-// group families (format 1.10, GroupFamily.cs explains why): the switch,
+// group families (format 1.11, GroupFamily.cs explains why): the switch,
 // the question "which groups of this level hold this group?", and the
 // checks.
 //
@@ -22,7 +22,7 @@ namespace Worldbuilder.Model.Attributes;
 /// <summary>Overlapping group families (see the file header).</summary>
 public sealed partial class AttributeDefinition
 {
-    /// <summary>A copy of a group family with the overlap switch on or off (format 1.10).</summary>
+    /// <summary>A copy of a group family with the overlap switch on or off (format 1.11).</summary>
     /// <param name="overlapping">True to let groups lie in several larger groups.</param>
     /// <param name="groups">The groups (switching off needs groups without other parents).</param>
     /// <returns>The copy.</returns>
@@ -35,7 +35,7 @@ public sealed partial class AttributeDefinition
 
     /// <summary>
     /// Every group of a level that contains a group, through all its parents
-    /// (format 1.10). Without overlaps, the same single group as
+    /// (format 1.11). Without overlaps, the same single group as
     /// <see cref="GroupAtLevel"/>. The main line comes first, so the first
     /// group is always the one an older app would show.
     /// </summary>
@@ -80,7 +80,7 @@ public sealed partial class AttributeDefinition
         return found;
     }
 
-    // The overlap rules of the file header (format 1.10).
+    // The overlap rules of the file header (format 1.11).
     private static void CheckOtherParents(Family family, Dictionary<string, int> levelIndex, Dictionary<string, ProvinceGroup> groups)
     {
         foreach (ProvinceGroup group in family.Groups)

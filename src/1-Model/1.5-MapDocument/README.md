@@ -2,7 +2,7 @@
 
 **What it does.** One open map, and the ONLY way to change it: the document (geometry, styles, attributes, history together), commands (named, undoable actions), undo/redo history, and change notices for the other sets.
 
-**What it may use / must not do.** May use: 1.1 to 1.4. Nothing outside the model.
+**What it may use / must not do.** May use: 1.1 to 1.4, and 1.8 only for `MapLook` (how names and borders look, kept with the map since format 1.10; changed by `MapEditor.SetLook`, not an undo step, like the background image). Nothing outside the model.
 
 **Why it is built this way.** If every change goes through a command, every change can be undone and traced; there is no hidden way to modify a map.
 
@@ -17,7 +17,7 @@ Step 6c: custom border styles live in `MapFeatures` too (`MapFeaturesStyles.cs`:
  Step 9: time. The editor keeps the attributes with their history (`Timed`, a `TimedAttributes` from 1.4) and the date shown (`ShowDate`, `ShownDateId`; not an undo step, not saved). `Attributes` is the state at the date shown, so attribute commands work unchanged: what they change is written "from this date on" (`MapEditorAttributes.cs`). Date commands (`ITimeCommand`: `AddDateCommand`, `ChangeDateCommand`, `DeleteDateCommand` in `DateCommands.cs`, run by `MapEditorTime.cs`). A province cut in two gives its history to the new piece (`AttributeInheritance`). `MapDocument.Time` holds the dates and dated values for saving.
  Step 10: `ValueOverSpanCommand` (a time command): the selected provinces get one value from a first date until an end date, as one undo step; refused for group families, whose placing rules cannot be applied over a span.
 
-Format 1.10 (time commands): `MoveGroupUnderCommand` and `CancelGroupMoveCommand` (a group in another larger group from a date on), `MoveGroupToFamilyCommand` with `GroupCopies` (a group and its smaller groups copied into another family, the provinces' values moved from a date on; from the start the old groups are removed).
+Format 1.11 (time commands): `MoveGroupUnderCommand` and `CancelGroupMoveCommand` (a group in another larger group from a date on), `MoveGroupToFamilyCommand` with `GroupCopies` (a group and its smaller groups copied into another family, the provinces' values moved from a date on; from the start the old groups are removed).
 
 Step 10c: `TransformProvincesCommand` (move, resize or turn several provinces as one undo step; `ShapeTransform` does the arithmetic with PlainMath; `BorderRestyler` generates styled borders again at the new size), `PasteProvincesCommand` with `CopiedProvince` (copies become new provinces with the same names and values) and `DeleteProvincesCommand`. `ICopiesValues`: a map command can ask the editor to copy values (with their history) to new provinces in the same undo step (`AttributeInheritance.CopyAsked`). Cities behave like provinces for attributes: `SetAttributeValueCommand` and `PlaceInGroupCommand` accept city IDs when given the map's features; values are stored in the same book under the city's ID; `MapEditor.ToDocument` keeps values of existing provinces and cities only.
 

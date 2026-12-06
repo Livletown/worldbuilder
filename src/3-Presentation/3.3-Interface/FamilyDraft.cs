@@ -56,13 +56,13 @@ public sealed class GroupDraft
     /// <summary>True when starred (0.18.0): shown first in the lists.</summary>
     public bool Favourite { get; set; }
 
-    /// <summary>Its tags as typed, separated by commas (format 1.10), for example "draft, coast".</summary>
+    /// <summary>Its tags as typed, separated by commas (format 1.11), for example "draft, coast".</summary>
     public string TagsText { get; set; } = "";
 
-    /// <summary>True when left out of the lists (format 1.10).</summary>
+    /// <summary>True when left out of the lists (format 1.11).</summary>
     public bool Hidden { get; set; }
 
-    /// <summary>Its other larger groups, after the main one (overlapping families only, format 1.10).</summary>
+    /// <summary>Its other larger groups, after the main one (overlapping families only, format 1.11).</summary>
     public List<string> OtherParentIds { get; } = new List<string>();
 }
 
@@ -76,7 +76,7 @@ internal static class FamilyBuilding
     /// <param name="groups">The groups.</param>
     /// <param name="previous">The family being changed (its parents and extra fields are kept), or null.</param>
     /// <param name="colourOf">Reads a typed colour.</param>
-    /// <param name="overlapping">True when groups may lie in several larger groups (format 1.10).</param>
+    /// <param name="overlapping">True when groups may lie in several larger groups (format 1.11).</param>
     /// <returns>The family.</returns>
     public static AttributeDefinition Build(string id, string name, List<LevelDraft> levels, List<GroupDraft> groups,
         AttributeDefinition? previous, Func<string, MapColour> colourOf, bool overlapping = false)
@@ -140,7 +140,7 @@ internal static class FamilyBuilding
         return AttributeDefinition.MakeGroups(id, name, builtLevels, builtGroups, previous?.Extras, overlapping);
     }
 
-    // The other larger groups a group keeps (format 1.10): those still there,
+    // The other larger groups a group keeps (format 1.11): those still there,
     // on the level just above, not the main one, each once. A level change
     // or a removed group simply drops the link (Ctrl+Z brings it back).
     // "parent" is null when the group has no main larger group (left).

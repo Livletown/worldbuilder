@@ -142,7 +142,7 @@ public sealed partial class TimedAttributes
 
     /// <summary>
     /// A copy where a group family (or any attribute) is replaced in the
-    /// starting book AS GIVEN, dated moves included (format 1.10). For
+    /// starting book AS GIVEN, dated moves included (format 1.11). For
     /// commands that change the dated moves themselves; <see cref="WithEdit"/>
     /// would keep the stored ones instead.
     /// </summary>
@@ -157,7 +157,7 @@ public sealed partial class TimedAttributes
         return new TimedAttributes(starting, Timeline, log);
     }
 
-    // The edited book with the families' dated moves kept (format 1.10,
+    // The edited book with the families' dated moves kept (format 1.11,
     // AttributeDefinition.KeepDatedParents): a command or the attribute
     // window works on the families as they are at the date shown.
     private AttributeBook WithDatedMovesKept(AttributeBook after, HistoryDate? date)

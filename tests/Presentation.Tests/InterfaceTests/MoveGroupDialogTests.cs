@@ -1,6 +1,6 @@
 // MoveGroupDialogTests.cs
 //
-// WHAT: the window "Move group" (format 1.10): its choices give the right
+// WHAT: the window "Move group" (format 1.11): its choices give the right
 // command, a dated move shows in the window with a button to take it away,
 // and the side panel runs the command as one undo step.
 

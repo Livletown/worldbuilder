@@ -1,6 +1,6 @@
 // MoveGroupDialog.cs (subset 3.3 Interface)
 //
-// WHAT: the window "Move group" (format 1.10, the project owner's request
+// WHAT: the window "Move group" (format 1.11, the project owner's request
 // "move one subgroup to another group family, including through dates",
 // his choice "Both"), opened by "Move..." under a level's list in the side
 // panel. Two ways, both from a chosen date (or from the start):

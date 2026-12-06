@@ -13,6 +13,7 @@
 
 using System.Threading.Tasks;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.Labels;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
 
@@ -72,7 +73,11 @@ public sealed record MapExportRequest(
     string? LevelId,
     string? DateId,
     BoundingBox ShownArea,
-    ExportChoices Choices);
+    ExportChoices Choices)
+{
+    /// <summary>How names and borders look (0.19.0): the open map's look, so the picture matches the screen.</summary>
+    public MapLook Look { get; init; } = MapLook.Default;
+}
 
 /// <summary>Exports the map as an SVG or PNG file (see the file header).</summary>
 public interface IMapExport

@@ -2,7 +2,8 @@
 //
 // WHAT: the two see-through sheets MapView is made of, stacked:
 //   - MapLayer: the map itself (all visible provinces, then the lone lines,
-//     then the rivers and cities of step 7b);
+//     then the rivers and cities of step 7b, then, since 0.19.0, the names
+//     of regions on top of everything);
 //   - HighlightLayer: only the thick outline round the province under the
 //     cursor, and the marks of the editing tool (stroke, snap marker, selection).
 //
@@ -40,6 +41,7 @@ internal sealed class MapLayer : Control
         owner.Painter.PaintMap(context, owner.Shapes, owner.Viewport, Bounds.Size);
         owner.Painter.PaintLoneLines(context, owner.Lone, owner.Viewport, Bounds.Size);
         FeaturePainter.Paint(context, owner.Features, owner.Viewport, Bounds.Size, owner.Painter.Colouring as ICityColouring);
+        owner.Painter.PaintNames(context, owner.Shapes, owner.Viewport, Bounds.Size);
     }
 }
 

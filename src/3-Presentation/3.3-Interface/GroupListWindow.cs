@@ -7,7 +7,7 @@
 // Everything changes the attribute window's draft only: nothing reaches
 // the map until OK there (Cancel there drops it all), as before.
 //
-// FORMAT 1.10: under the name, the group's tags and "Hidden", and, in an
+// FORMAT 1.11: under the name, the group's tags and "Hidden", and, in an
 // overlapping family, "Also in": its other larger groups (GroupListWindowLinks.cs).
 //
 // WHY A SEPARATE WINDOW: the project owner's request. With thousands of

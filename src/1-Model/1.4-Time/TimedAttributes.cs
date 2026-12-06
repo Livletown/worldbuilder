@@ -12,7 +12,7 @@
 // change, the starting value. StateAt gives it as an ordinary attribute
 // book, so everything built before step 9 (map modes, legend, panel)
 // works at any date without knowing that time exists. Groups that move
-// to another larger group at a date (format 1.10, ParentChange in subset
+// to another larger group at a date (format 1.11, ParentChange in subset
 // 1.3) are put in the larger groups of that date too.
 //
 // EDITING AT A DATE: attribute commands (subset 1.5) still work on one
@@ -179,7 +179,7 @@ public sealed partial class TimedAttributes
         return latest;
     }
 
-    // True when a group of some family moves at a date (format 1.10).
+    // True when a group of some family moves at a date (format 1.11).
     private bool HasDatedMoves()
     {
         foreach (AttributeDefinition attribute in Starting.Attributes)
@@ -246,7 +246,7 @@ public sealed partial class TimedAttributes
         }
     }
 
-    // Every dated move of a group names a date that exists (format 1.10).
+    // Every dated move of a group names a date that exists (format 1.11).
     private void CheckMovesFit(Dictionary<string, double> orders)
     {
         foreach (AttributeDefinition attribute in Starting.Attributes)

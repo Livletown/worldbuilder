@@ -1,6 +1,6 @@
 // OverlapAndTagTests.cs
 //
-// WHAT: format 1.10 in the model (the project owner's requests after
+// WHAT: format 1.11 in the model (the project owner's requests after
 // 0.18.0): overlapping group families (a group in several larger groups:
 // its provinces belong to each, stripes, legend counts) and tags with
 // hiding (HideByTagCommand, one undo step).

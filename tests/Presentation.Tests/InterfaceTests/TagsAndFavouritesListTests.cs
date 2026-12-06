@@ -1,7 +1,7 @@
 // TagsAndFavouritesListTests.cs
 //
 // WHAT: the lists after the project owner's requests of 0.18.0's follow-up
-// (format 1.10): hidden attributes and the "Tag" filter in the map mode
+// (format 1.11): hidden attributes and the "Tag" filter in the map mode
 // list; hidden groups out of the short lists; and the Paint row listing
 // only favourites when a category has more than 10 values.
 

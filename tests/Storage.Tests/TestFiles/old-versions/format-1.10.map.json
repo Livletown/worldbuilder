@@ -10,8 +10,7 @@
         {
           "id": "ch-westron",
           "name": "Westron",
-          "colour": "#3a7bd5",
-          "favourite": true
+          "colour": "#3a7bd5"
         },
         {
           "id": "ch-estvalais",
@@ -32,11 +31,7 @@
     {
       "id": "at-notes",
       "name": "Notes",
-      "kind": "text",
-      "tags": [
-        "draft"
-      ],
-      "hidden": true
+      "kind": "text"
     },
     {
       "id": "at-coastal",
@@ -49,7 +44,6 @@
       "id": "at-geography",
       "name": "Geography",
       "kind": "groups",
-      "overlapping": true,
       "levels": [
         {
           "id": "lv-march",
@@ -68,35 +62,13 @@
           "level": "lv-march",
           "parent": "gr-old-crown",
           "favourite": true,
-          "lastUsed": 3,
-          "otherParents": [
-            "gr-new-realm"
-          ],
-          "parentChanges": [
-            {
-              "date": "dt-1204",
-              "parent": "gr-new-realm",
-              "otherParents": [
-                "gr-old-crown"
-              ]
-            }
-          ]
+          "lastUsed": 3
         },
         {
           "id": "gr-old-crown",
           "name": "The Old Crown",
           "colour": "#8e5bc4",
-          "level": "lv-realm",
-          "tags": [
-            "old"
-          ]
-        },
-        {
-          "id": "gr-new-realm",
-          "name": "The New Realm",
-          "colour": "#f2b134",
-          "level": "lv-realm",
-          "hidden": true
+          "level": "lv-realm"
         }
       ]
     }
@@ -438,5 +410,26 @@
       },
       "roundCorners": false
     }
-  ]
+  ],
+  "look": {
+    "showNames": true,
+    "font": "Palatino Linotype",
+    "bold": false,
+    "italic": true,
+    "capitals": true,
+    "letterSpacing": 0.2,
+    "shape": "curved",
+    "sizeFactor": 0.8,
+    "smallestPixels": 10,
+    "textColour": "#402010",
+    "textOpacity": 0.9,
+    "outlineColour": "#fff8e8",
+    "outlineWidth": 0.08,
+    "hiddenModes": [
+      "provinces"
+    ],
+    "borders": "valuesOnly",
+    "valueBorderColour": "#202020",
+    "valueBorderPixels": 2
+  }
 }

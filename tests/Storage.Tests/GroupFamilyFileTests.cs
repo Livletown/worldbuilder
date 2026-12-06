@@ -119,7 +119,7 @@ public sealed class GroupFamilyFileTests
         Assert.Contains(error.Problems, problem => problem.Contains(expected, StringComparison.Ordinal));
     }
 
-    // Format 1.10: an overlapping family, other parents, tags and hidden are
+    // Format 1.11: an overlapping family, other parents, tags and hidden are
     // saved (only when set) and read back.
     [Fact]
     public void Overlap_tags_and_hidden_are_saved_and_read_back()
@@ -143,7 +143,7 @@ public sealed class GroupFamilyFileTests
         Assert.Equal(saved, MapJsonWriter.Write(MapJsonReader.Read(saved)));
     }
 
-    // A 1.9 app keeps "otherParents" untouched, even after removing that
+    // A 1.10 app keeps "otherParents" untouched, even after removing that
     // group: the link is dropped on reading, the map still opens.
     [Fact]
     public void A_link_to_a_group_that_no_longer_exists_is_dropped_not_refused()
@@ -164,9 +164,9 @@ public sealed class GroupFamilyFileTests
         Assert.Contains(error.Problems, problem => problem.Contains("does not allow overlaps", StringComparison.Ordinal));
     }
 
-    // Format 1.10: dated moves of a group ("parentChanges") are saved and
+    // Format 1.11: dated moves of a group ("parentChanges") are saved and
     // read back; a change at a date that is gone, or naming a group that
-    // is gone (both possible after a 1.9 app edits the file), is fitted
+    // is gone (both possible after a 1.10 app edits the file), is fitted
     // instead of refusing the map.
     [Fact]
     public void Dated_moves_are_saved_read_back_and_forgiven_when_broken()

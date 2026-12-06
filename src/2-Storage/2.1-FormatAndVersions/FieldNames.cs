@@ -31,6 +31,7 @@ public static class FieldNames
     public const string Cities = "cities";
     public const string Dates = "dates";
     public const string BorderStyles = "borderStyles";
+    public const string Look = "look";
 
     // A custom border style (format 1.6, step 6c).
     public const string Version = "version";
@@ -99,19 +100,19 @@ public static class FieldNames
     public const string Favourite = "favourite";
     public const string LastUsed = "lastUsed";
 
-    /// <summary>A group's other larger groups (format 1.10, overlapping families).</summary>
+    /// <summary>A group's other larger groups (format 1.11, overlapping families).</summary>
     public const string OtherParents = "otherParents";
 
-    /// <summary>A group's dated moves to other larger groups (format 1.10).</summary>
+    /// <summary>A group's dated moves to other larger groups (format 1.11).</summary>
     public const string ParentChanges = "parentChanges";
 
-    /// <summary>A group family's switch: groups may lie in several larger groups (format 1.10).</summary>
+    /// <summary>A group family's switch: groups may lie in several larger groups (format 1.11).</summary>
     public const string Overlapping = "overlapping";
 
-    /// <summary>The tags of an attribute or a group (format 1.10).</summary>
+    /// <summary>The tags of an attribute or a group (format 1.11).</summary>
     public const string Tags = "tags";
 
-    /// <summary>True when an attribute or a group is hidden from the lists (format 1.10).</summary>
+    /// <summary>True when an attribute or a group is hidden from the lists (format 1.11).</summary>
     public const string Hidden = "hidden";
 
     // A river (step 7b, format 1.4). "id", "name", "line" and "recipe" are shared above.
@@ -139,7 +140,7 @@ public static class FieldNames
     // these names (the file would then hold the same field twice).
 
     /// <summary>Fields known at the top of the file.</summary>
-    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, OtherBackgrounds, Attributes, Rivers, Cities, Dates, BorderStyles };
+    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, OtherBackgrounds, Attributes, Rivers, Cities, Dates, BorderStyles, Look };
 
     /// <summary>Fields known in a point.</summary>
     public static readonly IReadOnlyList<string> KnownInPoint = new[] { Id, X, Y };
@@ -165,7 +166,7 @@ public static class FieldNames
     /// <summary>Fields known in a choice of a category attribute.</summary>
     public static readonly IReadOnlyList<string> KnownInChoice = new[] { Id, Name, Colour, Favourite };
 
-    /// <summary>Fields known in a dated move of a group (format 1.10).</summary>
+    /// <summary>Fields known in a dated move of a group (format 1.11).</summary>
     public static readonly IReadOnlyList<string> KnownInParentChange = new[] { Date, Parent, OtherParents };
 
     /// <summary>Fields known in a level of a group family (step 7 part B).</summary>

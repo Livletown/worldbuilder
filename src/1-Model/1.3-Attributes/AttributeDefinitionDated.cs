@@ -1,7 +1,7 @@
 // AttributeDefinitionDated.cs
 //
 // WHAT: the part of AttributeDefinition ("partial class") for DATED MOVES
-// of groups (format 1.10, ParentChange.cs): the checks, the family as it
+// of groups (format 1.11, ParentChange.cs): the checks, the family as it
 // is at a date, and keeping the dated moves when a family is edited.
 //
 // HOW A DATE IS GIVEN: subset 1.3 knows nothing about dates, so the
@@ -35,7 +35,7 @@ namespace Worldbuilder.Model.Attributes;
 /// <summary>Dated moves of groups (see the file header).</summary>
 public sealed partial class AttributeDefinition
 {
-    /// <summary>True when a group of this family has dated moves (format 1.10).</summary>
+    /// <summary>True when a group of this family has dated moves (format 1.11).</summary>
     public bool HasParentChanges
     {
         get
@@ -230,7 +230,7 @@ public sealed partial class AttributeDefinition
         return new KeyValuePair<string?, List<string>>(main, fitting);
     }
 
-    // The dated-move rules (format 1.10): each change at its own date, and
+    // The dated-move rules (format 1.11): each change at its own date, and
     // its larger groups follow the same rules as the first ones.
     private static void CheckParentChanges(Family family, Dictionary<string, int> levelIndex, Dictionary<string, ProvinceGroup> groups)
     {

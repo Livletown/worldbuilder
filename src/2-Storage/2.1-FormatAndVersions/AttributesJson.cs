@@ -145,7 +145,7 @@ internal static partial class AttributesJson
                 writer.WriteString(FieldNames.Colour, choice.Colour.ToHex());
                 if (choice.Favourite)
                 {
-                    writer.WriteBoolean(FieldNames.Favourite, true);  // 1.10, written only when set
+                    writer.WriteBoolean(FieldNames.Favourite, true);  // 1.11, written only when set
                 }
 
                 MapJsonWriter.WriteExtras(writer, choice.Extras);
@@ -219,7 +219,7 @@ internal static partial class AttributesJson
             attribute = AttributeDefinition.MakeYesNo(id, name, yes, no, extras);
         }
 
-        // Tags and "hidden" (format 1.10), for every kind.
+        // Tags and "hidden" (format 1.11), for every kind.
         List<string> tags = item.Has(FieldNames.Tags) ? ReadTextList(item, FieldNames.Tags, problems) : new List<string>();
         bool hidden = item.Has(FieldNames.Hidden) && item.TrueOrFalse(FieldNames.Hidden);
         if (attribute != null && (tags.Count > 0 || hidden))

@@ -39,7 +39,7 @@ public sealed partial class EditingSession
         return result;
     }
 
-    /// <summary>Stars a category value or takes its star away (format 1.10), as one undo step.</summary>
+    /// <summary>Stars a category value or takes its star away (format 1.11), as one undo step.</summary>
     /// <param name="attributeId">The category attribute's ID.</param>
     /// <param name="choiceId">The value's ID.</param>
     /// <param name="favourite">True to star it.</param>
@@ -117,7 +117,7 @@ public sealed partial class EditingSession
     }
 
     /// <summary>
-    /// True when hidden attributes and groups (format 1.10) are listed anyway
+    /// True when hidden attributes and groups (format 1.11) are listed anyway
     /// (View > Show hidden attributes and groups). Not saved: a map always
     /// opens with them hidden.
     /// </summary>

@@ -64,6 +64,7 @@ public sealed partial class MapEditor
         extras = document.Extras;
         Background = document.Background;
         OtherBackgrounds = document.OtherBackgrounds;
+        Look = document.Look;
         Timed = document.Time;
         Features = document.Features;
     }
@@ -270,7 +271,7 @@ public sealed partial class MapEditor
         TimedAttributes attributes = Timed.OnlyProvinces(id => Map.HasProvince(id) || features.FindCity(id) != null);
         // Channel records are kept in memory only (ShapeRecord.cs).
         return new MapDocument(Map.Points, Map.Borders, recipeList, Map.Provinces, extras, Background, attributes.Starting,
-            Features.WithoutRecords(), attributes.Timeline, attributes.Log, OtherBackgrounds);
+            Features.WithoutRecords(), attributes.Timeline, attributes.Log, OtherBackgrounds, Look);
     }
 
     // Puts back what a failed command touched. If even that fails, the

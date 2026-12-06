@@ -1,7 +1,7 @@
 // GroupListWindowLinks.cs (subset 3.3 Interface)
 //
 // WHAT: another part of the GroupListWindow class ("partial class"): the
-// editor lines added with format 1.10 (the project owner's requests after
+// editor lines added with format 1.11 (the project owner's requests after
 // 0.18.0):
 //   - Tags and Hidden: words to organise the groups (the search finds
 //     them), and "Hidden" to leave a group out of the short lists and the

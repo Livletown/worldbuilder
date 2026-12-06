@@ -1,14 +1,14 @@
 // AttributesJsonMoves.cs
 //
 // WHAT: the part of AttributesJson ("partial class") for the dated moves
-// of groups (format 1.10, ParentChange in subset 1.3). Example, in a group:
+// of groups (format 1.11, ParentChange in subset 1.3). Example, in a group:
 //   "parentChanges": [ { "date": "dt-1204", "parent": "gr-normandy" },
 //                      { "date": "dt-1450" } ]
 // From 1204 on, the group lies in Normandy; from 1450 on, in no larger
 // group ("parent" left out). In an overlapping family a change may also
 // have "otherParents", as a group has.
 //
-// WHY FORGIVING: an app of format 1.9 keeps "parentChanges" untouched (an
+// WHY FORGIVING: an app of format 1.10 keeps "parentChanges" untouched (an
 // unknown field), even when it removes a group or a date that a change
 // names. Such a change no longer means anything whole, so on reading it
 // is fitted instead of refusing the map: a larger group that is gone is

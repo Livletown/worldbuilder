@@ -2,7 +2,7 @@
 //
 // WHAT: the model side of the project owner's Paint requests after 0.18.0:
 // AddToNumberCommand (add or subtract X from each value, none counts as 0)
-// and FavouriteChoiceCommand (star a category value, format 1.10).
+// and FavouriteChoiceCommand (star a category value, format 1.11).
 
 using System;
 using Worldbuilder.Model.Attributes;

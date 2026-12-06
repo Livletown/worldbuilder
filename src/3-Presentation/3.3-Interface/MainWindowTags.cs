@@ -1,7 +1,7 @@
 // MainWindowTags.cs (subset 3.3 Interface)
 //
 // WHAT: another part of the MainWindow class: TAGS and HIDDEN attributes
-// and groups (format 1.10, the project owner's request after 0.18.0:
+// and groups (format 1.11, the project owner's request after 0.18.0:
 // "tag and organise groups and attributes so that the user does not feel
 // overwhelmed; he can hide some, following a tag, or even without"):
 //   - the "Tag" list next to the map modes keeps only the attributes with

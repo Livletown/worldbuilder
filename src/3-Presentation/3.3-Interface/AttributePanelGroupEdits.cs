@@ -11,7 +11,7 @@
 //     groups inside it are left in no group of its level, since a group's
 //     parent must be on the level just above (and so leave the larger
 //     groups too): the status line names them, Ctrl+Z brings all back.
-//   - "Move..." (format 1.10): the window MoveGroupDialog.cs, to move the
+//   - "Move..." (format 1.11): the window MoveGroupDialog.cs, to move the
 //     group under another larger group or into another family, from a date;
 //   - a star (0.18.0): makes the group a favourite or not
 //     (FavouriteGroupCommand), so it heads every list of its level.
@@ -121,7 +121,7 @@ public sealed partial class AttributePanel
     }
 
     /// <summary>
-    /// Runs a group move or the cancelling of one (format 1.10, MoveGroupDialog.cs),
+    /// Runs a group move or the cancelling of one (format 1.11, MoveGroupDialog.cs),
     /// as one undoable command, and says what happened in the status line.
     /// </summary>
     /// <param name="command">The command from the window.</param>

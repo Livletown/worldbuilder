@@ -2,7 +2,7 @@
 //
 // WHAT: the command "hide (or show) everything tagged X": every attribute
 // and every group carrying the tag becomes hidden, or shown again
-// (format 1.10). Example: hide "draft" leaves the draft religions and
+// (format 1.11). Example: hide "draft" leaves the draft religions and
 // regions out of the lists until they are shown again.
 //
 // WHY: the project owner's request after 0.18.0: "tag and organise groups

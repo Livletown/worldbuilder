@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.10
+# Worldbuilder map file format, version 1.11
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -21,6 +21,7 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `cities` | list | Optional, since 1.4: cities (2.8). |
 | `dates` | list | Optional, since 1.5: the history's dates (2.9). Written right after `attributes`. |
 | `borderStyles` | list | Optional, since 1.6: the map's custom border styles (2.11). |
+| `look` | object | Optional, since 1.10: how names of regions and borders look (2.12). Written only when it differs from the default look. |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -112,12 +113,12 @@ each becomes a map mode. Four kinds (the project owner's choice, 5 December 2026
   Unknown fields in an attribute or a choice are kept (section 3).
 - An attribute whose `kind` the app does not know (made by a newer
   version) is kept unchanged, with its values, and not shown.
-- `tags` (optional, since 1.10): a list of words, for example
+- `tags` (optional, since 1.11): a list of words, for example
   `["faith", "draft"]`, used to sort and filter attributes in the app.
-  `hidden` (optional, since 1.10): `true` when the attribute is left out of
+  `hidden` (optional, since 1.11): `true` when the attribute is left out of
   the map mode list (View > Show hidden lists it again). Both are allowed on
   every kind, and on groups. Left out when empty or not hidden.
-- A choice may have `favourite` (optional, since 1.10): `true` when the user
+- A choice may have `favourite` (optional, since 1.11): `true` when the user
   starred it; with more than 10 choices the Paint tool lists only the
   starred ones (unless "All" is ticked).
 - `groups` (since 1.3): a group family (2.5.1).
@@ -143,15 +144,15 @@ regions. Inside one family, groups nest cleanly.
   each time provinces are put in the group: the biggest is the group used
   last. A counter, not a date, so the file never depends on a clock. Left
   out when the group was never used (0).
-- `overlapping` (optional, since 1.10, on the family): `true` when a group
+- `overlapping` (optional, since 1.11, on the family): `true` when a group
   may lie in several groups of the level just above. Then a group may have
   `otherParents`: a list of group IDs of the level just above, besides its
   `parent` (which it needs), each named once and never equal to `parent`.
   Its provinces belong to each of those larger groups; the app draws them
-  striped. An app of 1.9 sees only `parent`. Links in `otherParents` that
-  no longer fit (a group gone or moved to another level by a 1.9 app) are
+  striped. An app of 1.10 sees only `parent`. Links in `otherParents` that
+  no longer fit (a group gone or moved to another level by a 1.10 app) are
   dropped on reading.
-- `parentChanges` (optional, since 1.10, on a group): dated moves to other
+- `parentChanges` (optional, since 1.11, on a group): dated moves to other
   larger groups, each "from this date on", as in province histories:
   `[ { "date": "dt-...", "parent": "gr-..." }, { "date": "dt-..." } ]`.
   `parent` left out means "in no larger group" from that date; an
@@ -159,7 +160,7 @@ regions. Inside one family, groups nest cleanly.
   the group itself hold before the first change. Each change has its own
   date. On reading, a change at a date that no longer exists is dropped,
   and a larger group that no longer fits is left out (both can happen
-  after a 1.9 app edits the file). Unknown fields in a change are kept.
+  after a 1.10 app edits the file). Unknown fields in a change are kept.
 - Level and group IDs are unique in the whole file. Unknown fields in a
   level or a group are kept.
 
@@ -277,6 +278,40 @@ border's recipe (`style`, `styleVersion`) still names what made it.
   to 20 times the big layer's `maxDistance`, `mouthWidth` 0.5 to 500.
 - Unknown fields inside a style are NOT kept (a 1.6 app drops them).
 
+### 2.12 Look of names and borders (since 1.10)
+```json
+"look": { "showNames": true, "font": "Georgia", "bold": true, "italic": false,
+          "capitals": true, "letterSpacing": 0.15, "shape": "curved",
+          "sizeFactor": 0.9, "smallestPixels": 9, "textColour": "#2b2622",
+          "textOpacity": 0.85, "outlineColour": "#f4f0e6", "outlineWidth": 0.06,
+          "hiddenModes": ["provinces"], "borders": "valuesOnly",
+          "valueBorderColour": "#3c3c44", "valueBorderPixels": 1.6,
+          "largerGroupBorders": true }
+```
+How the map is shown (0.19.0; saved in the file by the project owner's
+choice, so friends and exported pictures see the same look). Every field is
+optional; a missing one takes the value shown above, except `showNames`
+(default `false`), `largerGroupBorders` (default `false`), `borders` (default `allProvinces`) and `hiddenModes`
+(default empty).
+- `showNames`: write each region's name on the map (a region = touching
+  provinces with the same value in the shown map mode).
+- `font`: a font name; a computer without it uses its usual font.
+- `letterSpacing` 0 to 1 and `outlineWidth` 0 to 0.3: shares of the font
+  size. `sizeFactor` 0.3 to 2: size compared with the largest that fits.
+  `smallestPixels` 4 to 40: smaller names are hidden. `textOpacity` 0.1 to 1.
+  `valueBorderPixels` 0.5 to 8. Numbers out of range are brought within it.
+- `shape`: `curved`, `straight` or `level`.
+- `hiddenModes`: map modes without names: `provinces`, an attribute ID, or
+  `attributeID/levelID` for a level of a group family.
+- `borders`: `allProvinces`, `faintProvinces` (faint province borders,
+  strong borders between different values) or `valuesOnly` (only borders
+  between different values, and coasts).
+- `largerGroupBorders`: in a group level's map mode, borders between
+  groups that differ N levels up are drawn again (1 + N) times as wide
+  as `valueBorderPixels`.
+- Unknown fields inside `look` are kept, and so is an unknown word in
+  `shape` or `borders` (the app uses the default meanwhile).
+
 ## 3. Versions and compatibility
 
 - **Minor** version (1.0 to 1.1): only adds optional fields. Older apps open
@@ -284,7 +319,7 @@ border's recipe (`style`, `styleVersion`) still names what made it.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.10`), even after opening
+- An app always saves in its own version (today `1.11`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -312,16 +347,18 @@ border's recipe (`style`, `styleVersion`) still names what made it.
   1.9 (0.18.0) adds the optional group `favourite` and `lastUsed`; a 1.8
   app keeps them as unknown fields of the group (it shows no stars and does
   not count uses, so a group it uses keeps its old `lastUsed`).
-  1.10 (0.19.0) adds the optional choice `favourite`, attribute and group
+  1.10 (0.19.0) adds the optional `look`; a 1.9 app keeps it as an unknown
+  field (it shows no names and draws every province border).
+  1.11 (0.20.0) adds the optional choice `favourite`, attribute and group
   `tags` and `hidden`, family `overlapping`, and group `otherParents` and
-  `parentChanges`; a 1.9 app keeps them as unknown fields. It shows each
+  `parentChanges`; a 1.10 app keeps them as unknown fields. It shows each
   group only in its `parent` (no stripes) and ignores dated moves, so at
   every date it shows the groups in their first larger group.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.10) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.11) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

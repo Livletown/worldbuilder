@@ -1,103 +1,122 @@
-# Report: version 0.19.0, brushes, number painting, image undo, overlapping and moving groups, tags (6 December 2026)
+# Report: version 0.19.0, names of regions on the map, borders between values (6 December 2026)
 
-The project owner's requests after 0.18.0: Ctrl+Z for background images;
-Paint showing only favourites when a map mode has more than 10 values;
-painting numbers by adding or subtracting; groups that may overlap; frozen
-routes; a new Draw straight icon; a brush for Eraser and Paint; tags and
-hiding for groups and attributes; and moving a smaller group to another
-larger group or another family, "including through dates".
-**File format 1.10** (a format change: the owner approves the merge).
-Map labels and group-only borders are built in another thread.
+The project owner's request: "see the name of attributes on the map when
+toggled on (in View), beautiful and customisable", like a Crusader Kings
+religion map (large names that follow each area's shape), and "the
+possibility to not see borders of provinces but only the border of the
+group/attribute". The other requests of the same message (Ctrl+Z for the
+background image, painting numbers, overlapping groups, freezing routes,
+icons, brushes) are handled elsewhere.
+**File format 1.10** (the owner chose, on a decision card, to save the look
+in the map file, so friends and exported pictures see the same map).
 
-## 1. Background images and Ctrl+Z (subsets 1.5, 3.2, 3.3)
-- Adding, removing, switching and moving an image are undo steps of the map
-  (`MapEditorBackground.cs`: each step stores the images before and after).
-  The Move image tool no longer keeps its own undo list.
-- The window keeps each image's bytes per image object (not per name), so
-  two images with the same file name never mix (`MainWindowBackground.cs`).
+## 1. Where names go (new subset 1.8 Labels)
+- A **region** is a set of touching provinces with the same value in the
+  shown map mode (`RegionFinder`, union-find). Two separate areas of one
+  value are two regions, each named, as on Paradox maps.
+- **Placement** (`RegionGrid`, `LabelPlacer`, `LabelMath`): a grid over the
+  region (16 cells across for one province, up to 80 for large regions),
+  each cell's distance to the edge (chamfer distance transform), the
+  region's long direction (weighted principal axis, square roots only),
+  the longest run of thick enough slices along it, and a parabola fitted
+  through their middles (weighted least squares), bent at most 12 % of the
+  name's length. The name is as tall as the region is thick there (1.5
+  times the distance to the edge) and as long as the run allows.
+  Round regions get a level name; tall ones read upwards.
+- **Overlaps** (`LabelSpacing`): a name that would overlap a larger one is
+  dropped (for example an enclave's name inside a big region's name).
+- **Repeatable**: plain arithmetic and square roots, no sine or cosine.
 
-## 2. Paint, Eraser and Freeze (subsets 1.5, 3.2, 3.3)
-- **Favourites only**: with more than 10 values (category values or groups,
-  not numbers), the Paint list shows the favourites and the value being
-  painted; "All" shows every value; a star button stars a category value
-  (choice `favourite`, 1.10). The owner asked for favourites only: kept as asked.
-  Hidden groups are left out of the count and the list.
-- **Numbers**: Set, Add or Subtract X (`AddToNumberCommand`, a missing value counts as 0).
-- **Brush**: Paint and Eraser have a Brush mode with a size slider
-  (`BrushCircle.cs`: test points at most 6 pixels apart).
-- **Freeze** (Edit menu and button): the selected provinces' routes become
-  exactly their current borders (`FreezeRoutesCommand`).
-- **Draw straight** has its own ruler icon.
+## 2. How it looks (`MapLook`, saved as "look", format 1.10)
+- Names: on or off; font (any font of the computer, book fonts offered
+  first); bold, italic, capitals; curved, straight or level; size (1 =
+  as large as fits, default 0.9); letter spacing; names smaller than N
+  pixels on screen are hidden (zoom in to see them); colour and opacity;
+  an outline round the letters (keeps names readable on any colour); the
+  map modes that show names (all by default).
+- Borders: every province border (as before), faint province borders with
+  strong borders between values, or only borders between values (and
+  coasts); colour and width of the borders between values. Provinces
+  without a value count as one value (the sea stays one area).
+- **Larger group borders** (the owner's addition during the work): a tick
+  box "Thicker borders for larger groups". In a group level's map mode
+  (for example counties), a border between provinces whose groups differ
+  one level up (duchies) is drawn twice as wide as a border between values,
+  two levels up (kingdoms) three times, and so on (`LargerGroupsApart`,
+  `MapPainter.LargerGroupLines`; also in PNG and SVG; file field
+  `largerGroupBorders`). Picture: `larger-group-borders-0.19.0.png`.
+- Kinds that get names: categories and groups (each level of a family),
+  and the Provinces map mode (each province's own name). Numbers, text and
+  yes/no have no names but do have borders between values.
+- Not an undo step (like the background image): it changes how the map is
+  shown, not what is on it; a change marks the map as unsaved.
+- **File**: the optional top-level `look`, written only when it differs
+  from the default look (a map whose look was never changed is saved as
+  before). Unknown fields inside it, and unknown words for `shape` and
+  `borders`, are kept for newer app versions. A 1.9 app keeps the whole
+  field as an unknown field. Stored file `format-1.10.map.json` added;
+  `docs/file-format.md` section 2.12.
 
-## 3. Overlapping groups and tags (subsets 1.3, 2.1, 3.1, 3.3)
-- A family may allow overlaps (`overlapping`): a group then lies in its main
-  larger group and in other ones (`otherParents`). Its provinces count in
-  each; the larger level's map mode draws them striped in all their colours
-  (`MapPainterStripes.cs`, only the visible part). The legend counts them in
-  each group. A 1.9 app sees only the main larger group. **Not done**: SVG
-  and PNG export draw the main colour only (no stripes).
-- Attributes and groups have `tags` and `hidden`. View > Show hidden; View >
-  Hide or show by tag...; a Tag filter above the map modes (a family also
-  shows when one of its groups has the tag). The group list window edits
-  tags, hidden and "Also in" (other larger groups).
+## 3. On screen and in exports (subsets 3.1, 3.3, 3.4)
+- **View menu**: "Show names on the map" (key **K**; N was already Draw
+  straight), "Borders" (the three choices, ticked), "Names and borders
+  look..." (`LookWindow`: every setting, each change shown at once,
+  "Default look" button).
+- **Drawing** (`NameLabels`, `LabelLetters`, `LabelPath`): each letter is a
+  shape turned along the curve, outlined then filled. Names are kept in map
+  units and made again only when the provinces, the values (an edit, an
+  undo, another date), the map mode or the look change.
+- **Speed** (established by `NameLabelsSpeedTests`, this computer): making
+  the names of the 5,000-province demo map takes about 1 to 2 seconds in
+  the Provinces mode (5,000 names, the worst case) and well under a second
+  with ten large regions. While names are shown, they are made again after
+  each edit (see "Not done").
+- **PNG export** draws names and borders exactly as the screen.
+- **SVG export** writes the borders between values per date layer, and each
+  name as real text along an invisible path (`<textPath>`), so it can be
+  retyped or restyled in Inkscape. Inkscape uses the font of the computer
+  that opens the file, so letter widths may differ slightly [inferred].
 
-## 4. Moving groups through dates (subsets 1.3, 1.4, 1.5, 2.1, 3.3)
-The owner chose "Both" on a card:
-- **Under another larger group from a date**: a group has dated moves
-  (`parentChanges`, `ParentChange.cs`), written like province histories:
-  "from this date on, in this larger group". `TimedAttributes.StateAt` works
-  them out, so map modes, legend, selection and export follow at every date.
-- **Into another family from a date** (`MoveGroupToFamilyCommand`,
-  `GroupCopies.cs`): the group and its smaller groups (main line, as the
-  family is at that date) are copied into the other family on the chosen
-  level; from the date on, their provinces leave the old family and get the
-  copy. A value they had in the new family is replaced (the status line
-  says how many), and comes back if a province later leaves the moved
-  groups. "From the start" removes the old groups (a tick confirms it).
-- **Where**: side panel, "Move..." beside Rename / Remove group
-  (`MoveGroupDialog.cs`), which also lists the dated moves with a button to
-  take each away. Each action is one undo step.
-- **Editing at a date** (`AttributeDefinition.KeepDatedParents`): the
-  attribute window and the side panel work on the family as it is at the
-  date shown; the stored moves are kept, and a larger group changed there
-  changes what holds at that date (the move in effect, or the first larger
-  group). A group without dated moves keeps the old rule (its larger group
-  changes at every date). When a level is added, removed or changed, a
-  dated move that no longer fits is dropped.
-- **Known limits**: dated moves of copied groups are not copied; a group
-  that joins the moved group after the date stays in the old family.
+## 4. Not done, known limits
+- Names are made again in full after every edit while they are shown: on a
+  5,000-province map in the Provinces mode this adds about a second per
+  edit [measured in tests, not in the app]. Switching names off (K) removes
+  the cost. Remaking only the touched regions is possible later.
+- Letters placed one by one lose kerning (pair adjustments like "AV").
+- A missing font silently falls back to the computer's usual font.
+- The list of map modes in the look window is the one at the moment the
+  window opened (close and reopen it after adding an attribute).
+- Names do not avoid cities and rivers; they are drawn on top of them.
+- In an SVG, text sits on the path's middle by the font's em box
+  ("dominant-baseline: central"), not the capitals' middle as on screen,
+  and some programs add letter spacing after the last letter too: names
+  may sit a little off from the PNG [inferred].
+- A region only two slices long gets a level name even with "Straight".
 
-## 5. File format 1.10 (`docs/file-format.md`, `FormatVersion.cs`)
-New optional fields: choice `favourite`, attribute and group `tags`,
-`hidden`, family `overlapping`, group `otherParents` and `parentChanges`.
-A 1.9 app keeps them as unknown fields. Data a 1.9 app may leave broken
-(links to removed groups, moves at deleted dates) is fitted on reading, not
-refused. The stored test file `format-1.10.map.json` was added in this
-branch and changed again before release (allowed: 1.10 was never released).
-**Version clash**: the labels thread's pull request also takes 0.19.0 and
-format 1.10; whichever merges second takes 1.11 and the next version.
+## 5. What to try in the app
+1. Open a map with a category or a group family, pick its map mode, press
+   **K**: each area gets its name.
+2. View > Borders > "Only borders between values": provinces of one value
+   melt into one area.
+3. View > Names and borders look...: try another font, "Italic", a smaller
+   size, another colour; untick a map mode to keep it without names.
+4. Save, reopen: the look comes back. Export a PNG and an SVG: same names.
 
-## 6. Reviews
-Two independent reviews. The first (14 findings) led to: images keyed by
-object, stripes clipped, Tag filter through groups, hidden groups out of
-the Paint count, main larger group not offered twice, the first other
-larger group promoted when the main one is removed, brush gap capped,
-faster eraser marks, more tests. Left as is: three files of about 305 to
-330 lines (`AttributeDraft.cs`, `MainWindowMapModes.cs`, `GroupListing.cs`).
-The second (moves) led to: groups taken along by main line at the date
-only, old values in the new family restored, impossible dated moves
-dropped instead of emptied, empty undo steps refused, the larger group of
-the date preselected, a tick before removing old groups, the window split
-in two files. Open: speed with about 100 dates and thousands of groups is
-not measured (a family move works date by date).
+## 6. Tests and review
+Independent review (a separate session): 12 findings. Fixed: the look
+window was rebuilt at every slider tick (compared looks by reference);
+overlaps were checked before the size factor; "Default look" dropped a
+newer app's settings; names were placed again when only a colour or the
+opacity changed; the window's map-mode list did not follow new attributes;
+blank names took part in overlaps; LabelPlacer.cs split (LabelPlacerSlices.cs);
+comments. Written down above: SVG text alignment, two-slice regions. Not
+confirmed: a possible pale fringe of the outline through letters at
+opacity below 1 (not seen in the test pictures).
 
-## 7. What to try in the app
-1. Add an image, Ctrl+Z, Ctrl+Y; remove one, Ctrl+Z.
-2. Paint a number with Add 10; paint with the Brush; erase with the Brush.
-3. Make a family with "groups may overlap", put an area in two regions,
-   look at the region map mode (stripes).
-4. Tag a few groups, hide one, use the Tag filter and View > Show hidden.
-5. Add two dates; select a province of an area, "Move..." under another
-   region from the second date; switch dates and watch the region map.
-6. "Move..." into another family from a date; check both families at
-   both dates; Ctrl+Z.
+New tests: `LabelPlacementTests` (Model: grid, holes, axis, fitting,
+rectangles, arch, regions, labeller, spacing, look ranges), `LookFileTests`
+and `OldFileTests` 1.10 (Storage), `NameLabelsTests`, `NameLabelsSpeedTests`,
+`LookWindowTests`, `NameExportTests` (Presentation). Pictures in
+`artifacts/visual-tests/`: `names-on-the-map.png`, `names-on-the-map-faint.png`,
+`names-on-the-map.svg`, `names-window-0.19.0.png`, `look-window-0.19.0.png`, `larger-group-borders-0.19.0.png`,
+`export-names-0.19.0.png`.

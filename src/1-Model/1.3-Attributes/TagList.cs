@@ -1,6 +1,6 @@
 // TagList.cs
 //
-// WHAT: the rules for TAGS (format 1.10): short words the user puts on
+// WHAT: the rules for TAGS (format 1.11): short words the user puts on
 // attributes and groups to organise them, for example "religion",
 // "draft" or "old empire". A tag list is cleaned the same way everywhere:
 // spaces at both ends removed, empty tags dropped, and a tag written twice

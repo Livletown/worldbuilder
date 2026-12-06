@@ -16,7 +16,7 @@
 // has, and "Groups..." opens them in their own window (GroupListWindow.cs),
 // with a search, a sort and favourites.
 //
-// OVERLAPS (format 1.10): a box lets groups lie in several larger groups.
+// OVERLAPS (format 1.11): a box lets groups lie in several larger groups.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -37,7 +37,7 @@ public sealed partial class AttributeDialog
             TextWrapping = TextWrapping.Wrap,
         });
 
-        // Format 1.10 (the project owner's choice after 0.18.0): a group may
+        // Format 1.11 (the project owner's choice after 0.18.0): a group may
         // lie in several larger groups; the larger level's map shows stripes.
         CheckBox overlap = new CheckBox { Content = "A group may lie in several larger groups (overlapping)", IsChecked = draft.GroupsMayOverlap };
         overlap.IsCheckedChanged += (sender, e) => draft.GroupsMayOverlap = overlap.IsChecked == true;

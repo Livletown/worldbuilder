@@ -1,6 +1,6 @@
 // GroupMoveTests.cs
 //
-// WHAT: moving groups through dates (format 1.10, the project owner's
+// WHAT: moving groups through dates (format 1.11, the project owner's
 // request "move one subgroup to another group family, including through
 // dates", his choice "Both"):
 //   - a group under another larger group from a date (MoveGroupUnderCommand):

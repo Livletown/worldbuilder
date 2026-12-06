@@ -1,7 +1,7 @@
 // MapPainterStripes.cs
 //
 // WHAT: the second half of MapPainter: diagonal stripes over a province
-// that belongs to several larger groups at once (format 1.10, a family
+// that belongs to several larger groups at once (format 1.11, a family
 // whose groups may overlap). Each larger group's colour takes a stripe.
 //
 // WHY: kept apart so MapPainter.cs stays short; the stripes are an extra
@@ -18,7 +18,7 @@ namespace Worldbuilder.Presentation.Rendering;
 /// <summary>Draws pictures of the map (this half: striped provinces).</summary>
 public sealed partial class MapPainter
 {
-    // Diagonal stripes over a province, inside its outline (format 1.10:
+    // Diagonal stripes over a province, inside its outline (format 1.11:
     // a province in several larger groups of an overlapping family). The
     // fill already shows the first colour; the stripes take the colours in
     // turn, "width" map units wide (StripePixels on screen), at 45 degrees.

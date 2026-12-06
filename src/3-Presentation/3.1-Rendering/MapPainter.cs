@@ -24,8 +24,12 @@
 // Lone lines (step 6b, LoneLines.cs) are drawn last on the map sheet, in
 // their own colour and twice as thick, with a dot on each loose end.
 //
-// Striped provinces (format 1.10, overlapping groups) are drawn by
-// MapPainterStripes.cs, the other half of this class.
+// Since 0.19.0 the map's look (MapLook, subset 1.8) decides which borders
+// are drawn (MapPainterBorders.cs) and whether the names of regions are
+// written (PaintNames, NameLabels.cs).
+//
+// Striped provinces (format 1.11, overlapping groups) are drawn by
+// MapPainterStripes.cs.
 
 using System;
 using System.Collections.Generic;
@@ -33,6 +37,7 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.Labels;
 
 namespace Worldbuilder.Presentation.Rendering;
 
@@ -65,10 +70,16 @@ public sealed partial class MapPainter
     private readonly Dictionary<Color, IBrush> brushes = new Dictionary<Color, IBrush>();
     private double fillOpacity = 1.0;
 
+    /// <summary>How names and borders look (the open map's look; the default look draws every province border and no names).</summary>
+    public MapLook Look { get; set; } = MapLook.Default;
+
+    /// <summary>The names of regions, kept between pictures (see NameLabels.cs).</summary>
+    public NameLabels Names { get; } = new NameLabels();
+
     /// <summary>The colouring used for fills (the current map mode).</summary>
     public IProvinceColouring Colouring { get; set; } = new DistinctColouring();
 
-    /// <summary>The width of each stripe of a striped province (overlapping groups, format 1.10), in screen pixels.</summary>
+    /// <summary>The width of each stripe of a striped province (overlapping groups, format 1.11), in screen pixels.</summary>
     public double StripePixels { get; set; } = 8;
 
     /// <summary>An image drawn under the provinces, to trace over, or null for none.</summary>
@@ -154,7 +165,9 @@ public sealed partial class MapPainter
 
         // Pens are given in map units because the transform below scales
         // them too; dividing by the scale keeps them 1 pixel wide on screen.
-        Pen borderPen = new Pen(BrushOf(BorderColour), BorderPixels / viewport.Scale);
+        // The look may ask for faint or hidden province borders (MapPainterBorders.cs).
+        BorderDisplay display = Colouring is IRegionNaming ? Look.Borders : BorderDisplay.AllProvinces;
+        Pen? borderPen = ProvincePen(display, viewport);
         using (context.PushClip(new Rect(size)))
         using (context.PushTransform(MapToScreen(viewport)))
         {
@@ -162,22 +175,44 @@ public sealed partial class MapPainter
             {
                 Province province = shapes.ProvinceOf(provinceId);
                 Geometry outline = shapes.GeometryAt(provinceId, level);
-                IBrush fill = BrushOf(WithOpacity(Colouring.ColourOf(province)));
+                Color colour = WithOpacity(Colouring.ColourOf(province));
+                IBrush fill = BrushOf(colour);
+                Pen? pen = borderPen ?? SeamPen(colour, viewport);
                 IReadOnlyList<Color>? stripes = (Colouring as IStripedColouring)?.StripesOf(province);
                 if (stripes == null)
                 {
-                    context.DrawGeometry(fill, borderPen, outline);
+                    context.DrawGeometry(fill, pen, outline);
                 }
                 else
                 {
                     context.DrawGeometry(fill, null, outline);
                     PaintStripes(context, outline, visible, stripes, StripePixels / viewport.Scale);
-                    context.DrawGeometry(null, borderPen, outline);
+                    context.DrawGeometry(null, pen, outline);
                 }
 
                 LastDrawnCount++;
             }
+
+            if (display != BorderDisplay.AllProvinces)
+            {
+                PaintValueBorders(context, shapes, (IRegionNaming)Colouring, visible, level, viewport);
+            }
+
+            if (Look.LargerGroupBorders && Colouring is IRegionNaming naming)
+            {
+                PaintLargerGroupBorders(context, shapes, naming, visible, level, viewport);
+            }
         }
+    }
+
+    /// <summary>Writes the names of regions on top of the map, when the look shows them in the shown map mode.</summary>
+    /// <param name="context">Where to draw.</param>
+    /// <param name="shapes">The prepared provinces, or null.</param>
+    /// <param name="viewport">The current pan and zoom.</param>
+    /// <param name="size">The size of the drawing area in pixels.</param>
+    public void PaintNames(DrawingContext context, ProvinceShapes? shapes, Viewport viewport, Size size)
+    {
+        Names.Paint(context, shapes, Colouring, Look, viewport, size);
     }
 
     /// <summary>Draws the lone lines and their loose ends on top of the map (see the file header).</summary>

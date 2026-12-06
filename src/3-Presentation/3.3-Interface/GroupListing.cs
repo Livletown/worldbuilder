@@ -13,8 +13,8 @@
 //   - a search keeps the groups whose name, larger group's name or tags
 //     contain the typed text, ignoring capitals and accents ("leon" finds
 //     "Léon"; "brittany" finds every area of Brittany; "draft" finds the
-//     groups tagged "draft", format 1.10);
-//   - hidden groups (format 1.10) are left out of the short lists and the
+//     groups tagged "draft", format 1.11);
+//   - hidden groups (format 1.11) are left out of the short lists and the
 //     "Find..." window, unless "Show hidden" is ticked in the View menu
 //     (WithoutHidden); the list in the attribute window shows them all;
 //   - the SHORT LIST (side panel, Paint row) holds "(none)", the favourites,
@@ -62,8 +62,8 @@ public enum GroupOrder
 /// <param name="Favourite">True when starred.</param>
 /// <param name="LastUsed">When it was last used (bigger is more recent, 0 = never).</param>
 /// <param name="Made">Its place in the family's list (the order it was made in).</param>
-/// <param name="TagsText">Its tags, separated by commas (format 1.10), "" for none.</param>
-/// <param name="Hidden">True when hidden from the lists (format 1.10).</param>
+/// <param name="TagsText">Its tags, separated by commas (format 1.11), "" for none.</param>
+/// <param name="Hidden">True when hidden from the lists (format 1.11).</param>
 public sealed record GroupRow(string Id, string Name, string ColourText, string LargerName, bool Favourite, int LastUsed, int Made,
     string TagsText = "", bool Hidden = false)
 {
@@ -107,7 +107,7 @@ public static class GroupListing
             if (group.LevelId == levelId)
             {
                 // Every larger group, the main one first (several in an
-                // overlapping family, format 1.10): "Brittany + Normandy".
+                // overlapping family, format 1.11): "Brittany + Normandy".
                 List<string> larger = new List<string>();
                 foreach (string parentId in group.AllParentIds())
                 {
@@ -145,7 +145,7 @@ public static class GroupListing
         return kept;
     }
 
-    /// <summary>The rows without the hidden groups, except the current one (format 1.10).</summary>
+    /// <summary>The rows without the hidden groups, except the current one (format 1.11).</summary>
     /// <param name="rows">The rows.</param>
     /// <param name="currentId">A group kept even when hidden (the one shown or painted), or null.</param>
     /// <returns>A new list.</returns>
@@ -235,7 +235,7 @@ public static class GroupListing
                 continue;
             }
 
-            // Every group of the level holding it (several in an overlapping family, format 1.10).
+            // Every group of the level holding it (several in an overlapping family, format 1.11).
             foreach (ProvinceGroup group in family.GroupsAtLevel(entry.Value.ChoiceId, levelId))
             {
                 counts.TryGetValue(group.Id, out int count);

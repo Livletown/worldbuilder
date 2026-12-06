@@ -1,6 +1,6 @@
 // MoveGroupCommands.cs
 //
-// WHAT: two commands on a group's DATED MOVES (format 1.10, ParentChange
+// WHAT: two commands on a group's DATED MOVES (format 1.11, ParentChange
 // in subset 1.3), asked for by the project owner: "move one subgroup to
 // another group, including through dates".
 //   - MoveGroupUnderCommand: from a date on, a group lies in another

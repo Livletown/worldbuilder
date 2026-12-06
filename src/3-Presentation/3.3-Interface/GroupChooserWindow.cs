@@ -111,7 +111,7 @@ public sealed class GroupChooserWindow : Window
     /// <param name="countOf">How many provinces a group holds, or null to show no numbers.</param>
     /// <param name="setFavourite">Stars a group (true) or not (false), or null when stars cannot change here.</param>
     /// <param name="showOnMap">Selects a group's provinces and zooms to them, or null for no such button.</param>
-    /// <param name="showHidden">False to leave hidden groups out (format 1.10; View > Show hidden).</param>
+    /// <param name="showHidden">False to leave hidden groups out (format 1.11; View > Show hidden).</param>
     /// <returns>The choice, or null after Cancel.</returns>
     public static async Task<GroupChoice?> AskAsync(Window owner, Func<AttributeDefinition?> family, GroupLevel level,
         Func<string, int>? countOf, Action<string, bool>? setFavourite, Action<string>? showOnMap, bool showHidden = true)
@@ -124,7 +124,7 @@ public sealed class GroupChooserWindow : Window
         return window.choice;
     }
 
-    // The rows of the level; hidden groups only when asked (format 1.10).
+    // The rows of the level; hidden groups only when asked (format 1.11).
     private static List<GroupRow> Rows(Func<AttributeDefinition?> family, string levelId, bool showHidden)
     {
         AttributeDefinition? now = family();

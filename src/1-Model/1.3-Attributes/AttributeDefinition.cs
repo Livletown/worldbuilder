@@ -88,15 +88,15 @@ public sealed partial class AttributeDefinition
     public ExtraFields Extras { get; }
 
     /// <summary>
-    /// Its tags, for example "religion" (format 1.10, TagList.cs). Set only
+    /// Its tags, for example "religion" (format 1.11, TagList.cs). Set only
     /// while a copy is made (WithLabels, CarryLabelsTo): never changed afterwards.
     /// </summary>
     public IReadOnlyList<string> Tags { get; private set; } = TagList.None;
 
-    /// <summary>True when it is left out of the map mode list and the side panel (format 1.10).</summary>
+    /// <summary>True when it is left out of the map mode list and the side panel (format 1.11).</summary>
     public bool Hidden { get; private set; }
 
-    /// <summary>A copy with other tags, and hidden or not (format 1.10).</summary>
+    /// <summary>A copy with other tags, and hidden or not (format 1.11).</summary>
     /// <param name="tags">The new tags (cleaned by <see cref="TagList.Clean"/>).</param>
     /// <param name="hidden">True to hide it.</param>
     /// <returns>The copy.</returns>
