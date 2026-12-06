@@ -23,6 +23,11 @@
 //   - "favourite" is ticked when the Paint list shows only favourites
 //     (more than 10 values), otherwise the new value would vanish from the
 //     list as soon as another value is picked.
+// DATES: values are not dated (only which province has which value is).
+// A new group lies in its larger group at every date, also before the
+// date shown; it holds no provinces there, so nothing on the map changes.
+// The draft keeps the attribute as it was when the window opened: stars
+// set meanwhile in "Find..." show the next time the window opens.
 
 using System;
 using System.Collections.Generic;
@@ -40,11 +45,13 @@ public sealed class NewValueDraft
 {
     private readonly AttributeDefinition attribute;
     private readonly GroupLevel? level;
+    private readonly bool showHidden;
 
-    private NewValueDraft(AttributeDefinition attribute, GroupLevel? level, GroupLevel? largerLevel)
+    private NewValueDraft(AttributeDefinition attribute, GroupLevel? level, GroupLevel? largerLevel, bool showHidden)
     {
         this.attribute = attribute;
         this.level = level;
+        this.showHidden = showHidden;
         LargerLevel = largerLevel;
     }
 
@@ -81,8 +88,10 @@ public sealed class NewValueDraft
     /// <param name="groupLevelId">For a group family: the level shown; otherwise null.</param>
     /// <param name="painted">The value being painted with, or null (gives a new group its larger group).</param>
     /// <param name="favourite">True to tick "favourite" at first (see the file header).</param>
+    /// <param name="showHidden">True when View > Show hidden is on: hidden larger groups are offered too.</param>
     /// <returns>The draft, with its defaults filled in, or null.</returns>
-    public static NewValueDraft? For(AttributeDefinition? attribute, string? groupLevelId, AttributeValue? painted, bool favourite)
+    public static NewValueDraft? For(AttributeDefinition? attribute, string? groupLevelId, AttributeValue? painted, bool favourite,
+        bool showHidden = false)
     {
         if (attribute == null)
         {
@@ -92,15 +101,15 @@ public sealed class NewValueDraft
         NewValueDraft? draft = null;
         if (attribute.Kind == AttributeKind.Category)
         {
-            draft = new NewValueDraft(attribute, null, null) { ColourText = AttributeDraft.PaletteColour(attribute.Choices.Count) };
+            draft = new NewValueDraft(attribute, null, null, showHidden) { ColourText = AttributeDraft.PaletteColour(attribute.Choices.Count) };
         }
         else if (attribute.Kind == AttributeKind.States)
         {
-            draft = new NewValueDraft(attribute, null, null) { What = "state", ColourText = AttributeDraft.PaletteColour(attribute.States.Count) };
+            draft = new NewValueDraft(attribute, null, null, showHidden) { What = "state", ColourText = AttributeDraft.PaletteColour(attribute.States.Count) };
         }
         else if (attribute.Kind == AttributeKind.Groups && groupLevelId != null && attribute.LevelIndex(groupLevelId) >= 0)
         {
-            draft = ForGroup(attribute, groupLevelId, painted);
+            draft = ForGroup(attribute, groupLevelId, painted, showHidden);
         }
 
         if (draft != null)
@@ -112,7 +121,7 @@ public sealed class NewValueDraft
     }
 
     // A group on one level; its larger group is that of the group painted with, if it is on the same level.
-    private static NewValueDraft ForGroup(AttributeDefinition family, string levelId, AttributeValue? painted)
+    private static NewValueDraft ForGroup(AttributeDefinition family, string levelId, AttributeValue? painted, bool showHidden)
     {
         int index = family.LevelIndex(levelId);
         GroupLevel level = family.Levels[index];
@@ -126,7 +135,7 @@ public sealed class NewValueDraft
             }
         }
 
-        NewValueDraft draft = new NewValueDraft(family, level, larger)
+        NewValueDraft draft = new NewValueDraft(family, level, larger, showHidden)
         {
             What = level.Name.Trim().Length > 0 ? level.Name.Trim().ToLowerInvariant() : "group",
             ColourText = AttributeDraft.PaletteColour(onLevel),
@@ -163,34 +172,40 @@ public sealed class NewValueDraft
         // The same name twice in one list is almost always a slip: the
         // value already exists and should be picked instead. (Two areas
         // "North" in two different regions are fine.)
-        if (NameIsTaken(name))
+        bool? takenHidden = NameIsTaken(name);
+        if (takenHidden != null)
         {
-            return "There is already a " + What + " called \"" + name + "\" here: pick it in the list instead.";
+            string where = takenHidden == true ? " (hidden: View > Show hidden lists it)" : "";
+            return "There is already a " + What + " called \"" + name + "\" here" + where + ": pick it in the list instead.";
         }
 
         return null;
     }
 
-    private bool NameIsTaken(string name)
+    // Null when the name is free; otherwise whether the value that has it is hidden.
+    private bool? NameIsTaken(string name)
     {
         if (level != null)
         {
             foreach (ProvinceGroup group in attribute.Groups)
             {
-                if (group.LevelId == level.Id && group.ParentId == LargerGroupId && SameName(group.Name, name))
+                // In an overlapping family, a group lies in the chosen larger
+                // group also when it is one of its other larger groups.
+                bool sameLarger = LargerGroupId == null ? group.ParentId == null : group.AllParentIds().Contains(LargerGroupId);
+                if (group.LevelId == level.Id && sameLarger && SameName(group.Name, name))
                 {
-                    return true;
+                    return group.Hidden;
                 }
             }
 
-            return false;
+            return null;
         }
 
         foreach (CategoryChoice choice in attribute.Choices)
         {
             if (SameName(choice.Name, name))
             {
-                return true;
+                return false;  // category values are never hidden
             }
         }
 
@@ -198,11 +213,11 @@ public sealed class NewValueDraft
         {
             if (SameName(state.Name, name))
             {
-                return true;
+                return state.Hidden;
             }
         }
 
-        return false;
+        return null;
     }
 
     private static bool SameName(string a, string b)
@@ -247,6 +262,13 @@ public sealed class NewValueDraft
     /// <returns>Their rows (the short list of that level: favourites and recently used first, with the default one); empty when there is no larger level.</returns>
     public List<GroupRow> LargerGroupRows()
     {
-        return LargerLevel == null ? new List<GroupRow>() : GroupListing.ShortList(attribute, LargerLevel.Id, LargerGroupId);
+        if (LargerLevel == null)
+        {
+            return new List<GroupRow>();
+        }
+
+        // As the Paint list: hidden groups only with View > Show hidden.
+        List<GroupRow> rows = GroupListing.RowsOf(attribute, LargerLevel.Id);
+        return GroupListing.ShortListOf(showHidden ? rows : GroupListing.WithoutHidden(rows, LargerGroupId), LargerGroupId);
     }
 }

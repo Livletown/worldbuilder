@@ -83,6 +83,9 @@ public sealed partial class MainWindow
         // attribute made by a newer app version cannot be painted at all.
         bool same = painter.AttributeId == attribute?.Id && painter.GroupLevelId == ShownGroupLevelId;
         bool paintable = attribute != null && attribute.Kind != AttributeKind.FromNewerApp;
+        // A value that no longer exists (Ctrl+Z after "New value...") is
+        // not painted with either (MainWindowPaintNew.cs).
+        same = same && ValueStillExists(attribute, painter.Value);
         painter.Value = same ? painter.Value : null;
         painter.ValueChosen = same && painter.ValueChosen;
         painter.AttributeId = paintable ? attribute!.Id : null;

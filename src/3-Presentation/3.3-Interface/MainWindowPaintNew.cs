@@ -27,9 +27,23 @@ public sealed partial class MainWindow
     // Shows "New value..." when the map mode shown can get one, named after what it makes.
     private void ShowPaintNewButtons(AttributeDefinition? attribute)
     {
-        NewValueDraft? draft = NewValueDraft.For(attribute, ShownGroupLevelId, null, false);
+        NewValueDraft? draft = NewValueDraft.For(attribute, ShownGroupLevelId, painted: null, favourite: false);
         PaintNewValueButton.IsVisible = draft != null;
         PaintNewValueButton.Content = draft == null ? "New value..." : "New " + draft.What + "...";
+    }
+
+    // False when the value names a choice, group or state the attribute no
+    // longer has: after Ctrl+Z took a new value away, painting with it
+    // would only be refused at each click.
+    private static bool ValueStillExists(AttributeDefinition? attribute, AttributeValue? value)
+    {
+        if (attribute == null || value?.ChoiceId == null)
+        {
+            return true;
+        }
+
+        string id = value.ChoiceId;
+        return attribute.FindChoice(id) != null || attribute.FindGroup(id) != null || attribute.FindState(id) != null;
     }
 
     /// <summary>
@@ -48,7 +62,7 @@ public sealed partial class MainWindow
         AttributeValue? painted = session.Painter.ValueChosen ? session.Painter.Value : null;
         // Starred at first when the list will hold only favourites (NewValueDraft.cs).
         bool favouritesOnly = attribute != null && ValueCount(attribute) + 1 > FavouritesOnlyAbove && PaintAllCheck.IsChecked != true;
-        return NewValueDraft.For(attribute, ShownGroupLevelId, painted, favouritesOnly);
+        return NewValueDraft.For(attribute, ShownGroupLevelId, painted, favouritesOnly, session.ShowHidden);
     }
 
     /// <summary>Adds the value of a checked draft, as one undo step, and makes it the value painted.</summary>

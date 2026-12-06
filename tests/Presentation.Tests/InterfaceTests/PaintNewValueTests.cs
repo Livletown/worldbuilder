@@ -190,4 +190,46 @@ public sealed class PaintNewValueTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void A_new_area_is_painted_with_and_undo_stops_painting_with_it()
+    {
+        MainWindow window = new MainWindow();
+        window.Show();
+        try
+        {
+            window.StartEmptyMap();
+            MapEditor editor = window.Session!.Editor;
+            editor.Execute(new CreateAttributeCommand(Geography()));
+            window.PickTool(ToolChoice.Paint);
+            window.ShowMapMode("at-geo", "lv-area");
+            window.Session.Painter.Value = AttributeValue.FromGroup("gr-leon");
+            window.Session.Painter.ValueChosen = true;
+
+            NewValueDraft draft = window.NewPaintValueDraft()!;
+            draft.Name = "Trégor";
+            Assert.True(window.AddPaintValue(draft)!.WasDone);
+            ProvinceGroup tregor = editor.Attributes.Find("at-geo")!.Groups[2];
+            Assert.Equal("gr-brittany", tregor.ParentId);
+            Assert.Equal(tregor.Id, window.Session.Painter.Value!.ChoiceId);
+
+            // Ctrl+Z takes the area away: Paint no longer paints with it.
+            editor.Undo();
+            Assert.False(window.Session.Painter.ValueChosen);
+            Assert.Null(window.Session.Painter.Value);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_hidden_state_with_the_same_name_is_named_as_hidden()
+    {
+        PoliticalState hidden = new PoliticalState("st-1", "Burgundy", Blue, null, null, hidden: true);
+        NewValueDraft state = NewValueDraft.For(AttributeDefinition.MakeStates("at-s", "States", new LinkKind[0], new[] { hidden }), null, null, false)!;
+        state.Name = "burgundy";
+        Assert.Contains("hidden", state.FindProblem());
+    }
 }

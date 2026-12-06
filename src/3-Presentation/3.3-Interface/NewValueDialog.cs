@@ -137,6 +137,8 @@ public sealed class NewValueDialog : Window
         string? chosen = draft.LargerGroupId;
         largerBox.ItemsSource = names;
         largerBox.SelectedIndex = Math.Max(0, largerIds.IndexOf(chosen));
+        // WHY AGAIN: replacing the list fires SelectionChanged while it is
+        // half filled, which may have written another group in the draft.
         draft.LargerGroupId = chosen;
     }
 
