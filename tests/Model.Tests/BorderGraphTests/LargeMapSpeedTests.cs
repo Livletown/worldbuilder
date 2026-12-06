@@ -1,6 +1,6 @@
 // LargeMapSpeedTests.cs
 //
-// WHAT: a rough speed check on a map the size Alban plans (about 5,000
+// WHAT: a rough speed check on a map the size the project owner plans (about 5,000
 // provinces): 5,184 junctions and 10,224 borders of 100 bends each, then a
 // long line of 300 positions drawn right across it.
 //
@@ -9,6 +9,13 @@
 // limit below is generous on purpose, so a slow test computer does not fail
 // it; it only catches a return of that kind of slowness. Precise speed
 // measurements are planned for step 3.
+//
+// The limit was 5 seconds until version 0.17.0. The release build of
+// 0.17.0 failed on one of GitHub's macOS machines because this test took
+// 5.2 seconds there, although this code had not changed since 0.13.1 and
+// the same test had passed for every earlier release. GitHub's shared
+// machines are sometimes much slower than usual, so the limit is now
+// 15 seconds: still half of the 31 seconds this test is meant to catch.
 
 using System;
 using System.Collections.Generic;
@@ -44,7 +51,7 @@ public sealed class LargeMapSpeedTests
 
         Assert.False(result.WasRefused);
         Assert.True(result.AddedBorderIds.Count > 100);
-        Assert.True(watch.ElapsedMilliseconds < 5000, $"Took {watch.ElapsedMilliseconds} ms");
+        Assert.True(watch.ElapsedMilliseconds < 15000, $"Took {watch.ElapsedMilliseconds} ms");
     }
 
     // A square grid of junctions 10 units apart, with a wavy border between
