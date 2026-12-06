@@ -23,11 +23,13 @@
 // province its values, with their whole history (AttributeInheritance in
 // 1.5, the same rule as for a line drawn with the pen).
 //
-// RECIPES (decision 8b): a border keeps its recipe only when its style was
-// used unchanged and the border is still whole at the end. A softened
-// style (SplitStyles.cs) is not a style the file can name, so rebuilding
-// from the recipe would give the unsoftened line: no recipe is better than
-// a wrong one.
+// RECIPES (decision 8b): every new styled border keeps a recipe (0.17.2,
+// the project owner's rule: a border never loses its style). A softened
+// style (SplitStyles.cs) is not a style the file can name, so its recipe
+// names the style itself with the roughness multiplied by the softening:
+// roughness multiplies the same sideways distances, so made again it is
+// nearly as flat (inferred from WalkStyle.cs, not identical). A border cut
+// by a later line of the split gets its piece of the recipe (PlacedRecipes.cs).
 
 using System;
 using System.Collections.Generic;
@@ -111,7 +113,7 @@ public sealed class SplitProvinceCommand : IMapCommand, IMakesRecipes
         }
 
         MadeProvinceIds = made;
-        KeepWholeRecipes(map, recipeLines);
+        KeepWholeRecipes(map, recipeLines, made);
         return null;
     }
 
@@ -140,13 +142,10 @@ public sealed class SplitProvinceCommand : IMapCommand, IMakesRecipes
                 continue;
             }
 
-            if (!line.KeepsRecipe)
+            foreach (BorderRecipe drawn in draw.MadeRecipes)
             {
-                continue;
-            }
-
-            foreach (BorderRecipe recipe in draw.MadeRecipes)
-            {
+                BorderRecipe recipe = line.KeepsRecipe ? drawn : new BorderRecipe(drawn.BorderId, drawn.Guide, drawn.StyleName,
+                    drawn.StyleVersion, drawn.Roughness * line.Softening, drawn.Seed, drawn.Extras);
                 madeRecipes.Add(recipe);
                 recipeLines[recipe.BorderId] = map.FullLine(map.GetBorder(recipe.BorderId));
             }
@@ -194,11 +193,32 @@ public sealed class SplitProvinceCommand : IMapCommand, IMakesRecipes
         return ids;
     }
 
-    // Drops the recipes of borders that a later line cut or changed.
-    private void KeepWholeRecipes(ProvinceMap map, Dictionary<string, List<Position>> recipeLines)
+    // Keeps the recipes of borders still whole at the end; a border that a
+    // later line cut or changed gets its piece of the recipe instead
+    // (PlacedRecipes.cs), so no new border loses its style.
+    private void KeepWholeRecipes(ProvinceMap map, Dictionary<string, List<Position>> recipeLines, List<string> pieces)
     {
+        List<(BorderRecipe Recipe, List<Position> Line)> wholes = new List<(BorderRecipe Recipe, List<Position> Line)>();
+        foreach (BorderRecipe recipe in madeRecipes)
+        {
+            wholes.Add((recipe, recipeLines[recipe.BorderId]));
+        }
+
         madeRecipes.RemoveAll(recipe => !map.HasBorder(recipe.BorderId)
             || !SameLine(map.FullLine(map.GetBorder(recipe.BorderId)), recipeLines[recipe.BorderId]));
+        HashSet<string> kept = new HashSet<string>(StringComparer.Ordinal);
+        foreach (BorderRecipe recipe in madeRecipes)
+        {
+            kept.Add(recipe.BorderId);
+        }
+
+        foreach (BorderRecipe piece in PlacedRecipes.For(map, pieces, wholes, RecipePieces.EndTolerance))
+        {
+            if (kept.Add(piece.BorderId))
+            {
+                madeRecipes.Add(piece);
+            }
+        }
     }
 
     private static bool SameOutlines(IReadOnlyList<IReadOnlyList<Position>> first, IReadOnlyList<IReadOnlyList<Position>> second)

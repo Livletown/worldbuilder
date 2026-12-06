@@ -84,9 +84,10 @@ public sealed class ReshapeBordersCommandTests
     }
 
     [Fact]
-    public void Moving_exact_nodes_of_a_styled_border_sets_its_recipe_aside_until_undo()
+    public void Moving_exact_nodes_of_a_styled_border_keeps_its_style_and_undo_gives_back_the_old_recipe()
     {
         MapEditor editor = StyledIsland(out string borderId);
+        BorderRecipe old = editor.FindRecipe(borderId)!;
         Border border = editor.Map.GetBorder(borderId);
         List<Position> inner = new List<Position>(border.InnerLine);
         inner.RemoveAt(inner.Count / 2);  // delete one node
@@ -94,12 +95,15 @@ public sealed class ReshapeBordersCommandTests
 
         CommandResult result = editor.Execute(new ReshapeBordersCommand(NoMoves, lines, NoLines, null, Touch));
 
+        // Since 0.17.2 the border keeps its style (the project owner's rule).
         Assert.True(result.WasDone, result.RefusalReason);
-        Assert.Null(editor.FindRecipe(borderId));
+        BorderRecipe? kept = editor.FindRecipe(borderId);
+        Assert.NotNull(kept);
+        Assert.Equal(old.StyleName, kept!.StyleName);
         Assert.Equal(inner.Count, editor.Map.GetBorder(borderId).InnerLine.Count);
         Assert.Contains(editor.Map.Provinces.Single().Id, result.Changes!.ChangedProvinceIds);
         editor.Undo();
-        Assert.NotNull(editor.FindRecipe(borderId));
+        Assert.Same(old, editor.FindRecipe(borderId));
         Assert.Equal(border.InnerLine.Count, editor.Map.GetBorder(borderId).InnerLine.Count);
     }
 

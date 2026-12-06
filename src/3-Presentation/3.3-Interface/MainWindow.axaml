@@ -156,6 +156,7 @@
           <Separator />
           <MenuItem x:Name="MergeButton" Header="_Merge selected provinces" InputGesture="Ctrl+M" Click="OnMergeClick" />
           <MenuItem x:Name="FitButton" Header="_Fit selected to neighbours" Click="OnFitSelectedClick" />
+          <MenuItem x:Name="RestyleMenuItem" Header="Give the Draw tool's st_yle to selected borders" Click="OnRestyleClick" ToolTip.Tip="Every border of the selected provinces (and selected lone lines) is made again in the Draw tool's style and roughness. Gives a style back to a border that lost it." />
         </MenuItem>
         <MenuItem Header="_View">
           <MenuItem x:Name="LegendMenuItem" Header="Show the _legend" InputGesture="L" Click="OnLegendMenuClick">

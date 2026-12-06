@@ -161,7 +161,7 @@ public static class SplitPlanner
                 }
                 else
                 {
-                    lines.Add(new PlannedLine(GuideShaper.Simplify(piece.Line, grid.CellSize), style, keepsRecipe, seed, false));
+                    lines.Add(new PlannedLine(GuideShaper.Simplify(piece.Line, grid.CellSize), style, keepsRecipe, seed, false, Math.Min(factor, 1)));
                 }
 
                 seed = unchecked(seed + 1);

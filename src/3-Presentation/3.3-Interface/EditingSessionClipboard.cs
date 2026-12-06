@@ -68,7 +68,7 @@ public sealed partial class EditingSession
         int skipped = 0;
         foreach (string provinceId in Selection.Selected)
         {
-            CopiedProvince? copy = CopiedProvince.From(Editor.Map, provinceId);
+            CopiedProvince? copy = CopiedProvince.From(Editor.Map, provinceId, Editor.FindRecipe);
             if (copy == null)
             {
                 skipped++;

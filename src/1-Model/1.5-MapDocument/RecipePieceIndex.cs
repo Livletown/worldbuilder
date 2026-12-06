@@ -21,11 +21,13 @@ namespace Worldbuilder.Model.MapDocument;
 /// Styled lines to find pieces of. Example:
 /// <c>new RecipePieceIndex(lines).Find("bd-7", line)</c> gives the recipe of border bd-7 if it is a piece of one of the lines.
 /// </summary>
-public sealed class RecipePieceIndex
+public sealed partial class RecipePieceIndex
 {
     private readonly List<(BorderRecipe Recipe, List<Position> Line)> wholes;
     private readonly Dictionary<Position, List<int>> linesAt = new Dictionary<Position, List<int>>();
     private readonly List<HashSet<Position>> positionsOf = new List<HashSet<Position>>();
+    // The two ends of every styled line (old junctions), for RecipePieceIndexJoins.cs.
+    private readonly HashSet<Position> lineEnds = new HashSet<Position>();
     private readonly double tolerance;
 
     /// <summary>Builds the look-up table.</summary>
@@ -47,6 +49,8 @@ public sealed class RecipePieceIndex
         for (int i = 0; i < wholes.Count; i++)
         {
             positionsOf.Add(new HashSet<Position>(wholes[i].Line));
+            lineEnds.Add(wholes[i].Line[0]);
+            lineEnds.Add(wholes[i].Line[wholes[i].Line.Count - 1]);
             foreach (Position p in wholes[i].Line)
             {
                 if (!linesAt.TryGetValue(p, out List<int>? list))

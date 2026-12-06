@@ -9,8 +9,10 @@
 // TWO KINDS OF NODES (the project owner's choice, 5 December 2026: "both,
 // with a Route/Nodes switch"):
 //   - exact nodes: the positions of the border's final line, changed as
-//     they are. The border's recipe no longer describes it, so MapEditor
-//     sets it aside (it comes back on undo);
+//     they are. Since 0.17.2 the border keeps its recipe (style, roughness,
+//     seed, route with its ends on the new junctions: MapEditorRecipes.cs,
+//     the project owner's rule "a border never loses its style"); made
+//     again later, it follows the route, not the edited nodes;
 //   - route nodes: the rough guide a styled border was generated from (its
 //     recipe, step 5). The style generates the border again from the new
 //     guide, with the same roughness and seed, so it keeps its look; the
