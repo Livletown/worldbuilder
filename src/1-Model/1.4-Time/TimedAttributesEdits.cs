@@ -40,6 +40,7 @@ public sealed partial class TimedAttributes
         }
 
         HistoryDate? date = Timeline.Find(dateId);
+        after = WithDatedMovesKept(after, date);
         if (date == null)
         {
             // Editing the starting values: the command's book IS the new
@@ -93,7 +94,13 @@ public sealed partial class TimedAttributes
             return this;
         }
 
-        return Trusted(Starting, Timeline.WithoutDate(dateId), Log.WithoutDate(dateId));
+        AttributeBook starting = Starting;
+        foreach (AttributeDefinition attribute in Starting.Attributes)
+        {
+            starting = starting.WithChangedAttribute(attribute.WithoutParentChangesAt(dateId));
+        }
+
+        return Trusted(starting, Timeline.WithoutDate(dateId), Log.WithoutDate(dateId));
     }
 
     /// <summary>
@@ -131,6 +138,47 @@ public sealed partial class TimedAttributes
         }
 
         return Trusted(starting, Timeline, log);
+    }
+
+    /// <summary>
+    /// A copy where a group family (or any attribute) is replaced in the
+    /// starting book AS GIVEN, dated moves included (format 1.10). For
+    /// commands that change the dated moves themselves; <see cref="WithEdit"/>
+    /// would keep the stored ones instead.
+    /// </summary>
+    /// <param name="attribute">The new version of an existing attribute.</param>
+    /// <returns>The new history.</returns>
+    /// <exception cref="ArgumentException">When a dated move names a date that does not exist.</exception>
+    public TimedAttributes WithStoredAttribute(AttributeDefinition attribute)
+    {
+        ArgumentNullException.ThrowIfNull(attribute);
+        AttributeBook starting = Starting.WithChangedAttribute(attribute);
+        ChangeLog log = LogFollowing(starting);
+        return new TimedAttributes(starting, Timeline, log);
+    }
+
+    // The edited book with the families' dated moves kept (format 1.10,
+    // AttributeDefinition.KeepDatedParents): a command or the attribute
+    // window works on the families as they are at the date shown.
+    private AttributeBook WithDatedMovesKept(AttributeBook after, HistoryDate? date)
+    {
+        if (!HasDatedMoves())
+        {
+            return after;
+        }
+
+        Dictionary<string, double> orders = OrdersById();
+        AttributeBook result = after;
+        foreach (AttributeDefinition stored in Starting.Attributes)
+        {
+            AttributeDefinition? edited = after.Find(stored.Id);
+            if (edited != null && stored.HasParentChanges)
+            {
+                result = result.WithChangedAttribute(stored.KeepDatedParents(edited, orders, date?.Order));
+            }
+        }
+
+        return result;
     }
 
     // A copy made by this class's own changes: they keep every rule by

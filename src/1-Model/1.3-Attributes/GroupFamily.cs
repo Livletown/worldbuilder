@@ -33,6 +33,11 @@
 // level's map shows them striped in the colours of all of them. The owner
 // wants this to navigate more easily with a suggestive hierarchy.
 //
+// DATED MOVES (format 1.10, the project owner's request "including through
+// dates"): a group may move to another larger group from a date on
+// (ParentChanges, ParentChange.cs). The family itself does not change with
+// time; subset 1.4 works out each group's larger group at a date.
+//
 // TAGS AND HIDDEN (format 1.10): a group can carry tags (TagList.cs) and be
 // hidden: a hidden group is left out of the lists (still drawn on the map),
 // so a level with thousands of groups shows only the ones worked on.
@@ -87,9 +92,10 @@ public sealed class ProvinceGroup
     /// <param name="otherParentIds">Its other larger groups (overlapping families only, format 1.10); null means none.</param>
     /// <param name="tags">Its tags (cleaned by <see cref="TagList.Clean"/>); null means none.</param>
     /// <param name="hidden">True when it is left out of the lists (format 1.10).</param>
+    /// <param name="parentChanges">Its dated moves to other larger groups (format 1.10); null means none.</param>
     public ProvinceGroup(string id, string name, MapColour colour, string levelId, string? parentId, ExtraFields? extras = null,
         bool favourite = false, int lastUsed = 0, IEnumerable<string>? otherParentIds = null, IEnumerable<string>? tags = null,
-        bool hidden = false)
+        bool hidden = false, IEnumerable<ParentChange>? parentChanges = null)
     {
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(name);
@@ -105,6 +111,7 @@ public sealed class ProvinceGroup
         OtherParentIds = otherParentIds == null ? new List<string>() : new List<string>(otherParentIds);
         Tags = TagList.Clean(tags);
         Hidden = hidden;
+        ParentChanges = parentChanges == null ? new List<ParentChange>() : new List<ParentChange>(parentChanges);
     }
 
     /// <summary>The group's stable ID.</summary>
@@ -140,6 +147,15 @@ public sealed class ProvinceGroup
     /// <summary>True when it is left out of the lists (format 1.10); it is still drawn on the map.</summary>
     public bool Hidden { get; }
 
+    /// <summary>
+    /// Its dated moves (format 1.10): from each change's date on, it lies in
+    /// that change's larger groups instead (ParentChange.cs). ParentId and
+    /// OtherParentIds hold before the first change. In a book worked out at
+    /// a date (subset 1.4), ParentId and OtherParentIds already are the ones
+    /// of that date.
+    /// </summary>
+    public IReadOnlyList<ParentChange> ParentChanges { get; }
+
     /// <summary>Every larger group it lies in: the main parent first, then the others.</summary>
     /// <returns>A new list of group IDs, empty for none.</returns>
     public List<string> AllParentIds()
@@ -170,7 +186,7 @@ public sealed class ProvinceGroup
             others.Remove(parentId);
         }
 
-        return new ProvinceGroup(Id, Name, Colour, LevelId, parentId, Extras, Favourite, LastUsed, others, Tags, Hidden);
+        return new ProvinceGroup(Id, Name, Colour, LevelId, parentId, Extras, Favourite, LastUsed, others, Tags, Hidden, ParentChanges);
     }
 
     /// <summary>A copy starred, or not.</summary>
@@ -178,7 +194,7 @@ public sealed class ProvinceGroup
     /// <returns>The copy.</returns>
     public ProvinceGroup WithFavourite(bool favourite)
     {
-        return new ProvinceGroup(Id, Name, Colour, LevelId, ParentId, Extras, favourite, LastUsed, OtherParentIds, Tags, Hidden);
+        return new ProvinceGroup(Id, Name, Colour, LevelId, ParentId, Extras, favourite, LastUsed, OtherParentIds, Tags, Hidden, ParentChanges);
     }
 
     /// <summary>A copy with another "last used" counter.</summary>
@@ -186,7 +202,7 @@ public sealed class ProvinceGroup
     /// <returns>The copy.</returns>
     public ProvinceGroup WithLastUsed(int lastUsed)
     {
-        return new ProvinceGroup(Id, Name, Colour, LevelId, ParentId, Extras, Favourite, lastUsed, OtherParentIds, Tags, Hidden);
+        return new ProvinceGroup(Id, Name, Colour, LevelId, ParentId, Extras, Favourite, lastUsed, OtherParentIds, Tags, Hidden, ParentChanges);
     }
 
     /// <summary>A copy with other larger groups besides the main one (format 1.10).</summary>
@@ -195,7 +211,7 @@ public sealed class ProvinceGroup
     public ProvinceGroup WithOtherParents(IEnumerable<string> otherParentIds)
     {
         ArgumentNullException.ThrowIfNull(otherParentIds);
-        return new ProvinceGroup(Id, Name, Colour, LevelId, ParentId, Extras, Favourite, LastUsed, otherParentIds, Tags, Hidden);
+        return new ProvinceGroup(Id, Name, Colour, LevelId, ParentId, Extras, Favourite, LastUsed, otherParentIds, Tags, Hidden, ParentChanges);
     }
 
     /// <summary>A copy with other tags and hidden or not (format 1.10).</summary>
@@ -205,7 +221,7 @@ public sealed class ProvinceGroup
     public ProvinceGroup WithLabels(IEnumerable<string> tags, bool hidden)
     {
         ArgumentNullException.ThrowIfNull(tags);
-        return new ProvinceGroup(Id, Name, Colour, LevelId, ParentId, Extras, Favourite, LastUsed, OtherParentIds, tags, hidden);
+        return new ProvinceGroup(Id, Name, Colour, LevelId, ParentId, Extras, Favourite, LastUsed, OtherParentIds, tags, hidden, ParentChanges);
     }
 
     /// <summary>True when two groups say exactly the same thing.</summary>
@@ -217,11 +233,31 @@ public sealed class ProvinceGroup
         return Id == other.Id && Name == other.Name && Colour == other.Colour && LevelId == other.LevelId
             && ParentId == other.ParentId && ReferenceEquals(Extras, other.Extras)
             && Favourite == other.Favourite && LastUsed == other.LastUsed
-            && SameIds(OtherParentIds, other.OtherParentIds) && TagList.Same(Tags, other.Tags) && Hidden == other.Hidden;
+            && ParentChange.SameIds(OtherParentIds, other.OtherParentIds) && TagList.Same(Tags, other.Tags) && Hidden == other.Hidden
+            && SameChanges(ParentChanges, other.ParentChanges);
     }
 
-    // True when two lists of IDs hold the same IDs in the same order.
-    private static bool SameIds(IReadOnlyList<string> first, IReadOnlyList<string> second)
+    /// <summary>A copy with other main and other larger groups; its dated moves stay.</summary>
+    /// <param name="parentId">The main larger group, or null.</param>
+    /// <param name="otherParentIds">The other larger groups.</param>
+    /// <returns>The copy.</returns>
+    public ProvinceGroup WithParents(string? parentId, IEnumerable<string> otherParentIds)
+    {
+        ArgumentNullException.ThrowIfNull(otherParentIds);
+        return new ProvinceGroup(Id, Name, Colour, LevelId, parentId, Extras, Favourite, LastUsed, otherParentIds, Tags, Hidden, ParentChanges);
+    }
+
+    /// <summary>A copy with other dated moves (format 1.10).</summary>
+    /// <param name="parentChanges">The new dated moves (empty for none).</param>
+    /// <returns>The copy.</returns>
+    public ProvinceGroup WithParentChanges(IEnumerable<ParentChange> parentChanges)
+    {
+        ArgumentNullException.ThrowIfNull(parentChanges);
+        return new ProvinceGroup(Id, Name, Colour, LevelId, ParentId, Extras, Favourite, LastUsed, OtherParentIds, Tags, Hidden, parentChanges);
+    }
+
+    // True when two lists of dated moves say the same thing, in the same order.
+    private static bool SameChanges(IReadOnlyList<ParentChange> first, IReadOnlyList<ParentChange> second)
     {
         if (first.Count != second.Count)
         {
@@ -230,7 +266,7 @@ public sealed class ProvinceGroup
 
         for (int i = 0; i < first.Count; i++)
         {
-            if (!string.Equals(first[i], second[i], StringComparison.Ordinal))
+            if (!first[i].SameAs(second[i]))
             {
                 return false;
             }

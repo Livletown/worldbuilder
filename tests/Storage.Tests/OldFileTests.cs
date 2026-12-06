@@ -150,10 +150,12 @@ public sealed class OldFileTests
         Assert.Equal(AtLeast(version, 9), AtLeast(version, 3) && lakeland.Favourite);
         Assert.Equal(AtLeast(version, 9) ? 3 : 0, AtLeast(version, 3) ? lakeland.LastUsed : 0);
         // 1.10: a starred choice, an overlapping family (Lakeland also in a
-        // second realm, which is hidden), tags, a hidden attribute.
+        // second realm, which is hidden, and mainly in it from 1204), tags,
+        // a hidden attribute.
         Assert.Equal(AtLeast(version, 10), AtLeast(version, 2) && map.Attributes.Find("at-culture")!.FindChoice("ch-westron")!.Favourite);
         Assert.Equal(AtLeast(version, 10), AtLeast(version, 3) && map.Attributes.Find("at-geography")!.GroupsMayOverlap);
         Assert.Equal(AtLeast(version, 10) ? 1 : 0, AtLeast(version, 3) ? lakeland.OtherParentIds.Count : 0);
+        Assert.Equal(AtLeast(version, 10) ? 1 : 0, AtLeast(version, 3) ? lakeland.ParentChanges.Count : 0);
         Assert.Equal(AtLeast(version, 10), AtLeast(version, 2) && map.Attributes.Find("at-notes")!.Hidden);
         Assert.Equal(AtLeast(version, 10) ? 1 : 0, AtLeast(version, 2) ? map.Attributes.Find("at-notes")!.Tags.Count : 0);
         if (version.Major == 1 && version.Minor == 7)

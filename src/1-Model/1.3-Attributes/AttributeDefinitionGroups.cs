@@ -206,6 +206,7 @@ public sealed partial class AttributeDefinition
         }
 
         CheckOtherParents(family, levelIndex, groups);
+        CheckParentChanges(family, levelIndex, groups);
     }
 
     // The levels and groups together, as handed to the constructor.

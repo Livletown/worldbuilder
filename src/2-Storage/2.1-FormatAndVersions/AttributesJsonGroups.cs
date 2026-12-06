@@ -77,7 +77,7 @@ internal static partial class AttributesJson
             }
 
             WriteLabels(writer, group.Tags, group.Hidden);
-
+            WriteParentChanges(writer, group);  // AttributesJsonMoves.cs
             MapJsonWriter.WriteExtras(writer, group.Extras);
             writer.WriteEndObject();
         }
@@ -108,13 +108,14 @@ internal static partial class AttributesJson
             List<string> others = group.Has(FieldNames.OtherParents) ? ReadTextList(group, FieldNames.OtherParents, problems) : new List<string>();
             List<string> tags = group.Has(FieldNames.Tags) ? ReadTextList(group, FieldNames.Tags, problems) : new List<string>();
             bool hidden = group.Has(FieldNames.Hidden) && group.TrueOrFalse(FieldNames.Hidden);
+            List<ParentChange> moves = ReadParentChanges(group, problems);  // AttributesJsonMoves.cs
             if (lastUsed < 0)
             {
                 problems.Add(JsonFieldReader.Join(group.Path, FieldNames.LastUsed) + ": must be 0 or more.");
             }
 
             groups.Add(new ProvinceGroup(groupId, groupName, colour, level, parent, group.Extras(FieldNames.KnownInGroup), favourite, lastUsed,
-                others, tags, hidden));
+                others, tags, hidden, moves));
         }
 
         bool overlapping = item.Has(FieldNames.Overlapping) && item.TrueOrFalse(FieldNames.Overlapping);
@@ -125,7 +126,7 @@ internal static partial class AttributesJson
 
         try
         {
-            return AttributeDefinition.MakeGroups(id, name, levels, ForgiveOtherParents(groups, levels, overlapping), extras, overlapping);
+            return AttributeDefinition.MakeGroups(id, name, levels, ForgiveParentChanges(ForgiveOtherParents(groups, levels, overlapping), levels, overlapping), extras, overlapping);
         }
         catch (ArgumentException broken)
         {

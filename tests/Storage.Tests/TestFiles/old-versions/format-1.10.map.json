@@ -71,6 +71,15 @@
           "lastUsed": 3,
           "otherParents": [
             "gr-new-realm"
+          ],
+          "parentChanges": [
+            {
+              "date": "dt-1204",
+              "parent": "gr-new-realm",
+              "otherParents": [
+                "gr-old-crown"
+              ]
+            }
           ]
         },
         {

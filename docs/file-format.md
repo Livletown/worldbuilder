@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.9
+# Worldbuilder map file format, version 1.10
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -112,6 +112,14 @@ each becomes a map mode. Four kinds (the project owner's choice, 5 December 2026
   Unknown fields in an attribute or a choice are kept (section 3).
 - An attribute whose `kind` the app does not know (made by a newer
   version) is kept unchanged, with its values, and not shown.
+- `tags` (optional, since 1.10): a list of words, for example
+  `["faith", "draft"]`, used to sort and filter attributes in the app.
+  `hidden` (optional, since 1.10): `true` when the attribute is left out of
+  the map mode list (View > Show hidden lists it again). Both are allowed on
+  every kind, and on groups. Left out when empty or not hidden.
+- A choice may have `favourite` (optional, since 1.10): `true` when the user
+  starred it; with more than 10 choices the Paint tool lists only the
+  starred ones (unless "All" is ticked).
 - `groups` (since 1.3): a group family (2.5.1).
 
 #### 2.5.1 Group families (since 1.3)
@@ -135,6 +143,23 @@ regions. Inside one family, groups nest cleanly.
   each time provinces are put in the group: the biggest is the group used
   last. A counter, not a date, so the file never depends on a clock. Left
   out when the group was never used (0).
+- `overlapping` (optional, since 1.10, on the family): `true` when a group
+  may lie in several groups of the level just above. Then a group may have
+  `otherParents`: a list of group IDs of the level just above, besides its
+  `parent` (which it needs), each named once and never equal to `parent`.
+  Its provinces belong to each of those larger groups; the app draws them
+  striped. An app of 1.9 sees only `parent`. Links in `otherParents` that
+  no longer fit (a group gone or moved to another level by a 1.9 app) are
+  dropped on reading.
+- `parentChanges` (optional, since 1.10, on a group): dated moves to other
+  larger groups, each "from this date on", as in province histories:
+  `[ { "date": "dt-...", "parent": "gr-..." }, { "date": "dt-..." } ]`.
+  `parent` left out means "in no larger group" from that date; an
+  overlapping family may add `otherParents`. `parent` and `otherParents` of
+  the group itself hold before the first change. Each change has its own
+  date. On reading, a change at a date that no longer exists is dropped,
+  and a larger group that no longer fits is left out (both can happen
+  after a 1.9 app edits the file). Unknown fields in a change are kept.
 - Level and group IDs are unique in the whole file. Unknown fields in a
   level or a group are kept.
 
@@ -259,7 +284,7 @@ border's recipe (`style`, `styleVersion`) still names what made it.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.9`), even after opening
+- An app always saves in its own version (today `1.10`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -287,11 +312,16 @@ border's recipe (`style`, `styleVersion`) still names what made it.
   1.9 (0.18.0) adds the optional group `favourite` and `lastUsed`; a 1.8
   app keeps them as unknown fields of the group (it shows no stars and does
   not count uses, so a group it uses keeps its old `lastUsed`).
+  1.10 (0.19.0) adds the optional choice `favourite`, attribute and group
+  `tags` and `hidden`, family `overlapping`, and group `otherParents` and
+  `parentChanges`; a 1.9 app keeps them as unknown fields. It shows each
+  group only in its `parent` (no stripes) and ignores dated moves, so at
+  every date it shows the groups in their first larger group.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.9) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.10) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists
