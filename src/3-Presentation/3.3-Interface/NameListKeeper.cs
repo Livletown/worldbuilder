@@ -43,6 +43,15 @@ public sealed class NameListKeeper
     {
         ArgumentNullException.ThrowIfNull(library);
         Library = library;
+
+        // The saved lists could not be read at start and the user made no
+        // list since: nothing is written over the file (it may still be
+        // recovered), however often the window is opened and closed.
+        if (LoadProblem != null && library.Lists.Count == 0)
+        {
+            return LoadProblem;
+        }
+
         try
         {
             store.Save(library);

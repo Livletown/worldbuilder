@@ -21,7 +21,9 @@
 //
 // WHY THESE RULES: a list file is small and only holds names, so reading
 // is lenient: a field this app does not know is ignored (a newer app may
-// add one), a name that is not text is skipped. A file of another kind,
+// add one), a name that is not text is skipped. Since such fields would
+// be lost when this app saves, IsNewerThanThisApp lets the settings
+// (subset 4.3) keep a copy of a newer app's file before replacing it. A file of another kind,
 // or of a newer MAJOR version, is refused with the reason, so a wrong
 // file never silently empties the user's lists. Saving goes through
 // SafeFileWriter, so a crash while saving never damages the old file.
@@ -47,6 +49,7 @@ public static class NameListsFile
     public const string CurrentVersion = "1.0";
 
     private const int CurrentMajor = 1;
+    private const int CurrentMinor = 0;
 
     // Each part of a list and the name of its field in the file.
     private static readonly (NameKind Kind, string Field)[] Parts =
@@ -170,6 +173,27 @@ public static class NameListsFile
 
         byte[] bytes = Encoding.UTF8.GetBytes(ToText(library));
         SafeFileWriter.Write(path, stream => stream.Write(bytes, 0, bytes.Length));
+    }
+
+    /// <summary>True when the text is a file of name lists of a NEWER layout than this app writes (its unknown fields would be lost by saving).</summary>
+    /// <param name="text">The file's text.</param>
+    /// <returns>True for a newer version such as "1.1"; false otherwise, also for text that is not such a file.</returns>
+    public static bool IsNewerThanThisApp(string text)
+    {
+        try
+        {
+            string[] parts = (TextOf(ParseRoot(text)["formatVersion"]) ?? "").Split('.');
+            if (parts.Length != 2 || !int.TryParse(parts[0], out int major) || !int.TryParse(parts[1], out int minor))
+            {
+                return false;
+            }
+
+            return major > CurrentMajor || (major == CurrentMajor && minor > CurrentMinor);
+        }
+        catch (InvalidDataException)
+        {
+            return false;
+        }
     }
 
     private static JsonObject ParseRoot(string text)

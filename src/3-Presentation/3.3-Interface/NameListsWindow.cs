@@ -3,9 +3,9 @@
 // WHAT: the "Name lists" window (spec 5.1 and 5.3), opened by Map > Name
 // lists... On the left, the lists of this computer, a box to make a new
 // one, Remove, Export... and Import... (NameListsWindowFiles.cs). On the
-// right, the selected list: its name and five boxes of names, one name
-// per line (male first names, female first names, lineage, state and
-// province names). At the bottom, the default list and the share of
+// right, the selected list: its name (NameListsWindowRename.cs) and five
+// boxes of names, one name per line (male first names, female first names,
+// lineage, state and province names). At the bottom, the default list and the share of
 // children named after a parent or grandparent.
 //
 // WHY THE CHANGES ARE SAVED WHEN THE WINDOW CLOSES: the lists are app
@@ -55,6 +55,7 @@ public sealed partial class NameListsWindow : Window
 
     private NameLibrary working;
     private string? shownList;  // the list whose boxes are shown, or null
+    private TextBox? shownNameBox;  // the box of the shown list's name, or null
     private bool saved;  // true once the copy was saved (Close, then the window's closing)
     private bool filling;  // true while the lists are refilled: selection changes are not the user's
 
@@ -71,8 +72,19 @@ public sealed partial class NameListsWindow : Window
         {
             if (!filling)
             {
+                // The list left is read back first (its typed name too: a
+                // rename typed then a click on another list is not lost).
+                string? target = listBox.SelectedItem as string;
+                string? before = shownList;
                 ReadBoxes();
-                ShowList(listBox.SelectedItem as string);
+                if (shownList != before)
+                {
+                    FillLists(target);  // renamed: the list of lists shows the new name
+                }
+                else
+                {
+                    ShowList(target);
+                }
             }
         };
         Content = MakeLayout();
@@ -189,6 +201,7 @@ public sealed partial class NameListsWindow : Window
     {
         details.Children.Clear();
         boxes.Clear();
+        shownNameBox = null;
         NameList? list = working.Find(name);
         shownList = list?.Name;
         if (list == null)
@@ -210,7 +223,8 @@ public sealed partial class NameListsWindow : Window
         ToolTip.SetTip(remove, "Maps that name this list keep its name; Generate then uses another list.");
         remove.Click += (sender, e) =>
         {
-            working = working.WithoutList(list.Name);
+            ReadBoxes();  // keeps a default list or a share just chosen
+            working = working.WithoutList(shownList ?? list.Name);
             shownList = null;
             FillLists(working.Lists.Count > 0 ? working.Lists[0].Name : null);
             statusText.Text = "List '" + list.Name + "' removed (it is gone once the window closes).";
@@ -218,47 +232,10 @@ public sealed partial class NameListsWindow : Window
         details.Children.Add(remove);
     }
 
-    // The list's name, renamed with Enter or when leaving the box.
-    private Control MakeNameRow(NameList list)
-    {
-        TextBox nameBox = new TextBox { Text = list.Name, PlaceholderText = "List name", FontWeight = FontWeight.Bold };
-        void Rename()
-        {
-            string wanted = (nameBox.Text ?? "").Trim();
-            if (wanted == list.Name || shownList != list.Name)
-            {
-                return;
-            }
-
-            ReadBoxes();
-            NameLibrary? renamed = working.WithListRenamed(list.Name, wanted);
-            if (renamed == null)
-            {
-                statusText.Text = wanted.Length == 0 ? "A list needs a name." : "Another list is already called '" + wanted + "'.";
-                nameBox.Text = list.Name;
-                return;
-            }
-
-            working = renamed;
-            statusText.Text = "Renamed to '" + wanted + "'. Maps naming '" + list.Name + "' must be given the new name in their windows.";
-            FillLists(wanted.Trim());
-        }
-
-        nameBox.KeyDown += (sender, e) =>
-        {
-            if (e.Key == Avalonia.Input.Key.Enter)
-            {
-                e.Handled = true;
-                Rename();
-            }
-        };
-        nameBox.LostFocus += (sender, e) => Rename();
-        return nameBox;
-    }
-
     // Puts the boxes of the list shown back into the working copy, with the two settings.
     private void ReadBoxes()
     {
+        RenameShown();
         NameList? list = working.Find(shownList);
         if (list != null && boxes.Count == Parts.Length)
         {

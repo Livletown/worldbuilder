@@ -60,10 +60,12 @@ internal sealed class TypedValueBox
 
     /// <summary>Puts a text in the box and applies it at once, as if typed then Enter (the Generate button).</summary>
     /// <param name="text">The text, for example a generated name.</param>
-    public void Apply(string text)
+    /// <returns>True when the text was accepted (false: refused, the old text is back).</returns>
+    public bool Apply(string text)
     {
         Box.Text = text;
         ApplyIfChanged();
+        return shown == text;
     }
 
     /// <summary>Stops the box from applying anything (call before it is removed from the panel).</summary>

@@ -36,7 +36,11 @@ internal static class NameGeneration
     /// <returns>The box and the button, side by side.</returns>
     public static Control BoxWithButton(TextBox box, Func<string, GeneratedName> generate, Action<string> report)
     {
-        Button button = MakeButton(() => box.Text ?? "", generate, name => box.Text = name, report);
+        Button button = MakeButton(() => box.Text ?? "", generate, name =>
+        {
+            box.Text = name;
+            return true;
+        }, report);
         DockPanel row = new DockPanel();
         DockPanel.SetDock(button, Dock.Right);
         button.Margin = new Avalonia.Thickness(4, 0, 0, 0);
@@ -48,10 +52,10 @@ internal static class NameGeneration
     /// <summary>A Generate button.</summary>
     /// <param name="current">Reads the name now shown.</param>
     /// <param name="generate">Makes a name; its input is the name now shown.</param>
-    /// <param name="use">Puts the generated name in place.</param>
+    /// <param name="use">Puts the generated name in place; returns false when it was refused (nothing is reported then).</param>
     /// <param name="report">Shows where the name came from, or why there is none.</param>
     /// <returns>The button.</returns>
-    public static Button MakeButton(Func<string> current, Func<string, GeneratedName> generate, Action<string> use, Action<string> report)
+    public static Button MakeButton(Func<string> current, Func<string, GeneratedName> generate, Func<string, bool> use, Action<string> report)
     {
         Button button = new Button { Content = "Generate", VerticalAlignment = VerticalAlignment.Center };
         ToolTip.SetTip(button, Tip);
@@ -64,8 +68,12 @@ internal static class NameGeneration
                 return;
             }
 
-            use(made.Name);
-            report("Name '" + made.Name + "': " + made.Reason + ".");
+            // A refused name (a rename the map refused) is not reported as
+            // given: the refusal's own message is already shown.
+            if (use(made.Name))
+            {
+                report("Name '" + made.Name + "': " + made.Reason + ".");
+            }
         };
         return button;
     }

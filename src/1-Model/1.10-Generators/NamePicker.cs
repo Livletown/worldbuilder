@@ -86,7 +86,8 @@ public static class NamePicker
 
         // The draw for "named after an ancestor" is made even when there is
         // no ancestor, so that the numbers drawn afterwards do not depend
-        // on the family (the lineage generator relies on this order).
+        // on the family: the lineage generator planned next (spec 5.2)
+        // must remake the same family from the same seed.
         bool afterAncestor = random.Chance(library.AncestorSharePercent);
         List<Namesake> namesakes = Namesakes(book, person, avoid);
         if (afterAncestor && namesakes.Count > 0)

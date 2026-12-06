@@ -115,6 +115,15 @@ public sealed class NameListFileTests
         Assert.Equal("", read.DefaultListName);
     }
 
+    [Fact]
+    public void A_file_of_a_newer_layout_is_recognised_so_it_can_be_copied_before_saving()
+    {
+        Assert.True(NameListsFile.IsNewerThanThisApp("{ \"format\": \"worldbuilder-names\", \"formatVersion\": \"1.1\" }"));
+        Assert.True(NameListsFile.IsNewerThanThisApp("{ \"formatVersion\": \"2.0\" }"));
+        Assert.False(NameListsFile.IsNewerThanThisApp(NameListsFile.ToText(NameLibrary.Empty)));
+        Assert.False(NameListsFile.IsNewerThanThisApp("not JSON"));
+    }
+
     [Theory]
     [InlineData("{ \"format\": \"worldbuilder-map\", \"formatVersion\": \"1.0\" }", "not a file of name lists")]
     [InlineData("{ \"format\": \"worldbuilder-names\", \"formatVersion\": \"2.0\", \"lists\": [] }", "newer version of Worldbuilder")]

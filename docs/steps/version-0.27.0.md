@@ -64,8 +64,22 @@ every map, with Generate buttons beside the name boxes. File format 1.17
 - The lists are app settings: not undone with Ctrl+Z.
 
 ## Review (separate session, without the writer's context)
-See the pull request; findings and what was done are listed there and
-added below when merged.
+Applied (7 of 7):
+- a settings file that could not be read is no longer overwritten by an
+  empty library when the window is merely opened and closed; when it
+  could not be copied aside, the app refuses to replace it at all;
+- a settings file of a newer layout (a newer app on the same computer) is
+  copied aside before this app first saves over it, since its unknown
+  fields would be lost (`NameListsFile.IsNewerThanThisApp`);
+- a list rename typed, then another list clicked at once, is kept (the
+  rename is also applied when the boxes are read back;
+  `NameListsWindowRename.cs`);
+- "Remove list" keeps a default list or share chosen just before;
+- Generate in the Characters window uses the birth and sex as typed, not
+  only as saved;
+- the side panel no longer reports a generated province name that the
+  map refused;
+- a comment no longer points to the lineage generator as if it existed.
 
 ## Known limits
 - "Add child" does not name the child automatically (the lineage
@@ -73,6 +87,8 @@ added below when merged.
 - Renaming a list does not update maps that name it; they must be given
   the new name in their windows (the window says so).
 - The province name generator uses the values at the date shown.
+- The settings file's own code (subset 4.3) has no automated test (there
+  is no test project for the app host); the file layout it uses is tested.
 
 ## What to try in the app
 1. Map > Name lists..., type "Runian names" in the box under the list,

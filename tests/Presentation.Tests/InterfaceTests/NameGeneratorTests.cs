@@ -116,6 +116,69 @@ public sealed class NameGeneratorTests
     }
 
     [AvaloniaFact]
+    public void A_rename_typed_then_another_list_clicked_is_kept()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            NameListKeeper keeper = new NameListKeeper(new NameListsInMemory(Lists()));
+            _ = NameListsWindow.ShowAsync(window, keeper, message => { });
+            Dispatcher.UIThread.RunJobs();
+            NameListsWindow lists = Assert.IsType<NameListsWindow>(Assert.Single(window.OwnedWindows));
+            CharactersWindowTests.FindBox(lists, "List name").Text = "Plain names";  // the first list, shown
+            CharactersWindowTests.FindBox(lists, "State names").Text = "Runios\nEstval";
+            ListBox listBox = FindListBox(lists);
+            listBox.SelectedItem = "Runian names";  // a click, before the name box loses the focus
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "Plain names", "Runian names" }, lists.Working.ListNames());
+            Assert.Equal(new[] { "Runios", "Estval" }, lists.Working.Find("Plain names")!.Names(NameKind.StateName));
+            Assert.Equal("Runian names", CharactersWindowTests.FindBox(lists, "List name").Text);
+            lists.Close();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // A store whose saved lists could not be read.
+    private sealed class UnreadableStore : INameListStore
+    {
+        public int Saves { get; private set; }
+
+        public NameLibrary Load(out string? problem)
+        {
+            problem = "Your saved name lists could not be read.";
+            return NameLibrary.Empty;
+        }
+
+        public void Save(NameLibrary library)
+        {
+            Saves++;
+        }
+
+        public void Export(string path, NameLibrary lists)
+        {
+        }
+
+        public NameLibrary Import(string path)
+        {
+            return NameLibrary.Empty;
+        }
+    }
+
+    [Fact]
+    public void Lists_that_could_not_be_read_are_not_overwritten_by_an_empty_library()
+    {
+        UnreadableStore store = new UnreadableStore();
+        NameListKeeper keeper = new NameListKeeper(store);
+        Assert.Equal("Your saved name lists could not be read.", keeper.Replace(NameLibrary.Empty));
+        Assert.Equal(0, store.Saves);
+        Assert.Null(keeper.Replace(Lists()));  // a list made since: saved
+        Assert.Equal(1, store.Saves);
+    }
+
+    [AvaloniaFact]
     public void Generate_in_the_characters_window_fills_the_name_box()
     {
         MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
@@ -249,6 +312,19 @@ public sealed class NameGeneratorTests
         Assert.Equal(2, NameListChoices.IndexOf(items, "lost"));
         Assert.Equal(0, NameListChoices.IndexOf(items, "Other"));
         Assert.Equal("", NameListChoices.ListOf(null));
+    }
+
+    private static ListBox FindListBox(Control root)
+    {
+        foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(root))
+        {
+            if (item is ListBox box)
+            {
+                return box;
+            }
+        }
+
+        throw new Xunit.Sdk.XunitException("No list box.");
     }
 
     private static ComboBox FindNameListBox(Control root)
