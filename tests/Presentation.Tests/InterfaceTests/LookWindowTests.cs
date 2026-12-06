@@ -1,0 +1,114 @@
+// LookWindowTests.cs
+//
+// WHAT: the map's look in the real window (0.19.0): the K key shows and
+// hides the names of regions, the View > Borders items change which
+// borders are drawn, the menu's ticks follow, and the "Names and borders"
+// window changes the look at once. Also pictures for people: the demo map
+// by regions with names and only the borders between regions
+// (artifacts/visual-tests/names-window-0.19.0.png) and the look window
+// (artifacts/visual-tests/look-window-0.19.0.png).
+
+using System.Collections.Generic;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Labels;
+using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.Rendering;
+using Worldbuilder.Presentation.Tests.RenderingTests;
+using Xunit;
+
+namespace Worldbuilder.Presentation.Tests.InterfaceTests;
+
+public sealed class LookWindowTests
+{
+    [AvaloniaFact]
+    public void Key_K_and_the_View_menu_change_the_maps_look()
+    {
+        MainWindow window = new MainWindow();
+        window.Show();
+        try
+        {
+            GroupPanelTests.WaitForDemoMap(window);
+            EditingSession session = window.Session!;
+            MapView view = window.FindControl<MapView>("MapArea")!;
+            AttributeDefinition family = GroupPanelTests.DemoFamily(session, view);
+            Dispatcher.UIThread.RunJobs();
+            window.ShowMapModeAt(MapModeList.PositionOf(window.MapModes, family.Id, family.Levels[1].Id));
+            Dispatcher.UIThread.RunJobs();
+            long changes = session.Editor.ChangeCount;
+
+            window.KeyPressQwerty(PhysicalKey.K, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(session.Editor.Look.ShowNames);
+            Assert.True(view.Painter.Look.ShowNames);
+            Assert.True(window.FindControl<CheckBox>("NamesMenuCheck")!.IsChecked);
+            Assert.True(session.Editor.ChangeCount > changes, "the look is saved with the map: a change is unsaved");
+
+            MenuItem valuesOnly = window.FindControl<MenuItem>("ValueBordersMenuItem")!;
+            valuesOnly.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(BorderDisplay.ValuesOnly, session.Editor.Look.Borders);
+            Assert.True(window.FindControl<CheckBox>("ValueBordersMenuCheck")!.IsChecked);
+            Assert.False(window.FindControl<CheckBox>("AllBordersMenuCheck")!.IsChecked);
+
+            MapImages.Save(window.CaptureRenderedFrame()!, "names-window-0.19.0.png");
+            Assert.True(view.Painter.Names.LastDrawnCount > 0, "the regions are named");
+
+            // K again hides the names; Ctrl+K does nothing.
+            window.KeyPressQwerty(PhysicalKey.K, RawInputModifiers.Control);
+            Assert.True(session.Editor.Look.ShowNames);
+            window.KeyPressQwerty(PhysicalKey.K, RawInputModifiers.None);
+            Assert.False(session.Editor.Look.ShowNames);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_look_window_changes_the_look_at_once()
+    {
+        List<MapLook> applied = new List<MapLook>();
+        List<MapModeEntry> modes = new List<MapModeEntry>
+        {
+            new MapModeEntry(null, null, "Provinces", "1"),
+            new MapModeEntry("at-religion", null, "Religion", "2"),
+        };
+        LookWindow look = new LookWindow(MapLook.Default with { ShowNames = true }, modes, applied.Add);
+        look.Show();
+        try
+        {
+            List<CheckBox> boxes = new List<CheckBox>();
+            foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(look))
+            {
+                if (item is CheckBox box)
+                {
+                    boxes.Add(box);
+                }
+            }
+
+            CheckBox religion = boxes.Find(box => (string?)box.Content == "Religion")!;
+            Assert.True(religion.IsChecked);
+            religion.IsChecked = false;
+            Assert.Equal(new[] { "at-religion" }, applied[^1].HiddenModes);
+            Assert.False(applied[^1].ShowsNamesIn("at-religion"));
+
+            CheckBox bold = boxes.Find(box => (string?)box.Content == "Bold")!;
+            bold.IsChecked = false;
+            Assert.False(applied[^1].Bold);
+            Assert.Equal(new[] { "at-religion" }, applied[^1].HiddenModes);
+
+            MapImages.Save(look.CaptureRenderedFrame()!, "look-window-0.19.0.png");
+        }
+        finally
+        {
+            look.Close();
+        }
+    }
+}

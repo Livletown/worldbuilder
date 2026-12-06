@@ -72,6 +72,7 @@ public sealed partial class MainWindow
         ConnectPaint(editor);
         ApplyStyleChoice();
         ConnectAttributes(editor);
+        ConnectLook(editor);
         ConnectDates(editor);
         ConnectFeatures();
         ConnectCustomStyles(editor);

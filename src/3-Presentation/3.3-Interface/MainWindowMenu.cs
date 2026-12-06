@@ -30,7 +30,7 @@ public sealed partial class MainWindow
         + "Delete (or Ctrl+Alt+click on a node) removes nodes. The Add nodes and Delete nodes buttons do the same "
         + "(Ctrl+Alt+click may be taken by some keyboards or desktops).\n\n"
         + "Files: Ctrl+O open, Ctrl+S save, Ctrl+Shift+S save as.\n\n"
-        + "Map: 1 to 9 and 0 pick a map mode, L shows or hides the legend, Page Up / Page Down show the previous / next date.\n\n"
+        + "Map: 1 to 9 and 0 pick a map mode, L shows or hides the legend, K shows or hides the names of regions (View > Names and borders look... to change how they look), Page Up / Page Down show the previous / next date.\n\n"
         + "On a Mac, Ctrl is the Cmd key.";
 
     private void OnQuitClick(object? sender, RoutedEventArgs e)

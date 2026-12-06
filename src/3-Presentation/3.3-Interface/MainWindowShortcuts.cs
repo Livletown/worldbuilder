@@ -46,7 +46,7 @@ public sealed partial class MainWindow
         bool typing = e.Source is TextBox || e.Source is ComboBox || e.Source is ComboBoxItem;
         if (!command)
         {
-            if (!typing && (TryDeleteKey(e) || TryInsertKey(e) || TryMapModeKey(e) || TryDateKey(e) || TryToolKey(e)))
+            if (!typing && (TryDeleteKey(e) || TryInsertKey(e) || TryMapModeKey(e) || TryNamesKey(e) || TryDateKey(e) || TryToolKey(e)))
             {
                 e.Handled = true;
             }

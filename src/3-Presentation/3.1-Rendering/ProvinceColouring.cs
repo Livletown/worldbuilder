@@ -10,12 +10,17 @@
 // behind one separate module". The painter asks only
 // IProvinceColouring.ColourOf, so adding a map mode never touches drawing.
 //
+// Since 0.19.0 a colouring also names regions (IRegionNaming,
+// RegionNaming.cs); here every province is its own region, named by its
+// own name.
+//
 // The colour comes from the province's ID, not from a random draw, so a
 // province keeps its colour every time the map is opened, on every computer.
 
 using System;
 using Avalonia.Media;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.Labels;
 
 namespace Worldbuilder.Presentation.Rendering;
 
@@ -29,8 +34,38 @@ public interface IProvinceColouring
 }
 
 /// <summary>Gives each province its own soft colour, computed from its ID (see the file header).</summary>
-public sealed class DistinctColouring : IProvinceColouring
+public sealed class DistinctColouring : IProvinceColouring, IRegionNaming
 {
+    /// <inheritdoc/>
+    public string ModeKey
+    {
+        get { return MapLook.ProvincesModeKey; }
+    }
+
+    /// <inheritdoc/>
+    public object? ValuesVersion
+    {
+        get { return null; }
+    }
+
+    /// <summary>Each province is its own region: its key is its ID.</summary>
+    /// <param name="provinceId">The province's ID.</param>
+    /// <returns>The same ID.</returns>
+    public string? RegionKeyOf(string provinceId)
+    {
+        return provinceId;
+    }
+
+    /// <summary>The province's own name ("" when it has none or no longer exists).</summary>
+    /// <param name="key">The province's ID.</param>
+    /// <param name="map">The map.</param>
+    /// <returns>The name.</returns>
+    public string NameOfRegion(string key, ProvinceMap map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        return map.HasProvince(key) ? map.GetProvince(key).Name : "";
+    }
+
     /// <summary>A soft colour from the province's ID: same ID, same colour.</summary>
     /// <param name="province">The province.</param>
     /// <returns>A light, not too saturated colour, so borders and names stay readable.</returns>

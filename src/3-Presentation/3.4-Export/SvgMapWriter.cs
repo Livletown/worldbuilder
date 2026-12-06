@@ -202,7 +202,7 @@ public static class SvgMapWriter
 
     // "M x y L x y x y ...": a line through the positions, in map units,
     // with as many decimals as the picture's size needs (SvgText.DecimalsFor).
-    private static void AppendLine(StringBuilder svg, IReadOnlyList<Position> line, int decimals)
+    internal static void AppendLine(StringBuilder svg, IReadOnlyList<Position> line, int decimals)
     {
         for (int i = 0; i < line.Count; i++)
         {

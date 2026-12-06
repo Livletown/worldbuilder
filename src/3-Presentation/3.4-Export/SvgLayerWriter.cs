@@ -3,7 +3,8 @@
 // WHAT: writes ONE date's layer of an SVG file (see SvgMapWriter.cs for
 // the whole file): the provinces in that date's colours and with that
 // date's values, copies of the shared borders and rivers, the cities, and
-// the legend.
+// the legend. Since 0.19.0 also the map's look: borders between values and
+// the names of regions (SvgNameWriter.cs).
 //
 // WHY "xlink:href": the copies point at their shape with xlink:href, the
 // older spelling that every program reads (Inkscape, browsers, Illustrator);
@@ -26,6 +27,7 @@ using System.Text;
 using Avalonia.Media;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.Labels;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Rendering;
 
@@ -67,12 +69,22 @@ public static class SvgLayerWriter
 
         // The map part, in map units.
         svg.Append("<g transform=\"").Append(SvgMapWriter.MapTransform(layout)).Append("\">\n");
+        // The look (0.19.0) may hide or fade province borders: then each
+        // province is outlined in its own colour to close seams, as on screen.
+        IRegionNaming? naming = colouring as IRegionNaming;
+        BorderDisplay display = naming == null ? BorderDisplay.AllProvinces : scene.Look.Borders;
+        string seamWidth = SvgText.Number6(MapPainter.BorderPixels / layout.Viewport.Scale);
         for (int i = 0; i < provinceIds.Count; i++)
         {
             Province province = scene.Shapes.ProvinceOf(provinceIds[i]);
             string outline = "#" + SvgMapWriter.OutlineId(i);
+            string fill = SvgText.Colour(colouring.ColourOf(province));
             svg.Append("<use xlink:href=\"").Append(outline)
-                .Append("\" fill=\"").Append(SvgText.Colour(colouring.ColourOf(province))).Append('"');
+                .Append("\" fill=\"").Append(fill).Append('"');
+            if (display == BorderDisplay.ValuesOnly)
+            {
+                svg.Append(" stroke=\"").Append(fill).Append("\" stroke-width=\"").Append(seamWidth).Append('"');
+            }
             if (fields.Count > 0)
             {
                 // The ID and name again, so a click on a province in
@@ -84,8 +96,27 @@ public static class SvgLayerWriter
             svg.Append("/>\n");
         }
 
-        svg.Append("<use xlink:href=\"#wb-borders\"/>\n");
+        int decimals = SvgText.DecimalsFor(layout.Viewport.Scale * layout.Zoom);
+        if (display == BorderDisplay.AllProvinces)
+        {
+            svg.Append("<use xlink:href=\"#wb-borders\"/>\n");
+        }
+        else
+        {
+            if (display == BorderDisplay.FaintProvinces)
+            {
+                svg.Append("<use xlink:href=\"#wb-borders\" opacity=\"").Append(SvgText.Number6(MapPainter.FaintAlpha / 255.0)).Append("\"/>\n");
+            }
+
+            SvgNameWriter.WriteValueBorders(svg, scene, naming!, provinceIds, layout, decimals);
+        }
+
         svg.Append("<use xlink:href=\"#wb-rivers\"/>\n");
+        if (naming != null)
+        {
+            SvgNameWriter.WriteNames(svg, scene, naming, layout, index, decimals);
+        }
+
         svg.Append("</g>\n");
 
         // Cities and legend, in screen pixels of the pretend screen.

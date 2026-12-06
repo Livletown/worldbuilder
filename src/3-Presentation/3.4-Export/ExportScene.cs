@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.Labels;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Rendering;
@@ -60,6 +61,9 @@ public sealed class ExportScene
 
     /// <summary>The provinces.</summary>
     public ProvinceMap Map { get; }
+
+    /// <summary>How names and borders look (0.19.0): pictures show the same names and borders as the screen.</summary>
+    public MapLook Look { get; init; } = MapLook.Default;
 
     /// <summary>The provinces' prepared shapes.</summary>
     public ProvinceShapes Shapes { get; }
