@@ -142,6 +142,11 @@ internal static partial class AttributesJson
                 writer.WriteString(FieldNames.Id, choice.Id);
                 writer.WriteString(FieldNames.Name, choice.Name);
                 writer.WriteString(FieldNames.Colour, choice.Colour.ToHex());
+                if (choice.Favourite)
+                {
+                    writer.WriteBoolean(FieldNames.Favourite, true);  // 1.10, written only when set
+                }
+
                 MapJsonWriter.WriteExtras(writer, choice.Extras);
                 writer.WriteEndObject();
             }
@@ -252,13 +257,14 @@ internal static partial class AttributesJson
             string name = choice.Text(FieldNames.Name);
             MapColour colour = ReadColour(choice, FieldNames.Colour, problems);
             ExtraFields extras = choice.Extras(FieldNames.KnownInChoice);
+            bool favourite = choice.Has(FieldNames.Favourite) && choice.TrueOrFalse(FieldNames.Favourite);
             if (!ids.Add(id))
             {
                 problems.Add(path + ": the ID '" + id + "' is used by an earlier choice of this attribute.");
                 continue;
             }
 
-            choices.Add(new CategoryChoice(id, name, colour, extras));
+            choices.Add(new CategoryChoice(id, name, colour, extras, favourite));
         }
 
         return choices;

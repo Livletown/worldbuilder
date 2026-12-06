@@ -39,6 +39,19 @@ public sealed partial class EditingSession
         return result;
     }
 
+    /// <summary>Stars a category value or takes its star away (format 1.10), as one undo step.</summary>
+    /// <param name="attributeId">The category attribute's ID.</param>
+    /// <param name="choiceId">The value's ID.</param>
+    /// <param name="favourite">True to star it.</param>
+    /// <returns>What happened.</returns>
+    public CommandResult SetChoiceFavourite(string attributeId, string choiceId, bool favourite)
+    {
+        FavouriteChoiceCommand command = new FavouriteChoiceCommand(attributeId, choiceId, favourite);
+        CommandResult result = Editor.Execute(command);
+        StatusMessage?.Invoke(this, result.WasDone ? command.Name + " (Ctrl+Z to undo)." : "Not done: " + result.RefusalReason);
+        return result;
+    }
+
     /// <summary>
     /// Selects every province of a group (directly or through smaller
     /// groups) and zooms so they fill the view.

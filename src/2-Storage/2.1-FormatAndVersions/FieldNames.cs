@@ -148,7 +148,7 @@ public static class FieldNames
     };
 
     /// <summary>Fields known in a choice of a category attribute.</summary>
-    public static readonly IReadOnlyList<string> KnownInChoice = new[] { Id, Name, Colour };
+    public static readonly IReadOnlyList<string> KnownInChoice = new[] { Id, Name, Colour, Favourite };
 
     /// <summary>Fields known in a level of a group family (step 7 part B).</summary>
     public static readonly IReadOnlyList<string> KnownInLevel = new[] { Id, Name };

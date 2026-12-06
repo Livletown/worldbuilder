@@ -228,7 +228,8 @@ public sealed partial class AttributeDefinition
         {
             CategoryChoice mine = Choices[i];
             CategoryChoice theirs = other.Choices[i];
-            if (mine.Id != theirs.Id || mine.Name != theirs.Name || mine.Colour != theirs.Colour || !ReferenceEquals(mine.Extras, theirs.Extras))
+            if (mine.Id != theirs.Id || mine.Name != theirs.Name || mine.Colour != theirs.Colour || !ReferenceEquals(mine.Extras, theirs.Extras)
+                || mine.Favourite != theirs.Favourite)
             {
                 return false;
             }

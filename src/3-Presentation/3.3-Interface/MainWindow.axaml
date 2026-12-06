@@ -228,6 +228,10 @@
             <RadioButton x:Name="EraserLinesRadio" GroupName="EraserMode" Content="Borders" IsChecked="True" Click="OnSelectOptionClick" ToolTip.Tip="Click or drag over borders: each border touched is erased" />
             <RadioButton x:Name="EraserRectangleRadio" GroupName="EraserMode" Content="Rectangle" Click="OnSelectOptionClick" ToolTip.Tip="Drag a rectangle: every province, city, lone line and river inside it is erased (one undo step)" />
             <RadioButton x:Name="EraserLassoRadio" GroupName="EraserMode" Content="Lasso" Click="OnSelectOptionClick" ToolTip.Tip="Drag a free shape: every province, city, lone line and river inside it is erased (one undo step)" />
+            <!-- After 0.18.0 (the project owner's request): a round brush erasing every border it touches. -->
+            <RadioButton x:Name="EraserBrushRadio" GroupName="EraserMode" Content="Brush" Click="OnSelectOptionClick" ToolTip.Tip="Click or drag: every border inside the circle round the cursor is erased (one undo step per drag)" />
+            <TextBlock Text="Size" Margin="6,0,0,0" />
+            <Slider x:Name="EraserBrushSlider" Minimum="5" Maximum="150" Value="30" Width="110" ToolTip.Tip="The brush's radius, in pixels on screen" />
           </WrapPanel>
           <!-- Edit shape. -->
           <WrapPanel x:Name="ShapeControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
@@ -247,8 +251,19 @@
             <ComboBox x:Name="PaintValueBox" Width="200" Margin="0,0,6,0" />
             <!-- Group levels only (0.18.0): find a group among thousands, and star the one painted. -->
             <Button x:Name="PaintFindButton" Content="Find..." Click="OnPaintFindClick" IsVisible="False" ToolTip.Tip="Search among all the groups of this level (favourites first, sort, show on map)" />
-            <Button x:Name="PaintStarButton" Content="☆" Click="OnPaintStarClick" IsVisible="False" ToolTip.Tip="Make the group painted a favourite (or not): favourites come first in the lists" />
+            <Button x:Name="PaintStarButton" Content="☆" Click="OnPaintStarClick" IsVisible="False" ToolTip.Tip="Make the value painted a favourite (or not): with more than 10 values, only favourites are listed" />
+            <!-- After 0.18.0: more than 10 values list only the favourites, unless "All" is ticked. -->
+            <CheckBox x:Name="PaintAllCheck" Content="All" IsVisible="False" Margin="0,0,6,0" ToolTip.Tip="List every value, not only the favourites (with more than 10 values, only the favourites are listed)" />
+            <!-- Numbers only (after 0.18.0): set the value, or add or subtract it. -->
+            <ComboBox x:Name="PaintNumberModeBox" Width="110" Margin="0,0,6,0" IsVisible="False" SelectedIndex="0" ToolTip.Tip="Set: every province gets the number. Add or Subtract: each province's own value changes by the number (no value counts as 0)">
+              <ComboBoxItem Content="Set to" />
+              <ComboBoxItem Content="Add" />
+              <ComboBoxItem Content="Subtract" />
+            </ComboBox>
             <TextBox x:Name="PaintTextBox" Width="160" Margin="0,0,6,0" IsVisible="False" PlaceholderText="value (empty: none)" />
+            <Border Classes="separator" />
+            <TextBlock Text="Brush" />
+            <Slider x:Name="PaintBrushSlider" Minimum="0" Maximum="150" Value="0" Width="110" ToolTip.Tip="The brush's radius in pixels: 0 paints only the province under the cursor's point; bigger paints every province under a circle" />
           </WrapPanel>
           <!-- River: the effects of new rivers. -->
           <WrapPanel x:Name="RiverControls" Classes="controls" Orientation="Horizontal" IsVisible="False">

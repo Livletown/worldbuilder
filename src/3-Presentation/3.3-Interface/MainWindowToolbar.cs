@@ -66,6 +66,7 @@ public sealed partial class MainWindow
         session.UseTool(SelectedTool());
         ApplyToolOptions();
         ConnectPaint(editor);
+        ApplyNumberMode();
         ApplyStyleChoice();
         ConnectAttributes(editor);
         ConnectDates(editor);
@@ -227,7 +228,10 @@ public sealed partial class MainWindow
         session.Transformer.RegenerateStyles = RegenerateCheckBox.IsChecked == true;
         session.Eraser.Mode = EraserRectangleRadio.IsChecked == true ? EraserMode.Rectangle
             : EraserLassoRadio.IsChecked == true ? EraserMode.Lasso
+            : EraserBrushRadio.IsChecked == true ? EraserMode.Brush
             : EraserMode.Lines;
+        session.Eraser.BrushPixels = EraserBrushSlider.Value;
+        session.Painter.BrushPixels = PaintBrushSlider.Value;
         if (session.ShapeEditor.EditRoutes != (RoutesCheckBox.IsChecked == true))
         {
             session.ShapeEditor.EditRoutes = RoutesCheckBox.IsChecked == true;

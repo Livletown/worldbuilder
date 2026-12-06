@@ -269,9 +269,10 @@ public sealed class AttributeDraft
         List<CategoryChoice> choices = new List<CategoryChoice>();
         foreach (ChoiceDraft draft in Choices)
         {
-            // An existing choice keeps its extra fields (from newer versions).
-            ExtraFields? extras = previous?.FindChoice(draft.Id)?.Extras;
-            choices.Add(new CategoryChoice(draft.Id, draft.Name.Trim(), Colour(draft.ColourText), extras));
+            // An existing choice keeps its extra fields (from newer versions)
+            // and its star (format 1.10: stars are given in the Paint row).
+            CategoryChoice? before = previous?.FindChoice(draft.Id);
+            choices.Add(new CategoryChoice(draft.Id, draft.Name.Trim(), Colour(draft.ColourText), before?.Extras, before != null && before.Favourite));
         }
 
         return choices;

@@ -10,7 +10,12 @@
 //     used groups (all the groups when the level has few: GroupListing.cs);
 //     "Find..." searches all of them, the star button stars the group
 //     painted (0.18.0, for thousands of groups);
-//   - a number or text attribute: a box to type the value in (empty: none).
+//   - a number or text attribute: a box to type the value in (empty: none);
+//     for a number, "Set to", "Add" or "Subtract" (after 0.18.0).
+// With more than 10 values (groups of a level, or category values), only
+// the favourites are listed unless "All" is ticked (after 0.18.0, the
+// project owner's request); the star button stars the value painted.
+// The brush size is in the same row (MainWindowPaintOptions.cs).
 // Shift-click with the Paint tool picks a province's value up; the row
 // then shows it.
 //
@@ -91,11 +96,7 @@ public sealed partial class MainWindow
         }
         else if (attribute != null && ValueChoices.IsPicked(attribute))
         {
-            foreach (KeyValuePair<string, AttributeValue?> pair in ValueChoices.PickedValues(attribute))
-            {
-                names.Add(pair.Key);
-                paintValues.Add(pair.Value);
-            }
+            AddPickedValues(attribute, names);  // MainWindowPaintOptions.cs
         }
 
         PaintValueBox.ItemsSource = names;
@@ -105,9 +106,11 @@ public sealed partial class MainWindow
         PaintValueBox.IsEnabled = names.Count > 0;
         PaintTextBox.IsVisible = typed;
         PaintFindButton.IsVisible = attribute != null && ShownLevelId != null;
+        PaintAllCheck.IsVisible = attribute != null && ValueCount(attribute) > FavouritesOnlyAbove;
+        PaintNumberModeBox.IsVisible = attribute != null && attribute.Kind == AttributeKind.Number;
         PaintHint.Text = attribute == null
             ? "Select a map mode"
-            : (attribute.Kind == AttributeKind.FromNewerApp ? "Made by a newer version of the app: cannot be painted here." : "");
+            : (attribute.Kind == AttributeKind.FromNewerApp ? "Made by a newer version of the app: cannot be painted here." : FavouritesHint(attribute));
         PaintHint.IsVisible = PaintHint.Text.Length > 0;
         ToolTip.SetTip(PaintHint, attribute == null
             ? "Paint paints the map mode shown: pick an attribute or a group level in the Map mode list (or keys 1-9)."
@@ -126,14 +129,18 @@ public sealed partial class MainWindow
     }
 
     // A group level: "(none)" (takes the provinces out of their group at
-    // that level), then the short list: favourites, recently used groups,
-    // and the group being painted with.
+    // that level), then the groups: all of them when there are 10 or fewer
+    // (or "All" is ticked), otherwise the favourites and the group being
+    // painted with (after 0.18.0, the project owner's rule).
     private void AddGroupValues(AttributeDefinition family, string levelId, List<string> names)
     {
         names.Add("(none)");
         paintValues.Add(null);
         string? painted = session != null && session.Painter.ValueChosen ? session.Painter.Value?.ChoiceId : null;
-        foreach (GroupRow row in GroupListing.ShortList(family, levelId, painted))
+        List<GroupRow> rows = GroupListing.RowsOf(family, levelId);
+        bool all = rows.Count <= FavouritesOnlyAbove || PaintAllCheck.IsChecked == true;
+        List<GroupRow> listed = all ? rows : rows.FindAll(row => row.Favourite || row.Id == painted);
+        foreach (GroupRow row in GroupListing.Arrange(listed, "", GroupOrder.NameAToZ))
         {
             names.Add(GroupListing.ShortLabel(row));
             paintValues.Add(AttributeValue.FromGroup(row.Id));
@@ -160,22 +167,29 @@ public sealed partial class MainWindow
         }
     }
 
-    // The star: the group painted becomes a favourite, or stops being one.
+    // The star: the group or category value painted becomes a favourite,
+    // or stops being one. The row is refreshed by AttributesChanged.
     private void OnPaintStarClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         ProvinceGroup? group = PaintedGroup();
+        CategoryChoice? choice = PaintedChoice();
         if (session != null && group != null && ShownAttributeId != null)
         {
-            session.SetGroupFavourite(ShownAttributeId, group.Id, !group.Favourite);  // the row is refreshed by AttributesChanged
+            session.SetGroupFavourite(ShownAttributeId, group.Id, !group.Favourite);
+        }
+        else if (session != null && choice != null && ShownAttributeId != null)
+        {
+            session.SetChoiceFavourite(ShownAttributeId, choice.Id, !choice.Favourite);
         }
     }
 
-    // The star button: shown for a group, filled when it is a favourite.
+    // The star button: shown for a group or a category value, filled when it is a favourite.
     private void ShowPaintStar()
     {
         ProvinceGroup? group = PaintedGroup();
-        PaintStarButton.IsVisible = group != null;
-        PaintStarButton.Content = group != null && group.Favourite ? "★" : "☆";
+        CategoryChoice? choice = PaintedChoice();
+        PaintStarButton.IsVisible = group != null || choice != null;
+        PaintStarButton.Content = (group != null && group.Favourite) || (choice != null && choice.Favourite) ? "★" : "☆";
     }
 
     // The group the Paint tool paints with, or null (no group chosen, or another kind of attribute).

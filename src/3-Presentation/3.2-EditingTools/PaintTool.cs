@@ -19,6 +19,11 @@
 // (cities behave like provinces for attributes); at that point the
 // province under the square is not painted, as a click there selects the
 // city, not the province. Shift-click on a city picks up its value.
+//
+// BRUSH AND NUMBERS (after 0.18.0, the project owner's requests): with a
+// brush size, every province under a circle round the cursor is marked;
+// for a number attribute, the stroke can add or subtract a number instead
+// of setting one (PaintToolBrush.cs).
 
 using System;
 using System.Collections.Generic;
@@ -31,7 +36,7 @@ using Worldbuilder.Presentation.Rendering;
 namespace Worldbuilder.Presentation.EditingTools;
 
 /// <summary>Paints one attribute value onto the provinces swept over (see the file header).</summary>
-public sealed class PaintTool : IMapTool
+public sealed partial class PaintTool : IMapTool
 {
     private readonly MapView view;
     private readonly MapEditor editor;
@@ -117,14 +122,21 @@ public sealed class PaintTool : IMapTool
     /// <inheritdoc/>
     public void Moved(Position screen, bool buttonDown)
     {
+        cursor = screen;
         if (!painting || !buttonDown)
         {
+            if (BrushPixels > 0)
+            {
+                view.RedrawOverlay();  // the brush's circle follows the cursor
+            }
+
             return;
         }
 
-        // Points every 3 pixels between the last position and this one.
+        // Points every 3 pixels between the last position and this one (with
+        // a brush, every third of its radius: the circles then overlap).
         double distance = SegmentMath.Distance(lastScreen, screen);
-        int steps = Math.Max(1, (int)Math.Ceiling(distance / 3));
+        int steps = Math.Max(1, (int)Math.Ceiling(distance / Math.Max(3, BrushPixels / 3)));
         for (int k = 1; k <= steps; k++)
         {
             MarkAt(SegmentMath.PointAt(lastScreen, screen, (double)k / steps));
@@ -155,9 +167,7 @@ public sealed class PaintTool : IMapTool
         CommandResult result;
         try
         {
-            result = GroupLevelId == null
-                ? editor.Execute(new SetAttributeValueCommand(AttributeId, provinces, Value, editor.Features))
-                : editor.Execute(new PlaceInGroupCommand(AttributeId, provinces, GroupLevelId, Value?.ChoiceId, null, editor.Features));
+            result = Execute(provinces);
         }
         catch (Exception problem)
         {
@@ -165,7 +175,8 @@ public sealed class PaintTool : IMapTool
         }
 
         int cities = provinces.FindAll(id => editor.Features.FindCity(id) != null).Count;
-        string what = Value == null ? "Removed the value of " : "Painted ";
+        string what = Value == null ? "Removed the value of "
+            : (AddsNumber ? (NumberMode == PaintNumberMode.Add ? "Added to " : "Subtracted from ") : "Painted ");
         StatusMessage?.Invoke(this, result.WasDone
             ? what + (provinces.Count - cities) + " province(s) and " + cities + " city(ies)."
             : "Not painted: " + result.RefusalReason);
@@ -185,6 +196,7 @@ public sealed class PaintTool : IMapTool
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(viewport);
+        PaintBrushOutline(context);
         ProvinceShapes? shapes = view.Shapes;
         if (shapes == null || marked.Count == 0)
         {
@@ -230,12 +242,23 @@ public sealed class PaintTool : IMapTool
 
     private void MarkAt(Position screen)
     {
+        if (BrushPixels > 0)
+        {
+            MarkCircle(screen);  // PaintToolBrush.cs
+            return;
+        }
+
         // On a city's square the city wins, as in the Select tool: painting
         // one city does not repaint the province under it.
-        string? under = CityAt(screen) ?? editor.Map.FindProvinceAt(view.Viewport.ToMap(screen));
-        if (under != null && markedSet.Add(under))
+        Mark(CityAt(screen) ?? editor.Map.FindProvinceAt(view.Viewport.ToMap(screen)));
+    }
+
+    // Adds a province or city to the stroke (once).
+    private void Mark(string? id)
+    {
+        if (id != null && markedSet.Add(id))
         {
-            marked.Add(under);
+            marked.Add(id);
         }
     }
 
