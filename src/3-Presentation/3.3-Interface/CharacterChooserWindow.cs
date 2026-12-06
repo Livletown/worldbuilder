@@ -3,7 +3,8 @@
 // WHAT: a small window to choose one person (format 1.13): a father, a
 // mother, an adoptive parent, a spouse. The searchable list of characters
 // (CharacterBrowser.cs), "Choose" and "Cancel". People who cannot be
-// chosen (the person being edited) are left out of the list.
+// chosen (the person being edited) are left out of the list. The same
+// window chooses a lineage (format 1.14): its rows are lineages then.
 //
 // WHY A WINDOW AND NOT A DROP-DOWN LIST: a map may hold thousands of
 // characters; a drop-down list cannot be searched comfortably.
@@ -23,13 +24,13 @@ public sealed class CharacterChooserWindow : Window
     private readonly CharacterBrowser browser;
     private string? chosenId;
 
-    private CharacterChooserWindow(string title, List<CharacterRow> rows)
+    private CharacterChooserWindow(string title, List<CharacterRow> rows, string noun)
     {
         Title = title;
         Width = 460;
         Height = 520;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        browser = new CharacterBrowser(() => rows);
+        browser = new CharacterBrowser(() => rows, noun);
         browser.Picked += (sender, row) => Choose(row);
 
         Button choose = new Button { Content = "Choose", IsDefault = true };
@@ -58,13 +59,14 @@ public sealed class CharacterChooserWindow : Window
     /// <summary>Opens the window and waits for a choice.</summary>
     /// <param name="owner">The window it belongs to.</param>
     /// <param name="title">What is chosen, for example "Choose the father".</param>
-    /// <param name="rows">The people who may be chosen.</param>
-    /// <returns>The chosen character's ID, or null when cancelled.</returns>
-    public static async Task<string?> ChooseAsync(Window owner, string title, List<CharacterRow> rows)
+    /// <param name="rows">The people (or lineages) who may be chosen.</param>
+    /// <param name="noun">What a row is, for the count: "character" unless given (for example "lineage").</param>
+    /// <returns>The chosen row's ID, or null when cancelled.</returns>
+    public static async Task<string?> ChooseAsync(Window owner, string title, List<CharacterRow> rows, string noun = "character")
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(rows);
-        CharacterChooserWindow window = new CharacterChooserWindow(title, rows);
+        CharacterChooserWindow window = new CharacterChooserWindow(title, rows, noun);
         await window.ShowDialog(owner);
         return window.chosenId;
     }

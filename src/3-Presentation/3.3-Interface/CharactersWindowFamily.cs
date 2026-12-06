@@ -6,13 +6,15 @@
 //   - Adoptive parents: each with "Remove", and "Add adoptive parent...";
 //   - Spouses: each marriage with its marriage and divorce dates ("Save
 //     dates", "Remove"), and "Add spouse...";
-//   - Children (birth and adopted), each a click away, and "Add child".
+//   - Children (birth and adopted), each a click away, and "Add child";
+//   - above them, the lineage (CharactersWindowLineage.cs).
 // Every button is one command, so one undo step.
 //
 // "ADD CHILD" (inferred, easy to change): the new child's father or mother
 // is the selected character, by their sex (unknown counts as the father,
 // unless the spouse is a man); the other parent is the spouse of their
 // latest marriage not ended by a divorce, unless both have the same sex.
+// The child joins the lineage the parents' lineages' rules give.
 // Every change is worked out from the character as it is in the book when
 // the button is pressed (RunOnCurrent), after any typed fields were saved.
 
@@ -35,6 +37,7 @@ public sealed partial class CharactersWindow
     private Control MakeFamilyArea(Character person)
     {
         StackPanel area = new StackPanel { Spacing = 4, Margin = new Thickness(0, 8, 0, 0) };
+        area.Children.Add(MakeLineageLine(person));
         area.Children.Add(Heading("Parents"));
         area.Children.Add(MakeParentLine(person, "Father", person.FatherId, (now, chosen) => now with { FatherId = chosen }));
         area.Children.Add(MakeParentLine(person, "Mother", person.MotherId, (now, chosen) => now with { MotherId = chosen }));
@@ -189,10 +192,13 @@ public sealed partial class CharactersWindow
             other = null;
         }
 
+        string? fatherId = parentIsMother ? other?.Id : parent.Id;
+        string? motherId = parentIsMother ? parent.Id : other?.Id;
         return new Character(StableIds.NewCharacterId(), "")
         {
-            FatherId = parentIsMother ? other?.Id : parent.Id,
-            MotherId = parentIsMother ? parent.Id : other?.Id,
+            FatherId = fatherId,
+            MotherId = motherId,
+            LineageId = LineageInheritance.LineageOfChild(session.Editor.Characters, fatherId, motherId),
         };
     }
 

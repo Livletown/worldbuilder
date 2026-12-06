@@ -9,6 +9,8 @@
 //   6. a death does not come before the birth, a divorce not before the marriage
 //      (only checked when both numbers are known);
 //   7. a marriage joins two different people.
+// The lineages' rules (format 1.14) are in LineageRules.cs; FindProblems
+// checks both, so one call says whether a whole book is sound.
 // Sex is NOT checked (a "mother" may have no sex given): rough data must work
 // (spec 1.2), and the author may have reasons we do not know.
 //
@@ -31,14 +33,25 @@ namespace Worldbuilder.Model.Characters;
 /// <summary>The rules of a book of characters (see the file header).</summary>
 public static class CharacterRules
 {
-    /// <summary>Finds every rule broken by these characters and marriages.</summary>
+    /// <summary>Finds every rule broken by these characters and marriages (a book without lineages).</summary>
     /// <param name="characters">The characters.</param>
     /// <param name="marriages">The marriages.</param>
     /// <returns>One plain sentence per problem; empty when all is well.</returns>
     public static List<string> FindProblems(IReadOnlyList<Character> characters, IReadOnlyList<Marriage> marriages)
     {
+        return FindProblems(characters, marriages, new List<Lineage>());
+    }
+
+    /// <summary>Finds every rule broken by these characters, marriages and lineages.</summary>
+    /// <param name="characters">The characters.</param>
+    /// <param name="marriages">The marriages.</param>
+    /// <param name="lineages">The lineages (LineageRules.cs).</param>
+    /// <returns>One plain sentence per problem; empty when all is well.</returns>
+    public static List<string> FindProblems(IReadOnlyList<Character> characters, IReadOnlyList<Marriage> marriages, IReadOnlyList<Lineage> lineages)
+    {
         ArgumentNullException.ThrowIfNull(characters);
         ArgumentNullException.ThrowIfNull(marriages);
+        ArgumentNullException.ThrowIfNull(lineages);
         List<string> problems = new List<string>();
         Dictionary<string, Character> byId = new Dictionary<string, Character>(StringComparer.Ordinal);
         foreach (Character character in characters)
@@ -56,6 +69,7 @@ public static class CharacterRules
         }
 
         CheckMarriages(marriages, byId, problems);
+        LineageRules.AddProblems(characters, lineages, problems);
         if (problems.Count == 0)
         {
             string? circle = FindCircle(characters, byId);

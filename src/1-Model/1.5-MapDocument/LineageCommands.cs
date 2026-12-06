@@ -1,0 +1,168 @@
+// LineageCommands.cs
+//
+// WHAT: the commands that add, change and remove lineages (dynasties and
+// houses, format 1.14, subset 1.9), each ONE undo step:
+//   - AddLineageCommand: a new lineage (a founder, a branch, or a house of
+//     two lineages, depending on the older lineages set on it);
+//   - ChangeLineageCommand: any field of one lineage (name, label, colour,
+//     founded, older lineages, rule, notes);
+//   - RemoveLineageCommand: removes a lineage; its members belong to none
+//     any more and its branches forget it (CharacterBook.WithoutLineage);
+//   - FoundLineageCommand: "found a new lineage from these two" (spec 1.4):
+//     a new lineage whose older lineages are set, and the chosen
+//     characters moved into it, together.
+// A character's own lineage is changed with ChangeCharacterCommand.
+// Every refusal says why in plain words, from LineageRules.
+
+using System;
+using System.Collections.Generic;
+using Worldbuilder.Model.Characters;
+
+namespace Worldbuilder.Model.MapDocument;
+
+/// <summary>Adds one lineage. Example: <c>new AddLineageCommand(new Lineage(StableIds.NewLineageId(), "Capet", colour))</c>.</summary>
+public sealed class AddLineageCommand : ICharacterCommand
+{
+    private readonly Lineage lineage;
+
+    /// <summary>Creates the command.</summary>
+    /// <param name="lineage">The new lineage (a new ID; its older lineages, if any, must exist).</param>
+    public AddLineageCommand(Lineage lineage)
+    {
+        ArgumentNullException.ThrowIfNull(lineage);
+        this.lineage = lineage;
+    }
+
+    /// <inheritdoc />
+    public string Name
+    {
+        get { return "Add lineage"; }
+    }
+
+    /// <inheritdoc />
+    public CharacterEdit Apply(CharacterBook book)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        if (book.FindLineage(lineage.Id) != null)
+        {
+            return CharacterEdit.Refused("A lineage with this ID already exists.");
+        }
+
+        return CharacterEdit.Try(() => book.WithLineage(lineage));
+    }
+}
+
+/// <summary>Changes one lineage. Example: <c>new ChangeLineageCommand(capet with { Name = "Capet" })</c>.</summary>
+public sealed class ChangeLineageCommand : ICharacterCommand
+{
+    private readonly Lineage lineage;
+
+    /// <summary>Creates the command.</summary>
+    /// <param name="lineage">The lineage as it should be (same ID as an existing one).</param>
+    /// <param name="name">The step's name, "Change lineage" unless given (for example "Set older lineage").</param>
+    public ChangeLineageCommand(Lineage lineage, string name = "Change lineage")
+    {
+        ArgumentNullException.ThrowIfNull(lineage);
+        ArgumentNullException.ThrowIfNull(name);
+        this.lineage = lineage;
+        Name = name;
+    }
+
+    /// <inheritdoc />
+    public string Name { get; }
+
+    /// <inheritdoc />
+    public CharacterEdit Apply(CharacterBook book)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        Lineage? old = book.FindLineage(lineage.Id);
+        if (old == null)
+        {
+            return CharacterEdit.Refused("This lineage no longer exists.");
+        }
+
+        if (old == lineage)
+        {
+            return CharacterEdit.Done(book);  // a record compares every field; the editor reports "Nothing changed."
+        }
+
+        return CharacterEdit.Try(() => book.WithLineageChanged(lineage));
+    }
+}
+
+/// <summary>Removes one lineage (see the file header). Example: <c>new RemoveLineageCommand("ln-1")</c>.</summary>
+public sealed class RemoveLineageCommand : ICharacterCommand
+{
+    private readonly string lineageId;
+
+    /// <summary>Creates the command.</summary>
+    /// <param name="lineageId">The lineage's ID.</param>
+    public RemoveLineageCommand(string lineageId)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(lineageId);
+        this.lineageId = lineageId;
+    }
+
+    /// <inheritdoc />
+    public string Name
+    {
+        get { return "Remove lineage"; }
+    }
+
+    /// <inheritdoc />
+    public CharacterEdit Apply(CharacterBook book)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        if (book.FindLineage(lineageId) == null)
+        {
+            return CharacterEdit.Refused("This lineage no longer exists.");
+        }
+
+        return CharacterEdit.Try(() => book.WithoutLineage(lineageId));
+    }
+}
+
+/// <summary>
+/// "Found a new lineage from these two" (see the file header).
+/// Example: <c>new FoundLineageCommand(new Lineage(id, "Valois-Anjou", colour) { FirstParentId = "ln-1", SecondParentId = "ln-2" }, new[] { "ch-7" })</c>.
+/// </summary>
+public sealed class FoundLineageCommand : ICharacterCommand
+{
+    private readonly Lineage lineage;
+    private readonly List<string> memberIds;
+
+    /// <summary>Creates the command.</summary>
+    /// <param name="lineage">The new lineage, with its older lineages set (a new ID).</param>
+    /// <param name="memberIds">The characters who move into it (the list is copied; may be empty).</param>
+    public FoundLineageCommand(Lineage lineage, IEnumerable<string> memberIds)
+    {
+        ArgumentNullException.ThrowIfNull(lineage);
+        ArgumentNullException.ThrowIfNull(memberIds);
+        this.lineage = lineage;
+        this.memberIds = new List<string>(memberIds);
+    }
+
+    /// <inheritdoc />
+    public string Name
+    {
+        get { return "Found lineage"; }
+    }
+
+    /// <summary>The new lineage's ID (to show it once founded).</summary>
+    public string NewLineageId
+    {
+        get { return lineage.Id; }
+    }
+
+    /// <inheritdoc />
+    public CharacterEdit Apply(CharacterBook book)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        if (book.FindLineage(lineage.Id) != null)
+        {
+            return CharacterEdit.Refused("A lineage with this ID already exists.");
+        }
+
+        return CharacterEdit.Try(() => book.WithFounded(lineage, memberIds));
+    }
+}

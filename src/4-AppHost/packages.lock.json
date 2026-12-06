@@ -164,13 +164,13 @@
           "Avalonia": "[12.2.1, )",
           "Avalonia.Fonts.Inter": "[12.2.1, )",
           "Avalonia.Themes.Fluent": "[12.2.1, )",
-          "Worldbuilder.Model": "[0.22.0, )"
+          "Worldbuilder.Model": "[0.23.0, )"
         }
       },
       "worldbuilder.storage": {
         "type": "Project",
         "dependencies": {
-          "Worldbuilder.Model": "[0.22.0, )"
+          "Worldbuilder.Model": "[0.23.0, )"
         }
       },
       "Avalonia": {

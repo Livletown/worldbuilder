@@ -18,7 +18,7 @@ namespace Worldbuilder.Storage.FormatAndVersions;
 
 internal static partial class CharactersJson
 {
-    /// <summary>Reads both lists: an empty book when the file has none (problems are added for wrong fields).</summary>
+    /// <summary>Reads the three lists (lineages in LineagesJson.cs): an empty book when the file has none (problems are added for wrong fields).</summary>
     /// <param name="top">The top of the file.</param>
     /// <param name="problems">Where problems are added.</param>
     /// <returns>The book of characters.</returns>
@@ -40,18 +40,28 @@ internal static partial class CharactersJson
             }
         }
 
+        List<Lineage> lineages = new List<Lineage>();
+        foreach (JsonFieldReader item in Items(top, FieldNames.Lineages, problems))
+        {
+            Lineage? lineage = LineagesJson.ReadLineage(item, problems);
+            if (lineage != null)
+            {
+                lineages.Add(lineage);
+            }
+        }
+
         int before = problems.Count;
         if (before > 0)
         {
             return CharacterBook.Empty;  // the file is refused anyway; avoid follow-on messages
         }
 
-        foreach (string problem in CharacterRules.FindProblems(characters, marriages))
+        foreach (string problem in CharacterRules.FindProblems(characters, marriages, lineages))
         {
             problems.Add(FieldNames.Characters + ": " + problem);
         }
 
-        return problems.Count > before ? CharacterBook.Empty : new CharacterBook(characters, marriages);
+        return problems.Count > before ? CharacterBook.Empty : new CharacterBook(characters, marriages, lineages);
     }
 
     private static Character ReadCharacter(JsonFieldReader item, List<string> problems)
@@ -82,6 +92,7 @@ internal static partial class CharactersJson
             AdoptiveParentIds = ReadTexts(item, AdoptiveParents, problems),
             OutOfWedlock = item.Has(OutOfWedlock) && item.TrueOrFalse(OutOfWedlock),
             Notes = OptionalText(item, Notes),
+            LineageId = ReadOptionalId(item, LineageField, problems),
             Extras = item.Extras(kept),
         };
     }
@@ -109,19 +120,19 @@ internal static partial class CharactersJson
         };
     }
 
-    private static CharacterDate ReadDate(JsonFieldReader item, string numberName, string textName)
+    internal static CharacterDate ReadDate(JsonFieldReader item, string numberName, string textName)
     {
         double? number = item.Has(numberName) ? item.Number(numberName) : null;
         return new CharacterDate(number, OptionalText(item, textName));
     }
 
-    private static string OptionalText(JsonFieldReader item, string name)
+    internal static string OptionalText(JsonFieldReader item, string name)
     {
         return item.Has(name) ? item.Text(name) : "";
     }
 
     // A list of texts (IDs); a missing list is empty.
-    private static List<string> ReadTexts(JsonFieldReader reader, string name, List<string> problems)
+    internal static List<string> ReadTexts(JsonFieldReader reader, string name, List<string> problems)
     {
         List<string> texts = new List<string>();
         if (!reader.Has(name))
@@ -171,8 +182,32 @@ internal static partial class CharactersJson
         return items;
     }
 
+    // An optional ID field (a character's "lineage"): null when missing; a
+    // problem when it is empty or not text.
+    internal static string? ReadOptionalId(JsonFieldReader item, string name, List<string> problems)
+    {
+        if (!item.Has(name))
+        {
+            return null;
+        }
+
+        int before = problems.Count;
+        string id = item.Text(name);
+        if (id.Length == 0)
+        {
+            if (problems.Count == before)
+            {
+                problems.Add(JsonFieldReader.Join(item.Path, name) + ": must be an ID in quotes, not empty");
+            }
+
+            return null;
+        }
+
+        return id;
+    }
+
     // The "id" field: a problem when missing, not text, or empty ("" is returned then).
-    private static string RequiredId(JsonFieldReader item, List<string> problems)
+    internal static string RequiredId(JsonFieldReader item, List<string> problems)
     {
         bool present = item.Has(FieldNames.Id);
         string id = item.Text(FieldNames.Id);

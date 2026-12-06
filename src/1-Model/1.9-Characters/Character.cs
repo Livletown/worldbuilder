@@ -1,13 +1,16 @@
 // Character.cs
 //
 // WHAT: one person of the world (spec 1.1): the fixed fields only. No
-// attributes yet (a later part adds dated attributes such as religion),
-// no lineage yet (the next part adds dynasties and houses).
+// attributes yet (a later part adds dated attributes such as religion).
 //   - Id: "ch-..." (StableIds), never changes;
 //   - Name, Sex, Birth, Death, Notes;
 //   - FatherId, MotherId: at most one of each (null for none);
 //   - AdoptiveParentIds: any number, drawn with a dashed line in the tree;
-//   - OutOfWedlock: the "born out of wedlock" mark, shown in the tree.
+//   - OutOfWedlock: the "born out of wedlock" mark, shown in the tree;
+//   - LineageId: the dynasty or house the person belongs to (format 1.14,
+//     Lineage.cs), or null for none. One lineage at most: a person who
+//     founds a new house LEAVES the old one; the old one stays visible as
+//     the new house's older lineage, in the house view.
 // Spouses are NOT here: each marriage is its own object (Marriage.cs), so
 // the two spouses can never disagree about it.
 //
@@ -93,6 +96,9 @@ public sealed record Character
 
     /// <summary>True when the character was born out of wedlock (a mark shown in the tree).</summary>
     public bool OutOfWedlock { get; init; }
+
+    /// <summary>The lineage (dynasty or house) the character belongs to, or null for none (format 1.14).</summary>
+    public string? LineageId { get; init; }
 
     /// <summary>Free notes about the character ("" for none).</summary>
     public string Notes { get; init; } = "";
