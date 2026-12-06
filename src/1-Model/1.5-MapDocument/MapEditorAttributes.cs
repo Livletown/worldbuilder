@@ -25,6 +25,7 @@
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.TerrainStyles;
 using Worldbuilder.Model.Time;
@@ -122,6 +123,7 @@ public sealed partial class MapEditor
     {
         ElementStates noElements = EmptyStates();
         TimedAttributes before = Timed;
+        AttributeBook bookBefore = Attributes;
         string? dateBefore = ShownDateId;
         Timed = after;
         if (stateShown != null && dateBefore == ShownDateId)
@@ -129,7 +131,16 @@ public sealed partial class MapEditor
             shownState = stateShown;
         }
 
-        History.AddNew(new HistoryEntry(name, noElements, noElements, new List<BorderRecipe>(), null, before, Timed, Features, Features));
+        // Functions of states this step removed go in the same step (MapEditorFunctions.cs).
+        CharacterBook charactersBefore = Characters;
+        CharacterBook charactersAfter = WithoutFunctionsOfRemovedStates(bookBefore, Attributes);
+        bool charactersChanged = !ReferenceEquals(charactersBefore, charactersAfter);
+        Characters = charactersAfter;
+        History.AddNew(new HistoryEntry(name, noElements, noElements, new List<BorderRecipe>(), null, before, Timed, Features, Features)
+        {
+            CharactersBefore = charactersChanged ? charactersBefore : null,
+            CharactersAfter = charactersChanged ? charactersAfter : null,
+        });
         ProvinceChanges noShapeChanges = ElementStates.Compare(noElements, noElements);
         ChangeCount++;
         Changed?.Invoke(this, noShapeChanges);
@@ -139,6 +150,11 @@ public sealed partial class MapEditor
         }
 
         AttributesChanged?.Invoke(this, EventArgs.Empty);
+        if (charactersChanged)
+        {
+            CharactersChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         return CommandResult.Done(name, noShapeChanges);
     }
 

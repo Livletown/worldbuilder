@@ -13,7 +13,10 @@
 //   - a box "New state: type a name, Enter": creates the state and puts the
 //     selected provinces in it, in the same undo step (AddStateCommand);
 //   - where their state lies at the date shown, in words: "Dijon, a
-//     substate of Burgundy, a vassal of France".
+//     substate of Burgundy, a vassal of France";
+//   - who holds the functions of that state and of the states above it at
+//     the date shown (format 1.15): "King of France: Robert"; a click on a
+//     name opens the family tree on that person (AttributePanelFunctions.cs).
 // A row whose provinces are in different states shows "(mixed)".
 //
 // WHY THE SAME SHAPE AS GROUP ROWS (AttributePanelGroups.cs): the project
@@ -107,6 +110,7 @@ public sealed partial class AttributePanel
                 TextWrapping = TextWrapping.Wrap,
                 Opacity = 0.75,
             });
+            editors.Children.Add(MakeHolderLines(attribute, shared));  // AttributePanelFunctions.cs
         }
 
         StackPanel rows = new StackPanel { Spacing = 4 };

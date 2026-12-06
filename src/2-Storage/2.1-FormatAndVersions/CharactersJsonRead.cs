@@ -18,7 +18,7 @@ namespace Worldbuilder.Storage.FormatAndVersions;
 
 internal static partial class CharactersJson
 {
-    /// <summary>Reads the three lists (lineages in LineagesJson.cs): an empty book when the file has none (problems are added for wrong fields).</summary>
+    /// <summary>Reads the five lists (lineages in LineagesJson.cs, functions and holdings in FunctionsJson.cs): an empty book when the file has none (problems are added for wrong fields).</summary>
     /// <param name="top">The top of the file.</param>
     /// <param name="problems">Where problems are added.</param>
     /// <returns>The book of characters.</returns>
@@ -50,6 +50,8 @@ internal static partial class CharactersJson
             }
         }
 
+        List<StateFunction> functions = FunctionsJson.ReadFunctions(top, problems);
+        List<Holding> holdings = FunctionsJson.ReadHoldings(top, problems);
         int before = problems.Count;
         if (before > 0)
         {
@@ -69,7 +71,14 @@ internal static partial class CharactersJson
             problems.Add(FieldNames.Lineages + ": " + problem);
         }
 
-        return problems.Count > before ? CharacterBook.Empty : new CharacterBook(characters, marriages, lineages);
+        List<string> functionProblems = new List<string>();
+        FunctionRules.AddProblems(functions, holdings, functionProblems);
+        foreach (string problem in functionProblems)
+        {
+            problems.Add(FieldNames.Functions + ": " + problem);
+        }
+
+        return problems.Count > before ? CharacterBook.Empty : new CharacterBook(characters, marriages, lineages, functions, holdings);
     }
 
     private static Character ReadCharacter(JsonFieldReader item, List<string> problems)
@@ -165,7 +174,7 @@ internal static partial class CharactersJson
     }
 
     // The objects of an optional list at the top of the file.
-    private static List<JsonFieldReader> Items(JsonFieldReader top, string listName, List<string> problems)
+    internal static List<JsonFieldReader> Items(JsonFieldReader top, string listName, List<string> problems)
     {
         List<JsonFieldReader> items = new List<JsonFieldReader>();
         if (!top.Has(listName))

@@ -24,6 +24,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
@@ -133,11 +134,13 @@ public sealed partial class MainWindow
         {
             followedEditor.AttributesChanged -= OnAttributesChanged;
             followedEditor.Changed -= OnMapEdited;
+            followedEditor.CharactersChanged -= OnCharactersChanged;
         }
 
         followedEditor = editor;
         editor.AttributesChanged += OnAttributesChanged;
         editor.Changed += OnMapEdited;
+        editor.CharactersChanged += OnCharactersChanged;
         ShownAttributeId = null;
         AttributeSidePanel.Attach(session);
         ShowHiddenMenuCheck.IsChecked = false;  // a new session lists hidden items only when asked again
@@ -148,6 +151,13 @@ public sealed partial class MainWindow
     private void OnAttributesChanged(object? sender, EventArgs e)
     {
         FillTagBox();  // MainWindowTags.cs: a tag may have been added or removed
+        FillMapModes();
+    }
+
+    // Functions and holders (format 1.15): the rulers' and holders' modes
+    // may appear, vanish or change colours.
+    private void OnCharactersChanged(object? sender, EventArgs e)
+    {
         FillMapModes();
     }
 
@@ -184,7 +194,8 @@ public sealed partial class MainWindow
     private void FillMapModes()
     {
         Func<string, int>? deepest = session == null ? null : DeepestLevel;
-        modes = MapModeList.Build(session?.Editor.Attributes ?? AttributeBook.Empty, session != null && session.ShowHidden, ChosenTag(), deepest);
+        modes = MapModeList.Build(session?.Editor.Attributes ?? AttributeBook.Empty, session != null && session.ShowHidden, ChosenTag(), deepest,
+            session?.Editor.Characters);
         int shown = MapModeList.PositionOf(modes, ShownAttributeId, ShownLevelId);
         ShownAttributeId = modes[shown].AttributeId;
         ShownLevelId = modes[shown].LevelId;
@@ -258,7 +269,17 @@ public sealed partial class MainWindow
         else
         {
             EditingSession shown = session;
-            MapArea.Painter.Colouring = new AttributeColouring(() => shown.Editor.Attributes, ShownAttributeId, ShownLevelId);
+            if (FunctionMapModes.IsFunctionMode(ShownLevelId))
+            {
+                // Rulers and holders of functions (format 1.15).
+                MapArea.Painter.Colouring = new FunctionColouring(() => shown.Editor.Attributes, () => shown.Editor.Characters,
+                    () => CharactersWindow.ShownNumber(shown.Editor), ShownAttributeId, ShownLevelId!);
+            }
+            else
+            {
+                MapArea.Painter.Colouring = new AttributeColouring(() => shown.Editor.Attributes, ShownAttributeId, ShownLevelId);
+            }
+
             session.Selection.GroupOf = ShownGroupLevelId == null ? null : GroupSelector(shown, ShownAttributeId, ShownGroupLevelId);
         }
 
@@ -312,6 +333,13 @@ public sealed partial class MainWindow
             ids.Add(city.Id);
         }
 
+        if (FunctionMapModes.IsFunctionMode(ShownLevelId))
+        {
+            double at = FunctionMapModes.NumberLookedAt(CharactersWindow.ShownNumber(session.Editor));
+            Legend.Show(FunctionMapModes.LegendOf(session.Editor.Attributes, ShownAttributeId, session.Editor.Characters, ShownLevelId!, at, ids));
+            return;
+        }
+
         Legend.Show(MapLegend.For(session.Editor.Attributes, ShownAttributeId, ShownLevelId, ids));
     }
 
@@ -348,6 +376,16 @@ public sealed partial class MainWindow
         }
 
         AttributeValue? value = session.Editor.Attributes.ValueOf(attribute.Id, provinceId);
+        if (FunctionMapModes.IsFunctionMode(ShownLevelId) && attribute.Kind == AttributeKind.States)
+        {
+            // "States: rulers: Robert and Hugh" (format 1.15).
+            CharacterBook people = session.Editor.Characters;
+            string? own = value == null || !value.Fits(attribute) ? null : value.ChoiceId;
+            double at = FunctionMapModes.NumberLookedAt(CharactersWindow.ShownNumber(session.Editor));
+            List<Character> holders = FunctionMapModes.HoldersShown(attribute, own, people, ShownLevelId!, at);
+            return "   |   " + FunctionMapModes.TitleOf(attribute, ShownLevelId!) + ": " + FunctionMapModes.InWords(holders, people, ShownLevelId!);
+        }
+
         return "   |   " + attribute.Name + ": " + AttributeColours.Describe(attribute, value, ShownLevelId);
     }
 }

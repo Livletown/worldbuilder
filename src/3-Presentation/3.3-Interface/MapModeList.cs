@@ -8,6 +8,9 @@
 //   4  Geography: Area        largest level first)
 //   5  States: top states     (states, format 1.12: one mode per level,
 //   6  States: 1 level down    top states first)
+//   7  States: rulers         (format 1.15, when the states have functions:
+//   8  States: rulers' lineages  FunctionMapModes.cs, subset 1.9)
+//   9  States: holders of Chancellor
 //   ...
 // Key 1 shows mode 1, key 2 mode 2, ... key 9 mode 9, and key 0 mode 10.
 // Modes after the tenth have no key; they are still in the "Map mode" list.
@@ -25,6 +28,7 @@ using System;
 using System.Collections.Generic;
 using Avalonia.Input;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Characters;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -50,8 +54,10 @@ public static class MapModeList
     /// date (TimedAttributes.DeepestStateLevelEver); null to use the levels
     /// of the book given.
     /// </param>
+    /// <param name="characters">The characters and functions (format 1.15), for the rulers' and holders' modes; null for none.</param>
     /// <returns>The modes. Attributes made by a newer app are left out (they cannot be shown).</returns>
-    public static List<MapModeEntry> Build(AttributeBook book, bool showHidden = true, string? tag = null, Func<string, int>? deepestStateLevel = null)
+    public static List<MapModeEntry> Build(AttributeBook book, bool showHidden = true, string? tag = null, Func<string, int>? deepestStateLevel = null,
+        CharacterBook? characters = null)
     {
         ArgumentNullException.ThrowIfNull(book);
         List<MapModeEntry> modes = new List<MapModeEntry>();
@@ -82,6 +88,12 @@ public static class MapModeList
                 {
                     string key = StateLevels.KeyOf(level);
                     modes.Add(new MapModeEntry(attribute.Id, key, MapLegend.TitleOf(attribute, key), KeyLabelFor(modes.Count)));
+                }
+
+                // Rulers and holders of functions (format 1.15), only when the states have functions.
+                foreach (string key in FunctionMapModes.KeysOf(attribute, characters ?? CharacterBook.Empty))
+                {
+                    modes.Add(new MapModeEntry(attribute.Id, key, FunctionMapModes.TitleOf(attribute, key), KeyLabelFor(modes.Count)));
                 }
             }
             else if (attribute.Kind != AttributeKind.FromNewerApp)

@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -184,6 +184,12 @@ public sealed class OldFileTests
         Assert.Equal(AtLeast(version, 14) ? "ln-edwinings" : null, people.Find("ch-edwin")?.LineageId);
         Assert.Equal(AtLeast(version, 14) ? "ln-riverfolk" : null, people.FindLineage("ln-edwinings")?.SecondParentId);
         Assert.Equal(AtLeast(version, 14), people.FindLineage("ln-riverfolk")?.Rule == Model.Characters.LineageRule.Mother);
+        // 1.15: functions of states (Aldric then Edwin rule Westmarch, a council of two).
+        Assert.Equal(AtLeast(version, 15) ? 2 : 0, people.Functions.Count);
+        Assert.Equal(AtLeast(version, 15) ? "fn-duke" : null, people.HeadOf("st-westmarch")?.Id);
+        Assert.Equal(AtLeast(version, 15) ? 2 : 0, people.FindFunction("fn-council")?.Seats ?? 0);
+        Assert.Equal(AtLeast(version, 15) ? "ch-edwin" : null, people.HoldersAt("fn-duke", 1066).Find(c => true)?.Id);
+        Assert.Equal(AtLeast(version, 15) ? 3 : 0, people.Holdings.Count);
         if (version.Major == 1 && version.Minor == 7)
         {
             Assert.Equal(9000, map.Time.StateAt("dt-1066").ValueOf("at-population", "ct-westhold")?.Number);

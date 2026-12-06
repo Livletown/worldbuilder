@@ -69,6 +69,12 @@ public static class StableIds
     /// <summary>Prefix of lineage IDs (dynasties and houses, format 1.14): "ln-".</summary>
     public const string LineagePrefix = "ln-";
 
+    /// <summary>Prefix of a state function's ID (format 1.15), for example "fn-3f9k2m7q0x1z".</summary>
+    public const string FunctionPrefix = "fn-";
+
+    /// <summary>Prefix of a holding's ID (format 1.15): a character holding a function.</summary>
+    public const string HoldingPrefix = "hd-";
+
     /// <summary>How many random characters follow the prefix.</summary>
     public const int RandomLength = 12;
 
@@ -187,6 +193,20 @@ public static class StableIds
     public static string NewLineageId()
     {
         return NewId(LineagePrefix);
+    }
+
+    /// <summary>Makes a new state function ID (format 1.15). Example: "fn-3f9k2m7q0x1z".</summary>
+    /// <returns>A new ID, different from every earlier one (with near certainty).</returns>
+    public static string NewFunctionId()
+    {
+        return NewId(FunctionPrefix);
+    }
+
+    /// <summary>Makes a new holding ID (format 1.15). Example: "hd-3f9k2m7q0x1z".</summary>
+    /// <returns>A new ID, different from every earlier one (with near certainty).</returns>
+    public static string NewHoldingId()
+    {
+        return NewId(HoldingPrefix);
     }
 
     /// <summary>Makes a new history date ID (step 9). Example: "dt-8b2d4f6h8k0m".</summary>

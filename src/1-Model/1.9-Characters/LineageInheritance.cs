@@ -18,10 +18,11 @@
 // Step 5 means a child always gets a lineage when a parent has one: a
 // worldbuilder can remove it, but would find a missing one annoying.
 //
-// "HIGHER-RANKED PARENT": until functions exist (the next part of the
-// spec: kings, dukes), the father counts as the higher-ranked parent; a
-// child with only a mother takes her as the higher-ranked one. The next
-// part changes HigherRankedIsFather only.
+// "HIGHER-RANKED PARENT" (format 1.15): the parent with the higher rank
+// from the functions they hold (FunctionRanks.cs: a king above a duke
+// above a minister above nobody), at the child's birth when its number is
+// known. On equal ranks (often: neither holds anything) the father counts
+// as the higher-ranked one; a child with only a mother takes her.
 //
 // Example: father in "Capet" (rule Father), mother in "Isis" (rule
 // Mother): both claim, so the father's "Capet" wins (step 5).
@@ -37,8 +38,11 @@ public static class LineageInheritance
     /// <param name="book">The characters and lineages.</param>
     /// <param name="fatherId">The father's ID, or null for none.</param>
     /// <param name="motherId">The mother's ID, or null for none.</param>
+    /// <param name="birth">The child's birth number, or null when not known (the parents' ranks then count every function ever held).</param>
+    /// <param name="stateLevel">Gives a state's level for the ranks (FunctionRanks.StateLevelsOf), or null to count every state as a top state.</param>
     /// <returns>The lineage's ID, or null when no parent has a lineage.</returns>
-    public static string? LineageOfChild(CharacterBook book, string? fatherId, string? motherId)
+    public static string? LineageOfChild(CharacterBook book, string? fatherId, string? motherId, double? birth = null,
+        Func<string, int>? stateLevel = null)
     {
         ArgumentNullException.ThrowIfNull(book);
         Lineage? fathers = book.FindLineage(book.Find(fatherId)?.LineageId);
@@ -53,7 +57,7 @@ public static class LineageInheritance
             return fathers.Id;  // step 2
         }
 
-        bool fatherRanksHigher = HigherRankedIsFather(fatherId);
+        bool fatherRanksHigher = HigherRankedIsFather(book, fatherId, motherId, birth, stateLevel);
         bool fatherClaims = fathers != null && Claims(fathers.Rule, true, fatherRanksHigher);
         bool motherClaims = mothers != null && Claims(mothers.Rule, false, fatherRanksHigher);
         if (fatherClaims != motherClaims)
@@ -70,12 +74,13 @@ public static class LineageInheritance
     /// <summary>The lineage a character would join by the rule, from their own father and mother.</summary>
     /// <param name="book">The characters and lineages.</param>
     /// <param name="child">The character.</param>
+    /// <param name="stateLevel">Gives a state's level for the ranks (FunctionRanks.StateLevelsOf), or null.</param>
     /// <returns>The lineage's ID, or null.</returns>
-    public static string? LineageByRule(CharacterBook book, Character child)
+    public static string? LineageByRule(CharacterBook book, Character child, Func<string, int>? stateLevel = null)
     {
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(child);
-        return LineageOfChild(book, child.FatherId, child.MotherId);
+        return LineageOfChild(book, child.FatherId, child.MotherId, child.Birth.Number, stateLevel);
     }
 
     // Step 3: does a lineage with this rule claim the child through this parent?
@@ -92,9 +97,17 @@ public static class LineageInheritance
         }
     }
 
-    // Until functions exist, the father ranks higher; with no father, the mother does.
-    private static bool HigherRankedIsFather(string? fatherId)
+    // The father ranks higher unless the mother holds a higher function;
+    // with no father, the mother does (see the file header).
+    private static bool HigherRankedIsFather(CharacterBook book, string? fatherId, string? motherId, double? birth, Func<string, int>? stateLevel)
     {
-        return fatherId != null;
+        if (fatherId == null)
+        {
+            return false;
+        }
+
+        int fatherRank = FunctionRanks.RankOf(book, fatherId, birth, stateLevel);
+        int motherRank = FunctionRanks.RankOf(book, motherId, birth, stateLevel);
+        return fatherRank >= motherRank;
     }
 }

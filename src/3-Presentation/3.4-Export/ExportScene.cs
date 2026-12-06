@@ -16,6 +16,7 @@
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.Labels;
 using Worldbuilder.Model.MapDocument;
@@ -65,6 +66,9 @@ public sealed class ExportScene
     /// <summary>How names and borders look (0.19.0): pictures show the same names and borders as the screen.</summary>
     public MapLook Look { get; init; } = MapLook.Default;
 
+    /// <summary>The characters and the functions they hold (format 1.15), for the "Rulers" and "holders" map modes.</summary>
+    public CharacterBook Characters { get; init; } = CharacterBook.Empty;
+
     /// <summary>The provinces' prepared shapes.</summary>
     public ProvinceShapes Shapes { get; }
 
@@ -106,6 +110,14 @@ public sealed class ExportScene
         }
 
         AttributeBook book = BookAt(dateId);
+        if (FunctionMapModes.IsFunctionMode(LevelId))
+        {
+            // Rulers and holders of functions (format 1.15): the same colours as on screen.
+            CharacterBook people = Characters;
+            double? number = NumberOf(dateId);
+            return new FunctionColouring(() => book, () => people, () => number, AttributeId, LevelId!);
+        }
+
         return new AttributeColouring(() => book, AttributeId, LevelId);
     }
 
@@ -130,7 +142,19 @@ public sealed class ExportScene
             ids.Add(city.Id);
         }
 
+        if (FunctionMapModes.IsFunctionMode(LevelId))
+        {
+            double at = FunctionMapModes.NumberLookedAt(NumberOf(dateId));
+            return FunctionMapModes.LegendOf(BookAt(dateId), AttributeId, Characters, LevelId!, at, ids);
+        }
+
         return MapLegend.For(BookAt(dateId), AttributeId, LevelId, ids);
+    }
+
+    // The order number of a date (null for the starting values or an unknown date).
+    private double? NumberOf(string? dateId)
+    {
+        return Timed.Timeline.Find(dateId)?.Order;
     }
 
     /// <summary>The name of a date as the date list shows it.</summary>
