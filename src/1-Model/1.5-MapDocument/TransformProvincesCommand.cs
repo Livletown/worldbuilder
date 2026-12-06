@@ -20,7 +20,8 @@
 // regenerated) recipe of the border they come from. Before, every move or
 // resize dropped the recipes, so the NEXT resize could only stretch the
 // details. A placed border that is only a piece of an old one (fitting cut
-// it) gets the matching piece of the recipe (RecipePieces.cs).
+// it) gets the matching piece of the recipe, and one made of pieces of
+// several joined end to end gets them joined (PlacedRecipes.cs, 0.17.2).
 
 using System;
 using System.Collections.Generic;
@@ -168,7 +169,20 @@ public sealed class TransformProvincesCommand : IMapCommand, ICopiesValues, IMak
             return changes.RefusalReason;
         }
 
-        GiveRecipes(map, styled.Values, pieces.Keys);
+        // Each placed border gets the recipe of the styled line it comes
+        // from (whole, a piece, or joined pieces: PlacedRecipes.cs).
+        // Fitting may pull a position onto a neighbour's border by at most
+        // the fit distance, and drawing may move it a little more (fine
+        // snap): a piece may be that far from its styled line.
+        HashSet<string> placed = new HashSet<string>(provinceIds, StringComparer.Ordinal);
+        placed.UnionWith(pieces.Keys);
+        List<(BorderRecipe Recipe, List<Position> Line)> wholes = new List<(BorderRecipe Recipe, List<Position> Line)>();
+        foreach ((List<Position> Line, BorderRecipe Recipe) entry in styled.Values)
+        {
+            wholes.Add((entry.Recipe, entry.Line));
+        }
+
+        madeRecipes.AddRange(PlacedRecipes.For(map, placed, wholes, fitDistance + RecipePieces.EndTolerance));
         return null;
     }
 
@@ -197,80 +211,5 @@ public sealed class TransformProvincesCommand : IMapCommand, ICopiesValues, IMak
 
             return made.Line;
         };
-    }
-
-    // Gives each placed border the recipe of the styled line it comes from
-    // (whole, or a piece of it). A border running the other way round than
-    // its line (the outline is drawn round the province, whatever way the
-    // old border ran) gets the guide turned round too. Known limit: a style
-    // that puts land on one side (fjords) then puts its bays on the other
-    // side when it is generated again; still far better than stretching.
-    private void GiveRecipes(ProvinceMap map, IEnumerable<(List<Position> Line, BorderRecipe Recipe)> styledLines,
-        IEnumerable<string> newPieces)
-    {
-        List<(BorderRecipe Recipe, List<Position> Line)> wholes = new List<(BorderRecipe Recipe, List<Position> Line)>();
-        foreach ((List<Position> Line, BorderRecipe Recipe) entry in styledLines)
-        {
-            wholes.Add((entry.Recipe, entry.Line));
-        }
-
-        // Fitting to neighbours may pull a position of a placed border onto
-        // a neighbour's border, by at most the fit distance, and drawing may
-        // move it a little more (fine snap), so a piece may be that far from
-        // its styled line (0.17.1 fix, RecipePieces.cs).
-        RecipePieceIndex index = new RecipePieceIndex(wholes, fitDistance + RecipePieces.EndTolerance);
-        if (index.IsEmpty)
-        {
-            return;
-        }
-
-        HashSet<string> placed = new HashSet<string>(provinceIds, StringComparer.Ordinal);
-        placed.UnionWith(newPieces);
-        HashSet<string> done = new HashSet<string>(StringComparer.Ordinal);
-        foreach (string provinceId in placed)
-        {
-            if (!map.HasProvince(provinceId))
-            {
-                continue;
-            }
-
-            foreach (ProvinceRing ring in map.GetProvince(provinceId).Rings)
-            {
-                foreach (BorderStep step in ring.Steps)
-                {
-                    BorderRecipe? recipe = done.Add(step.BorderId)
-                        ? RecipeFor(map.FullLine(map.GetBorder(step.BorderId)), step.BorderId, index)
-                        : null;
-                    if (recipe != null)
-                    {
-                        madeRecipes.Add(recipe);
-                    }
-                }
-            }
-        }
-    }
-
-    // The recipe of a placed border from the styled line it is (a piece
-    // of), in either direction, or null.
-    private static BorderRecipe? RecipeFor(List<Position> line, string borderId, RecipePieceIndex index)
-    {
-        BorderRecipe? forward = index.Find(borderId, line);
-        if (forward != null)
-        {
-            return forward;
-        }
-
-        List<Position> backwards = new List<Position>(line);
-        backwards.Reverse();
-        BorderRecipe? turned = index.Find(borderId, backwards);
-        if (turned == null)
-        {
-            return null;
-        }
-
-        List<Position> guide = new List<Position>(turned.Guide);
-        guide.Reverse();
-        return new BorderRecipe(borderId, guide, turned.StyleName, turned.StyleVersion, turned.Roughness, turned.Seed,
-            turned.Extras);
     }
 }

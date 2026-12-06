@@ -4,7 +4,8 @@
 //   - PasteProvincesCommand (Ctrl+V): copied provinces become NEW
 //     provinces at another place, with the same names and a copy of their
 //     values (with their history). Like a move, they fill only empty
-//     space and never take land from existing provinces;
+//     space and never take land from existing provinces. Their styled
+//     borders keep their recipes, moved with them (0.17.2, PlacedRecipes.cs);
 //   - DeleteProvincesCommand (Delete key, and the second half of Ctrl+X):
 //     provinces are removed; their area becomes empty space and the
 //     borders only they used are erased.
@@ -15,6 +16,7 @@
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.TerrainStyles;
 
 namespace Worldbuilder.Model.MapDocument;
 
@@ -22,8 +24,9 @@ namespace Worldbuilder.Model.MapDocument;
 /// Pastes copied provinces, shifted by an offset. Example:
 /// <c>editor.Execute(new PasteProvincesCommand(copies, new Position(100, 0), 0, 0.5))</c>.
 /// </summary>
-public sealed class PasteProvincesCommand : IMapCommand, ICopiesValues
+public sealed class PasteProvincesCommand : IMapCommand, ICopiesValues, IMakesRecipes
 {
+    private readonly List<BorderRecipe> madeRecipes = new List<BorderRecipe>();
     private readonly List<CopiedProvince> copies;
     private readonly Position offset;
     private readonly double fitDistance;
@@ -60,6 +63,12 @@ public sealed class PasteProvincesCommand : IMapCommand, ICopiesValues
     public string Name
     {
         get { return copies.Count == 1 ? "Paste province" : "Paste provinces"; }
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<BorderRecipe> MadeRecipes
+    {
+        get { return madeRecipes; }
     }
 
     /// <summary>After Apply: the IDs of the new provinces, in the order of the copies.</summary>
@@ -110,7 +119,45 @@ public sealed class PasteProvincesCommand : IMapCommand, ICopiesValues
         }
 
         PastedIds = pasted;
+        GiveRecipes(map, pieces.Keys);
         return null;
+    }
+
+    // The pasted borders get the recipes of the copied styled borders,
+    // moved by the offset (PlacedRecipes.cs; fitting may pull a position
+    // by up to the fit distance).
+    private void GiveRecipes(ProvinceMap map, IEnumerable<string> pieceIds)
+    {
+        madeRecipes.Clear();
+        List<(BorderRecipe Recipe, List<Position> Line)> styled = new List<(BorderRecipe Recipe, List<Position> Line)>();
+        foreach (CopiedProvince copy in copies)
+        {
+            foreach ((BorderRecipe Recipe, List<Position> Line) entry in copy.StyledLines)
+            {
+                styled.Add((Shifted(entry.Recipe), Shifted(entry.Line)));
+            }
+        }
+
+        List<string> placed = new List<string>(PastedIds);
+        placed.AddRange(pieceIds);
+        madeRecipes.AddRange(PlacedRecipes.For(map, placed, styled, fitDistance + RecipePieces.EndTolerance));
+    }
+
+    private List<Position> Shifted(IReadOnlyList<Position> line)
+    {
+        List<Position> moved = new List<Position>();
+        foreach (Position p in line)
+        {
+            moved.Add(new Position(p.X + offset.X, p.Y + offset.Y));
+        }
+
+        return moved;
+    }
+
+    private BorderRecipe Shifted(BorderRecipe recipe)
+    {
+        return new BorderRecipe(recipe.BorderId, Shifted(recipe.Guide), recipe.StyleName, recipe.StyleVersion,
+            recipe.Roughness, recipe.Seed, recipe.Extras);
     }
 }
 

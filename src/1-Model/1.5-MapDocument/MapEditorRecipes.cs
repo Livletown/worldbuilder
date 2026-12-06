@@ -76,6 +76,7 @@ public sealed partial class MapEditor
         RecipePieceIndex index = new RecipePieceIndex(wholes);
         if (index.IsEmpty)
         {
+            kept.AddRange(KeepChangedInPlace(setAside));
             return kept;
         }
 
@@ -86,12 +87,41 @@ public sealed partial class MapEditor
                 continue;
             }
 
-            BorderRecipe? pieceRecipe = index.Find(entry.Key, Map.FullLine(Map.GetBorder(entry.Key)));
+            BorderRecipe? pieceRecipe = index.FindEitherWay(entry.Key, Map.FullLine(Map.GetBorder(entry.Key)));
             if (pieceRecipe != null)
             {
                 recipes[entry.Key] = pieceRecipe;
                 kept.Add(pieceRecipe);
             }
+        }
+
+        kept.AddRange(KeepChangedInPlace(setAside));
+        return kept;
+    }
+
+    // A styled border changed in place (same ID: its nodes edited one by
+    // one, or a junction moved) that got no recipe above keeps its own,
+    // with its guide's ends put on the border's new ends (0.17.2, the
+    // project owner's rule: a border never loses its style). Made again
+    // later (Scale tool, route mode), it follows the guide, not the edited nodes.
+    private List<BorderRecipe> KeepChangedInPlace(List<BorderRecipe> setAside)
+    {
+        List<BorderRecipe> kept = new List<BorderRecipe>();
+        foreach (BorderRecipe old in setAside)
+        {
+            if (recipes.ContainsKey(old.BorderId) || !Map.HasBorder(old.BorderId) || old.Guide.Count < 2)
+            {
+                continue;
+            }
+
+            List<Position> line = Map.FullLine(Map.GetBorder(old.BorderId));
+            List<Position> guide = new List<Position>(old.Guide);
+            guide[0] = line[0];
+            guide[guide.Count - 1] = line[line.Count - 1];
+            BorderRecipe moved = new BorderRecipe(old.BorderId, guide, old.StyleName, old.StyleVersion, old.Roughness,
+                old.Seed, old.Extras);
+            recipes[old.BorderId] = moved;
+            kept.Add(moved);
         }
 
         return kept;

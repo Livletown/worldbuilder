@@ -243,6 +243,11 @@ public sealed partial class MainWindow
         session?.FitSelected();
     }
 
+    private void OnRestyleClick(object? sender, RoutedEventArgs e)
+    {
+        session?.RestyleSelected();
+    }
+
     private void OnMergeClick(object? sender, RoutedEventArgs e)
     {
         session?.Selection.MergeSelected();

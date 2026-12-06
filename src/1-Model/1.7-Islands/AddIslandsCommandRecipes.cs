@@ -63,7 +63,7 @@ public sealed partial class AddIslandsCommand
                 foreach (BorderStep step in ring.Steps)
                 {
                     BorderRecipe? piece = kept.Add(step.BorderId)
-                        ? index.Find(step.BorderId, map.FullLine(map.GetBorder(step.BorderId)))
+                        ? index.FindEitherWay(step.BorderId, map.FullLine(map.GetBorder(step.BorderId)))
                         : null;
                     if (piece != null)
                     {

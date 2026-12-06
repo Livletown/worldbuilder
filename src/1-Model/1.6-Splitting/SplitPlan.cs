@@ -27,8 +27,10 @@ public sealed class PlannedLine
     /// <param name="keepsRecipe">True when the style is a registered one, unsoftened, so the border can keep a recipe.</param>
     /// <param name="seed">The random seed for the style.</param>
     /// <param name="onRiver">True when the line is a part of a river, kept exactly.</param>
-    public PlannedLine(List<Position> guide, TerrainStyle? style, bool keepsRecipe, int seed, bool onRiver)
+    /// <param name="softening">How much the style was softened (SplitStyles.SofteningOf): 1 for not softened.</param>
+    public PlannedLine(List<Position> guide, TerrainStyle? style, bool keepsRecipe, int seed, bool onRiver, double softening = 1)
     {
+        Softening = softening;
         Guide = guide;
         Style = style;
         KeepsRecipe = keepsRecipe;
@@ -47,6 +49,14 @@ public sealed class PlannedLine
 
     /// <summary>The random seed for the style.</summary>
     public int Seed { get; }
+
+    /// <summary>
+    /// How much the style was softened, from 0.1 to 1 (1: not softened).
+    /// A softened border's recipe gets its roughness multiplied by this
+    /// (0.17.2): roughness also multiplies the sideways distances, so the
+    /// border keeps its style, nearly as flat, when it is made again.
+    /// </summary>
+    public double Softening { get; }
 
     /// <summary>True when the line is a part of a river.</summary>
     public bool OnRiver { get; }

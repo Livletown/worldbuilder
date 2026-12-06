@@ -83,7 +83,7 @@ public sealed partial class MoveSelectionCommand
 
             foreach (string borderId in added.Borders.AddedBorderIds)
             {
-                BorderRecipe? recipe = index.Find(borderId, map.FullLine(map.GetBorder(borderId)));
+                BorderRecipe? recipe = index.FindEitherWay(borderId, map.FullLine(map.GetBorder(borderId)));
                 if (recipe != null)
                 {
                     madeRecipes.Add(recipe);
