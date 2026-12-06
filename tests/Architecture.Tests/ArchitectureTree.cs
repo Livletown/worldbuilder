@@ -31,7 +31,7 @@ public sealed record Subset(string Folder, string Namespace, IReadOnlyList<strin
 /// <summary>The whole tree, as a list of subsets.</summary>
 public static class ArchitectureTree
 {
-    // Namespaces of the 17 subsets, named once so the table below stays readable.
+    // Namespaces of the 18 subsets, named once so the table below stays readable.
 #pragma warning disable CS1591 // the names explain themselves
     public const string Geometry = "Worldbuilder.Model.Geometry";
     public const string TerrainStyles = "Worldbuilder.Model.TerrainStyles";
@@ -40,6 +40,7 @@ public static class ArchitectureTree
     public const string MapDocument = "Worldbuilder.Model.MapDocument";
     public const string Splitting = "Worldbuilder.Model.Splitting";
     public const string Islands = "Worldbuilder.Model.Islands";
+    public const string Labels = "Worldbuilder.Model.Labels";
     public const string FormatAndVersions = "Worldbuilder.Storage.FormatAndVersions";
     public const string FilesAndSaving = "Worldbuilder.Storage.FilesAndSaving";
     public const string OldFileUpgrades = "Worldbuilder.Storage.OldFileUpgrades";
@@ -52,7 +53,7 @@ public static class ArchitectureTree
     public const string Settings = "Worldbuilder.AppHost.Settings";
 #pragma warning restore CS1591
 
-    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands };
+    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels };
     private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving, OldFileUpgrades };
     private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export };
 
@@ -68,12 +69,17 @@ public static class ArchitectureTree
         // 1.4 uses 1.1 only for ExtraFields (fields of a date from newer app
         // versions, kept unchanged): step 9, like 1.3 in step 7.
         new("1-Model/1.4-Time", Time, new[] { Geometry, Attributes }),
-        new("1-Model/1.5-MapDocument", MapDocument, new[] { Geometry, TerrainStyles, Attributes, Time }),
+        // 1.5 uses 1.8 only for MapLook (how names and borders look, saved with the map: format 1.10).
+        new("1-Model/1.5-MapDocument", MapDocument, new[] { Geometry, TerrainStyles, Attributes, Time, Labels }),
         // 1.6 (step 10d) splits a province; its command implements IMapCommand of 1.5.
         new("1-Model/1.6-Splitting", Splitting, new[] { Geometry, TerrainStyles, Attributes, Time, MapDocument }),
         // 1.7 (step 13) draws coasts with 1.5's DrawLineCommand and cuts
         // islands into provinces with 1.6's split planner and command.
         new("1-Model/1.7-Islands", Islands, new[] { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting }),
+        // 1.8 (names on the map, format 1.10) places region names; it only
+        // needs positions and provinces (1.1) and colours (1.3), and 1.5 holds
+        // its MapLook, so it must not use 1.5.
+        new("1-Model/1.8-Labels", Labels, new[] { Geometry, Attributes }),
 
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),

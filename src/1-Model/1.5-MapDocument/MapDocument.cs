@@ -3,8 +3,9 @@
 // WHAT: one whole map: its points, borders, border recipes and provinces,
 // (since step 6) where its background image is, and (since step 7) its
 // attributes and the provinces' values, (since step 7b) its rivers and
-// cities, (since step 9) its history: dates and dated values, and (since
-// format 1.8) its other background images, kept but not shown.
+// cities, (since step 9) its history: dates and dated values, (since
+// format 1.8) its other background images, kept but not shown, and (since
+// format 1.10) how names and borders look on it (MapLook, subset 1.8).
 //
 // WHY ONE CLASS: everything else in the app (drawing, saving, editing) needs
 // "the map" as one thing it can be handed.
@@ -26,6 +27,7 @@ using System.Collections.Generic;
 
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.Labels;
 using Worldbuilder.Model.TerrainStyles;
 using Worldbuilder.Model.Time;
 
@@ -51,6 +53,7 @@ public sealed class MapDocument
     /// <param name="timeline">The history's dates (step 9), or null for none.</param>
     /// <param name="changes">The dated changes of the values (step 9), or null for none.</param>
     /// <param name="otherBackgrounds">The other background images (format 1.8), not shown; null for none. Only allowed with a background.</param>
+    /// <param name="look">How names and borders look (format 1.10), or null for the default look.</param>
     /// <exception cref="ArgumentException">
     /// Other background images without a shown one,
     /// A recipe names a border that does not exist, two recipes name the same border,
@@ -60,7 +63,7 @@ public sealed class MapDocument
     public MapDocument(IEnumerable<MapPoint> points, IEnumerable<Border> borders, IEnumerable<BorderRecipe> recipes,
         IEnumerable<Province> provinces, ExtraFields? extras = null, BackgroundImage? background = null,
         AttributeBook? attributes = null, MapFeatures? features = null, Timeline? timeline = null, ChangeLog? changes = null,
-        IEnumerable<BackgroundImage>? otherBackgrounds = null)
+        IEnumerable<BackgroundImage>? otherBackgrounds = null, MapLook? look = null)
     {
         ArgumentNullException.ThrowIfNull(points);
         ArgumentNullException.ThrowIfNull(borders);
@@ -81,6 +84,7 @@ public sealed class MapDocument
             throw new ArgumentException("Other background images need a shown background image.", nameof(otherBackgrounds));
         }
 
+        Look = look ?? MapLook.Default;
         Attributes = attributes ?? AttributeBook.Empty;
         Features = features ?? MapFeatures.Empty;
         Time = new TimedAttributes(Attributes, timeline ?? Timeline.Empty, changes ?? ChangeLog.Empty);
@@ -133,6 +137,9 @@ public sealed class MapDocument
     /// </summary>
     public IReadOnlyList<BackgroundImage> OtherBackgrounds { get; }
 
+    /// <summary>How names and borders look on this map (format 1.10; the default look for older files).</summary>
+    public MapLook Look { get; }
+
     /// <summary>The attributes the user created and the provinces' starting values (step 7): the values before the first date.</summary>
     public AttributeBook Attributes { get; }
 
@@ -155,7 +162,7 @@ public sealed class MapDocument
     public MapDocument WithBackground(BackgroundImage? background, IEnumerable<BackgroundImage>? otherBackgrounds = null)
     {
         return new MapDocument(Points, Borders, Recipes, Provinces, Extras, background, Attributes, Features, Time.Timeline, Time.Log,
-            otherBackgrounds ?? OtherBackgrounds);
+            otherBackgrounds ?? OtherBackgrounds, Look);
     }
 
     /// <summary>Creates a map with nothing on it.</summary>

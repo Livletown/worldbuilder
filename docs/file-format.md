@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.9
+# Worldbuilder map file format, version 1.10
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -21,6 +21,7 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `cities` | list | Optional, since 1.4: cities (2.8). |
 | `dates` | list | Optional, since 1.5: the history's dates (2.9). Written right after `attributes`. |
 | `borderStyles` | list | Optional, since 1.6: the map's custom border styles (2.11). |
+| `look` | object | Optional, since 1.10: how names of regions and borders look (2.12). Written only when it differs from the default look. |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -252,6 +253,36 @@ border's recipe (`style`, `styleVersion`) still names what made it.
   to 20 times the big layer's `maxDistance`, `mouthWidth` 0.5 to 500.
 - Unknown fields inside a style are NOT kept (a 1.6 app drops them).
 
+### 2.12 Look of names and borders (since 1.10)
+```json
+"look": { "showNames": true, "font": "Georgia", "bold": true, "italic": false,
+          "capitals": true, "letterSpacing": 0.15, "shape": "curved",
+          "sizeFactor": 0.9, "smallestPixels": 9, "textColour": "#2b2622",
+          "textOpacity": 0.85, "outlineColour": "#f4f0e6", "outlineWidth": 0.06,
+          "hiddenModes": ["provinces"], "borders": "valuesOnly",
+          "valueBorderColour": "#3c3c44", "valueBorderPixels": 1.6 }
+```
+How the map is shown (0.19.0; saved in the file by the project owner's
+choice, so friends and exported pictures see the same look). Every field is
+optional; a missing one takes the value shown above, except `showNames`
+(default `false`), `borders` (default `allProvinces`) and `hiddenModes`
+(default empty).
+- `showNames`: write each region's name on the map (a region = touching
+  provinces with the same value in the shown map mode).
+- `font`: a font name; a computer without it uses its usual font.
+- `letterSpacing` 0 to 1 and `outlineWidth` 0 to 0.3: shares of the font
+  size. `sizeFactor` 0.3 to 2: size compared with the largest that fits.
+  `smallestPixels` 4 to 40: smaller names are hidden. `textOpacity` 0.1 to 1.
+  `valueBorderPixels` 0.5 to 8. Numbers out of range are brought within it.
+- `shape`: `curved`, `straight` or `level`.
+- `hiddenModes`: map modes without names: `provinces`, an attribute ID, or
+  `attributeID/levelID` for a level of a group family.
+- `borders`: `allProvinces`, `faintProvinces` (faint province borders,
+  strong borders between different values) or `valuesOnly` (only borders
+  between different values, and coasts).
+- Unknown fields inside `look` are kept, and so is an unknown word in
+  `shape` or `borders` (the app uses the default meanwhile).
+
 ## 3. Versions and compatibility
 
 - **Minor** version (1.0 to 1.1): only adds optional fields. Older apps open
@@ -259,7 +290,7 @@ border's recipe (`style`, `styleVersion`) still names what made it.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.9`), even after opening
+- An app always saves in its own version (today `1.10`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -287,11 +318,13 @@ border's recipe (`style`, `styleVersion`) still names what made it.
   1.9 (0.18.0) adds the optional group `favourite` and `lastUsed`; a 1.8
   app keeps them as unknown fields of the group (it shows no stars and does
   not count uses, so a group it uses keeps its old `lastUsed`).
+  1.10 (0.19.0) adds the optional `look`; a 1.9 app keeps it as an unknown
+  field (it shows no names and draws every province border).
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.9) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.10) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

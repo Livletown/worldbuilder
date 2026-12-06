@@ -1,0 +1,128 @@
+// LookFileTests.cs
+//
+// WHAT: tests of the "look" field of a map file (format 1.10): how names
+// and borders look is read and saved back the same, a map with the
+// default look is saved without the field, missing fields take the default,
+// numbers out of range are brought within it, unknown fields and a newer
+// app's unknown words are kept, and wrong kinds of values are refused.
+
+using System.Collections.Generic;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Labels;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Storage.FormatAndVersions;
+using Xunit;
+using Map = Worldbuilder.Model.MapDocument.MapDocument;
+
+namespace Worldbuilder.Storage.Tests;
+
+public sealed class LookFileTests
+{
+    private static string Triangle(string look)
+    {
+        return MinimalFiles.Triangle.Replace("\"formatVersion\": \"1.0\",", "\"formatVersion\": \"1.10\",\n\"look\": " + look + ",");
+    }
+
+    [Fact]
+    public void A_look_is_read_and_saved_back_the_same()
+    {
+        Map map = MapJsonReader.Read(Triangle("""
+            { "showNames": true, "font": "Garamond", "bold": false, "italic": true, "capitals": false, "letterSpacing": 0.3,
+              "shape": "straight", "sizeFactor": 1.2, "smallestPixels": 12, "textColour": "#112233", "textOpacity": 0.5,
+              "outlineColour": "#ffeedd", "outlineWidth": 0.1, "hiddenModes": ["provinces", "at-x/lv-1"],
+              "borders": "faintProvinces", "valueBorderColour": "#445566", "valueBorderPixels": 3 }
+            """));
+
+        MapLook look = map.Look;
+        Assert.True(look.ShowNames);
+        Assert.Equal("Garamond", look.FontFamily);
+        Assert.False(look.Bold);
+        Assert.True(look.Italic);
+        Assert.False(look.Capitals);
+        Assert.Equal(0.3, look.LetterSpacing);
+        Assert.Equal(LabelShape.Straight, look.Shape);
+        Assert.Equal(1.2, look.SizeFactor);
+        Assert.Equal(12, look.SmallestPixels);
+        Assert.Equal(new MapColour(0x11, 0x22, 0x33), look.TextColour);
+        Assert.Equal(0.5, look.TextOpacity);
+        Assert.Equal(new MapColour(0xFF, 0xEE, 0xDD), look.OutlineColour);
+        Assert.Equal(0.1, look.OutlineWidth);
+        Assert.Equal(new[] { "provinces", "at-x/lv-1" }, look.HiddenModes);
+        Assert.Equal(BorderDisplay.FaintProvinces, look.Borders);
+        Assert.Equal(new MapColour(0x44, 0x55, 0x66), look.ValueBorderColour);
+        Assert.Equal(3, look.ValueBorderPixels);
+
+        Map again = MapJsonReader.Read(MapJsonWriter.Write(map));
+        Assert.True(again.Look.SameAs(look));
+    }
+
+    [Fact]
+    public void A_map_with_the_default_look_is_saved_without_the_field()
+    {
+        string saved = MapJsonWriter.Write(MapJsonReader.Read(MinimalFiles.Triangle));
+
+        Assert.DoesNotContain("\"look\"", saved);
+        Assert.True(MapJsonReader.Read(saved).Look.SameAs(MapLook.Default));
+    }
+
+    [Fact]
+    public void Missing_fields_take_the_default_and_numbers_are_brought_within_range()
+    {
+        Map map = MapJsonReader.Read(Triangle("""{ "showNames": true, "sizeFactor": 50, "smallestPixels": -3 }"""));
+
+        Assert.True(map.Look.ShowNames);
+        Assert.Equal("Georgia", map.Look.FontFamily);
+        Assert.Equal(2, map.Look.SizeFactor);
+        Assert.Equal(4, map.Look.SmallestPixels);
+        Assert.Equal(BorderDisplay.AllProvinces, map.Look.Borders);
+    }
+
+    [Fact]
+    public void Unknown_fields_and_a_newer_apps_words_are_kept_unchanged()
+    {
+        Map map = MapJsonReader.Read(Triangle("""{ "showNames": true, "shape": "spiral", "glow": { "radius": 4 } }"""));
+
+        Assert.Equal(LabelShape.Curved, map.Look.Shape);
+        string saved = MapJsonWriter.Write(map);
+        Assert.Contains("\"shape\": \"spiral\"", saved);
+        Assert.Contains("\"glow\"", saved);
+        Assert.Contains("\"radius\"", saved);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(saved, "\"shape\""));
+
+        // Picking another shape here replaces the kept word.
+        MapEditor editor = new MapEditor(map);
+        editor.SetLook(editor.Look with { Shape = LabelShape.Level });
+        string changed = MapJsonWriter.Write(editor.ToDocument());
+        Assert.Contains("\"shape\": \"level\"", changed);
+        Assert.DoesNotContain("spiral", changed);
+    }
+
+    [Fact]
+    public void Wrong_kinds_of_values_are_refused_with_a_clear_message()
+    {
+        MapFileException error = Assert.Throws<MapFileException>(() =>
+            MapJsonReader.Read(Triangle("""{ "showNames": "yes", "textColour": "red", "hiddenModes": [3] }""")));
+
+        string all = string.Join("\n", error.Problems);
+        Assert.Contains("look.showNames", all);
+        Assert.Contains("look.textColour", all);
+        Assert.Contains("look.hiddenModes[0]", all);
+    }
+
+    [Fact]
+    public void Changing_the_look_counts_as_an_unsaved_change_but_not_as_an_undo_step()
+    {
+        MapEditor editor = new MapEditor(MapJsonReader.Read(MinimalFiles.Triangle));
+        long before = editor.ChangeCount;
+        int looks = 0;
+        editor.LookChanged += (sender, e) => looks++;
+
+        editor.SetLook(editor.Look with { ShowNames = true });
+        editor.SetLook(editor.Look with { ShowNames = true });
+
+        Assert.Equal(before + 1, editor.ChangeCount);
+        Assert.Equal(1, looks);
+        Assert.Equal(0, editor.History.UndoCount);
+        Assert.True(editor.ToDocument().Look.ShowNames);
+    }
+}
