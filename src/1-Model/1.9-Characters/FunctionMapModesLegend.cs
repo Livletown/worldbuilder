@@ -1,0 +1,105 @@
+// FunctionMapModesLegend.cs
+//
+// WHAT: another part of the FunctionMapModes class ("partial class"): the
+// words and the legend of the map modes that come from functions (format
+// 1.15): the holders in words for the status line ("Robert and Hugh"),
+// and the legend, one line per holder (or lineage) with the number of
+// provinces of each. Kept apart so each file stays short.
+
+using System;
+using System.Collections.Generic;
+using Worldbuilder.Model.Attributes;
+
+namespace Worldbuilder.Model.Characters;
+
+/// <summary>Words and legend of the function map modes (see the file header).</summary>
+public static partial class FunctionMapModes
+{
+    /// <summary>
+    /// The holders in words, for the status line. Example: "Robert and Hugh",
+    /// "nobody", "Robert (House Capet)" on "Rulers' lineages".
+    /// </summary>
+    /// <param name="holders">The holders shown.</param>
+    /// <param name="book">The characters and lineages.</param>
+    /// <param name="key">The mode's key.</param>
+    /// <returns>A short text.</returns>
+    public static string InWords(List<Character> holders, CharacterBook book, string key)
+    {
+        ArgumentNullException.ThrowIfNull(holders);
+        ArgumentNullException.ThrowIfNull(book);
+        if (holders.Count == 0)
+        {
+            return "nobody";
+        }
+
+        List<string> names = new List<string>();
+        foreach (Character holder in holders)
+        {
+            Lineage? lineage = key == RulersLineageKey ? book.FindLineage(holder.LineageId) : null;
+            names.Add(lineage == null ? holder.ShownName : holder.ShownName + " (" + lineage.FullName + ")");
+        }
+
+        return names.Count == 1 ? names[0] : string.Join(", ", names.GetRange(0, names.Count - 1)) + " and " + names[names.Count - 1];
+    }
+
+    /// <summary>
+    /// The legend of a mode at a number: one line per holder (or lineage),
+    /// counting the provinces of each; a striped province counts in each of
+    /// its lines. Provinces showing nobody count in "(no value)".
+    /// </summary>
+    /// <param name="attributes">The attribute book at the date shown.</param>
+    /// <param name="statesId">The States attribute's ID.</param>
+    /// <param name="book">The characters and functions.</param>
+    /// <param name="key">The mode's key.</param>
+    /// <param name="at">The number looked at.</param>
+    /// <param name="provinceIds">The provinces (and cities) to count.</param>
+    /// <returns>The legend.</returns>
+    public static MapLegend LegendOf(AttributeBook attributes, string statesId, CharacterBook book, string key, double at, IEnumerable<string> provinceIds)
+    {
+        ArgumentNullException.ThrowIfNull(attributes);
+        ArgumentNullException.ThrowIfNull(provinceIds);
+        AttributeDefinition? states = attributes.Find(statesId);
+        if (states == null || states.Kind != AttributeKind.States)
+        {
+            return MapLegend.FromLines("", new List<LegendEntry>(), "This attribute no longer exists.");
+        }
+
+        List<string> order = new List<string>();
+        Dictionary<string, LegendEntry> lines = new Dictionary<string, LegendEntry>(StringComparer.Ordinal);
+        int nobody = 0;
+        foreach (string provinceId in provinceIds)
+        {
+            AttributeValue? value = attributes.ValueOf(statesId, provinceId);
+            string? own = value == null || !value.Fits(states) ? null : value.ChoiceId;
+            List<(string Key, MapColour Colour, string Label)> meaning = MeaningOf(HoldersShown(states, own, book, key, at), book, key);
+            if (meaning.Count == 0)
+            {
+                nobody++;
+            }
+
+            foreach ((string lineKey, MapColour colour, string label) in meaning)
+            {
+                if (!lines.TryGetValue(lineKey, out LegendEntry? line))
+                {
+                    order.Add(lineKey);
+                    line = new LegendEntry(colour, label, 0);
+                }
+
+                lines[lineKey] = line with { ProvinceCount = line.ProvinceCount + 1 };
+            }
+        }
+
+        List<LegendEntry> entries = new List<LegendEntry>();
+        foreach (string lineKey in order)
+        {
+            entries.Add(lines[lineKey]);
+        }
+
+        if (nobody > 0)
+        {
+            entries.Add(new LegendEntry(null, MapLegend.NoValueLabel, nobody));
+        }
+
+        return MapLegend.FromLines(TitleOf(states, key), entries, "");
+    }
+}

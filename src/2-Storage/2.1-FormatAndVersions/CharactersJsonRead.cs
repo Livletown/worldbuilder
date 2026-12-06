@@ -71,11 +71,19 @@ internal static partial class CharactersJson
             problems.Add(FieldNames.Lineages + ": " + problem);
         }
 
+        // The functions' rules and the holdings' rules, each named after its own list.
         List<string> functionProblems = new List<string>();
-        FunctionRules.AddProblems(functions, holdings, functionProblems);
+        FunctionRules.AddProblems(functions, new List<Holding>(), functionProblems);
         foreach (string problem in functionProblems)
         {
             problems.Add(FieldNames.Functions + ": " + problem);
+        }
+
+        List<string> holdingProblems = new List<string>();
+        FunctionRules.AddProblems(new List<StateFunction>(), holdings, holdingProblems);
+        foreach (string problem in holdingProblems)
+        {
+            problems.Add(FieldNames.Holdings + ": " + problem);
         }
 
         return problems.Count > before ? CharacterBook.Empty : new CharacterBook(characters, marriages, lineages, functions, holdings);

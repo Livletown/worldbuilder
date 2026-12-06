@@ -152,6 +152,8 @@ public sealed partial class MapEditor
         AttributesChanged?.Invoke(this, EventArgs.Empty);
         if (charactersChanged)
         {
+            // A second notice for the rare step that removed a state with functions;
+            // listeners refreshing twice is accepted (it happens once per such step).
             CharactersChanged?.Invoke(this, EventArgs.Empty);
         }
 

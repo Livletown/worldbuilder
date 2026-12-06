@@ -9,12 +9,14 @@
 // THE SEATS (spec 3, SeatCheck.cs): a command that would give a function
 // more holders at one time than it has seats is refused, with a sentence
 // that says when. A function a later change already overfilled (a death
-// typed in the Characters window) is not blocked: its other edits still
-// work, so the user can mend it step by step.
+// typed in the Characters window) is not blocked: edits that do not add
+// people at once still work, so the user can mend it step by step.
 //
 // HEAD OF STATE: a state has one head-of-state function (the owner's choice
-// A5b). Marking another function as head moves the mark, in the same step
-// (inferred: refusing would force two steps for one wish).
+// A5b). Changing another function into the head moves the mark, in the
+// same step (inferred: refusing would force two steps for one wish).
+// Adding a NEW function as head while the state has one is refused: the
+// window only marks a new function as head when the state has none.
 //
 // Functions of a removed state go with it, in the same undo step as the
 // removal (MapEditorFunctions.cs).
@@ -269,7 +271,7 @@ public sealed class RemoveHoldingCommand : ICharacterCommand
 /// <summary>The seat check shared by the commands above (see the file header).</summary>
 internal static class SeatProblem
 {
-    /// <summary>The seat problem the change brings, or null (none, or the function was already overfilled before).</summary>
+    /// <summary>The seat problem the change brings, or null (none, or the function was already overfilled and is not made worse).</summary>
     /// <param name="before">The book before the change.</param>
     /// <param name="after">The book after it.</param>
     /// <param name="functionId">The function changed.</param>
@@ -277,7 +279,14 @@ internal static class SeatProblem
     public static string? NewOne(CharacterBook before, CharacterBook after, string functionId)
     {
         string? problem = SeatCheck.Problem(after, functionId);
-        return problem != null && SeatCheck.Problem(before, functionId) == null ? problem : null;
+        if (problem == null)
+        {
+            return null;
+        }
+
+        // Already overfilled before: refused only when the change makes it worse (more people at once).
+        bool wasOverfilled = SeatCheck.Problem(before, functionId) != null;
+        return !wasOverfilled || SeatCheck.MostAtOnce(after, functionId) > SeatCheck.MostAtOnce(before, functionId) ? problem : null;
     }
 
     /// <summary>The book after the change, or an ArgumentException with the seat problem it brings.</summary>

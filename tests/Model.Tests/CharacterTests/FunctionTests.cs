@@ -104,6 +104,20 @@ public sealed class FunctionTests
         Assert.Null(Run(overfilled, new ChangeFunctionCommand(overfilled.FindFunction("fn-king")! with { Name = "King of the Franks" })).RefusalReason);
         CharacterBook mended = Run(overfilled, new ChangeHoldingCommand(overfilled.FindHolding("hd-1")! with { End = 1050 })).Book!;
         Assert.Null(SeatCheck.Problem(mended, "fn-king"));
+
+        // But a third king at the same time makes it worse: refused.
+        Assert.Equal(2, SeatCheck.MostAtOnce(overfilled, "fn-king"));
+        Assert.NotNull(Run(overfilled, new AddHoldingCommand(new Holding("hd-3", "ch-anna", "fn-king") { Start = 1055 })).RefusalReason);
+    }
+
+    [Fact]
+    public void One_person_holding_a_function_twice_at_once_takes_one_seat()
+    {
+        CharacterBook book = Kingdom();
+        CharacterEdit twice = Run(book, new AddHoldingCommand(new Holding("hd-2", "ch-robert", "fn-king") { Start = 1010, End = 1020 }));
+        Assert.Null(twice.RefusalReason);
+        Assert.Equal(1, SeatCheck.MostAtOnce(twice.Book!, "fn-king"));
+        Assert.Single(twice.Book!.HoldersAt("fn-king", 1015));
     }
 
     [Fact]

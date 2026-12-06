@@ -9,7 +9,7 @@
 // HOW: the ID's characters are mixed into one number with the FNV-1a hash
 // (Fowler, Noll and Vo; a well-known, very small hash made of plain
 // integer steps, so it gives the same result on Windows and macOS,
-// repository rule 7). The number picks one of 24 soft colours.
+// repository rule 7). The number picks one of 24 colours.
 //
 // KNOWN LIMIT: two neighbouring rulers have one chance in 24 of the same
 // colour. A colour field the user can set could be added later.
@@ -22,7 +22,8 @@ namespace Worldbuilder.Model.Characters;
 /// <summary>A character's colour on the map, from its ID (see the file header).</summary>
 public static class CharacterColours
 {
-    // 24 soft colours that keep dark text readable, around the colour wheel.
+    // 24 colours around the colour wheel, mostly light, with a few deep ones
+    // so that many rulers stay told apart.
     private static readonly MapColour[] Palette =
     {
         new MapColour(0xE5, 0x73, 0x73), new MapColour(0xF0, 0x62, 0x92), new MapColour(0xBA, 0x68, 0xC8), new MapColour(0x95, 0x75, 0xCD),

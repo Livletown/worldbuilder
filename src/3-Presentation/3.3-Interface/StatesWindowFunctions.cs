@@ -142,7 +142,11 @@ public sealed partial class StatesWindow
             BorderThickness = new Thickness(0),
         };
         ToolTip.SetTip(person, "Open the family tree on this person");
-        person.Click += async (sender, e) => await FamilyTreeWindow.ShowAsync(this, session, holder.Id);
+        person.Click += async (sender, e) =>
+        {
+            await FamilyTreeWindow.ShowAsync(this, session, holder.Id);
+            ShowDetails();  // the tree may have changed people (a death changes who holds what)
+        };
 
         TextBox start = NumberBox(holding.Start, "start");
         TextBox end = NumberBox(holding.End, "end");

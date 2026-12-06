@@ -89,6 +89,18 @@ modes show rulers and holders. File format 1.15.
 - A character's colour comes from their ID (24 soft colours); there is no
   colour field yet.
 
+## Review (separate session, without the writer's context)
+Applied: a function already overfilled (after a death was typed) still
+refuses changes that put MORE people in it at once (it accepted them);
+one person holding a function twice at once takes one seat, as on the
+map; adding a second head is refused while changing a function into the
+head moves the mark (now said in the file header); holding problems in a
+file are named "holdings: ..." instead of "functions: ..."; the States
+window refreshes after the family tree closes; two files split to stay
+short (`FunctionMapModesLegend.cs`, `MainWindowFunctionModes.cs`); a
+colour comment corrected. Accepted as is: removing a state with functions
+refreshes the map mode list twice (once per notice).
+
 ## Known limits
 - Two neighbouring rulers have one chance in 24 of the same colour.
 - Holding numbers have no text ("c. 1000") yet; the file can add one later.

@@ -81,7 +81,7 @@ public sealed class FunctionFileTests
         """, "state")]
     [InlineData("""
         "holdings": [ { "id": "hd-a", "character": "ch-a", "function": "fn-a", "start": 10, "end": 5 } ],
-        """, "ends (5) before it starts (10)")]
+        """, "holdings: A holding ends (5) before it starts (10)")]
     [InlineData("""
         "holdings": [ { "id": "hd-a", "function": "fn-a" } ],
         """, "character")]

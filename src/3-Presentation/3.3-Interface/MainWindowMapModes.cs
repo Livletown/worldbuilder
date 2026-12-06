@@ -269,16 +269,9 @@ public sealed partial class MainWindow
         else
         {
             EditingSession shown = session;
-            if (FunctionMapModes.IsFunctionMode(ShownLevelId))
-            {
-                // Rulers and holders of functions (format 1.15).
-                MapArea.Painter.Colouring = new FunctionColouring(() => shown.Editor.Attributes, () => shown.Editor.Characters,
-                    () => CharactersWindow.ShownNumber(shown.Editor), ShownAttributeId, ShownLevelId!);
-            }
-            else
-            {
-                MapArea.Painter.Colouring = new AttributeColouring(() => shown.Editor.Attributes, ShownAttributeId, ShownLevelId);
-            }
+            MapArea.Painter.Colouring = FunctionMapModes.IsFunctionMode(ShownLevelId)
+                ? FunctionColouringOf(shown)  // rulers and holders (format 1.15), MainWindowFunctionModes.cs
+                : new AttributeColouring(() => shown.Editor.Attributes, ShownAttributeId, ShownLevelId);
 
             session.Selection.GroupOf = ShownGroupLevelId == null ? null : GroupSelector(shown, ShownAttributeId, ShownGroupLevelId);
         }
@@ -333,14 +326,9 @@ public sealed partial class MainWindow
             ids.Add(city.Id);
         }
 
-        if (FunctionMapModes.IsFunctionMode(ShownLevelId))
-        {
-            double at = FunctionMapModes.NumberLookedAt(CharactersWindow.ShownNumber(session.Editor));
-            Legend.Show(FunctionMapModes.LegendOf(session.Editor.Attributes, ShownAttributeId, session.Editor.Characters, ShownLevelId!, at, ids));
-            return;
-        }
-
-        Legend.Show(MapLegend.For(session.Editor.Attributes, ShownAttributeId, ShownLevelId, ids));
+        Legend.Show(FunctionMapModes.IsFunctionMode(ShownLevelId)
+            ? FunctionLegendOf(session, ids)  // MainWindowFunctionModes.cs
+            : MapLegend.For(session.Editor.Attributes, ShownAttributeId, ShownLevelId, ids));
     }
 
     // For the Select tool: every province (and city, step 10c) of the clicked province's group on the shown level.
@@ -378,12 +366,7 @@ public sealed partial class MainWindow
         AttributeValue? value = session.Editor.Attributes.ValueOf(attribute.Id, provinceId);
         if (FunctionMapModes.IsFunctionMode(ShownLevelId) && attribute.Kind == AttributeKind.States)
         {
-            // "States: rulers: Robert and Hugh" (format 1.15).
-            CharacterBook people = session.Editor.Characters;
-            string? own = value == null || !value.Fits(attribute) ? null : value.ChoiceId;
-            double at = FunctionMapModes.NumberLookedAt(CharactersWindow.ShownNumber(session.Editor));
-            List<Character> holders = FunctionMapModes.HoldersShown(attribute, own, people, ShownLevelId!, at);
-            return "   |   " + FunctionMapModes.TitleOf(attribute, ShownLevelId!) + ": " + FunctionMapModes.InWords(holders, people, ShownLevelId!);
+            return "   |   " + DescribeHolders(session, attribute, value);  // MainWindowFunctionModes.cs
         }
 
         return "   |   " + attribute.Name + ": " + AttributeColours.Describe(attribute, value, ShownLevelId);
