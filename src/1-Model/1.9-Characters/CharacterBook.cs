@@ -14,8 +14,8 @@
 // children, character -> marriages) are built only the first time they are
 // needed, then kept (the book never changes, so they stay right).
 //
-// The family questions (children, siblings, marriages) are in another
-// part of this class, CharacterBookFamily.cs; the lineages (dynasties and
+// The family questions (children, siblings, marriages) and the marriage
+// changes are in another part of this class, CharacterBookFamily.cs; the lineages (dynasties and
 // houses, format 1.14) in CharacterBookLineages.cs; the functions of
 // states and who holds them (format 1.15) in CharacterBookFunctions.cs;
 // the character attributes (format 1.16) in CharacterBookAttributes.cs.
@@ -253,48 +253,6 @@ public sealed partial class CharacterBook
         List<Marriage> keptMarriages = marriages.FindAll(marriage => !marriage.Joins(characterId));
         List<Holding> keptHoldings = holdings.FindAll(holding => holding.CharacterId != characterId);
         return Copy(list, keptMarriages, lineages, functions, keptHoldings);
-    }
-
-    /// <summary>A copy with one more marriage.</summary>
-    /// <param name="marriage">The new marriage (its ID must be new).</param>
-    /// <returns>The new book.</returns>
-    /// <exception cref="ArgumentException">When the result would break a rule.</exception>
-    public CharacterBook WithMarriage(Marriage marriage)
-    {
-        ArgumentNullException.ThrowIfNull(marriage);
-        List<Marriage> list = new List<Marriage>(marriages) { marriage };
-        return Copy(characters, list, lineages, functions, holdings);
-    }
-
-    /// <summary>A copy where one marriage is replaced by a changed version (same ID).</summary>
-    /// <param name="marriage">The changed marriage.</param>
-    /// <returns>The new book.</returns>
-    /// <exception cref="ArgumentException">When no marriage has this ID, or the result would break a rule.</exception>
-    public CharacterBook WithMarriageChanged(Marriage marriage)
-    {
-        ArgumentNullException.ThrowIfNull(marriage);
-        int index = marriages.FindIndex(known => known.Id == marriage.Id);
-        if (index < 0)
-        {
-            throw new ArgumentException("No marriage has the ID '" + marriage.Id + "'.", nameof(marriage));
-        }
-
-        List<Marriage> list = new List<Marriage>(marriages);
-        list[index] = marriage;
-        return Copy(characters, list, lineages, functions, holdings);
-    }
-
-    /// <summary>A copy without one marriage.</summary>
-    /// <param name="marriageId">The marriage's ID.</param>
-    /// <returns>The new book (this book when there is no such marriage).</returns>
-    public CharacterBook WithoutMarriage(string marriageId)
-    {
-        if (FindMarriage(marriageId) == null)
-        {
-            return this;
-        }
-
-        return Copy(characters, marriages.FindAll(marriage => marriage.Id != marriageId), lineages, functions, holdings);
     }
 
     // The same character without the given parent (as father, mother or adoptive parent).

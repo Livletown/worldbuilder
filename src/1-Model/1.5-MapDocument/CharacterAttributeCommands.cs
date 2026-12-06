@@ -191,7 +191,7 @@ public sealed class SetCharacterValueCommand : ICharacterCommand
             return CharacterEdit.Refused("This value does not fit the attribute '" + attribute.Name + "'.");
         }
 
-        CharacterValue? existing = person.Values.Count == 0 ? null : FindEntry(person);
+        CharacterValue? existing = FindEntry(person);
         if ((existing == null && value == null) || (existing != null && Equals(existing.Value, value)))
         {
             return CharacterEdit.Done(book);  // nothing to change: the editor reports "Nothing changed."

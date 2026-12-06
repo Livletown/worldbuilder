@@ -66,7 +66,7 @@ public static partial class FunctionMapModes
     /// <summary>
     /// The keys of a States attribute's function map modes, in the order to
     /// list them: none when no state of it has a function.
-    /// Example: ["rulers", "rulers-lineage", "ruler-value:at-1", "holders:Chancellor"].
+    /// Example: ["rulers", "rulers-lineage", "holders:Chancellor", "ruler-value:at-1"].
     /// </summary>
     /// <param name="states">A States attribute.</param>
     /// <param name="book">The characters, functions and character attributes.</param>
@@ -108,12 +108,17 @@ public static partial class FunctionMapModes
         {
             keys.Add(RulersKey);
             keys.Add(RulersLineageKey);
-            keys.AddRange(RulerValueKeys(book, showHidden));  // FunctionMapModesValues.cs
         }
 
         foreach (string name in names)
         {
             keys.Add(HoldersPrefix + name);
+        }
+
+        // Last (format 1.16), so the modes of older maps keep their number keys.
+        if (anyHead)
+        {
+            keys.AddRange(RulerValueKeys(book, showHidden));  // FunctionMapModesValues.cs
         }
 
         return keys;
@@ -214,6 +219,7 @@ public static partial class FunctionMapModes
         {
             return ValueMeaningOf(holders, book, key, at);  // FunctionMapModesValues.cs
         }
+
         List<(string, MapColour, string)> items = new List<(string, MapColour, string)>();
         HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (Character holder in holders)

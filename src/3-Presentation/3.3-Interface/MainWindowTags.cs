@@ -9,8 +9,8 @@
 //   - View > Show hidden attributes and groups lists the hidden ones anyway
 //     (not saved: a map always opens with them hidden);
 //   - View > Hide or show by tag... hides or shows at once everything with
-//     a tag (HideByTagCommand, one undo step; a second one for character
-//     attributes with the tag, format 1.16).
+//     a tag, character attributes included (MapEditor.HideOrShowTag, one
+//     undo step).
 // One attribute or group is hidden or tagged in its own window
 // (Attributes > Edit..., the group list).
 //
@@ -94,13 +94,12 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// Hides or shows everything with a tag: the attributes and groups as one
-    /// undo step, and the character attributes (format 1.16) as a second
-    /// one when some carry the tag (they live in the book of characters).
+    /// Hides or shows everything with a tag (attributes, groups, states and,
+    /// format 1.16, character attributes), as one undo step (MapEditorTags.cs).
     /// </summary>
     /// <param name="tag">The tag.</param>
     /// <param name="hidden">True to hide.</param>
-    /// <returns>What happened (done when either part was done), or null without a map.</returns>
+    /// <returns>What happened, or null without a map.</returns>
     public CommandResult? HideTag(string tag, bool hidden)
     {
         if (session == null)
@@ -108,13 +107,7 @@ public sealed partial class MainWindow
             return null;
         }
 
-        CommandResult result = session.Editor.Execute(new HideByTagCommand(tag, hidden));
-        if (TagList.Has(session.Editor.Characters.CharacterAttributeTags(), tag))
-        {
-            CommandResult people = session.Editor.Execute(new HideCharacterAttributesByTagCommand(tag, hidden));
-            result = result.WasDone || !people.WasDone ? result : people;
-        }
-
+        CommandResult result = session.Editor.HideOrShowTag(tag, hidden);
         MessageText.Text = result.WasDone
             ? (hidden ? "Hid" : "Showed") + " everything tagged '" + tag + "' (Ctrl+Z to undo)."
             : "Not done: " + result.RefusalReason;

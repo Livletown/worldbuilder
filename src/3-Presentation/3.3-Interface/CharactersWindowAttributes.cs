@@ -8,9 +8,12 @@
 //   - a "Set a value" row: the attribute, the start (empty = from the
 //     start), the value (picked from a list or typed), "Set"; a value set
 //     at a start that already has one replaces it;
-//   - "New attribute...", "Change attribute..." and "Remove attribute",
-//     acting on the attribute chosen in the row (the same window as for
-//     province attributes, with the four kinds that fit people).
+//   - "New attribute...", "Change 'Faith'..." and "Remove 'Faith'",
+//     acting on the attribute chosen in the row, whose name they show (the
+//     same window as for province attributes, with the four kinds that fit
+//     people).
+// With no date shown (the starting values), no value is marked: the map
+// then uses only values "from the start" (FunctionMapModes.NumberLookedAt).
 // Each button is one undo step (CharacterAttributeCommands.cs, subset 1.5).
 //
 // WHY HERE AND NOT IN THE SIDE PANEL: the side panel shows the selected
@@ -37,6 +40,11 @@ public sealed partial class CharactersWindow
 {
     // The attribute chosen in the "Set a value" row, kept while the details are rebuilt.
     private string? chosenAttributeId;
+
+    // "Change 'Faith'..." and "Remove 'Faith'": they name the chosen attribute,
+    // so it is clear which one they act on (the review's advice).
+    private Button? changeAttributeButton;
+    private Button? removeAttributeButton;
 
     // The values, the "Set a value" row and the attribute buttons.
     private Control MakeAttributesArea(Character person)
@@ -173,6 +181,7 @@ public sealed partial class CharactersWindow
             {
                 chosenAttributeId = offered[attributeBox.SelectedIndex].Id;
                 FillValueSlot();
+                NameAttributeButtons(offered[attributeBox.SelectedIndex]);
             }
         };
         FillValueSlot();
@@ -226,6 +235,8 @@ public sealed partial class CharactersWindow
     private Control MakeAttributeButtons(List<AttributeDefinition> offered)
     {
         WrapPanel buttons = new WrapPanel { Orientation = Orientation.Horizontal };
+        changeAttributeButton = null;  // the buttons of the details shown before are gone
+        removeAttributeButton = null;
         Button create = new Button { Content = "New attribute...", Margin = new Thickness(0, 0, 6, 4) };
         create.Click += async (sender, e) =>
         {
@@ -245,7 +256,7 @@ public sealed partial class CharactersWindow
             return buttons;
         }
 
-        Button change = new Button { Content = "Change attribute...", Margin = new Thickness(0, 0, 6, 4) };
+        Button change = new Button { Margin = new Thickness(0, 0, 6, 4) };
         ToolTip.SetTip(change, "Changes the attribute chosen in the row above: its name, choices, colours, tags.");
         change.Click += async (sender, e) =>
         {
@@ -257,7 +268,7 @@ public sealed partial class CharactersWindow
                 Run(new ChangeCharacterAttributeCommand(draft.Build(now)));
             }
         };
-        Button remove = new Button { Content = "Remove attribute", Margin = new Thickness(0, 0, 6, 4) };
+        Button remove = new Button { Margin = new Thickness(0, 0, 6, 4) };
         ToolTip.SetTip(remove, "Removes the attribute chosen in the row above, and its values for every person. Ctrl+Z brings all back.");
         remove.Click += (sender, e) =>
         {
@@ -268,6 +279,24 @@ public sealed partial class CharactersWindow
         };
         buttons.Children.Add(change);
         buttons.Children.Add(remove);
+        changeAttributeButton = change;
+        removeAttributeButton = remove;
+        NameAttributeButtons(chosen);
         return buttons;
+    }
+
+    // Writes the chosen attribute's name on the Change and Remove buttons.
+    private void NameAttributeButtons(AttributeDefinition chosen)
+    {
+        string name = "'" + (chosen.Name.Length > 0 ? chosen.Name : "(no name)") + "'";
+        if (changeAttributeButton != null)
+        {
+            changeAttributeButton.Content = "Change " + name + "...";
+        }
+
+        if (removeAttributeButton != null)
+        {
+            removeAttributeButton.Content = "Remove " + name;
+        }
     }
 }

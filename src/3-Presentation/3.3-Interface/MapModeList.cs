@@ -10,16 +10,18 @@
 //   6  States: 1 level down    top states first)
 //   7  States: rulers         (format 1.15, when the states have functions:
 //   8  States: rulers' lineages  FunctionMapModes.cs, subset 1.9)
-//   9  States: rulers' Religion  (format 1.16: one per character attribute)
-//  10  States: holders of Chancellor
+//   9  States: holders of Chancellor
+//  10  States: rulers' Religion  (format 1.16: one per character attribute, last
+//                                 so older maps keep their keys)
 //   ...
 // Key 1 shows mode 1, key 2 mode 2, ... key 9 mode 9, and key 0 mode 10.
 // Modes after the tenth have no key; they are still in the "Map mode" list.
 //
 // HIDDEN AND TAGS (format 1.11): hidden attributes are left out unless
 // "Show hidden" is ticked (View menu), and the "Tag" list next to the map
-// modes keeps only the attributes with one tag (and the rulers' modes of
-// character attributes with that tag, format 1.16).
+// modes keeps only the attributes with one tag. A "Rulers' <attribute>"
+// mode (format 1.16) is kept when its States attribute OR its character
+// attribute has the tag.
 //
 // WHY A SEPARATE CLASS: the window's "Map mode" list, the keys and the tests all
 // need the same list in the same order. Building it here, from the

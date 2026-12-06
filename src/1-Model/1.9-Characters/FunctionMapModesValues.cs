@@ -14,9 +14,16 @@
 // no value is left out; nobody with a value leaves the province grey.
 //
 // KEYS: "ruler-value:" followed by the character attribute's ID, so a
-// renamed attribute keeps its saved map mode. The meaning items' keys are
-// "v:" followed by the value in words ("v:Catholic"), so the names on the
-// map can be written without the book ("Catholic").
+// renamed attribute keeps its saved map mode; these modes come after the
+// "Holders of ..." ones, so older maps keep their number keys. The meaning
+// items' keys are "v:" followed by the choice's ID for a category (two
+// choices with the same name stay apart), else by the value in words
+// ("v:12", "v:yes"); ItemLabel turns a key back into words for the names
+// on the map.
+//
+// THE NUMBER LOOKED AT: as for "Rulers", the date shown's order number;
+// with the starting values shown, minus infinity, so only values "from
+// the start" count.
 
 using System;
 using System.Collections.Generic;
@@ -108,9 +115,7 @@ public static partial class FunctionMapModes
             }
 
             string label = AttributeColours.Describe(attribute, value);
-
-            // "|" separates the items of a region's key (FunctionColouring, subset 3.1).
-            string itemKey = ValueItemPrefix + label.Replace("|", "/", StringComparison.Ordinal);
+            string itemKey = ValueItemPrefix + ItemKeyText(attribute, value!, label);
             if (seen.Add(itemKey))
             {
                 items.Add((itemKey, colour.Value, label));
@@ -120,11 +125,53 @@ public static partial class FunctionMapModes
         return items;
     }
 
+    /// <summary>
+    /// The words of a value's item key, for the names on the map. Example:
+    /// "v:cf-sun" on "Rulers' Faith" gives "Sun Church"; "v:12" gives "12".
+    /// </summary>
+    /// <param name="itemKey">An item key starting with "v:".</param>
+    /// <param name="modeKey">The mode's key ("ruler-value:...").</param>
+    /// <param name="book">The characters and their attributes.</param>
+    /// <returns>The words.</returns>
+    public static string ItemLabel(string itemKey, string modeKey, CharacterBook book)
+    {
+        ArgumentNullException.ThrowIfNull(itemKey);
+        ArgumentNullException.ThrowIfNull(book);
+        string text = itemKey.StartsWith(ValueItemPrefix, StringComparison.Ordinal) ? itemKey.Substring(ValueItemPrefix.Length) : itemKey;
+        AttributeDefinition? attribute = CharacterAttributeOf(modeKey, book);
+        if (attribute == null || attribute.Kind != AttributeKind.Category)
+        {
+            return text;
+        }
+
+        CategoryChoice? choice = attribute.FindChoice(text);
+        return choice == null ? text : AttributeColours.Describe(attribute, AttributeValue.FromChoice(choice.Id));
+    }
+
+    // What follows "v:" in an item key (see the file header). "|" separates
+    // the items of a region's key (FunctionColouring, subset 3.1), so it is
+    // never left in.
+    private static string ItemKeyText(AttributeDefinition attribute, AttributeValue value, string label)
+    {
+        string text = attribute.Kind == AttributeKind.Category ? value.ChoiceId! : label;
+        return text.Replace("|", "/", StringComparison.Ordinal);
+    }
+
     // A ruler's value in words for the status line, or null when they have none.
     private static string? ValueInWords(Character holder, CharacterBook book, string key, double at)
     {
         AttributeDefinition? attribute = CharacterAttributeOf(key, book);
-        AttributeValue? value = attribute == null ? null : holder.ValueAt(attribute.Id, at);
-        return value == null || !value.Fits(attribute!) ? null : AttributeColours.Describe(attribute!, value);
+        if (attribute == null)
+        {
+            return null;
+        }
+
+        AttributeValue? value = holder.ValueAt(attribute.Id, at);
+        if (value == null || !value.Fits(attribute))
+        {
+            return null;
+        }
+
+        return AttributeColours.Describe(attribute, value);
     }
 }

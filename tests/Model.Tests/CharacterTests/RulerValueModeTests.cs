@@ -59,7 +59,8 @@ public sealed class RulerValueModeTests
         Assert.Equal("ch-robert", Assert.Single(rulers).Id);
 
         var pagan = Assert.Single(FunctionMapModes.MeaningOf(rulers, book, FaithMode, 1050));
-        Assert.Equal(("v:Pagan", new MapColour(120, 80, 40), "Pagan"), pagan);
+        Assert.Equal(("v:cf-pagan", new MapColour(120, 80, 40), "Pagan"), pagan);
+        Assert.Equal("Pagan", FunctionMapModes.ItemLabel(pagan.Key, FaithMode, book));
         var sun = Assert.Single(FunctionMapModes.MeaningOf(rulers, book, FaithMode, 1080));
         Assert.Equal("Sun Church", sun.Label);
         Assert.Equal("Robert (Sun Church)", FunctionMapModes.InWords(rulers, book, FaithMode, 1100));

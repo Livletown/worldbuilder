@@ -158,6 +158,7 @@ public sealed partial class MainWindow
     // may appear, vanish or change colours.
     private void OnCharactersChanged(object? sender, EventArgs e)
     {
+        FillTagBox();  // character attributes have tags too (format 1.16)
         FillMapModes();
     }
 

@@ -66,6 +66,8 @@ public sealed class CharacterAttributesTests
             _ = CharactersWindow.ShowAsync(window, session, "ch-robert", message => { });
             Dispatcher.UIThread.RunJobs();
             characters = Assert.IsType<CharactersWindow>(Assert.Single(window.OwnedWindows));
+            Assert.Contains("Remove 'Faith'", StatesPanelTestsAccess.ButtonTexts(characters));
+            Assert.Contains("Change 'Faith'...", StatesPanelTestsAccess.ButtonTexts(characters));
 
             // A wrong start is refused; "1080" with the first choice (Pagan) is set.
             TextBox from = CharactersWindowTests.FindBox(characters, "from (empty: start)");

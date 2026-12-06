@@ -147,6 +147,28 @@ public sealed class CharacterAttributeTests
         Assert.False(editor.Execute(new HideCharacterAttributesByTagCommand("draft", false)).WasDone);
     }
 
+    [Fact]
+    public void Hiding_a_tag_on_both_books_is_one_undo_step()
+    {
+        MapEditor editor = new MapEditor();
+        AttributeDefinition notes = AttributeDefinition.MakeText("at-notes", "Notes").WithLabels(new[] { "religion" }, false);
+        Assert.True(editor.Execute(new CreateAttributeCommand(notes)).WasDone);
+        Assert.True(editor.Execute(new AddCharacterAttributeCommand(Faith())).WasDone);
+        Assert.True(editor.HideOrShowTag("religion", true).WasDone);
+        Assert.True(editor.Attributes.Find("at-notes")!.Hidden);
+        Assert.True(editor.Characters.FindCharacterAttribute("at-faith")!.Hidden);
+        Assert.Equal("Hide tag", editor.Undo());
+        Assert.False(editor.Attributes.Find("at-notes")!.Hidden);
+        Assert.False(editor.Characters.FindCharacterAttribute("at-faith")!.Hidden);  // both came back with ONE undo
+        Assert.False(editor.HideOrShowTag("religion", false).WasDone);  // already shown
+
+        // Only a character attribute has the tag: still done, still one step.
+        Assert.True(editor.Execute(new ChangeAttributeCommand(notes.WithLabels(new string[0], false))).WasDone);
+        Assert.True(editor.HideOrShowTag("religion", true).WasDone);
+        Assert.True(editor.Characters.FindCharacterAttribute("at-faith")!.Hidden);
+        Assert.Equal("Hide tag", editor.Undo());
+    }
+
     private static AttributeDefinition StateModelTestsRealms()
     {
         return Worldbuilder.Model.Tests.AttributeTests.StateModelTests.Realms();

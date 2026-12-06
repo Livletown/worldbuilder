@@ -161,9 +161,9 @@ public sealed class FunctionColouring : IProvinceColouring, ICityColouring, IReg
         List<string> names = new List<string>();
         foreach (string id in key.Substring(2).Split('|'))
         {
-            // A value's item ("v:Catholic", format 1.16) carries its own words.
+            // A value's item ("v:cf-sun", format 1.16) is named by the model.
             string? name = id.StartsWith(FunctionMapModes.ValueItemPrefix, StringComparison.Ordinal)
-                ? id.Substring(FunctionMapModes.ValueItemPrefix.Length)
+                ? FunctionMapModes.ItemLabel(id, Key, people)
                 : people.Find(id)?.ShownName ?? people.FindLineage(id)?.FullName;
             if (name != null)
             {
