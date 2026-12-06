@@ -8,7 +8,9 @@
 //     the selected provinces in it (PlaceInGroupCommand, one undo step);
 //   - a box "New <level>...": typing a name and pressing Enter creates the
 //     group and places the selected provinces in it, in the same undo step
-//     (only Enter: leaving the box creates nothing).
+//     (only Enter: leaving the box creates nothing);
+//   - when they are all in one group of that level: "Rename" and "Remove
+//     group" for that group (AttributePanelGroupEdits.cs, 0.17.1).
 // When a whole group moves (an area put in another region: rule 3 of
 // PlaceInGroupCommand.cs), the status line names it, since provinces that
 // were not selected move too.
@@ -163,6 +165,12 @@ public sealed partial class AttributePanel
         editors.Children.Add(box);
         editors.Children.Add(newGroup.Box);
         newGroup.Box.HorizontalAlignment = HorizontalAlignment.Stretch;
+        ProvinceGroup? shownGroup = mixed || shared == null ? null : family.FindGroup(shared);
+        if (shownGroup != null)
+        {
+            editors.Children.Add(MakeGroupEditRow(family, shownGroup));
+        }
+
         return Labelled(levelName, editors);
     }
 

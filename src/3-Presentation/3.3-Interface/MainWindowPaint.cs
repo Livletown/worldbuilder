@@ -85,12 +85,17 @@ public sealed partial class MainWindow
         }
 
         PaintValueBox.ItemsSource = names;
-        PaintValueBox.IsVisible = !typed;
+        // With no attribute shown, only the hint (0.17.1: an empty list
+        // looked like "nothing can be painted", the project owner's report).
+        PaintValueBox.IsVisible = !typed && attribute != null;
         PaintValueBox.IsEnabled = names.Count > 0;
         PaintTextBox.IsVisible = typed;
         PaintHint.Text = attribute == null
-            ? "Show an attribute's map mode (Map mode list, or keys 1-9) to paint it."
+            ? "Select a map mode"
             : (attribute.Kind == AttributeKind.FromNewerApp ? "Made by a newer version of the app: cannot be painted here." : "");
+        ToolTip.SetTip(PaintHint, attribute == null
+            ? "Paint paints the map mode shown: pick an attribute or a group level in the Map mode list (or keys 1-9)."
+            : null);
         fillingPaint = false;
         ShowPaintValue();
     }

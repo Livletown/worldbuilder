@@ -199,7 +199,7 @@ public sealed class GroupPanelTests
     }
 
     // An empty map with two square provinces, the Select tool on, nothing selected.
-    private static MainWindow OpenWithTwoProvinces()
+    internal static MainWindow OpenWithTwoProvinces()
     {
         MainWindow window = new MainWindow();
         window.Show();

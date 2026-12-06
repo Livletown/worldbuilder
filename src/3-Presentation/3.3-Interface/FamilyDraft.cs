@@ -3,10 +3,17 @@
 // WHAT: the levels and groups of a group family as typed in the attribute
 // window (step 7 part B), and how they become a finished family.
 //
-// WHAT THE WINDOW ALLOWS, AND WHY: levels can be renamed, removed, or added
-// at either end (a smaller level below, a larger one on top), but not moved
-// in between: moving a level would break every "parent is on the level just
-// above" link (AttributeDefinitionGroups.cs). Groups can be renamed,
+// WHAT THE WINDOW ALLOWS, AND WHY: levels can be renamed, removed, added
+// at either end (a smaller level below, a larger one on top), or inserted
+// between two levels (0.17.1), but not moved: moving a level would break
+// every "parent is on the level just above" link (AttributeDefinitionGroups.cs).
+//
+// INSERTING A LEVEL (the project owner's request, 0.17.1): a group's parent
+// would then be two levels up, which the rules forbid. So that every
+// province stays in all its groups, each larger group with smaller groups
+// inside gets ONE new group on the new level, with its name and colour,
+// placed between them (MiddleGroup). The user then renames, splits or
+// merges those new groups. No file format change. Groups can be renamed,
 // recoloured, added and removed; which group lies in which is set from the
 // side panel ("place in group"), where the rules keep groups nested.
 //
@@ -80,8 +87,21 @@ internal static class FamilyBuilding
             }
         }
 
+        // The levels that did not exist before (added or inserted now).
+        HashSet<string> newLevels = new HashSet<string>(StringComparer.Ordinal);
+        foreach (LevelDraft level in levels)
+        {
+            if (FindLevel(previous, level.Id) == null)
+            {
+                newLevels.Add(level.Id);
+            }
+        }
+
         // In the user's order (the list), so the file keeps the same order.
+        // The new in-between groups come after them (see the file header).
         List<ProvinceGroup> builtGroups = new List<ProvinceGroup>();
+        List<ProvinceGroup> middleGroups = new List<ProvinceGroup>();
+        Dictionary<string, string> middleOf = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (GroupDraft group in groups)
         {
             if (!kept.Contains(group.Id))
@@ -90,32 +110,80 @@ internal static class FamilyBuilding
             }
 
             ProvinceGroup? old = previous?.FindGroup(group.Id);
-            string? parent = old == null ? null : ParentLeft(previous!, old, levelIndex[group.LevelId], kept, levelIndex);
+            int ownLevel = levelIndex[group.LevelId];
+            string? parent = old == null ? null : ParentLeft(previous!, old, ownLevel, kept, levelIndex, builtLevels, newLevels);
+            // A parent more than one level up: only across inserted levels
+            // (ParentLeft checks it). Fill each of them with a middle group.
+            for (int level = parent == null ? -1 : levelIndex[GroupDraftLevel(groups, parent)] - 1; level > ownLevel; level--)
+            {
+                parent = MiddleGroup(groups, parent!, builtLevels[level].Id, middleGroups, middleOf, colourOf);
+            }
+
             builtGroups.Add(new ProvinceGroup(group.Id, group.Name.Trim(), colourOf(group.ColourText), group.LevelId, parent, old?.Extras));
         }
 
+        builtGroups.AddRange(middleGroups);
         return AttributeDefinition.MakeGroups(id, name, builtLevels, builtGroups, previous?.Extras);
     }
 
     // The group's parent, or (when the parent was removed) the nearest larger
-    // group left that is on the level just above; null when there is none.
+    // group left; null when there is none. It must be on the level just
+    // above, or above levels that are all new (inserted now: the caller
+    // fills them with middle groups). A removed group in between does not
+    // count as an inserted level: then null, as before 0.17.1.
     private static string? ParentLeft(AttributeDefinition previous, ProvinceGroup group, int ownLevel,
-        HashSet<string> kept, Dictionary<string, int> levelIndex)
+        HashSet<string> kept, Dictionary<string, int> levelIndex, List<GroupLevel> builtLevels, HashSet<string> newLevels)
     {
         ProvinceGroup? candidate = group.ParentId == null ? null : previous.FindGroup(group.ParentId);
         while (candidate != null)
         {
             if (kept.Contains(candidate.Id))
             {
-                // Always the level just above with today's window (levels are
-                // only added at the ends); the check is a safety net.
-                return levelIndex[candidate.LevelId] == ownLevel + 1 ? candidate.Id : null;
+                int parentLevel = levelIndex[candidate.LevelId];
+                for (int between = ownLevel + 1; between < parentLevel; between++)
+                {
+                    if (!newLevels.Contains(builtLevels[between].Id))
+                    {
+                        return null;
+                    }
+                }
+
+                return parentLevel > ownLevel ? candidate.Id : null;
             }
 
             candidate = candidate.ParentId == null ? null : previous.FindGroup(candidate.ParentId);
         }
 
         return null;
+    }
+
+    // The level of a group of the draft.
+    private static string GroupDraftLevel(List<GroupDraft> groups, string groupId)
+    {
+        return groups.Find(group => group.Id == groupId)!.LevelId;
+    }
+
+    // The middle group made for a larger group on an inserted level: made
+    // once, with the larger group's name and colour, inside it; then the
+    // same one for every smaller group of that larger group.
+    private static string MiddleGroup(List<GroupDraft> groups, string parentId, string levelId,
+        List<ProvinceGroup> middleGroups, Dictionary<string, string> middleOf, Func<string, MapColour> colourOf)
+    {
+        string key = parentId + " " + levelId;
+        if (middleOf.TryGetValue(key, out string? made))
+        {
+            return made;
+        }
+
+        // The parent may itself be a middle group (two levels inserted at once).
+        ProvinceGroup? middleParent = middleGroups.Find(group => group.Id == parentId);
+        GroupDraft? draftParent = groups.Find(group => group.Id == parentId);
+        string parentName = middleParent?.Name ?? draftParent!.Name.Trim();
+        MapColour colour = middleParent?.Colour ?? colourOf(draftParent!.ColourText);
+        ProvinceGroup middle = new ProvinceGroup(StableIds.NewGroupId(), parentName, colour, levelId, parentId);
+        middleGroups.Add(middle);
+        middleOf[key] = middle.Id;
+        return middle.Id;
     }
 
     private static GroupLevel? FindLevel(AttributeDefinition? family, string levelId)
