@@ -52,7 +52,7 @@ public sealed class BackgroundAndChangeCountTests
         Assert.Equal(1, editor.ChangeCount);
         Assert.Equal(1, notices);
         Assert.Equal(image, editor.ToDocument().Background);
-        Assert.False(editor.History.CanUndo); // not an undo step (a tracing aid)
+        Assert.True(editor.History.CanUndo); // an undo step since the version after 0.18.0
 
         MapEditor reopened = new MapEditor(editor.ToDocument());
         Assert.Equal(image, reopened.Background);
@@ -61,6 +61,31 @@ public sealed class BackgroundAndChangeCountTests
         editor.SetBackground(null);
         Assert.Null(editor.ToDocument().Background);
         Assert.Equal(2, notices);
+    }
+
+    [Fact]
+    public void Undo_takes_an_added_image_away_and_brings_a_removed_one_back()
+    {
+        MapEditor editor = new MapEditor();
+        BackgroundImage image = new BackgroundImage("europe.png", Area);
+        BackgroundImage kept = new BackgroundImage("relief.png", Area);
+        int notices = 0;
+        editor.BackgroundChanged += (sender, e) => notices++;
+
+        editor.SetBackground(image, "Choose image");
+        Assert.Equal("Choose image", editor.Undo());
+        Assert.Null(editor.Background);
+        Assert.Equal("Choose image", editor.Redo());
+        Assert.Equal(image, editor.Background);
+
+        editor.SetBackgrounds(kept, new[] { image }, "Add image");
+        editor.SetBackground(null, "Remove image");
+        Assert.Null(editor.Background);
+        Assert.Empty(editor.OtherBackgrounds);
+        editor.Undo();
+        Assert.Equal(kept, editor.Background);
+        Assert.Equal(new[] { image }, editor.OtherBackgrounds);
+        Assert.Equal(6, notices);  // four steps, two undos, one redo
     }
 
     [Fact]

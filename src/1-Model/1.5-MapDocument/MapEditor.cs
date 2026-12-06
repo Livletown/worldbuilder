@@ -214,6 +214,11 @@ public sealed partial class MapEditor
         }
 
         PutBackAndTell(entry.AttributesBefore, entry.FeaturesBefore, changes);
+        if (entry.BackgroundsBefore != null)
+        {
+            PutBackgrounds(entry.BackgroundsBefore);  // a step that changed the background images
+        }
+
         return entry.Name;
     }
 
@@ -239,6 +244,11 @@ public sealed partial class MapEditor
         }
 
         PutBackAndTell(entry.AttributesAfter, entry.FeaturesAfter, changes);
+        if (entry.BackgroundsAfter != null)
+        {
+            PutBackgrounds(entry.BackgroundsAfter);
+        }
+
         return entry.Name;
     }
 

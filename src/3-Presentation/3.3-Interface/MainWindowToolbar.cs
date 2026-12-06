@@ -52,11 +52,7 @@ public sealed partial class MainWindow
         session = new EditingSession(MapArea, editor);
         session.StatusMessage += (sender, message) => MessageText.Text = message;
         session.MapChanged += (sender, e) => UpdateButtons();
-        editor.BackgroundChanged += (sender, e) =>
-        {
-            PlacePicture(editor.Background);
-            UpdateButtons();
-        };
+        editor.BackgroundChanged += (sender, e) => OnBackgroundChanged(editor);
         // The bytes are kept only when they really are a picture: a map file
         // from someone else could name any file in its folder, and keeping
         // non-image bytes would copy that file on the next save.
