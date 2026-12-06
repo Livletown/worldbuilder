@@ -30,10 +30,18 @@ namespace Worldbuilder.Presentation.Rendering;
 /// <summary>Mouse and keyboard handling of the map view (see the file header).</summary>
 public sealed partial class MapView
 {
+    /// <summary>
+    /// The keys (Shift, Ctrl, Alt...) held at the last mouse press on the
+    /// map. A tool that needs more than "extend" reads it while handling
+    /// the press (0.18.0: Ctrl+Alt+click in the Edit shape tool, as in Inkscape).
+    /// </summary>
+    public KeyModifiers LastPressModifiers { get; private set; }
+
     /// <inheritdoc/>
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
+        LastPressModifiers = e.KeyModifiers;
         Point here = e.GetPosition(this);
         Focus();
 

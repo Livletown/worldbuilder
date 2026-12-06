@@ -2,7 +2,10 @@
 //
 // WHAT: the part of EditingSession ("partial class") that starts the Edit
 // shape tool (step 10e), the "Fit selected" button, and (0.17.2) "Give
-// the Draw tool's style to the selected borders".
+// the Draw tool's style to the selected borders" (since 0.18.0 a button of
+// the Edit shape tool, the project owner's wish, instead of an Edit menu
+// item: it acts on the borders of the selected nodes, or on every border
+// the tool shows).
 //
 // WHY: when the Edit shape tool is picked, the provinces selected with the
 // Select tool are the ones edited, as Inkscape's node tool edits the
@@ -40,20 +43,21 @@ public sealed partial class EditingSession
     }
 
     /// <summary>
-    /// Gives the Draw tool's style and roughness to every border of the
-    /// selected provinces and to the selected lone lines, as one undo step
+    /// Gives the Draw tool's style and roughness to the borders the Edit
+    /// shape tool points at (ShapeTool.BordersToRestyle: those of the
+    /// selected nodes, or every border shown), as one undo step
     /// (RestyleBordersCommand, subset 1.5): each gets a new route from its
     /// present line, a new line in that style, and a recipe. This gives a
     /// style back to borders that lost it (the project owner's island).
     /// </summary>
     /// <returns>What happened, or null when nothing was done (the status line says why).</returns>
-    public CommandResult? RestyleSelected()
+    public CommandResult? RestyleShapeBorders()
     {
         TerrainStyle? style = Pen.Style;
-        List<string> borders = SelectedBorders();
+        List<string> borders = ShapeEditor.BordersToRestyle();
         if (borders.Count == 0)
         {
-            StatusMessage?.Invoke(this, "Select provinces or lone lines first (Select tool).");
+            StatusMessage?.Invoke(this, "Click a province or a lone line first, to show its borders.");
             return null;
         }
 
@@ -75,41 +79,6 @@ public sealed partial class EditingSession
         return result;
     }
 
-    // The borders of the selected provinces (each once), then the selected lone lines.
-    private List<string> SelectedBorders()
-    {
-        List<string> borders = new List<string>();
-        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (string provinceId in Selection.Selected)
-        {
-            if (!Editor.Map.HasProvince(provinceId))
-            {
-                continue;
-            }
-
-            foreach (ProvinceRing ring in Editor.Map.GetProvince(provinceId).Rings)
-            {
-                foreach (BorderStep step in ring.Steps)
-                {
-                    if (seen.Add(step.BorderId))
-                    {
-                        borders.Add(step.BorderId);
-                    }
-                }
-            }
-        }
-
-        foreach (string borderId in Selection.SelectedLoneLines)
-        {
-            if (Editor.Map.HasBorder(borderId) && seen.Add(borderId))
-            {
-                borders.Add(borderId);
-            }
-        }
-
-        return borders;
-    }
-
     // Puts the Edit shape tool in the view's hands, editing the selected
     // provinces (none: the user clicks one).
     private void StartShapeEditing()
@@ -119,6 +88,6 @@ public sealed partial class EditingSession
         int edited = ShapeEditor.EditedProvinces.Count + ShapeEditor.EditedLoneLines.Count + ShapeEditor.EditedRivers.Count;
         StatusMessage?.Invoke(this, edited == 0
             ? "Edit shape: click a province, a river or a lone line to show its nodes."
-            : "Edit shape: drag nodes or segments; double-click a segment to add a node; Delete removes selected nodes.");
+            : "Edit shape: drag nodes or segments; double-click a segment (or Ctrl+Alt+click) adds a node; Insert halves the selected segments; Delete removes selected nodes.");
     }
 }

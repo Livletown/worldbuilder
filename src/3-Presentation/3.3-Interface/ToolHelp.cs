@@ -22,7 +22,7 @@ public static class ToolHelp
         (ToolChoice.Select, "Select / move", "S",
             "Select / move: click a province (Shift: add); drag round provinces to select them; drag a SELECTED province to move the selection."),
         (ToolChoice.Shape, "Edit shape", "O",
-            "Edit shape: click a province, a river or a lone line; drag nodes (box-select several) or segments; double-click a segment adds a node; Delete removes nodes. Dashed orange = route."),
+            "Edit shape: click a province, a river or a lone line; drag nodes (box-select several) or segments; double-click or Ctrl+Alt+click a segment adds a node, Insert or Add nodes halves selected segments; Delete or Ctrl+Alt+click removes nodes. Dashed orange = route."),
         (ToolChoice.Transform, "Scale and rotate", "T",
             "Scale and rotate: drag a corner square to resize the selection, the round handle to turn it (Shift: 15 degree steps)."),
         (ToolChoice.Draw, "Draw", "D",

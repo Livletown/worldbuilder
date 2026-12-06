@@ -16,7 +16,8 @@
 //   - one letter picks a tool (step 10c): H pan, D draw, N draw straight,
 //     S select / move, E erase, B paint (brush), T scale and rotate,
 //     R river, C city, P split, O edit shape (step 10e), I island, G move image (step 13);
-//   - Delete with the Edit shape tool: deletes the selected nodes.
+//   - Delete with the Edit shape tool: deletes the selected nodes; Insert
+//     adds a node in the middle of each selected segment (0.18.0, as in Inkscape).
 //
 // WHY: the project owner asked for the usual shortcuts (Ctrl+A, Ctrl+C,
 // Ctrl+V...). Keys typed in a text box stay there: a name being typed
@@ -45,7 +46,7 @@ public sealed partial class MainWindow
         bool typing = e.Source is TextBox || e.Source is ComboBox || e.Source is ComboBoxItem;
         if (!command)
         {
-            if (!typing && (TryDeleteKey(e) || TryMapModeKey(e) || TryDateKey(e) || TryToolKey(e)))
+            if (!typing && (TryDeleteKey(e) || TryInsertKey(e) || TryMapModeKey(e) || TryDateKey(e) || TryToolKey(e)))
             {
                 e.Handled = true;
             }
@@ -122,6 +123,18 @@ public sealed partial class MainWindow
             return false;
         }
 
+        return true;
+    }
+
+    // Insert, with the Edit shape tool: a node in the middle of each selected segment.
+    private bool TryInsertKey(KeyEventArgs e)
+    {
+        if (e.Key != Key.Insert || session == null || session.CurrentTool != ToolChoice.Shape)
+        {
+            return false;
+        }
+
+        session.ShapeEditor.InsertNodesInSelectedSegments();
         return true;
     }
 

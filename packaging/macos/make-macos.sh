@@ -41,6 +41,7 @@ rm -f "$WORK"/publish/lib*.pdb
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -R "$WORK/publish/." "$APP/Contents/MacOS/"
 sed "s/__VERSION__/$VERSION/g" "$REPO_ROOT/packaging/macos/Info.plist" > "$APP/Contents/Info.plist"
+cp "$REPO_ROOT/packaging/icon/worldbuilder.icns" "$APP/Contents/Resources/worldbuilder.icns"   # the icon Info.plist names
 chmod +x "$APP/Contents/MacOS/Worldbuilder"
 
 # 3. Ad-hoc signature (only possible on a Mac).

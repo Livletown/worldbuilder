@@ -30,6 +30,7 @@
         xmlns:interface="using:Worldbuilder.Presentation.Interface"
         x:Class="Worldbuilder.Presentation.Interface.MainWindow"
         Title="Worldbuilder"
+        Icon="avares://Worldbuilder.Presentation/Assets/worldbuilder.ico"
         Width="1280" Height="800"
         WindowStartupLocation="CenterScreen">
   <Window.Resources>
@@ -156,7 +157,6 @@
           <Separator />
           <MenuItem x:Name="MergeButton" Header="_Merge selected provinces" InputGesture="Ctrl+M" Click="OnMergeClick" />
           <MenuItem x:Name="FitButton" Header="_Fit selected to neighbours" Click="OnFitSelectedClick" />
-          <MenuItem x:Name="RestyleMenuItem" Header="Give the Draw tool's st_yle to selected borders" Click="OnRestyleClick" ToolTip.Tip="Every border of the selected provinces (and selected lone lines) is made again in the Draw tool's style and roughness. Gives a style back to a border that lost it." />
         </MenuItem>
         <MenuItem Header="_View">
           <MenuItem x:Name="LegendMenuItem" Header="Show the _legend" InputGesture="L" Click="OnLegendMenuClick">
@@ -231,6 +231,12 @@
           <!-- Edit shape. -->
           <WrapPanel x:Name="ShapeControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
             <CheckBox x:Name="RoutesCheckBox" Content="Edit routes" IsChecked="True" Click="OnSelectOptionClick" ToolTip.Tip="A styled border that still has its route shows the route; the style redraws the border. Off: every border shows its exact nodes" />
+            <Border Classes="separator" />
+            <!-- 0.18.0: adding and deleting nodes as buttons, as in Inkscape's node tool bar. -->
+            <Button x:Name="AddNodesButton" Content="Add nodes" Click="OnAddNodesClick" ToolTip.Tip="A node in the middle of each selected segment (Insert). Click a segment to select its two ends. Also: double-click or Ctrl+Alt+click a segment" />
+            <Button x:Name="DeleteNodesButton" Content="Delete nodes" Click="OnDeleteNodesClick" ToolTip.Tip="Deletes the selected nodes (Delete). Junctions, where borders meet, can only be moved. Also: Ctrl+Alt+click a node" />
+            <Border Classes="separator" />
+            <Button x:Name="RestyleButton" Content="Give the Draw tool's style" Click="OnRestyleClick" ToolTip.Tip="The borders of the selected nodes (no node selected: every border shown) are made again in the Draw tool's line style and roughness. Gives a style back to a border that lost it" />
           </WrapPanel>
           <!-- Paint: the value to paint, for the map mode shown. -->
           <WrapPanel x:Name="PaintControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
@@ -238,6 +244,9 @@
             <!-- Just right of "Value" (the project owner's wish, 0.17.1): "Select a map mode" when nothing can be painted yet. -->
             <TextBlock x:Name="PaintHint" Opacity="0.7" Margin="0,0,6,0" />
             <ComboBox x:Name="PaintValueBox" Width="200" Margin="0,0,6,0" />
+            <!-- Group levels only (0.18.0): find a group among thousands, and star the one painted. -->
+            <Button x:Name="PaintFindButton" Content="Find..." Click="OnPaintFindClick" IsVisible="False" ToolTip.Tip="Search among all the groups of this level (favourites first, sort, show on map)" />
+            <Button x:Name="PaintStarButton" Content="☆" Click="OnPaintStarClick" IsVisible="False" ToolTip.Tip="Make the group painted a favourite (or not): favourites come first in the lists" />
             <TextBox x:Name="PaintTextBox" Width="160" Margin="0,0,6,0" IsVisible="False" PlaceholderText="value (empty: none)" />
           </WrapPanel>
           <!-- River: the effects of new rivers. -->

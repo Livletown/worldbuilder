@@ -72,6 +72,22 @@ public sealed partial class AttributeDefinition
         return group;
     }
 
+    /// <summary>
+    /// The "last used" counter to give a group used now: one more than the
+    /// largest in the family (0.18.0). Example: 1 when no group was used yet.
+    /// </summary>
+    /// <returns>The counter.</returns>
+    public int NextLastUsed()
+    {
+        int largest = 0;
+        foreach (ProvinceGroup group in Groups)
+        {
+            largest = Math.Max(largest, group.LastUsed);
+        }
+
+        return largest + 1;
+    }
+
     /// <summary>The position of a level, 0 for the smallest.</summary>
     /// <param name="levelId">The level's ID.</param>
     /// <returns>Its position, or -1 when this family has no such level.</returns>

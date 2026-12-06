@@ -38,6 +38,9 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 ; Relative paths are read from this script's folder.
 LicenseFile=..\..\LICENSE
+; The app icon (0.18.0) on the installer itself, and in "Installed apps".
+SetupIconFile=..\icon\worldbuilder.ico
+UninstallDisplayIcon={app}\Worldbuilder.exe
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

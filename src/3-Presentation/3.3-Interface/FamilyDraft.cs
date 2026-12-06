@@ -52,6 +52,9 @@ public sealed class GroupDraft
 
     /// <summary>The ID of its level.</summary>
     public string LevelId { get; set; } = "";
+
+    /// <summary>True when starred (0.18.0): shown first in the lists.</summary>
+    public bool Favourite { get; set; }
 }
 
 /// <summary>Turns typed levels and groups into a family (see the file header).</summary>
@@ -103,7 +106,8 @@ internal static class FamilyBuilding
             int ownLevel = levelIndex[group.LevelId];
             string? parent = old == null ? null : ParentLeft(previous!, old, ownLevel, kept, levelIndex, builtLevels, newLevels);
             parent = middles.Between(parent, ownLevel);
-            builtGroups.Add(new ProvinceGroup(group.Id, group.Name.Trim(), colourOf(group.ColourText), group.LevelId, parent, old?.Extras));
+            builtGroups.Add(new ProvinceGroup(group.Id, group.Name.Trim(), colourOf(group.ColourText), group.LevelId, parent, old?.Extras,
+                group.Favourite, old?.LastUsed ?? 0));
         }
 
         builtGroups.AddRange(middles.Made);

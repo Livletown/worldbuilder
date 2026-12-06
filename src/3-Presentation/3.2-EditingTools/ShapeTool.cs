@@ -9,8 +9,11 @@
 //     nodes to select them all (a rectangle);
 //   - drag a selected node: every selected node moves with it;
 //   - drag a segment (the line between two nodes): both its nodes move;
-//   - double-click a segment: a new node there;
-//   - Delete (or Backspace): delete the selected inner nodes (junctions
+//   - double-click a segment (or Ctrl+Alt+click it): a new node there;
+//   - Insert (or "Add nodes"): a node in the middle of each segment whose
+//     two ends are selected (0.18.0, ShapeToolNodes.cs);
+//   - Delete, Backspace, "Delete nodes" or Ctrl+Alt+click on a node:
+//     delete the selected inner nodes (junctions
 //     can only be moved: deleting one would change which borders meet);
 //   - Escape: unselect the nodes.
 //   - a click on a lone line (a border with no province) or a river edits

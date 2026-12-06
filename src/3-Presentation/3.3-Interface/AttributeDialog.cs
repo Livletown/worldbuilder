@@ -33,12 +33,14 @@ public sealed partial class AttributeDialog : Window
     };
 
     private readonly AttributeDraft draft;
+    private readonly AttributeDefinition? previous;  // the attribute as it is on the map, or null for a new one
     private readonly StackPanel kindArea = new StackPanel { Spacing = 6 };
     private readonly TextBlock problemText = new TextBlock { Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap };
 
-    private AttributeDialog(AttributeDraft draft)
+    private AttributeDialog(AttributeDraft draft, AttributeDefinition? previous)
     {
         this.draft = draft;
+        this.previous = previous;
         Title = draft.IsEditing ? "Change attribute" : "New attribute";
         Width = 540;
         SizeToContent = SizeToContent.Height;
@@ -72,7 +74,7 @@ public sealed partial class AttributeDialog : Window
             draft.AddLevel(true);
         }
 
-        AttributeDialog dialog = new AttributeDialog(draft);
+        AttributeDialog dialog = new AttributeDialog(draft, existing);
         bool? ok = await dialog.ShowDialog<bool?>(owner);
         return ok == true ? draft : null;
     }
@@ -202,8 +204,11 @@ public sealed partial class AttributeDialog : Window
         return row;
     }
 
-    // A "#rrggbb" box and a small square that shows the colour as it is typed.
-    private static Control MakeColourEditor(string text, System.Action<string> changed)
+    /// <summary>A "#rrggbb" box and a small square that shows the colour as it is typed (also used by GroupListWindow).</summary>
+    /// <param name="text">The colour to start with, for example "#3a7bd5".</param>
+    /// <param name="changed">Called with the text at each change.</param>
+    /// <returns>The box and the square, side by side.</returns>
+    internal static Control MakeColourEditor(string text, System.Action<string> changed)
     {
         StackPanel editor = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
         Border swatch = new Border { Width = 22, Height = 22, BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1) };

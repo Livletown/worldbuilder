@@ -54,6 +54,17 @@ internal static partial class AttributesJson
                 writer.WriteString(FieldNames.Parent, group.ParentId);
             }
 
+            // Written only when set (1.9), so files without stars stay as before.
+            if (group.Favourite)
+            {
+                writer.WriteBoolean(FieldNames.Favourite, true);
+            }
+
+            if (group.LastUsed > 0)
+            {
+                writer.WriteNumber(FieldNames.LastUsed, group.LastUsed);
+            }
+
             MapJsonWriter.WriteExtras(writer, group.Extras);
             writer.WriteEndObject();
         }
@@ -79,7 +90,14 @@ internal static partial class AttributesJson
             MapColour colour = ReadColour(group, FieldNames.Colour, problems);
             string level = group.Text(FieldNames.Level);
             string? parent = group.Has(FieldNames.Parent) ? group.Text(FieldNames.Parent) : null;
-            groups.Add(new ProvinceGroup(groupId, groupName, colour, level, parent, group.Extras(FieldNames.KnownInGroup)));
+            bool favourite = group.Has(FieldNames.Favourite) && group.TrueOrFalse(FieldNames.Favourite);
+            int lastUsed = group.Has(FieldNames.LastUsed) ? group.WholeNumber(FieldNames.LastUsed) : 0;
+            if (lastUsed < 0)
+            {
+                problems.Add(JsonFieldReader.Join(group.Path, FieldNames.LastUsed) + ": must be 0 or more.");
+            }
+
+            groups.Add(new ProvinceGroup(groupId, groupName, colour, level, parent, group.Extras(FieldNames.KnownInGroup), favourite, lastUsed));
         }
 
         if (problems.Count > problemsBefore)

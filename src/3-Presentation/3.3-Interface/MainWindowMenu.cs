@@ -26,6 +26,8 @@ public sealed partial class MainWindow
         + "While drawing, a right-drag erases borders. Holding Space, any drag moves the view.\n\n"
         + "Editing: Ctrl+Z undo, Ctrl+Y (or Ctrl+Shift+Z) redo, Ctrl+A select all, Ctrl+Shift+A select none, "
         + "Ctrl+C copy, Ctrl+X cut, Ctrl+V paste, Delete delete, Ctrl+M merge, Esc cancel.\n\n"
+        + "Edit shape: a double-click or Ctrl+Alt+click on a segment adds a node, Insert adds one in the middle of each selected segment, "
+        + "Delete (or Ctrl+Alt+click on a node) removes nodes.\n\n"
         + "Files: Ctrl+O open, Ctrl+S save, Ctrl+Shift+S save as.\n\n"
         + "Map: 1 to 9 and 0 pick a map mode, L shows or hides the legend, Page Up / Page Down show the previous / next date.\n\n"
         + "On a Mac, Ctrl is the Cmd key.";

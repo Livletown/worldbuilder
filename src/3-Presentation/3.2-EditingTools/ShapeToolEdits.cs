@@ -1,8 +1,8 @@
 // ShapeToolEdits.cs
 //
 // WHAT: the changes the Edit shape tool makes ("partial class": one class
-// written in several files): moving the selected nodes, adding a node on a
-// segment, deleting the selected nodes. Each one becomes ONE
+// written in several files): moving the selected nodes (adding and
+// deleting nodes are in ShapeToolNodes.cs). Each change becomes ONE
 // ReshapeBordersCommand (subset 1.5), so one undo step.
 //
 // HOW A CHANGE BECOMES A COMMAND:
@@ -67,100 +67,6 @@ public sealed partial class ShapeTool
         {
             movingSelection = false;
         }
-    }
-
-    /// <summary>Adds a node on a segment where a screen position is (what a double-click does).</summary>
-    /// <param name="screen">The position, in pixels; it must be within <see cref="SegmentPixels"/> of a segment.</param>
-    /// <returns>What happened, or null when no segment is there.</returns>
-    public CommandResult? InsertNodeAt(Position screen)
-    {
-        if (nodes == null)
-        {
-            return null;
-        }
-
-        (ShapeLine Line, int Segment, Position Where)? segment = SegmentNear(screen);
-        return segment == null ? null : InsertNode(segment.Value.Line, segment.Value.Segment, segment.Value.Where);
-    }
-
-    // A new node on segment "index" of a line (between its positions index
-    // and index + 1); it becomes the only selected node.
-    private CommandResult InsertNode(ShapeLine line, int index, Position where)
-    {
-        List<Position> positions = new List<Position>(line.Positions);
-        positions.Insert(index + 1, where);
-        Dictionary<string, List<Position>> changedLines = new Dictionary<string, List<Position>>(StringComparer.Ordinal)
-        {
-            { line.BorderId, positions },
-        };
-        CommandResult result = Run(new Dictionary<string, Position>(StringComparer.Ordinal), changedLines, "Node added");
-        selected.Clear();
-        if (result.WasDone)
-        {
-            ShapeNode added = new ShapeNode(null, line.BorderId, index + 1);
-            if (nodes != null && nodes.PositionOf(added) != null)
-            {
-                selected.Add(added);
-            }
-        }
-
-        view.RedrawOverlay();
-        return result;
-    }
-
-    /// <summary>
-    /// Deletes the selected inner nodes, as one undo step (Delete key).
-    /// Junctions are kept: they can only be moved.
-    /// </summary>
-    /// <returns>What happened, or null when no inner node was selected.</returns>
-    public CommandResult? DeleteSelectedNodes()
-    {
-        if (nodes == null)
-        {
-            return null;
-        }
-
-        Dictionary<string, List<Position>> changedLines = new Dictionary<string, List<Position>>(StringComparer.Ordinal);
-        bool junctionKept = false;
-        foreach (ShapeLine line in nodes.Lines)
-        {
-            List<Position> kept = new List<Position>();
-            for (int i = 0; i < line.Positions.Count; i++)
-            {
-                if (!selected.Contains(line.NodeAt(i)) || line.NodeAt(i).IsJunction)
-                {
-                    kept.Add(line.Positions[i]);
-                }
-            }
-
-            // A river keeps at least its 2 ends' worth of nodes.
-            if (kept.Count != line.Positions.Count && kept.Count >= 2)
-            {
-                changedLines.Add(line.BorderId, kept);
-            }
-        }
-
-        foreach (ShapeNode node in selected)
-        {
-            junctionKept = junctionKept || node.IsJunction;
-        }
-
-        if (changedLines.Count == 0)
-        {
-            StatusMessage?.Invoke(this, junctionKept
-                ? "Junctions (where borders meet) cannot be deleted, only moved. Use the Eraser to remove a whole border."
-                : "Select nodes first (click one, or drag round several).");
-            return null;
-        }
-
-        CommandResult result = Run(new Dictionary<string, Position>(StringComparer.Ordinal), changedLines, "Deleted");
-        if (result.WasDone)
-        {
-            selected.Clear();
-            view.RedrawOverlay();
-        }
-
-        return result;
     }
 
     // Turns the changed lines into commands and runs them: one for the

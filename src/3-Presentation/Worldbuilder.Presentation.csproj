@@ -20,6 +20,12 @@
     <PackageReference Include="Avalonia.Fonts.Inter" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The app icon (0.18.0), shown in the corner of the main window. The file
+         stays in packaging/icon (one copy for every use); "Link" gives it the
+         name avares://Worldbuilder.Presentation/Assets/worldbuilder.ico inside the app. -->
+    <AvaloniaResource Include="..\..\packaging\icon\worldbuilder.ico" Link="Assets\worldbuilder.ico" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Lets the Presentation tests see "internal" members. -->
     <InternalsVisibleTo Include="Worldbuilder.Presentation.Tests" />
   </ItemGroup>

@@ -14,6 +14,9 @@
   <string>io.github.livletown.worldbuilder</string>
   <key>CFBundleExecutable</key>
   <string>Worldbuilder</string>
+  <!-- The app icon (0.18.0): Contents/Resources/worldbuilder.icns, copied by make-macos.sh. -->
+  <key>CFBundleIconFile</key>
+  <string>worldbuilder</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleVersion</key>

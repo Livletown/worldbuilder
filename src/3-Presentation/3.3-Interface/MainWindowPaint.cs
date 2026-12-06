@@ -6,7 +6,10 @@
 // row follows the map mode:
 //   - plain provinces: nothing to paint (the row says so);
 //   - a category or yes/no attribute: a list of its values, "(none)" first;
-//   - a group family's level: the groups of that level, "(none)" first;
+//   - a group family's level: "(none)", then the favourites and recently
+//     used groups (all the groups when the level has few: GroupListing.cs);
+//     "Find..." searches all of them, the star button stars the group
+//     painted (0.18.0, for thousands of groups);
 //   - a number or text attribute: a box to type the value in (empty: none).
 // Shift-click with the Paint tool picks a province's value up; the row
 // then shows it.
@@ -45,6 +48,16 @@ public sealed partial class MainWindow
         {
             session.Painter.ValuePicked += (sender, e) => ShowPaintValue();
         }
+
+        // A group used or starred moves in the short list (0.18.0); not while
+        // the list is open under the mouse.
+        editor.AttributesChanged += (sender, e) =>
+        {
+            if (!PaintValueBox.IsDropDownOpen && session?.Editor == editor)
+            {
+                RefreshPaintRow();
+            }
+        };
 
         RefreshPaintRow();
     }
@@ -90,6 +103,7 @@ public sealed partial class MainWindow
         PaintValueBox.IsVisible = !typed && attribute != null;
         PaintValueBox.IsEnabled = names.Count > 0;
         PaintTextBox.IsVisible = typed;
+        PaintFindButton.IsVisible = attribute != null && ShownLevelId != null;
         PaintHint.Text = attribute == null
             ? "Select a map mode"
             : (attribute.Kind == AttributeKind.FromNewerApp ? "Made by a newer version of the app: cannot be painted here." : "");
@@ -102,19 +116,69 @@ public sealed partial class MainWindow
     }
 
     // A group level: "(none)" (takes the provinces out of their group at
-    // that level), then the groups of that level, in the family's order.
+    // that level), then the short list: favourites, recently used groups,
+    // and the group being painted with.
     private void AddGroupValues(AttributeDefinition family, string levelId, List<string> names)
     {
         names.Add("(none)");
         paintValues.Add(null);
-        foreach (ProvinceGroup group in family.Groups)
+        string? painted = session != null && session.Painter.ValueChosen ? session.Painter.Value?.ChoiceId : null;
+        foreach (GroupRow row in GroupListing.ShortList(family, levelId, painted))
         {
-            if (group.LevelId == levelId)
-            {
-                names.Add(group.Name.Length > 0 ? group.Name : "(a group without a name)");
-                paintValues.Add(AttributeValue.FromGroup(group.Id));
-            }
+            names.Add(GroupListing.ShortLabel(row));
+            paintValues.Add(AttributeValue.FromGroup(row.Id));
         }
+    }
+
+    // "Find...": every group of the level shown, in the chooser window; the
+    // group chosen becomes the one painted.
+    private async void OnPaintFindClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        AttributeDefinition? family = session == null || ShownAttributeId == null ? null : session.Editor.Attributes.Find(ShownAttributeId);
+        int levelIndex = family == null || ShownLevelId == null ? -1 : family.LevelIndex(ShownLevelId);
+        if (session == null || family == null || levelIndex < 0)
+        {
+            return;
+        }
+
+        GroupChoice? choice = await session.ChooseGroupAsync(this, family.Id, family.Levels[levelIndex]);
+        if (choice != null && session != null)
+        {
+            session.Painter.Value = choice.GroupId == null ? null : AttributeValue.FromGroup(choice.GroupId);
+            session.Painter.ValueChosen = true;
+            RefreshPaintRow();
+        }
+    }
+
+    // The star: the group painted becomes a favourite, or stops being one.
+    private void OnPaintStarClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        ProvinceGroup? group = PaintedGroup();
+        if (session != null && group != null && ShownAttributeId != null)
+        {
+            session.SetGroupFavourite(ShownAttributeId, group.Id, !group.Favourite);
+            RefreshPaintRow();
+        }
+    }
+
+    // The star button: shown for a group, filled when it is a favourite.
+    private void ShowPaintStar()
+    {
+        ProvinceGroup? group = PaintedGroup();
+        PaintStarButton.IsVisible = group != null;
+        PaintStarButton.Content = group != null && group.Favourite ? "★" : "☆";
+    }
+
+    // The group the Paint tool paints with, or null (no group chosen, or another kind of attribute).
+    private ProvinceGroup? PaintedGroup()
+    {
+        if (session == null || !session.Painter.ValueChosen || session.Painter.Value?.ChoiceId == null || ShownLevelId == null)
+        {
+            return null;
+        }
+
+        AttributeDefinition? family = ShownAttributeId == null ? null : session.Editor.Attributes.Find(ShownAttributeId);
+        return family?.FindGroup(session.Painter.Value.ChoiceId);
     }
 
     // Shows the painter's value in the list or the box.
@@ -129,6 +193,7 @@ public sealed partial class MainWindow
         AttributeValue? value = session.Painter.Value;
         int index = session.Painter.ValueChosen ? paintValues.FindIndex(candidate => Equals(candidate, value)) : -1;
         PaintValueBox.SelectedIndex = index;
+        ShowPaintStar();
         if (PaintTextBox.IsVisible)
         {
             PaintTextBox.Text = value == null || !session.Painter.ValueChosen ? "" : (value.Kind == AttributeKind.Text ? value.Text : value.Number.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -148,6 +213,7 @@ public sealed partial class MainWindow
         bool picked = index >= 0 && index < paintValues.Count;
         session.Painter.Value = picked ? paintValues[index] : null;
         session.Painter.ValueChosen = picked;
+        ShowPaintStar();
     }
 
     private void OnPaintTextChanged()

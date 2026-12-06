@@ -28,6 +28,8 @@
 // CITIES (step 10c): when the map's cities are handed over, the IDs may
 // also be cities: a city is placed in groups exactly like a province (the
 // project owner asked cities to behave like provinces).
+// LAST USED (0.18.0): the chosen group's "last used" counter goes up, in
+// the same undo step, so the lists can show recently used groups first.
 // Before anything, provinces whose own groups lie in DIFFERENT groups just
 // above, given a group with no parent yet, are refused: otherwise the order
 // of clicks would decide which larger group they all end up in.
@@ -169,6 +171,12 @@ public sealed partial class PlaceInGroupCommand : IAttributeCommand
             {
                 return AttributeEdit.Refused(refusal);
             }
+        }
+
+        if (groupId != null)
+        {
+            int chosen = groups.FindIndex(group => group.Id == groupId);
+            groups[chosen] = groups[chosen].WithLastUsed(family.NextLastUsed());
         }
 
         AttributeBook result = book.WithChangedAttribute(family.WithFamily(family.Levels, groups));

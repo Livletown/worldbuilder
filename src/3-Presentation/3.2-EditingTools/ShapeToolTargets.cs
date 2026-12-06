@@ -116,7 +116,7 @@ public sealed partial class ShapeTool
             AddUpTo(riverId != null ? riverIds : lineIds, new[] { (riverId ?? lineId)! });
             selected.Clear();
             Refresh();
-            StatusMessage?.Invoke(this, "Editing " + DescribeProvinces() + ": drag nodes or segments; double-click a segment to add a node.");
+            StatusMessage?.Invoke(this, "Editing " + DescribeProvinces() + ": drag nodes or segments; double-click a segment (or Ctrl+Alt+click) adds a node; Delete removes selected nodes.");
             return;
         }
 
@@ -141,6 +141,6 @@ public sealed partial class ShapeTool
             Refresh();
         }
 
-        StatusMessage?.Invoke(this, "Editing " + DescribeProvinces() + ": drag nodes or segments; double-click a segment to add a node.");
+        StatusMessage?.Invoke(this, "Editing " + DescribeProvinces() + ": drag nodes or segments; double-click a segment (or Ctrl+Alt+click) adds a node; Delete removes selected nodes.");
     }
 }

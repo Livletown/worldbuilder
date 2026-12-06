@@ -10,6 +10,11 @@
 // would break which group lies in which; an inserted level gets one new
 // group per larger group, so nothing breaks). Which group lies in which is
 // set from the side panel, with the provinces selected.
+//
+// THE GROUPS of a level are not listed here any more (0.18.0, the project
+// owner's request, for thousands of groups): the level shows how many it
+// has, and "Groups..." opens them in their own window (GroupListWindow.cs),
+// with a search, a sort and favourites.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -79,21 +84,18 @@ public sealed partial class AttributeDialog
         header.Children.Add(remove);
         block.Children.Add(header);
 
-        foreach (GroupDraft group in draft.Groups)
+        int count = draft.Groups.FindAll(group => group.LevelId == level.Id).Count;
+        StackPanel groupsRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(16, 0, 0, 0) };
+        groupsRow.Children.Add(new TextBlock { Text = count + " group(s)", VerticalAlignment = VerticalAlignment.Center });
+        Button open = new Button { Content = "Groups..." };
+        ToolTip.SetTip(open, "Opens this level's groups in their own window: search, sort, favourites, rename, colour, add and remove.");
+        open.Click += async (sender, e) =>
         {
-            if (group.LevelId == level.Id)
-            {
-                block.Children.Add(MakeGroupRow(group));
-            }
-        }
-
-        Button add = new Button { Content = "Add a group", Margin = new Thickness(16, 0, 0, 0) };
-        add.Click += (sender, e) =>
-        {
-            draft.AddGroup(level.Id);
+            await GroupListWindow.ShowAsync(this, draft, level, previous);
             FillKindArea();
         };
-        block.Children.Add(add);
+        groupsRow.Children.Add(open);
+        block.Children.Add(groupsRow);
 
         // Between this level and the next smaller one (not below the smallest:
         // "Add a smaller level" does that).
@@ -111,22 +113,5 @@ public sealed partial class AttributeDialog
         }
 
         return frame;
-    }
-
-    private Control MakeGroupRow(GroupDraft group)
-    {
-        StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(16, 0, 0, 0) };
-        TextBox nameBox = new TextBox { Text = group.Name, Width = 160, PlaceholderText = "Name, e.g. Brittany" };
-        nameBox.TextChanged += (sender, e) => group.Name = nameBox.Text ?? "";
-        row.Children.Add(nameBox);
-        row.Children.Add(MakeColourEditor(group.ColourText, text => group.ColourText = text));
-        Button remove = new Button { Content = "Remove" };
-        remove.Click += (sender, e) =>
-        {
-            draft.Groups.Remove(group);
-            FillKindArea();
-        };
-        row.Children.Add(remove);
-        return row;
     }
 }
