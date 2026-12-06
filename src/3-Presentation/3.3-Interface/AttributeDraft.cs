@@ -101,7 +101,7 @@ public sealed partial class AttributeDraft
         };
         foreach (CategoryChoice choice in attribute.Choices)
         {
-            draft.Choices.Add(new ChoiceDraft { Id = choice.Id, Name = choice.Name, ColourText = choice.Colour.ToHex() });
+            draft.Choices.Add(new ChoiceDraft { Id = choice.Id, Name = choice.Name, ColourText = choice.Colour.ToHex(), NameList = choice.NameList });
         }
 
         if (attribute.Scale != null)
@@ -296,7 +296,7 @@ public sealed partial class AttributeDraft
             // An existing choice keeps its extra fields (from newer versions)
             // and its star (format 1.11: stars are given in the Paint row).
             CategoryChoice? before = previous?.FindChoice(draft.Id);
-            choices.Add(new CategoryChoice(draft.Id, draft.Name.Trim(), Colour(draft.ColourText), before?.Extras, before != null && before.Favourite));
+            choices.Add(new CategoryChoice(draft.Id, draft.Name.Trim(), Colour(draft.ColourText), before?.Extras, before != null && before.Favourite, draft.NameList));
         }
 
         return choices;

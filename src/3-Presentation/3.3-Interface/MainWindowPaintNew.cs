@@ -118,7 +118,7 @@ public sealed partial class MainWindow
         }
 
         EditingSession asking = session;
-        AttributeDraft? draft = await AttributeDialog.AskAsync(this, null);
+        AttributeDraft? draft = await AttributeDialog.AskAsync(this, null, false, names.Library.ListNames());
         if (draft != null && session == asking)
         {
             // The side panel creates it and shows its map mode (AttributeCreated).

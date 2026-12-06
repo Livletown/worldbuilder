@@ -141,6 +141,13 @@ public sealed partial class EditingSession
     /// <summary>The selection tool.</summary>
     public SelectTool Selection { get; }
 
+    /// <summary>
+    /// The name lists of this computer, for the Generate buttons (format 1.17).
+    /// They belong to the app, not to the map: the main window gives every
+    /// session its own keeper (NameListKeeper.cs); by default, lists in memory only.
+    /// </summary>
+    public NameListKeeper Names { get; set; } = new NameListKeeper();
+
     /// <summary>The eraser.</summary>
     public EraserTool Eraser { get; }
 

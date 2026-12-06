@@ -8,11 +8,15 @@
 // (AttributeDialogStates.cs, format 1.12). OK checks everything (AttributeDraft.cs) and closes.
 // The same window makes CHARACTER attributes (format 1.16, "Religion"):
 // then only the four kinds that can describe people are offered.
+// Each choice may name a list of names (format 1.17, "Runian" -> "Runian
+// names"), used by the Generate buttons; the drop-down list appears once
+// the computer has name lists (Map > Name lists...).
 //
 // WHY BUILT IN CODE (no .axaml file): the rows change with the kind and
 // with each added choice, which is easier to follow written as code.
 // Colours are typed as "#rrggbb", with a small square showing the colour.
 
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -39,17 +43,19 @@ public sealed partial class AttributeDialog : Window
     private readonly AttributeDraft draft;
     private readonly bool forCharacters;  // true: a character attribute (four kinds only)
     private readonly AttributeDefinition? previous;  // the attribute as it is on the map, or null for a new one
+    private readonly IReadOnlyList<string> nameLists;  // the name lists of this computer (format 1.17)
     private readonly StackPanel kindArea = new StackPanel { Spacing = 6 };
     private readonly TextBlock problemText = new TextBlock { Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap };
 
-    private AttributeDialog(AttributeDraft draft, AttributeDefinition? previous, bool forCharacters)
+    private AttributeDialog(AttributeDraft draft, AttributeDefinition? previous, bool forCharacters, IReadOnlyList<string> nameLists)
     {
+        this.nameLists = nameLists;
         this.draft = draft;
         this.previous = previous;
         this.forCharacters = forCharacters;
         string what = forCharacters ? "character attribute" : "attribute";
         Title = draft.IsEditing ? "Change " + what : "New " + what;
-        Width = 540;
+        Width = 680;
         SizeToContent = SizeToContent.Height;
         MaxHeight = 700;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -75,8 +81,9 @@ public sealed partial class AttributeDialog : Window
     /// <param name="owner">The main window.</param>
     /// <param name="existing">The attribute to change, or null to create one.</param>
     /// <param name="forCharacters">True for a character attribute (format 1.16): only category, number, text and yes/no are offered.</param>
+    /// <param name="nameLists">The name lists of this computer, offered for each choice (format 1.17); null for none.</param>
     /// <returns>The checked draft after OK, or null after Cancel.</returns>
-    public static async Task<AttributeDraft?> AskAsync(Window owner, AttributeDefinition? existing, bool forCharacters = false)
+    public static async Task<AttributeDraft?> AskAsync(Window owner, AttributeDefinition? existing, bool forCharacters = false, IReadOnlyList<string>? nameLists = null)
     {
         AttributeDraft draft = existing == null ? new AttributeDraft() : AttributeDraft.From(existing);
         if (existing == null)
@@ -86,7 +93,7 @@ public sealed partial class AttributeDialog : Window
             draft.AddLevel(true);
         }
 
-        AttributeDialog dialog = new AttributeDialog(draft, existing, forCharacters);
+        AttributeDialog dialog = new AttributeDialog(draft, existing, forCharacters, nameLists ?? new List<string>());
         bool? ok = await dialog.ShowDialog<bool?>(owner);
         return ok == true ? draft : null;
     }
@@ -195,6 +202,17 @@ public sealed partial class AttributeDialog : Window
         nameBox.TextChanged += (sender, e) => choice.Name = nameBox.Text ?? "";
         row.Children.Add(nameBox);
         row.Children.Add(MakeColourEditor(choice.ColourText, text => choice.ColourText = text));
+
+        // The list of names for this value (format 1.17), offered once the computer has lists.
+        if (nameLists.Count > 0 || choice.NameList.Length > 0)
+        {
+            List<NameListChoices.Item> items = NameListChoices.Items(nameLists, choice.NameList);
+            ComboBox names = new ComboBox { ItemsSource = items, SelectedIndex = NameListChoices.IndexOf(items, choice.NameList), Width = 150 };
+            ToolTip.SetTip(names, "The list of names (Map > Name lists...) that Generate uses for people and provinces with this value.");
+            names.SelectionChanged += (sender, e) => choice.NameList = NameListChoices.ListOf(names.SelectedItem);
+            row.Children.Add(names);
+        }
+
         Button remove = new Button { Content = "Remove" };
         remove.Click += (sender, e) =>
         {

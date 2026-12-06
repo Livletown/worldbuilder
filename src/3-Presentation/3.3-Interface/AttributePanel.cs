@@ -172,7 +172,7 @@ public sealed partial class AttributePanel : UserControl
             return;
         }
 
-        AttributeDraft? draft = await AttributeDialog.AskAsync(owner, null);
+        AttributeDraft? draft = await AttributeDialog.AskAsync(owner, null, false, session?.Names.Library.ListNames());
         if (draft != null)
         {
             CreateAttribute(draft);
@@ -194,7 +194,7 @@ public sealed partial class AttributePanel : UserControl
             return;
         }
 
-        AttributeDraft? draft = await AttributeDialog.AskAsync(owner, chosen);
+        AttributeDraft? draft = await AttributeDialog.AskAsync(owner, chosen, false, session?.Names.Library.ListNames());
         if (draft != null)
         {
             ChangeAttribute(draft);

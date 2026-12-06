@@ -9,7 +9,7 @@ using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Presentation.Interface;
 
-/// <summary>One choice of a category being edited: its ID (kept when editing), name and colour text.</summary>
+/// <summary>One choice of a category being edited: its ID (kept when editing), name, colour text and list of names.</summary>
 public sealed class ChoiceDraft
 {
     /// <summary>The choice's ID: an existing one when editing, a new one otherwise.</summary>
@@ -20,4 +20,7 @@ public sealed class ChoiceDraft
 
     /// <summary>The colour as typed, for example "#3a7bd5".</summary>
     public string ColourText { get; set; } = "#3a7bd5";
+
+    /// <summary>The list of names for this value (format 1.17), or "" for none.</summary>
+    public string NameList { get; set; } = "";
 }

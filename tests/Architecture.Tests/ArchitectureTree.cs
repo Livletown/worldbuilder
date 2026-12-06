@@ -31,7 +31,7 @@ public sealed record Subset(string Folder, string Namespace, IReadOnlyList<strin
 /// <summary>The whole tree, as a list of subsets.</summary>
 public static class ArchitectureTree
 {
-    // Namespaces of the 19 subsets, named once so the table below stays readable.
+    // Namespaces of the 20 subsets, named once so the table below stays readable.
 #pragma warning disable CS1591 // the names explain themselves
     public const string Geometry = "Worldbuilder.Model.Geometry";
     public const string TerrainStyles = "Worldbuilder.Model.TerrainStyles";
@@ -42,6 +42,7 @@ public static class ArchitectureTree
     public const string Islands = "Worldbuilder.Model.Islands";
     public const string Labels = "Worldbuilder.Model.Labels";
     public const string Characters = "Worldbuilder.Model.Characters";
+    public const string Generators = "Worldbuilder.Model.Generators";
     public const string FormatAndVersions = "Worldbuilder.Storage.FormatAndVersions";
     public const string FilesAndSaving = "Worldbuilder.Storage.FilesAndSaving";
     public const string OldFileUpgrades = "Worldbuilder.Storage.OldFileUpgrades";
@@ -54,7 +55,7 @@ public static class ArchitectureTree
     public const string Settings = "Worldbuilder.AppHost.Settings";
 #pragma warning restore CS1591
 
-    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters };
+    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators };
     private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving, OldFileUpgrades };
     private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export };
 
@@ -88,6 +89,12 @@ public static class ArchitectureTree
         // them, so it must not use 1.5. Lineages (format 1.14) also take a
         // colour (MapColour) from 1.3; 1.3 must therefore never use 1.9.
         new("1-Model/1.9-Characters", Characters, new[] { Geometry, Attributes }),
+        // 1.10 (name generator, format 1.17) picks names for people,
+        // lineages, states and provinces from the user's lists: it reads a
+        // category value's list (1.3) and a person's family and lineage
+        // (1.9). It changes nothing, so it needs no 1.5; 1.3 and 1.9 must
+        // never use it.
+        new("1-Model/1.10-Generators", Generators, new[] { Attributes, Characters }),
 
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),
