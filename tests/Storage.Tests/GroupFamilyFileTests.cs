@@ -118,4 +118,49 @@ public sealed class GroupFamilyFileTests
         MapFileException error = Assert.Throws<MapFileException>(() => MapJsonReader.Read(text));
         Assert.Contains(error.Problems, problem => problem.Contains(expected, StringComparison.Ordinal));
     }
+
+    // Format 1.10: an overlapping family, other parents, tags and hidden are
+    // saved (only when set) and read back.
+    [Fact]
+    public void Overlap_tags_and_hidden_are_saved_and_read_back()
+    {
+        string text = Triangle(Geography, InLeon)
+            .Replace("\"kind\": \"groups\",", "\"kind\": \"groups\", \"overlapping\": true, \"tags\": [\"places\"],")
+            .Replace("\"parent\": \"gr-brittany\"", "\"parent\": \"gr-brittany\", \"otherParents\": [\"gr-armorica\"], \"tags\": [\"coast\"], \"hidden\": true")
+            .Replace("\"motto\": \"Kentoc'h mervel\" }", "\"motto\": \"Kentoc'h mervel\" },\n { \"id\": \"gr-armorica\", \"name\": \"Armorica\", \"colour\": \"#2e7d32\", \"level\": \"lv-region\" }");
+        Map map = MapJsonReader.Read(text);
+        AttributeDefinition family = map.Attributes.Find("at-geo")!;
+        Assert.True(family.GroupsMayOverlap);
+        Assert.Equal(new[] { "places" }, family.Tags);
+        ProvinceGroup leon = family.FindGroup("gr-leon")!;
+        Assert.Equal(new[] { "gr-armorica" }, leon.OtherParentIds);
+        Assert.Equal(new[] { "coast" }, leon.Tags);
+        Assert.True(leon.Hidden);
+
+        string saved = MapJsonWriter.Write(map);
+        Assert.Contains("\"otherParents\": [", saved);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(saved, "\"hidden\""));  // only Léon
+        Assert.Equal(saved, MapJsonWriter.Write(MapJsonReader.Read(saved)));
+    }
+
+    // A 1.9 app keeps "otherParents" untouched, even after removing that
+    // group: the link is dropped on reading, the map still opens.
+    [Fact]
+    public void A_link_to_a_group_that_no_longer_exists_is_dropped_not_refused()
+    {
+        string text = Triangle(Geography, InLeon)
+            .Replace("\"kind\": \"groups\",", "\"kind\": \"groups\", \"overlapping\": true,")
+            .Replace("\"parent\": \"gr-brittany\"", "\"parent\": \"gr-brittany\", \"otherParents\": [\"gr-gone\", \"gr-brittany\"]");
+        Map map = MapJsonReader.Read(text);
+        Assert.Empty(map.Attributes.Find("at-geo")!.FindGroup("gr-leon")!.OtherParentIds);
+    }
+
+    [Fact]
+    public void Other_parents_without_the_switch_are_refused()
+    {
+        string text = Triangle(Geography, InLeon)
+            .Replace("\"parent\": \"gr-brittany\"", "\"parent\": \"gr-brittany\", \"otherParents\": [\"gr-brittany\"]");
+        MapFileException error = Assert.Throws<MapFileException>(() => MapJsonReader.Read(text));
+        Assert.Contains(error.Problems, problem => problem.Contains("does not allow overlaps", StringComparison.Ordinal));
+    }
 }
