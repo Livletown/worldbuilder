@@ -39,7 +39,8 @@
     <StreamGeometry x:Key="ShapeIcon">M3,15 L9,4 L17,13 M1.5,13.5 h3 v3 h-3 z M7.5,2.5 h3 v3 h-3 z M15.5,11.5 h3 v3 h-3 z</StreamGeometry>
     <StreamGeometry x:Key="TransformIcon">M4,10 A6,6 0 0 1 14,6 M14,2 V6 H10 M8,10 h7 v7 h-7 z</StreamGeometry>
     <StreamGeometry x:Key="DrawIcon">M3,17 L5,12 L14,3 L17,6 L8,15 Z</StreamGeometry>
-    <StreamGeometry x:Key="StraightIcon">M3,16 L9,6 L17,10 M7.5,4.5 h3 v3 h-3 z</StreamGeometry>
+    <!-- A ruler (after 0.18.0: the old nodes icon looked like Edit shape, the project owner said). -->
+    <StreamGeometry x:Key="StraightIcon">M2.5,13.5 L13.5,2.5 L17.5,6.5 L6.5,17.5 Z M5.5,10.5 L7.5,12.5 M8,8 L9.5,9.5 M10.5,5.5 L12.5,7.5</StreamGeometry>
     <StreamGeometry x:Key="EraseIcon">M4,13 L11,5 L17,10 L11,17 L7,17 Z M3,17 H17</StreamGeometry>
     <StreamGeometry x:Key="SplitIcon">M3,3 h14 v14 h-14 z M3,9 L10,10 L17,7 M10,10 V17</StreamGeometry>
     <StreamGeometry x:Key="PaintIcon">M4,9 L10,3 L16,9 L10,15 Z M16,12 C17,14 18,15 17,16 C16,17 15,16 16,12</StreamGeometry>
