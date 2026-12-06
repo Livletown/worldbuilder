@@ -119,7 +119,9 @@ public sealed partial class MapEditor
     // the listeners: first the date shown, if it changed (its date was
     // deleted), then the attributes. "stateShown" is the state at the date
     // shown after the step, when already known (null: worked out later).
-    private CommandResult RecordAttributeStep(string name, TimedAttributes after, AttributeBook? stateShown)
+    // "newCharacters", when given, is a book of characters changed by the
+    // same step (hiding a tag, MapEditorTags.cs): it goes in the same undo step.
+    private CommandResult RecordAttributeStep(string name, TimedAttributes after, AttributeBook? stateShown, CharacterBook? newCharacters = null)
     {
         ElementStates noElements = EmptyStates();
         TimedAttributes before = Timed;
@@ -133,6 +135,7 @@ public sealed partial class MapEditor
 
         // Functions of states this step removed go in the same step (MapEditorFunctions.cs).
         CharacterBook charactersBefore = Characters;
+        Characters = newCharacters ?? Characters;
         CharacterBook charactersAfter = WithoutFunctionsOfRemovedStates(bookBefore, Attributes);
         bool charactersChanged = !ReferenceEquals(charactersBefore, charactersAfter);
         Characters = charactersAfter;
@@ -152,8 +155,9 @@ public sealed partial class MapEditor
         AttributesChanged?.Invoke(this, EventArgs.Empty);
         if (charactersChanged)
         {
-            // A second notice for the rare step that removed a state with functions;
-            // listeners refreshing twice is accepted (it happens once per such step).
+            // A second notice for the rare step that removed a state with functions
+            // or hid a tag of character attributes; listeners refreshing twice is
+            // accepted (it happens once per such step).
             CharactersChanged?.Invoke(this, EventArgs.Empty);
         }
 

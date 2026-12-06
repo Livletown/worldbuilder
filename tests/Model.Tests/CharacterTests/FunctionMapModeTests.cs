@@ -78,11 +78,11 @@ public sealed class FunctionMapModeTests
     {
         CharacterBook book = Rulers();
         List<Character> robert = FunctionMapModes.HoldersShown(Realms, "st-paris", book, "rulers", 1010);
-        var lineage = Assert.Single(FunctionMapModes.MeaningOf(robert, book, "rulers-lineage"));
+        var lineage = Assert.Single(FunctionMapModes.MeaningOf(robert, book, "rulers-lineage", 1010));
         Assert.Equal("ln-capet", lineage.Key);
         Assert.Equal(new MapColour(200, 160, 0), lineage.Colour);
-        Assert.Equal("Robert (Capet)", FunctionMapModes.InWords(robert, book, "rulers-lineage"));
-        Assert.Empty(FunctionMapModes.MeaningOf(FunctionMapModes.HoldersShown(Realms, "st-dijon", book, "rulers", 1010), book, "rulers-lineage"));
+        Assert.Equal("Robert (Capet)", FunctionMapModes.InWords(robert, book, "rulers-lineage", 1010));
+        Assert.Empty(FunctionMapModes.MeaningOf(FunctionMapModes.HoldersShown(Realms, "st-dijon", book, "rulers", 1010), book, "rulers-lineage", 1010));
 
         AttributeBook attributes = AttributeBook.Empty.WithNewAttribute(Realms)
             .WithValue("at-states", "pv-1", AttributeValue.FromState("st-paris"))
@@ -95,6 +95,6 @@ public sealed class FunctionMapModeTests
 
         Assert.Equal(CharacterColours.Of("ch-robert"), CharacterColours.Of("ch-robert"));
         Assert.Equal(CharacterColours.Of("ch-robert"), legend.Entries[0].Colour);
-        Assert.Equal("Robert and Philip", FunctionMapModes.InWords(new List<Character> { robert[0], book.Find("ch-philip")! }, book, "rulers"));
+        Assert.Equal("Robert and Philip", FunctionMapModes.InWords(new List<Character> { robert[0], book.Find("ch-philip")! }, book, "rulers", 1010));
     }
 }

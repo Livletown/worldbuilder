@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.15
+# Worldbuilder map file format, version 1.16
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -27,6 +27,7 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `lineages` | list | Optional, since 1.14: dynasties and houses (2.14). Written only when there is one. |
 | `functions` | list | Optional, since 1.15: the functions of states (2.15). Written only when there is one. |
 | `holdings` | list | Optional, since 1.15: who holds which function, and when (2.15). Written only when there is one. |
+| `characterAttributes` | list | Optional, since 1.16: the attributes of characters (2.16). Written only when there is one. |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -444,6 +445,35 @@ other field is written only when it differs from the usual value.
   older app may have removed the person or the state).
 - Unknown fields inside a function or a holding are kept.
 
+### 2.16 Character attributes and their dated values (since 1.16)
+
+```json
+"characterAttributes": [
+  { "id": "at-9", "name": "Religion", "kind": "category", "tags": ["religion"],
+    "choices": [ { "id": "cc-1", "name": "Pagan", "colour": "#8d6e63" },
+                 { "id": "cc-2", "name": "Catholic", "colour": "#fbc02d" } ] } ],
+"characters": [
+  { "id": "ch-1", "name": "Robert",
+    "values": [ { "attribute": "at-9", "value": "cc-1" },
+                { "attribute": "at-9", "from": 1080, "value": "cc-2" } ] } ]
+```
+
+Character attributes (0.26.0, the project owner's characters-and-states
+spec, part 1.1: "a ruler can convert in 1080"):
+- `characterAttributes` has exactly the layout of `attributes` (2.5),
+  with the kinds `category`, `number`, `text` and `yesNo` only (`groups`
+  and `states` gather provinces, not people: refused). Tags and `hidden`
+  work as for province attributes.
+- A character's `values` lists dated values: `attribute` (required),
+  `from` (a number on the history dates' scale; left out for "from the
+  start") and `value` (written as a province's value, 2.6). A value holds
+  until the next value of the same attribute takes over.
+- Rules checked on opening: a value naming no character attribute, a
+  value that does not fit (an unknown choice, a text for a number), two
+  values of one attribute with the same `from`.
+- An attribute of a kind this app does not know is kept whole, with its
+  values. Unknown fields inside an attribute, a choice or a value are kept.
+
 ## 3. Versions and compatibility
 
 - **Minor** version (1.0 to 1.1): only adds optional fields. Older apps open
@@ -451,7 +481,7 @@ other field is written only when it differs from the usual value.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.15`), even after opening
+- An app always saves in its own version (today `1.16`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -497,11 +527,14 @@ other field is written only when it differs from the usual value.
   keeps both lists as unknown fields, unchanged. A character or state it
   removes leaves holdings or functions naming it; newer apps keep and
   ignore them.
+  1.16 (0.26.0) adds the optional `characterAttributes` and character
+  `values`; a 1.15 app keeps both as unknown fields, unchanged (a
+  character it removes takes its values along, which is fine).
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.15) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.16) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

@@ -9,7 +9,8 @@
 //   - View > Show hidden attributes and groups lists the hidden ones anyway
 //     (not saved: a map always opens with them hidden);
 //   - View > Hide or show by tag... hides or shows at once everything with
-//     a tag (HideByTagCommand, one undo step).
+//     a tag, character attributes included (MapEditor.HideOrShowTag, one
+//     undo step).
 // One attribute or group is hidden or tagged in its own window
 // (Attributes > Edit..., the group list).
 //
@@ -21,6 +22,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.MapDocument;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -59,7 +61,7 @@ public sealed partial class MainWindow
         List<string> items = new List<string> { AllTagsLabel };
         if (session != null)
         {
-            items.AddRange(session.Editor.Attributes.AllTags());
+            items.AddRange(AllTagsOf(session.Editor));
         }
 
         fillingTags = true;
@@ -91,7 +93,10 @@ public sealed partial class MainWindow
         ShowHiddenItems(ShowHiddenMenuCheck.IsChecked != true);
     }
 
-    /// <summary>Hides or shows everything with a tag, as one undo step.</summary>
+    /// <summary>
+    /// Hides or shows everything with a tag (attributes, groups, states and,
+    /// format 1.16, character attributes), as one undo step (MapEditorTags.cs).
+    /// </summary>
     /// <param name="tag">The tag.</param>
     /// <param name="hidden">True to hide.</param>
     /// <returns>What happened, or null without a map.</returns>
@@ -102,11 +107,21 @@ public sealed partial class MainWindow
             return null;
         }
 
-        CommandResult result = session.Editor.Execute(new HideByTagCommand(tag, hidden));
+        CommandResult result = session.Editor.HideOrShowTag(tag, hidden);
         MessageText.Text = result.WasDone
             ? (hidden ? "Hid" : "Showed") + " everything tagged '" + tag + "' (Ctrl+Z to undo)."
             : "Not done: " + result.RefusalReason;
         return result;
+    }
+
+    // The tags of the province attributes and groups and of the character attributes, once each, sorted.
+    private static List<string> AllTagsOf(MapEditor editor)
+    {
+        List<string> all = editor.Attributes.AllTags();
+        all.AddRange(editor.Characters.CharacterAttributeTags());
+        List<string> tags = new List<string>(TagList.Clean(all));
+        tags.Sort(System.StringComparer.OrdinalIgnoreCase);
+        return tags;
     }
 
     private async void OnTagsClick(object? sender, RoutedEventArgs e)
@@ -117,7 +132,7 @@ public sealed partial class MainWindow
     // A small window: one row per tag, with "Hide" and "Show" buttons.
     private async Task AskTagsAsync()
     {
-        List<string> tags = session == null ? new List<string>() : session.Editor.Attributes.AllTags();
+        List<string> tags = session == null ? new List<string>() : AllTagsOf(session.Editor);
         Window window = new Window
         {
             Title = "Hide or show by tag",

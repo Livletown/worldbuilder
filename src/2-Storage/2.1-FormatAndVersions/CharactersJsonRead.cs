@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 
@@ -18,16 +19,24 @@ namespace Worldbuilder.Storage.FormatAndVersions;
 
 internal static partial class CharactersJson
 {
-    /// <summary>Reads the five lists (lineages in LineagesJson.cs, functions and holdings in FunctionsJson.cs): an empty book when the file has none (problems are added for wrong fields).</summary>
+    /// <summary>Reads the six lists (lineages in LineagesJson.cs, functions and holdings in FunctionsJson.cs, character attributes in CharacterAttributesJson.cs): an empty book when the file has none (problems are added for wrong fields).</summary>
     /// <param name="top">The top of the file.</param>
     /// <param name="problems">Where problems are added.</param>
     /// <returns>The book of characters.</returns>
     public static CharacterBook Read(JsonFieldReader top, List<string> problems)
     {
+        // The character attributes first (format 1.16): each character's values are checked against them.
+        List<AttributeDefinition> attributes = CharacterAttributesJson.ReadAttributes(top, problems);
+        Dictionary<string, AttributeDefinition> attributesById = new Dictionary<string, AttributeDefinition>(StringComparer.Ordinal);
+        foreach (AttributeDefinition attribute in attributes)
+        {
+            attributesById[attribute.Id] = attribute;
+        }
+
         List<Character> characters = new List<Character>();
         foreach (JsonFieldReader item in Items(top, FieldNames.Characters, problems))
         {
-            characters.Add(ReadCharacter(item, problems));
+            characters.Add(ReadCharacter(item, attributesById, problems));
         }
 
         List<Marriage> marriages = new List<Marriage>();
@@ -86,10 +95,17 @@ internal static partial class CharactersJson
             problems.Add(FieldNames.Holdings + ": " + problem);
         }
 
-        return problems.Count > before ? CharacterBook.Empty : new CharacterBook(characters, marriages, lineages, functions, holdings);
+        List<string> attributeProblems = new List<string>();
+        CharacterAttributeRules.AddProblems(attributes, characters, attributeProblems);
+        foreach (string problem in attributeProblems)
+        {
+            problems.Add(FieldNames.CharacterAttributes + ": " + problem);
+        }
+
+        return problems.Count > before ? CharacterBook.Empty : new CharacterBook(characters, marriages, lineages, functions, holdings, attributes);
     }
 
-    private static Character ReadCharacter(JsonFieldReader item, List<string> problems)
+    private static Character ReadCharacter(JsonFieldReader item, Dictionary<string, AttributeDefinition> attributes, List<string> problems)
     {
         string id = RequiredId(item, problems);
         List<string> kept = new List<string>(KnownInCharacter);
@@ -118,6 +134,7 @@ internal static partial class CharactersJson
             OutOfWedlock = item.Has(OutOfWedlock) && item.TrueOrFalse(OutOfWedlock),
             Notes = OptionalText(item, Notes),
             LineageId = ReadOptionalId(item, LineageField, problems),
+            Values = CharacterAttributesJson.ReadValues(item, attributes, problems),
             Extras = item.Extras(kept),
         };
     }

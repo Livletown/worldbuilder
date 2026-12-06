@@ -6,6 +6,8 @@
 // number scale, the yes/no colours, a family's levels and groups
 // (AttributeDialogFamily.cs), or the kinds of link between states
 // (AttributeDialogStates.cs, format 1.12). OK checks everything (AttributeDraft.cs) and closes.
+// The same window makes CHARACTER attributes (format 1.16, "Religion"):
+// then only the four kinds that can describe people are offered.
 //
 // WHY BUILT IN CODE (no .axaml file): the rows change with the kind and
 // with each added choice, which is easier to follow written as code.
@@ -35,22 +37,28 @@ public sealed partial class AttributeDialog : Window
     };
 
     private readonly AttributeDraft draft;
+    private readonly bool forCharacters;  // true: a character attribute (four kinds only)
     private readonly AttributeDefinition? previous;  // the attribute as it is on the map, or null for a new one
     private readonly StackPanel kindArea = new StackPanel { Spacing = 6 };
     private readonly TextBlock problemText = new TextBlock { Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap };
 
-    private AttributeDialog(AttributeDraft draft, AttributeDefinition? previous)
+    private AttributeDialog(AttributeDraft draft, AttributeDefinition? previous, bool forCharacters)
     {
         this.draft = draft;
         this.previous = previous;
-        Title = draft.IsEditing ? "Change attribute" : "New attribute";
+        this.forCharacters = forCharacters;
+        string what = forCharacters ? "character attribute" : "attribute";
+        Title = draft.IsEditing ? "Change " + what : "New " + what;
         Width = 540;
         SizeToContent = SizeToContent.Height;
         MaxHeight = 700;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         StackPanel content = new StackPanel { Margin = new Thickness(16), Spacing = 10 };
-        content.Children.Add(new TextBlock { Text = "Name (for example Culture, Population, Coastal):" });
+        content.Children.Add(new TextBlock
+        {
+            Text = forCharacters ? "Name (for example Religion, Culture, Prestige):" : "Name (for example Culture, Population, Coastal):",
+        });
         TextBox nameBox = new TextBox { Text = draft.Name };
         nameBox.TextChanged += (sender, e) => draft.Name = nameBox.Text ?? "";
         content.Children.Add(nameBox);
@@ -66,8 +74,9 @@ public sealed partial class AttributeDialog : Window
     /// <summary>Shows the window and waits for OK or Cancel.</summary>
     /// <param name="owner">The main window.</param>
     /// <param name="existing">The attribute to change, or null to create one.</param>
+    /// <param name="forCharacters">True for a character attribute (format 1.16): only category, number, text and yes/no are offered.</param>
     /// <returns>The checked draft after OK, or null after Cancel.</returns>
-    public static async Task<AttributeDraft?> AskAsync(Window owner, AttributeDefinition? existing)
+    public static async Task<AttributeDraft?> AskAsync(Window owner, AttributeDefinition? existing, bool forCharacters = false)
     {
         AttributeDraft draft = existing == null ? new AttributeDraft() : AttributeDraft.From(existing);
         if (existing == null)
@@ -77,7 +86,7 @@ public sealed partial class AttributeDialog : Window
             draft.AddLevel(true);
         }
 
-        AttributeDialog dialog = new AttributeDialog(draft, existing);
+        AttributeDialog dialog = new AttributeDialog(draft, existing, forCharacters);
         bool? ok = await dialog.ShowDialog<bool?>(owner);
         return ok == true ? draft : null;
     }
@@ -86,7 +95,9 @@ public sealed partial class AttributeDialog : Window
     {
         StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         row.Children.Add(new TextBlock { Text = "Kind:", VerticalAlignment = VerticalAlignment.Center });
-        ComboBox kindBox = new ComboBox { ItemsSource = KindNames, SelectedIndex = System.Array.IndexOf(Kinds, draft.Kind) };
+        // People get the first four kinds only (groups and states gather provinces).
+        int offered = forCharacters ? 4 : Kinds.Length;
+        ComboBox kindBox = new ComboBox { ItemsSource = KindNames[..offered], SelectedIndex = System.Array.IndexOf(Kinds, draft.Kind) };
         if (draft.IsEditing)
         {
             // An attribute cannot change its kind (its values would no longer fit).
@@ -133,7 +144,8 @@ public sealed partial class AttributeDialog : Window
         {
             kindArea.Children.Add(new TextBlock
             {
-                Text = "Choices (name and colour). Removing a choice also clears it from the provinces that have it (Ctrl+Z brings it back).",
+                Text = "Choices (name and colour). Removing a choice also clears it from the " + (forCharacters ? "people" : "provinces")
+                    + " that have it (Ctrl+Z brings it back).",
                 TextWrapping = TextWrapping.Wrap,
             });
             foreach (ChoiceDraft choice in draft.Choices)

@@ -38,6 +38,6 @@ public sealed partial class MainWindow
         string? own = value == null || !value.Fits(states) ? null : value.ChoiceId;
         double at = FunctionMapModes.NumberLookedAt(CharactersWindow.ShownNumber(shown.Editor));
         List<Character> holders = FunctionMapModes.HoldersShown(states, own, people, ShownLevelId!, at);
-        return FunctionMapModes.TitleOf(states, ShownLevelId!) + ": " + FunctionMapModes.InWords(holders, people, ShownLevelId!);
+        return FunctionMapModes.TitleOf(states, ShownLevelId!, people) + ": " + FunctionMapModes.InWords(holders, people, ShownLevelId!, at);
     }
 }

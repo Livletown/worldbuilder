@@ -9,7 +9,8 @@
 //
 // It also names regions (IRegionNaming, the names written on the map):
 // provinces showing the same holders form one region, named after them
-// ("Robert", "Robert and Hugh", "House Capet").
+// ("Robert", "Robert and Hugh", "House Capet", "Catholic" on a rulers'
+// attribute mode, format 1.16).
 //
 // WHY FUNCTIONS FOR THE BOOKS AND THE NUMBER: the attribute book, the
 // book of characters and the date shown are replaced at every change.
@@ -160,7 +161,10 @@ public sealed class FunctionColouring : IProvinceColouring, ICityColouring, IReg
         List<string> names = new List<string>();
         foreach (string id in key.Substring(2).Split('|'))
         {
-            string? name = people.Find(id)?.ShownName ?? people.FindLineage(id)?.FullName;
+            // A value's item ("v:cf-sun", format 1.16) is named by the model.
+            string? name = id.StartsWith(FunctionMapModes.ValueItemPrefix, StringComparison.Ordinal)
+                ? FunctionMapModes.ItemLabel(id, Key, people)
+                : people.Find(id)?.ShownName ?? people.FindLineage(id)?.FullName;
             if (name != null)
             {
                 names.Add(name);
@@ -193,7 +197,7 @@ public sealed class FunctionColouring : IProvinceColouring, ICityColouring, IReg
         string? own = value == null || !value.Fits(states) ? null : value.ChoiceId;
         CharacterBook people = currentCharacters();
         double at = FunctionMapModes.NumberLookedAt(shownNumber());
-        return FunctionMapModes.MeaningOf(FunctionMapModes.HoldersShown(states, own, people, Key, at), people, Key);
+        return FunctionMapModes.MeaningOf(FunctionMapModes.HoldersShown(states, own, people, Key, at), people, Key, at);
     }
 
     private static Color ScreenColour(MapColour colour)

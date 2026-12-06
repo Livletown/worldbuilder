@@ -89,7 +89,7 @@ public sealed partial class CharacterBook
     {
         ArgumentNullException.ThrowIfNull(lineage);
         List<Lineage> list = new List<Lineage>(lineages) { lineage };
-        return new CharacterBook(characters, marriages, list, functions, holdings);
+        return Copy(characters, marriages, list, functions, holdings);
     }
 
     /// <summary>A copy where one lineage is replaced by a changed version (same ID).</summary>
@@ -107,7 +107,7 @@ public sealed partial class CharacterBook
 
         List<Lineage> list = new List<Lineage>(lineages);
         list[index] = lineage;
-        return new CharacterBook(characters, marriages, list, functions, holdings);
+        return Copy(characters, marriages, list, functions, holdings);
     }
 
     /// <summary>A copy without one lineage (see the file header for what happens to its members and branches).</summary>
@@ -135,7 +135,7 @@ public sealed partial class CharacterBook
             }
         }
 
-        return new CharacterBook(people, marriages, kept, functions, holdings);
+        return Copy(people, marriages, kept, functions, holdings);
     }
 
     /// <summary>
@@ -167,7 +167,7 @@ public sealed partial class CharacterBook
         }
 
         List<Lineage> list = new List<Lineage>(lineages) { lineage };
-        return new CharacterBook(people, marriages, list, functions, holdings);
+        return Copy(people, marriages, list, functions, holdings);
     }
 
     // The same lineage without the given older lineage; a second parent

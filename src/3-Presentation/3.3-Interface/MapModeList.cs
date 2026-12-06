@@ -11,13 +11,17 @@
 //   7  States: rulers         (format 1.15, when the states have functions:
 //   8  States: rulers' lineages  FunctionMapModes.cs, subset 1.9)
 //   9  States: holders of Chancellor
+//  10  States: rulers' Religion  (format 1.16: one per character attribute, last
+//                                 so older maps keep their keys)
 //   ...
 // Key 1 shows mode 1, key 2 mode 2, ... key 9 mode 9, and key 0 mode 10.
 // Modes after the tenth have no key; they are still in the "Map mode" list.
 //
 // HIDDEN AND TAGS (format 1.11): hidden attributes are left out unless
 // "Show hidden" is ticked (View menu), and the "Tag" list next to the map
-// modes keeps only the attributes with one tag.
+// modes keeps only the attributes with one tag. A "Rulers' <attribute>"
+// mode (format 1.16) is kept when its States attribute OR its character
+// attribute has the tag.
 //
 // WHY A SEPARATE CLASS: the window's "Map mode" list, the keys and the tests all
 // need the same list in the same order. Building it here, from the
@@ -66,8 +70,14 @@ public static class MapModeList
         {
             // Hidden ones and other tags are left out: the keys 1 to 9 then
             // reach the modes the user is working with.
-            if ((attribute.Hidden && !showHidden) || (tag != null && !HasTag(attribute, tag)))
+            if (attribute.Hidden && !showHidden)
             {
+                continue;
+            }
+
+            if (tag != null && !HasTag(attribute, tag))
+            {
+                AddTaggedRulerValueModes(modes, attribute, characters, showHidden, tag);
                 continue;
             }
 
@@ -91,9 +101,10 @@ public static class MapModeList
                 }
 
                 // Rulers and holders of functions (format 1.15), only when the states have functions.
-                foreach (string key in FunctionMapModes.KeysOf(attribute, characters ?? CharacterBook.Empty))
+                CharacterBook people = characters ?? CharacterBook.Empty;
+                foreach (string key in FunctionMapModes.KeysOf(attribute, people, showHidden))
                 {
-                    modes.Add(new MapModeEntry(attribute.Id, key, FunctionMapModes.TitleOf(attribute, key), KeyLabelFor(modes.Count)));
+                    modes.Add(new MapModeEntry(attribute.Id, key, FunctionMapModes.TitleOf(attribute, key, people), KeyLabelFor(modes.Count)));
                 }
             }
             else if (attribute.Kind != AttributeKind.FromNewerApp)
@@ -103,6 +114,27 @@ public static class MapModeList
         }
 
         return modes;
+    }
+
+    // With a tag chosen, a States attribute without the tag still lists the
+    // "Rulers' <attribute>" modes of character attributes WITH the tag
+    // (format 1.16): the tag "religion" then shows "States: rulers' Religion".
+    private static void AddTaggedRulerValueModes(List<MapModeEntry> modes, AttributeDefinition attribute, CharacterBook? characters, bool showHidden,
+        string tag)
+    {
+        if (attribute.Kind != AttributeKind.States || characters == null)
+        {
+            return;
+        }
+
+        foreach (string key in FunctionMapModes.KeysOf(attribute, characters, showHidden))
+        {
+            AttributeDefinition? shown = FunctionMapModes.CharacterAttributeOf(key, characters);
+            if (shown != null && TagList.Has(shown.Tags, tag))
+            {
+                modes.Add(new MapModeEntry(attribute.Id, key, FunctionMapModes.TitleOf(attribute, key, characters), KeyLabelFor(modes.Count)));
+            }
+        }
     }
 
     // True when the attribute carries the tag, or (a group family) when

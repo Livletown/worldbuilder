@@ -17,13 +17,15 @@ public static partial class FunctionMapModes
 {
     /// <summary>
     /// The holders in words, for the status line. Example: "Robert and Hugh",
-    /// "nobody", "Robert (House Capet)" on "Rulers' lineages".
+    /// "nobody", "Robert (House Capet)" on "Rulers' lineages", "Robert
+    /// (Catholic)" on "Rulers' Religion".
     /// </summary>
     /// <param name="holders">The holders shown.</param>
     /// <param name="book">The characters and lineages.</param>
     /// <param name="key">The mode's key.</param>
+    /// <param name="at">The number looked at (for the rulers' values).</param>
     /// <returns>A short text.</returns>
-    public static string InWords(List<Character> holders, CharacterBook book, string key)
+    public static string InWords(List<Character> holders, CharacterBook book, string key, double at)
     {
         ArgumentNullException.ThrowIfNull(holders);
         ArgumentNullException.ThrowIfNull(book);
@@ -36,7 +38,9 @@ public static partial class FunctionMapModes
         foreach (Character holder in holders)
         {
             Lineage? lineage = key == RulersLineageKey ? book.FindLineage(holder.LineageId) : null;
-            names.Add(lineage == null ? holder.ShownName : holder.ShownName + " (" + lineage.FullName + ")");
+            string? valueWords = IsRulerValueKey(key) ? ValueInWords(holder, book, key, at) : null;
+            string? extra = lineage?.FullName ?? valueWords;
+            names.Add(extra == null ? holder.ShownName : holder.ShownName + " (" + extra + ")");
         }
 
         return names.Count == 1 ? names[0] : string.Join(", ", names.GetRange(0, names.Count - 1)) + " and " + names[names.Count - 1];
@@ -71,7 +75,7 @@ public static partial class FunctionMapModes
         {
             AttributeValue? value = attributes.ValueOf(statesId, provinceId);
             string? own = value == null || !value.Fits(states) ? null : value.ChoiceId;
-            List<(string Key, MapColour Colour, string Label)> meaning = MeaningOf(HoldersShown(states, own, book, key, at), book, key);
+            List<(string Key, MapColour Colour, string Label)> meaning = MeaningOf(HoldersShown(states, own, book, key, at), book, key, at);
             if (meaning.Count == 0)
             {
                 nobody++;
@@ -100,6 +104,6 @@ public static partial class FunctionMapModes
             entries.Add(new LegendEntry(null, MapLegend.NoValueLabel, nobody));
         }
 
-        return MapLegend.FromLines(TitleOf(states, key), entries, "");
+        return MapLegend.FromLines(TitleOf(states, key, book), entries, "");
     }
 }
