@@ -96,6 +96,8 @@ public static class FieldNames
     public const string Groups = "groups";
     public const string Level = "level";
     public const string Parent = "parent";
+    public const string Favourite = "favourite";
+    public const string LastUsed = "lastUsed";
 
     // A river (step 7b, format 1.4). "id", "name", "line" and "recipe" are shared above.
     public const string Magnet = "magnet";
@@ -151,8 +153,8 @@ public static class FieldNames
     /// <summary>Fields known in a level of a group family (step 7 part B).</summary>
     public static readonly IReadOnlyList<string> KnownInLevel = new[] { Id, Name };
 
-    /// <summary>Fields known in a group of a group family (step 7 part B).</summary>
-    public static readonly IReadOnlyList<string> KnownInGroup = new[] { Id, Name, Colour, Level, Parent };
+    /// <summary>Fields known in a group of a group family (step 7 part B; "favourite" and "lastUsed" since 1.9).</summary>
+    public static readonly IReadOnlyList<string> KnownInGroup = new[] { Id, Name, Colour, Level, Parent, Favourite, LastUsed };
 
     /// <summary>Fields known in a river (step 7b, format 1.4).</summary>
     public static readonly IReadOnlyList<string> KnownInRiver = new[] { Id, Name, Line, Recipe, Magnet, Split, Channel, ChannelWidth };

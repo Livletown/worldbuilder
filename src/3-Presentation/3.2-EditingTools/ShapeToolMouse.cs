@@ -9,6 +9,7 @@
 
 using System;
 using System.Collections.Generic;
+using Avalonia.Input;
 using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Presentation.EditingTools;
@@ -34,7 +35,27 @@ public sealed partial class ShapeTool
             return;
         }
 
+        // Ctrl+Alt+click (as in Inkscape): on a node deletes it, on a segment
+        // adds one. On a Mac, Cmd+Option works too (Cmd is "Meta" here).
+        KeyModifiers keys = view.LastPressModifiers;
+        bool addOrDelete = (keys & (KeyModifiers.Control | KeyModifiers.Meta)) != 0 && (keys & KeyModifiers.Alt) != 0;
         ShapeNode? node = NodeNear(screen);
+        if (node != null && addOrDelete)
+        {
+            grab = Grab.None;
+            if (node.Value.IsJunction)
+            {
+                // Cannot be deleted: the selection stays as it was.
+                StatusMessage?.Invoke(this, "Junctions (where borders meet) cannot be deleted, only moved.");
+                return;
+            }
+
+            selected.Clear();
+            selected.Add(node.Value);
+            DeleteSelectedNodes();
+            return;
+        }
+
         if (node != null)
         {
             PressOnNode(node.Value, extend);
@@ -42,7 +63,7 @@ public sealed partial class ShapeTool
         }
 
         (ShapeLine Line, int Segment, Position Where)? segment = SegmentNear(screen);
-        if (segment != null && doubleClick)
+        if (segment != null && (doubleClick || addOrDelete))
         {
             grab = Grab.None;
             InsertNode(segment.Value.Line, segment.Value.Segment, segment.Value.Where);

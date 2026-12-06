@@ -5,7 +5,11 @@
 // cities: they are placed in groups exactly like provinces), one row per level,
 // largest first:
 //   - a list: "(none)" and the groups of that level; picking one places
-//     the selected provinces in it (PlaceInGroupCommand, one undo step);
+//     the selected provinces in it (PlaceInGroupCommand, one undo step).
+//     Since 0.18.0, with many groups, the list holds only the favourites,
+//     the recently used groups and the current one (GroupListing.ShortList);
+//     "Find..." beside it opens every group in a searchable window
+//     (GroupChooserWindow.cs);
 //   - a box "New <level>...": typing a name and pressing Enter creates the
 //     group and places the selected provinces in it, in the same undo step
 //     (only Enter: leaving the box creates nothing);
@@ -129,13 +133,10 @@ public sealed partial class AttributePanel
 
         List<string> names = new List<string> { "(none)" };
         List<string?> ids = new List<string?> { null };
-        foreach (ProvinceGroup group in family.Groups)
+        foreach (GroupRow row in GroupListing.ShortList(family, level.Id, mixed ? null : shared))
         {
-            if (group.LevelId == level.Id)
-            {
-                names.Add(group.Name.Length > 0 ? group.Name : "(a group without a name)");
-                ids.Add(group.Id);
-            }
+            names.Add(GroupListing.ShortLabel(row));
+            ids.Add(row.Id);
         }
 
         ComboBox box = new ComboBox { ItemsSource = names, MinWidth = 150, PlaceholderText = "(mixed)" };
@@ -150,6 +151,25 @@ public sealed partial class AttributePanel
             }
         };
 
+        Button find = new Button { Content = "Find..." };
+        ToolTip.SetTip(find, "Search among all the groups of this level (favourites first, sort, show on map)");
+        find.Click += async (sender, e) =>
+        {
+            // The provinces selected NOW: "Show on map" in the window
+            // selects other provinces, which must not be the ones placed.
+            List<string> owners = SelectedOwners();
+            Window? owner = TopLevel.GetTopLevel(this) as Window;
+            GroupChoice? choice = owner == null || session == null ? null : await session.ChooseGroupAsync(owner, family.Id, level);
+            if (choice != null && owners.Count > 0)
+            {
+                Place(new PlaceInGroupCommand(family.Id, owners, level.Id, choice.GroupId, null, session?.Editor.Features));
+            }
+        };
+        DockPanel listRow = new DockPanel();
+        DockPanel.SetDock(find, Dock.Right);
+        listRow.Children.Add(find);
+        listRow.Children.Add(box);
+
         string levelName = level.Name.Length > 0 ? level.Name : "group";
         TypedValueBox newGroup = MakeTypedBox("", "New " + levelName.ToLowerInvariant() + ": type a name, Enter", typed =>
         {
@@ -162,7 +182,7 @@ public sealed partial class AttributePanel
         }, enterOnly: true);
 
         StackPanel editors = new StackPanel { Spacing = 2 };
-        editors.Children.Add(box);
+        editors.Children.Add(listRow);
         editors.Children.Add(newGroup.Box);
         newGroup.Box.HorizontalAlignment = HorizontalAlignment.Stretch;
         ProvinceGroup? shownGroup = mixed || shared == null ? null : family.FindGroup(shared);

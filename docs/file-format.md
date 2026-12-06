@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.8
+# Worldbuilder map file format, version 1.9
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -129,6 +129,12 @@ regions. Inside one family, groups nest cleanly.
 - `groups`: each on one `level`; `parent` (optional) is the group it lies
   in and must be on the level just above. So a province is in at most one
   group per level.
+- `favourite` (optional, since 1.9): `true` when the user starred the group;
+  starred groups come first in the app's lists. Left out when not starred.
+- `lastUsed` (optional, since 1.9): a whole number, 0 or more, that grows
+  each time provinces are put in the group: the biggest is the group used
+  last. A counter, not a date, so the file never depends on a clock. Left
+  out when the group was never used (0).
 - Level and group IDs are unique in the whole file. Unknown fields in a
   level or a group are kept.
 
@@ -253,7 +259,7 @@ border's recipe (`style`, `styleVersion`) still names what made it.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.8`), even after opening
+- An app always saves in its own version (today `1.9`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -278,11 +284,14 @@ border's recipe (`style`, `styleVersion`) still names what made it.
   list as an unknown field and shows only the `background` image. Known
   limit: "Save as" into another folder in a 1.7 app copies only the shown
   image, so the other images are missing there (the map still opens).
+  1.9 (0.18.0) adds the optional group `favourite` and `lastUsed`; a 1.8
+  app keeps them as unknown fields of the group (it shows no stars and does
+  not count uses, so a group it uses keeps its old `lastUsed`).
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.8) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.9) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

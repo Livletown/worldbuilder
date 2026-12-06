@@ -243,9 +243,20 @@ public sealed partial class MainWindow
         session?.FitSelected();
     }
 
+    // The Edit shape tool's buttons (0.18.0).
     private void OnRestyleClick(object? sender, RoutedEventArgs e)
     {
-        session?.RestyleSelected();
+        session?.RestyleShapeBorders();
+    }
+
+    private void OnAddNodesClick(object? sender, RoutedEventArgs e)
+    {
+        session?.ShapeEditor.InsertNodesInSelectedSegments();
+    }
+
+    private void OnDeleteNodesClick(object? sender, RoutedEventArgs e)
+    {
+        session?.ShapeEditor.DeleteSelectedNodes();
     }
 
     private void OnMergeClick(object? sender, RoutedEventArgs e)

@@ -9,6 +9,10 @@
     <OutputType>WinExe</OutputType>
     <RootNamespace>Worldbuilder.AppHost</RootNamespace>
     <AssemblyName>Worldbuilder</AssemblyName>
+    <!-- The app icon (0.18.0) put inside Worldbuilder.exe, so Windows shows it
+         on the program file, in the taskbar and in the Start menu. Made from
+         the project owner's drawing: see packaging/icon/make-icons.py. -->
+    <ApplicationIcon>..\..\packaging\icon\worldbuilder.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\1-Model\Worldbuilder.Model.csproj" />

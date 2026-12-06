@@ -87,4 +87,35 @@ public sealed class GroupFamilyFileTests
         MapFileException error = Assert.Throws<MapFileException>(() => MapJsonReader.Read(text));
         Assert.Contains(error.Problems, problem => problem.Contains("needs at least one level", StringComparison.Ordinal));
     }
+
+    // 0.18.0 (format 1.9): stars and "last used" are saved, and written only when set.
+    [Fact]
+    public void Favourite_and_last_used_are_saved_and_read_back()
+    {
+        string text = Triangle(Geography, InLeon).Replace("\"parent\": \"gr-brittany\"", "\"parent\": \"gr-brittany\", \"favourite\": true, \"lastUsed\": 7");
+        Map map = MapJsonReader.Read(text);
+        AttributeDefinition family = map.Attributes.Find("at-geo")!;
+        Assert.True(family.FindGroup("gr-leon")!.Favourite);
+        Assert.Equal(7, family.FindGroup("gr-leon")!.LastUsed);
+        Assert.False(family.FindGroup("gr-brittany")!.Favourite);
+        Assert.Equal(0, family.FindGroup("gr-brittany")!.LastUsed);
+        Assert.Equal(8, family.NextLastUsed());
+
+        string saved = MapJsonWriter.Write(map);
+        Assert.Contains("\"favourite\": true", saved);
+        Assert.Contains("\"lastUsed\": 7", saved);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(saved, "favourite"));  // not written for Brittany
+        Assert.Equal(saved, MapJsonWriter.Write(MapJsonReader.Read(saved)));
+    }
+
+    [Theory]
+    [InlineData("\"lastUsed\": -1", "lastUsed: must be 0 or more")]
+    [InlineData("\"lastUsed\": 1.5", "lastUsed: must be a whole number")]
+    [InlineData("\"favourite\": \"yes\"", "favourite: must be true or false")]
+    public void A_wrong_favourite_or_last_used_gives_a_clear_message(string field, string expected)
+    {
+        string text = Triangle(Geography, InLeon).Replace("\"parent\": \"gr-brittany\"", "\"parent\": \"gr-brittany\", " + field);
+        MapFileException error = Assert.Throws<MapFileException>(() => MapJsonReader.Read(text));
+        Assert.Contains(error.Problems, problem => problem.Contains(expected, StringComparison.Ordinal));
+    }
 }

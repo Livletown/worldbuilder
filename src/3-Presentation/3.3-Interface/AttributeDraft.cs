@@ -120,7 +120,8 @@ public sealed class AttributeDraft
 
         foreach (ProvinceGroup group in attribute.Groups)
         {
-            draft.Groups.Add(new GroupDraft { Id = group.Id, Name = group.Name, ColourText = group.Colour.ToHex(), LevelId = group.LevelId });
+            draft.Groups.Add(new GroupDraft { Id = group.Id, Name = group.Name, ColourText = group.Colour.ToHex(), LevelId = group.LevelId,
+                Favourite = group.Favourite });
         }
 
         return draft;

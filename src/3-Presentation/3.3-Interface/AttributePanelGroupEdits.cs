@@ -11,7 +11,9 @@
 //     groups inside it are left in no group of its level, since a group's
 //     parent must be on the level just above (and so leave the larger
 //     groups too): the status line names them, Ctrl+Z brings all back.
-// Both are one undoable command (ChangeAttributeCommand, subset 1.5).
+//   - a star (0.18.0): makes the group a favourite or not
+//     (FavouriteGroupCommand), so it heads every list of its level.
+// Each is one undoable command (subset 1.5).
 //
 // WHY: the project owner made a group by mistake and looked for a way to
 // remove or rename it next to the list where he saw it. The attribute
@@ -149,8 +151,26 @@ public sealed partial class AttributePanel
         };
         Button remove = new Button { Content = "Remove group" };
         remove.Click += (sender, e) => RemoveGroup(family.Id, group.Id);
+        Button star = new Button { Content = group.Favourite ? "★" : "☆" };
+        ToolTip.SetTip(star, group.Favourite ? "Favourite: click to take the star away" : "Make it a favourite: it comes first in the lists");
+        star.Click += (sender, e) =>
+        {
+            // As in ChangeAndRefresh: the button must not be removed while its click runs.
+            applying = true;
+            try
+            {
+                session?.SetGroupFavourite(family.Id, group.Id, !group.Favourite);
+            }
+            finally
+            {
+                applying = false;
+            }
+
+            Dispatcher.UIThread.Post(Refresh);
+        };
 
         StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        buttons.Children.Add(star);
         buttons.Children.Add(rename);
         buttons.Children.Add(remove);
         StackPanel all = new StackPanel { Spacing = 2 };
