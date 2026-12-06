@@ -9,6 +9,12 @@
 // Since step 10c cities have values too: the same map mode also colours
 // each city's square (ICityColouring, used by FeaturePainter).
 //
+// Since 0.19.0 it also names regions (IRegionNaming): the key of a value is
+// "c:" and the choice's ID for a category, "g:" and the group's ID on the
+// shown level for a group family, "y:"/"n:" for yes/no, "#:" and the number,
+// "t:" and the text. Only categories and groups have names to write on the
+// map; the other kinds still give keys, for the borders between values.
+//
 // WHY A FUNCTION FOR THE BOOK: the attribute book is replaced by a new one
 // at every change (it is never changed in place). Asking "what is the book
 // now?" each time means this colouring never shows old values.
@@ -17,11 +23,12 @@ using System;
 using Avalonia.Media;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.Labels;
 
 namespace Worldbuilder.Presentation.Rendering;
 
 /// <summary>Colours provinces by one attribute (see the file header).</summary>
-public sealed class AttributeColouring : IProvinceColouring, ICityColouring
+public sealed class AttributeColouring : IProvinceColouring, ICityColouring, IRegionNaming
 {
     /// <summary>The colour of a province that has no value (light grey).</summary>
     public static readonly Color NoValueColour = Color.FromRgb(0xD9, 0xD9, 0xD9);
@@ -46,6 +53,104 @@ public sealed class AttributeColouring : IProvinceColouring, ICityColouring
 
     /// <summary>For a group family: the level shown; otherwise null.</summary>
     public string? LevelId { get; }
+
+    /// <inheritdoc/>
+    public string ModeKey
+    {
+        get { return MapLook.ModeKey(AttributeId, LevelId); }
+    }
+
+    /// <inheritdoc/>
+    public object? ValuesVersion
+    {
+        get { return currentBook(); }
+    }
+
+    /// <inheritdoc/>
+    public string? RegionKeyOf(string provinceId)
+    {
+        ArgumentNullException.ThrowIfNull(provinceId);
+        AttributeBook book = currentBook();
+        AttributeDefinition? attribute = book.Find(AttributeId);
+        AttributeValue? value = book.ValueOf(AttributeId, provinceId);
+        if (attribute == null || value == null || !value.Fits(attribute))
+        {
+            return null;
+        }
+
+        switch (attribute.Kind)
+        {
+            case AttributeKind.Category:
+                return "c:" + value.ChoiceId;
+            case AttributeKind.Groups:
+                ProvinceGroup? group = LevelId == null ? attribute.FindGroup(value.ChoiceId!) : attribute.GroupAtLevel(value.ChoiceId!, LevelId);
+                return group == null ? null : "g:" + group.Id;
+            case AttributeKind.YesNo:
+                return value.Yes ? "y:" : "n:";
+            case AttributeKind.Number:
+                return "#:" + AttributeColours.FormatNumber(value.Number);
+            case AttributeKind.Text:
+                return value.Text!.Length > 0 ? "t:" + value.Text : null;
+            default:
+                return null;
+        }
+    }
+
+    /// <inheritdoc/>
+    public int LargerGroupsApart(string firstProvinceId, string secondProvinceId)
+    {
+        AttributeBook book = currentBook();
+        AttributeDefinition? family = book.Find(AttributeId);
+        if (family == null || family.Kind != AttributeKind.Groups || LevelId == null)
+        {
+            return 0;
+        }
+
+        int shown = family.LevelIndex(LevelId);
+        AttributeValue? first = book.ValueOf(AttributeId, firstProvinceId);
+        AttributeValue? second = book.ValueOf(AttributeId, secondProvinceId);
+        string? firstGroup = first != null && first.Fits(family) ? first.ChoiceId : null;
+        string? secondGroup = second != null && second.Fits(family) ? second.ChoiceId : null;
+
+        // From the largest level down: the first level where the two
+        // provinces' groups differ tells how far apart they are.
+        for (int level = family.Levels.Count - 1; level > shown && shown >= 0; level--)
+        {
+            string levelId = family.Levels[level].Id;
+            ProvinceGroup? a = firstGroup == null ? null : family.GroupAtLevel(firstGroup, levelId);
+            ProvinceGroup? b = secondGroup == null ? null : family.GroupAtLevel(secondGroup, levelId);
+            if (a?.Id != b?.Id)
+            {
+                return level - shown;
+            }
+        }
+
+        return 0;
+    }
+
+    /// <inheritdoc/>
+    public string NameOfRegion(string key, ProvinceMap map)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        AttributeDefinition? attribute = currentBook().Find(AttributeId);
+        if (attribute == null || key.Length < 2)
+        {
+            return "";
+        }
+
+        string id = key.Substring(2);
+        if (key.StartsWith("c:", StringComparison.Ordinal))
+        {
+            return attribute.FindChoice(id)?.Name ?? "";
+        }
+
+        if (key.StartsWith("g:", StringComparison.Ordinal))
+        {
+            return attribute.FindGroup(id)?.Name ?? "";
+        }
+
+        return "";
+    }
 
     /// <inheritdoc/>
     public Color ColourOf(Province province)

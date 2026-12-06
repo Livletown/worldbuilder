@@ -169,6 +169,31 @@
               <CheckBox x:Name="ShowImageMenuCheck" IsChecked="True" IsHitTestVisible="False" />
             </MenuItem.Icon>
           </MenuItem>
+          <MenuItem x:Name="NamesMenuItem" Header="Show _names on the map" InputGesture="K" Click="OnNamesMenuClick"
+                    ToolTip.Tip="Writes the name of each area of touching provinces with the same value, in the shown map mode">
+            <MenuItem.Icon>
+              <CheckBox x:Name="NamesMenuCheck" IsChecked="False" IsHitTestVisible="False" />
+            </MenuItem.Icon>
+          </MenuItem>
+          <MenuItem Header="_Borders">
+            <MenuItem x:Name="AllBordersMenuItem" Header="_Every province border" Click="OnBordersMenuClick">
+              <MenuItem.Icon>
+                <CheckBox x:Name="AllBordersMenuCheck" IsChecked="True" IsHitTestVisible="False" />
+              </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem x:Name="FaintBordersMenuItem" Header="_Faint province borders, strong between values" Click="OnBordersMenuClick">
+              <MenuItem.Icon>
+                <CheckBox x:Name="FaintBordersMenuCheck" IsChecked="False" IsHitTestVisible="False" />
+              </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem x:Name="ValueBordersMenuItem" Header="_Only borders between values" Click="OnBordersMenuClick">
+              <MenuItem.Icon>
+                <CheckBox x:Name="ValueBordersMenuCheck" IsChecked="False" IsHitTestVisible="False" />
+              </MenuItem.Icon>
+            </MenuItem>
+          </MenuItem>
+          <MenuItem x:Name="LookMenuItem" Header="Names and borders _look..." Click="OnLookMenuClick" />
+          <Separator />
           <MenuItem x:Name="ZoomAllMenuItem" Header="_Zoom to the whole map" Click="OnZoomAllClick" />
         </MenuItem>
         <MenuItem Header="_Map">

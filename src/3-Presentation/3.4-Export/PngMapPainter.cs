@@ -4,7 +4,8 @@
 //   1. works out the picture's size (ExportLayout);
 //   2. draws, on a pretend screen enlarged Zoom times, exactly what the
 //      window draws: provinces and borders (MapPainter), then rivers and
-//      cities (FeaturePainter), then the legend in the lower-left corner;
+//      cities (FeaturePainter), then (0.19.0) the names of regions, then
+//      the legend in the lower-left corner;
 //   3. turns the pixels into the bytes of a .png file.
 //
 // WHY THE SCREEN'S OWN PAINTERS: an exported picture must match what the
@@ -73,10 +74,11 @@ public static class PngMapPainter
         using (DrawingContext context = picture.CreateDrawingContext())
         using (context.PushTransform(Matrix.CreateScale(layout.Zoom, layout.Zoom)))
         {
-            MapPainter painter = new MapPainter { Colouring = colouring, PixelRatio = layout.Zoom };
+            MapPainter painter = new MapPainter { Colouring = colouring, PixelRatio = layout.Zoom, Look = scene.Look };
             painter.PaintMap(context, scene.Shapes, layout.Viewport, screen);
             FeaturePainter.Paint(context, ShownFeatures(scene.Features, settings), layout.Viewport, screen,
                 colouring as ICityColouring, settings.ShowCityNames);
+            painter.PaintNames(context, scene.Shapes, layout.Viewport, screen);
             if (settings.ShowLegend)
             {
                 LegendLayout legend = LegendLayout.For(scene.LegendAt(dateId), scene.DateLabel(dateId), layout.ScreenPixelsHigh);

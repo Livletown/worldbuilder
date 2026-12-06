@@ -23,6 +23,10 @@
 //
 // Lone lines (step 6b, LoneLines.cs) are drawn last on the map sheet, in
 // their own colour and twice as thick, with a dot on each loose end.
+//
+// Since 0.19.0 the map's look (MapLook, subset 1.8) decides which borders
+// are drawn (MapPainterBorders.cs) and whether the names of regions are
+// written (PaintNames, NameLabels.cs).
 
 using System;
 using System.Collections.Generic;
@@ -30,11 +34,12 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.Labels;
 
 namespace Worldbuilder.Presentation.Rendering;
 
 /// <summary>Draws the map into an Avalonia drawing context (see the file header).</summary>
-public sealed class MapPainter
+public sealed partial class MapPainter
 {
     /// <summary>The colour behind the map (where there is no province).</summary>
     public static readonly Color BackgroundColour = Color.FromRgb(0xE9, 0xEE, 0xF2);
@@ -61,6 +66,12 @@ public sealed class MapPainter
     // thousands of times per picture.
     private readonly Dictionary<Color, IBrush> brushes = new Dictionary<Color, IBrush>();
     private double fillOpacity = 1.0;
+
+    /// <summary>How names and borders look (the open map's look; the default look draws every province border and no names).</summary>
+    public MapLook Look { get; set; } = MapLook.Default;
+
+    /// <summary>The names of regions, kept between pictures (see NameLabels.cs).</summary>
+    public NameLabels Names { get; } = new NameLabels();
 
     /// <summary>The colouring used for fills (the current map mode).</summary>
     public IProvinceColouring Colouring { get; set; } = new DistinctColouring();
@@ -148,17 +159,40 @@ public sealed class MapPainter
 
         // Pens are given in map units because the transform below scales
         // them too; dividing by the scale keeps them 1 pixel wide on screen.
-        Pen borderPen = new Pen(BrushOf(BorderColour), BorderPixels / viewport.Scale);
+        // The look may ask for faint or hidden province borders (MapPainterBorders.cs).
+        BorderDisplay display = Colouring is IRegionNaming ? Look.Borders : BorderDisplay.AllProvinces;
+        Pen? borderPen = ProvincePen(display, viewport);
         using (context.PushClip(new Rect(size)))
         using (context.PushTransform(MapToScreen(viewport)))
         {
             foreach (string provinceId in shapes.Index.FindTouching(visible))
             {
-                IBrush fill = BrushOf(WithOpacity(Colouring.ColourOf(shapes.ProvinceOf(provinceId))));
-                context.DrawGeometry(fill, borderPen, shapes.GeometryAt(provinceId, level));
+                Color colour = WithOpacity(Colouring.ColourOf(shapes.ProvinceOf(provinceId)));
+                IBrush fill = BrushOf(colour);
+                context.DrawGeometry(fill, borderPen ?? SeamPen(colour, viewport), shapes.GeometryAt(provinceId, level));
                 LastDrawnCount++;
             }
+
+            if (display != BorderDisplay.AllProvinces)
+            {
+                PaintValueBorders(context, shapes, (IRegionNaming)Colouring, visible, level, viewport);
+            }
+
+            if (Look.LargerGroupBorders && Colouring is IRegionNaming naming)
+            {
+                PaintLargerGroupBorders(context, shapes, naming, visible, level, viewport);
+            }
         }
+    }
+
+    /// <summary>Writes the names of regions on top of the map, when the look shows them in the shown map mode.</summary>
+    /// <param name="context">Where to draw.</param>
+    /// <param name="shapes">The prepared provinces, or null.</param>
+    /// <param name="viewport">The current pan and zoom.</param>
+    /// <param name="size">The size of the drawing area in pixels.</param>
+    public void PaintNames(DrawingContext context, ProvinceShapes? shapes, Viewport viewport, Size size)
+    {
+        Names.Paint(context, shapes, Colouring, Look, viewport, size);
     }
 
     /// <summary>Draws the lone lines and their loose ends on top of the map (see the file header).</summary>

@@ -51,7 +51,10 @@ public sealed partial class MainWindow
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
         BoundingBox shownArea = MapArea.Viewport.VisibleMapBox(MapArea.Bounds.Width, MapArea.Bounds.Height);
         MapExportRequest request = new MapExportRequest(session.Editor.Map, session.Editor.Features, session.Editor.Timed,
-            ShownAttributeId, ShownLevelId, session.Editor.ShownDateId, shownArea, choices);
+            ShownAttributeId, ShownLevelId, session.Editor.ShownDateId, shownArea, choices)
+        {
+            Look = session.Editor.Look,
+        };
         try
         {
             await exporter.ExportAsync(request, path);
