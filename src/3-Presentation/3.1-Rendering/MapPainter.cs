@@ -80,7 +80,10 @@ public sealed partial class MapPainter
     public IProvinceColouring Colouring { get; set; } = new DistinctColouring();
 
     /// <summary>The width of each stripe of a striped province (overlapping groups, format 1.11), in screen pixels.</summary>
-    public double StripePixels { get; set; } = 8;
+    public double StripePixels { get; set; } = UsualStripePixels;
+
+    /// <summary>The usual stripe width in screen pixels (also used by the SVG export, so pictures match the screen).</summary>
+    public const double UsualStripePixels = 8;
 
     /// <summary>An image drawn under the provinces, to trace over, or null for none.</summary>
     public IImage? BackgroundImage { get; set; }

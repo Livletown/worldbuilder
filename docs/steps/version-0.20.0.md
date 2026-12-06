@@ -34,8 +34,8 @@ Map labels and group-only borders are built in another thread.
   larger group and in other ones (`otherParents`). Its provinces count in
   each; the larger level's map mode draws them striped in all their colours
   (`MapPainterStripes.cs`, only the visible part). The legend counts them in
-  each group. A 1.10 app sees only the main larger group. **Not done**: SVG
-  and PNG export draw the main colour only (no stripes).
+  each group. A 1.10 app sees only the main larger group. Exports: striped in
+  both formats since 0.20.1 (`version-0.20.1.md`).
 - Attributes and groups have `tags` and `hidden`. View > Show hidden; View >
   Hide or show by tag...; a Tag filter above the map modes (a family also
   shows when one of its groups has the tag). The group list window edits

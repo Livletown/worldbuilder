@@ -74,13 +74,19 @@ public static class SvgLayerWriter
         IRegionNaming? naming = colouring as IRegionNaming;
         BorderDisplay display = naming == null ? BorderDisplay.AllProvinces : scene.Look.Borders;
         string seamWidth = SvgText.Number6(MapPainter.BorderPixels / layout.Viewport.Scale);
+
+        // A province in several larger groups (format 1.11) is striped, as on screen.
+        IStripedColouring? striped = colouring as IStripedColouring;
+        SvgStripes stripes = new SvgStripes(index, MapPainter.UsualStripePixels / layout.Viewport.Scale);
         for (int i = 0; i < provinceIds.Count; i++)
         {
             Province province = scene.Shapes.ProvinceOf(provinceIds[i]);
             string outline = "#" + SvgMapWriter.OutlineId(i);
             string fill = SvgText.Colour(colouring.ColourOf(province));
+            IReadOnlyList<Color>? stripeColours = striped?.StripesOf(province);
+            string paint = stripeColours == null ? fill : stripes.FillOf(stripeColours);
             svg.Append("<use xlink:href=\"").Append(outline)
-                .Append("\" fill=\"").Append(fill).Append('"');
+                .Append("\" fill=\"").Append(paint).Append('"');
             if (display == BorderDisplay.ValuesOnly)
             {
                 svg.Append(" stroke=\"").Append(fill).Append("\" stroke-width=\"").Append(seamWidth).Append('"');
@@ -96,6 +102,7 @@ public static class SvgLayerWriter
             svg.Append("/>\n");
         }
 
+        stripes.WriteDefinitions(svg);
         int decimals = SvgText.DecimalsFor(layout.Viewport.Scale * layout.Zoom);
         if (display == BorderDisplay.AllProvinces)
         {
