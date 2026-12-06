@@ -15,7 +15,8 @@
 // With more than 10 values (groups of a level, or category values), only
 // the favourites are listed unless "All" is ticked (after 0.18.0, the
 // project owner's request); the star button stars the value painted.
-// The brush size is in the same row (MainWindowPaintOptions.cs).
+// The brush size is in the same row (MainWindowPaintOptions.cs), and so are
+// "New value..." and "New attribute..." (MainWindowPaintNew.cs).
 // Shift-click with the Paint tool picks a province's value up; the row
 // then shows it.
 //
@@ -108,6 +109,7 @@ public sealed partial class MainWindow
         PaintFindButton.IsVisible = attribute != null && ShownGroupLevelId != null;
         PaintAllCheck.IsVisible = attribute != null && ValueCount(attribute) > FavouritesOnlyAbove;
         PaintNumberModeBox.IsVisible = attribute != null && attribute.Kind == AttributeKind.Number;
+        ShowPaintNewButtons(attribute);  // MainWindowPaintNew.cs
         PaintHint.Text = attribute == null
             ? "Select a map mode"
             : (attribute.Kind == AttributeKind.FromNewerApp ? "Made by a newer version of the app: cannot be painted here." : FavouritesHint(attribute));

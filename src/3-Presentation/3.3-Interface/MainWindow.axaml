@@ -299,6 +299,9 @@
               <ComboBoxItem Content="Subtract" />
             </ComboBox>
             <TextBox x:Name="PaintTextBox" Width="160" Margin="0,0,6,0" IsVisible="False" PlaceholderText="value (empty: none)" />
+            <!-- After 0.23.0 (the project owner's request): make a value, a group or a whole attribute without leaving Paint. -->
+            <Button x:Name="PaintNewValueButton" Content="New value..." Click="OnPaintNewValueClick" IsVisible="False" ToolTip.Tip="Make a new value of the map mode shown (name, colour) and paint with it at once" />
+            <Button x:Name="PaintNewAttributeButton" Content="New attribute..." Click="OnPaintNewAttributeClick" ToolTip.Tip="Make a new attribute or group family (the attribute window) and show its map mode, ready to paint" />
             <Border Classes="separator" />
             <TextBlock Text="Brush" />
             <Slider x:Name="PaintBrushSlider" Minimum="0" Maximum="150" Value="0" Width="110" ToolTip.Tip="The brush's radius in pixels: 0 paints only the province under the cursor's point; bigger paints every province under a circle" />
