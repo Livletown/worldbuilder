@@ -14,6 +14,7 @@ public sealed partial class MainWindow
 {
     // The name lists of this computer (set once, in the constructor).
     private readonly NameListKeeper names;
+    private readonly LineagePresetKeeper presets;  // the lineage generator's presets (LineageGeneratorWindow.cs)
 
     /// <summary>The name lists of this computer, used by every Generate button.</summary>
     public NameListKeeper Names

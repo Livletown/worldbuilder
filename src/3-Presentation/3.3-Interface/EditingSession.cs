@@ -148,6 +148,12 @@ public sealed partial class EditingSession
     /// </summary>
     public NameListKeeper Names { get; set; } = new NameListKeeper();
 
+    /// <summary>
+    /// The lineage generator's presets of this computer ("Medieval", "Elves"...).
+    /// Like the name lists, they belong to the app; by default, in memory only.
+    /// </summary>
+    public LineagePresetKeeper Presets { get; set; } = new LineagePresetKeeper();
+
     /// <summary>The eraser.</summary>
     public EraserTool Eraser { get; }
 

@@ -1,0 +1,266 @@
+// LineageGenerator.cs
+//
+// WHAT: the lineage generator (spec 5.2): makes the DESCENDANTS OF ONE
+// COUPLE over N generations: children, their spouses (new people), birth
+// and death numbers, and first names from the user's name lists. It
+// changes nothing in the map: it returns a GeneratedFamily for the
+// preview, and "Keep" adds it with one command (AddFamilyCommand, 1.5).
+//
+// THE COUPLE: an existing character (the "founder") and their spouse:
+// the latest marriage of the founder that has no divorce; when there is
+// none, the generator makes a spouse too (slot "S", see GeneratedFamily).
+//
+// HOW, GENERATION BY GENERATION (the numbers come from LineageSettings):
+//   1. each couple has "children min to max" children; the first is born
+//      "years between children" after the wedding, each next one the same
+//      way after the previous; no child is born once the mother is past
+//      the last child's age, or after the mother's death, or more than a
+//      year after the father's death;
+//   2. each child: adopted (the couple are adoptive parents), else maybe
+//      born out of wedlock (only the descendant is a parent: the other
+//      parent is not made), a sex (half and half), dies young or lives
+//      "lifespan min to max" years, a lineage by the lineages' rule
+//      (LineageInheritance, spec 1.4), a first name (NamePicker: sometimes
+//      a parent's or grandparent's);
+//   3. a grown-up child marries at the "share who marry": a new spouse of
+//      the other sex, of a marriage age too, with the spouse lineage
+//      picked in the window (none by default); the couple then has
+//      children in the next generation (LineageGeneratorPeople.cs).
+// Every person made gets the founder's character values (culture,
+// religion...) as they were at the founder's birth (inferred from spec
+// 5.2 "the couple's culture value"), so names come from the same list.
+//
+// REPEATABLE: all chances come from SeededRandom, always drawn in the same
+// order, so the same seed, numbers, founder and lists make the same family
+// (only the people's IDs differ). People locked in the preview are taken
+// from the previous try instead of being drawn (GeneratedFamily.Expand).
+//
+// SPEED: the new people are added to the book once per generation
+// (CharacterBook.WithMany), because the book checks its rules each time.
+
+using System;
+using System.Collections.Generic;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Characters;
+
+namespace Worldbuilder.Model.Generators;
+
+/// <summary>What the lineage generator needs (see LineageGenerator).</summary>
+public sealed record LineageRequest
+{
+    /// <summary>Creates a request.</summary>
+    /// <param name="book">The map's characters (the founder must be among them).</param>
+    /// <param name="founderId">The founder's ID.</param>
+    /// <param name="settings">The numbers (checked by the generator).</param>
+    /// <param name="seed">The seed: the same seed remakes the same family.</param>
+    /// <param name="names">The name lists of this computer.</param>
+    public LineageRequest(CharacterBook book, string founderId, LineageSettings settings, long seed, NameLibrary names)
+    {
+        Book = book ?? throw new ArgumentNullException(nameof(book));
+        FounderId = founderId ?? throw new ArgumentNullException(nameof(founderId));
+        Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        Seed = seed;
+        Names = names ?? throw new ArgumentNullException(nameof(names));
+    }
+
+    /// <summary>The map's characters.</summary>
+    public CharacterBook Book { get; }
+
+    /// <summary>The founder's ID.</summary>
+    public string FounderId { get; }
+
+    /// <summary>The numbers.</summary>
+    public LineageSettings Settings { get; }
+
+    /// <summary>The seed.</summary>
+    public long Seed { get; }
+
+    /// <summary>The name lists.</summary>
+    public NameLibrary Names { get; }
+
+    /// <summary>The founder's birth number when the founder has none (for example the date shown).</summary>
+    public double FounderBirthIfUnknown { get; init; }
+
+    /// <summary>The number of the date shown (for name lists of people without birth: unused by made people, who all have one).</summary>
+    public double ShownNumber { get; init; }
+
+    /// <summary>The lineage given to every new spouse, or null for none.</summary>
+    public string? SpouseLineageId { get; init; }
+
+    /// <summary>The previous try, whose locked people are kept, or null.</summary>
+    public GeneratedFamily? Previous { get; init; }
+
+    /// <summary>The slots locked in the previous try (see GeneratedFamily.Expand).</summary>
+    public IReadOnlyCollection<string> Locked { get; init; } = new List<string>();
+}
+
+/// <summary>Makes the descendants of one couple (see the file header).</summary>
+public sealed partial class LineageGenerator
+{
+    /// <summary>The most people one run makes; past it the run stops and says so.</summary>
+    public const int MostPeople = 5000;
+
+    private readonly LineageRequest request;
+    private readonly LineageSettings settings;
+    private readonly SeededRandom random;
+    private readonly HashSet<string> kept;
+    private readonly List<(string Slot, Character Person)> made = new List<(string Slot, Character Person)>();
+    private readonly List<(string Slot, Marriage Marriage)> madeMarriages = new List<(string Slot, Marriage Marriage)>();
+    private readonly List<Character> batch = new List<Character>();
+    private readonly List<Marriage> batchMarriages = new List<Marriage>();
+    private readonly List<string> notes = new List<string>();
+    private CharacterBook book;
+    private List<CharacterValue> startingValues = new List<CharacterValue>();
+
+    private LineageGenerator(LineageRequest request)
+    {
+        this.request = request;
+        settings = request.Settings.Checked();
+        random = new SeededRandom(request.Seed);
+        kept = request.Previous == null ? new HashSet<string>() : GeneratedFamily.Expand(request.Locked);
+        book = request.Book;
+    }
+
+    /// <summary>Makes a family (see the file header).</summary>
+    /// <param name="request">The founder, numbers, seed, lists and locked people.</param>
+    /// <returns>The family, for the preview.</returns>
+    /// <exception cref="ArgumentException">When the founder is not in the book.</exception>
+    public static GeneratedFamily Generate(LineageRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new LineageGenerator(request).Make();
+    }
+
+    // The couple whose children are made next. "Slot" is the descendant's
+    // slot ("" for the founder); the partner may be missing for an
+    // existing founder whose spouse is not known (never for made people).
+    private sealed record Couple(string Slot, Character Descendant, double DescendantBirth, double DescendantDeath,
+        Character Partner, double PartnerBirth, double PartnerDeath, double Married, int Generation);
+
+    private GeneratedFamily Make()
+    {
+        Character founder = book.Find(request.FounderId)
+            ?? throw new ArgumentException("The founder is no longer in the map.", nameof(request));
+        Couple root = MakeRootCouple(founder);
+        AddBatchToBook();
+        List<Couple> current = new List<Couple> { root };
+        for (int generation = 1; generation <= settings.Generations && current.Count > 0; generation++)
+        {
+            List<Couple> next = new List<Couple>();
+            foreach (Couple couple in current)
+            {
+                MakeChildren(couple, generation, next);
+            }
+
+            AddBatchToBook();
+            current = next;
+        }
+
+        return new GeneratedFamily(request.Seed, settings, founder.Id, made, madeMarriages, book, string.Join(" ", notes));
+    }
+
+    // The founder and their spouse: the latest marriage without a divorce,
+    // else a spouse made here (slot "S").
+    private Couple MakeRootCouple(Character founder)
+    {
+        double founderBirth = founder.Birth.Number ?? request.FounderBirthIfUnknown;
+        double founderDeath = founder.Death.Number ?? founderBirth + settings.LifespanMax;
+        Marriage? existing = null;
+        foreach (Marriage marriage in book.MarriagesOf(founder.Id))
+        {
+            if (marriage.Divorced.IsUnknown)
+            {
+                existing = marriage;  // the last one found is the latest
+            }
+        }
+
+        Character? partner = existing == null ? null : book.Find(existing.OtherThan(founder.Id));
+        startingValues = StartingValues(founder, partner, founderBirth);
+        if (existing != null && partner != null)
+        {
+            double partnerBirth = partner.Birth.Number ?? founderBirth;
+            double partnerDeath = partner.Death.Number ?? partnerBirth + settings.LifespanMax;
+            double married = existing.Married.Number ?? founderBirth + random.Between(settings.MarriageAgeMin, settings.MarriageAgeMax);
+            return new Couple("", founder, founderBirth, founderDeath, partner, partnerBirth, partnerDeath, married, 0);
+        }
+
+        Couple? withNewSpouse = MakeSpouse("", founder, founderBirth, founderDeath, 0, mustMarry: true);
+        return withNewSpouse!;  // never null when the marriage is forced
+    }
+
+    // The founder's (else the spouse's) character values at the founder's
+    // birth, as values "from the start", given to every person made.
+    private List<CharacterValue> StartingValues(Character founder, Character? partner, double at)
+    {
+        List<CharacterValue> values = new List<CharacterValue>();
+        foreach (AttributeDefinition attribute in book.CharacterAttributes)
+        {
+            AttributeValue? value = founder.ValueAt(attribute.Id, at) ?? partner?.ValueAt(attribute.Id, at);
+            if (value != null)
+            {
+                values.Add(new CharacterValue(attribute.Id, null, value));
+            }
+        }
+
+        return values;
+    }
+
+    // The people made since the last call join the book, so that the next
+    // generation finds its parents (lineage rule, names after ancestors).
+    private void AddBatchToBook()
+    {
+        if (batch.Count == 0 && batchMarriages.Count == 0)
+        {
+            return;
+        }
+
+        book = book.WithMany(batch, batchMarriages);
+        batch.Clear();
+        batchMarriages.Clear();
+    }
+
+    // Records a new person (in the result and in the next batch).
+    private void Add(string slot, Character person)
+    {
+        made.Add((slot, person));
+        batch.Add(person);
+    }
+
+    // The person kept from the previous try in this slot, or null.
+    private Character? KeptIn(string slot)
+    {
+        if (request.Previous == null || !kept.Contains(slot))
+        {
+            return null;
+        }
+
+        return request.Previous.InSlot(slot);
+    }
+
+    // The highest child number kept under a couple: "2.3" kept under "2." gives 3.
+    private int HighestKeptChild(string prefix)
+    {
+        int highest = 0;
+        foreach (string slot in kept)
+        {
+            if (!slot.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            string rest = slot.Substring(prefix.Length);
+            int digits = 0;
+            while (digits < rest.Length && char.IsAsciiDigit(rest[digits]))
+            {
+                digits++;
+            }
+
+            if (digits > 0 && int.TryParse(rest.AsSpan(0, digits), out int number))
+            {
+                highest = Math.Max(highest, number);
+            }
+        }
+
+        return highest;
+    }
+}

@@ -48,9 +48,12 @@ public sealed partial class MainWindow : Window
     /// <param name="startupFile">A map file to open at start, or null for the demo map.</param>
     /// <param name="exporter">Making SVG and PNG pictures (step 11), or null to switch Export off.</param>
     /// <param name="nameLists">Where the name lists of this computer are kept (format 1.17), or null to keep them in memory only.</param>
-    public MainWindow(IMapFiles? files, string? startupFile, IMapExport? exporter = null, INameListStore? nameLists = null)
+    /// <param name="lineagePresets">Where the lineage generator's presets are kept, or null to keep them in memory only.</param>
+    public MainWindow(IMapFiles? files, string? startupFile, IMapExport? exporter = null, INameListStore? nameLists = null,
+        ILineagePresetStore? lineagePresets = null)
     {
         names = new NameListKeeper(nameLists);
+        presets = new LineagePresetKeeper(lineagePresets);
         this.files = files;
         this.exporter = exporter;
         this.startupFile = startupFile;
