@@ -13,7 +13,8 @@
 //      each province's dated values (HistoryJson.cs), (format 1.6) custom
 //      border styles (CustomStylesJson.cs), (format 1.7) the cities' values
 //      (read with the provinces' values), (format 1.10) the look of names
-//      and borders (LookJson.cs), noting every missing or wrong
+//      and borders (LookJson.cs), (format 1.13) the characters and
+//      marriages (CharactersJson.cs), noting every missing or wrong
 //      field. Unknown fields are kept (ExtraFields).
 //   5. Check the map's consistency with MapValidator (IDs exist, rings close...).
 //   6. If anything went wrong, throw ONE MapFileException listing every problem.
@@ -33,6 +34,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.Labels;
 using Worldbuilder.Model.MapDocument;
@@ -118,6 +120,7 @@ public static class MapJsonReader
             otherBackgrounds.RemoveAt(0);
         }
         MapLook look = LookJson.Read(top, problems);
+        CharacterBook characters = CharactersJson.Read(top, problems);  // format 1.13
         ExtraFields mapExtras = top.Extras(FieldNames.KnownAtTop);
 
         if (problems.Count > 0)
@@ -129,7 +132,7 @@ public static class MapJsonReader
         try
         {
             map = new MapDocument(points, borders, recipes, provinces, mapExtras, background, attributes, features,
-                timeline, changes, otherBackgrounds, look);
+                timeline, changes, otherBackgrounds, look, characters);
         }
         catch (ArgumentException broken)
         {

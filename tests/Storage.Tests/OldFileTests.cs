@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -170,6 +170,15 @@ public sealed class OldFileTests
         Assert.Equal(AtLeast(version, 12) ? "lk-substate" : null,
             map.Time.StateAt("dt-1066").Find("at-states")?.FindState("st-westmarch")?.KindId);
         Assert.True(!AtLeast(version, 12) || map.Time.StateAt("dt-1204").Find("at-states")!.FindState("st-westmarch")!.UpperId == null);
+        // 1.13: characters and marriages (Aldric and Matilda's family).
+        Model.Characters.CharacterBook people = map.Characters;
+        Assert.Equal(AtLeast(version, 13) ? 5 : 0, people.Characters.Count);
+        Assert.Equal(AtLeast(version, 13) ? 2 : 0, people.Marriages.Count);
+        Assert.Equal(AtLeast(version, 13) ? "c. 1010" : null, people.Find("ch-aldric")?.Birth.Shown);
+        Assert.Equal(AtLeast(version, 13) ? "ch-matilda" : null, people.Find("ch-edwin")?.MotherId);
+        Assert.Equal(AtLeast(version, 13), people.Find("ch-osric")?.OutOfWedlock == true);
+        Assert.Equal(AtLeast(version, 13), people.Find("ch-wenna")?.AdoptiveParentIds.Count == 1);
+        Assert.Equal(AtLeast(version, 13) ? "soon after" : null, people.FindMarriage("mg-edwin-first")?.Divorced.Shown);
         if (version.Major == 1 && version.Minor == 7)
         {
             Assert.Equal(9000, map.Time.StateAt("dt-1066").ValueOf("at-population", "ct-westhold")?.Number);
