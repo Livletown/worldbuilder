@@ -1,6 +1,6 @@
 // AttributeKind.cs
 //
-// WHAT: the kinds of attribute a user can create (Alban's choice, decision
+// WHAT: the kinds of attribute a user can create (the project owner's choice, decision
 // card of 5 December 2026: categories, numbers, text, yes/no; no links yet),
 // and (step 7 part B) group families: nested groups of provinces, and
 // (format 1.12) states: states inside states at any depth.
