@@ -14,6 +14,7 @@
 // now?" each time means this colouring never shows old values.
 
 using System;
+using System.Collections.Generic;
 using Avalonia.Media;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
@@ -21,7 +22,7 @@ using Worldbuilder.Model.Geometry;
 namespace Worldbuilder.Presentation.Rendering;
 
 /// <summary>Colours provinces by one attribute (see the file header).</summary>
-public sealed class AttributeColouring : IProvinceColouring, ICityColouring
+public sealed class AttributeColouring : IProvinceColouring, ICityColouring, IStripedColouring
 {
     /// <summary>The colour of a province that has no value (light grey).</summary>
     public static readonly Color NoValueColour = Color.FromRgb(0xD9, 0xD9, 0xD9);
@@ -52,6 +53,27 @@ public sealed class AttributeColouring : IProvinceColouring, ICityColouring
     {
         ArgumentNullException.ThrowIfNull(province);
         return ColourOfValue(province.Id) ?? NoValueColour;
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<Color>? StripesOf(Province province)
+    {
+        ArgumentNullException.ThrowIfNull(province);
+        AttributeBook book = currentBook();
+        AttributeDefinition? attribute = book.Find(AttributeId);
+        List<MapColour>? colours = attribute == null ? null : AttributeColours.StripesOf(attribute, book.ValueOf(AttributeId, province.Id), LevelId);
+        if (colours == null)
+        {
+            return null;
+        }
+
+        List<Color> stripes = new List<Color>();
+        foreach (MapColour colour in colours)
+        {
+            stripes.Add(Color.FromRgb(colour.Red, colour.Green, colour.Blue));
+        }
+
+        return stripes;
     }
 
     /// <inheritdoc/>

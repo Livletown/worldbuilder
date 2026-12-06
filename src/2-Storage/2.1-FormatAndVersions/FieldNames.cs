@@ -99,6 +99,18 @@ public static class FieldNames
     public const string Favourite = "favourite";
     public const string LastUsed = "lastUsed";
 
+    /// <summary>A group's other larger groups (format 1.10, overlapping families).</summary>
+    public const string OtherParents = "otherParents";
+
+    /// <summary>A group family's switch: groups may lie in several larger groups (format 1.10).</summary>
+    public const string Overlapping = "overlapping";
+
+    /// <summary>The tags of an attribute or a group (format 1.10).</summary>
+    public const string Tags = "tags";
+
+    /// <summary>True when an attribute or a group is hidden from the lists (format 1.10).</summary>
+    public const string Hidden = "hidden";
+
     // A river (step 7b, format 1.4). "id", "name", "line" and "recipe" are shared above.
     public const string Magnet = "magnet";
     public const string Split = "split";
@@ -144,7 +156,7 @@ public static class FieldNames
     /// </summary>
     public static readonly IReadOnlyList<string> KnownInAttribute = new[]
     {
-        Id, Name, Kind, Choices, Low, High, LowColour, HighColour, YesColour, NoColour, Levels, Groups,
+        Id, Name, Kind, Choices, Low, High, LowColour, HighColour, YesColour, NoColour, Levels, Groups, Overlapping, Tags, Hidden,
     };
 
     /// <summary>Fields known in a choice of a category attribute.</summary>
@@ -154,7 +166,7 @@ public static class FieldNames
     public static readonly IReadOnlyList<string> KnownInLevel = new[] { Id, Name };
 
     /// <summary>Fields known in a group of a group family (step 7 part B; "favourite" and "lastUsed" since 1.9).</summary>
-    public static readonly IReadOnlyList<string> KnownInGroup = new[] { Id, Name, Colour, Level, Parent, Favourite, LastUsed };
+    public static readonly IReadOnlyList<string> KnownInGroup = new[] { Id, Name, Colour, Level, Parent, Favourite, LastUsed, OtherParents, Tags, Hidden };
 
     /// <summary>Fields known in a river (step 7b, format 1.4).</summary>
     public static readonly IReadOnlyList<string> KnownInRiver = new[] { Id, Name, Line, Recipe, Magnet, Split, Channel, ChannelWidth };

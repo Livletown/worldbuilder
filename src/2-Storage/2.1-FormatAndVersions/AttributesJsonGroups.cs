@@ -30,6 +30,11 @@ internal static partial class AttributesJson
 {
     private static void WriteFamily(Utf8JsonWriter writer, AttributeDefinition family)
     {
+        if (family.GroupsMayOverlap)
+        {
+            writer.WriteBoolean(FieldNames.Overlapping, true);  // 1.10, written only when on
+        }
+
         writer.WriteStartArray(FieldNames.Levels);
         foreach (GroupLevel level in family.Levels)
         {
@@ -65,6 +70,14 @@ internal static partial class AttributesJson
                 writer.WriteNumber(FieldNames.LastUsed, group.LastUsed);
             }
 
+            // 1.10, each written only when set.
+            if (group.OtherParentIds.Count > 0)
+            {
+                WriteTextList(writer, FieldNames.OtherParents, group.OtherParentIds);
+            }
+
+            WriteLabels(writer, group.Tags, group.Hidden);
+
             MapJsonWriter.WriteExtras(writer, group.Extras);
             writer.WriteEndObject();
         }
@@ -92,14 +105,19 @@ internal static partial class AttributesJson
             string? parent = group.Has(FieldNames.Parent) ? group.Text(FieldNames.Parent) : null;
             bool favourite = group.Has(FieldNames.Favourite) && group.TrueOrFalse(FieldNames.Favourite);
             int lastUsed = group.Has(FieldNames.LastUsed) ? group.WholeNumber(FieldNames.LastUsed) : 0;
+            List<string> others = group.Has(FieldNames.OtherParents) ? ReadTextList(group, FieldNames.OtherParents, problems) : new List<string>();
+            List<string> tags = group.Has(FieldNames.Tags) ? ReadTextList(group, FieldNames.Tags, problems) : new List<string>();
+            bool hidden = group.Has(FieldNames.Hidden) && group.TrueOrFalse(FieldNames.Hidden);
             if (lastUsed < 0)
             {
                 problems.Add(JsonFieldReader.Join(group.Path, FieldNames.LastUsed) + ": must be 0 or more.");
             }
 
-            groups.Add(new ProvinceGroup(groupId, groupName, colour, level, parent, group.Extras(FieldNames.KnownInGroup), favourite, lastUsed));
+            groups.Add(new ProvinceGroup(groupId, groupName, colour, level, parent, group.Extras(FieldNames.KnownInGroup), favourite, lastUsed,
+                others, tags, hidden));
         }
 
+        bool overlapping = item.Has(FieldNames.Overlapping) && item.TrueOrFalse(FieldNames.Overlapping);
         if (problems.Count > problemsBefore)
         {
             return null;
@@ -107,7 +125,7 @@ internal static partial class AttributesJson
 
         try
         {
-            return AttributeDefinition.MakeGroups(id, name, levels, groups, extras);
+            return AttributeDefinition.MakeGroups(id, name, levels, ForgiveOtherParents(groups, levels, overlapping), extras, overlapping);
         }
         catch (ArgumentException broken)
         {
@@ -116,6 +134,98 @@ internal static partial class AttributesJson
             problems.Add(item.Path + ": " + broken.Message);
             return null;
         }
+    }
+
+    // An app of format 1.9 keeps "otherParents" untouched (an unknown
+    // field), even when it removes one of those groups or moves a group to
+    // another level. Such links no longer mean anything: they are dropped
+    // on reading instead of refusing the whole map (as for city values in
+    // 1.7). A family without the switch keeps its links, and is refused
+    // by the family rules, as a hand-made mistake.
+    private static List<ProvinceGroup> ForgiveOtherParents(List<ProvinceGroup> groups, List<GroupLevel> levels, bool overlapping)
+    {
+        if (!overlapping)
+        {
+            return groups;
+        }
+
+        Dictionary<string, int> levelIndex = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (int i = 0; i < levels.Count; i++)
+        {
+            levelIndex.TryAdd(levels[i].Id, i);
+        }
+
+        Dictionary<string, ProvinceGroup> byId = new Dictionary<string, ProvinceGroup>(StringComparer.Ordinal);
+        foreach (ProvinceGroup group in groups)
+        {
+            byId.TryAdd(group.Id, group);
+        }
+
+        List<ProvinceGroup> result = new List<ProvinceGroup>();
+        foreach (ProvinceGroup group in groups)
+        {
+            List<string> kept = new List<string>();
+            foreach (string otherId in group.OtherParentIds)
+            {
+                bool fits = group.ParentId != null && otherId != group.ParentId && !kept.Contains(otherId)
+                    && byId.TryGetValue(otherId, out ProvinceGroup? other)
+                    && levelIndex.TryGetValue(other.LevelId, out int otherLevel) && levelIndex.TryGetValue(group.LevelId, out int ownLevel)
+                    && otherLevel == ownLevel + 1;
+                if (fits)
+                {
+                    kept.Add(otherId);
+                }
+            }
+
+            result.Add(kept.Count == group.OtherParentIds.Count ? group : group.WithOtherParents(kept));
+        }
+
+        return result;
+    }
+
+    // Writes "tags" and "hidden" (format 1.10), each only when set.
+    private static void WriteLabels(Utf8JsonWriter writer, IReadOnlyList<string> tags, bool hidden)
+    {
+        if (tags.Count > 0)
+        {
+            WriteTextList(writer, FieldNames.Tags, tags);
+        }
+
+        if (hidden)
+        {
+            writer.WriteBoolean(FieldNames.Hidden, true);
+        }
+    }
+
+    private static void WriteTextList(Utf8JsonWriter writer, string name, IReadOnlyList<string> texts)
+    {
+        writer.WriteStartArray(name);
+        foreach (string text in texts)
+        {
+            writer.WriteStringValue(text);
+        }
+
+        writer.WriteEndArray();
+    }
+
+    // A list of texts, such as ["draft", "coast"]; anything else in it is a problem.
+    private static List<string> ReadTextList(JsonFieldReader item, string name, List<string> problems)
+    {
+        List<string> texts = new List<string>();
+        JsonArray list = item.List(name);
+        for (int i = 0; i < list.Count; i++)
+        {
+            JsonNode? node = list[i];
+            if (node == null || node.GetValueKind() != JsonValueKind.String)
+            {
+                problems.Add(JsonFieldReader.Join(item.Path, name) + "[" + i + "]: must be a text in quotes");
+                continue;
+            }
+
+            texts.Add(node.GetValue<string>());
+        }
+
+        return texts;
     }
 
     // The objects of a list field, each with its own reader; anything else in the list is a problem.
@@ -158,8 +268,11 @@ internal static partial class AttributesJson
         }
         else if (kind == FieldNames.KindGroups)
         {
-            allowed.AddRange(new[] { FieldNames.Levels, FieldNames.Groups });
+            allowed.AddRange(new[] { FieldNames.Levels, FieldNames.Groups, FieldNames.Overlapping });
         }
+
+        // Every kind may carry tags and be hidden (format 1.10).
+        allowed.AddRange(new[] { FieldNames.Tags, FieldNames.Hidden });
 
         foreach (string known in FieldNames.KnownInAttribute)
         {

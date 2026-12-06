@@ -176,7 +176,9 @@ public sealed partial class AttributeBook
 
         foreach (KeyValuePair<string, AttributeValue> entry in values[familyId])
         {
-            if (family.GroupAtLevel(entry.Value.ChoiceId!, group.LevelId)?.Id == groupId)
+            // Through every parent (format 1.10: in an overlapping family a
+            // province may be in several groups of this level).
+            if (family.GroupsAtLevel(entry.Value.ChoiceId!, group.LevelId).Exists(found => found.Id == groupId))
             {
                 members.Add(entry.Key);
             }

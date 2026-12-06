@@ -80,7 +80,7 @@ public sealed class VersionAndMigrationTests
     [Fact]
     public void A_newer_minor_version_is_accepted()
     {
-        string text = MinimalFiles.Triangle.Replace("\"formatVersion\": \"1.0\"", "\"formatVersion\": \"1.9\"");
+        string text = MinimalFiles.Triangle.Replace("\"formatVersion\": \"1.0\"", "\"formatVersion\": \"1.11\"");
         Map map = MapJsonReader.Read(text);
         Assert.Single(map.Provinces);
     }
@@ -133,7 +133,7 @@ public sealed class VersionAndMigrationTests
     [Fact]
     public void The_real_app_has_no_migrations_yet_and_writes_format_1_9()
     {
-        Assert.Equal(new FormatVersion(1, 9), FormatVersion.Current);
+        Assert.Equal(new FormatVersion(1, 10), FormatVersion.Current);
         Assert.Empty(KnownMigrations.All());
     }
 }

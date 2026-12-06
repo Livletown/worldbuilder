@@ -195,8 +195,8 @@ public static class GroupListing
                 continue;
             }
 
-            ProvinceGroup? group = family.GroupAtLevel(entry.Value.ChoiceId, levelId);
-            if (group != null)
+            // Every group of the level holding it (several in an overlapping family, format 1.10).
+            foreach (ProvinceGroup group in family.GroupsAtLevel(entry.Value.ChoiceId, levelId))
             {
                 counts.TryGetValue(group.Id, out int count);
                 counts[group.Id] = count + 1;

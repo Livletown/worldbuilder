@@ -23,8 +23,22 @@
 // be a favourite (starred by the user), and remembers when it was last
 // used: LastUsed is a counter, not a date (bigger = more recent; 0 = never),
 // so the file does not depend on the computer's clock.
+//
+// OVERLAPPING GROUPS (format 1.10, the project owner's choice after
+// 0.18.0): in a family whose switch "groups may overlap" is on
+// (AttributeDefinition.GroupsMayOverlap), a group may lie in SEVERAL groups
+// of the level just above: its main parent (ParentId, the one an older app
+// sees) and other parents (OtherParentIds). Its provinces then belong to
+// each of those larger groups: selecting one selects them, and the larger
+// level's map shows them striped in the colours of all of them. The owner
+// wants this to navigate more easily with a suggestive hierarchy.
+//
+// TAGS AND HIDDEN (format 1.10): a group can carry tags (TagList.cs) and be
+// hidden: a hidden group is left out of the lists (still drawn on the map),
+// so a level with thousands of groups shows only the ones worked on.
 
 using System;
+using System.Collections.Generic;
 using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Model.Attributes;
@@ -70,8 +84,12 @@ public sealed class ProvinceGroup
     /// <param name="extras">Fields from newer app versions, kept unchanged; null means none.</param>
     /// <param name="favourite">True when the user starred it (shown first in the lists).</param>
     /// <param name="lastUsed">When it was last used: bigger is more recent, 0 means never (see the file header).</param>
+    /// <param name="otherParentIds">Its other larger groups (overlapping families only, format 1.10); null means none.</param>
+    /// <param name="tags">Its tags (cleaned by <see cref="TagList.Clean"/>); null means none.</param>
+    /// <param name="hidden">True when it is left out of the lists (format 1.10).</param>
     public ProvinceGroup(string id, string name, MapColour colour, string levelId, string? parentId, ExtraFields? extras = null,
-        bool favourite = false, int lastUsed = 0)
+        bool favourite = false, int lastUsed = 0, IEnumerable<string>? otherParentIds = null, IEnumerable<string>? tags = null,
+        bool hidden = false)
     {
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(name);
@@ -84,6 +102,9 @@ public sealed class ProvinceGroup
         Extras = extras ?? ExtraFields.None;
         Favourite = favourite;
         LastUsed = Math.Max(0, lastUsed);
+        OtherParentIds = otherParentIds == null ? TagList.None : new List<string>(otherParentIds);
+        Tags = TagList.Clean(tags);
+        Hidden = hidden;
     }
 
     /// <summary>The group's stable ID.</summary>
@@ -110,12 +131,46 @@ public sealed class ProvinceGroup
     /// <summary>When provinces were last put in it: bigger is more recent, 0 means never (0.18.0).</summary>
     public int LastUsed { get; }
 
-    /// <summary>A copy inside another parent (or none).</summary>
+    /// <summary>Its other larger groups, after the main one (format 1.10; empty unless its family allows overlaps).</summary>
+    public IReadOnlyList<string> OtherParentIds { get; }
+
+    /// <summary>Its tags, for example "draft" (format 1.10).</summary>
+    public IReadOnlyList<string> Tags { get; }
+
+    /// <summary>True when it is left out of the lists (format 1.10); it is still drawn on the map.</summary>
+    public bool Hidden { get; }
+
+    /// <summary>Every larger group it lies in: the main parent first, then the others.</summary>
+    /// <returns>A new list of group IDs, empty for none.</returns>
+    public List<string> AllParentIds()
+    {
+        List<string> all = new List<string>();
+        if (ParentId != null)
+        {
+            all.Add(ParentId);
+        }
+
+        all.AddRange(OtherParentIds);
+        return all;
+    }
+
+    /// <summary>
+    /// A copy inside another main parent. Null takes it out of every larger
+    /// group (its other parents too: "in no larger group" means none). The
+    /// new main parent is taken out of the other parents, so it is not named twice.
+    /// </summary>
     /// <param name="parentId">The new parent's ID, or null.</param>
     /// <returns>The copy.</returns>
     public ProvinceGroup WithParent(string? parentId)
     {
-        return new ProvinceGroup(Id, Name, Colour, LevelId, parentId, Extras, Favourite, LastUsed);
+        List<string> others = new List<string>();
+        if (parentId != null)
+        {
+            others.AddRange(OtherParentIds);
+            others.Remove(parentId);
+        }
+
+        return new ProvinceGroup(Id, Name, Colour, LevelId, parentId, Extras, Favourite, LastUsed, others, Tags, Hidden);
     }
 
     /// <summary>A copy starred, or not.</summary>
@@ -123,7 +178,7 @@ public sealed class ProvinceGroup
     /// <returns>The copy.</returns>
     public ProvinceGroup WithFavourite(bool favourite)
     {
-        return new ProvinceGroup(Id, Name, Colour, LevelId, ParentId, Extras, favourite, LastUsed);
+        return new ProvinceGroup(Id, Name, Colour, LevelId, ParentId, Extras, favourite, LastUsed, OtherParentIds, Tags, Hidden);
     }
 
     /// <summary>A copy with another "last used" counter.</summary>
@@ -131,7 +186,26 @@ public sealed class ProvinceGroup
     /// <returns>The copy.</returns>
     public ProvinceGroup WithLastUsed(int lastUsed)
     {
-        return new ProvinceGroup(Id, Name, Colour, LevelId, ParentId, Extras, Favourite, lastUsed);
+        return new ProvinceGroup(Id, Name, Colour, LevelId, ParentId, Extras, Favourite, lastUsed, OtherParentIds, Tags, Hidden);
+    }
+
+    /// <summary>A copy with other larger groups besides the main one (format 1.10).</summary>
+    /// <param name="otherParentIds">The other parents' IDs (empty for none).</param>
+    /// <returns>The copy.</returns>
+    public ProvinceGroup WithOtherParents(IEnumerable<string> otherParentIds)
+    {
+        ArgumentNullException.ThrowIfNull(otherParentIds);
+        return new ProvinceGroup(Id, Name, Colour, LevelId, ParentId, Extras, Favourite, LastUsed, otherParentIds, Tags, Hidden);
+    }
+
+    /// <summary>A copy with other tags and hidden or not (format 1.10).</summary>
+    /// <param name="tags">The new tags.</param>
+    /// <param name="hidden">True to leave it out of the lists.</param>
+    /// <returns>The copy.</returns>
+    public ProvinceGroup WithLabels(IEnumerable<string> tags, bool hidden)
+    {
+        ArgumentNullException.ThrowIfNull(tags);
+        return new ProvinceGroup(Id, Name, Colour, LevelId, ParentId, Extras, Favourite, LastUsed, OtherParentIds, tags, hidden);
     }
 
     /// <summary>True when two groups say exactly the same thing.</summary>
@@ -142,6 +216,7 @@ public sealed class ProvinceGroup
         ArgumentNullException.ThrowIfNull(other);
         return Id == other.Id && Name == other.Name && Colour == other.Colour && LevelId == other.LevelId
             && ParentId == other.ParentId && ReferenceEquals(Extras, other.Extras)
-            && Favourite == other.Favourite && LastUsed == other.LastUsed;
+            && Favourite == other.Favourite && LastUsed == other.LastUsed
+            && TagList.Same(OtherParentIds, other.OtherParentIds) && TagList.Same(Tags, other.Tags) && Hidden == other.Hidden;
     }
 }

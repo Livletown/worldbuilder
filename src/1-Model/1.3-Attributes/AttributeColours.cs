@@ -21,6 +21,7 @@
 //     then uses its own neutral grey.
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace Worldbuilder.Model.Attributes;
@@ -59,6 +60,39 @@ public static class AttributeColours
             default:
                 return null;
         }
+    }
+
+    /// <summary>
+    /// The colours of the stripes of a value on a group level (format 1.10):
+    /// in an overlapping family, a province whose group lies in several
+    /// groups of the level shown is striped in all their colours, the main
+    /// group's first. Null when there is nothing to stripe (one group or none).
+    /// </summary>
+    /// <param name="attribute">The attribute.</param>
+    /// <param name="value">The province's value, or null.</param>
+    /// <param name="levelId">The level shown, or null.</param>
+    /// <returns>Two colours or more, or null.</returns>
+    public static List<MapColour>? StripesOf(AttributeDefinition attribute, AttributeValue? value, string? levelId)
+    {
+        ArgumentNullException.ThrowIfNull(attribute);
+        if (levelId == null || !attribute.GroupsMayOverlap || value == null || !value.Fits(attribute))
+        {
+            return null;
+        }
+
+        List<ProvinceGroup> groups = attribute.GroupsAtLevel(value.ChoiceId!, levelId);
+        if (groups.Count < 2)
+        {
+            return null;
+        }
+
+        List<MapColour> colours = new List<MapColour>();
+        foreach (ProvinceGroup group in groups)
+        {
+            colours.Add(group.Colour);
+        }
+
+        return colours;
     }
 
     /// <summary>A value in words, for example "Breton", "12000", "yes".</summary>

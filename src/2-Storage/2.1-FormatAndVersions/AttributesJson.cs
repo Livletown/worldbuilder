@@ -102,6 +102,7 @@ internal static partial class AttributesJson
             writer.WriteString(FieldNames.Name, attribute.Name);
             writer.WriteString(FieldNames.Kind, KindName(attribute.Kind));
             WriteKindFields(writer, attribute);
+            WriteLabels(writer, attribute.Tags, attribute.Hidden);
             MapJsonWriter.WriteExtras(writer, attribute.Extras);
             writer.WriteEndObject();
         }
@@ -216,6 +217,14 @@ internal static partial class AttributesJson
             MapColour yes = ReadColour(item, FieldNames.YesColour, problems);
             MapColour no = ReadColour(item, FieldNames.NoColour, problems);
             attribute = AttributeDefinition.MakeYesNo(id, name, yes, no, extras);
+        }
+
+        // Tags and "hidden" (format 1.10), for every kind.
+        List<string> tags = item.Has(FieldNames.Tags) ? ReadTextList(item, FieldNames.Tags, problems) : new List<string>();
+        bool hidden = item.Has(FieldNames.Hidden) && item.TrueOrFalse(FieldNames.Hidden);
+        if (attribute != null && (tags.Count > 0 || hidden))
+        {
+            attribute = attribute.WithLabels(tags, hidden);
         }
 
         return problems.Count > problemsBefore ? null : attribute;

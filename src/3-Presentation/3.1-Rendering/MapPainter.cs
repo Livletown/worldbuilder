@@ -65,6 +65,9 @@ public sealed class MapPainter
     /// <summary>The colouring used for fills (the current map mode).</summary>
     public IProvinceColouring Colouring { get; set; } = new DistinctColouring();
 
+    /// <summary>The width of each stripe of a striped province (overlapping groups, format 1.10), in screen pixels.</summary>
+    public double StripePixels { get; set; } = 8;
+
     /// <summary>An image drawn under the provinces, to trace over, or null for none.</summary>
     public IImage? BackgroundImage { get; set; }
 
@@ -154,9 +157,49 @@ public sealed class MapPainter
         {
             foreach (string provinceId in shapes.Index.FindTouching(visible))
             {
-                IBrush fill = BrushOf(WithOpacity(Colouring.ColourOf(shapes.ProvinceOf(provinceId))));
-                context.DrawGeometry(fill, borderPen, shapes.GeometryAt(provinceId, level));
+                Province province = shapes.ProvinceOf(provinceId);
+                Geometry outline = shapes.GeometryAt(provinceId, level);
+                IBrush fill = BrushOf(WithOpacity(Colouring.ColourOf(province)));
+                IReadOnlyList<Color>? stripes = (Colouring as IStripedColouring)?.StripesOf(province);
+                if (stripes == null)
+                {
+                    context.DrawGeometry(fill, borderPen, outline);
+                }
+                else
+                {
+                    context.DrawGeometry(fill, null, outline);
+                    PaintStripes(context, outline, stripes, StripePixels / viewport.Scale);
+                    context.DrawGeometry(null, borderPen, outline);
+                }
+
                 LastDrawnCount++;
+            }
+        }
+    }
+
+    // Diagonal stripes over a province, inside its outline (format 1.10:
+    // a province in several larger groups of an overlapping family). The
+    // fill already shows the first colour; the stripes take the colours in
+    // turn, "width" map units wide (StripePixels on screen), at 45 degrees.
+    private void PaintStripes(DrawingContext context, Geometry outline, IReadOnlyList<Color> colours, double width)
+    {
+        Rect box = outline.Bounds;
+        using (context.PushGeometryClip(outline))
+        {
+            // Lines going up to the right, one every "width", from the box's
+            // left side shifted by its height, so the whole box is covered.
+            int count = (int)Math.Ceiling((box.Width + box.Height) / width) + 1;
+            for (int i = 0; i < count; i++)
+            {
+                Color colour = colours[i % colours.Count];
+                if (i % colours.Count == 0)
+                {
+                    continue;  // the fill's colour is already there
+                }
+
+                double x = box.Left - box.Height + (i * width) + (width / 2);
+                Pen pen = new Pen(BrushOf(WithOpacity(colour)), width);
+                context.DrawLine(pen, new Point(x, box.Bottom), new Point(x + box.Height, box.Top));
             }
         }
     }

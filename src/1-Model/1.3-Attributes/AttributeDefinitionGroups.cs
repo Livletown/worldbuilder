@@ -11,6 +11,8 @@
 //   - a group's parent exists and lies on the level just above its own.
 // The last rule is what makes groups nest: a province is in at most one
 // group per level, and the larger groups follow from the parents.
+//
+// Overlapping families (format 1.10): AttributeDefinitionOverlap.cs.
 
 using System;
 using System.Collections.Generic;
@@ -32,18 +34,22 @@ public sealed partial class AttributeDefinition
     /// <summary>For a group family: its groups, in the user's order; otherwise empty.</summary>
     public IReadOnlyList<ProvinceGroup> Groups { get; }
 
+    /// <summary>For a group family: true when a group may lie in several groups of the level above (format 1.10).</summary>
+    public bool GroupsMayOverlap { get; }
+
     /// <summary>Makes a group family.</summary>
     /// <param name="id">Its ID.</param>
     /// <param name="name">Its name, for example "Geography".</param>
     /// <param name="levels">Its levels, smallest first (at least one).</param>
     /// <param name="groups">Its groups (may be empty).</param>
     /// <param name="extras">Fields from newer versions, or null.</param>
+    /// <param name="overlapping">True when groups may have several parents (format 1.10).</param>
     /// <returns>The family.</returns>
     /// <exception cref="ArgumentException">When the levels and groups break a rule of the file header.</exception>
     public static AttributeDefinition MakeGroups(string id, string name, IEnumerable<GroupLevel> levels,
-        IEnumerable<ProvinceGroup> groups, ExtraFields? extras = null)
+        IEnumerable<ProvinceGroup> groups, ExtraFields? extras = null, bool overlapping = false)
     {
-        Family family = new Family(new List<GroupLevel>(levels), new List<ProvinceGroup>(groups));
+        Family family = new Family(new List<GroupLevel>(levels), new List<ProvinceGroup>(groups), overlapping);
         if (family.Levels.Count == 0)
         {
             throw new ArgumentException("A group family needs at least one level.", nameof(levels));
@@ -60,7 +66,7 @@ public sealed partial class AttributeDefinition
     public AttributeDefinition WithFamily(IEnumerable<GroupLevel> levels, IEnumerable<ProvinceGroup> groups)
     {
         RequireKind(AttributeKind.Groups);
-        return MakeGroups(Id, Name, levels, groups, Extras);
+        return CarryLabelsTo(MakeGroups(Id, Name, levels, groups, Extras, GroupsMayOverlap));
     }
 
     /// <summary>Finds a group by ID.</summary>
@@ -133,7 +139,7 @@ public sealed partial class AttributeDefinition
 
     private bool SameFamilyAs(AttributeDefinition other)
     {
-        if (Levels.Count != other.Levels.Count || Groups.Count != other.Groups.Count)
+        if (Levels.Count != other.Levels.Count || Groups.Count != other.Groups.Count || GroupsMayOverlap != other.GroupsMayOverlap)
         {
             return false;
         }
@@ -198,11 +204,19 @@ public sealed partial class AttributeDefinition
                 throw new ArgumentException("The group '" + group.Name + "' must lie in a group of the level just above its own.");
             }
         }
+
+        CheckOtherParents(family, levelIndex, groups);
     }
 
     // The levels and groups together, as handed to the constructor.
-    private sealed record Family(IReadOnlyList<GroupLevel> Levels, IReadOnlyList<ProvinceGroup> Groups)
+    private sealed record Family(IReadOnlyList<GroupLevel> Levels, IReadOnlyList<ProvinceGroup> Groups, bool Overlapping = false)
     {
         public static readonly Family None = new Family(new GroupLevel[0], new ProvinceGroup[0]);
+    }
+
+    // This definition's levels, groups and overlap switch, for a copy.
+    private Family SameFamily()
+    {
+        return new Family(Levels, Groups, GroupsMayOverlap);
     }
 }
