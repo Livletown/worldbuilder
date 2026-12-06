@@ -158,6 +158,7 @@
           <Separator />
           <MenuItem x:Name="MergeButton" Header="_Merge selected provinces" InputGesture="Ctrl+M" Click="OnMergeClick" />
           <MenuItem x:Name="FitButton" Header="_Fit selected to neighbours" Click="OnFitSelectedClick" />
+          <MenuItem x:Name="FreezeMenuItem" Header="F_reeze routes of selected provinces" Click="OnFreezeClick" ToolTip.Tip="Each styled border of the selected provinces gets a route that is exactly its line now (Edit routes then starts from what you see)" />
         </MenuItem>
         <MenuItem Header="_View">
           <MenuItem x:Name="LegendMenuItem" Header="Show the _legend" InputGesture="L" Click="OnLegendMenuClick">
@@ -242,6 +243,7 @@
             <Button x:Name="DeleteNodesButton" Content="Delete nodes" Click="OnDeleteNodesClick" ToolTip.Tip="Deletes the selected nodes (Delete). Junctions, where borders meet, can only be moved. Also: Ctrl+Alt+click a node" />
             <Border Classes="separator" />
             <Button x:Name="RestyleButton" Content="Give the Draw tool's style" Click="OnRestyleClick" ToolTip.Tip="The borders of the selected nodes (no node selected: every border shown) are made again in the Draw tool's line style and roughness. Gives a style back to a border that lost it" />
+            <Button x:Name="FreezeButton" Content="Freeze routes" Click="OnFreezeClick" ToolTip.Tip="The borders of the selected nodes (no node selected: every border shown) get a route that is exactly their line now; the line does not move. Edit routes then starts from what you see" />
           </WrapPanel>
           <!-- Paint: the value to paint, for the map mode shown. -->
           <WrapPanel x:Name="PaintControls" Classes="controls" Orientation="Horizontal" IsVisible="False">

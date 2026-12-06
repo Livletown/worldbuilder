@@ -79,6 +79,58 @@ public sealed partial class EditingSession
         return result;
     }
 
+    /// <summary>
+    /// "Freeze routes" (after 0.18.0, the project owner's request): the
+    /// styled borders get a route that is exactly their line now
+    /// (FreezeRoutesCommand, subset 1.5). In the Edit shape tool, the borders
+    /// "Give the Draw tool's style" would act on; elsewhere, every border of
+    /// the selected provinces.
+    /// </summary>
+    /// <returns>What happened, or null when there was nothing to freeze (the status line says why).</returns>
+    public CommandResult? FreezeRoutes()
+    {
+        List<string> borders = view.Tool == ShapeEditor ? ShapeEditor.BordersToRestyle() : BordersOfSelection();
+        if (borders.Count == 0)
+        {
+            StatusMessage?.Invoke(this, "Select provinces first (or show borders in Edit shape).");
+            return null;
+        }
+
+        FreezeRoutesCommand command = new FreezeRoutesCommand(borders, Editor.FindRecipe);
+        CommandResult result = Editor.Execute(command);
+        StatusMessage?.Invoke(this, result.WasDone
+            ? "Froze the routes of " + command.FrozenCount + " border(s): each route is now exactly its line (Ctrl+Z to undo)."
+            : "Not done: " + result.RefusalReason);
+        return result;
+    }
+
+    // Every border of the selected provinces, each once.
+    private List<string> BordersOfSelection()
+    {
+        List<string> borders = new List<string>();
+        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string provinceId in Selection.Selected)
+        {
+            if (!Editor.Map.HasProvince(provinceId))
+            {
+                continue;
+            }
+
+            foreach (ProvinceRing ring in Editor.Map.GetProvince(provinceId).Rings)
+            {
+                foreach (BorderStep step in ring.Steps)
+                {
+                    if (seen.Add(step.BorderId))
+                    {
+                        borders.Add(step.BorderId);
+                    }
+                }
+            }
+        }
+
+        return borders;
+    }
+
     // Puts the Edit shape tool in the view's hands, editing the selected
     // provinces (none: the user clicks one).
     private void StartShapeEditing()

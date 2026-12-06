@@ -249,6 +249,12 @@ public sealed partial class MainWindow
         session?.RestyleShapeBorders();
     }
 
+    // "Freeze routes" (Edit menu and Edit shape tool bar, after 0.18.0).
+    private void OnFreezeClick(object? sender, RoutedEventArgs e)
+    {
+        session?.FreezeRoutes();
+    }
+
     private void OnAddNodesClick(object? sender, RoutedEventArgs e)
     {
         session?.ShapeEditor.InsertNodesInSelectedSegments();

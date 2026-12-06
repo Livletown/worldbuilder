@@ -144,7 +144,11 @@ public sealed partial class MapEditor
         }
 
         bool featuresChanged = !ReferenceEquals(featuresAfter, Features);
-        if (ElementStates.AreSame(before, after) && !featuresChanged)
+        // "Freeze routes" only gives borders new recipes: it changes no shape
+        // but is still a step (only that command: others that change nothing
+        // stay refused, even when they made recipes).
+        bool routesFrozen = mapCommand is FreezeRoutesCommand freeze && freeze.FrozenCount > 0;
+        if (ElementStates.AreSame(before, after) && !featuresChanged && !routesFrozen)
         {
             return CommandResult.Refused(name, "Nothing changed.");
         }
