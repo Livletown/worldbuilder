@@ -85,8 +85,9 @@ public static class ArchitectureTree
         // 1.9 (characters and marriages, format 1.13) needs only IDs and
         // ExtraFields from 1.1: people know nothing of provinces or the
         // history's dates (their dates are plain numbers), and 1.5 holds
-        // them, so it must not use 1.5.
-        new("1-Model/1.9-Characters", Characters, new[] { Geometry }),
+        // them, so it must not use 1.5. Lineages (format 1.14) also take a
+        // colour (MapColour) from 1.3; 1.3 must therefore never use 1.9.
+        new("1-Model/1.9-Characters", Characters, new[] { Geometry, Attributes }),
 
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),

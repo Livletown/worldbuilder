@@ -7,7 +7,9 @@
 //   - adoptive parent to child: the same, dashed;
 //   - spouses: a double line between the two boxes.
 // The person in the middle has a thicker frame; people not alive at the
-// date shown are paler. A click on a box calls back with that person.
+// date shown are paler. A thin band at the top of a box has the colour of
+// the person's lineage (format 1.14), so houses can be told apart at a
+// glance. A click on a box calls back with that person.
 //
 // WHY SHAPES ON A CANVAS (not one big picture): each box is a control, so
 // it can be clicked, and the canvas grows with the tree inside a scroller.
@@ -65,7 +67,7 @@ public sealed class FamilyTreeDrawing
             Character? person = book.Find(box.CharacterId);
             if (person != null)
             {
-                DrawBox(box, person, shownNumber, clicked);
+                DrawBox(box, person, book.FindLineage(person.LineageId), shownNumber, clicked);
             }
         }
     }
@@ -107,7 +109,7 @@ public sealed class FamilyTreeDrawing
         FocusCentre = new Point(focus.X + BoxWidth / 2, focus.Y + BoxHeight / 2);
     }
 
-    private void DrawBox(TreeBox box, Character person, double? shownNumber, Action<string> clicked)
+    private void DrawBox(TreeBox box, Character person, Lineage? lineage, double? shownNumber, Action<string> clicked)
     {
         StackPanel text = new StackPanel { Spacing = 1, HorizontalAlignment = HorizontalAlignment.Center };
         text.Children.Add(new TextBlock { Text = person.ShownName, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center });
@@ -131,13 +133,12 @@ public sealed class FamilyTreeDrawing
             BorderBrush = box.Role == TreeRole.Focus ? Brushes.DarkGoldenrod : LineBrush,
             BorderThickness = new Thickness(box.Role == TreeRole.Focus ? 3 : 1),
             CornerRadius = new CornerRadius(6),
-            Padding = new Thickness(4),
             Opacity = alive ? 1 : 0.55,
-            Child = text,
+            Child = WithLineageBand(text, lineage),
             Cursor = new Cursor(StandardCursorType.Hand),
             Tag = person.Id,
         };
-        ToolTip.SetTip(frame, "Click to draw the tree around " + person.ShownName);
+        ToolTip.SetTip(frame, (lineage == null ? "" : lineage.FullName + ". ") + "Click to draw the tree around " + person.ShownName);
         // After the click: the tree (this box included) is replaced, which
         // must not happen while the box is still handling the press.
         frame.PointerPressed += (sender, e) => Dispatcher.UIThread.Post(() => clicked(person.Id));
@@ -145,6 +146,25 @@ public sealed class FamilyTreeDrawing
         Canvas.SetLeft(frame, place.X);
         Canvas.SetTop(frame, place.Y);
         Canvas.Children.Add(frame);
+    }
+
+    // The box's text under a thin band of the lineage's colour (no band without a lineage).
+    private static Control WithLineageBand(Control text, Lineage? lineage)
+    {
+        DockPanel inside = new DockPanel { Margin = new Thickness(0) };
+        Border band = new Border
+        {
+            Height = 5,
+            CornerRadius = new CornerRadius(5, 5, 0, 0),
+            Background = lineage == null
+                ? Brushes.Transparent
+                : new SolidColorBrush(Color.FromRgb(lineage.Colour.Red, lineage.Colour.Green, lineage.Colour.Blue)),
+        };
+        DockPanel.SetDock(band, Dock.Top);
+        inside.Children.Add(band);
+        Border padded = new Border { Padding = new Thickness(4, 0, 4, 4), Child = text };
+        inside.Children.Add(padded);
+        return inside;
     }
 
     private void DrawLine(TreeLine line)

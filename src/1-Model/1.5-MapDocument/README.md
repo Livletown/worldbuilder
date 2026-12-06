@@ -29,7 +29,7 @@ Fix after 0.15.0 (stretched details): recipes follow their borders. A cut styled
 
 Format 1.12 (states): `AddStateCommand`, `ChangeStateCommand`, `RemoveStateCommand` (attribute commands, `StateCommands.cs`) and `SetStateLinkCommand`, `CancelStateLinkCommand` (time commands, `StateLinkCommands.cs`: a state under another state from a date on, refused when the links would go round in a circle at any date). Putting provinces in an existing state is an ordinary value (`SetAttributeValueCommand`).
 
-Format 1.13 (characters): character commands (`ICharacterCommand`, run by `MapEditor.Execute` in `MapEditorCharacters.cs`; the undo step keeps the book of characters before and after): `AddCharacterCommand`, `ChangeCharacterCommand`, `RemoveCharacterCommand` (`CharacterCommands.cs`) and `AddMarriageCommand`, `ChangeMarriageCommand`, `RemoveMarriageCommand` (`MarriageCommands.cs`). The characters themselves are subset 1.9.
+Format 1.13 (characters): character commands (`ICharacterCommand`, run by `MapEditor.Execute` in `MapEditorCharacters.cs`; the undo step keeps the book of characters before and after): `AddCharacterCommand`, `ChangeCharacterCommand`, `RemoveCharacterCommand` (`CharacterCommands.cs`) and `AddMarriageCommand`, `ChangeMarriageCommand`, `RemoveMarriageCommand` (`MarriageCommands.cs`). Format 1.14 (lineages, also character commands): `AddLineageCommand`, `ChangeLineageCommand`, `RemoveLineageCommand`, `FoundLineageCommand` (`LineageCommands.cs`). The characters themselves are subset 1.9.
 
 **Name note.** The class and its namespace are both called `MapDocument`. Inside other files, `using Map = Worldbuilder.Model.MapDocument.MapDocument;` is sometimes used to make clear the class is meant.
 

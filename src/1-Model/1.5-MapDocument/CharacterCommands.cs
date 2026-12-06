@@ -4,7 +4,7 @@
 //   - AddCharacterCommand: a new character (with parents already set, for
 //     "Add child" in the Characters window);
 //   - ChangeCharacterCommand: any of the fixed fields of one character
-//     (name, sex, birth, death, parents, mark, notes) as ONE undo step;
+//     (name, sex, birth, death, parents, mark, lineage, notes) as ONE undo step;
 //   - RemoveCharacterCommand: removes a character; their children lose
 //     them as a parent and their marriages go (CharacterBook.WithRemoved).
 // Every refusal says why in plain words (for example "would be their own
@@ -94,7 +94,8 @@ public sealed class ChangeCharacterCommand : ICharacterCommand
         }
 
         return sameAdoptive && a.Name == b.Name && a.Sex == b.Sex && a.Birth == b.Birth && a.Death == b.Death
-            && a.FatherId == b.FatherId && a.MotherId == b.MotherId && a.OutOfWedlock == b.OutOfWedlock && a.Notes == b.Notes;
+            && a.FatherId == b.FatherId && a.MotherId == b.MotherId && a.OutOfWedlock == b.OutOfWedlock && a.Notes == b.Notes
+            && a.LineageId == b.LineageId;
     }
 }
 

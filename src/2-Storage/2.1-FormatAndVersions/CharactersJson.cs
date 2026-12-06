@@ -7,13 +7,14 @@
 //       "died": 1080, "notes": "The Wise" },
 //     { "id": "ch-2", "name": "Adela", "sex": "female" },
 //     { "id": "ch-3", "name": "Hugh", "father": "ch-1", "mother": "ch-2", "born": 1058,
-//       "adoptiveParents": ["ch-4"], "outOfWedlock": true } ],
+//       "adoptiveParents": ["ch-4"], "outOfWedlock": true, "lineage": "ln-1" } ],
 //   "marriages": [
 //     { "id": "mg-1", "spouses": ["ch-1", "ch-2"], "married": 1055, "divorced": 1070,
 //       "divorcedText": "around 1070" } ]
 // Every field but "id" (and "spouses") is optional and written only when set,
-// so a character with only a name takes one short line. Both lists are
-// left out when the map has no character, so such a map is saved as before.
+// so a character with only a name takes one short line. Each list is left
+// out when it is empty, so a map without characters is saved as before.
+// The "lineages" list (format 1.14) is in LineagesJson.cs.
 //
 // WHY THESE RULES (the project owner's file rules, CLAUDE.md, step 12):
 //   - unknown fields inside a character or a marriage are KEPT (Extras),
@@ -52,6 +53,7 @@ internal static partial class CharactersJson
     private const string AdoptiveParents = "adoptiveParents";
     private const string OutOfWedlock = "outOfWedlock";
     private const string Notes = "notes";
+    private const string LineageField = "lineage";
     private const string Spouses = "spouses";
     private const string Married = "married";
     private const string MarriedText = "marriedText";
@@ -60,7 +62,7 @@ internal static partial class CharactersJson
 
     private static readonly string[] KnownInCharacter =
     {
-        FieldNames.Id, FieldNames.Name, SexField, Born, BornText, Died, DiedText, Father, Mother, AdoptiveParents, OutOfWedlock, Notes,
+        FieldNames.Id, FieldNames.Name, SexField, Born, BornText, Died, DiedText, Father, Mother, AdoptiveParents, OutOfWedlock, Notes, LineageField,
     };
 
     private static readonly string[] KnownInMarriage = { FieldNames.Id, Spouses, Married, MarriedText, Divorced, DivorcedText };
@@ -68,23 +70,23 @@ internal static partial class CharactersJson
     // The words written for each sex, in the order of the enum (Unknown is never written).
     private static readonly string[] SexWords = { "", "male", "female" };
 
-    /// <summary>Writes both lists (nothing when the book is empty, see the file header).</summary>
+    /// <summary>Writes the three lists (each left out when empty, see the file header).</summary>
     /// <param name="writer">The JSON writer, inside the top object.</param>
-    /// <param name="book">The characters and marriages.</param>
+    /// <param name="book">The characters, marriages and lineages.</param>
     public static void Write(Utf8JsonWriter writer, CharacterBook book)
     {
-        if (book.IsEmpty)
+        if (book.Characters.Count > 0)
         {
-            return;
+            writer.WriteStartArray(FieldNames.Characters);
+            foreach (Character character in book.Characters)
+            {
+                WriteCharacter(writer, character);
+            }
+
+            writer.WriteEndArray();
         }
 
-        writer.WriteStartArray(FieldNames.Characters);
-        foreach (Character character in book.Characters)
-        {
-            WriteCharacter(writer, character);
-        }
-
-        writer.WriteEndArray();
+        LineagesJson.Write(writer, book.Lineages);
         if (book.Marriages.Count == 0)
         {
             return;
@@ -143,6 +145,7 @@ internal static partial class CharactersJson
         }
 
         WriteOptionalText(writer, Notes, character.Notes.Length > 0 ? character.Notes : null);
+        WriteOptionalText(writer, LineageField, character.LineageId);
         WriteKeptFields(writer, character);
         writer.WriteEndObject();
     }
@@ -162,7 +165,7 @@ internal static partial class CharactersJson
         }
     }
 
-    private static void WriteDate(Utf8JsonWriter writer, string numberName, string textName, CharacterDate date)
+    internal static void WriteDate(Utf8JsonWriter writer, string numberName, string textName, CharacterDate date)
     {
         if (date.Number != null)
         {
@@ -172,7 +175,7 @@ internal static partial class CharactersJson
         WriteOptionalText(writer, textName, date.Text.Length > 0 ? date.Text : null);
     }
 
-    private static void WriteOptionalText(Utf8JsonWriter writer, string name, string? text)
+    internal static void WriteOptionalText(Utf8JsonWriter writer, string name, string? text)
     {
         if (text != null)
         {

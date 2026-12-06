@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.13
+# Worldbuilder map file format, version 1.14
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -24,6 +24,7 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `look` | object | Optional, since 1.10: how names of regions and borders look (2.12). Written only when it differs from the default look. |
 | `characters` | list | Optional, since 1.13: the people of the world (2.13). Written only when the map has characters. |
 | `marriages` | list | Optional, since 1.13: marriages between characters (2.13). Written only when there is one. |
+| `lineages` | list | Optional, since 1.14: dynasties and houses (2.14). Written only when there is one. |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -381,6 +382,34 @@ only when set.
   is not before the birth, nor a divorce before the marriage, when both
   numbers are given.
 - Unknown fields inside a character or a marriage are kept.
+- `lineage` (since 1.14): the `id` of the lineage the character belongs to
+  (2.14); left out for none.
+
+### 2.14 Lineages: dynasties and houses (since 1.14)
+```json
+"lineages": [
+  { "id": "ln-1", "name": "Capet", "label": "Dynasty", "colour": "#1565c0", "founded": 987, "foundedText": "c. 987" },
+  { "id": "ln-2", "name": "Iso", "label": "Clan", "colour": "#2e7d32", "rule": "mother" },
+  { "id": "ln-3", "name": "Capet-Iso", "label": "House", "colour": "#6a1b9a",
+    "parents": ["ln-1", "ln-2"], "rule": "higherRanked", "notes": "A house of two lineages" } ]
+```
+Dynasties and houses (0.23.0, the project owner's characters-and-states
+spec, part 1.4). One kind of object; `label` is the word the user calls
+it by. `id` and `colour` are required; every other field is written only
+when set.
+- `id`: `"ln-..."`, unique among lineages. `name`, `label`: free text.
+- `colour`: `"#rrggbb"`, shown in the house view and the family tree.
+- `parents`: none (a founding lineage), one (a branch) or two (a house
+  born of two lineages) older lineages' IDs, all different.
+- `rule`: which parent's lineage a newborn joins: `mother` or
+  `higherRanked`; left out for the father's. A word this app does not know
+  (from a newer app) is kept unchanged; the father's rule is used meanwhile.
+- `founded`, `foundedText`: as `born` and `bornText` of a character.
+- `notes`: free text.
+- Rules checked on opening: every older lineage named exists; no lineage
+  comes from itself, even through others (no circle); every character's
+  `lineage` exists.
+- Unknown fields inside a lineage are kept.
 
 ## 3. Versions and compatibility
 
@@ -389,7 +418,7 @@ only when set.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.13`), even after opening
+- An app always saves in its own version (today `1.14`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -428,11 +457,14 @@ only when set.
   attribute and its values whole and unchanged, without showing them.
   1.13 (0.22.0) adds the optional `characters` and `marriages`; a 1.12 app
   keeps both lists as unknown fields, unchanged.
+  1.14 (0.23.0) adds the optional `lineages` and character `lineage`; a
+  1.13 app keeps both as unknown fields, unchanged (it shows no lineages;
+  a character it removes keeps no trace in the lineages, which is fine).
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.13) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.14) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

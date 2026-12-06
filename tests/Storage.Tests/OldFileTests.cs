@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -179,6 +179,11 @@ public sealed class OldFileTests
         Assert.Equal(AtLeast(version, 13), people.Find("ch-osric")?.OutOfWedlock == true);
         Assert.Equal(AtLeast(version, 13), people.Find("ch-wenna")?.AdoptiveParentIds.Count == 1);
         Assert.Equal(AtLeast(version, 13) ? "soon after" : null, people.FindMarriage("mg-edwin-first")?.Divorced.Shown);
+        // 1.14: lineages (the Edwinings, a house of two lineages).
+        Assert.Equal(AtLeast(version, 14) ? 3 : 0, people.Lineages.Count);
+        Assert.Equal(AtLeast(version, 14) ? "ln-edwinings" : null, people.Find("ch-edwin")?.LineageId);
+        Assert.Equal(AtLeast(version, 14) ? "ln-riverfolk" : null, people.FindLineage("ln-edwinings")?.SecondParentId);
+        Assert.Equal(AtLeast(version, 14), people.FindLineage("ln-riverfolk")?.Rule == Model.Characters.LineageRule.Mother);
         if (version.Major == 1 && version.Minor == 7)
         {
             Assert.Equal(9000, map.Time.StateAt("dt-1066").ValueOf("at-population", "ct-westhold")?.Number);

@@ -291,7 +291,7 @@ internal static partial class AttributesJson
         return choices;
     }
 
-    private static MapColour ReadColour(JsonFieldReader item, string name, List<string> problems)
+    internal static MapColour ReadColour(JsonFieldReader item, string name, List<string> problems)
     {
         int problemsBefore = problems.Count;
         string text = item.Text(name);
