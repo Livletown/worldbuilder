@@ -424,7 +424,7 @@ when set.
   { "id": "hd-2", "character": "ch-hugh", "function": "fn-1", "start": 1050 } ]
 ```
 
-Functions (0.24.0, the project owner's characters-and-states spec,
+Functions (0.25.0, the project owner's characters-and-states spec,
 section 3) belong to one state each; a character holds a function between
 two numbers. `id`, `state`, `character` and `function` are required; every
 other field is written only when it differs from the usual value.
@@ -493,7 +493,7 @@ other field is written only when it differs from the usual value.
   1.14 (0.23.0) adds the optional `lineages` and character `lineage`; a
   1.13 app keeps both as unknown fields, unchanged (it shows no lineages;
   a character it removes keeps no trace in the lineages, which is fine).
-  1.15 (0.24.0) adds the optional `functions` and `holdings`; a 1.14 app
+  1.15 (0.25.0) adds the optional `functions` and `holdings`; a 1.14 app
   keeps both lists as unknown fields, unchanged. A character or state it
   removes leaves holdings or functions naming it; newer apps keep and
   ignore them.

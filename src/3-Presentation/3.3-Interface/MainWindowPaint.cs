@@ -15,7 +15,8 @@
 // With more than 10 values (groups of a level, or category values), only
 // the favourites are listed unless "All" is ticked (after 0.18.0, the
 // project owner's request); the star button stars the value painted.
-// The brush size is in the same row (MainWindowPaintOptions.cs).
+// The brush size is in the same row (MainWindowPaintOptions.cs), and so are
+// "New value..." and "New attribute..." (MainWindowPaintNew.cs).
 // Shift-click with the Paint tool picks a province's value up; the row
 // then shows it.
 //
@@ -82,6 +83,9 @@ public sealed partial class MainWindow
         // attribute made by a newer app version cannot be painted at all.
         bool same = painter.AttributeId == attribute?.Id && painter.GroupLevelId == ShownGroupLevelId;
         bool paintable = attribute != null && attribute.Kind != AttributeKind.FromNewerApp;
+        // A value that no longer exists (Ctrl+Z after "New value...") is
+        // not painted with either (MainWindowPaintNew.cs).
+        same = same && ValueStillExists(attribute, painter.Value);
         painter.Value = same ? painter.Value : null;
         painter.ValueChosen = same && painter.ValueChosen;
         painter.AttributeId = paintable ? attribute!.Id : null;
@@ -108,6 +112,7 @@ public sealed partial class MainWindow
         PaintFindButton.IsVisible = attribute != null && ShownGroupLevelId != null;
         PaintAllCheck.IsVisible = attribute != null && ValueCount(attribute) > FavouritesOnlyAbove;
         PaintNumberModeBox.IsVisible = attribute != null && attribute.Kind == AttributeKind.Number;
+        ShowPaintNewButtons(attribute);  // MainWindowPaintNew.cs
         PaintHint.Text = attribute == null
             ? "Select a map mode"
             : (attribute.Kind == AttributeKind.FromNewerApp ? "Made by a newer version of the app: cannot be painted here." : FavouritesHint(attribute));

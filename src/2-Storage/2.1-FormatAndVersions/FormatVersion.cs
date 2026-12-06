@@ -38,7 +38,7 @@ public readonly record struct FormatVersion(int Major, int Minor)
     /// "overlapping", attribute and group "tags" and "hidden", group
     /// "parentChanges", 0.21.0 (1.12) the "states" kind of attribute,
     /// 0.22.0 (1.13) the optional "characters" and "marriages", 0.23.0
-    /// (1.14) the optional "lineages" and character "lineage", 0.24.0
+    /// (1.14) the optional "lineages" and character "lineage", 0.25.0
     /// (1.15) the optional "functions" and "holdings";
     /// older files are read unchanged).
     /// </summary>

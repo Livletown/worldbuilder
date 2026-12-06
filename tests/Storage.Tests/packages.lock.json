@@ -163,7 +163,7 @@
       "worldbuilder.storage": {
         "type": "Project",
         "dependencies": {
-          "Worldbuilder.Model": "[0.24.0, )"
+          "Worldbuilder.Model": "[0.25.0, )"
         }
       }
     }
