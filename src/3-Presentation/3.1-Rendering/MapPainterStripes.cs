@@ -44,8 +44,12 @@ public sealed partial class MapPainter
 
         // Stripe number i is counted from the map's origin, so the stripes
         // stay in place while the view moves (they do not slide with it).
-        int first = (int)Math.Floor((box.Left - box.Bottom) / width) - 1;
-        int last = (int)Math.Ceiling((box.Right - box.Top) / width) + 1;
+        // Lines x - y = c that are "step" apart in c lie step / sqrt(2)
+        // apart across: step = width * sqrt(2) makes each band exactly
+        // "width" wide, so every colour gets the same share.
+        double step = width * Math.Sqrt(2);
+        int first = (int)Math.Floor((box.Left - box.Bottom) / step) - 1;
+        int last = (int)Math.Ceiling((box.Right - box.Top) / step) + 1;
         using (context.PushGeometryClip(outline))
         {
             for (int i = first; i <= last; i++)
@@ -56,11 +60,14 @@ public sealed partial class MapPainter
                     continue;  // the fill's colour is already there
                 }
 
-                // The line x - y = i * width (going up to the right on screen,
-                // where y grows downwards), cut to the box's height.
-                double offset = (i * width) + (width / 2);
-                Point bottom = new Point(box.Bottom + offset, box.Bottom);
-                Point top = new Point(box.Top + offset, box.Top);
+                // The line x - y = offset (going down to the right on screen,
+                // where y grows downwards), a little longer than the box at
+                // both ends: a pen ends flat, so a line cut exactly at the box
+                // would leave small triangles of the fill colour. The clip
+                // removes the extra.
+                double offset = (i * step) + (step / 2);
+                Point bottom = new Point(box.Bottom + width + offset, box.Bottom + width);
+                Point top = new Point(box.Top - width + offset, box.Top - width);
                 context.DrawLine(pens[colourIndex], bottom, top);
             }
         }
