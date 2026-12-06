@@ -6,7 +6,8 @@
 // The kind of each value depends on its attribute: a category gives its
 // choice's ID (text), a number a number, a text attribute some text, a
 // yes/no attribute true or false, a group family (format 1.3) the ID of the
-// province's own (smallest) group. An attribute made by a newer app keeps
+// province's own (smallest) group, a States attribute (format 1.12) the ID
+// of its own state. An attribute made by a newer app keeps
 // its values raw and unchanged.
 //
 // WHY THE VALUES SIT INSIDE EACH PROVINCE: reading a province in the file
@@ -110,6 +111,7 @@ internal static class ProvinceValuesJson
         {
             case AttributeKind.Category:
             case AttributeKind.Groups:
+            case AttributeKind.States:
                 writer.WriteStringValue(value.ChoiceId);
                 break;
             case AttributeKind.Number:
@@ -156,6 +158,15 @@ internal static class ProvinceValuesJson
                 }
 
                 return AttributeValue.FromGroup(groupId);
+            case AttributeKind.States:
+                string? stateId = TextOf(node, kind);
+                if (stateId == null || attribute.FindState(stateId) == null)
+                {
+                    problems.Add(where + ": must be the ID of one of the states of '" + attribute.Name + "'.");
+                    return null;
+                }
+
+                return AttributeValue.FromState(stateId);
             case AttributeKind.Number:
                 if (kind != JsonValueKind.Number)
                 {

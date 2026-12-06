@@ -4,7 +4,8 @@
 // before pressing OK: a name, a kind, and the kind's settings (choices with
 // colours, a number scale, yes/no colours), all as typed text. It checks
 // the text and builds the finished attribute. For a group family (step 7
-// part B), its levels and groups (FamilyDraft.cs).
+// part B), its levels and groups (FamilyDraft.cs). For States (format
+// 1.12), its kinds of link (AttributeDraftStates.cs).
 //
 // WHY APART FROM THE WINDOW: the checks ("the high end must be above the
 // low end", "#zz0000 is not a colour") are the part most likely to have
@@ -21,7 +22,7 @@ using Worldbuilder.Model.Geometry;
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>An attribute being created or changed, as typed (see the file header).</summary>
-public sealed class AttributeDraft
+public sealed partial class AttributeDraft
 {
     // Twelve well-separated colours for new choices (soft enough that
     // borders stay visible on top of them).
@@ -116,6 +117,11 @@ public sealed class AttributeDraft
         foreach (GroupLevel level in attribute.Levels)
         {
             draft.Levels.Add(new LevelDraft { Id = level.Id, Name = level.Name });
+        }
+
+        foreach (LinkKind kind in attribute.LinkKinds)
+        {
+            draft.LinkKinds.Add(new LinkKindDraft { Id = kind.Id, Name = kind.Name, DrawnInUpperColour = kind.DrawnInUpperColour });
         }
 
         foreach (ProvinceGroup group in attribute.Groups)
@@ -233,6 +239,10 @@ public sealed class AttributeDraft
         {
             return FamilyProblem();
         }
+        else if (Kind == AttributeKind.States)
+        {
+            return StatesProblem();  // AttributeDraftStates.cs
+        }
 
         return null;
     }
@@ -271,6 +281,8 @@ public sealed class AttributeDraft
                 return AttributeDefinition.MakeYesNo(Id, name, Colour(YesColourText), Colour(NoColourText), extras);
             case AttributeKind.Groups:
                 return FamilyBuilding.Build(Id, name, Levels, Groups, previous, Colour, GroupsMayOverlap);
+            case AttributeKind.States:
+                return BuildStates(name, previous);  // AttributeDraftStates.cs
             default:
                 return AttributeDefinition.MakeText(Id, name, extras);
         }

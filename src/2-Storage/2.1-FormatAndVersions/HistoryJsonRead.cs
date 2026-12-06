@@ -192,7 +192,7 @@ internal static partial class HistoryJson
         return value == null ? null : new ValueChange(dateId, value, extras);
     }
 
-    // True for a text naming a choice (category) or a group (family) that
+    // True for a text naming a choice (category), a group (family) or a state that
     // does not exist: forgiven, see the file header.
     private static bool NamesAMissingChoice(AttributeDefinition attribute, JsonNode node)
     {
@@ -203,6 +203,7 @@ internal static partial class HistoryJson
 
         string id = node.GetValue<string>();
         return (attribute.Kind == AttributeKind.Category && attribute.FindChoice(id) == null)
-            || (attribute.Kind == AttributeKind.Groups && attribute.FindGroup(id) == null);
+            || (attribute.Kind == AttributeKind.Groups && attribute.FindGroup(id) == null)
+            || (attribute.Kind == AttributeKind.States && attribute.FindState(id) == null);
     }
 }

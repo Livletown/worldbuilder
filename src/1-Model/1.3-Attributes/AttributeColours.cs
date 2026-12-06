@@ -17,6 +17,8 @@
 //   - group family (step 7 part B): one map mode per level; a province gets
 //     the colour of its group on that level (its own group, or the group
 //     that contains it); no group on that level means no colour;
+//   - states (format 1.12): one map mode per level; a province gets the
+//     colour of the state shown on that level (StateShown below);
 //   - no value, or a kind from a newer app: no colour (null); the screen
 //     then uses its own neutral grey.
 
@@ -57,6 +59,8 @@ public static class AttributeColours
                 return value.Text!.Length > 0 ? TextColour : null;
             case AttributeKind.Groups:
                 return GroupShown(attribute, value, levelId)?.Colour;
+            case AttributeKind.States:
+                return StateShown(attribute, value, levelId)?.Colour;
             default:
                 return null;
         }
@@ -127,6 +131,14 @@ public static class AttributeColours
                 }
 
                 return group.Name.Length > 0 ? group.Name : "(a group without a name)";
+            case AttributeKind.States:
+                PoliticalState? state = StateShown(attribute, value, levelId);
+                if (state == null)
+                {
+                    return "(none)";
+                }
+
+                return state.Name.Length > 0 ? state.Name : "(a state without a name)";
             default:
                 return "(made by a newer version of the app)";
         }
@@ -136,6 +148,33 @@ public static class AttributeColours
     private static ProvinceGroup? GroupShown(AttributeDefinition attribute, AttributeValue value, string? levelId)
     {
         return levelId == null ? attribute.FindGroup(value.ChoiceId!) : attribute.GroupAtLevel(value.ChoiceId!, levelId);
+    }
+
+    /// <summary>
+    /// The state of a States value shown on a level's map mode (format
+    /// 1.12): with a level key (StateLevels.cs), the state shown on that
+    /// level (AttributeDefinition.StateShownOnLevel); without one, the
+    /// province's own state.
+    /// </summary>
+    /// <param name="attribute">A States attribute.</param>
+    /// <param name="value">A value that fits it.</param>
+    /// <param name="levelId">A level key, or null.</param>
+    /// <returns>The state, or null.</returns>
+    public static PoliticalState? StateShown(AttributeDefinition attribute, AttributeValue value, string? levelId)
+    {
+        ArgumentNullException.ThrowIfNull(attribute);
+        ArgumentNullException.ThrowIfNull(value);
+        if (value.ChoiceId == null)
+        {
+            return null;
+        }
+
+        if (StateLevels.TryReadLevel(levelId, out int level))
+        {
+            return attribute.StateShownOnLevel(value.ChoiceId, level);
+        }
+
+        return attribute.FindState(value.ChoiceId);
     }
 
     /// <summary>

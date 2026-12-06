@@ -86,6 +86,9 @@ public sealed class AttributeColouring : IProvinceColouring, ICityColouring, IRe
             case AttributeKind.Groups:
                 ProvinceGroup? group = LevelId == null ? attribute.FindGroup(value.ChoiceId!) : attribute.GroupAtLevel(value.ChoiceId!, LevelId);
                 return group == null ? null : "g:" + group.Id;
+            case AttributeKind.States:
+                PoliticalState? state = AttributeColours.StateShown(attribute, value, LevelId);
+                return state == null ? null : "s:" + state.Id;
             case AttributeKind.YesNo:
                 return value.Yes ? "y:" : "n:";
             case AttributeKind.Number:
@@ -102,6 +105,11 @@ public sealed class AttributeColouring : IProvinceColouring, ICityColouring, IRe
     {
         AttributeBook book = currentBook();
         AttributeDefinition? family = book.Find(AttributeId);
+        if (family != null && family.Kind == AttributeKind.States)
+        {
+            return LargerStatesApart(book, family, firstProvinceId, secondProvinceId);
+        }
+
         if (family == null || family.Kind != AttributeKind.Groups || LevelId == null)
         {
             return 0;
@@ -129,6 +137,31 @@ public sealed class AttributeColouring : IProvinceColouring, ICityColouring, IRe
         return 0;
     }
 
+    // The same for states (format 1.12): on the map mode of level n, how
+    // many levels above n the two provinces' states first differ, counting
+    // from the top states down. Example: two duchies of two different
+    // kingdoms, on the duchies' level (1), are 1 level apart.
+    private int LargerStatesApart(AttributeBook book, AttributeDefinition states, string firstProvinceId, string secondProvinceId)
+    {
+        AttributeValue? first = book.ValueOf(AttributeId, firstProvinceId);
+        AttributeValue? second = book.ValueOf(AttributeId, secondProvinceId);
+        if (!StateLevels.TryReadLevel(LevelId, out int shown) || first?.ChoiceId == null || second?.ChoiceId == null
+            || !first.Fits(states) || !second.Fits(states))
+        {
+            return 0;
+        }
+
+        for (int level = 0; level < shown; level++)
+        {
+            if (states.StateOnLevel(first.ChoiceId, level)?.Id != states.StateOnLevel(second.ChoiceId, level)?.Id)
+            {
+                return shown - level;
+            }
+        }
+
+        return 0;
+    }
+
     /// <inheritdoc/>
     public string NameOfRegion(string key, ProvinceMap map)
     {
@@ -148,6 +181,11 @@ public sealed class AttributeColouring : IProvinceColouring, ICityColouring, IRe
         if (key.StartsWith("g:", StringComparison.Ordinal))
         {
             return attribute.FindGroup(id)?.Name ?? "";
+        }
+
+        if (key.StartsWith("s:", StringComparison.Ordinal))
+        {
+            return attribute.FindState(id)?.Name ?? "";
         }
 
         return "";

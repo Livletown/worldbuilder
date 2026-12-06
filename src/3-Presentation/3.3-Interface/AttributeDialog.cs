@@ -1,10 +1,11 @@
 // AttributeDialog.cs (subset 3.3 Interface)
 //
 // WHAT: the window to create or change an attribute: its name, its kind
-// (category, number, text, yes/no, group family; fixed once created), and
-// the kind's settings: the choices with their colours, the number scale,
-// the yes/no colours, or a family's levels and groups
-// (AttributeDialogFamily.cs). OK checks everything (AttributeDraft.cs) and closes.
+// (category, number, text, yes/no, group family, states; fixed once
+// created), and the kind's settings: the choices with their colours, the
+// number scale, the yes/no colours, a family's levels and groups
+// (AttributeDialogFamily.cs), or the kinds of link between states
+// (AttributeDialogStates.cs, format 1.12). OK checks everything (AttributeDraft.cs) and closes.
 //
 // WHY BUILT IN CODE (no .axaml file): the rows change with the kind and
 // with each added choice, which is easier to follow written as code.
@@ -25,11 +26,12 @@ public sealed partial class AttributeDialog : Window
     private static readonly string[] KindNames =
     {
         "Category (choices with colours)", "Number (colour scale)", "Text", "Yes / no", "Group family (nested groups of provinces)",
+        "States (states inside states, linked through history)",
     };
 
     private static readonly AttributeKind[] Kinds =
     {
-        AttributeKind.Category, AttributeKind.Number, AttributeKind.Text, AttributeKind.YesNo, AttributeKind.Groups,
+        AttributeKind.Category, AttributeKind.Number, AttributeKind.Text, AttributeKind.YesNo, AttributeKind.Groups, AttributeKind.States,
     };
 
     private readonly AttributeDraft draft;
@@ -163,6 +165,10 @@ public sealed partial class AttributeDialog : Window
         else if (draft.Kind == AttributeKind.Groups)
         {
             FillFamilyArea();
+        }
+        else if (draft.Kind == AttributeKind.States)
+        {
+            FillStatesArea();  // AttributeDialogStates.cs
         }
         else
         {

@@ -59,6 +59,11 @@ public sealed class HideByTagCommand : IAttributeCommand
                 changed = WithGroupsHidden(changed);
             }
 
+            if (attribute.Kind == AttributeKind.States)
+            {
+                changed = WithStatesHidden(changed);
+            }
+
             if (!ReferenceEquals(changed, attribute))
             {
                 result = result.WithChangedAttribute(changed);
@@ -68,6 +73,22 @@ public sealed class HideByTagCommand : IAttributeCommand
         return ReferenceEquals(result, book)
             ? AttributeEdit.Refused("Nothing has the tag '" + tag.Trim() + "', or it is already " + (hidden ? "hidden." : "shown."))
             : AttributeEdit.Done(result);
+    }
+
+    // The States attribute with its tagged states hidden or shown (format
+    // 1.12); the same object when none changes.
+    private AttributeDefinition WithStatesHidden(AttributeDefinition attribute)
+    {
+        List<PoliticalState> states = new List<PoliticalState>();
+        bool any = false;
+        foreach (PoliticalState state in attribute.States)
+        {
+            bool change = TagList.Has(state.Tags, tag) && state.Hidden != hidden;
+            states.Add(change ? state.WithLabels(state.Tags, hidden) : state);
+            any = any || change;
+        }
+
+        return any ? attribute.WithStates(attribute.LinkKinds, states) : attribute;
     }
 
     // The family with its tagged groups hidden or shown; the same object when none changes.

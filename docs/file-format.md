@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.11
+# Worldbuilder map file format, version 1.12
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -102,7 +102,7 @@ each becomes a map mode. Four kinds (the project owner's choice, 5 December 2026
   { "id": "at-...", "name": "Coastal", "kind": "yesNo",
     "yesColour": "#3c8d4f", "noColour": "#c9cfd6" } ]
 ```
-- `kind`: `category`, `number`, `text`, `yesNo` or (since 1.3) `groups`. Colours are `"#rrggbb"`.
+- `kind`: `category`, `number`, `text`, `yesNo`, (since 1.3) `groups` or (since 1.12) `states`. Colours are `"#rrggbb"`.
 - `category`: `choices`, each with its own ID (unique in the whole file), a
   name and a colour. Provinces store the choice's ID, so renaming a choice
   changes one line.
@@ -122,6 +122,7 @@ each becomes a map mode. Four kinds (the project owner's choice, 5 December 2026
   starred it; with more than 10 choices the Paint tool lists only the
   starred ones (unless "All" is ticked).
 - `groups` (since 1.3): a group family (2.5.1).
+- `states` (since 1.12): states inside states (2.5.2).
 
 #### 2.5.1 Group families (since 1.3)
 A family of nested groups of whole provinces, all named by the user, for
@@ -164,6 +165,38 @@ regions. Inside one family, groups nest cleanly.
 - Level and group IDs are unique in the whole file. Unknown fields in a
   level or a group are kept.
 
+#### 2.5.2 States (since 1.12)
+States inside states at any depth (no named levels), linked by dated links
+whose kinds the user creates (substate, vassal, tributary...). A province's
+value is its own state, the smallest one it belongs to.
+```json
+{ "id": "at-...", "name": "States", "kind": "states",
+  "linkKinds": [ { "id": "lk-sub", "name": "Substate", "drawnInUpperColour": true },
+                 { "id": "lk-vas", "name": "Vassal", "drawnInUpperColour": false } ],
+  "states": [ { "id": "st-france", "name": "France", "colour": "#1565c0" },
+              { "id": "st-burgundy", "name": "Burgundy", "colour": "#c62828",
+                "upper": "st-france", "link": "lk-vas",
+                "linkChanges": [ { "date": "dt-1477", "upper": "st-france", "link": "lk-sub" },
+                                 { "date": "dt-1600" } ] } ] }
+```
+- `linkKinds`: the kinds of link, each with `drawnInUpperColour`: `true`
+  when a state linked this way takes its upper state's colour on the map
+  modes above it (a substate), `false` when it keeps its own (a vassal).
+- `states`: each with a name and colour; `upper` and `link` (together, or
+  both left out) say which state it lies under at the start, and how.
+  A state never lies under itself, and links never go round in a circle
+  at the start (the file is refused otherwise). A circle at a later date
+  only (a file edited by hand) is cut on reading: the state that closes
+  it lies under no state from that date, and the map opens.
+- `linkChanges` (optional): dated link changes, each "from this date on",
+  as in province histories; `upper` and `link` left out mean "under no
+  state" from that date. Each change has its own date. A change at a date
+  that no longer exists is dropped on reading (a 1.11 app keeps the whole
+  attribute raw but may delete a date).
+- `favourite`, `lastUsed`, `tags` and `hidden` (optional) work as for groups.
+- Kind-of-link and state IDs are unique in the whole file. Unknown fields
+  in a kind, a state or a link change are kept.
+
 ### 2.6 Province values (since 1.2)
 ```json
 "values": { "at-culture": "ch-breton", "at-population": 12000,
@@ -173,7 +206,8 @@ One entry per attribute the province has a value for (none: no entry, and
 no `values` field at all when the province has no value). A category gives
 one of its choices' IDs; a number a number; a text attribute text; a yes/no
 attribute `true` or `false`; a group family (1.3) the ID of the province's
-own, smallest group (its larger groups follow from the parents). Each key must name an attribute of the file.
+own, smallest group (its larger groups follow from the parents); a States
+attribute (1.12) the ID of its own state. Each key must name an attribute of the file.
 When a line cuts a province in two, the new piece gets the values of the
 province it was cut from.
 
@@ -319,7 +353,7 @@ optional; a missing one takes the value shown above, except `showNames`
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.11`), even after opening
+- An app always saves in its own version (today `1.12`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -354,11 +388,13 @@ optional; a missing one takes the value shown above, except `showNames`
   `parentChanges`; a 1.10 app keeps them as unknown fields. It shows each
   group only in its `parent` (no stripes) and ignores dated moves, so at
   every date it shows the groups in their first larger group.
+  1.12 (0.21.0) adds the attribute kind `states`; a 1.11 app keeps such an
+  attribute and its values whole and unchanged, without showing them.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.11) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.12) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

@@ -27,7 +27,8 @@ namespace Worldbuilder.Storage.FormatAndVersions;
 internal static partial class AttributesJson
 {
     /// <summary>
-    /// The attributes with the dated moves at dates that do not exist left
+    /// The attributes with the dated moves of groups, and the dated link
+    /// changes of states (format 1.12), at dates that do not exist left
     /// out (see the file header). Called once the dates are read.
     /// </summary>
     /// <param name="attributes">The attributes as read.</param>
@@ -40,6 +41,11 @@ internal static partial class AttributesJson
         AttributeBook result = attributes;
         foreach (AttributeDefinition family in attributes.Attributes)
         {
+            if (family.HasStateLinkChanges)
+            {
+                result = result.WithChangedAttribute(DropStateLinksAtUnknownDates(family, timeline));  // AttributesJsonStates.cs
+            }
+
             if (!family.HasParentChanges)
             {
                 continue;

@@ -36,10 +36,10 @@ public readonly record struct FormatVersion(int Major, int Minor)
     /// names of regions on the map and which borders are drawn, 0.20.0
     /// (1.11) the optional choice "favourite", group "otherParents", family
     /// "overlapping", attribute and group "tags" and "hidden", group
-    /// "parentChanges";
+    /// "parentChanges", 0.21.0 (1.12) the "states" kind of attribute;
     /// older files are read unchanged).
     /// </summary>
-    public static readonly FormatVersion Current = new FormatVersion(1, 11);
+    public static readonly FormatVersion Current = new FormatVersion(1, 12);
 
     /// <summary>Reads a version written as "major.minor".</summary>
     /// <param name="text">For example "1.0". Both parts must be whole numbers, 0 or more.</param>

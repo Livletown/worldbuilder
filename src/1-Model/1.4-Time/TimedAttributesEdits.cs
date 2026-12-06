@@ -97,10 +97,14 @@ public sealed partial class TimedAttributes
         AttributeBook starting = Starting;
         foreach (AttributeDefinition attribute in Starting.Attributes)
         {
-            starting = starting.WithChangedAttribute(attribute.WithoutParentChangesAt(dateId));
+            starting = starting.WithChangedAttribute(attribute.WithoutParentChangesAt(dateId).WithoutStateLinkChangesAt(dateId));
         }
 
-        return Trusted(starting, Timeline.WithoutDate(dateId), Log.WithoutDate(dateId));
+        // Without that date, an older link can run on and close a circle
+        // with a later one: such circles are cut (TimedAttributesStates.cs).
+        Timeline timeline = Timeline.WithoutDate(dateId);
+        starting = WithStateCirclesCut(starting, timeline);
+        return Trusted(starting, timeline, Log.WithoutDate(dateId));
     }
 
     /// <summary>
@@ -175,6 +179,13 @@ public sealed partial class TimedAttributes
             if (edited != null && stored.HasParentChanges)
             {
                 result = result.WithChangedAttribute(stored.KeepDatedParents(edited, orders, date?.Order));
+            }
+
+            // States (format 1.12): links change only through their own
+            // command, so the stored ones are put back (AttributeDefinitionStateLinks.cs).
+            if (edited != null && stored.HasStateLinkChanges)
+            {
+                result = result.WithChangedAttribute(stored.KeepStoredLinks(edited));
             }
         }
 

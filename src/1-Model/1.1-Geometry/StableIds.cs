@@ -54,6 +54,12 @@ public static class StableIds
     /// <summary>Prefix of history date IDs (step 9): "dt-".</summary>
     public const string DatePrefix = "dt-";
 
+    /// <summary>Prefix of state IDs (format 1.12): "st-".</summary>
+    public const string StatePrefix = "st-";
+
+    /// <summary>Prefix of the IDs of the kinds of link between states (format 1.12): "lk-".</summary>
+    public const string LinkKindPrefix = "lk-";
+
     /// <summary>How many random characters follow the prefix.</summary>
     public const int RandomLength = 12;
 
@@ -137,6 +143,20 @@ public static class StableIds
     public static string NewGroupId()
     {
         return NewId(GroupPrefix);
+    }
+
+    /// <summary>Makes a new state ID (format 1.12). Example: "st-3f9k2m7q0x1z".</summary>
+    /// <returns>A new ID, different from every earlier one (with near certainty).</returns>
+    public static string NewStateId()
+    {
+        return NewId(StatePrefix);
+    }
+
+    /// <summary>Makes a new ID for a kind of link between states (format 1.12). Example: "lk-3f9k2m7q0x1z".</summary>
+    /// <returns>A new ID, different from every earlier one (with near certainty).</returns>
+    public static string NewLinkKindId()
+    {
+        return NewId(LinkKindPrefix);
     }
 
     /// <summary>Makes a new history date ID (step 9). Example: "dt-8b2d4f6h8k0m".</summary>

@@ -105,6 +105,7 @@ public static class MapJsonReader
         attributes = ProvinceValuesJson.ReadAll(attributes, foundValues, problems);
         Timeline timeline = HistoryJson.ReadDates(top, problems);
         attributes = AttributesJson.DropMovesAtUnknownDates(attributes, timeline);  // format 1.11
+        attributes = TimedAttributes.WithStateCirclesCut(attributes, timeline);  // format 1.12: a file edited by hand still opens
         ChangeLog changes = HistoryJson.ReadAll(attributes, timeline, foundHistory, problems);
         (attributes, changes) = CityValuesJson.ReadAll(attributes, timeline, changes, cityValues, cityHistory);
         BackgroundImage? background = BackgroundJson.Read(top, problems);
@@ -124,8 +125,19 @@ public static class MapJsonReader
             throw new MapFileException(problems);
         }
 
-        MapDocument map = new MapDocument(points, borders, recipes, provinces, mapExtras, background, attributes, features,
-            timeline, changes, otherBackgrounds, look);
+        MapDocument map;
+        try
+        {
+            map = new MapDocument(points, borders, recipes, provinces, mapExtras, background, attributes, features,
+                timeline, changes, otherBackgrounds, look);
+        }
+        catch (ArgumentException broken)
+        {
+            // A rule only the whole history can check, such as links
+            // between states going round in a circle at one date (format 1.12).
+            throw new MapFileException(new List<string> { broken.Message });
+        }
+
         List<string> consistencyProblems = MapValidator.FindProblems(map);
         if (consistencyProblems.Count > 0)
         {

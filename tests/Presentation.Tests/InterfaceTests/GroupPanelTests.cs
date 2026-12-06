@@ -230,7 +230,7 @@ public sealed class GroupPanelTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static Color PixelAt(Avalonia.Controls.Window window, MapView view, Position mapPoint)
+    internal static Color PixelAt(Avalonia.Controls.Window window, MapView view, Position mapPoint)
     {
         Avalonia.Media.Imaging.WriteableBitmap frame = window.CaptureRenderedFrame()!;
         Position screen = view.Viewport.ToScreen(mapPoint);

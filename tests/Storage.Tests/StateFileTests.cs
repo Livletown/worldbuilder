@@ -1,0 +1,113 @@
+// StateFileTests.cs
+//
+// WHAT: States attributes in map files (format 1.12): kinds of link,
+// states, links and dated link changes are read and saved back the same;
+// fields from a newer app are kept; broken states (a link to a missing
+// state, a circle at the start, a value that is no state)
+// give clear messages; a circle at one date only is cut; a link change at a date that an older app deleted
+// is dropped instead of refusing the map.
+
+using System;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Storage.FormatAndVersions;
+using Xunit;
+
+using Map = Worldbuilder.Model.MapDocument.MapDocument;
+
+namespace Worldbuilder.Storage.Tests;
+
+public sealed class StateFileTests
+{
+    private const string States = """
+        "attributes": [
+          { "id": "at-st", "name": "States", "kind": "states",
+            "linkKinds": [ { "id": "lk-sub", "name": "Substate", "drawnInUpperColour": true },
+                           { "id": "lk-vas", "name": "Vassal", "drawnInUpperColour": false, "oath": "fealty" } ],
+            "states": [ { "id": "st-france", "name": "France", "colour": "#1565c0", "motto": "Montjoie" },
+                        { "id": "st-burgundy", "name": "Burgundy", "colour": "#c62828", "upper": "st-france", "link": "lk-vas",
+                          "linkChanges": [ { "date": "dt-1477", "upper": "st-france", "link": "lk-sub" } ] },
+                        { "id": "st-savoy", "name": "Savoy", "colour": "#2e7d32" } ] }
+        ],
+        "dates": [ { "id": "dt-1477", "label": "Year 1477", "order": 1477 }, { "id": "dt-1600", "label": "Year 1600", "order": 1600 } ],
+        """;
+
+    private const string InBurgundy = """
+        "values": { "at-st": "st-burgundy" },
+        """;
+
+    private static string Triangle(string attributes, string values)
+    {
+        return MinimalFiles.Triangle
+            .Replace("\"formatVersion\": \"1.0\",", "\"formatVersion\": \"1.12\",\n" + attributes)
+            .Replace("\"name\": \"Triangle\",", "\"name\": \"Triangle\",\n" + values);
+    }
+
+    [Fact]
+    public void States_are_read_and_saved_back_the_same()
+    {
+        Map map = MapJsonReader.Read(Triangle(States, InBurgundy));
+        AttributeDefinition states = map.Attributes.Find("at-st")!;
+        Assert.Equal(AttributeKind.States, states.Kind);
+        Assert.Equal(2, states.LinkKinds.Count);
+        Assert.False(states.FindLinkKind("lk-vas")!.DrawnInUpperColour);
+        Assert.Equal("st-france", states.FindState("st-burgundy")!.UpperId);
+        Assert.Equal("lk-vas", states.FindState("st-burgundy")!.KindId);
+        Assert.Equal(AttributeValue.FromState("st-burgundy"), map.Attributes.ValueOf("at-st", "pv-1"));
+        Assert.Equal("lk-sub", map.Time.StateAt("dt-1600").Find("at-st")!.FindState("st-burgundy")!.KindId);
+
+        string saved = MapJsonWriter.Write(map);
+        Assert.Contains("\"kind\": \"states\"", saved);
+        Assert.Contains("\"oath\": \"fealty\"", saved);   // a newer app's field on a kind is kept
+        Assert.Contains("\"motto\": \"Montjoie\"", saved); // ... and on a state
+        Assert.Equal(saved, MapJsonWriter.Write(MapJsonReader.Read(saved)));
+    }
+
+    [Theory]
+    [InlineData("\"upper\": \"st-france\", \"link\": \"lk-vas\"", "\"upper\": \"st-gone\", \"link\": \"lk-vas\"", "lies under itself or under a state that does not exist")]
+    [InlineData("\"upper\": \"st-france\", \"link\": \"lk-vas\"", "\"upper\": \"st-france\"", "a link without an upper state or without a kind")]
+    [InlineData("\"link\": \"lk-vas\",", "\"link\": \"lk-gone\",", "a kind of link that does not exist")]
+    [InlineData("{ \"id\": \"st-france\", \"name\": \"France\",", "{ \"id\": \"st-france\", \"name\": \"France\", \"upper\": \"st-burgundy\", \"link\": \"lk-sub\",", "go round in a circle")]
+    [InlineData("\"at-st\": \"st-burgundy\"", "\"at-st\": \"st-nowhere\"", "provinces[0].values.at-st: must be the ID of one of the states")]
+    [InlineData("\"kind\": \"states\",", "\"kind\": \"states\", \"levels\": [],", "attributes[0].levels: not allowed in a \"states\" attribute")]
+    [InlineData("\"drawnInUpperColour\": true", "\"drawnInUpperColour\": \"yes\"", "attributes[0].linkKinds[0].drawnInUpperColour")]
+    public void Each_mistake_gives_a_clear_message(string correct, string wrong, string expected)
+    {
+        string text = Triangle(States, InBurgundy);
+        Assert.Contains(correct, text);
+        MapFileException error = Assert.Throws<MapFileException>(() => MapJsonReader.Read(text.Replace(correct, wrong)));
+        Assert.Contains(error.Problems, problem => problem.Contains(expected, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_circle_at_one_date_only_is_cut_so_the_map_still_opens()
+    {
+        // From 1600, France lies under Burgundy, which lies under France
+        // (only a file edited by hand can hold that): one of the two is
+        // made independent from 1600 instead of refusing the whole map.
+        string text = Triangle(States, InBurgundy).Replace("\"name\": \"France\", \"colour\": \"#1565c0\",",
+            "\"name\": \"France\", \"colour\": \"#1565c0\", \"linkChanges\": [ { \"date\": \"dt-1600\", \"upper\": \"st-burgundy\", \"link\": \"lk-sub\" } ],");
+        Map map = MapJsonReader.Read(text);
+        AttributeDefinition at1600 = map.Time.StateAt("dt-1600").Find("at-st")!;
+        bool franceFree = at1600.FindState("st-france")!.UpperId == null;
+        bool burgundyFree = at1600.FindState("st-burgundy")!.UpperId == null;
+        Assert.True(franceFree || burgundyFree);
+        Assert.Equal("st-france", map.Time.StateAt("dt-1477").Find("at-st")!.FindState("st-burgundy")!.UpperId);
+    }
+
+    [Fact]
+    public void A_link_change_at_a_deleted_date_is_dropped()
+    {
+        // An app of format 1.11 keeps "states" raw, but may delete the date 1477.
+        string text = Triangle(States, InBurgundy).Replace("{ \"id\": \"dt-1477\", \"label\": \"Year 1477\", \"order\": 1477 }, ", "");
+        Map map = MapJsonReader.Read(text);
+        Assert.Empty(map.Attributes.Find("at-st")!.FindState("st-burgundy")!.LinkChanges);
+    }
+
+    [Fact]
+    public void State_IDs_must_be_unique_in_the_whole_file()
+    {
+        string text = Triangle(States, InBurgundy).Replace("st-savoy", "pt-a");
+        MapFileException error = Assert.Throws<MapFileException>(() => MapJsonReader.Read(text));
+        Assert.Contains(error.Problems, problem => problem.Contains("the ID is already used by attributes[0] ('at-st'), states[2]", StringComparison.Ordinal));
+    }
+}
