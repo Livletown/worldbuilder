@@ -126,7 +126,7 @@ public sealed partial class MainWindow
 
         EditingSession savedSession = session;
         long changeCount = session.Editor.ChangeCount;
-        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes);
+        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes, otherBytes);
         MessageText.Text = "Saving...";
         saving = true;
         try
@@ -175,7 +175,7 @@ public sealed partial class MainWindow
         IMapFiles service = files;
         string? original = currentPath;
         autosavedChangeCount = session.Editor.ChangeCount;
-        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes);
+        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes, otherBytes);
         QueueAutosaveWork(async () =>
         {
             try
@@ -201,7 +201,7 @@ public sealed partial class MainWindow
         IMapFiles service = files;
         string? original = currentPath;
         autosavedChangeCount = session.Editor.ChangeCount;
-        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes);
+        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes, otherBytes);
         bool written = false;
         QueueAutosaveWork(async () =>
         {
@@ -223,7 +223,7 @@ public sealed partial class MainWindow
     private void ShowMapFromFile(MapWithImage content)
     {
         MapEditor editor = new MapEditor(content.Map);
-        StartSession(editor, content.ImageBytes);
+        StartSession(editor, content.ImageBytes, content.OtherImageBytes);
         if (editor.Map.ProvinceCount == 0)
         {
             // Nothing to fit the view on: show the background, or the usual area.

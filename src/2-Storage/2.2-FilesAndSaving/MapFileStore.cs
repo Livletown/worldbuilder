@@ -121,7 +121,7 @@ public static class MapFileStore
         {
             MapDocument map = Load(filePath, upgrades);
             byte[]? image = BackgroundFiles.ReadBeside(map, filePath);
-            return new MapWithImage(map, image);
+            return new MapWithImage(map, image, BackgroundFiles.ReadOthersBeside(map, filePath));
         });
     }
 

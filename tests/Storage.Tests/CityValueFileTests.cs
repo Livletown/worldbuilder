@@ -56,7 +56,7 @@ public sealed class CityValueFileTests
         Assert.Equal(0, map.Features.FindCity("ct-kemper")!.Extras.Count);
 
         string saved = MapJsonWriter.Write(map);
-        Assert.Contains("\"formatVersion\": \"1.7\"", saved);
+        Assert.Contains("\"formatVersion\": \"1.8\"", saved);
         int city = saved.IndexOf("\"ct-kemper\"", StringComparison.Ordinal);
         Assert.True(saved.IndexOf("\"ch-norman\"", city, StringComparison.Ordinal) > city); // the history is inside the city
         Assert.Equal(1, Count(saved, "\"values\""));

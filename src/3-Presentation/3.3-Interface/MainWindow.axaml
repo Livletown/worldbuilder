@@ -392,10 +392,20 @@
             <TextBlock TextWrapping="Wrap" Opacity="0.8"
                        Text="A picture shown under the map, to trace borders over it. A copy is saved beside the map file." />
             <WrapPanel>
-              <Button x:Name="ImageButton" Content="Choose image..." Margin="0,0,6,6" Click="OnImageClick" />
+              <Button x:Name="ImageButton" Content="Choose image..." Margin="0,0,6,6" Click="OnImageClick"
+                      ToolTip.Tip="Shows a picture in place of the image shown now (kept images stay)" />
               <Button x:Name="MoveImageButton" Content="Move or resize..." Margin="0,0,6,6" Click="OnMoveImageClick" ToolTip.Tip="Picks the Move image tool (G)" />
-              <Button x:Name="RemoveImageButton" Content="Remove" Margin="0,0,6,6" Click="OnRemoveImageClick" />
+              <Button x:Name="RemoveImageButton" Content="Remove" Margin="0,0,6,6" Click="OnRemoveImageClick"
+                      ToolTip.Tip="Removes the image shown; the next kept image is shown instead" />
             </WrapPanel>
+            <TextBlock Text="Several images" Margin="0,6,0,0" />
+            <WrapPanel>
+              <Button x:Name="AddImageButton" Content="Add image..." Margin="0,0,6,6" Click="OnAddImageClick"
+                      ToolTip.Tip="Adds another image and shows it; the one shown now is kept with the map" />
+              <Button x:Name="NextImageButton" Content="Next image" Margin="0,0,6,6" Click="OnNextImageClick"
+                      ToolTip.Tip="Shows the next kept image (one is shown at a time)" />
+            </WrapPanel>
+            <TextBlock x:Name="ImagesText" TextWrapping="Wrap" Opacity="0.7" />
             <CheckBox x:Name="ShowImageCheck" Content="Show the image" IsChecked="True"
                       ToolTip.Tip="Hide the image for a moment without removing it (also in View)" />
             <TextBlock Text="Strength of the map colours" Margin="0,6,0,0" />

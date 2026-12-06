@@ -6,4 +6,4 @@
 
 **Why it is built this way.** Writing to a temporary file first means a crash during saving never corrupts the map.
 
-**What is here now (step 6).** `SafeFileWriter` (temporary file, flush to disk, swap); `MapFileStore` (save and open in the background; a name ending in ".gz" is compressed with gzip, and compressed files are recognised by their first bytes); `BackgroundFiles` (the background image saved as a copy beside the map, named after it: Alban's choice); `AutosaveStore` (copies in a private recovery folder, one locked slot per running app; a slot found unlocked at start was left by a crash).
+**What is here now (step 6).** `SafeFileWriter` (temporary file, flush to disk, swap); `MapFileStore` (save and open in the background; a name ending in ".gz" is compressed with gzip, and compressed files are recognised by their first bytes); `BackgroundFiles` (the background image saved as a copy beside the map, named after it: the project owner's choice; since format 1.8 other images too, numbered "-2", "-3"...); `AutosaveStore` (copies in a private recovery folder, one locked slot per running app; a slot found unlocked at start was left by a crash).

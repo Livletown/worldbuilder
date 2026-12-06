@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.7
+# Worldbuilder map file format, version 1.8
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -14,7 +14,8 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `points` | list | Junction points (2.1). |
 | `borders` | list | Border lines between points (2.2). |
 | `provinces` | list | Provinces (2.3). |
-| `background` | object | Optional, since 1.1: the background image (2.4). |
+| `background` | object | Optional, since 1.1: the background image (2.4), the one shown. |
+| `otherBackgrounds` | list | Optional, since 1.8: other background images, kept but not shown (2.4). Only beside `background`. |
 | `attributes` | list | Optional, since 1.2: the attributes the user created (2.5). Written right after `formatVersion`. |
 | `rivers` | list | Optional, since 1.4: rivers (2.7). |
 | `cities` | list | Optional, since 1.4: cities (2.8). |
@@ -76,6 +77,16 @@ so two friends' copies can be merged later. Any non-empty text is accepted.
 - No other field is allowed inside `background` (see section 3).
 - To share a map with its image, send both files. A map whose image is
   missing still opens, without the picture.
+- Since 1.8, `otherBackgrounds` lists more images kept with the map, each
+  written exactly like `background` (the project owner's choice, 5 December
+  2026: several images saved, one shown at a time). With several images
+  the app names EVERY copy after its content (12 letters of a SHA-256
+  fingerprint): `Europe.background-3f9a0c1d2e4b.jpg`, so a save never writes
+  one picture over the file of another (safe if the app stops mid-save).
+  Copies the map no longer names (a removed image) are left in the folder.
+- A file with `otherBackgrounds` but no `background` (a 1.7 app removed the
+  shown image and kept the list) opens with the first listed image shown.
+  Unknown fields inside the list's objects are refused, as in `background`.
 
 ### 2.5 Attributes (since 1.2)
 No attribute is built in: the user creates them (the project owner's rule, step 7), and
@@ -242,7 +253,7 @@ border's recipe (`style`, `styleVersion`) still names what made it.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.7`), even after opening
+- An app always saves in its own version (today `1.8`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -263,11 +274,15 @@ border's recipe (`style`, `styleVersion`) still names what made it.
   their lines are saved, so the map looks the same.
   1.7 (step 10c) adds the optional city `values` and `history` (2.8); a
   1.6 app keeps them as unknown fields (it neither shows nor changes them).
+  1.8 (0.17.0) adds the optional `otherBackgrounds`; a 1.7 app keeps the
+  list as an unknown field and shows only the `background` image. Known
+  limit: "Save as" into another folder in a 1.7 app copies only the shown
+  image, so the other images are missing there (the map still opens).
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.7) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.8) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

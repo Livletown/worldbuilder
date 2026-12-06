@@ -105,6 +105,14 @@ public static class MapJsonReader
         ChangeLog changes = HistoryJson.ReadAll(attributes, timeline, foundHistory, problems);
         (attributes, changes) = CityValuesJson.ReadAll(attributes, timeline, changes, cityValues, cityHistory);
         BackgroundImage? background = BackgroundJson.Read(top, problems);
+        List<BackgroundImage> otherBackgrounds = BackgroundJson.ReadOthers(top, problems);
+        if (background == null && otherBackgrounds.Count > 0)
+        {
+            // A 1.7 app removed the shown image but kept the list it does not
+            // know: the first kept image is shown instead (nothing is lost).
+            background = otherBackgrounds[0];
+            otherBackgrounds.RemoveAt(0);
+        }
         ExtraFields mapExtras = top.Extras(FieldNames.KnownAtTop);
 
         if (problems.Count > 0)
@@ -113,7 +121,7 @@ public static class MapJsonReader
         }
 
         MapDocument map = new MapDocument(points, borders, recipes, provinces, mapExtras, background, attributes, features,
-            timeline, changes);
+            timeline, changes, otherBackgrounds);
         List<string> consistencyProblems = MapValidator.FindProblems(map);
         if (consistencyProblems.Count > 0)
         {

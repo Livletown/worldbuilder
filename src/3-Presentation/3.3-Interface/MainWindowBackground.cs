@@ -1,7 +1,8 @@
 // MainWindowBackground.cs (subset 3.3 Interface)
 //
 // WHAT: the third part of the MainWindow class: the background image to
-// trace over ("Background image..." and "Remove image" buttons).
+// trace over ("Choose image..." and "Remove" buttons). Several images,
+// one shown at a time, are in MainWindowSeveralImages.cs.
 //
 // HOW IT IS KEPT: the map editor holds the image's NAME and PLACE
 // (MapEditor.Background, saved in the map file); this window holds the
@@ -17,14 +18,12 @@
 // image shown.
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using Avalonia.Platform.Storage;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 
@@ -39,7 +38,8 @@ public sealed partial class MainWindow
 
     /// <summary>
     /// Shows an image file as the background to trace over, placed over the part
-    /// of the map in view. It becomes part of the map (saved with it).
+    /// of the map in view, in place of the image shown before (kept images stay).
+    /// It becomes part of the map (saved with it).
     /// </summary>
     /// <param name="fileName">The image file's name, for example "europe.png" (its extension is kept when saving).</param>
     /// <param name="bytes">The image file's content.</param>
@@ -48,15 +48,27 @@ public sealed partial class MainWindow
     {
         ArgumentNullException.ThrowIfNull(fileName);
         ArgumentNullException.ThrowIfNull(bytes);
-        if (session == null)
+        MapEditor? editor = session?.Editor;
+        (BackgroundImage Image, Bitmap Picture)? placed = editor == null ? null : PlaceNewImage(fileName, bytes);
+        if (placed == null)
         {
             return false;
         }
 
+        ShowNewImage(placed.Value.Image, placed.Value.Picture, bytes);
+        editor!.SetBackground(placed.Value.Image);
+        MessageText.Text = "Background image shown. It is saved beside the map file.";
+        return true;
+    }
+
+    // Reads a picture and places it over the part of the map in view,
+    // keeping its proportions; null (with a message) when it cannot.
+    private (BackgroundImage Image, Bitmap Picture)? PlaceNewImage(string fileName, byte[] bytes)
+    {
         Bitmap? picture = MakePicture(bytes);
         if (picture == null)
         {
-            return false;
+            return null;
         }
 
         BoundingBox visible = MapArea.Viewport.VisibleMapBox(MapArea.Bounds.Width, MapArea.Bounds.Height);
@@ -66,7 +78,7 @@ public sealed partial class MainWindow
         {
             picture.Dispose();
             MessageText.Text = "The image could not be placed (empty image or map view).";
-            return false;
+            return null;
         }
 
         // Fit inside the visible box, keeping the image's proportions.
@@ -76,21 +88,21 @@ public sealed partial class MainWindow
         // A name the map file cannot hold (an unusual ending, a device name)
         // is replaced: the picture itself was already read above.
         string safeName = BackgroundImage.IsPlainFileName(fileName) ? fileName : "background.png";
-        BackgroundImage background = new BackgroundImage(safeName, area);
+        return (new BackgroundImage(safeName, area), picture);
+    }
 
+    // Puts a newly chosen picture on screen (the caller then tells the editor).
+    private void ShowNewImage(BackgroundImage image, Bitmap picture, byte[] bytes)
+    {
         backgroundBytes = bytes;
         ShowImage(true);  // a newly chosen image is always shown
-        session.BackgroundMover.ForgetMoves();  // the old image's moves mean nothing for the new one
-        ShowPicture(background, picture);
-        session.Editor.SetBackground(background);
+        session!.BackgroundMover.ForgetMoves();  // the old image's moves mean nothing for the new one
+        ShowPicture(image, picture);
         if (OpacitySlider.Value > 0.6)
         {
             // Make the map see-through at once, or the image stays hidden.
             OpacitySlider.Value = 0.5;
         }
-
-        MessageText.Text = "Background image shown. It is saved beside the map file.";
-        return true;
     }
 
     // Turns an image file's bytes into a picture for the screen, or says why
@@ -178,36 +190,16 @@ public sealed partial class MainWindow
 
     private async Task PickBackgroundImageAsync()
     {
-        FilePickerOpenOptions options = new FilePickerOpenOptions
+        (string Name, byte[] Bytes)? picked = await PickImageFileAsync();
+        if (picked != null)
         {
-            Title = "Background image to trace over",
-            AllowMultiple = false,
-            FileTypeFilter = new List<FilePickerFileType> { FilePickerFileTypes.ImageAll },
-        };
-        IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(options);
-        if (picked.Count == 0)
-        {
-            return;  // the user cancelled
+            SetBackgroundImage(picked.Value.Name, picked.Value.Bytes);
         }
-
-        byte[] bytes;
-        await using (Stream stream = await picked[0].OpenReadAsync())
-        {
-            using MemoryStream copy = new MemoryStream();
-            await stream.CopyToAsync(copy);
-            bytes = copy.ToArray();
-        }
-
-        SetBackgroundImage(picked[0].Name, bytes);
     }
 
     private void OnRemoveImageClick(object? sender, RoutedEventArgs e)
     {
-        backgroundBytes = null;
-        ShowPicture(null, null);
-        session?.BackgroundMover.ForgetMoves();
-        session?.Editor.SetBackground(null);
-        MessageText.Text = "Background image removed.";
+        RemoveShownImage();  // MainWindowSeveralImages.cs: the next kept image is shown
     }
 
     /// <summary>True when the background image is shown (it may also be hidden for now: View menu, Background tab).</summary>

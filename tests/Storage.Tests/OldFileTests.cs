@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -145,6 +145,7 @@ public sealed class OldFileTests
         Assert.Equal(AtLeast(version, 5), map.Time.StateAt("dt-1066").ValueOf("at-population", "pv-westmarch")?.Number == 15000);
         Assert.Equal(AtLeast(version, 6), map.Features.CustomStyles.Count > 0);
         Assert.Equal(AtLeast(version, 7), map.Attributes.ValueOf("at-population", "ct-westhold") != null);
+        Assert.Equal(AtLeast(version, 8) ? 1 : 0, map.OtherBackgrounds.Count);
         if (version.Major == 1 && version.Minor == 7)
         {
             Assert.Equal(9000, map.Time.StateAt("dt-1066").ValueOf("at-population", "ct-westhold")?.Number);
