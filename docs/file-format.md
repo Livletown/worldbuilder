@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.14
+# Worldbuilder map file format, version 1.15
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -25,6 +25,8 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `characters` | list | Optional, since 1.13: the people of the world (2.13). Written only when the map has characters. |
 | `marriages` | list | Optional, since 1.13: marriages between characters (2.13). Written only when there is one. |
 | `lineages` | list | Optional, since 1.14: dynasties and houses (2.14). Written only when there is one. |
+| `functions` | list | Optional, since 1.15: the functions of states (2.15). Written only when there is one. |
+| `holdings` | list | Optional, since 1.15: who holds which function, and when (2.15). Written only when there is one. |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -411,6 +413,37 @@ when set.
   `lineage` exists.
 - Unknown fields inside a lineage are kept.
 
+### 2.15 Functions of states and their holders (since 1.15)
+
+```json
+"functions": [
+  { "id": "fn-1", "state": "st-runios", "name": "King of Runios", "head": true },
+  { "id": "fn-2", "state": "st-runios", "name": "Council", "seats": 12 } ],
+"holdings": [
+  { "id": "hd-1", "character": "ch-robert", "function": "fn-1", "start": 1000, "end": 1050 },
+  { "id": "hd-2", "character": "ch-hugh", "function": "fn-1", "start": 1050 } ]
+```
+
+Functions (0.25.0, the project owner's characters-and-states spec,
+section 3) belong to one state each; a character holds a function between
+two numbers. `id`, `state`, `character` and `function` are required; every
+other field is written only when it differs from the usual value.
+- Function: `id` `"fn-..."`, unique; `state`: a state's `id` (2.10);
+  `name`: free text; `seats`: how many may hold it at the same time, 1 or
+  more (left out for 1); `head`: `true` for the state's head of state (at
+  most one per state).
+- Holding: `id` `"hd-..."`, unique; `character`, `function`: IDs;
+  `start` (included) and `end` (excluded): numbers on the history dates'
+  scale, each left out when not known. A holder holds nothing while dead
+  or not yet born.
+- Rules checked on opening: two heads of the same state, a holding that
+  ends before it starts, seats below 1. The seats are NOT checked on
+  opening (a death typed later may overfill a function; the app warns).
+- A holding naming a character or a function that does not exist, and a
+  function naming a state that does not exist, are kept and ignored (an
+  older app may have removed the person or the state).
+- Unknown fields inside a function or a holding are kept.
+
 ## 3. Versions and compatibility
 
 - **Minor** version (1.0 to 1.1): only adds optional fields. Older apps open
@@ -418,7 +451,7 @@ when set.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.14`), even after opening
+- An app always saves in its own version (today `1.15`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -460,11 +493,15 @@ when set.
   1.14 (0.23.0) adds the optional `lineages` and character `lineage`; a
   1.13 app keeps both as unknown fields, unchanged (it shows no lineages;
   a character it removes keeps no trace in the lineages, which is fine).
+  1.15 (0.25.0) adds the optional `functions` and `holdings`; a 1.14 app
+  keeps both lists as unknown fields, unchanged. A character or state it
+  removes leaves holdings or functions naming it; newer apps keep and
+  ignore them.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.14) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.15) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

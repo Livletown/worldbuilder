@@ -58,7 +58,8 @@ public sealed partial class CharactersWindow
         {
             SaveTypedFields();
             Character? now = session.Editor.Characters.Find(person.Id);
-            string? byRuleId = now == null ? null : LineageInheritance.LineageByRule(session.Editor.Characters, now);
+            string? byRuleId = now == null ? null : LineageInheritance.LineageByRule(session.Editor.Characters, now,
+                FunctionRanks.StateLevelsOf(session.Editor.Attributes));
             if (now != null && byRuleId == null && now.LineageId != null)
             {
                 // A founder: the rule gives nothing, and quietly removing their lineage would surprise.

@@ -35,4 +35,5 @@ Format 1.13 (characters): character commands (`ICharacterCommand`, run by `MapEd
 
 0.16.0: `RiverLinesCommand` gives rivers new lines (Edit shape on rivers); `MoveSelectionCommand` moves provinces, lone lines, rivers and cities together as one step.
 
+Format 1.15 (functions of states): `AddFunctionCommand`, `ChangeFunctionCommand`, `RemoveFunctionCommand`, `AddHoldingCommand`, `ChangeHoldingCommand`, `RemoveHoldingCommand` (character commands, `FunctionCommands.cs`; a change that gives a function more holders at once than seats is refused). `MapEditorFunctions.cs`: when an attribute step removes a state, its functions and their holdings go in the same undo step.
 0.24.0: `AddChoiceCommand` and `AddGroupCommand` (`AddValueCommands.cs`) add one category value or one group (perhaps inside a group of the level just above) without rebuilding the attribute; used by the Paint row's "New value...".

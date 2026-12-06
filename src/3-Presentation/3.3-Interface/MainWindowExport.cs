@@ -54,6 +54,7 @@ public sealed partial class MainWindow
             ShownAttributeId, ShownLevelId, session.Editor.ShownDateId, shownArea, choices)
         {
             Look = session.Editor.Look,
+            Characters = session.Editor.Characters,
         };
         try
         {

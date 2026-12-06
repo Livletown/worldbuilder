@@ -14,7 +14,8 @@
 // Every field but "id" (and "spouses") is optional and written only when set,
 // so a character with only a name takes one short line. Each list is left
 // out when it is empty, so a map without characters is saved as before.
-// The "lineages" list (format 1.14) is in LineagesJson.cs.
+// The "lineages" list (format 1.14) is in LineagesJson.cs, the "functions"
+// and "holdings" lists (format 1.15) in FunctionsJson.cs.
 //
 // WHY THESE RULES (the project owner's file rules, CLAUDE.md, step 12):
 //   - unknown fields inside a character or a marriage are KEPT (Extras),
@@ -70,7 +71,7 @@ internal static partial class CharactersJson
     // The words written for each sex, in the order of the enum (Unknown is never written).
     private static readonly string[] SexWords = { "", "male", "female" };
 
-    /// <summary>Writes the three lists (each left out when empty, see the file header).</summary>
+    /// <summary>Writes the five lists (each left out when empty, see the file header).</summary>
     /// <param name="writer">The JSON writer, inside the top object.</param>
     /// <param name="book">The characters, marriages and lineages.</param>
     public static void Write(Utf8JsonWriter writer, CharacterBook book)
@@ -87,6 +88,7 @@ internal static partial class CharactersJson
         }
 
         LineagesJson.Write(writer, book.Lineages);
+        FunctionsJson.Write(writer, book);
         if (book.Marriages.Count == 0)
         {
             return;

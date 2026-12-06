@@ -1,0 +1,111 @@
+// StateFunction.cs
+//
+// WHAT: one function of a state (spec section 3, format 1.15): "King of
+// Runios", "Hand of the King", "Chancellor". Functions tie the two
+// engines together: a character HOLDS a function of a state between two
+// numbers (Holding.cs).
+//   - Id: "fn-..." (StableIds), never changes;
+//   - StateId: the state it belongs to (an ID of subset 1.3's states);
+//   - Name: what the user calls it;
+//   - Seats: how many people may hold it at the same time (1 for a king,
+//     2 for co-rulers, 12 for a council). The commands check it (SeatCheck.cs);
+//   - IsHeadOfState: the function that rules the state (the owner's
+//     choice A5b: one function per state is marked "head of state"). The
+//     "Rulers" map modes show its holders.
+//
+// WHY EACH STATE HAS ITS OWN FUNCTIONS (the project owner's choice A5):
+// there is no shared list; "Hand of the King" of Runios and "Hand of the
+// King" of Asa are two functions. The map mode "holders of a function"
+// matches them by name (spec 3.1, inferred).
+//
+// WHY IT LIVES WITH THE CHARACTERS (subset 1.9) AND NOT WITH THE STATES
+// (subset 1.3): what matters about a function is who holds it, and the
+// holders are characters. Keeping functions in the book of characters
+// makes undo free (the whole book is kept, CharacterBook.cs) and lets the
+// lineage rule "the higher-ranked parent" see who holds what. The state is
+// named by its ID only, like a character's lineage.
+//
+// A function whose state no longer exists (removed by an older app that
+// kept this list unchanged) is kept as it is and simply not used.
+
+using System;
+using Worldbuilder.Model.Geometry;
+
+namespace Worldbuilder.Model.Characters;
+
+/// <summary>
+/// A function of a state (see the file header).
+/// Example: <c>new StateFunction("fn-1", "st-runios", "King of Runios") { IsHeadOfState = true }</c>.
+/// </summary>
+public sealed record StateFunction
+{
+    private readonly string name = "";
+    private readonly int seats = 1;
+
+    /// <summary>Creates a function with one seat; set the other fields with an initializer.</summary>
+    /// <param name="id">A unique ID, for example from StableIds.NewFunctionId ("fn-...").</param>
+    /// <param name="stateId">The ID of the state it belongs to.</param>
+    /// <param name="name">The name, for example "King of Runios"; may be empty.</param>
+    /// <exception cref="ArgumentException">When an ID is empty.</exception>
+    public StateFunction(string id, string stateId, string name)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(id);
+        ArgumentException.ThrowIfNullOrEmpty(stateId);
+        Id = id;
+        StateId = stateId;
+        Name = name;
+    }
+
+    /// <summary>The function's unique ID ("fn-...").</summary>
+    public string Id { get; }
+
+    /// <summary>The ID of the state it belongs to.</summary>
+    public string StateId { get; }
+
+    /// <summary>The name, for example "King of Runios" ("" when none was given).</summary>
+    public string Name
+    {
+        get
+        {
+            return name;
+        }
+
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            name = value.Trim();
+        }
+    }
+
+    /// <summary>How many people may hold it at the same time: 1 or more.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">When set below 1.</exception>
+    public int Seats
+    {
+        get
+        {
+            return seats;
+        }
+
+        init
+        {
+            if (value < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), "A function has at least one seat.");
+            }
+
+            seats = value;
+        }
+    }
+
+    /// <summary>True for the function that rules the state (at most one per state).</summary>
+    public bool IsHeadOfState { get; init; }
+
+    /// <summary>Fields written by a newer app version, kept unchanged.</summary>
+    public ExtraFields Extras { get; init; } = ExtraFields.None;
+
+    /// <summary>The name to show: the name, or "(no name)".</summary>
+    public string ShownName
+    {
+        get { return Name.Length > 0 ? Name : "(no name)"; }
+    }
+}

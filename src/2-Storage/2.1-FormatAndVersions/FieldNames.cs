@@ -36,6 +36,12 @@ public static class FieldNames
     public const string Marriages = "marriages";
     public const string Lineages = "lineages";
 
+    /// <summary>Top-level list of the functions of states (format 1.15, optional): "functions".</summary>
+    public const string Functions = "functions";
+
+    /// <summary>Top-level list of who holds which function, and when (format 1.15, optional): "holdings".</summary>
+    public const string Holdings = "holdings";
+
     // A custom border style (format 1.6, step 6c).
     public const string Version = "version";
     public const string DisplayName = "displayName";
@@ -162,7 +168,7 @@ public static class FieldNames
     // these names (the file would then hold the same field twice).
 
     /// <summary>Fields known at the top of the file.</summary>
-    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, OtherBackgrounds, Attributes, Rivers, Cities, Dates, BorderStyles, Look, Characters, Marriages, Lineages };
+    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, OtherBackgrounds, Attributes, Rivers, Cities, Dates, BorderStyles, Look, Characters, Marriages, Lineages, Functions, Holdings };
 
     /// <summary>Fields known in a point.</summary>
     public static readonly IReadOnlyList<string> KnownInPoint = new[] { Id, X, Y };

@@ -83,6 +83,22 @@ public sealed class MapLegend
         return new MapLegend("Provinces", new LegendEntry[0], null, null, null, 0, note);
     }
 
+    /// <summary>
+    /// A legend made of ready lines, for map modes that do not colour by an
+    /// attribute's values (format 1.15: rulers and holders of functions).
+    /// </summary>
+    /// <param name="title">The title, for example "States: rulers".</param>
+    /// <param name="entries">The lines, in the order to show.</param>
+    /// <param name="note">A sentence under the title, or "".</param>
+    /// <returns>The legend.</returns>
+    public static MapLegend FromLines(string title, IReadOnlyList<LegendEntry> entries, string note)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        ArgumentNullException.ThrowIfNull(entries);
+        ArgumentNullException.ThrowIfNull(note);
+        return new MapLegend(title, new List<LegendEntry>(entries), null, null, null, 0, note);
+    }
+
     /// <summary>The legend of one attribute's map mode.</summary>
     /// <param name="book">The attribute book of the map.</param>
     /// <param name="attributeId">The attribute shown.</param>

@@ -38,6 +38,7 @@ public sealed partial class CharactersWindow
     {
         StackPanel area = new StackPanel { Spacing = 4, Margin = new Thickness(0, 8, 0, 0) };
         area.Children.Add(MakeLineageLine(person));
+        area.Children.Add(MakeFunctionsLines(person));  // CharactersWindowFunctions.cs
         area.Children.Add(Heading("Parents"));
         area.Children.Add(MakeParentLine(person, "Father", person.FatherId, (now, chosen) => now with { FatherId = chosen }));
         area.Children.Add(MakeParentLine(person, "Mother", person.MotherId, (now, chosen) => now with { MotherId = chosen }));
@@ -198,7 +199,8 @@ public sealed partial class CharactersWindow
         {
             FatherId = fatherId,
             MotherId = motherId,
-            LineageId = LineageInheritance.LineageOfChild(session.Editor.Characters, fatherId, motherId),
+            LineageId = LineageInheritance.LineageOfChild(session.Editor.Characters, fatherId, motherId, null,
+                FunctionRanks.StateLevelsOf(session.Editor.Attributes)),
         };
     }
 
