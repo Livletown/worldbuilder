@@ -11,7 +11,9 @@
 //     None = a founding lineage; one = a branch ("House of Valois, branch
 //     of the Capetians"); two = a house born of two lineages ("a dynasty
 //     of dynasties"). Any depth: a branch may have branches of its own;
-//   - Rule: which parent's lineage a newborn joins (LineageRule.cs).
+//   - Rule: which parent's lineage a newborn joins (LineageRule.cs);
+//   - NameList (format 1.17): the name of a list of names in the app's
+//     settings, used by the Generate buttons for its members (subset 1.10).
 //
 // WHY THE PARENTS ARE TWO FIELDS, NOT A LIST: the project owner's design
 // allows at most two older lineages; two fields make a third impossible.
@@ -40,6 +42,7 @@ public sealed record Lineage
 {
     private readonly string name = "";
     private readonly string label = "";
+    private readonly string nameList = "";
 
     /// <summary>Creates a lineage with an ID, a name and a colour; set the other fields with an initializer.</summary>
     /// <param name="id">A unique ID, for example from StableIds.NewLineageId ("ln-...").</param>
@@ -101,6 +104,21 @@ public sealed record Lineage
 
     /// <summary>Which parent's lineage a newborn joins (the father's unless chosen).</summary>
     public LineageRule Rule { get; init; } = LineageRule.Father;
+
+    /// <summary>The name of the list of names for its members (format 1.17), or "" for none.</summary>
+    public string NameList
+    {
+        get
+        {
+            return nameList;
+        }
+
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            nameList = value.Trim();
+        }
+    }
 
     /// <summary>Free notes about the lineage ("" for none).</summary>
     public string Notes { get; init; } = "";

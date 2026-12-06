@@ -58,6 +58,14 @@ internal sealed class TypedValueBox
     /// <summary>The text box to put in the panel.</summary>
     public TextBox Box { get; }
 
+    /// <summary>Puts a text in the box and applies it at once, as if typed then Enter (the Generate button).</summary>
+    /// <param name="text">The text, for example a generated name.</param>
+    public void Apply(string text)
+    {
+        Box.Text = text;
+        ApplyIfChanged();
+    }
+
     /// <summary>Stops the box from applying anything (call before it is removed from the panel).</summary>
     public void Retire()
     {

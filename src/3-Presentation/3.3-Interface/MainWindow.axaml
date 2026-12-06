@@ -216,6 +216,7 @@
           <MenuItem x:Name="CharactersMenuItem" Header="C_haracters..." Click="OnCharactersClick" ToolTip.Tip="The people of the world: names, dates, parents, marriages" />
           <MenuItem x:Name="FamilyTreeMenuItem" Header="_Family tree..." Click="OnFamilyTreeClick" ToolTip.Tip="The family tree around one person" />
           <MenuItem x:Name="LineagesMenuItem" Header="Li_neages..." Click="OnLineagesClick" ToolTip.Tip="Dynasties and houses: where they come from, their colours, their members, the house view" />
+          <MenuItem x:Name="NameListsMenuItem" Header="Name lists..." Click="OnNameListsClick" ToolTip.Tip="Your lists of names for the Generate buttons, kept on this computer for every map" />
           <Separator />
           <MenuItem x:Name="ImageMenuItem" Header="_Background image..." Click="OnImageClick" />
         </MenuItem>

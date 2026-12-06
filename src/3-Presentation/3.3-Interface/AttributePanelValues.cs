@@ -142,7 +142,24 @@ public sealed partial class AttributePanel
             Rename(provinceId, text);
             return NameOf(provinceId);
         });
-        return Labelled("Name", box.Box);
+        if (session == null)
+        {
+            return Labelled("Name", box.Box);
+        }
+
+        // Generate (format 1.17): a name from the province's list, saved at once (one undo step).
+        EditingSession shown = session;
+        Button generate = NameGeneration.MakeButton(
+            () => box.Box.Text ?? "",
+            avoid => NameGeneration.ForProvince(shown, provinceId, avoid),
+            box.Apply,
+            message => StatusMessage?.Invoke(this, message));
+        generate.Margin = new Avalonia.Thickness(4, 0, 0, 0);
+        DockPanel row = new DockPanel();
+        DockPanel.SetDock(generate, Dock.Right);
+        row.Children.Add(generate);
+        row.Children.Add(box.Box);
+        return Labelled("Name", row);
     }
 
     private Control MakeValueRow(AttributeDefinition attribute, List<string> selected)

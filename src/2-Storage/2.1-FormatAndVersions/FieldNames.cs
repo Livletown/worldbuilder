@@ -111,6 +111,7 @@ public static class FieldNames
     public const string Parent = "parent";
     public const string Favourite = "favourite";
     public const string LastUsed = "lastUsed";
+    public const string NameList = "nameList";  // 1.17: a choice's or a lineage's list of names
 
     /// <summary>A group's other larger groups (format 1.11, overlapping families).</summary>
     public const string OtherParents = "otherParents";
@@ -196,7 +197,7 @@ public static class FieldNames
     };
 
     /// <summary>Fields known in a choice of a category attribute.</summary>
-    public static readonly IReadOnlyList<string> KnownInChoice = new[] { Id, Name, Colour, Favourite };
+    public static readonly IReadOnlyList<string> KnownInChoice = new[] { Id, Name, Colour, Favourite, NameList };
 
     /// <summary>Fields known in a dated move of a group (format 1.11).</summary>
     public static readonly IReadOnlyList<string> KnownInParentChange = new[] { Date, Parent, OtherParents };

@@ -47,8 +47,10 @@ public sealed partial class MainWindow : Window
     /// <param name="files">Opening, saving and autosaving maps, or null to switch them off.</param>
     /// <param name="startupFile">A map file to open at start, or null for the demo map.</param>
     /// <param name="exporter">Making SVG and PNG pictures (step 11), or null to switch Export off.</param>
-    public MainWindow(IMapFiles? files, string? startupFile, IMapExport? exporter = null)
+    /// <param name="nameLists">Where the name lists of this computer are kept (format 1.17), or null to keep them in memory only.</param>
+    public MainWindow(IMapFiles? files, string? startupFile, IMapExport? exporter = null, INameListStore? nameLists = null)
     {
+        names = new NameListKeeper(nameLists);
         this.files = files;
         this.exporter = exporter;
         this.startupFile = startupFile;

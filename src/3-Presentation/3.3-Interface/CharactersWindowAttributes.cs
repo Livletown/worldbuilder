@@ -241,7 +241,7 @@ public sealed partial class CharactersWindow
         create.Click += async (sender, e) =>
         {
             SaveTypedFields();
-            AttributeDraft? draft = await AttributeDialog.AskAsync(this, null, forCharacters: true);
+            AttributeDraft? draft = await AttributeDialog.AskAsync(this, null, forCharacters: true, nameLists: session.Names.Library.ListNames());
             if (draft != null)
             {
                 AttributeDefinition made = draft.Build(null);
@@ -262,7 +262,7 @@ public sealed partial class CharactersWindow
         {
             SaveTypedFields();
             AttributeDefinition? now = session.Editor.Characters.FindCharacterAttribute(chosenAttributeId);
-            AttributeDraft? draft = now == null ? null : await AttributeDialog.AskAsync(this, now, forCharacters: true);
+            AttributeDraft? draft = now == null ? null : await AttributeDialog.AskAsync(this, now, forCharacters: true, nameLists: session.Names.Library.ListNames());
             if (draft != null)
             {
                 Run(new ChangeCharacterAttributeCommand(draft.Build(now)));

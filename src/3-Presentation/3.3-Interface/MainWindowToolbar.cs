@@ -49,7 +49,7 @@ public sealed partial class MainWindow
     private void StartSession(MapEditor editor, byte[]? imageBytes, IReadOnlyList<byte[]?>? otherImageBytes = null)
     {
         session?.Close();
-        session = new EditingSession(MapArea, editor);
+        session = new EditingSession(MapArea, editor) { Names = names };  // the app's name lists (MainWindowNames.cs)
         session.StatusMessage += (sender, message) => MessageText.Text = message;
         session.MapChanged += (sender, e) => UpdateButtons();
         editor.BackgroundChanged += (sender, e) => OnBackgroundChanged(editor);

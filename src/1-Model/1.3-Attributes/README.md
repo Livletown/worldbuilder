@@ -14,4 +14,6 @@
 
 **Dated moves (format 1.11).** A group may move to another larger group from a date on (`ParentChange.cs`, `AttributeDefinitionDated.cs`). This subset knows dates only by ID: subset 1.4 passes each date's ordering number to work out the family at a date.
 
+**Name lists (format 1.17).** A category choice may name a list of names kept in the app's settings (`CategoryChoice.NameList`, only the name); subset 1.10 uses it to pick names. This subset never uses 1.10.
+
 **Still to come.** Links to other entities (later, after the project owner's choice).

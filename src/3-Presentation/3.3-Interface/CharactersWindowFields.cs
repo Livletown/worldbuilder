@@ -95,7 +95,11 @@ public sealed partial class CharactersWindow
             Run(new ChangeCharacterCommand(changed));
         };
 
-        area.Children.Add(name);
+        // Generate (format 1.17): a first name for the sex chosen in the box, put in the name box.
+        area.Children.Add(NameGeneration.BoxWithButton(
+            name,
+            avoid => NameGeneration.ForCharacter(session, (session.Editor.Characters.Find(person.Id) ?? person) with { Sex = (Sex)Math.Max(0, sex.SelectedIndex) }, avoid),
+            message => statusText.Text = message));
         area.Children.Add(Labelled("Sex", sex));
         area.Children.Add(Labelled("Born", birth.Row));
         area.Children.Add(Labelled("Died", death.Row));

@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.16
+# Worldbuilder map file format, version 1.17
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -127,6 +127,12 @@ each becomes a map mode. Four kinds (the project owner's choice, 5 December 2026
 - A choice may have `favourite` (optional, since 1.11): `true` when the user
   starred it; with more than 10 choices the Paint tool lists only the
   starred ones (unless "All" is ticked).
+- A choice may have `nameList` (optional, since 1.17, also in
+  `characterAttributes`): the NAME of a list of names kept in the app's
+  settings on each computer (not in the map), for example
+  `"nameList": "Runian names"`. The Generate buttons pick names for people
+  and provinces with this value from that list. A name of a list that is
+  not on this computer is kept; Generate then uses another list.
 - `groups` (since 1.3): a group family (2.5.1).
 - `states` (since 1.12): states inside states (2.5.2).
 
@@ -409,6 +415,9 @@ when set.
   (from a newer app) is kept unchanged; the father's rule is used meanwhile.
 - `founded`, `foundedText`: as `born` and `bornText` of a character.
 - `notes`: free text.
+- `nameList` (optional, since 1.17): the name of a list of names in the
+  app's settings, used by Generate for the lineage's name and for members
+  whose values name no list (as a choice's `nameList`, 2.5).
 - Rules checked on opening: every older lineage named exists; no lineage
   comes from itself, even through others (no circle); every character's
   `lineage` exists.
@@ -481,7 +490,7 @@ spec, part 1.1: "a ruler can convert in 1080"):
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.16`), even after opening
+- An app always saves in its own version (today `1.17`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -530,11 +539,14 @@ spec, part 1.1: "a ruler can convert in 1080"):
   1.16 (0.26.0) adds the optional `characterAttributes` and character
   `values`; a 1.15 app keeps both as unknown fields, unchanged (a
   character it removes takes its values along, which is fine).
+  1.17 (0.27.0) adds the optional choice and lineage `nameList`; a 1.16
+  app keeps both as unknown fields of the choice or lineage, unchanged
+  (it has no Generate buttons).
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.16) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.17) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

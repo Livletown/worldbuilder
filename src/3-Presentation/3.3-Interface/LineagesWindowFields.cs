@@ -10,6 +10,7 @@
 // picked, and when the window closes (SaveTypedFields).
 
 using System;
+using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -48,7 +49,7 @@ public sealed partial class LineagesWindow
     // Name, label, colour, founded, rule and notes, saved together (one undo step).
     private Control MakeFieldsArea(Lineage lineage)
     {
-        LineageBoxes boxes = new LineageBoxes(lineage);
+        LineageBoxes boxes = new LineageBoxes(lineage, session.Names.Library.ListNames());
         typedFields = () =>
         {
             Lineage? now = session.Editor.Characters.FindLineage(lineage.Id);
@@ -74,11 +75,16 @@ public sealed partial class LineagesWindow
         };
 
         StackPanel area = new StackPanel { Spacing = 4 };
-        area.Children.Add(boxes.Name);
+        // Generate (format 1.17): a lineage name from its list, put in the name box.
+        area.Children.Add(NameGeneration.BoxWithButton(
+            boxes.Name,
+            avoid => NameGeneration.ForLineage(session, (session.Editor.Characters.FindLineage(lineage.Id) ?? lineage) with { NameList = boxes.ReadNameList() }, avoid),
+            message => statusText.Text = message));
         area.Children.Add(Labelled("Label", boxes.Label));
         area.Children.Add(Labelled("Colour", AttributeDialog.MakeColourEditor(boxes.ColourText, text => boxes.ColourText = text)));
         area.Children.Add(Labelled("Founded", boxes.Founded.Row));
         area.Children.Add(Labelled("Newborns", boxes.Rule));
+        area.Children.Add(Labelled("Name list", boxes.NameList));
         area.Children.Add(boxes.Notes);
         area.Children.Add(save);
         return area;
@@ -87,8 +93,11 @@ public sealed partial class LineagesWindow
     // The boxes of one lineage's fields, and how to read them back.
     private sealed class LineageBoxes
     {
-        public LineageBoxes(Lineage lineage)
+        public LineageBoxes(Lineage lineage, List<string> listNames)
         {
+            NameListItems = NameListChoices.Items(listNames, lineage.NameList);
+            NameList = new ComboBox { ItemsSource = NameListItems, SelectedIndex = NameListChoices.IndexOf(NameListItems, lineage.NameList), Width = 300 };
+            ToolTip.SetTip(NameList, "The list of names (Map > Name lists...) used by Generate for this lineage's members, unless their culture names one.");
             Name = new TextBox { Text = lineage.Name, PlaceholderText = "Name, for example Capet" };
             Label = new TextBox { Text = lineage.Label, PlaceholderText = "Dynasty, House, Clan...", Width = 200 };
             ColourText = lineage.Colour.ToHex();
@@ -110,6 +119,16 @@ public sealed partial class LineagesWindow
 
         public TextBox Notes { get; }
 
+        public ComboBox NameList { get; }
+
+        private List<NameListChoices.Item> NameListItems { get; }
+
+        // The list chosen in the box ("" for none).
+        public string ReadNameList()
+        {
+            return NameListChoices.ListOf(NameList.SelectedItem);
+        }
+
         // The lineage as typed, built on the lineage as it is in the book now;
         // null when the colour or the founding number is wrong.
         public Lineage? Read(Lineage now)
@@ -127,6 +146,7 @@ public sealed partial class LineagesWindow
                 Founded = date,
                 Rule = (LineageRule)Math.Max(0, Rule.SelectedIndex),
                 Notes = (Notes.Text ?? "").Trim(),
+                NameList = ReadNameList(),
             };
         }
     }

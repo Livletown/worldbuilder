@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -198,6 +198,11 @@ public sealed class OldFileTests
         Assert.Equal(AtLeast(version, 16) ? "the Builder" : null, people.Find("ch-edwin")?.ValueAt("at-epithet", 1070)?.Text);
         Assert.Null(people.Find("ch-edwin")?.ValueAt("at-epithet", 1069));
         Assert.Equal(AtLeast(version, 16), people.FindCharacterAttribute("at-epithet")?.Hidden == true);
+        // 1.17: lists of names named by values (province and character attributes) and by a lineage.
+        Assert.Equal(AtLeast(version, 17) ? "Westron names" : "", map.Attributes.Find("at-culture")?.FindChoice("ch-westron")?.NameList ?? "");
+        Assert.Equal(AtLeast(version, 17) ? "Sun names" : "", people.FindCharacterAttribute("at-faith")?.FindChoice("cf-sun")?.NameList ?? "");
+        Assert.Equal(AtLeast(version, 17) ? "River names" : "", people.FindLineage("ln-riverfolk")?.NameList ?? "");
+        Assert.Equal("", people.FindLineage("ln-westmarch")?.NameList ?? "");
         Assert.Equal(AtLeast(version, 16), people.Find("ch-edwin")?.ValueAt("at-crowned", double.NegativeInfinity)?.Yes == true);
         if (version.Major == 1 && version.Minor == 7)
         {

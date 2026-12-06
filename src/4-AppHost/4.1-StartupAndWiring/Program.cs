@@ -11,6 +11,7 @@
 using System;
 using Avalonia;
 using Worldbuilder.AppHost.OsServices;
+using Worldbuilder.AppHost.Settings;
 using Worldbuilder.Presentation.Interface;
 
 namespace Worldbuilder.AppHost.StartupAndWiring;
@@ -31,7 +32,8 @@ public static class Program
         string? startupFile = args.Length > 0 ? args[0] : null;
         using MapFilesConnector files = new MapFilesConnector(AppFolders.Recovery());
         MapExportConnector exporter = new MapExportConnector();
-        BuildAvaloniaApp(() => new App(files, startupFile, exporter)).StartWithClassicDesktopLifetime(args);
+        NameListSettings nameLists = new NameListSettings(AppFolders.AppData());  // the name lists of this computer (4.3)
+        BuildAvaloniaApp(() => new App(files, startupFile, exporter, nameLists)).StartWithClassicDesktopLifetime(args);
 
         // Reached when the app closes normally ("using" then releases the
         // autosave slot, so nothing is offered for recovery next time).

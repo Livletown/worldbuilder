@@ -8,7 +8,7 @@
 //     { "id": "ln-2", "name": "Valois", "label": "House", "colour": "#2e7d32",
 //       "parents": ["ln-1"], "rule": "mother", "notes": "A younger branch" },
 //     { "id": "ln-3", "name": "Valois-Anjou", "colour": "#6a1b9a",
-//       "parents": ["ln-2", "ln-4"], "rule": "higherRanked" } ]
+//       "parents": ["ln-2", "ln-4"], "rule": "higherRanked", "nameList": "Runian names" } ]
 // "id" and "colour" are required; "parents" lists none, one or two older
 // lineages; "rule" is left out for the usual rule (the father's). Each
 // character names its lineage in its own "lineage" field (CharactersJson.cs).
@@ -24,6 +24,9 @@
 //     shows; the newer word comes back when the father's rule is picked.
 //   - a broken lineage (a parent that does not exist, a lineage that comes
 //     from itself) refuses the file, with the reason (LineageRules).
+//
+// "nameList" (format 1.17, optional) names a list of names in the app's
+// settings, used by the Generate buttons for the lineage's members.
 //
 // OLDER APPS: an app of format 1.13 keeps the "lineages" list as an
 // unknown top-level field and each character's "lineage" as an unknown
@@ -49,7 +52,7 @@ internal static class LineagesJson
 
     private static readonly string[] KnownInLineage =
     {
-        FieldNames.Id, FieldNames.Name, Label, FieldNames.Colour, Parents, RuleField, Founded, FoundedText, Notes,
+        FieldNames.Id, FieldNames.Name, Label, FieldNames.Colour, Parents, RuleField, Founded, FoundedText, Notes, FieldNames.NameList,
     };
 
     // The words written for each rule, in the order of the enum ("father" is never written: it is the usual rule).
@@ -116,6 +119,7 @@ internal static class LineagesJson
             Rule = rule,
             Founded = CharactersJson.ReadDate(item, Founded, FoundedText),
             Notes = CharactersJson.OptionalText(item, Notes),
+            NameList = CharactersJson.OptionalText(item, FieldNames.NameList),
             Extras = item.Extras(kept),
         };
     }
@@ -146,6 +150,7 @@ internal static class LineagesJson
 
         CharactersJson.WriteDate(writer, Founded, FoundedText, lineage.Founded);
         CharactersJson.WriteOptionalText(writer, Notes, lineage.Notes.Length > 0 ? lineage.Notes : null);
+        CharactersJson.WriteOptionalText(writer, FieldNames.NameList, lineage.NameList.Length > 0 ? lineage.NameList : null);  // 1.17
         foreach (KeyValuePair<string, string> field in lineage.Extras.All)
         {
             // A kept "rule" (a newer app's word) only while the usual rule is chosen here.
