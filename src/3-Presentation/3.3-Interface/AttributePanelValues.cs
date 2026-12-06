@@ -107,6 +107,11 @@ public sealed partial class AttributePanel
 
         foreach (AttributeDefinition attribute in session.Editor.Attributes.Attributes)
         {
+            if (attribute.Hidden && !session.ShowHidden)
+            {
+                continue;  // format 1.10: a hidden attribute has no value rows (View > Show hidden)
+            }
+
             if (attribute.Kind == AttributeKind.Groups)
             {
                 selectionArea.Children.Add(MakeFamilyRows(attribute, selected));

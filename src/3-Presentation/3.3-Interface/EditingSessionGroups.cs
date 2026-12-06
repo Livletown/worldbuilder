@@ -112,6 +112,14 @@ public sealed partial class EditingSession
             level,
             groupId => counts.TryGetValue(groupId, out int count) ? count : 0,
             (groupId, favourite) => SetGroupFavourite(familyId, groupId, favourite),
-            groupId => ShowGroupOnMap(familyId, groupId));
+            groupId => ShowGroupOnMap(familyId, groupId),
+            ShowHidden);
     }
+
+    /// <summary>
+    /// True when hidden attributes and groups (format 1.10) are listed anyway
+    /// (View > Show hidden attributes and groups). Not saved: a map always
+    /// opens with them hidden.
+    /// </summary>
+    public bool ShowHidden { get; set; }
 }

@@ -188,6 +188,28 @@ public sealed partial class AttributeBook
         return members;
     }
 
+    /// <summary>
+    /// Every tag used by the attributes and groups of this book (format 1.10),
+    /// each once (capitals ignored), sorted A to Z.
+    /// </summary>
+    /// <returns>A new list, empty when nothing is tagged.</returns>
+    public List<string> AllTags()
+    {
+        List<string> all = new List<string>();
+        foreach (AttributeDefinition attribute in Attributes)
+        {
+            all.AddRange(attribute.Tags);
+            foreach (ProvinceGroup group in attribute.Groups)
+            {
+                all.AddRange(group.Tags);
+            }
+        }
+
+        List<string> tags = new List<string>(TagList.Clean(all));
+        tags.Sort(StringComparer.OrdinalIgnoreCase);
+        return tags;
+    }
+
     /// <summary>A new book without an attribute and without its values.</summary>
     /// <param name="attributeId">The attribute's ID.</param>
     /// <returns>The new book, or this same book when there is no such attribute.</returns>

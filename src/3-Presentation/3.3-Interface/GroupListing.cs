@@ -10,9 +10,13 @@
 //   - favourites (starred groups) always come first, then the others; each
 //     part in the order chosen: name A to Z, name Z to A, last used first,
 //     the order they were made in, or by larger group (then by name);
-//   - a search keeps the groups whose name, or whose larger group's name,
-//     contains the typed text, ignoring capitals and accents ("leon" finds
-//     "Léon"; "brittany" finds every area of Brittany);
+//   - a search keeps the groups whose name, larger group's name or tags
+//     contain the typed text, ignoring capitals and accents ("leon" finds
+//     "Léon"; "brittany" finds every area of Brittany; "draft" finds the
+//     groups tagged "draft", format 1.10);
+//   - hidden groups (format 1.10) are left out of the short lists and the
+//     "Find..." window, unless "Show hidden" is ticked in the View menu
+//     (WithoutHidden); the list in the attribute window shows them all;
 //   - the SHORT LIST (side panel, Paint row) holds "(none)", the favourites,
 //     the most recently used groups and the current one; a level with only
 //     a few groups (ShortLevel or fewer) shows all of them instead. The full
@@ -58,12 +62,19 @@ public enum GroupOrder
 /// <param name="Favourite">True when starred.</param>
 /// <param name="LastUsed">When it was last used (bigger is more recent, 0 = never).</param>
 /// <param name="Made">Its place in the family's list (the order it was made in).</param>
-public sealed record GroupRow(string Id, string Name, string ColourText, string LargerName, bool Favourite, int LastUsed, int Made)
+/// <param name="TagsText">Its tags, separated by commas (format 1.10), "" for none.</param>
+/// <param name="Hidden">True when hidden from the lists (format 1.10).</param>
+public sealed record GroupRow(string Id, string Name, string ColourText, string LargerName, bool Favourite, int LastUsed, int Made,
+    string TagsText = "", bool Hidden = false)
 {
-    /// <summary>The name to show: the name, or "(a group without a name)".</summary>
+    /// <summary>The name to show: the name, or "(a group without a name)"; "(hidden)" after a hidden group's.</summary>
     public string ShownName
     {
-        get { return Name.Length > 0 ? Name : "(a group without a name)"; }
+        get
+        {
+            string name = Name.Length > 0 ? Name : "(a group without a name)";
+            return Hidden ? name + " (hidden)" : name;
+        }
     }
 }
 
@@ -95,8 +106,16 @@ public static class GroupListing
             ProvinceGroup group = family.Groups[i];
             if (group.LevelId == levelId)
             {
-                string larger = group.ParentId == null ? "" : family.FindGroup(group.ParentId)?.Name ?? "";
-                rows.Add(new GroupRow(group.Id, group.Name, group.Colour.ToHex(), larger, group.Favourite, group.LastUsed, i));
+                // Every larger group, the main one first (several in an
+                // overlapping family, format 1.10): "Brittany + Normandy".
+                List<string> larger = new List<string>();
+                foreach (string parentId in group.AllParentIds())
+                {
+                    larger.Add(family.FindGroup(parentId)?.Name ?? "");
+                }
+
+                rows.Add(new GroupRow(group.Id, group.Name, group.Colour.ToHex(), string.Join(" + ", larger), group.Favourite, group.LastUsed, i,
+                    TagList.ToText(group.Tags), group.Hidden));
             }
         }
 
@@ -116,13 +135,32 @@ public static class GroupListing
         List<GroupRow> kept = new List<GroupRow>();
         foreach (GroupRow row in rows)
         {
-            if (wanted.Length == 0 || Contains(row.Name, wanted) || Contains(row.LargerName, wanted))
+            if (wanted.Length == 0 || Contains(row.Name, wanted) || Contains(row.LargerName, wanted) || Contains(row.TagsText, wanted))
             {
                 kept.Add(row);
             }
         }
 
         kept.Sort((a, b) => Compare(a, b, order));
+        return kept;
+    }
+
+    /// <summary>The rows without the hidden groups, except the current one (format 1.10).</summary>
+    /// <param name="rows">The rows.</param>
+    /// <param name="currentId">A group kept even when hidden (the one shown or painted), or null.</param>
+    /// <returns>A new list.</returns>
+    public static List<GroupRow> WithoutHidden(IEnumerable<GroupRow> rows, string? currentId)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        List<GroupRow> kept = new List<GroupRow>();
+        foreach (GroupRow row in rows)
+        {
+            if (!row.Hidden || row.Id == currentId)
+            {
+                kept.Add(row);
+            }
+        }
+
         return kept;
     }
 
@@ -137,7 +175,9 @@ public static class GroupListing
     /// <returns>The rows, each once.</returns>
     public static List<GroupRow> ShortList(AttributeDefinition family, string levelId, string? currentId)
     {
-        List<GroupRow> all = RowsOf(family, levelId);
+        // Hidden groups never appear here (unless current): "Find..." with
+        // "Show hidden" reaches them.
+        List<GroupRow> all = WithoutHidden(RowsOf(family, levelId), currentId);
         if (all.Count <= ShortLevel)
         {
             return Arrange(all, "", GroupOrder.NameAToZ);

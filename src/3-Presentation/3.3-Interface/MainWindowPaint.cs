@@ -138,6 +138,11 @@ public sealed partial class MainWindow
         paintValues.Add(null);
         string? painted = session != null && session.Painter.ValueChosen ? session.Painter.Value?.ChoiceId : null;
         List<GroupRow> rows = GroupListing.RowsOf(family, levelId);
+        if (session != null && !session.ShowHidden)
+        {
+            rows = GroupListing.WithoutHidden(rows, painted);  // format 1.10
+        }
+
         bool all = rows.Count <= FavouritesOnlyAbove || PaintAllCheck.IsChecked == true;
         List<GroupRow> listed = all ? rows : rows.FindAll(row => row.Favourite || row.Id == painted);
         foreach (GroupRow row in GroupListing.Arrange(listed, "", GroupOrder.NameAToZ))

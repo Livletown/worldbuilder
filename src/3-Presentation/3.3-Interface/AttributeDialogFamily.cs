@@ -15,6 +15,8 @@
 // owner's request, for thousands of groups): the level shows how many it
 // has, and "Groups..." opens them in their own window (GroupListWindow.cs),
 // with a search, a sort and favourites.
+//
+// OVERLAPS (format 1.10): a box lets groups lie in several larger groups.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -34,6 +36,14 @@ public sealed partial class AttributeDialog
                 + "Put provinces in groups from the side panel. Removing a group moves its provinces to the larger group it was in (Ctrl+Z brings it back).",
             TextWrapping = TextWrapping.Wrap,
         });
+
+        // Format 1.10 (the project owner's choice after 0.18.0): a group may
+        // lie in several larger groups; the larger level's map shows stripes.
+        CheckBox overlap = new CheckBox { Content = "A group may lie in several larger groups (overlapping)", IsChecked = draft.GroupsMayOverlap };
+        overlap.IsCheckedChanged += (sender, e) => draft.GroupsMayOverlap = overlap.IsChecked == true;
+        ToolTip.SetTip(overlap, "Then, in the group list, \"Also in\" adds other larger groups. Their provinces belong to each; the larger level's map shows them striped. "
+            + "Unticking it removes those extra links (Ctrl+Z brings them back).");
+        kindArea.Children.Add(overlap);
 
         Button larger = new Button { Content = "Add a larger level (on top)" };
         larger.Click += (sender, e) =>

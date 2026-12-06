@@ -118,11 +118,14 @@ public sealed partial class MainWindow
         editor.Changed += OnMapEdited;
         ShownAttributeId = null;
         AttributeSidePanel.Attach(session);
+        ShowHiddenMenuCheck.IsChecked = false;  // a new session lists hidden items only when asked again
+        FillTagBox();
         FillMapModes();
     }
 
     private void OnAttributesChanged(object? sender, EventArgs e)
     {
+        FillTagBox();  // MainWindowTags.cs: a tag may have been added or removed
         FillMapModes();
     }
 
@@ -136,7 +139,7 @@ public sealed partial class MainWindow
     // a shown attribute or level that was deleted falls back (MapModeList.PositionOf).
     private void FillMapModes()
     {
-        modes = MapModeList.Build(session?.Editor.Attributes ?? AttributeBook.Empty);
+        modes = MapModeList.Build(session?.Editor.Attributes ?? AttributeBook.Empty, session != null && session.ShowHidden, ChosenTag());
         int shown = MapModeList.PositionOf(modes, ShownAttributeId, ShownLevelId);
         ShownAttributeId = modes[shown].AttributeId;
         ShownLevelId = modes[shown].LevelId;

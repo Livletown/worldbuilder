@@ -172,6 +172,14 @@
             </MenuItem.Icon>
           </MenuItem>
           <MenuItem x:Name="ZoomAllMenuItem" Header="_Zoom to the whole map" Click="OnZoomAllClick" />
+          <Separator />
+          <!-- Format 1.10: tags and hidden attributes and groups. -->
+          <MenuItem x:Name="ShowHiddenMenuItem" Header="Show _hidden attributes and groups" Click="OnShowHiddenClick">
+            <MenuItem.Icon>
+              <CheckBox x:Name="ShowHiddenMenuCheck" IsChecked="False" IsHitTestVisible="False" />
+            </MenuItem.Icon>
+          </MenuItem>
+          <MenuItem x:Name="TagsMenuItem" Header="Hide or show by _tag..." Click="OnTagsClick" />
         </MenuItem>
         <MenuItem Header="_Map">
           <MenuItem x:Name="NewDateMenuItem" Header="_New history date..." />
@@ -356,6 +364,8 @@
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <TextBlock Text="Map mode" VerticalAlignment="Center" Margin="0,0,6,0" />
           <ComboBox x:Name="MapModeBox" Width="190" ToolTip.Tip="What the colours show (keys 1 to 9 and 0)" />
+          <!-- Format 1.10: only the attributes with one tag in the list. -->
+          <ComboBox x:Name="MapTagBox" Width="120" Margin="6,0,0,0" ToolTip.Tip="Show in the Map mode list only the attributes with this tag (tags are set in Attributes > Edit...)" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
           <Border Classes="separator" />

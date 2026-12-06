@@ -10,6 +10,10 @@
 // Key 1 shows mode 1, key 2 mode 2, ... key 9 mode 9, and key 0 mode 10.
 // Modes after the tenth have no key; they are still in the "Map mode" list.
 //
+// HIDDEN AND TAGS (format 1.10): hidden attributes are left out unless
+// "Show hidden" is ticked (View menu), and the "Tag" list next to the map
+// modes keeps only the attributes with one tag.
+//
 // WHY A SEPARATE CLASS: the window's "Map mode" list, the keys and the tests all
 // need the same list in the same order. Building it here, from the
 // attribute book alone, keeps that order in one place and makes it
@@ -37,14 +41,23 @@ public static class MapModeList
 
     /// <summary>The map modes of a map, in order: plain provinces first, then each attribute.</summary>
     /// <param name="book">The map's attribute book.</param>
+    /// <param name="showHidden">True to list hidden attributes too (format 1.10).</param>
+    /// <param name="tag">Only the attributes with this tag (format 1.10), or null for all.</param>
     /// <returns>The modes. Attributes made by a newer app are left out (they cannot be shown).</returns>
-    public static List<MapModeEntry> Build(AttributeBook book)
+    public static List<MapModeEntry> Build(AttributeBook book, bool showHidden = true, string? tag = null)
     {
         ArgumentNullException.ThrowIfNull(book);
         List<MapModeEntry> modes = new List<MapModeEntry>();
         modes.Add(new MapModeEntry(null, null, "Provinces", KeyLabelFor(0)));
         foreach (AttributeDefinition attribute in book.Attributes)
         {
+            // Hidden ones and other tags are left out: the keys 1 to 9 then
+            // reach the modes the user is working with.
+            if ((attribute.Hidden && !showHidden) || (tag != null && !TagList.Has(attribute.Tags, tag)))
+            {
+                continue;
+            }
+
             if (attribute.Kind == AttributeKind.Groups)
             {
                 // One mode per level, largest (last in the list) first.
