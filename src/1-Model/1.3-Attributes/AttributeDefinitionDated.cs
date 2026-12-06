@@ -13,7 +13,16 @@
 // back, each group keeps its dated moves, and a larger group changed at
 // that date changes what holds there: the dated move in effect, or the
 // group's first larger group when no move is in effect yet. So moving a
-// group in the side panel while 1204 is shown never rewrites 1066.
+// group in the side panel while 1204 is shown rewrites only what holds at
+// 1204, which may have started earlier (the move in effect, or the start).
+// A group with no dated move keeps the rule of 0.18.0: its larger group
+// changes at every date. Moving from a date on is the "Move..." window's
+// job (MoveGroupUnderCommand), which always writes a move at that date.
+//
+// LEVELS CHANGED: when the edit leaves a dated move pointing at a group
+// that is gone or no longer just above (a level added, removed or changed
+// in the attribute window), that move is dropped, not turned into "in no
+// larger group": the history then falls back on the moves around it.
 //
 // WHY A SEPARATE FILE: AttributeDefinitionGroups.cs stays under the
 // 300-line limit.
@@ -170,13 +179,17 @@ public sealed partial class AttributeDefinition
         }
 
         KeyValuePair<string?, List<string>> first = FitParents(after, edited.LevelId, firstParent, firstOthers);
-        for (int i = 0; i < changes.Count; i++)
+        List<ParentChange> kept = new List<ParentChange>();
+        foreach (ParentChange change in changes)
         {
-            KeyValuePair<string?, List<string>> fitted = FitParents(after, edited.LevelId, changes[i].ParentId, changes[i].OtherParentIds);
-            changes[i] = changes[i].WithParents(fitted.Key, fitted.Value);
+            KeyValuePair<string?, List<string>> fitted = FitParents(after, edited.LevelId, change.ParentId, change.OtherParentIds);
+            if (change.ParentId == null || fitted.Key != null)
+            {
+                kept.Add(change.WithParents(fitted.Key, fitted.Value));
+            }
         }
 
-        return edited.WithParents(first.Key, first.Value).WithParentChanges(changes);
+        return edited.WithParents(first.Key, first.Value).WithParentChanges(kept);
     }
 
     // Larger groups that still fit the family: on the level just above,

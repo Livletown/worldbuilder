@@ -7,22 +7,24 @@
 // "Church", inside the diocese of Quimper.
 //
 // HOW (in this order):
-//   1. the group and every group inside it (through any larger-group link,
-//      dated or not) are COPIED into the other family, with new IDs, the
+//   1. the group and every group inside it (through main larger groups,
+//      as the family is at the date: GroupCopies.cs) are COPIED into the other family, with new IDs, the
 //      same names, colours, tags and stars. The group lands on the level
 //      chosen; each smaller group lands as many levels lower as it was.
 //      When the other family has fewer levels below, the smallest groups
 //      are not copied: their provinces go to the nearest copied group.
 //   2. the provinces' values move: from the date on, a province of the
 //      moved groups has no value in the old family and the copy's value
-//      in the new one. A later dated change that puts a province into a
-//      moved group is moved too; one that takes it out of them also ends
-//      its value in the new family.
+//      in the new one (a value it had there is replaced: OverwrittenCount
+//      says how many). A later dated change that puts a province into a
+//      moved group is moved too; one that takes it out of them gives it
+//      back the value it had in the new family before the move, if any.
 //   3. without a date ("from the start"), the old groups are then empty at
-//      every date, so they are removed from the old family. With a date,
-//      they stay: they still hold the provinces before it.
-// Dated moves of the copied groups are not copied (the copies start in the
-// larger groups the original has before any date).
+//      every date, so they are removed from the old family (other groups'
+//      links to them are dropped). With a date, they stay: they still hold
+//      the provinces before it.
+// Known limits: dated moves of the copied groups are not copied, and a
+// group that joins the moved group after the date stays in the old family.
 //
 // WHY COPIES: a group belongs to one family; families are independent
 // (GroupFamily.cs). Copying keeps the old family's history before the date
@@ -30,6 +32,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.Time;
@@ -77,8 +80,15 @@ public sealed class MoveGroupToFamilyCommand : ITimeCommand
         get { return "Move group to another family"; }
     }
 
+    // Unlike most commands, this one remembers what its last run did, so
+    // the side panel can say it and tests can check it. Running it again
+    // (redo does not: it reuses the stored history) would replace them.
+
     /// <summary>The IDs of the copies made by the last run: original group ID to copy ID (for tests and messages).</summary>
     public IReadOnlyDictionary<string, string> CopyOf { get; private set; } = new Dictionary<string, string>();
+
+    /// <summary>How many provinces had a value in the new family that the last run replaced at the date.</summary>
+    public int OverwrittenCount { get; private set; }
 
     /// <inheritdoc/>
     public TimeEdit Apply(TimedAttributes history)
@@ -92,7 +102,10 @@ public sealed class MoveGroupToFamilyCommand : ITimeCommand
             return TimeEdit.Refused(refusal);
         }
 
-        GroupCopies copies = GroupCopies.Make(source!, groupId, target!, targetLevelId, targetParentId);
+        // The family as it is at the date: dated moves decide which groups are inside.
+        AttributeDefinition sourceThen = history.StateAt(dateId).Find(sourceId)!;
+        GroupCopies copies = GroupCopies.Make(sourceThen, groupId, target!, targetLevelId, targetParentId);
+        OverwrittenCount = 0;
         CopyOf = copies.CopyOf;
         try
         {
@@ -167,10 +180,10 @@ public sealed class MoveGroupToFamilyCommand : ITimeCommand
             }
         }
 
-        result = MoveValuesAt(original, result, copies, first?.Id, null);
+        result = MoveValuesAt(original, result, copies, first?.Id, null, true);
         foreach (HistoryDate date in later)
         {
-            result = MoveValuesAt(original, result, copies, date.Id, date.Id);
+            result = MoveValuesAt(original, result, copies, date.Id, date.Id, false);
         }
 
         return result;
@@ -180,7 +193,7 @@ public sealed class MoveGroupToFamilyCommand : ITimeCommand
     private HashSet<string> ChangeDates(TimedAttributes original)
     {
         HashSet<string> dates = new HashSet<string>(StringComparer.Ordinal);
-        foreach (KeyValuePair<string, System.Collections.Immutable.ImmutableList<ValueChange>> entry in original.Log.ChangesOf(sourceId))
+        foreach (KeyValuePair<string, ImmutableList<ValueChange>> entry in original.Log.ChangesOf(sourceId))
         {
             foreach (ValueChange change in entry.Value)
             {
@@ -194,11 +207,13 @@ public sealed class MoveGroupToFamilyCommand : ITimeCommand
     // One date: every province (onlyChangedAt null) or only those whose old
     // value changes at that date. A province in a moved group: no value in
     // the old family, the copy's in the new one. A province that leaves
-    // the moved groups: its value in the new family ends too.
+    // the moved groups gets back its value of the original history there.
     private TimedAttributes MoveValuesAt(TimedAttributes original, TimedAttributes result, GroupCopies copies,
-        string? dateId, string? onlyChangedAt)
+        string? dateId, string? onlyChangedAt, bool countOverwritten)
     {
-        IReadOnlyDictionary<string, AttributeValue> oldValues = original.StateAt(dateId).ValuesOf(sourceId);
+        AttributeBook originalThen = original.StateAt(dateId);
+        IReadOnlyDictionary<string, AttributeValue> oldValues = originalThen.ValuesOf(sourceId);
+        IReadOnlyDictionary<string, AttributeValue> originalTarget = originalThen.ValuesOf(targetId);
         AttributeBook before = result.StateAt(dateId);
         IReadOnlyDictionary<string, AttributeValue> newValues = before.ValuesOf(targetId);
         List<KeyValuePair<string, AttributeValue?>> sourceEdits = new List<KeyValuePair<string, AttributeValue?>>();
@@ -209,12 +224,18 @@ public sealed class MoveGroupToFamilyCommand : ITimeCommand
             string? oldGroup = oldValue?.ChoiceId;
             if (oldGroup != null && copies.CopyOf.TryGetValue(oldGroup, out string? copyId))
             {
+                if (countOverwritten && newValues.ContainsKey(provinceId))
+                {
+                    OverwrittenCount++;
+                }
+
                 sourceEdits.Add(new KeyValuePair<string, AttributeValue?>(provinceId, null));
                 targetEdits.Add(new KeyValuePair<string, AttributeValue?>(provinceId, AttributeValue.FromGroup(copyId)));
             }
             else if (newValues.TryGetValue(provinceId, out AttributeValue? newValue) && copies.IsCopy(newValue.ChoiceId))
             {
-                targetEdits.Add(new KeyValuePair<string, AttributeValue?>(provinceId, null));
+                originalTarget.TryGetValue(provinceId, out AttributeValue? wasThere);
+                targetEdits.Add(new KeyValuePair<string, AttributeValue?>(provinceId, wasThere));
             }
         }
 
@@ -232,7 +253,7 @@ public sealed class MoveGroupToFamilyCommand : ITimeCommand
         }
 
         List<string> changed = new List<string>();
-        foreach (KeyValuePair<string, System.Collections.Immutable.ImmutableList<ValueChange>> entry in original.Log.ChangesOf(sourceId))
+        foreach (KeyValuePair<string, ImmutableList<ValueChange>> entry in original.Log.ChangesOf(sourceId))
         {
             if (entry.Value.Exists(change => change.DateId == onlyChangedAt))
             {
@@ -243,7 +264,8 @@ public sealed class MoveGroupToFamilyCommand : ITimeCommand
         return changed;
     }
 
-    // Step 3 of the file header: the old groups, empty at every date, go.
+    // Step 3 of the file header: the old groups, empty at every date, go;
+    // other groups' links to them (other larger groups, dated moves) too.
     private TimedAttributes WithoutOldGroups(TimedAttributes result, GroupCopies copies)
     {
         AttributeDefinition source = result.Starting.Find(sourceId)!;
@@ -252,10 +274,29 @@ public sealed class MoveGroupToFamilyCommand : ITimeCommand
         {
             if (!copies.CopyOf.ContainsKey(group.Id))
             {
-                kept.Add(group);
+                kept.Add(WithoutLinksTo(group, copies));
             }
         }
 
         return result.WithStoredAttribute(source.WithFamily(source.Levels, kept));
+    }
+
+    // A group without its links to removed groups.
+    private static ProvinceGroup WithoutLinksTo(ProvinceGroup group, GroupCopies copies)
+    {
+        List<string> others = new List<string>(group.OtherParentIds);
+        others.RemoveAll(id => copies.CopyOf.ContainsKey(id));
+        List<ParentChange> changes = new List<ParentChange>();
+        foreach (ParentChange change in group.ParentChanges)
+        {
+            if (change.ParentId == null || !copies.CopyOf.ContainsKey(change.ParentId))
+            {
+                List<string> changeOthers = new List<string>(change.OtherParentIds);
+                changeOthers.RemoveAll(id => copies.CopyOf.ContainsKey(id));
+                changes.Add(change.WithParents(change.ParentId, changeOthers));
+            }
+        }
+
+        return group.WithParents(group.ParentId, others).WithParentChanges(changes);
     }
 }

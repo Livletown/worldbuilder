@@ -135,8 +135,11 @@ public sealed partial class AttributePanel
 
         // The editor's change notice refreshes the panel (OnMapOrSelectionChanged).
         CommandResult result = session.Editor.Execute(command);
+        string replaced = command is MoveGroupToFamilyCommand toFamily && toFamily.OverwrittenCount > 0
+            ? " " + toFamily.OverwrittenCount + " provinces had another group in that family; it was replaced from that date."
+            : "";
         StatusMessage?.Invoke(this, result.WasDone
-            ? command.Name + ": done (Ctrl+Z to undo)."
+            ? command.Name + ": done (Ctrl+Z to undo)." + replaced
             : command.Name + ": " + result.RefusalReason);
         return result;
     }

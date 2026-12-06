@@ -4,10 +4,12 @@
 // whole move): finds a group and every group inside it, and makes their
 // copies for another family, level by level.
 //
-// WHICH GROUPS ARE "INSIDE": every group that lies in the moved group or
-// in a group inside it, through any of its larger groups: the first one,
-// the other ones of an overlapping family, or one of a dated move. Leaving
-// one out would leave it pointing at a group of another family.
+// WHICH GROUPS ARE "INSIDE": every group whose main larger group is the
+// moved group or a group inside it, in the family AS IT IS AT THE DATE of
+// the move (dated moves worked out). A group that lies there only as one
+// of the other larger groups of an overlapping family stays where it is
+// (its main line is elsewhere); a group that left the moved group before
+// the date is not taken along.
 //
 // LEVELS: the moved group lands on the level chosen; a group N levels
 // below it in the old family lands N levels below in the new one. When
@@ -52,7 +54,7 @@ internal sealed class GroupCopies
     }
 
     /// <summary>Makes the copies.</summary>
-    /// <param name="source">The family the group is in.</param>
+    /// <param name="source">The family the group is in, as it is at the date of the move.</param>
     /// <param name="groupId">The moved group.</param>
     /// <param name="target">The new family.</param>
     /// <param name="targetLevelId">The level of the new family the group lands on.</param>
@@ -121,49 +123,16 @@ internal sealed class GroupCopies
         return inside;
     }
 
-    // True when one of the group's larger groups, at any date, is in "found".
+    // True when the group's main larger group is in "found".
     private static bool LinksTo(ProvinceGroup group, HashSet<string> found)
     {
-        foreach (string parentId in AllLinks(group))
-        {
-            if (found.Contains(parentId))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return group.ParentId != null && found.Contains(group.ParentId);
     }
 
-    // Every larger group a group names: first, other ones, and dated ones.
-    private static List<string> AllLinks(ProvinceGroup group)
-    {
-        List<string> links = group.AllParentIds();
-        foreach (ParentChange change in group.ParentChanges)
-        {
-            if (change.ParentId != null)
-            {
-                links.Add(change.ParentId);
-            }
-
-            links.AddRange(change.OtherParentIds);
-        }
-
-        return links;
-    }
-
-    // The copy of the first larger group (in link order) that was copied.
+    // The copy of the group's main larger group.
     private string? ParentCopy(ProvinceGroup group)
     {
-        foreach (string parentId in AllLinks(group))
-        {
-            if (copyOf.TryGetValue(parentId, out string? copy))
-            {
-                return copy;
-            }
-        }
-
-        return null;
+        return group.ParentId != null && copyOf.TryGetValue(group.ParentId, out string? copy) ? copy : null;
     }
 
     // The copies of the group's other larger groups that were copied (overlapping target only).

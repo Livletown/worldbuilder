@@ -180,4 +180,48 @@ public sealed class GroupMoveTests
         Assert.NotNull(new MoveGroupToFamilyCommand("at-geo", "gr-cornouaille", "at-geo", "lv-county", null, null).Apply(Map()).RefusalReason);
         Assert.NotNull(new MoveGroupToFamilyCommand("at-geo", "gr-cornouaille", "at-church", "lv-province", "gr-tours", null).Apply(Map()).RefusalReason);
     }
+
+    [Fact]
+    public void A_province_leaving_the_moved_groups_gets_its_old_value_in_the_new_family_back()
+    {
+        // pv-1 is in the diocese Quimper at the start; from 1300 it leaves Léon for Rennes.
+        TimedAttributes history = Map();
+        AttributeDefinition church = history.Starting.Find("at-church")!;
+        List<ProvinceGroup> churchGroups = new List<ProvinceGroup>(church.Groups)
+        {
+            new ProvinceGroup("gr-quimper", "Quimper", Red, "lv-diocese", "gr-tours"),
+        };
+        AttributeBook start = history.Starting;
+        AttributeBook withQuimper = start.WithChangedAttribute(church.WithFamily(church.Levels, churchGroups))
+            .WithValue("at-church", "pv-1", AttributeValue.FromGroup("gr-quimper"));
+        history = history.WithEdit(start, withQuimper, null);
+        AttributeBook at1300 = history.StateAt("dt-1300");
+        history = history.WithEdit(at1300, at1300.WithValue("at-geo", "pv-1", AttributeValue.FromGroup("gr-rennes")), "dt-1300");
+
+        MoveGroupToFamilyCommand command = new MoveGroupToFamilyCommand("at-geo", "gr-cornouaille", "at-church", "lv-diocese", "gr-tours", "dt-1204");
+        TimedAttributes moved = Run(history, command);
+        Assert.Equal(1, command.OverwrittenCount);
+        Assert.Equal(command.CopyOf["gr-cornouaille"], moved.ValueAt("at-church", "pv-1", "dt-1204")!.ChoiceId);
+        Assert.Equal("gr-quimper", moved.ValueAt("at-church", "pv-1", "dt-1300")!.ChoiceId);
+        Assert.Equal("gr-rennes", moved.ValueAt("at-geo", "pv-1", "dt-1300")!.ChoiceId);
+    }
+
+    [Fact]
+    public void Only_groups_inside_at_the_date_of_the_move_are_taken_along()
+    {
+        // Vilaine leaves Brittany for Normandy in 1066; Brittany moves to the Church in 1204.
+        TimedAttributes history = Run(Map(), new MoveGroupUnderCommand("at-geo", "gr-vilaine", "gr-normandy", "dt-1066"));
+        MoveGroupToFamilyCommand command = new MoveGroupToFamilyCommand("at-geo", "gr-brittany", "at-church", "lv-province", null, "dt-1204");
+        TimedAttributes moved = Run(history, command);
+        Assert.False(command.CopyOf.ContainsKey("gr-vilaine"));
+        Assert.Equal("gr-rennes", moved.ValueAt("at-geo", "pv-2", "dt-1300")!.ChoiceId);
+        Assert.Null(moved.ValueAt("at-geo", "pv-1", "dt-1300"));
+    }
+
+    [Fact]
+    public void A_move_that_changes_nothing_is_refused_so_no_empty_undo_step_is_made()
+    {
+        TimeEdit edit = new MoveGroupUnderCommand("at-geo", "gr-cornouaille", "gr-brittany", "dt-1204").Apply(Map());
+        Assert.NotNull(edit.RefusalReason);
+    }
 }

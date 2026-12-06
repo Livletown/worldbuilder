@@ -31,7 +31,7 @@ namespace Worldbuilder.Presentation.Interface;
 /// Asks where a group moves, and from when (see the file header).
 /// Example: <c>ITimeCommand? command = await MoveGroupDialog.AskAsync(window, history, "at-geo", "gr-leon", "dt-1204");</c>.
 /// </summary>
-public sealed class MoveGroupDialog : Window
+public sealed partial class MoveGroupDialog : Window
 {
     private readonly TimedAttributes history;
     private readonly AttributeDefinition family;
@@ -47,6 +47,7 @@ public sealed class MoveGroupDialog : Window
     private readonly ComboBox targetParentBox = new ComboBox { MinWidth = 260 };
     private readonly ComboBox dateBox = new ComboBox { MinWidth = 260 };
     private readonly TextBlock noteText = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.8 };
+    private readonly CheckBox removeOldCheck = new CheckBox { Content = "Yes, remove the old groups from this family" };
     private List<ProvinceGroup> targetParents = new List<ProvinceGroup>();
     private ITimeCommand? chosen;
 
@@ -63,6 +64,12 @@ public sealed class MoveGroupDialog : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         largerHere = GroupsOfLevel(family, family.LevelIndex(group.LevelId) + 1);
         FillLists(shownDateId);
+
+        // The larger group it lies in at the date shown comes preselected,
+        // so pressing Move at once changes nothing by mistake.
+        string? parentNow = history.StateAt(shownDateId).Find(family.Id)?.FindGroup(group.Id)?.ParentId;
+        largerBox.SelectedIndex = largerHere.FindIndex(larger => larger.Id == parentNow) + 1;
+        ShowRemoveOld();
         Content = MakeContent();
     }
 
@@ -98,7 +105,9 @@ public sealed class MoveGroupDialog : Window
             return new MoveGroupUnderCommand(family.Id, group.Id, parentId, dateId);
         }
 
-        if (familyBox.SelectedIndex < 0 || levelBox.SelectedIndex < 0)
+        // From the start, the old groups are removed: only once ticked.
+        bool removesOld = dateId == null;
+        if (familyBox.SelectedIndex < 0 || levelBox.SelectedIndex < 0 || (removesOld && removeOldCheck.IsChecked != true))
         {
             return null;
         }
@@ -114,8 +123,10 @@ public sealed class MoveGroupDialog : Window
     /// <param name="otherFamily">The index in the family list.</param>
     /// <param name="level">The index in the level list.</param>
     /// <param name="date">The index in the date list (0 = from the start).</param>
-    internal void Choose(bool under, int larger, int otherFamily, int level, int date)
+    /// <param name="removeOld">The "remove the old groups" tick (needed into another family from the start).</param>
+    internal void Choose(bool under, int larger, int otherFamily, int level, int date, bool removeOld = false)
     {
+        removeOldCheck.IsChecked = removeOld;
         underRadio.IsChecked = under;
         familyRadio.IsChecked = !under;
         largerBox.SelectedIndex = larger;
@@ -161,6 +172,8 @@ public sealed class MoveGroupDialog : Window
 
         dateBox.ItemsSource = dateNames;
         dateBox.SelectedIndex = System.Math.Max(0, dates.FindIndex(date => date != null && date.Id == shownDateId));
+        dateBox.SelectionChanged += (sender, e) => ShowRemoveOld();
+        familyRadio.IsCheckedChanged += (sender, e) => ShowRemoveOld();
         underRadio.IsChecked = largerHere.Count > 0 || otherFamilies.Count == 0;
         familyRadio.IsChecked = underRadio.IsChecked != true;
         underRadio.IsEnabled = largerHere.Count > 0;
@@ -240,78 +253,9 @@ public sealed class MoveGroupDialog : Window
             + "from a date, they stay and keep the provinces before it. A group with no level left in the other family "
             + "gives its provinces to the nearest copied larger group.";
         content.Children.Add(noteText);
+        content.Children.Add(removeOldCheck);
         content.Children.Add(MovesList());
         content.Children.Add(Buttons());
         return content;
-    }
-
-    // The group's dated moves (stored family), each with "×" to take it away.
-    private Control MovesList()
-    {
-        StackPanel list = new StackPanel { Spacing = 4 };
-        if (group.ParentChanges.Count == 0)
-        {
-            return list;
-        }
-
-        list.Children.Add(new TextBlock { Text = "Its dated moves:" });
-        foreach (ParentChange change in group.ParentChanges)
-        {
-            string dateLabel = history.Timeline.Find(change.DateId)?.Label ?? change.DateId;
-            string where = change.ParentId == null ? "in no larger group" : "in " + NameOrNone(family.FindGroup(change.ParentId)?.Name ?? "?");
-            StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-            line.Children.Add(new TextBlock { Text = "From " + dateLabel + ": " + where, VerticalAlignment = VerticalAlignment.Center });
-            Button take = new Button { Content = "×" };
-            ToolTip.SetTip(take, "Take this move away");
-            string dateId = change.DateId;
-            take.Click += (sender, e) =>
-            {
-                chosen = new CancelGroupMoveCommand(family.Id, group.Id, dateId);
-                Close();
-            };
-            line.Children.Add(take);
-            list.Children.Add(line);
-        }
-
-        return list;
-    }
-
-    private Control Buttons()
-    {
-        Button ok = new Button { Content = "Move", IsDefault = true };
-        ok.Click += (sender, e) =>
-        {
-            chosen = ChoiceNow();
-            if (chosen != null)
-            {
-                Close();
-            }
-        };
-        Button cancel = new Button { Content = "Cancel", IsCancel = true };
-        cancel.Click += (sender, e) => Close();
-        StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
-        buttons.Children.Add(ok);
-        buttons.Children.Add(cancel);
-        return buttons;
-    }
-
-    // A name, or "(no name)" when it is empty.
-    private static string NameOrNone(string name)
-    {
-        return name.Trim().Length > 0 ? name : "(no name)";
-    }
-
-    private static Control Labelled(string label, Control box)
-    {
-        StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        line.Children.Add(new TextBlock { Text = label, Width = 60, VerticalAlignment = VerticalAlignment.Center });
-        line.Children.Add(box);
-        return line;
-    }
-
-    private static Control Indented(Control inner)
-    {
-        inner.Margin = new Thickness(24, 0, 0, 0);
-        return inner;
     }
 }

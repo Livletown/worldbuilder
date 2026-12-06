@@ -59,9 +59,17 @@ public sealed class MoveGroupDialogTests
             editor.Undo();
             Assert.Empty(editor.Timed.Starting.Find("at-geo")!.FindGroup("gr-leon")!.ParentChanges);
 
-            // Into the other family, from the start.
+            // Into the other family, from the start: only once "remove the old groups" is ticked.
             dialog.Choose(false, 0, 0, 0, 0);
+            Assert.Null(dialog.ChoiceNow());
+            dialog.Choose(false, 0, 0, 0, 0, removeOld: true);
             Assert.IsType<MoveGroupToFamilyCommand>(dialog.ChoiceNow());
+
+            // A fresh window preselects the larger group of the date shown (Brittany).
+            MoveGroupDialog fresh = new MoveGroupDialog(editor.Timed, editor.Timed.Starting.Find("at-geo")!,
+                editor.Timed.Starting.Find("at-geo")!.FindGroup("gr-leon")!, null);
+            Assert.Equal("Nothing changes: the group already lies there at that date.",
+                fresh.ChoiceNow()!.Apply(editor.Timed).RefusalReason);
         }
         finally
         {

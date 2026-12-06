@@ -77,7 +77,9 @@ public sealed class MoveGroupUnderCommand : ITimeCommand
     }
 
     // The group with a move at the date: replaces a move already there,
-    // or none is written when it gives back the larger group of just before.
+    // or none is written when it gives back the larger groups of just
+    // before. In an overlapping family, the other larger groups of just
+    // before stay (as for a move without a date, ProvinceGroup.WithParent).
     private ProvinceGroup MovedAt(ProvinceGroup group, HistoryDate date, IReadOnlyDictionary<string, double> orders)
     {
         List<ParentChange> changes = new List<ParentChange>(group.ParentChanges);
@@ -85,10 +87,17 @@ public sealed class MoveGroupUnderCommand : ITimeCommand
         ProvinceGroup without = group.WithParentChanges(changes);
         ParentChange? before = AttributeDefinition.ChangeInEffect(without, orders, date.Order);
         string? parentBefore = before == null ? group.ParentId : before.ParentId;
-        int othersBefore = before == null ? group.OtherParentIds.Count : before.OtherParentIds.Count;
-        if (parentBefore != parentId || othersBefore > 0)
+        List<string> othersBefore = new List<string>(before == null ? group.OtherParentIds : before.OtherParentIds);
+        List<string> others = new List<string>();
+        if (parentId != null)
         {
-            changes.Add(new ParentChange(date.Id, parentId));
+            others.AddRange(othersBefore);
+            others.Remove(parentId);
+        }
+
+        if (parentBefore != parentId || !ParentChange.SameIds(othersBefore, others))
+        {
+            changes.Add(new ParentChange(date.Id, parentId, others));
             changes.Sort((first, second) => orders[first.DateId].CompareTo(orders[second.DateId]));
         }
 
@@ -165,7 +174,14 @@ internal static class GroupMoves
 
         try
         {
-            return TimeEdit.Done(history.WithStoredAttribute(family.WithFamily(family.Levels, groups)));
+            AttributeDefinition result = family.WithFamily(family.Levels, groups);
+            if (result.SameAs(family))
+            {
+                // Refused rather than done: an empty step would sit in the undo list.
+                return TimeEdit.Refused("Nothing changes: the group already lies there at that date.");
+            }
+
+            return TimeEdit.Done(history.WithStoredAttribute(result));
         }
         catch (ArgumentException broken)
         {
