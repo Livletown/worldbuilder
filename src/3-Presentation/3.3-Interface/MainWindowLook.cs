@@ -66,7 +66,7 @@ public sealed partial class MainWindow
         AllBordersMenuCheck.IsChecked = look.Borders == BorderDisplay.AllProvinces;
         FaintBordersMenuCheck.IsChecked = look.Borders == BorderDisplay.FaintProvinces;
         ValueBordersMenuCheck.IsChecked = look.Borders == BorderDisplay.ValuesOnly;
-        if (lookWindow != null && !ReferenceEquals(lookWindow.Look, look))
+        if (lookWindow != null && !lookWindow.Look.SameAs(look))
         {
             lookWindow.ShowLook(look);
         }
@@ -127,7 +127,7 @@ public sealed partial class MainWindow
             return;
         }
 
-        lookWindow = new LookWindow(session.Editor.Look, modes, SetLook);
+        lookWindow = new LookWindow(session.Editor.Look, () => modes, SetLook);
         lookWindow.Closed += (closedSender, closedArgs) => lookWindow = null;
         lookWindow.Show(this);
     }

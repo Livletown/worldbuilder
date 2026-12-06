@@ -80,7 +80,7 @@ public sealed class LookWindowTests
             new MapModeEntry(null, null, "Provinces", "1"),
             new MapModeEntry("at-religion", null, "Religion", "2"),
         };
-        LookWindow look = new LookWindow(MapLook.Default with { ShowNames = true }, modes, applied.Add);
+        LookWindow look = new LookWindow(MapLook.Default with { ShowNames = true }, () => modes, applied.Add);
         look.Show();
         try
         {

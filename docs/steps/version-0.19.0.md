@@ -80,6 +80,11 @@ in the map file, so friends and exported pictures see the same map).
 - The list of map modes in the look window is the one at the moment the
   window opened (close and reopen it after adding an attribute).
 - Names do not avoid cities and rivers; they are drawn on top of them.
+- In an SVG, text sits on the path's middle by the font's em box
+  ("dominant-baseline: central"), not the capitals' middle as on screen,
+  and some programs add letter spacing after the last letter too: names
+  may sit a little off from the PNG [inferred].
+- A region only two slices long gets a level name even with "Straight".
 
 ## 5. What to try in the app
 1. Open a map with a category or a group family, pick its map mode, press
@@ -91,6 +96,16 @@ in the map file, so friends and exported pictures see the same map).
 4. Save, reopen: the look comes back. Export a PNG and an SVG: same names.
 
 ## 6. Tests and review
+Independent review (a separate session): 12 findings. Fixed: the look
+window was rebuilt at every slider tick (compared looks by reference);
+overlaps were checked before the size factor; "Default look" dropped a
+newer app's settings; names were placed again when only a colour or the
+opacity changed; the window's map-mode list did not follow new attributes;
+blank names took part in overlaps; LabelPlacer.cs split (LabelPlacerSlices.cs);
+comments. Written down above: SVG text alignment, two-slice regions. Not
+confirmed: a possible pale fringe of the outline through letters at
+opacity below 1 (not seen in the test pictures).
+
 New tests: `LabelPlacementTests` (Model: grid, holes, axis, fitting,
 rectangles, arch, regions, labeller, spacing, look ranges), `LookFileTests`
 and `OldFileTests` 1.10 (Storage), `NameLabelsTests`, `NameLabelsSpeedTests`,

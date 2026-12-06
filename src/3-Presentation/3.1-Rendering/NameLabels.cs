@@ -13,7 +13,8 @@
 // in map units, so panning and zooming only move them; they are made again
 // only when something they depend on changed: the provinces (the shapes'
 // Version), the values (the map mode's ValuesVersion, a new attribute book
-// at every change or date), the map mode, or the look.
+// at every change or date), the map mode, or a setting of the look that
+// moves names (font, capitals, spacing, shape, size; see SameLayout).
 //
 // Small names: a name whose letters would be smaller on screen than the
 // look's SmallestPixels is not drawn (zoom in to see it), as in Paradox games.
@@ -120,7 +121,8 @@ public sealed class NameLabels
     {
         object? values = naming.ValuesVersion;
         bool upToDate = ReferenceEquals(shapes, madeFromShapes) && shapes.Version == madeFromVersion
-            && ReferenceEquals(naming, madeFromNaming) && ReferenceEquals(values, madeFromValues) && ReferenceEquals(look, madeFromLook);
+            && ReferenceEquals(naming, madeFromNaming) && ReferenceEquals(values, madeFromValues)
+            && madeFromLook != null && SameLayout(look, madeFromLook);
         if (upToDate)
         {
             return;
@@ -155,33 +157,27 @@ public sealed class NameLabels
         ArgumentNullException.ThrowIfNull(shapes);
         ArgumentNullException.ThrowIfNull(naming);
         ArgumentNullException.ThrowIfNull(look);
-        List<PlacedLabel> sized = new List<PlacedLabel>();
         if (!look.ShowsNamesIn(naming.ModeKey))
         {
-            return sized;
+            return new List<PlacedLabel>();
         }
 
-        foreach (PlacedLabel label in PlaceRaw(shapes, naming, look, new LabelLetters(look)))
-        {
-            sized.Add(label with { Placement = label.Placement with { Size = label.Placement.Size * look.SizeFactor } });
-        }
-
-        return sized;
+        return Placed(shapes, naming, look, new LabelLetters(look));
     }
 
     private static List<DrawnName> Make(ProvinceShapes shapes, IRegionNaming naming, MapLook look, LabelLetters letters)
     {
         List<DrawnName> made = new List<DrawnName>();
-        foreach (PlacedLabel label in PlaceRaw(shapes, naming, look, letters))
+        foreach (PlacedLabel label in Placed(shapes, naming, look, letters))
         {
-            made.Add(LabelPath.Lay(label, look.SizeFactor, look.LetterSpacing, letters));
+            made.Add(LabelPath.Lay(label, look.LetterSpacing, letters));
         }
 
         return made;
     }
 
-    // The names as the model places them (size factor not applied yet).
-    private static List<PlacedLabel> PlaceRaw(ProvinceShapes shapes, IRegionNaming naming, MapLook look, LabelLetters letters)
+    // The names as the model places them, at their final size.
+    private static List<PlacedLabel> Placed(ProvinceShapes shapes, IRegionNaming naming, MapLook look, LabelLetters letters)
     {
         ProvinceMap map = shapes.Map;
         return MapLabeller.Label(
@@ -190,7 +186,17 @@ public sealed class NameLabels
             key => look.Capitals ? naming.NameOfRegion(key, map).ToUpperInvariant() : naming.NameOfRegion(key, map),
             shapes.FullBorderLine,
             text => letters.WidthPerSize(text, look.LetterSpacing),
-            look.Shape);
+            look.Shape,
+            look.SizeFactor);
+    }
+
+    // True when two looks place names alike: colours, opacity, outline and
+    // the smallest size shown are read at each drawing, so changing them
+    // (for example dragging the Opacity slider) never places names again.
+    private static bool SameLayout(MapLook a, MapLook b)
+    {
+        return a.FontFamily == b.FontFamily && a.Bold == b.Bold && a.Italic == b.Italic && a.Capitals == b.Capitals
+            && a.LetterSpacing == b.LetterSpacing && a.Shape == b.Shape && a.SizeFactor == b.SizeFactor;
     }
 
     private static Color ToColour(MapColour colour)

@@ -33,13 +33,14 @@ public static class MapLabeller
     /// <summary>Places the names of every region.</summary>
     /// <param name="map">The map.</param>
     /// <param name="keyOf">A province's value as a key, or null when it has none (by province ID).</param>
-    /// <param name="nameOf">The text to write for a key; an empty text means "no name" (by key).</param>
+    /// <param name="nameOf">The text to write for a key; an empty (or blank) text means "no name" (by key).</param>
     /// <param name="lineOf">A border's line, junctions included (by border ID).</param>
     /// <param name="widthPerSize">A text's written width divided by its font size (by text).</param>
     /// <param name="shape">Curved, straight or level.</param>
-    /// <returns>The names, largest first, none overlapping.</returns>
+    /// <param name="sizeFactor">The look's size factor: each name's size is the size that fits times this (1 = as large as fits).</param>
+    /// <returns>The names, largest first, none overlapping (at their final size).</returns>
     public static List<PlacedLabel> Label(ProvinceMap map, Func<string, string?> keyOf, Func<string, string> nameOf,
-        Func<string, IReadOnlyList<Position>> lineOf, Func<string, double> widthPerSize, LabelShape shape)
+        Func<string, IReadOnlyList<Position>> lineOf, Func<string, double> widthPerSize, LabelShape shape, double sizeFactor = 1)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(nameOf);
@@ -50,7 +51,7 @@ public static class MapLabeller
         foreach (MapRegion region in RegionFinder.Find(map, keyOf))
         {
             string text = nameOf(region.Key);
-            if (text.Length == 0)
+            if (string.IsNullOrWhiteSpace(text))
             {
                 continue;
             }
@@ -65,7 +66,9 @@ public static class MapLabeller
             LabelPlacement? placement = LabelPlacer.Place(grid, widthPerSize(text), shape);
             if (placement != null)
             {
-                placed.Add(new PlacedLabel(region.Key, text, placement));
+                // The final size BEFORE overlaps are checked, so names
+                // enlarged by the look never overlap each other.
+                placed.Add(new PlacedLabel(region.Key, text, placement with { Size = placement.Size * sizeFactor }));
             }
         }
 

@@ -91,7 +91,8 @@ public sealed partial class MapPainter
     }
 
     // True for a coast (one side only) or a border between two different values.
-    // Two provinces without a value count as the same (for example the sea).
+    // Two provinces with no value count as the same, so an unvalued area
+    // (for example sea provinces) stays one area without inner borders.
     internal static bool SeparatesValues(ProvinceShapes shapes, IRegionNaming naming, string borderId, Dictionary<string, string?> keyOf)
     {
         IReadOnlyCollection<string> sides = shapes.ProvincesUsing(borderId);

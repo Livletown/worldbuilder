@@ -216,6 +216,24 @@ public sealed class LabelPlacementTests
     }
 
     [Fact]
+    public void The_size_factor_is_applied_before_overlaps_are_checked()
+    {
+        MapEditor editor = new MapEditor();
+        editor.Execute(new DrawLineCommand(new List<Position> { new(0, 0), new(600, 0), new(600, 100), new(0, 100), new(0, 0) }, 1));
+        editor.Execute(new DrawLineCommand(new List<Position> { new(300, -10), new(300, 110) }, 1));
+        string left = editor.Map.FindProvinceAt(new Position(50, 50))!;
+
+        List<PlacedLabel> normal = MapLabeller.Label(editor.Map, id => id == left ? "west" : "east", key => key,
+            borderId => editor.Map.FullLine(editor.Map.GetBorder(borderId)), text => text.Length * 0.8, LabelShape.Curved);
+        List<PlacedLabel> doubled = MapLabeller.Label(editor.Map, id => id == left ? "west" : "east", key => key,
+            borderId => editor.Map.FullLine(editor.Map.GetBorder(borderId)), text => text.Length * 0.8, LabelShape.Curved, 2);
+
+        Assert.Equal(2, normal.Count);
+        Assert.Equal(2 * normal[0].Placement.Size, doubled[0].Placement.Size, 9);
+        Assert.True(doubled.Count <= normal.Count);
+    }
+
+    [Fact]
     public void A_smaller_name_over_a_larger_one_is_dropped()
     {
         LabelPlacement big = new LabelPlacement(new List<Position> { new(0, 0), new(500, 0) }, 100);

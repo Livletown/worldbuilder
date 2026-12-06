@@ -11,7 +11,7 @@
 //     EditingSessionClipboard.cs); Ctrl+M: merge the selected provinces;
 //   - Ctrl+Z: undo; Ctrl+Y or Ctrl+Shift+Z: redo;
 //   - Ctrl+O, Ctrl+S, Ctrl+Shift+S: open, save, save as;
-//   - 1 to 9 and 0: map modes (MainWindowMapModes.cs); L: the legend;
+//   - 1 to 9 and 0: map modes (MainWindowMapModes.cs); L: the legend; K: the names of regions (MainWindowLook.cs);
 //   - Page Up / Page Down: previous / next date (MainWindowDates.cs);
 //   - one letter picks a tool (step 10c): H pan, D draw, N draw straight,
 //     S select / move, E erase, B paint (brush), T scale and rotate,

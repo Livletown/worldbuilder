@@ -32,7 +32,7 @@ namespace Worldbuilder.Presentation.Interface;
 public sealed partial class LookWindow : Window
 {
     private readonly Action<MapLook> apply;
-    private readonly IReadOnlyList<MapModeEntry> modes;
+    private readonly Func<IReadOnlyList<MapModeEntry>> modes;
     private readonly StackPanel body = new StackPanel { Spacing = 8 };
     private MapLook look;
 
@@ -41,9 +41,9 @@ public sealed partial class LookWindow : Window
 
     /// <summary>Creates the window.</summary>
     /// <param name="start">The map's look now.</param>
-    /// <param name="modes">The map modes, in the order of the Map mode list (for the "show names in" boxes).</param>
+    /// <param name="modes">Gives the map modes as they are now, in the order of the Map mode list (for the "show names in" boxes).</param>
     /// <param name="apply">Called with each new look, at every change.</param>
-    public LookWindow(MapLook start, IReadOnlyList<MapModeEntry> modes, Action<MapLook> apply)
+    public LookWindow(MapLook start, Func<IReadOnlyList<MapModeEntry>> modes, Action<MapLook> apply)
     {
         ArgumentNullException.ThrowIfNull(start);
         ArgumentNullException.ThrowIfNull(modes);
@@ -57,10 +57,10 @@ public sealed partial class LookWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         Button reset = new Button { Content = "Default look" };
-        ToolTip.SetTip(reset, "Puts every setting back as for a new map (names stay shown or hidden as they are)");
+        ToolTip.SetTip(reset, "Puts every setting back as for a new map (names stay shown or hidden as they are; settings of newer app versions are kept)");
         reset.Click += (sender, e) =>
         {
-            Change(MapLook.Default with { ShowNames = look.ShowNames });
+            Change(MapLook.Default with { ShowNames = look.ShowNames, Extras = look.Extras });
             Build();
         };
         Button close = new Button { Content = "Close", IsCancel = true, IsDefault = true };
@@ -89,7 +89,7 @@ public sealed partial class LookWindow : Window
         get { return look; }
     }
 
-    /// <summary>Changes the look from outside (for example the View menu's own items) and shows it in the window.</summary>
+    /// <summary>Changes the look from outside (for example the View menu's own items, or another map opened) and shows it in the window, with the map modes as they are now.</summary>
     /// <param name="changed">The new look.</param>
     public void ShowLook(MapLook changed)
     {
@@ -150,7 +150,7 @@ public sealed partial class LookWindow : Window
     private Control ModeChecks()
     {
         StackPanel list = new StackPanel { Spacing = 2, Margin = new Thickness(12, 0, 0, 0) };
-        foreach (MapModeEntry mode in modes)
+        foreach (MapModeEntry mode in modes())
         {
             string key = MapLook.ModeKey(mode.AttributeId, mode.LevelId);
             bool shown = (look with { ShowNames = true }).ShowsNamesIn(key);

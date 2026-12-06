@@ -25,14 +25,13 @@ namespace Worldbuilder.Presentation.Rendering;
 internal static class LabelPath
 {
     /// <summary>Lays out one placed name.</summary>
-    /// <param name="label">The name, its path and its size (from MapLabeller).</param>
-    /// <param name="sizeFactor">The look's size factor (1 = the size that fits).</param>
+    /// <param name="label">The name, its path and its final size (from MapLabeller).</param>
     /// <param name="letterSpacing">Extra space between letters, as a share of the font size.</param>
     /// <param name="letters">The letters of the font.</param>
     /// <returns>The name, ready to draw.</returns>
-    public static DrawnName Lay(PlacedLabel label, double sizeFactor, double letterSpacing, LabelLetters letters)
+    public static DrawnName Lay(PlacedLabel label, double letterSpacing, LabelLetters letters)
     {
-        double size = label.Placement.Size * sizeFactor;
+        double size = label.Placement.Size;
         double scale = size / LabelLetters.MadeSize;
         List<string> parts = LabelLetters.Split(label.Text);
         double[] lengths = Lengths(label.Placement.Path);
