@@ -18,7 +18,8 @@
 // The background image and the change counter (for "unsaved changes" and
 // autosave) are in another part of this class, MapEditorBackground.cs; the
 // attributes (step 7) in MapEditorAttributes.cs; the rivers and cities
-// (step 7b) in MapEditorFeatures.cs. Map commands and feature commands are
+// (step 7b) in MapEditorFeatures.cs; the characters (format 1.13) in
+// MapEditorCharacters.cs. Map commands and feature commands are
 // both run by Run (below), so they are recorded in exactly the same way.
 //
 // Speed: an undo step only holds the elements the command touched, so
@@ -67,6 +68,7 @@ public sealed partial class MapEditor
         Look = document.Look;
         Timed = document.Time;
         Features = document.Features;
+        Characters = document.Characters;
     }
 
     /// <summary>Creates an editor around a map built elsewhere (for example the demo map).</summary>
@@ -218,10 +220,22 @@ public sealed partial class MapEditor
             recipes[recipe.BorderId] = recipe;
         }
 
+        // The characters are put back BEFORE anyone is told, so no listener
+        // sees the new shapes with the old characters; they are told after.
+        if (entry.CharactersBefore != null)
+        {
+            Characters = entry.CharactersBefore;
+        }
+
         PutBackAndTell(entry.AttributesBefore, entry.FeaturesBefore, changes);
         if (entry.BackgroundsBefore != null)
         {
             PutBackgrounds(entry.BackgroundsBefore);  // a step that changed the background images
+        }
+
+        if (entry.CharactersBefore != null)
+        {
+            CharactersChanged?.Invoke(this, EventArgs.Empty);  // a step that changed the characters
         }
 
         return entry.Name;
@@ -248,10 +262,22 @@ public sealed partial class MapEditor
             recipes[recipe.BorderId] = recipe;
         }
 
+        // The characters are put back BEFORE anyone is told, so no listener
+        // sees the new shapes with the old characters; they are told after.
+        if (entry.CharactersAfter != null)
+        {
+            Characters = entry.CharactersAfter;
+        }
+
         PutBackAndTell(entry.AttributesAfter, entry.FeaturesAfter, changes);
         if (entry.BackgroundsAfter != null)
         {
             PutBackgrounds(entry.BackgroundsAfter);
+        }
+
+        if (entry.CharactersAfter != null)
+        {
+            CharactersChanged?.Invoke(this, EventArgs.Empty);  // a step that changed the characters
         }
 
         return entry.Name;
@@ -271,7 +297,7 @@ public sealed partial class MapEditor
         TimedAttributes attributes = Timed.OnlyProvinces(id => Map.HasProvince(id) || features.FindCity(id) != null);
         // Channel records are kept in memory only (ShapeRecord.cs).
         return new MapDocument(Map.Points, Map.Borders, recipeList, Map.Provinces, extras, Background, attributes.Starting,
-            Features.WithoutRecords(), attributes.Timeline, attributes.Log, OtherBackgrounds, Look);
+            Features.WithoutRecords(), attributes.Timeline, attributes.Log, OtherBackgrounds, Look, Characters);
     }
 
     // Puts back what a failed command touched. If even that fails, the

@@ -16,10 +16,15 @@
 // take back adding or removing an image): a step may also hold the
 // background images before and after it (BackgroundsBefore/After). For the
 // other steps both are null: the images did not change.
+//
+// CHARACTERS (format 1.13): a step may also hold the book of characters
+// before and after it (CharactersBefore/After); null for steps that did
+// not change them.
 
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.TerrainStyles;
 using Worldbuilder.Model.Time;
@@ -94,4 +99,10 @@ public sealed class HistoryEntry
 
     /// <summary>The background images after the step (put back by redo), or null when the step did not change them.</summary>
     public BackgroundSet? BackgroundsAfter { get; init; }
+
+    /// <summary>The characters and marriages before the step (put back by undo), or null when the step did not change them.</summary>
+    public CharacterBook? CharactersBefore { get; init; }
+
+    /// <summary>The characters and marriages after the step (put back by redo), or null when the step did not change them.</summary>
+    public CharacterBook? CharactersAfter { get; init; }
 }

@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.12
+# Worldbuilder map file format, version 1.13
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -22,6 +22,8 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `dates` | list | Optional, since 1.5: the history's dates (2.9). Written right after `attributes`. |
 | `borderStyles` | list | Optional, since 1.6: the map's custom border styles (2.11). |
 | `look` | object | Optional, since 1.10: how names of regions and borders look (2.12). Written only when it differs from the default look. |
+| `characters` | list | Optional, since 1.13: the people of the world (2.13). Written only when the map has characters. |
+| `marriages` | list | Optional, since 1.13: marriages between characters (2.13). Written only when there is one. |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -346,6 +348,40 @@ optional; a missing one takes the value shown above, except `showNames`
 - Unknown fields inside `look` are kept, and so is an unknown word in
   `shape` or `borders` (the app uses the default meanwhile).
 
+### 2.13 Characters and marriages (since 1.13)
+```json
+"characters": [
+  { "id": "ch-1", "name": "Robert", "sex": "male", "born": 1032, "bornText": "c. 1032", "died": 1080 },
+  { "id": "ch-2", "name": "Adela", "sex": "female" },
+  { "id": "ch-3", "name": "Hugh", "father": "ch-1", "mother": "ch-2", "born": 1058,
+    "adoptiveParents": ["ch-4"], "outOfWedlock": true, "notes": "Second son" },
+  { "id": "ch-4", "name": "Anna" } ],
+"marriages": [
+  { "id": "mg-1", "spouses": ["ch-1", "ch-2"], "married": 1055, "divorced": 1070, "divorcedText": "around 1070" } ]
+```
+The people of the world (0.22.0, the project owner's characters-and-states
+spec). Only `id` is required in a character; every other field is written
+only when set.
+- `id`: `"ch-..."`, unique among characters. `name`: free text.
+- `sex`: `male` or `female`; left out when unknown. A word this app does not
+  know (from a newer app) is kept unchanged; the app shows "unknown".
+- `born`, `died`: numbers on the same scale as the dates' `order` (2.9), so
+  the app knows who is alive and how old at a date; they are NOT dates of
+  the `dates` list. `bornText`, `diedText`: text shown instead of the
+  number ("c. 1032"); either may be given without the other.
+- `father`, `mother`: a character's `id`. `adoptiveParents`: a list of IDs,
+  none of them the `father` or `mother`, none twice.
+- `outOfWedlock`: `true` when born out of wedlock (left out otherwise).
+- `notes`: free text.
+- A marriage: `id` (`"mg-..."`), `spouses` (exactly two different
+  character IDs), and the optional `married`, `marriedText`, `divorced`,
+  `divorcedText` (as for births and deaths).
+- Rules checked on opening: every ID named exists; nobody is their own
+  parent or ancestor (no circle of parents, adoption included); a death
+  is not before the birth, nor a divorce before the marriage, when both
+  numbers are given.
+- Unknown fields inside a character or a marriage are kept.
+
 ## 3. Versions and compatibility
 
 - **Minor** version (1.0 to 1.1): only adds optional fields. Older apps open
@@ -353,7 +389,7 @@ optional; a missing one takes the value shown above, except `showNames`
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.12`), even after opening
+- An app always saves in its own version (today `1.13`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -390,11 +426,13 @@ optional; a missing one takes the value shown above, except `showNames`
   every date it shows the groups in their first larger group.
   1.12 (0.21.0) adds the attribute kind `states`; a 1.11 app keeps such an
   attribute and its values whole and unchanged, without showing them.
+  1.13 (0.22.0) adds the optional `characters` and `marriages`; a 1.12 app
+  keeps both lists as unknown fields, unchanged.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.12) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.13) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

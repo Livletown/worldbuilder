@@ -2,7 +2,7 @@
 
 **What it does.** One open map, and the ONLY way to change it: the document (geometry, styles, attributes, history together), commands (named, undoable actions), undo/redo history, and change notices for the other sets.
 
-**What it may use / must not do.** May use: 1.1 to 1.4, and 1.8 only for `MapLook` (how names and borders look, kept with the map since format 1.10; changed by `MapEditor.SetLook`, not an undo step, like the background image). Nothing outside the model.
+**What it may use / must not do.** May use: 1.1 to 1.4, 1.9 (the characters it keeps), and 1.8 only for `MapLook` (how names and borders look, kept with the map since format 1.10; changed by `MapEditor.SetLook`, not an undo step, like the background image). Nothing outside the model.
 
 **Why it is built this way.** If every change goes through a command, every change can be undone and traced; there is no hidden way to modify a map.
 
@@ -28,6 +28,8 @@ Step 10e: `ReshapeBordersCommand` ("Edit shape"): moved junctions, new exact lin
 Fix after 0.15.0 (stretched details): recipes follow their borders. A cut styled border's pieces get their part of the recipe (`RecipePieces`, found fast with `RecipePieceIndex`); `TransformProvincesCommand` gives moved or resized borders their moved or regenerated recipe.
 
 Format 1.12 (states): `AddStateCommand`, `ChangeStateCommand`, `RemoveStateCommand` (attribute commands, `StateCommands.cs`) and `SetStateLinkCommand`, `CancelStateLinkCommand` (time commands, `StateLinkCommands.cs`: a state under another state from a date on, refused when the links would go round in a circle at any date). Putting provinces in an existing state is an ordinary value (`SetAttributeValueCommand`).
+
+Format 1.13 (characters): character commands (`ICharacterCommand`, run by `MapEditor.Execute` in `MapEditorCharacters.cs`; the undo step keeps the book of characters before and after): `AddCharacterCommand`, `ChangeCharacterCommand`, `RemoveCharacterCommand` (`CharacterCommands.cs`) and `AddMarriageCommand`, `ChangeMarriageCommand`, `RemoveMarriageCommand` (`MarriageCommands.cs`). The characters themselves are subset 1.9.
 
 **Name note.** The class and its namespace are both called `MapDocument`. Inside other files, `using Map = Worldbuilder.Model.MapDocument.MapDocument;` is sometimes used to make clear the class is meant.
 

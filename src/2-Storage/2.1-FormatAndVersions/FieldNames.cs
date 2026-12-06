@@ -32,6 +32,8 @@ public static class FieldNames
     public const string Dates = "dates";
     public const string BorderStyles = "borderStyles";
     public const string Look = "look";
+    public const string Characters = "characters";
+    public const string Marriages = "marriages";
 
     // A custom border style (format 1.6, step 6c).
     public const string Version = "version";
@@ -159,7 +161,7 @@ public static class FieldNames
     // these names (the file would then hold the same field twice).
 
     /// <summary>Fields known at the top of the file.</summary>
-    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, OtherBackgrounds, Attributes, Rivers, Cities, Dates, BorderStyles, Look };
+    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, OtherBackgrounds, Attributes, Rivers, Cities, Dates, BorderStyles, Look, Characters, Marriages };
 
     /// <summary>Fields known in a point.</summary>
     public static readonly IReadOnlyList<string> KnownInPoint = new[] { Id, X, Y };

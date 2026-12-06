@@ -213,6 +213,9 @@
           <Separator />
           <MenuItem x:Name="NewStyleMenuItem" Header="New _line style..." Click="OnNewStyleClick" />
           <Separator />
+          <MenuItem x:Name="CharactersMenuItem" Header="C_haracters..." Click="OnCharactersClick" ToolTip.Tip="The people of the world: names, dates, parents, marriages" />
+          <MenuItem x:Name="FamilyTreeMenuItem" Header="_Family tree..." Click="OnFamilyTreeClick" ToolTip.Tip="The family tree around one person" />
+          <Separator />
           <MenuItem x:Name="ImageMenuItem" Header="_Background image..." Click="OnImageClick" />
         </MenuItem>
         <MenuItem x:Name="ToolsMenu" Header="_Tools" />

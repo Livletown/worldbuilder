@@ -3,7 +3,7 @@
 // WHAT: makes the IDs of points, borders and provinces, such as
 // "bd-7k2m9q4x1c0z", and (since step 7) of attributes and their choices,
 // and of group families' levels and groups, and (since step 7b) of rivers
-// and cities.
+// and cities, and (format 1.13) of characters and marriages.
 //
 // WHY RANDOM: design document, section 5: "random stable IDs, so two friends'
 // copies can be merged later without collisions". A counter (1, 2, 3...) would
@@ -59,6 +59,12 @@ public static class StableIds
 
     /// <summary>Prefix of the IDs of the kinds of link between states (format 1.12): "lk-".</summary>
     public const string LinkKindPrefix = "lk-";
+
+    /// <summary>Prefix of character IDs (format 1.13): "ch-".</summary>
+    public const string CharacterPrefix = "ch-";
+
+    /// <summary>Prefix of marriage IDs (format 1.13): "mg-".</summary>
+    public const string MarriagePrefix = "mg-";
 
     /// <summary>How many random characters follow the prefix.</summary>
     public const int RandomLength = 12;
@@ -157,6 +163,20 @@ public static class StableIds
     public static string NewLinkKindId()
     {
         return NewId(LinkKindPrefix);
+    }
+
+    /// <summary>Makes a new character ID (format 1.13). Example: "ch-3f9k2m7q0x1z".</summary>
+    /// <returns>A new ID, different from every earlier one (with near certainty).</returns>
+    public static string NewCharacterId()
+    {
+        return NewId(CharacterPrefix);
+    }
+
+    /// <summary>Makes a new marriage ID (format 1.13). Example: "mg-3f9k2m7q0x1z".</summary>
+    /// <returns>A new ID, different from every earlier one (with near certainty).</returns>
+    public static string NewMarriageId()
+    {
+        return NewId(MarriagePrefix);
     }
 
     /// <summary>Makes a new history date ID (step 9). Example: "dt-8b2d4f6h8k0m".</summary>

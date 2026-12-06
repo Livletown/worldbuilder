@@ -1,0 +1,195 @@
+// CharacterBookFamily.cs
+//
+// WHAT: the other part of the CharacterBook class ("partial class": one
+// class written in several files): the family questions. Who are this
+// person's children (birth or adopted), brothers and sisters, marriages?
+// Answers come sorted by birth (or marriage) number, unknown last, and
+// people with the same number keep the book's order.
+//
+// WHY THE INDEXES ARE BUILT LATE: see CharacterBook.cs.
+
+using System;
+using System.Collections.Generic;
+
+namespace Worldbuilder.Model.Characters;
+
+/// <summary>The family questions of a book of characters (see the file header).</summary>
+public sealed partial class CharacterBook
+{
+    /// <summary>
+    /// The children of a character: those whose father or mother they are
+    /// (adoptive = false), or those they adopted (adoptive = true). Sorted by
+    /// birth number (unknown births last), then in the book's order.
+    /// </summary>
+    /// <param name="parentId">The parent's ID.</param>
+    /// <param name="adoptive">False for birth children, true for adopted children.</param>
+    /// <returns>A new list, empty when there is none.</returns>
+    public List<Character> ChildrenOf(string parentId, bool adoptive)
+    {
+        childrenByParent ??= BuildChildrenIndex();
+        List<Character> found = new List<Character>();
+        if (childrenByParent.TryGetValue(parentId, out List<Character>? children))
+        {
+            foreach (Character child in children)
+            {
+                bool isBirthChild = child.FatherId == parentId || child.MotherId == parentId;
+                if (isBirthChild != adoptive)
+                {
+                    found.Add(child);
+                }
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    /// Brothers and sisters: other characters sharing the father or the
+    /// mother (half-siblings included), sorted like children.
+    /// </summary>
+    /// <param name="characterId">The character's ID.</param>
+    /// <returns>A new list, empty when there is none (or the character is unknown).</returns>
+    public List<Character> SiblingsOf(string characterId)
+    {
+        List<Character> siblings = new List<Character>();
+        Character? character = Find(characterId);
+        if (character == null)
+        {
+            return siblings;
+        }
+
+        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal) { characterId };
+        foreach (string? parentId in new[] { character.FatherId, character.MotherId })
+        {
+            if (parentId == null)
+            {
+                continue;
+            }
+
+            foreach (Character sibling in ChildrenOf(parentId, false))
+            {
+                if (seen.Add(sibling.Id))
+                {
+                    InsertByBirth(siblings, sibling);
+                }
+            }
+        }
+
+        return siblings;
+    }
+
+    /// <summary>The marriages of a character, sorted by marriage number (unknown last), then in the book's order.</summary>
+    /// <param name="characterId">The character's ID.</param>
+    /// <returns>A new list, empty when there is none.</returns>
+    public List<Marriage> MarriagesOf(string characterId)
+    {
+        marriagesByCharacter ??= BuildMarriageIndex();
+        return marriagesByCharacter.TryGetValue(characterId, out List<Marriage>? found)
+            ? new List<Marriage>(found)
+            : new List<Marriage>();
+    }
+
+    /// <summary>
+    /// Compares two characters by birth number (unknown births last); used to
+    /// sort children and siblings. Characters with the same birth keep their order
+    /// only when the caller sorts with a stable method (see ChildrenOf).
+    /// </summary>
+    /// <param name="first">One character.</param>
+    /// <param name="second">The other.</param>
+    /// <returns>Negative when the first comes first, 0 when equal, positive otherwise.</returns>
+    public static int CompareByBirth(Character first, Character second)
+    {
+        ArgumentNullException.ThrowIfNull(first);
+        ArgumentNullException.ThrowIfNull(second);
+        double? a = first.Birth.Number;
+        double? b = second.Birth.Number;
+        if (a == null && b == null)
+        {
+            return 0;
+        }
+
+        if (a == null)
+        {
+            return 1;
+        }
+
+        if (b == null)
+        {
+            return -1;
+        }
+
+        return a.Value.CompareTo(b.Value);
+    }
+
+    // Parent ID -> the children who name them (as father, mother or adoptive parent),
+    // sorted by birth. A plain insertion sort keeps equal births in book order.
+    private Dictionary<string, List<Character>> BuildChildrenIndex()
+    {
+        Dictionary<string, List<Character>> index = new Dictionary<string, List<Character>>(StringComparer.Ordinal);
+        foreach (Character child in characters)
+        {
+            foreach (string parentId in new HashSet<string>(child.AllParentIds(), StringComparer.Ordinal))
+            {
+                if (!index.TryGetValue(parentId, out List<Character>? children))
+                {
+                    children = new List<Character>();
+                    index.Add(parentId, children);
+                }
+
+                InsertByBirth(children, child);
+            }
+        }
+
+        return index;
+    }
+
+    private Dictionary<string, List<Marriage>> BuildMarriageIndex()
+    {
+        Dictionary<string, List<Marriage>> index = new Dictionary<string, List<Marriage>>(StringComparer.Ordinal);
+        foreach (Marriage marriage in marriages)
+        {
+            foreach (string spouseId in new[] { marriage.FirstId, marriage.SecondId })
+            {
+                if (!index.TryGetValue(spouseId, out List<Marriage>? list))
+                {
+                    list = new List<Marriage>();
+                    index.Add(spouseId, list);
+                }
+
+                // Sorted by marriage number, unknown last; equal ones keep book order.
+                int place = list.Count;
+                while (place > 0 && Earlier(marriage.Married.Number, list[place - 1].Married.Number))
+                {
+                    place--;
+                }
+
+                list.Insert(place, marriage);
+            }
+        }
+
+        return index;
+    }
+
+    // Puts a child after every child born the same year or earlier (stable order).
+    private static void InsertByBirth(List<Character> children, Character child)
+    {
+        int place = children.Count;
+        while (place > 0 && CompareByBirth(child, children[place - 1]) < 0)
+        {
+            place--;
+        }
+
+        children.Insert(place, child);
+    }
+
+    // True when number a comes strictly before number b (an unknown number comes after every known one).
+    private static bool Earlier(double? a, double? b)
+    {
+        if (a == null)
+        {
+            return false;
+        }
+
+        return b == null || a.Value < b.Value;
+    }
+}
