@@ -230,7 +230,7 @@ public sealed class CharactersWindowTests
         }
     }
 
-    private static void ClickBox(Window tree, string characterId)
+    internal static void ClickBox(Window tree, string characterId)
     {
         foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(tree))
         {
@@ -246,7 +246,7 @@ public sealed class CharactersWindowTests
         throw new Xunit.Sdk.XunitException("No box for '" + characterId + "'.");
     }
 
-    private static TextBox FindBox(Control root, string placeholder)
+    internal static TextBox FindBox(Control root, string placeholder)
     {
         foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(root))
         {
@@ -259,7 +259,7 @@ public sealed class CharactersWindowTests
         throw new Xunit.Sdk.XunitException("No box '" + placeholder + "'.");
     }
 
-    private static void Press(Control root, string buttonText)
+    internal static void Press(Control root, string buttonText)
     {
         foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(root))
         {
@@ -274,7 +274,7 @@ public sealed class CharactersWindowTests
         throw new Xunit.Sdk.XunitException("No button '" + buttonText + "'.");
     }
 
-    private static List<string> Texts(Control root)
+    internal static List<string> Texts(Control root)
     {
         List<string> texts = new List<string>();
         foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(root))

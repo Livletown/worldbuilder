@@ -1,8 +1,9 @@
 // MainWindowCharacters.cs (subset 3.3 Interface)
 //
 // WHAT: another part of the MainWindow class ("partial class"): the menu
-// entries Map > Characters... and Map > Family tree... (format 1.13). Both
-// windows open on the character used last, so going back and forth
+// entries Map > Characters... and Map > Family tree... (format 1.13), and
+// Map > Lineages... (format 1.14). The windows open on the character (or
+// lineage) used last, so going back and forth
 // between the map and a family feels continuous.
 //
 // "Family tree..." on a map without characters says so in the status line
@@ -19,6 +20,20 @@ public sealed partial class MainWindow
 {
     // The character shown last in either window (null at first).
     private string? lastCharacterId;
+
+    // The lineage shown last in the Lineages window (null at first).
+    private string? lastLineageId;
+
+    private async void OnLineagesClick(object? sender, RoutedEventArgs e)
+    {
+        if (session == null)
+        {
+            return;
+        }
+
+        string? last = await LineagesWindow.ShowAsync(this, session, lastLineageId, message => StatusText.Text = message);
+        lastLineageId = last ?? lastLineageId;
+    }
 
     private async void OnCharactersClick(object? sender, RoutedEventArgs e)
     {

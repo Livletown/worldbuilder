@@ -75,7 +75,10 @@ public sealed partial class CharactersWindow
         typedFields = () =>
         {
             Character? changed = typed();
-            return changed == null ? null : new ChangeCharacterCommand(changed);
+            Character? now = session.Editor.Characters.Find(person.Id);
+
+            // Nothing typed differs: no command, so no "Nothing changed." message.
+            return changed == null || changed == now ? null : new ChangeCharacterCommand(changed);
         };
 
         Button save = new Button { Content = "Save changes" };

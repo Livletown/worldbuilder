@@ -66,6 +66,9 @@ public static class StableIds
     /// <summary>Prefix of marriage IDs (format 1.13): "mg-".</summary>
     public const string MarriagePrefix = "mg-";
 
+    /// <summary>Prefix of lineage IDs (dynasties and houses, format 1.14): "ln-".</summary>
+    public const string LineagePrefix = "ln-";
+
     /// <summary>How many random characters follow the prefix.</summary>
     public const int RandomLength = 12;
 
@@ -177,6 +180,13 @@ public static class StableIds
     public static string NewMarriageId()
     {
         return NewId(MarriagePrefix);
+    }
+
+    /// <summary>Makes a new lineage ID (format 1.14). Example: "ln-3f9k2m7q0x1z".</summary>
+    /// <returns>A new ID, different from every earlier one (with near certainty).</returns>
+    public static string NewLineageId()
+    {
+        return NewId(LineagePrefix);
     }
 
     /// <summary>Makes a new history date ID (step 9). Example: "dt-8b2d4f6h8k0m".</summary>

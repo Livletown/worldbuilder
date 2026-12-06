@@ -1,7 +1,8 @@
 // CharacterBrowser.cs (subset 3.3 Interface)
 //
 // WHAT: the searchable list of characters (format 1.13), shared by the
-// Characters window and the "choose a person" window: a search box, a
+// Characters window and the "choose a person" window; the Lineages window
+// (format 1.14) uses it too, for lineages (a row is any named item): a search box, a
 // count, and one row per character (CharacterListing.cs decides which
 // rows and in which order). It tells its owner:
 //   - SelectionChanged: another row is selected;
@@ -26,6 +27,7 @@ namespace Worldbuilder.Presentation.Interface;
 public sealed class CharacterBrowser : UserControl
 {
     private readonly Func<List<CharacterRow>> rowsSource;
+    private readonly string noun;
     private readonly TextBox searchBox = new TextBox { PlaceholderText = "Search a name, a year or a word of the notes...", MinWidth = 220 };
     private readonly ListBox list = new ListBox();
     private readonly TextBlock countText = new TextBlock { Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
@@ -36,10 +38,13 @@ public sealed class CharacterBrowser : UserControl
 
     /// <summary>Creates the list.</summary>
     /// <param name="rowsSource">Returns every row (called by <see cref="Reload"/>).</param>
-    public CharacterBrowser(Func<List<CharacterRow>> rowsSource)
+    /// <param name="noun">What a row is, for the count under the list: "character" unless given (for example "lineage").</param>
+    public CharacterBrowser(Func<List<CharacterRow>> rowsSource, string noun = "character")
     {
         ArgumentNullException.ThrowIfNull(rowsSource);
+        ArgumentNullException.ThrowIfNull(noun);
         this.rowsSource = rowsSource;
+        this.noun = noun;
         list.ItemTemplate = new FuncDataTemplate<CharacterRow>((row, scope) =>
             new TextBlock { Text = row?.Shown ?? "", TextTrimming = TextTrimming.CharacterEllipsis });
         list.SelectionChanged += (sender, e) =>
@@ -145,8 +150,8 @@ public sealed class CharacterBrowser : UserControl
         }
 
         countText.Text = shown.Count == allRows.Count
-            ? allRows.Count + " character(s)"
-            : shown.Count + " of " + allRows.Count + " character(s)";
+            ? allRows.Count + " " + noun + "(s)"
+            : shown.Count + " of " + allRows.Count + " " + noun + "(s)";
         ReportSelection();
     }
 
