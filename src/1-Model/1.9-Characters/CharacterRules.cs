@@ -33,15 +33,6 @@ namespace Worldbuilder.Model.Characters;
 /// <summary>The rules of a book of characters (see the file header).</summary>
 public static class CharacterRules
 {
-    /// <summary>Finds every rule broken by these characters and marriages (a book without lineages).</summary>
-    /// <param name="characters">The characters.</param>
-    /// <param name="marriages">The marriages.</param>
-    /// <returns>One plain sentence per problem; empty when all is well.</returns>
-    public static List<string> FindProblems(IReadOnlyList<Character> characters, IReadOnlyList<Marriage> marriages)
-    {
-        return FindProblems(characters, marriages, new List<Lineage>());
-    }
-
     /// <summary>Finds every rule broken by these characters, marriages and lineages.</summary>
     /// <param name="characters">The characters.</param>
     /// <param name="marriages">The marriages.</param>
@@ -49,9 +40,23 @@ public static class CharacterRules
     /// <returns>One plain sentence per problem; empty when all is well.</returns>
     public static List<string> FindProblems(IReadOnlyList<Character> characters, IReadOnlyList<Marriage> marriages, IReadOnlyList<Lineage> lineages)
     {
+        ArgumentNullException.ThrowIfNull(lineages);
+        List<string> problems = FindProblems(characters, marriages);
+        LineageRules.AddProblems(characters, lineages, problems);
+        return problems;
+    }
+
+    /// <summary>
+    /// Finds every rule broken by these characters and marriages, leaving
+    /// out the lineages' rules (the file reader names those apart).
+    /// </summary>
+    /// <param name="characters">The characters.</param>
+    /// <param name="marriages">The marriages.</param>
+    /// <returns>One plain sentence per problem; empty when all is well.</returns>
+    public static List<string> FindProblems(IReadOnlyList<Character> characters, IReadOnlyList<Marriage> marriages)
+    {
         ArgumentNullException.ThrowIfNull(characters);
         ArgumentNullException.ThrowIfNull(marriages);
-        ArgumentNullException.ThrowIfNull(lineages);
         List<string> problems = new List<string>();
         Dictionary<string, Character> byId = new Dictionary<string, Character>(StringComparer.Ordinal);
         foreach (Character character in characters)
@@ -69,7 +74,6 @@ public static class CharacterRules
         }
 
         CheckMarriages(marriages, byId, problems);
-        LineageRules.AddProblems(characters, lineages, problems);
         if (problems.Count == 0)
         {
             string? circle = FindCircle(characters, byId);

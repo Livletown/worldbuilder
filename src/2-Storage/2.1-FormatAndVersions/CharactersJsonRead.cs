@@ -56,9 +56,17 @@ internal static partial class CharactersJson
             return CharacterBook.Empty;  // the file is refused anyway; avoid follow-on messages
         }
 
-        foreach (string problem in CharacterRules.FindProblems(characters, marriages, lineages))
+        // Each problem names the list it is about, so the user looks in the right place.
+        foreach (string problem in CharacterRules.FindProblems(characters, marriages))
         {
             problems.Add(FieldNames.Characters + ": " + problem);
+        }
+
+        List<string> lineageProblems = new List<string>();
+        LineageRules.AddProblems(characters, lineages, lineageProblems);
+        foreach (string problem in lineageProblems)
+        {
+            problems.Add(FieldNames.Lineages + ": " + problem);
         }
 
         return problems.Count > before ? CharacterBook.Empty : new CharacterBook(characters, marriages, lineages);

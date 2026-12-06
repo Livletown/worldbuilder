@@ -18,7 +18,10 @@
 //     can add fields (a coat of arms) in a minor version;
 //   - a word for "rule" this app does not know (a newer app's rule) is
 //     kept unchanged, and the father's rule is used meanwhile; it is
-//     replaced when the user picks a rule here (as for a character's "sex");
+//     replaced while the user picks the mother's or the higher-ranked
+//     parent's rule here. Known limit (as for a character's "sex"): the
+//     father's rule cannot replace it, since it is what the app already
+//     shows; the newer word comes back when the father's rule is picked.
 //   - a broken lineage (a parent that does not exist, a lineage that comes
 //     from itself) refuses the file, with the reason (LineageRules).
 //

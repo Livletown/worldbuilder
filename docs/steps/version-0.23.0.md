@@ -77,14 +77,27 @@ About 30 new tests (rules, members and branches, removing and founding,
 the newborn rule table, house view layout, commands and undo, file reading,
 writing and refusals, old files, the Lineages, founding and family tree
 windows, the Characters window's lineage line). The full suite passed
-(1,203 tests) before the review. Review: see the pull request.
+(1,203 tests) before the review. A separate review found no bug in the
+model, the commands or the file reading and writing, and three small
+window bugs, all fixed: after "Found a new lineage..." was cancelled,
+fields typed next were not saved; leaving a lineage or character without
+changes wrote "Nothing changed." in the status line (the Characters window
+had it too); the lineage chooser said "no lineages yet" when the person was
+in the only one. Other points applied: "Add person and their
+descendants" no longer pulls in descendants who belong to another lineage
+(a daughter's children in their father's house); the older-lineage chooser
+leaves out lineages that would make a circle; "By rule" on a founder (no
+parent with a lineage) no longer quietly removes their lineage; the "None"
+step is called "Leave lineage"; lineage problems in a file are named
+"lineages: ..." instead of "characters: ..."; two long functions split.
 
 ## Known limits
 - Like the characters, each undo step keeps a whole book (references only).
 - A newer app's word for `rule` comes back if the user picks the father's
   rule after it was replaced (same limit as `sex`).
 - The house view's rows put a founding lineage at the top even when its
-  only branch is far below (lines then run long); fine for tens of houses.
+  only branch is far below (lines then run long), and such a long line can
+  pass behind a box of a row in between; fine for tens of houses.
 
 ## What to try in the app
 1. Map > Lineages...: type "Capet", Enter. Type "Iso", Enter; set its

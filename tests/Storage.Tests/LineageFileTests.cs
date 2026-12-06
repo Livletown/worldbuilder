@@ -77,7 +77,7 @@ public sealed class LineageFileTests
     }
 
     [Theory]
-    [InlineData("""{ "id": "ln-a", "colour": "#000000", "parents": ["ln-ghost"] }""", "does not exist")]
+    [InlineData("""{ "id": "ln-a", "name": "a", "colour": "#000000", "parents": ["ln-ghost"] }""", "lineages: Lineage 'a' names an older lineage 'ln-ghost' that does not exist")]
     [InlineData("""{ "id": "ln-a", "colour": "#000000", "parents": ["ln-b"] }, { "id": "ln-b", "colour": "#000000", "parents": ["ln-a"] }""", "would come from itself")]
     [InlineData("""{ "id": "ln-a", "colour": "#000000" }, { "id": "ln-b", "colour": "#000000" }, { "id": "ln-c", "colour": "#000000" }, { "id": "ln-d", "colour": "#000000", "parents": ["ln-a", "ln-b", "ln-c"] }""", "at most two")]
     [InlineData("""{ "id": "ln-a" }""", "colour")]

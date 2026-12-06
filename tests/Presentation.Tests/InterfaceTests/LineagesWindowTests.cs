@@ -54,6 +54,8 @@ public sealed class LineagesWindowTests
             editor.Execute(new AddCharacterCommand(new Character("ch-robert", "Robert")));
             editor.Execute(new AddCharacterCommand(new Character("ch-hugh", "Hugh") { FatherId = "ch-robert" }));
             editor.Execute(new AddCharacterCommand(new Character("ch-anna", "Anna") { FatherId = "ch-hugh" }));
+            // A grandchild through Anna who belongs to her husband's lineage stays out of the new house.
+            editor.Execute(new AddCharacterCommand(new Character("ch-odo", "Odo") { MotherId = "ch-anna", LineageId = "ln-iso" }));
 
             _ = LineagesWindow.ShowAsync(window, session, null, message => { });
             Dispatcher.UIThread.RunJobs();
@@ -67,6 +69,13 @@ public sealed class LineagesWindowTests
             Lineage capet = editor.Characters.FindLineage(lineages.SelectedId)!;
             Assert.Equal("Dynasty Capet", capet.FullName);
 
+            // Picking another lineage without typing anything writes no "Nothing changed." step.
+            int steps = editor.History.UndoCount;
+            lineages.Select("ln-iso");
+            lineages.Select(capet.Id);
+            Assert.Equal(steps, editor.History.UndoCount);
+            Assert.DoesNotContain(CharactersWindowTests.Texts(lineages), text => text.Contains("Nothing changed"));
+
             // Typed fields are saved by "Save changes".
             CharactersWindowTests.FindBox(lineages, "Dynasty, House, Clan...").Text = "Royal house";
             CharactersWindowTests.Press(lineages, "Save changes");
@@ -77,7 +86,7 @@ public sealed class LineagesWindowTests
             FoundLineageWindow found = Assert.IsType<FoundLineageWindow>(Assert.Single(lineages.OwnedWindows));
             found.SetSecond("ln-iso");
             found.AddPeople("ch-hugh", true);
-            Assert.Equal(new[] { "ch-hugh", "ch-anna" }, found.MemberIds);
+            Assert.Equal(new[] { "ch-hugh", "ch-anna" }, found.MemberIds);   // not Odo
             found.Found("Capet-Iso");
             Dispatcher.UIThread.RunJobs();
             Lineage house = editor.Characters.FindLineage(lineages.SelectedId)!;

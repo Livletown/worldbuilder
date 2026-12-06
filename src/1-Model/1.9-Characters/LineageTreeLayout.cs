@@ -68,8 +68,16 @@ public static partial class LineageTreeLayout
     // Finds the lineages to show (see the file header). False when the size limit was reached.
     private static bool Collect(CharacterBook book, string focusId, Dictionary<string, LineageRole> roles, List<string> order)
     {
-        bool leftOut = false;
         Add(focusId, LineageRole.Focus, roles, order);
+        bool olderAllIn = CollectOlder(book, focusId, roles, order);
+        bool youngerAllIn = CollectYounger(book, focusId, roles, order);
+        return olderAllIn && youngerAllIn;
+    }
+
+    // Every older lineage, at any depth, walking up. False when one was left out.
+    private static bool CollectOlder(CharacterBook book, string focusId, Dictionary<string, LineageRole> roles, List<string> order)
+    {
+        bool allIn = true;
         Queue<string> up = new Queue<string>();
         up.Enqueue(focusId);
         while (up.Count > 0)
@@ -87,11 +95,19 @@ public static partial class LineageTreeLayout
                 }
                 else
                 {
-                    leftOut = true;
+                    allIn = false;
                 }
             }
         }
 
+        return allIn;
+    }
+
+    // Every younger lineage, at any depth, walking down, with the other
+    // parent of each two-parent house as a "partner". False when one was left out.
+    private static bool CollectYounger(CharacterBook book, string focusId, Dictionary<string, LineageRole> roles, List<string> order)
+    {
+        bool allIn = true;
         Queue<string> down = new Queue<string>();
         down.Enqueue(focusId);
         while (down.Count > 0)
@@ -107,7 +123,7 @@ public static partial class LineageTreeLayout
                 order.Remove(branch.Id);
                 if (!Add(branch.Id, LineageRole.Younger, roles, order))
                 {
-                    leftOut = true;
+                    allIn = false;
                     continue;
                 }
 
@@ -116,13 +132,13 @@ public static partial class LineageTreeLayout
                 {
                     if (!roles.ContainsKey(parentId) && !Add(parentId, LineageRole.Partner, roles, order))
                     {
-                        leftOut = true;
+                        allIn = false;
                     }
                 }
             }
         }
 
-        return !leftOut;
+        return allIn;
     }
 
     // Adds one lineage unless the view is full. False when it was not added.

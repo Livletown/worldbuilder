@@ -98,6 +98,7 @@ public sealed partial class LineagesWindow : Window
     public static MapColour NewColour(CharacterBook book)
     {
         ArgumentNullException.ThrowIfNull(book);
+        // The palette's entries are fixed, valid "#rrggbb" texts (AttributeDraft.cs), so the parse cannot fail.
         MapColour.TryParse(AttributeDraft.PaletteColour(book.Lineages.Count), out MapColour colour);
         return colour;
     }
@@ -225,10 +226,12 @@ public sealed partial class LineagesWindow : Window
         {
             SaveTypedFields();
             FoundLineageCommand? command = await FoundLineageWindow.AskAsync(this, session, lineage.Id);
-            if (command != null)
-            {
-                Run(command, command.NewLineageId);  // the new lineage is shown afterwards
-            }
+            bool done = command != null && Execute(command).WasDone;
+
+            // Always rebuilt, even after Cancel: the boxes must read the book
+            // again, or what is typed next would not be saved (review finding).
+            string? show = done ? command!.NewLineageId : lineage.Id;
+            Dispatcher.UIThread.Post(() => Refresh(show));
         };
         Button houses = new Button { Content = "House view...", Margin = new Thickness(0, 0, 8, 4) };
         houses.Click += async (sender, e) =>

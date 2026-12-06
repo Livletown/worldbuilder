@@ -48,44 +48,21 @@ public sealed partial class LineagesWindow
     // Name, label, colour, founded, rule and notes, saved together (one undo step).
     private Control MakeFieldsArea(Lineage lineage)
     {
-        StackPanel area = new StackPanel { Spacing = 4 };
-        TextBox name = new TextBox { Text = lineage.Name, PlaceholderText = "Name, for example Capet" };
-        TextBox label = new TextBox { Text = lineage.Label, PlaceholderText = "Dynasty, House, Clan...", Width = 200 };
-        string colourText = lineage.Colour.ToHex();
-        DateBoxes founded = new DateBoxes(lineage.Founded);
-        ComboBox rule = new ComboBox { ItemsSource = RuleNames, SelectedIndex = (int)lineage.Rule, Width = 300 };
-        ToolTip.SetTip(rule, "Which parent's lineage a newborn joins. When the two parents' lineages disagree, the higher-ranked parent's wins.");
-        TextBox notes = new TextBox { Text = lineage.Notes, PlaceholderText = "Notes", AcceptsReturn = true, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MinHeight = 60 };
-
-        // The lineage as typed, built on the lineage as it is in the book now.
-        Func<Lineage?> typed = () =>
-        {
-            Lineage? now = session.Editor.Characters.FindLineage(lineage.Id);
-            if (now == null || !founded.TryRead(out CharacterDate date) || !MapColour.TryParse(colourText.Trim(), out MapColour colour))
-            {
-                return null;
-            }
-
-            return now with
-            {
-                Name = name.Text ?? "",
-                Label = label.Text ?? "",
-                Colour = colour,
-                Founded = date,
-                Rule = (LineageRule)Math.Max(0, rule.SelectedIndex),
-                Notes = (notes.Text ?? "").Trim(),
-            };
-        };
+        LineageBoxes boxes = new LineageBoxes(lineage);
         typedFields = () =>
         {
-            Lineage? changed = typed();
-            return changed == null ? null : new ChangeLineageCommand(changed);
+            Lineage? now = session.Editor.Characters.FindLineage(lineage.Id);
+            Lineage? changed = now == null ? null : boxes.Read(now);
+
+            // Nothing typed differs: no command, so no "Nothing changed." message.
+            return changed == null || changed == now ? null : new ChangeLineageCommand(changed);
         };
 
         Button save = new Button { Content = "Save changes" };
         save.Click += (sender, e) =>
         {
-            Lineage? changed = typed();
+            Lineage? now = session.Editor.Characters.FindLineage(lineage.Id);
+            Lineage? changed = now == null ? null : boxes.Read(now);
             if (changed == null)
             {
                 problemText.Text = "The colour must be like #3a7bd5, and the founding number a number such as 987 (or left empty).";
@@ -96,14 +73,62 @@ public sealed partial class LineagesWindow
             Run(new ChangeLineageCommand(changed));
         };
 
-        area.Children.Add(name);
-        area.Children.Add(Labelled("Label", label));
-        area.Children.Add(Labelled("Colour", AttributeDialog.MakeColourEditor(colourText, text => colourText = text)));
-        area.Children.Add(Labelled("Founded", founded.Row));
-        area.Children.Add(Labelled("Newborns", rule));
-        area.Children.Add(notes);
+        StackPanel area = new StackPanel { Spacing = 4 };
+        area.Children.Add(boxes.Name);
+        area.Children.Add(Labelled("Label", boxes.Label));
+        area.Children.Add(Labelled("Colour", AttributeDialog.MakeColourEditor(boxes.ColourText, text => boxes.ColourText = text)));
+        area.Children.Add(Labelled("Founded", boxes.Founded.Row));
+        area.Children.Add(Labelled("Newborns", boxes.Rule));
+        area.Children.Add(boxes.Notes);
         area.Children.Add(save);
         return area;
+    }
+
+    // The boxes of one lineage's fields, and how to read them back.
+    private sealed class LineageBoxes
+    {
+        public LineageBoxes(Lineage lineage)
+        {
+            Name = new TextBox { Text = lineage.Name, PlaceholderText = "Name, for example Capet" };
+            Label = new TextBox { Text = lineage.Label, PlaceholderText = "Dynasty, House, Clan...", Width = 200 };
+            ColourText = lineage.Colour.ToHex();
+            Founded = new DateBoxes(lineage.Founded);
+            Rule = new ComboBox { ItemsSource = RuleNames, SelectedIndex = (int)lineage.Rule, Width = 300 };
+            ToolTip.SetTip(Rule, "Which parent's lineage a newborn joins. When the two parents' lineages disagree, the higher-ranked parent's wins.");
+            Notes = new TextBox { Text = lineage.Notes, PlaceholderText = "Notes", AcceptsReturn = true, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MinHeight = 60 };
+        }
+
+        public TextBox Name { get; }
+
+        public TextBox Label { get; }
+
+        public string ColourText { get; set; }
+
+        public DateBoxes Founded { get; }
+
+        public ComboBox Rule { get; }
+
+        public TextBox Notes { get; }
+
+        // The lineage as typed, built on the lineage as it is in the book now;
+        // null when the colour or the founding number is wrong.
+        public Lineage? Read(Lineage now)
+        {
+            if (!Founded.TryRead(out CharacterDate date) || !MapColour.TryParse(ColourText.Trim(), out MapColour colour))
+            {
+                return null;
+            }
+
+            return now with
+            {
+                Name = Name.Text ?? "",
+                Label = Label.Text ?? "",
+                Colour = colour,
+                Founded = date,
+                Rule = (LineageRule)Math.Max(0, Rule.SelectedIndex),
+                Notes = (Notes.Text ?? "").Trim(),
+            };
+        }
     }
 
     // Ctrl+Z undoes and Ctrl+Y (or Ctrl+Shift+Z) redoes the last step of the

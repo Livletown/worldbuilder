@@ -62,9 +62,9 @@ public static partial class LineageTreeLayout
 
         keyed.Sort((a, b) => a.Key != b.Key ? a.Key.CompareTo(b.Key) : a.Before.CompareTo(b.Before));
         row.Clear();
-        foreach ((string id, double key, double before) in keyed)
+        foreach ((string Id, double Key, double Before) item in keyed)
         {
-            row.Add(id);
+            row.Add(item.Id);
         }
 
         Centre(row, x);

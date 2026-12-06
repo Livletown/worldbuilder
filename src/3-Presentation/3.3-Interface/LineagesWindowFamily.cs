@@ -77,7 +77,7 @@ public sealed partial class LineagesWindow
         Button choose = new Button { Content = "Choose..." };
         choose.Click += async (sender, e) =>
         {
-            List<CharacterRow> rows = LineageListing.RowsWithout(session.Editor.Characters, lineage.Id);
+            List<CharacterRow> rows = LineageListing.RowsWithout(session.Editor.Characters, NotChoosableAsOlder(lineage).ToArray());
             string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose the older lineage " + lineage.FullName + " comes from", rows, "lineage");
             if (chosen != null)
             {
@@ -93,6 +93,30 @@ public sealed partial class LineagesWindow
         }
 
         return line;
+    }
+
+    // The lineages that cannot become an older lineage of this one: itself,
+    // every lineage that comes from it at any depth (that would make a
+    // circle), and the older lineages it already has (named twice otherwise).
+    private List<string?> NotChoosableAsOlder(Lineage lineage)
+    {
+        CharacterBook book = session.Editor.Characters;
+        List<string?> leftOut = new List<string?> { lineage.Id, lineage.FirstParentId, lineage.SecondParentId };
+        Queue<string> waiting = new Queue<string>();
+        waiting.Enqueue(lineage.Id);
+        while (waiting.Count > 0)
+        {
+            foreach (Lineage branch in book.BranchesOf(waiting.Dequeue()))
+            {
+                if (!leftOut.Contains(branch.Id))
+                {
+                    leftOut.Add(branch.Id);
+                    waiting.Enqueue(branch.Id);
+                }
+            }
+        }
+
+        return leftOut;
     }
 
     // The members, each a link with "Leave", and "Add member...".

@@ -8,7 +8,9 @@
 //     branch, with both, a house born of two lineages;
 //   - the people who move into it: "Add person...", "Add person and their
 //     descendants..." (children by birth, at any depth: a new house usually
-//     takes its founder's whole family), and "Remove" for each.
+//     takes its founder's whole family; descendants in another lineage, such
+//     as a daughter's children in their father's house, are left out), and
+//     "Remove" for each.
 // "Found" gives the command (one undo step); "Cancel" gives nothing.
 //
 // WHY A SMALL WINDOW: the founding needs several answers at once (a name,
@@ -104,13 +106,16 @@ public sealed class FoundLineageWindow : Window
 
     /// <summary>
     /// Adds a person, and when asked their descendants by birth at any depth
-    /// (each person once). Public for the tests.
+    /// (each person once). Only descendants in the person's own lineage, or
+    /// in none, are taken: a daughter's children who belong to their
+    /// father's house stay in it (review finding). Public for the tests.
     /// </summary>
     /// <param name="characterId">The person.</param>
     /// <param name="withDescendants">True to add their children, grandchildren... too.</param>
     public void AddPeople(string characterId, bool withDescendants)
     {
         CharacterBook book = session.Editor.Characters;
+        string? foundersLineage = book.Find(characterId)?.LineageId;
         Queue<string> waiting = new Queue<string>();
         waiting.Enqueue(characterId);
         while (waiting.Count > 0)
@@ -126,7 +131,10 @@ public sealed class FoundLineageWindow : Window
             {
                 foreach (Character child in book.ChildrenOf(id, false))
                 {
-                    waiting.Enqueue(child.Id);
+                    if (child.LineageId == null || child.LineageId == foundersLineage)
+                    {
+                        waiting.Enqueue(child.Id);
+                    }
                 }
             }
         }

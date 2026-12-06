@@ -8,7 +8,10 @@
 //   - a house born of two lineages: a line from EACH parent, in purple, so
 //     the two meet on the house.
 // The lineage in the middle has a thicker frame; a "partner" (the other
-// parent of a younger house, whose own family is not followed) is paler. A click on a box calls back with that lineage.
+// parent of a younger house, whose own family is not followed) is paler.
+// A click on a box calls back with that lineage.
+// Known limit: a line spanning several rows can pass behind a box of a row
+// in between (boxes are drawn over lines); rare with tens of lineages.
 //
 // WHY LIKE FamilyTreeDrawing.cs: the same slots-to-pixels idea and the same
 // "a box is a control, so it can be clicked" approach, so both views feel alike.

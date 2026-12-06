@@ -8,7 +8,8 @@
 //   - spouses: a double line between the two boxes.
 // The person in the middle has a thicker frame; people not alive at the
 // date shown are paler. A thin band at the top of a box has the colour of
-// the person's lineage (format 1.14), so houses can be told apart at a glance. A click on a box calls back with that person.
+// the person's lineage (format 1.14), so houses can be told apart at a
+// glance. A click on a box calls back with that person.
 //
 // WHY SHAPES ON A CANVAS (not one big picture): each box is a control, so
 // it can be clicked, and the canvas grows with the tree inside a scroller.
