@@ -95,7 +95,10 @@ public sealed partial class GroupListWindow
         }
 
         ComboBox add = new ComboBox { Width = 180, PlaceholderText = "Add a larger group..." };
-        List<GroupDraft> offered = above.FindAll(candidate => !group.OtherParentIds.Contains(candidate.Id));
+        // The main larger group (set on the map) is not offered: a group lies
+        // in it already, and the file refuses it twice.
+        string? mainId = previous?.FindGroup(group.Id)?.ParentId;
+        List<GroupDraft> offered = above.FindAll(candidate => !group.OtherParentIds.Contains(candidate.Id) && candidate.Id != mainId);
         List<string> names = new List<string>();
         foreach (GroupDraft candidate in offered)
         {

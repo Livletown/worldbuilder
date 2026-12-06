@@ -34,7 +34,7 @@ public readonly record struct FormatVersion(int Major, int Minor)
     /// (1.8) the optional "otherBackgrounds", 0.18.0 (1.9) the optional
     /// group "favourite" and "lastUsed", 0.19.0 (1.10) the optional choice
     /// "favourite", group "otherParents", family "overlapping", attribute
-    /// and group "tags" and "hidden", and the map's "hiddenTags";
+    /// and group "tags" and "hidden";
     /// older files are read unchanged).
     /// </summary>
     public static readonly FormatVersion Current = new FormatVersion(1, 10);

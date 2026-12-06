@@ -40,7 +40,9 @@ public static class BrushCircle
     public static List<Position> PointsInside(Position centre, double radiusPixels)
     {
         List<Position> points = new List<Position> { centre };
-        double gap = Math.Max(4, radiusPixels / 5);
+        // At most 6 pixels apart, so a small province inside a big brush is
+        // still hit; at least 4, so a huge brush does not test thousands of points.
+        double gap = Math.Min(6, Math.Max(4, radiusPixels / 5));
         int steps = (int)Math.Floor(radiusPixels / gap);
         for (int row = -steps; row <= steps; row++)
         {

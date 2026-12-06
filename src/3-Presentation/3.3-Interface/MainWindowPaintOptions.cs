@@ -52,7 +52,7 @@ public sealed partial class MainWindow
     {
         if (ShownLevelId != null && attribute.Kind == AttributeKind.Groups)
         {
-            return GroupListing.RowsOf(attribute, ShownLevelId).Count;
+            return PaintableGroupRows(attribute, ShownLevelId).Count;
         }
 
         return attribute.Kind == AttributeKind.Category ? attribute.Choices.Count : 0;
@@ -91,7 +91,7 @@ public sealed partial class MainWindow
     {
         if (ShownLevelId != null && attribute.Kind == AttributeKind.Groups)
         {
-            return GroupListing.RowsOf(attribute, ShownLevelId).Exists(row => row.Favourite);
+            return PaintableGroupRows(attribute, ShownLevelId).Exists(row => row.Favourite);
         }
 
         foreach (CategoryChoice choice in attribute.Choices)
@@ -103,6 +103,22 @@ public sealed partial class MainWindow
         }
 
         return false;
+    }
+
+    // The groups of a level that the Paint list may offer: all of them, less
+    // the hidden ones unless View > Show hidden is on (format 1.10). The
+    // group being painted with stays, even hidden. Counting from the same
+    // rows as the list keeps "more than 10" and "no favourites" honest.
+    private List<GroupRow> PaintableGroupRows(AttributeDefinition family, string levelId)
+    {
+        string? painted = session != null && session.Painter.ValueChosen ? session.Painter.Value?.ChoiceId : null;
+        List<GroupRow> rows = GroupListing.RowsOf(family, levelId);
+        if (session != null && !session.ShowHidden)
+        {
+            rows = GroupListing.WithoutHidden(rows, painted);
+        }
+
+        return rows;
     }
 
     // The category value the Paint tool paints with, or null.

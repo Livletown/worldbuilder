@@ -127,7 +127,7 @@ public sealed partial class MainWindow
     // (MainWindowToolbar.StartSession says why).
     private void KeepOtherImages(MapEditor editor, IReadOnlyList<byte[]?>? bytes)
     {
-        imageBytes = new Dictionary<BackgroundImage, byte[]?>();
+        imageBytes = new Dictionary<BackgroundImage, byte[]?>(ReferenceEqualityComparer.Instance);
         if (editor.Background != null)
         {
             imageBytes[editor.Background] = backgroundBytes;

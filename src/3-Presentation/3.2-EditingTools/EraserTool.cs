@@ -40,6 +40,7 @@ public sealed partial class EraserTool : IMapTool
 
     // Borders touched by the current drag, in the order they were met.
     private readonly List<string> marked = new List<string>();
+    private readonly HashSet<string> markedSet = new HashSet<string>(StringComparer.Ordinal);  // the same IDs, to test fast
     private string? underCursor;
     private bool erasing;
     private Position lastScreen;  // the last position marked by the drag
@@ -84,6 +85,7 @@ public sealed partial class EraserTool : IMapTool
         }
 
         marked.Clear();
+        markedSet.Clear();
         erasing = true;
         lastScreen = screen;
         MarkUnder(screen);
@@ -140,6 +142,7 @@ public sealed partial class EraserTool : IMapTool
         erasing = false;
         List<string> toErase = new List<string>(marked);
         marked.Clear();
+        markedSet.Clear();
         view.RedrawOverlay();
         if (toErase.Count == 0)
         {
@@ -172,6 +175,7 @@ public sealed partial class EraserTool : IMapTool
         areaDrawing = false;
         area.Clear();
         marked.Clear();
+        markedSet.Clear();
         underCursor = null;
         view.RedrawOverlay();
     }
@@ -219,7 +223,7 @@ public sealed partial class EraserTool : IMapTool
             underCursor = null;
             foreach (string borderId in editor.Map.FindBordersNear(view.Viewport.ToMap(screen), BrushPixels / view.Viewport.Scale))
             {
-                if (!marked.Contains(borderId))
+                if (markedSet.Add(borderId))
                 {
                     marked.Add(borderId);
                 }
@@ -229,7 +233,7 @@ public sealed partial class EraserTool : IMapTool
         }
 
         underCursor = FindUnder(screen);
-        if (underCursor != null && !marked.Contains(underCursor))
+        if (underCursor != null && markedSet.Add(underCursor))
         {
             marked.Add(underCursor);
         }

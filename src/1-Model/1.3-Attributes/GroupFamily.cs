@@ -102,7 +102,7 @@ public sealed class ProvinceGroup
         Extras = extras ?? ExtraFields.None;
         Favourite = favourite;
         LastUsed = Math.Max(0, lastUsed);
-        OtherParentIds = otherParentIds == null ? TagList.None : new List<string>(otherParentIds);
+        OtherParentIds = otherParentIds == null ? new List<string>() : new List<string>(otherParentIds);
         Tags = TagList.Clean(tags);
         Hidden = hidden;
     }
@@ -217,6 +217,25 @@ public sealed class ProvinceGroup
         return Id == other.Id && Name == other.Name && Colour == other.Colour && LevelId == other.LevelId
             && ParentId == other.ParentId && ReferenceEquals(Extras, other.Extras)
             && Favourite == other.Favourite && LastUsed == other.LastUsed
-            && TagList.Same(OtherParentIds, other.OtherParentIds) && TagList.Same(Tags, other.Tags) && Hidden == other.Hidden;
+            && SameIds(OtherParentIds, other.OtherParentIds) && TagList.Same(Tags, other.Tags) && Hidden == other.Hidden;
+    }
+
+    // True when two lists of IDs hold the same IDs in the same order.
+    private static bool SameIds(IReadOnlyList<string> first, IReadOnlyList<string> second)
+    {
+        if (first.Count != second.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < first.Count; i++)
+        {
+            if (!string.Equals(first[i], second[i], StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

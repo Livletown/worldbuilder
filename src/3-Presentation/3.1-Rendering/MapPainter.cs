@@ -23,6 +23,9 @@
 //
 // Lone lines (step 6b, LoneLines.cs) are drawn last on the map sheet, in
 // their own colour and twice as thick, with a dot on each loose end.
+//
+// Striped provinces (format 1.10, overlapping groups) are drawn by
+// MapPainterStripes.cs, the other half of this class.
 
 using System;
 using System.Collections.Generic;
@@ -34,7 +37,7 @@ using Worldbuilder.Model.Geometry;
 namespace Worldbuilder.Presentation.Rendering;
 
 /// <summary>Draws the map into an Avalonia drawing context (see the file header).</summary>
-public sealed class MapPainter
+public sealed partial class MapPainter
 {
     /// <summary>The colour behind the map (where there is no province).</summary>
     public static readonly Color BackgroundColour = Color.FromRgb(0xE9, 0xEE, 0xF2);
@@ -168,38 +171,11 @@ public sealed class MapPainter
                 else
                 {
                     context.DrawGeometry(fill, null, outline);
-                    PaintStripes(context, outline, stripes, StripePixels / viewport.Scale);
+                    PaintStripes(context, outline, visible, stripes, StripePixels / viewport.Scale);
                     context.DrawGeometry(null, borderPen, outline);
                 }
 
                 LastDrawnCount++;
-            }
-        }
-    }
-
-    // Diagonal stripes over a province, inside its outline (format 1.10:
-    // a province in several larger groups of an overlapping family). The
-    // fill already shows the first colour; the stripes take the colours in
-    // turn, "width" map units wide (StripePixels on screen), at 45 degrees.
-    private void PaintStripes(DrawingContext context, Geometry outline, IReadOnlyList<Color> colours, double width)
-    {
-        Rect box = outline.Bounds;
-        using (context.PushGeometryClip(outline))
-        {
-            // Lines going up to the right, one every "width", from the box's
-            // left side shifted by its height, so the whole box is covered.
-            int count = (int)Math.Ceiling((box.Width + box.Height) / width) + 1;
-            for (int i = 0; i < count; i++)
-            {
-                Color colour = colours[i % colours.Count];
-                if (i % colours.Count == 0)
-                {
-                    continue;  // the fill's colour is already there
-                }
-
-                double x = box.Left - box.Height + (i * width) + (width / 2);
-                Pen pen = new Pen(BrushOf(WithOpacity(colour)), width);
-                context.DrawLine(pen, new Point(x, box.Bottom), new Point(x + box.Height, box.Top));
             }
         }
     }

@@ -53,7 +53,7 @@ public static class MapModeList
         {
             // Hidden ones and other tags are left out: the keys 1 to 9 then
             // reach the modes the user is working with.
-            if ((attribute.Hidden && !showHidden) || (tag != null && !TagList.Has(attribute.Tags, tag)))
+            if ((attribute.Hidden && !showHidden) || (tag != null && !HasTag(attribute, tag)))
             {
                 continue;
             }
@@ -74,6 +74,27 @@ public static class MapModeList
         }
 
         return modes;
+    }
+
+    // True when the attribute carries the tag, or (a group family) when
+    // one of its groups does: tagging a few groups "north" then keeps
+    // their family's map modes in the "north" filter too.
+    private static bool HasTag(AttributeDefinition attribute, string tag)
+    {
+        if (TagList.Has(attribute.Tags, tag))
+        {
+            return true;
+        }
+
+        foreach (ProvinceGroup group in attribute.Groups)
+        {
+            if (TagList.Has(group.Tags, tag))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

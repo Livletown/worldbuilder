@@ -15,7 +15,7 @@
 // switching and moving images are steps of the map's undo history
 // (MapEditorBackground.cs). The editor's steps hold only names and places,
 // so this window remembers the bytes of every image it has seen
-// ("imageBytes", one entry per name and place), and whenever the editor
+// ("imageBytes", one entry per image object), and whenever the editor
 // says the images changed (OnBackgroundChanged), it shows the picture of
 // the image that is now shown. An image the window has never seen can only
 // be the shown image moved by the Move image tool: it keeps the bytes of
@@ -48,10 +48,12 @@ public sealed partial class MainWindow
     // of the editor's shown image (OnBackgroundChanged keeps it so).
     private byte[]? backgroundBytes;
 
-    // The bytes of every image seen in this session, by name and place (a
-    // BackgroundImage is a "record": two with the same name and place are
-    // equal). Undo can bring back any of them. Null: file not found.
-    private Dictionary<BackgroundImage, byte[]?> imageBytes = new Dictionary<BackgroundImage, byte[]?>();
+    // The bytes of every image seen in this session. The key is the image
+    // OBJECT itself (ReferenceEqualityComparer), not its name and place: the
+    // same file chosen again from the same view, after it was changed in a
+    // drawing program, is a new picture (review finding). Undo puts back
+    // the very objects the editor kept, so they are found here. Null: file not found.
+    private Dictionary<BackgroundImage, byte[]?> imageBytes = new Dictionary<BackgroundImage, byte[]?>(ReferenceEqualityComparer.Instance);
 
     /// <summary>
     /// Shows an image file as the background to trace over, placed over the part
@@ -73,7 +75,9 @@ public sealed partial class MainWindow
         }
 
         ShowNewImage(placed.Value.Image, placed.Value.Picture, bytes);
-        editor!.SetBackground(placed.Value.Image, "Choose image");
+        // SetBackgrounds always records a step, even when the name and place
+        // are the same as the image shown (a changed file chosen again).
+        editor!.SetBackgrounds(placed.Value.Image, editor.OtherBackgrounds, "Choose image");
         MessageText.Text = "Background image shown. It is saved beside the map file (Ctrl+Z takes it away).";
         return true;
     }

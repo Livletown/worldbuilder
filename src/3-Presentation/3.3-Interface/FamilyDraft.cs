@@ -104,6 +104,12 @@ internal static class FamilyBuilding
         // The new in-between groups come after them (see the file header).
         HashSet<string> newLevels = NewLevelIds(levels, previous);
         MiddleGroups middles = new MiddleGroups(groups, builtLevels, levelIndex, colourOf);
+        Dictionary<string, GroupDraft> draftsById = new Dictionary<string, GroupDraft>(StringComparer.Ordinal);
+        foreach (GroupDraft group in groups)
+        {
+            draftsById[group.Id] = group;
+        }
+
         List<ProvinceGroup> builtGroups = new List<ProvinceGroup>();
         foreach (GroupDraft group in groups)
         {
@@ -116,8 +122,16 @@ internal static class FamilyBuilding
             int ownLevel = levelIndex[group.LevelId];
             string? parent = old == null ? null : ParentLeft(previous!, old, ownLevel, kept, levelIndex, builtLevels, newLevels);
             parent = middles.Between(parent, ownLevel);
-            List<string> others = overlapping && parent != null
-                ? OthersLeft(group, parent, ownLevel, kept, groups, levelIndex) : new List<string>();
+            List<string> others = overlapping
+                ? OthersLeft(group, parent, ownLevel, kept, draftsById, levelIndex) : new List<string>();
+            if (parent == null && others.Count > 0)
+            {
+                // The main larger group was removed: the first other one
+                // becomes the main one, so the group keeps a place.
+                parent = others[0];
+                others.RemoveAt(0);
+            }
+
             builtGroups.Add(new ProvinceGroup(group.Id, group.Name.Trim(), colourOf(group.ColourText), group.LevelId, parent, old?.Extras,
                 group.Favourite, old?.LastUsed ?? 0, others, TagList.FromText(group.TagsText), group.Hidden));
         }
@@ -129,13 +143,14 @@ internal static class FamilyBuilding
     // The other larger groups a group keeps (format 1.10): those still there,
     // on the level just above, not the main one, each once. A level change
     // or a removed group simply drops the link (Ctrl+Z brings it back).
-    private static List<string> OthersLeft(GroupDraft group, string parent, int ownLevel, HashSet<string> kept,
-        List<GroupDraft> groups, Dictionary<string, int> levelIndex)
+    // "parent" is null when the group has no main larger group (left).
+    private static List<string> OthersLeft(GroupDraft group, string? parent, int ownLevel, HashSet<string> kept,
+        Dictionary<string, GroupDraft> draftsById, Dictionary<string, int> levelIndex)
     {
         List<string> others = new List<string>();
         foreach (string otherId in group.OtherParentIds)
         {
-            GroupDraft? other = groups.Find(candidate => candidate.Id == otherId);
+            GroupDraft? other = draftsById.GetValueOrDefault(otherId);
             bool fits = other != null && kept.Contains(otherId) && otherId != parent && !others.Contains(otherId)
                 && levelIndex.TryGetValue(other.LevelId, out int otherLevel) && otherLevel == ownLevel + 1;
             if (fits)
