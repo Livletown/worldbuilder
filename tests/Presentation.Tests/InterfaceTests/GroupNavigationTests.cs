@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -69,6 +70,15 @@ public sealed class GroupNavigationTests
         Assert.Equal(new[] { "Cornouaille", "Léon", "anjou" }, Names(GroupListing.Arrange(rows, "", GroupOrder.Made)));
         Assert.Equal(new[] { "Cornouaille", "anjou", "Léon" }, Names(GroupListing.Arrange(rows, "", GroupOrder.LargerGroup)));
         Assert.Equal(GroupListing.OrderNames.Count, System.Enum.GetValues<GroupOrder>().Length);
+    }
+
+    [Fact]
+    public void Numbers_in_names_are_sorted_by_value()
+    {
+        List<GroupRow> rows = GroupListing.RowsOf(BigFamily(12), "lv-area");
+        List<string> names = Names(GroupListing.Arrange(rows.FindAll(row => !row.Favourite), "", GroupOrder.NameAToZ));
+        Assert.Equal(new[] { "County 0", "County 1", "County 2" }, names.Take(3));
+        Assert.Equal("County 11", names[^1]);
     }
 
     [Fact]
@@ -158,15 +168,22 @@ public sealed class GroupNavigationTests
             int built = browser.GetVisualDescendants().OfType<ListBoxItem>().Count();
             Assert.InRange(built, 1, 200);
 
+            RenderingTests.MapImages.Save(window.CaptureRenderedFrame()!, "groups-window-0.18.0.png");
             browser.SearchText = "County 2999";
             Assert.Equal(new[] { "County 2999" }, Names(browser.ShownRows));
 
-            // The star of the row shown: a favourite, in the draft only.
+            // The star of the row shown: a favourite, in the draft only. The
+            // editor below keeps its boxes (the same group stays selected).
+            browser.Reload("gr-2999");
             Dispatcher.UIThread.RunJobs();
+            TextBox nameBox = window.GetVisualDescendants().OfType<TextBox>().First(box => box.Text == "County 2999");
             Button star = browser.GetVisualDescendants().OfType<Button>().First(button => (string?)button.Content == "☆");
             star.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.True(draft.Groups.Find(group => group.Name == "County 2999")!.Favourite);
             Assert.False(family.FindGroup("gr-2999")!.Favourite);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Contains(nameBox, window.GetVisualDescendants().OfType<TextBox>());
+            Assert.Equal("County 2999", browser.SelectedRow!.Name);
 
             // Add a group: it is shown and selected; Remove takes it away.
             Button add = window.GetVisualDescendants().OfType<Button>().First(button => (string?)button.Content == "Add a group");
@@ -177,6 +194,8 @@ public sealed class GroupNavigationTests
             Button remove = window.GetVisualDescendants().OfType<Button>().First(button => (string?)button.Content == "Remove");
             remove.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Equal(3000, draft.Groups.Count);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(browser.SelectedRow);
 
             // The star survives OK: the family built from the draft keeps it, and "last used".
             AttributeDefinition built2 = draft.Build(family);
@@ -187,6 +206,12 @@ public sealed class GroupNavigationTests
         {
             window.Close();
         }
+    }
+
+    [AvaloniaFact]
+    public void The_app_icon_is_inside_the_app()
+    {
+        Assert.True(Avalonia.Platform.AssetLoader.Exists(new System.Uri("avares://Worldbuilder.Presentation/Assets/worldbuilder.ico")));
     }
 
     [AvaloniaFact]

@@ -23,6 +23,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Threading;
 using Worldbuilder.Model.Attributes;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -53,10 +54,12 @@ public sealed class GroupChooserWindow : Window
         browser.StarClicked += (sender, row) =>
         {
             setFavourite?.Invoke(row.Id, !row.Favourite);
-            browser.Reload(row.Id);
+
+            // After the click: the star clicked must not be removed while it handles it.
+            Dispatcher.UIThread.Post(() => browser.Reload());
         };
 
-        Button choose = new Button { Content = "Choose", IsDefault = false };
+        Button choose = new Button { Content = "Choose" };
         choose.Click += (sender, e) =>
         {
             GroupRow? row = browser.SelectedRow;

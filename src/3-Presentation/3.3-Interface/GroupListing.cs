@@ -145,12 +145,12 @@ public static class GroupListing
 
         List<GroupRow> result = new List<GroupRow>();
         HashSet<string> taken = new HashSet<string>(StringComparer.Ordinal);
-        foreach (GroupRow row in Arrange(all, "", GroupOrder.NameAToZ))
+        // The favourites by name: picked out first, so only those few are sorted
+        // (this runs at every click in the side panel, with thousands of groups).
+        foreach (GroupRow row in Arrange(all.FindAll(candidate => candidate.Favourite), "", GroupOrder.NameAToZ))
         {
-            if (row.Favourite && taken.Add(row.Id))
-            {
-                result.Add(row);
-            }
+            taken.Add(row.Id);
+            result.Add(row);
         }
 
         // The used groups, most recent first (favourites are already in).
@@ -237,6 +237,7 @@ public static class GroupListing
             GroupOrder.NameZToA => CompareNames(b.Name, a.Name),
             GroupOrder.LastUsed => LastUsedFirst(a, b),
             GroupOrder.LargerGroup => LargerThenName(a, b),
+            GroupOrder.Made => 0,  // the order made decides, just below
             _ => 0,
         };
         return result != 0 ? result : a.Made.CompareTo(b.Made);
@@ -254,9 +255,11 @@ public static class GroupListing
         return result != 0 ? result : CompareNames(a.Name, b.Name);
     }
 
-    // Names as a reader sorts them: capitals and accents do not change the order much.
+    // Names as a reader sorts them: capitals and accents do not change the
+    // order much, and numbers inside names go by value ("County 2" before
+    // "County 10"; NumericOrdering, new in .NET 10).
     private static int CompareNames(string a, string b)
     {
-        return string.Compare(a, b, CultureInfo.InvariantCulture, CompareOptions.IgnoreCase);
+        return string.Compare(a, b, CultureInfo.InvariantCulture, CompareOptions.IgnoreCase | CompareOptions.NumericOrdering);
     }
 }

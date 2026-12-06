@@ -45,6 +45,8 @@ public sealed class GroupBrowser : UserControl
     private readonly TextBlock countText = new TextBlock { Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
     private List<GroupRow> allRows = new List<GroupRow>();
     private List<GroupRow> shown = new List<GroupRow>();
+    private bool showing;            // true while Show swaps the list (see Show)
+    private string? reportedId;      // the selected group last told to the owner
 
     /// <summary>Creates the list.</summary>
     /// <param name="rowsSource">Returns every row of the level (called by <see cref="Reload"/>).</param>
@@ -66,8 +68,16 @@ public sealed class GroupBrowser : UserControl
         };
         searchBox.TextChanged += (sender, e) => Show();
         searchBox.KeyDown += OnSearchKey;
+        // "false": no recycling. Each row's star button remembers its own row
+        // (MakeRow), so a row's controls must never be reused for another row.
         list.ItemTemplate = new FuncDataTemplate<GroupRow>((row, scope) => MakeRow(row), false);
-        list.SelectionChanged += (sender, e) => SelectionChanged?.Invoke(this, EventArgs.Empty);
+        list.SelectionChanged += (sender, e) =>
+        {
+            if (!showing)
+            {
+                ReportSelection();
+            }
+        };
         list.DoubleTapped += (sender, e) => PickSelected();
         list.KeyDown += (sender, e) =>
         {
@@ -147,23 +157,55 @@ public sealed class GroupBrowser : UserControl
             GroupRow? again = shown.Find(row => row.Id == selectId);
             if (again != null)
             {
-                list.SelectedItem = again;
+                list.SelectedItem = again;  // reported by the list's SelectionChanged
                 list.ScrollIntoView(again);
             }
         }
     }
 
-    // Arranges and shows the rows for the search and order chosen.
+    // Arranges and shows the rows for the search and order chosen. Swapping
+    // the list clears and sets the selection, which the ListBox reports
+    // each time; the owner hears of it once, and only if another group is
+    // now selected (otherwise the group window would rebuild its editor
+    // for nothing, even while one of its buttons is being clicked).
     private void Show()
     {
         string? selectedId = SelectedRow?.Id;
-        shown = GroupListing.Arrange(allRows, SearchText, (GroupOrder)Math.Max(0, orderBox.SelectedIndex));
-        list.ItemsSource = shown;
+        showing = true;
+        try
+        {
+            shown = GroupListing.Arrange(allRows, SearchText, CurrentOrder());
+            list.ItemsSource = shown;
+            GroupRow? again = selectedId == null ? null : shown.Find(row => row.Id == selectedId);
+            list.SelectedItem = again;
+        }
+        finally
+        {
+            showing = false;
+        }
+
         countText.Text = shown.Count == allRows.Count
             ? allRows.Count + " group(s)"
             : shown.Count + " of " + allRows.Count + " group(s)";
-        GroupRow? again = selectedId == null ? null : shown.Find(row => row.Id == selectedId);
-        list.SelectedItem = again;
+        ReportSelection();
+    }
+
+    // Tells the owner when another group (or none) is selected.
+    private void ReportSelection()
+    {
+        string? id = SelectedRow?.Id;
+        if (id != reportedId)
+        {
+            reportedId = id;
+            SelectionChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    // The order chosen in the "Sort by" list (name A to Z when none is chosen).
+    private GroupOrder CurrentOrder()
+    {
+        int index = orderBox.SelectedIndex;
+        return index >= 0 ? (GroupOrder)index : GroupOrder.NameAToZ;
     }
 
     // Enter: picks the selected row, or the first one shown. Down: goes to the list.

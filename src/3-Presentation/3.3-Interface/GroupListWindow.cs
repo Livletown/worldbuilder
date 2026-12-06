@@ -17,6 +17,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Threading;
 using Worldbuilder.Model.Attributes;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -29,8 +30,6 @@ public sealed class GroupListWindow : Window
     private readonly AttributeDefinition? previous;
     private readonly GroupBrowser browser;
     private readonly StackPanel editor = new StackPanel { Spacing = 6, Margin = new Thickness(0, 8, 0, 0) };
-    private string? editedId;   // the group shown in the editor
-    private bool filling;       // true while the editor is rebuilt (see FillEditor)
 
     internal GroupListWindow(AttributeDraft draft, LevelDraft level, AttributeDefinition? previous)
     {
@@ -43,21 +42,16 @@ public sealed class GroupListWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         browser = new GroupBrowser(Rows, null);
-        browser.SelectionChanged += (sender, e) =>
-        {
-            // Reload selects the same group again: the editor stays as it is.
-            if (browser.SelectedRow?.Id != editedId)
-            {
-                FillEditor();
-            }
-        };
+        // The browser reports only a change of group: a reload that selects
+        // the same group again leaves the editor as it is.
+        browser.SelectionChanged += (sender, e) => FillEditor();
         browser.StarClicked += (sender, row) =>
         {
             GroupDraft? group = Find(row.Id);
             if (group != null)
             {
                 group.Favourite = !group.Favourite;
-                browser.Reload(row.Id);
+                ReloadLater();
             }
         };
 
@@ -129,22 +123,28 @@ public sealed class GroupListWindow : Window
         return rows;
     }
 
+    // Reloads the list once the current click or focus change is over: the
+    // star or box being used must not be removed while it handles it (the
+    // same reason as Dispatcher.Post in AttributePanelGroupEdits.cs). The
+    // group selected then (perhaps one just clicked) stays selected.
+    private void ReloadLater()
+    {
+        Dispatcher.UIThread.Post(() => browser.Reload());
+    }
+
     private GroupDraft? Find(string groupId)
     {
         return draft.Groups.Find(group => group.Id == groupId);
     }
 
-    // The selected group's name, colour, star and Remove. Removing the
-    // focused name box fires its LostFocus, which must not reload the list
-    // in the middle of this rebuild: hence "filling".
+    // The selected group's name, colour, star and Remove. (Removing the
+    // focused name box fires its LostFocus: that only asks for a reload
+    // later, never in the middle of this rebuild.)
     private void FillEditor()
     {
-        filling = true;
         editor.Children.Clear();
-        filling = false;
         GroupRow? row = browser.SelectedRow;
         GroupDraft? group = row == null ? null : Find(row.Id);
-        editedId = group?.Id;
         if (group == null)
         {
             editor.Children.Add(new TextBlock { Text = "Select a group to rename it, change its colour or remove it.", Opacity = 0.7 });
@@ -156,20 +156,14 @@ public sealed class GroupListWindow : Window
         nameBox.TextChanged += (sender, e) => group.Name = nameBox.Text ?? "";
 
         // The list is sorted again once the name is finished, not at each letter.
-        nameBox.LostFocus += (sender, e) =>
-        {
-            if (!filling)
-            {
-                browser.Reload(group.Id);
-            }
-        };
+        nameBox.LostFocus += (sender, e) => ReloadLater();
         line.Children.Add(nameBox);
         line.Children.Add(AttributeDialog.MakeColourEditor(group.ColourText, text => group.ColourText = text));
         CheckBox star = new CheckBox { Content = "Favourite", IsChecked = group.Favourite };
         star.Click += (sender, e) =>
         {
             group.Favourite = star.IsChecked == true;
-            browser.Reload(group.Id);
+            ReloadLater();
         };
         line.Children.Add(star);
         Button remove = new Button { Content = "Remove" };
@@ -177,8 +171,7 @@ public sealed class GroupListWindow : Window
         remove.Click += (sender, e) =>
         {
             draft.Groups.Remove(group);
-            browser.Reload();
-            FillEditor();
+            ReloadLater();  // the list then selects nothing, and the editor empties
         };
         line.Children.Add(remove);
         editor.Children.Add(line);

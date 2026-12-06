@@ -43,6 +43,13 @@ public sealed partial class ShapeTool
         if (node != null && addOrDelete)
         {
             grab = Grab.None;
+            if (node.Value.IsJunction)
+            {
+                // Cannot be deleted: the selection stays as it was.
+                StatusMessage?.Invoke(this, "Junctions (where borders meet) cannot be deleted, only moved.");
+                return;
+            }
+
             selected.Clear();
             selected.Add(node.Value);
             DeleteSelectedNodes();

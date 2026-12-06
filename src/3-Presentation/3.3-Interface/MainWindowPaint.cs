@@ -33,6 +33,7 @@ public sealed partial class MainWindow
     private List<AttributeValue?> paintValues = new List<AttributeValue?>();
     private bool fillingPaint;
     private bool paintConnected;
+    private MapEditor? paintEditor;  // the editor whose AttributesChanged the row listens to
 
     // Connects the row to a new session's Paint tool (called for every map opened).
     private void ConnectPaint(MapEditor editor)
@@ -49,15 +50,15 @@ public sealed partial class MainWindow
             session.Painter.ValuePicked += (sender, e) => ShowPaintValue();
         }
 
-        // A group used or starred moves in the short list (0.18.0); not while
-        // the list is open under the mouse.
-        editor.AttributesChanged += (sender, e) =>
+        // A group used or starred moves in the short list (0.18.0). Only the
+        // map open now is listened to.
+        if (paintEditor != null)
         {
-            if (!PaintValueBox.IsDropDownOpen && session?.Editor == editor)
-            {
-                RefreshPaintRow();
-            }
-        };
+            paintEditor.AttributesChanged -= OnPaintAttributesChanged;
+        }
+
+        paintEditor = editor;
+        editor.AttributesChanged += OnPaintAttributesChanged;
 
         RefreshPaintRow();
     }
@@ -115,6 +116,15 @@ public sealed partial class MainWindow
         ShowPaintValue();
     }
 
+    // Not while the list is open under the mouse.
+    private void OnPaintAttributesChanged(object? sender, EventArgs e)
+    {
+        if (!PaintValueBox.IsDropDownOpen)
+        {
+            RefreshPaintRow();
+        }
+    }
+
     // A group level: "(none)" (takes the provinces out of their group at
     // that level), then the short list: favourites, recently used groups,
     // and the group being painted with.
@@ -156,8 +166,7 @@ public sealed partial class MainWindow
         ProvinceGroup? group = PaintedGroup();
         if (session != null && group != null && ShownAttributeId != null)
         {
-            session.SetGroupFavourite(ShownAttributeId, group.Id, !group.Favourite);
-            RefreshPaintRow();
+            session.SetGroupFavourite(ShownAttributeId, group.Id, !group.Favourite);  // the row is refreshed by AttributesChanged
         }
     }
 

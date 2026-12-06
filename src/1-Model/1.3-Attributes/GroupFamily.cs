@@ -7,7 +7,7 @@
 // .Groups); a province's value is the ID of its own group, the smallest
 // one it belongs to. The larger groups follow from the parents.
 //
-// WHY THIS SHAPE (Alban's choices, 5 December 2026):
+// WHY THIS SHAPE (the project owner's choices, 5 December 2026):
 //   - The user names everything: families, levels and groups. Nothing is
 //     built in ("regions where we drink alcohol" is as good as "dioceses").
 //   - Families are independent: a diocese may cover half of one region and

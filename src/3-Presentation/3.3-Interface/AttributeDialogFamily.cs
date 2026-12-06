@@ -3,7 +3,7 @@
 // WHAT: the part of the attribute window ("partial class") for a group
 // family (step 7 part B): its levels, largest at the top, and under each
 // level its groups (name, colour, Remove). The user names everything:
-// nothing is built in (Alban's rule, 5 December 2026).
+// nothing is built in (the project owner's rule, 5 December 2026).
 //
 // LEVELS are added at either end, or inserted between two levels ("Insert
 // a level below", 0.17.1), never moved: see FamilyDraft.cs (moving a level

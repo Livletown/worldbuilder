@@ -124,6 +124,9 @@ public sealed class ShapeToolNodesTests
             window.FindControl<Button>("AddNodesButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.True(session.ShapeEditor.Nodes!.NodeCount > nodes);
 
+            Dispatcher.UIThread.RunJobs();
+            RenderingTests.MapImages.Save(window.CaptureRenderedFrame()!, "edit-shape-buttons-0.18.0.png");
+
             // "Delete nodes" takes the new node away again.
             window.FindControl<Button>("DeleteNodesButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Equal(nodes, session.ShapeEditor.Nodes!.NodeCount);

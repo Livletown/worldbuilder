@@ -81,6 +81,23 @@ public sealed class GroupFavouriteTests
     }
 
     [Fact]
+    public void Placing_provinces_already_in_the_group_is_not_a_use()
+    {
+        (MapEditor editor, List<string> ids) = TwoProvinces();
+        editor.Execute(new PlaceInGroupCommand("at-geo", new[] { ids[0] }, "lv-area", "gr-leon"));
+        editor.Execute(new PlaceInGroupCommand("at-geo", new[] { ids[0] }, "lv-area", "gr-leon"));
+        Assert.Equal(1, Group(editor, "gr-leon").LastUsed);
+    }
+
+    [Fact]
+    public void The_counter_never_overflows()
+    {
+        AttributeDefinition family = AttributeDefinition.MakeGroups("at-x", "X", new[] { new GroupLevel("lv-1", "Area") },
+            new[] { new ProvinceGroup("gr-1", "A", new MapColour(1, 2, 3), "lv-1", null, null, false, int.MaxValue) });
+        Assert.Equal(int.MaxValue, family.NextLastUsed());
+    }
+
+    [Fact]
     public void Taking_provinces_out_of_a_level_uses_no_group()
     {
         (MapEditor editor, List<string> ids) = TwoProvinces();

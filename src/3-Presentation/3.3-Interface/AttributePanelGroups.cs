@@ -155,11 +155,14 @@ public sealed partial class AttributePanel
         ToolTip.SetTip(find, "Search among all the groups of this level (favourites first, sort, show on map)");
         find.Click += async (sender, e) =>
         {
+            // The provinces selected NOW: "Show on map" in the window
+            // selects other provinces, which must not be the ones placed.
+            List<string> owners = SelectedOwners();
             Window? owner = TopLevel.GetTopLevel(this) as Window;
             GroupChoice? choice = owner == null || session == null ? null : await session.ChooseGroupAsync(owner, family.Id, level);
-            if (choice != null && SelectedOwners().Count > 0)
+            if (choice != null && owners.Count > 0)
             {
-                Place(new PlaceInGroupCommand(family.Id, SelectedOwners(), level.Id, choice.GroupId, null, session?.Editor.Features));
+                Place(new PlaceInGroupCommand(family.Id, owners, level.Id, choice.GroupId, null, session?.Editor.Features));
             }
         };
         DockPanel listRow = new DockPanel();

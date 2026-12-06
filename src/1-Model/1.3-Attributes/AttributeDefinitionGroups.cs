@@ -85,7 +85,8 @@ public sealed partial class AttributeDefinition
             largest = Math.Max(largest, group.LastUsed);
         }
 
-        return largest + 1;
+        // A hand-edited file could hold the largest whole number: stay there.
+        return largest == int.MaxValue ? int.MaxValue : largest + 1;
     }
 
     /// <summary>The position of a level, 0 for the smallest.</summary>
