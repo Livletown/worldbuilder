@@ -176,7 +176,7 @@ public sealed partial class CharacterBook
     {
         ArgumentNullException.ThrowIfNull(function);
         List<StateFunction> list = new List<StateFunction>(functions) { function };
-        return new CharacterBook(characters, marriages, lineages, list, holdings);
+        return Copy(characters, marriages, lineages, list, holdings);
     }
 
     /// <summary>A copy where one function is replaced by a changed version (same ID).</summary>
@@ -194,7 +194,7 @@ public sealed partial class CharacterBook
 
         List<StateFunction> list = new List<StateFunction>(functions);
         list[index] = function;
-        return new CharacterBook(characters, marriages, lineages, list, holdings);
+        return Copy(characters, marriages, lineages, list, holdings);
     }
 
     /// <summary>A copy without one function and its holdings.</summary>
@@ -207,7 +207,7 @@ public sealed partial class CharacterBook
             return this;
         }
 
-        return new CharacterBook(characters, marriages, lineages, functions.FindAll(function => function.Id != functionId),
+        return Copy(characters, marriages, lineages, functions.FindAll(function => function.Id != functionId),
             holdings.FindAll(holding => holding.FunctionId != functionId));
     }
 
@@ -234,7 +234,7 @@ public sealed partial class CharacterBook
 
         // Holdings of the removed functions go; loose holdings (kept from a file) stay as they were.
         List<Holding> keptHoldings = holdings.FindAll(holding => keptIds.Contains(holding.FunctionId) || FindFunction(holding.FunctionId) == null);
-        return new CharacterBook(characters, marriages, lineages, kept, keptHoldings);
+        return Copy(characters, marriages, lineages, kept, keptHoldings);
     }
 
     /// <summary>A copy with one more holding.</summary>
@@ -245,7 +245,7 @@ public sealed partial class CharacterBook
     {
         ArgumentNullException.ThrowIfNull(holding);
         List<Holding> list = new List<Holding>(holdings) { holding };
-        return new CharacterBook(characters, marriages, lineages, functions, list);
+        return Copy(characters, marriages, lineages, functions, list);
     }
 
     /// <summary>A copy where one holding is replaced by a changed version (same ID).</summary>
@@ -263,7 +263,7 @@ public sealed partial class CharacterBook
 
         List<Holding> list = new List<Holding>(holdings);
         list[index] = holding;
-        return new CharacterBook(characters, marriages, lineages, functions, list);
+        return Copy(characters, marriages, lineages, functions, list);
     }
 
     /// <summary>A copy without one holding.</summary>
@@ -276,6 +276,6 @@ public sealed partial class CharacterBook
             return this;
         }
 
-        return new CharacterBook(characters, marriages, lineages, functions, holdings.FindAll(holding => holding.Id != holdingId));
+        return Copy(characters, marriages, lineages, functions, holdings.FindAll(holding => holding.Id != holdingId));
     }
 }

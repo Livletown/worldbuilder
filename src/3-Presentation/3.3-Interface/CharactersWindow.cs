@@ -11,6 +11,8 @@
 //   - the family (CharactersWindowFamily.cs): father, mother, adoptive
 //     parents, spouses with their marriage and divorce dates, children,
 //     "Add child";
+//   - the attributes (CharactersWindowAttributes.cs, format 1.16): dated
+//     values such as "Religion: Catholic from 1080";
 //   - "Family tree..." and "Remove character".
 // At the top of the details, how the character is at the date shown
 // ("alive, 34 in Year 1066").
@@ -233,6 +235,7 @@ public sealed partial class CharactersWindow : Window
 
         details.Children.Add(MakeFieldsArea(person));
         details.Children.Add(MakeFamilyArea(person));  // CharactersWindowFamily.cs
+        details.Children.Add(MakeAttributesArea(person));  // CharactersWindowAttributes.cs
         details.Children.Add(MakeLastButtons(person));
         problemText.Text = problem ?? "";
         details.Children.Add(problemText);

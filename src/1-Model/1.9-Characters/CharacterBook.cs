@@ -17,7 +17,8 @@
 // The family questions (children, siblings, marriages) are in another
 // part of this class, CharacterBookFamily.cs; the lineages (dynasties and
 // houses, format 1.14) in CharacterBookLineages.cs; the functions of
-// states and who holds them (format 1.15) in CharacterBookFunctions.cs.
+// states and who holds them (format 1.15) in CharacterBookFunctions.cs;
+// the character attributes (format 1.16) in CharacterBookAttributes.cs.
 //
 // MEMORY (a known trade-off): each undo step keeps a whole book, but the
 // characters themselves are shared between books (they never change), so
@@ -32,6 +33,7 @@
 
 using System;
 using System.Collections.Generic;
+using Worldbuilder.Model.Attributes;
 
 namespace Worldbuilder.Model.Characters;
 
@@ -76,7 +78,7 @@ public sealed partial class CharacterBook
     {
     }
 
-    /// <summary>Creates a book with functions of states and their holders (the lists are copied).</summary>
+    /// <summary>Creates a book with functions of states and their holders, without character attributes (the lists are copied).</summary>
     /// <param name="characters">The characters, in the order to keep (the order they were made in).</param>
     /// <param name="marriages">The marriages, in the order to keep.</param>
     /// <param name="lineages">The lineages (dynasties and houses), in the order to keep.</param>
@@ -85,19 +87,36 @@ public sealed partial class CharacterBook
     /// <exception cref="ArgumentException">When the book breaks a rule of CharacterRules, LineageRules or FunctionRules (the message says which).</exception>
     public CharacterBook(IEnumerable<Character> characters, IEnumerable<Marriage> marriages, IEnumerable<Lineage> lineages,
         IEnumerable<StateFunction> functions, IEnumerable<Holding> holdings)
+        : this(characters, marriages, lineages, functions, holdings, new List<AttributeDefinition>())
+    {
+    }
+
+    /// <summary>Creates a whole book (the lists are copied).</summary>
+    /// <param name="characters">The characters, in the order to keep (the order they were made in).</param>
+    /// <param name="marriages">The marriages, in the order to keep.</param>
+    /// <param name="lineages">The lineages (dynasties and houses), in the order to keep.</param>
+    /// <param name="functions">The functions of states (format 1.15), in the order to keep.</param>
+    /// <param name="holdings">Who holds which function, and when (format 1.15), in the order to keep.</param>
+    /// <param name="characterAttributes">The character attributes (format 1.16), in the order to keep.</param>
+    /// <exception cref="ArgumentException">When the book breaks a rule of CharacterRules, LineageRules, FunctionRules or CharacterAttributeRules (the message says which).</exception>
+    public CharacterBook(IEnumerable<Character> characters, IEnumerable<Marriage> marriages, IEnumerable<Lineage> lineages,
+        IEnumerable<StateFunction> functions, IEnumerable<Holding> holdings, IEnumerable<AttributeDefinition> characterAttributes)
     {
         ArgumentNullException.ThrowIfNull(characters);
         ArgumentNullException.ThrowIfNull(marriages);
         ArgumentNullException.ThrowIfNull(lineages);
         ArgumentNullException.ThrowIfNull(functions);
         ArgumentNullException.ThrowIfNull(holdings);
+        ArgumentNullException.ThrowIfNull(characterAttributes);
         this.characters = new List<Character>(characters);
         this.marriages = new List<Marriage>(marriages);
         this.lineages = new List<Lineage>(lineages);
         this.functions = new List<StateFunction>(functions);
         this.holdings = new List<Holding>(holdings);
+        this.characterAttributes = new List<AttributeDefinition>(characterAttributes);
         List<string> problems = CharacterRules.FindProblems(this.characters, this.marriages, this.lineages);
         FunctionRules.AddProblems(this.functions, this.holdings, problems);
+        CharacterAttributeRules.AddProblems(this.characterAttributes, this.characters, problems);
         if (problems.Count > 0)
         {
             throw new ArgumentException(problems[0]);
@@ -122,6 +141,11 @@ public sealed partial class CharacterBook
         {
             functionsById.Add(function.Id, function);
         }
+
+        foreach (AttributeDefinition attribute in this.characterAttributes)
+        {
+            characterAttributesById.Add(attribute.Id, attribute);
+        }
     }
 
     /// <summary>Every character, in the order they were made in.</summary>
@@ -142,10 +166,14 @@ public sealed partial class CharacterBook
         get { return lineages; }
     }
 
-    /// <summary>True when the book has no character, no marriage, no lineage, no function and no holding.</summary>
+    /// <summary>True when the book has no character, no marriage, no lineage, no function, no holding and no character attribute.</summary>
     public bool IsEmpty
     {
-        get { return characters.Count == 0 && marriages.Count == 0 && lineages.Count == 0 && functions.Count == 0 && holdings.Count == 0; }
+        get
+        {
+            return characters.Count == 0 && marriages.Count == 0 && lineages.Count == 0 && functions.Count == 0 && holdings.Count == 0
+                && characterAttributes.Count == 0;
+        }
     }
 
     /// <summary>Finds a character by ID.</summary>
@@ -177,7 +205,7 @@ public sealed partial class CharacterBook
     {
         ArgumentNullException.ThrowIfNull(character);
         List<Character> list = new List<Character>(characters) { character };
-        return new CharacterBook(list, marriages, lineages, functions, holdings);
+        return Copy(list, marriages, lineages, functions, holdings);
     }
 
     /// <summary>A copy where one character is replaced by a changed version (same ID).</summary>
@@ -195,7 +223,7 @@ public sealed partial class CharacterBook
 
         List<Character> list = new List<Character>(characters);
         list[index] = character;
-        return new CharacterBook(list, marriages, lineages, functions, holdings);
+        return Copy(list, marriages, lineages, functions, holdings);
     }
 
     /// <summary>
@@ -224,7 +252,7 @@ public sealed partial class CharacterBook
 
         List<Marriage> keptMarriages = marriages.FindAll(marriage => !marriage.Joins(characterId));
         List<Holding> keptHoldings = holdings.FindAll(holding => holding.CharacterId != characterId);
-        return new CharacterBook(list, keptMarriages, lineages, functions, keptHoldings);
+        return Copy(list, keptMarriages, lineages, functions, keptHoldings);
     }
 
     /// <summary>A copy with one more marriage.</summary>
@@ -235,7 +263,7 @@ public sealed partial class CharacterBook
     {
         ArgumentNullException.ThrowIfNull(marriage);
         List<Marriage> list = new List<Marriage>(marriages) { marriage };
-        return new CharacterBook(characters, list, lineages, functions, holdings);
+        return Copy(characters, list, lineages, functions, holdings);
     }
 
     /// <summary>A copy where one marriage is replaced by a changed version (same ID).</summary>
@@ -253,7 +281,7 @@ public sealed partial class CharacterBook
 
         List<Marriage> list = new List<Marriage>(marriages);
         list[index] = marriage;
-        return new CharacterBook(characters, list, lineages, functions, holdings);
+        return Copy(characters, list, lineages, functions, holdings);
     }
 
     /// <summary>A copy without one marriage.</summary>
@@ -266,7 +294,7 @@ public sealed partial class CharacterBook
             return this;
         }
 
-        return new CharacterBook(characters, marriages.FindAll(marriage => marriage.Id != marriageId), lineages, functions, holdings);
+        return Copy(characters, marriages.FindAll(marriage => marriage.Id != marriageId), lineages, functions, holdings);
     }
 
     // The same character without the given parent (as father, mother or adoptive parent).

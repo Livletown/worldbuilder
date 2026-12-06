@@ -12,7 +12,11 @@
 //     colour of its holders. Functions belong to one state each, so
 //     functions with the same name are matched across states (spec 3.1,
 //     inferred): "Holders of Hand of the King" shows every Hand at once,
-//     and "Holders of Duke" shows every duke when dukes are named so.
+//     and "Holders of Duke" shows every duke when dukes are named so;
+//   - "Rulers' <attribute>" (format 1.16, spec 3.1): one per character
+//     attribute, the same states as "Rulers", in the colour of each
+//     ruler's value at the number looked at ("Rulers' Religion");
+//     FunctionMapModesValues.cs.
 //
 // WHICH NAMES GET A "HOLDERS" MODE (inferred, to keep the list short):
 // every name of a function that is not head of state, and the names of
@@ -21,7 +25,8 @@
 //
 // KEYS: a map mode is an attribute plus a "level key" (MapModeEntry,
 // subset 3.3; StateLevels.cs for "depth-0"...). These modes use the keys
-// "rulers", "rulers-lineage" and "holders:" followed by the name, so they
+// "rulers", "rulers-lineage", "holders:" followed by the name and
+// "ruler-value:" followed by the character attribute's ID, so they
 // travel through map mode lists, saved looks and exports without new fields.
 //
 // THE NUMBER LOOKED AT: the order number of the date shown. With the
@@ -54,18 +59,20 @@ public static partial class FunctionMapModes
     /// <returns>True for "rulers", "rulers-lineage" and "holders:...".</returns>
     public static bool IsFunctionMode(string? key)
     {
-        return key == RulersKey || key == RulersLineageKey || (key != null && key.StartsWith(HoldersPrefix, StringComparison.Ordinal));
+        return key == RulersKey || key == RulersLineageKey || (key != null && key.StartsWith(HoldersPrefix, StringComparison.Ordinal))
+            || IsRulerValueKey(key);
     }
 
     /// <summary>
     /// The keys of a States attribute's function map modes, in the order to
     /// list them: none when no state of it has a function.
-    /// Example: ["rulers", "rulers-lineage", "holders:Chancellor"].
+    /// Example: ["rulers", "rulers-lineage", "ruler-value:at-1", "holders:Chancellor"].
     /// </summary>
     /// <param name="states">A States attribute.</param>
-    /// <param name="book">The characters and functions.</param>
+    /// <param name="book">The characters, functions and character attributes.</param>
+    /// <param name="showHidden">False to leave out the modes of hidden character attributes (format 1.11 "hidden").</param>
     /// <returns>A new list.</returns>
-    public static List<string> KeysOf(AttributeDefinition states, CharacterBook book)
+    public static List<string> KeysOf(AttributeDefinition states, CharacterBook book, bool showHidden = true)
     {
         ArgumentNullException.ThrowIfNull(states);
         ArgumentNullException.ThrowIfNull(book);
@@ -101,6 +108,7 @@ public static partial class FunctionMapModes
         {
             keys.Add(RulersKey);
             keys.Add(RulersLineageKey);
+            keys.AddRange(RulerValueKeys(book, showHidden));  // FunctionMapModesValues.cs
         }
 
         foreach (string name in names)
@@ -111,12 +119,18 @@ public static partial class FunctionMapModes
         return keys;
     }
 
-    /// <summary>The name of a mode, for lists and legends. Example: "rulers", "holders of Chancellor".</summary>
+    /// <summary>The name of a mode, for lists and legends. Example: "rulers", "holders of Chancellor", "rulers' Religion".</summary>
     /// <param name="key">One of the keys (see <see cref="IsFunctionMode"/>).</param>
+    /// <param name="book">The characters, to name a character attribute; null gives "rulers' (attribute)".</param>
     /// <returns>The name.</returns>
-    public static string NameOf(string key)
+    public static string NameOf(string key, CharacterBook? book = null)
     {
         ArgumentNullException.ThrowIfNull(key);
+        if (IsRulerValueKey(key))
+        {
+            return "rulers' " + AttributeNameOf(key, book);
+        }
+
         if (key == RulersKey)
         {
             return "rulers";
@@ -160,7 +174,7 @@ public static partial class FunctionMapModes
         ArgumentNullException.ThrowIfNull(ownStateId);
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(key);
-        if (key == RulersKey || key == RulersLineageKey)
+        if (key == RulersKey || key == RulersLineageKey || IsRulerValueKey(key))
         {
             PoliticalState? top = states.StateShownOnLevel(ownStateId, 0);
             return top == null ? null : book.HeadOf(top.Id);
@@ -183,16 +197,23 @@ public static partial class FunctionMapModes
     /// What the holders mean on a mode: one item per colour, each a key (to
     /// tell regions and legend lines apart), a colour and a label. On
     /// "Rulers' lineages", one item per lineage (holders without one are
-    /// left out); otherwise one per holder.
+    /// left out); on "Rulers' &lt;attribute&gt;", one per value the rulers
+    /// have at the number (rulers without one are left out); otherwise one
+    /// per holder.
     /// </summary>
     /// <param name="holders">The holders shown (HoldersShown).</param>
     /// <param name="book">The characters and lineages.</param>
     /// <param name="key">The mode's key.</param>
+    /// <param name="at">The number looked at (for the rulers' values, which are dated).</param>
     /// <returns>A new list, empty when nothing is shown (the province is grey).</returns>
-    public static List<(string Key, MapColour Colour, string Label)> MeaningOf(List<Character> holders, CharacterBook book, string key)
+    public static List<(string Key, MapColour Colour, string Label)> MeaningOf(List<Character> holders, CharacterBook book, string key, double at)
     {
         ArgumentNullException.ThrowIfNull(holders);
         ArgumentNullException.ThrowIfNull(book);
+        if (IsRulerValueKey(key))
+        {
+            return ValueMeaningOf(holders, book, key, at);  // FunctionMapModesValues.cs
+        }
         List<(string, MapColour, string)> items = new List<(string, MapColour, string)>();
         HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (Character holder in holders)
@@ -214,14 +235,15 @@ public static partial class FunctionMapModes
         return items;
     }
 
-    /// <summary>The title of a mode. Example: "States: rulers".</summary>
+    /// <summary>The title of a mode. Example: "States: rulers", "States: rulers' Religion".</summary>
     /// <param name="states">The States attribute.</param>
     /// <param name="key">The mode's key.</param>
+    /// <param name="book">The characters, to name a character attribute (null: "rulers' (attribute)").</param>
     /// <returns>The title.</returns>
-    public static string TitleOf(AttributeDefinition states, string key)
+    public static string TitleOf(AttributeDefinition states, string key, CharacterBook? book = null)
     {
         ArgumentNullException.ThrowIfNull(states);
-        return (states.Name.Length > 0 ? states.Name : "(no name)") + ": " + NameOf(key);
+        return (states.Name.Length > 0 ? states.Name : "(no name)") + ": " + NameOf(key, book);
     }
 
     /// <summary>The number to look at: the date shown's order number, or minus infinity for the starting values.</summary>

@@ -1,7 +1,7 @@
 // Character.cs
 //
-// WHAT: one person of the world (spec 1.1): the fixed fields only. No
-// attributes yet (a later part adds dated attributes such as religion).
+// WHAT: one person of the world (spec 1.1): the fixed fields, and the
+// dated values of the character attributes (format 1.16).
 //   - Id: "ch-..." (StableIds), never changes;
 //   - Name, Sex, Birth, Death, Notes;
 //   - FatherId, MotherId: at most one of each (null for none);
@@ -11,6 +11,8 @@
 //     Lineage.cs), or null for none. One lineage at most: a person who
 //     founds a new house LEAVES the old one; the old one stays visible as
 //     the new house's older lineage, in the house view.
+//   - Values: the character attributes' dated values (format 1.16,
+//     CharacterValue.cs), such as "Religion: Catholic from 1080".
 // Spouses are NOT here: each marriage is its own object (Marriage.cs), so
 // the two spouses can never disagree about it.
 //
@@ -22,6 +24,7 @@
 
 using System;
 using System.Collections.Generic;
+using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Model.Characters;
@@ -34,6 +37,7 @@ public sealed record Character
 {
     private readonly string name = "";
     private readonly IReadOnlyList<string> adoptiveParentIds = new List<string>();
+    private readonly List<CharacterValue> values = new List<CharacterValue>();
 
     /// <summary>Creates a character with only an ID and a name; set the other fields with an initializer.</summary>
     /// <param name="id">A unique ID, for example from StableIds.NewCharacterId ("ch-...").</param>
@@ -100,6 +104,24 @@ public sealed record Character
     /// <summary>The lineage (dynasty or house) the character belongs to, or null for none (format 1.14).</summary>
     public string? LineageId { get; init; }
 
+    /// <summary>
+    /// The dated values of character attributes (format 1.16), in the order
+    /// given (a copy is kept). The book checks them (CharacterAttributeRules.cs).
+    /// </summary>
+    public IReadOnlyList<CharacterValue> Values
+    {
+        get
+        {
+            return values;
+        }
+
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            values = new List<CharacterValue>(value);
+        }
+    }
+
     /// <summary>Free notes about the character ("" for none).</summary>
     public string Notes { get; init; } = "";
 
@@ -148,5 +170,43 @@ public sealed record Character
 
         parents.AddRange(AdoptiveParentIds);
         return parents;
+    }
+
+    /// <summary>
+    /// The value of one attribute at a number: the entry with the latest
+    /// start at or before it ("from the start" counts as the earliest).
+    /// Example: Catholic from 1080, Pagan from the start: at 1066 Pagan, at 1100 Catholic.
+    /// </summary>
+    /// <param name="attributeId">The character attribute's ID.</param>
+    /// <param name="at">The number looked at (minus infinity for the starting values: only "from the start" counts).</param>
+    /// <returns>The value, or null when none has begun.</returns>
+    public AttributeValue? ValueAt(string attributeId, double at)
+    {
+        CharacterValue? best = null;
+        foreach (CharacterValue entry in values)
+        {
+            if (entry.AttributeId != attributeId || !entry.HasBegunAt(at))
+            {
+                continue;
+            }
+
+            // A later start wins; "from the start" (null) is the earliest of all.
+            if (best == null || (entry.From != null && (best.From == null || entry.From.Value > best.From.Value)))
+            {
+                best = entry;
+            }
+        }
+
+        return best?.Value;
+    }
+
+    /// <summary>The entries of one attribute, earliest first ("from the start" before any number).</summary>
+    /// <param name="attributeId">The character attribute's ID.</param>
+    /// <returns>A new list (empty when the person has no value for it).</returns>
+    public List<CharacterValue> ValuesOf(string attributeId)
+    {
+        List<CharacterValue> found = values.FindAll(entry => entry.AttributeId == attributeId);
+        found.Sort((a, b) => (a.From ?? double.NegativeInfinity).CompareTo(b.From ?? double.NegativeInfinity));
+        return found;
     }
 }

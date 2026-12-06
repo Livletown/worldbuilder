@@ -15,6 +15,8 @@
 //     { "id": "at-6", "name": "States", "kind": "states", (format 1.12)
 //       "linkKinds": [ ... ], "states": [ ... ] } ]   (AttributesJsonStates.cs)
 // The provinces' values are in each province (ProvinceValuesJson.cs).
+// The same layout is used for the "characterAttributes" list (format 1.16,
+// CharacterAttributesJson.cs), through ReadDefinitions and WriteDefinitions.
 //
 // WHY A SEPARATE FILE: MapJsonReader and MapJsonWriter are near the
 // 300-line limit; this keeps everything about attributes in one place.
@@ -46,34 +48,8 @@ internal static partial class AttributesJson
     public static AttributeBook Read(JsonFieldReader top, List<string> problems)
     {
         AttributeBook book = AttributeBook.Empty;
-        if (!top.Has(FieldNames.Attributes))
+        foreach (AttributeDefinition attribute in ReadDefinitions(top, FieldNames.Attributes, problems))
         {
-            return book;
-        }
-
-        JsonArray list = top.List(FieldNames.Attributes);
-        for (int i = 0; i < list.Count; i++)
-        {
-            string path = FieldNames.Attributes + "[" + i + "]";
-            JsonNode? node = list[i];
-            if (node == null || node.GetValueKind() != JsonValueKind.Object)
-            {
-                problems.Add(path + ": must be an object in curly brackets { }");
-                continue;
-            }
-
-            AttributeDefinition? attribute = ReadOne(new JsonFieldReader(node.AsObject(), path, problems), problems);
-            if (attribute == null)
-            {
-                continue;
-            }
-
-            if (book.Find(attribute.Id) != null)
-            {
-                problems.Add(path + ": the ID '" + attribute.Id + "' is used by an earlier attribute.");
-                continue;
-            }
-
             book = book.WithNewAttribute(attribute);
         }
 
@@ -85,31 +61,7 @@ internal static partial class AttributesJson
     /// <param name="book">The attributes.</param>
     public static void Write(Utf8JsonWriter writer, AttributeBook book)
     {
-        if (book.Attributes.Count == 0)
-        {
-            return;
-        }
-
-        writer.WriteStartArray(FieldNames.Attributes);
-        foreach (AttributeDefinition attribute in book.Attributes)
-        {
-            if (attribute.Kind == AttributeKind.FromNewerApp)
-            {
-                writer.WriteRawValue(attribute.RawJson!);
-                continue;
-            }
-
-            writer.WriteStartObject();
-            writer.WriteString(FieldNames.Id, attribute.Id);
-            writer.WriteString(FieldNames.Name, attribute.Name);
-            writer.WriteString(FieldNames.Kind, KindName(attribute.Kind));
-            WriteKindFields(writer, attribute);
-            WriteLabels(writer, attribute.Tags, attribute.Hidden);
-            MapJsonWriter.WriteExtras(writer, attribute.Extras);
-            writer.WriteEndObject();
-        }
-
-        writer.WriteEndArray();
+        WriteDefinitions(writer, FieldNames.Attributes, book.Attributes);
     }
 
     /// <summary>The name of a kind in files: "category", "number", "text", "yesNo" or "groups".</summary>
