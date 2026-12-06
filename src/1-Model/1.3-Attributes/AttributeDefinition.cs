@@ -52,6 +52,7 @@ public sealed partial class AttributeDefinition
         CheckFamily(checkedFamily);
         Levels = checkedFamily.Levels;
         Groups = checkedFamily.Groups;
+        GroupsMayOverlap = checkedFamily.Overlapping;
         groupsById = new Dictionary<string, ProvinceGroup>(StringComparer.Ordinal);
         foreach (ProvinceGroup group in Groups)
         {
@@ -85,6 +86,37 @@ public sealed partial class AttributeDefinition
 
     /// <summary>Fields from newer app versions, kept unchanged.</summary>
     public ExtraFields Extras { get; }
+
+    /// <summary>
+    /// Its tags, for example "religion" (format 1.11, TagList.cs). Set only
+    /// while a copy is made (WithLabels, CarryLabelsTo): never changed afterwards.
+    /// </summary>
+    public IReadOnlyList<string> Tags { get; private set; } = TagList.None;
+
+    /// <summary>True when it is left out of the map mode list and the side panel (format 1.11).</summary>
+    public bool Hidden { get; private set; }
+
+    /// <summary>A copy with other tags, and hidden or not (format 1.11).</summary>
+    /// <param name="tags">The new tags (cleaned by <see cref="TagList.Clean"/>).</param>
+    /// <param name="hidden">True to hide it.</param>
+    /// <returns>The copy.</returns>
+    public AttributeDefinition WithLabels(IEnumerable<string> tags, bool hidden)
+    {
+        ArgumentNullException.ThrowIfNull(tags);
+        AttributeDefinition copy = new AttributeDefinition(Id, Name, Kind, Choices, Scale, YesColour, NoColour, RawJson, Extras, SameFamily());
+        copy.Tags = TagList.Clean(tags);
+        copy.Hidden = hidden;
+        return copy;
+    }
+
+    // Gives a copy this definition's tags and "hidden" (every "With..." method
+    // goes through here, so no change of name or colours loses them).
+    private AttributeDefinition CarryLabelsTo(AttributeDefinition copy)
+    {
+        copy.Tags = Tags;
+        copy.Hidden = Hidden;
+        return copy;
+    }
 
     /// <summary>Makes a category attribute.</summary>
     /// <param name="id">Its ID.</param>
@@ -176,7 +208,7 @@ public sealed partial class AttributeDefinition
     /// <returns>The copy.</returns>
     public AttributeDefinition WithName(string name)
     {
-        return new AttributeDefinition(Id, name, Kind, Choices, Scale, YesColour, NoColour, RawJson, Extras, new Family(Levels, Groups));
+        return CarryLabelsTo(new AttributeDefinition(Id, name, Kind, Choices, Scale, YesColour, NoColour, RawJson, Extras, SameFamily()));
     }
 
     /// <summary>A copy of a category with other choices.</summary>
@@ -186,7 +218,7 @@ public sealed partial class AttributeDefinition
     public AttributeDefinition WithChoices(IEnumerable<CategoryChoice> choices)
     {
         RequireKind(AttributeKind.Category);
-        return new AttributeDefinition(Id, Name, Kind, choices, Scale, YesColour, NoColour, RawJson, Extras, new Family(Levels, Groups));
+        return CarryLabelsTo(new AttributeDefinition(Id, Name, Kind, choices, Scale, YesColour, NoColour, RawJson, Extras, SameFamily()));
     }
 
     /// <summary>A copy of a number attribute with another colour scale.</summary>
@@ -197,7 +229,7 @@ public sealed partial class AttributeDefinition
     {
         ArgumentNullException.ThrowIfNull(scale);
         RequireKind(AttributeKind.Number);
-        return new AttributeDefinition(Id, Name, Kind, Choices, scale, YesColour, NoColour, RawJson, Extras, new Family(Levels, Groups));
+        return CarryLabelsTo(new AttributeDefinition(Id, Name, Kind, Choices, scale, YesColour, NoColour, RawJson, Extras, SameFamily()));
     }
 
     /// <summary>A copy of a yes/no attribute with other colours.</summary>
@@ -208,7 +240,7 @@ public sealed partial class AttributeDefinition
     public AttributeDefinition WithYesNoColours(MapColour yesColour, MapColour noColour)
     {
         RequireKind(AttributeKind.YesNo);
-        return new AttributeDefinition(Id, Name, Kind, Choices, Scale, yesColour, noColour, RawJson, Extras, new Family(Levels, Groups));
+        return CarryLabelsTo(new AttributeDefinition(Id, Name, Kind, Choices, Scale, yesColour, noColour, RawJson, Extras, SameFamily()));
     }
 
     /// <summary>True when two definitions say exactly the same thing (used to see whether an edit changed anything).</summary>
@@ -219,7 +251,8 @@ public sealed partial class AttributeDefinition
         ArgumentNullException.ThrowIfNull(other);
         if (Id != other.Id || Name != other.Name || Kind != other.Kind || !Equals(Scale, other.Scale)
             || YesColour != other.YesColour || NoColour != other.NoColour || RawJson != other.RawJson
-            || !ReferenceEquals(Extras, other.Extras) || Choices.Count != other.Choices.Count || !SameFamilyAs(other))
+            || !ReferenceEquals(Extras, other.Extras) || Choices.Count != other.Choices.Count || !SameFamilyAs(other)
+            || !TagList.Same(Tags, other.Tags) || Hidden != other.Hidden)
         {
             return false;
         }
@@ -228,7 +261,8 @@ public sealed partial class AttributeDefinition
         {
             CategoryChoice mine = Choices[i];
             CategoryChoice theirs = other.Choices[i];
-            if (mine.Id != theirs.Id || mine.Name != theirs.Name || mine.Colour != theirs.Colour || !ReferenceEquals(mine.Extras, theirs.Extras))
+            if (mine.Id != theirs.Id || mine.Name != theirs.Name || mine.Colour != theirs.Colour || !ReferenceEquals(mine.Extras, theirs.Extras)
+                || mine.Favourite != theirs.Favourite)
             {
                 return false;
             }

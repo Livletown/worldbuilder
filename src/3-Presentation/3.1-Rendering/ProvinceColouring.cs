@@ -18,6 +18,7 @@
 // province keeps its colour every time the map is opened, on every computer.
 
 using System;
+using System.Collections.Generic;
 using Avalonia.Media;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.Labels;
@@ -31,6 +32,19 @@ public interface IProvinceColouring
     /// <param name="province">The province.</param>
     /// <returns>Its colour.</returns>
     Color ColourOf(Province province);
+}
+
+/// <summary>
+/// An extra promise a colouring can make (format 1.11, overlapping groups):
+/// some provinces are drawn with diagonal stripes of several colours.
+/// MapPainter asks it after the plain fill.
+/// </summary>
+public interface IStripedColouring
+{
+    /// <summary>The stripes' colours of a province, the fill colour first; null for a plain fill.</summary>
+    /// <param name="province">The province.</param>
+    /// <returns>Two colours or more, or null.</returns>
+    IReadOnlyList<Color>? StripesOf(Province province);
 }
 
 /// <summary>Gives each province its own soft colour, computed from its ID (see the file header).</summary>

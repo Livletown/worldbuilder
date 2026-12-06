@@ -57,7 +57,7 @@ public sealed class CustomStyleFileTests
         Assert.Equal(0.3, second.Settings.Twist!.ChangeBetweenRivers);
 
         string saved = MapJsonWriter.Write(map);
-        Assert.Contains("\"formatVersion\": \"1.10\"", saved);
+        Assert.Contains("\"formatVersion\": \"1.11\"", saved);
         Assert.Contains("\"shape\": \"fewTurns\"", saved);
         Assert.Equal(saved, MapJsonWriter.Write(MapJsonReader.Read(saved)));
     }

@@ -27,6 +27,9 @@
 // Since 0.19.0 the map's look (MapLook, subset 1.8) decides which borders
 // are drawn (MapPainterBorders.cs) and whether the names of regions are
 // written (PaintNames, NameLabels.cs).
+//
+// Striped provinces (format 1.11, overlapping groups) are drawn by
+// MapPainterStripes.cs.
 
 using System;
 using System.Collections.Generic;
@@ -75,6 +78,9 @@ public sealed partial class MapPainter
 
     /// <summary>The colouring used for fills (the current map mode).</summary>
     public IProvinceColouring Colouring { get; set; } = new DistinctColouring();
+
+    /// <summary>The width of each stripe of a striped province (overlapping groups, format 1.11), in screen pixels.</summary>
+    public double StripePixels { get; set; } = 8;
 
     /// <summary>An image drawn under the provinces, to trace over, or null for none.</summary>
     public IImage? BackgroundImage { get; set; }
@@ -167,9 +173,23 @@ public sealed partial class MapPainter
         {
             foreach (string provinceId in shapes.Index.FindTouching(visible))
             {
-                Color colour = WithOpacity(Colouring.ColourOf(shapes.ProvinceOf(provinceId)));
+                Province province = shapes.ProvinceOf(provinceId);
+                Geometry outline = shapes.GeometryAt(provinceId, level);
+                Color colour = WithOpacity(Colouring.ColourOf(province));
                 IBrush fill = BrushOf(colour);
-                context.DrawGeometry(fill, borderPen ?? SeamPen(colour, viewport), shapes.GeometryAt(provinceId, level));
+                Pen? pen = borderPen ?? SeamPen(colour, viewport);
+                IReadOnlyList<Color>? stripes = (Colouring as IStripedColouring)?.StripesOf(province);
+                if (stripes == null)
+                {
+                    context.DrawGeometry(fill, pen, outline);
+                }
+                else
+                {
+                    context.DrawGeometry(fill, null, outline);
+                    PaintStripes(context, outline, visible, stripes, StripePixels / viewport.Scale);
+                    context.DrawGeometry(null, pen, outline);
+                }
+
                 LastDrawnCount++;
             }
 

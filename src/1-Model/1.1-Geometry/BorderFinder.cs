@@ -61,6 +61,41 @@ internal static class BorderFinder
         return best;
     }
 
+    /// <summary>
+    /// Every border that comes within the distance of a position (the eraser's
+    /// brush, after 0.18.0: a circle erases all the borders it touches).
+    /// </summary>
+    /// <param name="graph">The graph.</param>
+    /// <param name="where">The circle's centre.</param>
+    /// <param name="distance">The circle's radius, greater than 0.</param>
+    /// <returns>The borders' IDs, sorted (so the result never depends on storage order).</returns>
+    public static List<string> FindAllNear(BorderGraph graph, Position where, double distance)
+    {
+        BoundingBox searchBox = new BoundingBox(where.X, where.Y, where.X, where.Y).Grow(distance);
+        List<string> found = new List<string>();
+        foreach (Border border in graph.BordersInAnyOrder)
+        {
+            if (!graph.BoxOf(border.Id).Touches(searchBox))
+            {
+                continue;
+            }
+
+            List<Position> line = graph.FullLine(border);
+            for (int i = 0; i + 1 < line.Count; i++)
+            {
+                if (BoundingBox.OfSegment(line[i], line[i + 1]).Touches(searchBox)
+                    && SegmentMath.DistanceToSegment(where, line[i], line[i + 1]) <= distance)
+                {
+                    found.Add(border.Id);
+                    break;  // one near segment is enough for this border
+                }
+            }
+        }
+
+        found.Sort(string.CompareOrdinal);
+        return found;
+    }
+
     /// <summary>The borders that have no province on either side, sorted by ID.</summary>
     /// <param name="graph">The graph.</param>
     /// <param name="store">The provinces.</param>

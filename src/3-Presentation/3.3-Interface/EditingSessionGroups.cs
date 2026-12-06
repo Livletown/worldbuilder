@@ -39,6 +39,19 @@ public sealed partial class EditingSession
         return result;
     }
 
+    /// <summary>Stars a category value or takes its star away (format 1.11), as one undo step.</summary>
+    /// <param name="attributeId">The category attribute's ID.</param>
+    /// <param name="choiceId">The value's ID.</param>
+    /// <param name="favourite">True to star it.</param>
+    /// <returns>What happened.</returns>
+    public CommandResult SetChoiceFavourite(string attributeId, string choiceId, bool favourite)
+    {
+        FavouriteChoiceCommand command = new FavouriteChoiceCommand(attributeId, choiceId, favourite);
+        CommandResult result = Editor.Execute(command);
+        StatusMessage?.Invoke(this, result.WasDone ? command.Name + " (Ctrl+Z to undo)." : "Not done: " + result.RefusalReason);
+        return result;
+    }
+
     /// <summary>
     /// Selects every province of a group (directly or through smaller
     /// groups) and zooms so they fill the view.
@@ -99,6 +112,14 @@ public sealed partial class EditingSession
             level,
             groupId => counts.TryGetValue(groupId, out int count) ? count : 0,
             (groupId, favourite) => SetGroupFavourite(familyId, groupId, favourite),
-            groupId => ShowGroupOnMap(familyId, groupId));
+            groupId => ShowGroupOnMap(familyId, groupId),
+            ShowHidden);
     }
+
+    /// <summary>
+    /// True when hidden attributes and groups (format 1.11) are listed anyway
+    /// (View > Show hidden attributes and groups). Not saved: a map always
+    /// opens with them hidden.
+    /// </summary>
+    public bool ShowHidden { get; set; }
 }

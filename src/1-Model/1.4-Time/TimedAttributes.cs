@@ -11,7 +11,9 @@
 // each province, the latest change at or before that date; without such a
 // change, the starting value. StateAt gives it as an ordinary attribute
 // book, so everything built before step 9 (map modes, legend, panel)
-// works at any date without knowing that time exists.
+// works at any date without knowing that time exists. Groups that move
+// to another larger group at a date (format 1.11, ParentChange in subset
+// 1.3) are put in the larger groups of that date too.
 //
 // EDITING AT A DATE: attribute commands (subset 1.5) still work on one
 // ordinary book: the state at the date shown. WithEdit then compares the
@@ -86,13 +88,14 @@ public sealed partial class TimedAttributes
     public AttributeBook StateAt(string? dateId)
     {
         HistoryDate? date = Timeline.Find(dateId);
-        if (date == null || Log.IsEmpty)
+        bool groupsMove = HasDatedMoves();
+        if (date == null || (Log.IsEmpty && !groupsMove))
         {
             return Starting;
         }
 
         Dictionary<string, double> orders = OrdersById();
-        AttributeBook result = Starting;
+        AttributeBook result = groupsMove ? FamiliesAt(Starting, orders, date.Order) : Starting;
         foreach (string attributeId in Log.AttributeIds)
         {
             List<KeyValuePair<string, AttributeValue?>> found = new List<KeyValuePair<string, AttributeValue?>>();
@@ -176,6 +179,35 @@ public sealed partial class TimedAttributes
         return latest;
     }
 
+    // True when a group of some family moves at a date (format 1.11).
+    private bool HasDatedMoves()
+    {
+        foreach (AttributeDefinition attribute in Starting.Attributes)
+        {
+            if (attribute.HasParentChanges)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // The book with each family's groups in the larger groups of a date.
+    private static AttributeBook FamiliesAt(AttributeBook book, Dictionary<string, double> orders, double order)
+    {
+        AttributeBook result = book;
+        foreach (AttributeDefinition attribute in book.Attributes)
+        {
+            if (attribute.HasParentChanges)
+            {
+                result = result.WithChangedAttribute(attribute.WithParentsAt(orders, order));
+            }
+        }
+
+        return result;
+    }
+
     // Date ID -> its number, looked up once per question.
     private Dictionary<string, double> OrdersById()
     {
@@ -191,6 +223,7 @@ public sealed partial class TimedAttributes
     private void CheckLogFits()
     {
         Dictionary<string, double> orders = OrdersById();
+        CheckMovesFit(orders);
         foreach (string attributeId in Log.AttributeIds)
         {
             AttributeDefinition attribute = Starting.Find(attributeId)
@@ -207,6 +240,24 @@ public sealed partial class TimedAttributes
                     if (change.Value != null && !change.Value.Fits(attribute))
                     {
                         throw new ArgumentException("A dated value does not fit the attribute '" + attribute.Name + "'.");
+                    }
+                }
+            }
+        }
+    }
+
+    // Every dated move of a group names a date that exists (format 1.11).
+    private void CheckMovesFit(Dictionary<string, double> orders)
+    {
+        foreach (AttributeDefinition attribute in Starting.Attributes)
+        {
+            foreach (ProvinceGroup group in attribute.Groups)
+            {
+                foreach (ParentChange change in group.ParentChanges)
+                {
+                    if (!orders.ContainsKey(change.DateId))
+                    {
+                        throw new ArgumentException("The group '" + group.Name + "' moves at date '" + change.DateId + "', which does not exist.");
                     }
                 }
             }

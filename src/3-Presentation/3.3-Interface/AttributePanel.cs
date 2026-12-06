@@ -244,6 +244,11 @@ public sealed partial class AttributePanel : UserControl
     private static string DescribeInList(AttributeDefinition attribute)
     {
         string name = attribute.Name.Length > 0 ? attribute.Name : "(no name)";
+        if (attribute.Hidden)
+        {
+            name += " (hidden)";  // format 1.11: still listed here, to be edited or shown again
+        }
+
         switch (attribute.Kind)
         {
             case AttributeKind.Category:

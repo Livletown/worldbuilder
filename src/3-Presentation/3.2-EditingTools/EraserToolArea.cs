@@ -34,6 +34,9 @@ public enum EraserMode
 
     /// <summary>Drag a free shape: everything inside it is deleted.</summary>
     Lasso,
+
+    /// <summary>Click or drag: every border within a circle round the cursor is erased (after 0.18.0).</summary>
+    Brush,
 }
 
 /// <summary>The Rectangle and Lasso modes of the eraser (see the file header).</summary>

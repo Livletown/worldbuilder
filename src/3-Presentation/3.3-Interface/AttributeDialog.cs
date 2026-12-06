@@ -52,6 +52,7 @@ public sealed partial class AttributeDialog : Window
         TextBox nameBox = new TextBox { Text = draft.Name };
         nameBox.TextChanged += (sender, e) => draft.Name = nameBox.Text ?? "";
         content.Children.Add(nameBox);
+        content.Children.Add(MakeLabelsRow());
         content.Children.Add(MakeKindRow());
         content.Children.Add(kindArea);
         content.Children.Add(problemText);
@@ -229,5 +230,22 @@ public sealed partial class AttributeDialog : Window
         swatch.Background = MapColour.TryParse(text?.Trim(), out MapColour colour)
             ? new SolidColorBrush(Color.FromRgb(colour.Red, colour.Green, colour.Blue))
             : Brushes.Transparent;
+    }
+
+    // Tags and "Hidden" (format 1.11), for every kind: to organise long
+    // lists of attributes (the project owner's request after 0.18.0).
+    private StackPanel MakeLabelsRow()
+    {
+        StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        row.Children.Add(new TextBlock { Text = "Tags:", VerticalAlignment = VerticalAlignment.Center });
+        TextBox tagsBox = new TextBox { Text = draft.TagsText, Width = 220, PlaceholderText = "for example religion, draft" };
+        tagsBox.TextChanged += (sender, e) => draft.TagsText = tagsBox.Text ?? "";
+        ToolTip.SetTip(tagsBox, "Words separated by commas. The Tag list next to the map modes shows only one tag; View > Hide or show by tag... hides a whole tag.");
+        row.Children.Add(tagsBox);
+        CheckBox hidden = new CheckBox { Content = "Hidden", IsChecked = draft.Hidden };
+        hidden.IsCheckedChanged += (sender, e) => draft.Hidden = hidden.IsChecked == true;
+        ToolTip.SetTip(hidden, "Left out of the Map mode list and the side panel (View > Show hidden lists it again). Its values stay.");
+        row.Children.Add(hidden);
+        return row;
     }
 }

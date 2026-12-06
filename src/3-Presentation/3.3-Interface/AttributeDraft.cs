@@ -20,19 +20,6 @@ using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Presentation.Interface;
 
-/// <summary>One choice of a category being edited: its ID (kept when editing), name and colour text.</summary>
-public sealed class ChoiceDraft
-{
-    /// <summary>The choice's ID: an existing one when editing, a new one otherwise.</summary>
-    public string Id { get; set; } = StableIds.NewChoiceId();
-
-    /// <summary>The name as typed.</summary>
-    public string Name { get; set; } = "";
-
-    /// <summary>The colour as typed, for example "#3a7bd5".</summary>
-    public string ColourText { get; set; } = "#3a7bd5";
-}
-
 /// <summary>An attribute being created or changed, as typed (see the file header).</summary>
 public sealed class AttributeDraft
 {
@@ -77,6 +64,15 @@ public sealed class AttributeDraft
     /// <summary>For yes/no: the colour of "no" as typed.</summary>
     public string NoColourText { get; set; } = AttributeDefinition.UsualNoColour.ToHex();
 
+    /// <summary>Its tags as typed, separated by commas (format 1.11).</summary>
+    public string TagsText { get; set; } = "";
+
+    /// <summary>True when the attribute is hidden from the map mode list and the side panel (format 1.11).</summary>
+    public bool Hidden { get; set; }
+
+    /// <summary>For a group family: true when a group may lie in several larger groups (format 1.11).</summary>
+    public bool GroupsMayOverlap { get; set; }
+
     /// <summary>For a group family: the levels, smallest first.</summary>
     public List<LevelDraft> Levels { get; } = new List<LevelDraft>();
 
@@ -97,7 +93,11 @@ public sealed class AttributeDraft
     public static AttributeDraft From(AttributeDefinition attribute)
     {
         ArgumentNullException.ThrowIfNull(attribute);
-        AttributeDraft draft = new AttributeDraft { Id = attribute.Id, IsEditing = true, Name = attribute.Name, Kind = attribute.Kind };
+        AttributeDraft draft = new AttributeDraft
+        {
+            Id = attribute.Id, IsEditing = true, Name = attribute.Name, Kind = attribute.Kind,
+            TagsText = TagList.ToText(attribute.Tags), Hidden = attribute.Hidden, GroupsMayOverlap = attribute.GroupsMayOverlap,
+        };
         foreach (CategoryChoice choice in attribute.Choices)
         {
             draft.Choices.Add(new ChoiceDraft { Id = choice.Id, Name = choice.Name, ColourText = choice.Colour.ToHex() });
@@ -120,8 +120,13 @@ public sealed class AttributeDraft
 
         foreach (ProvinceGroup group in attribute.Groups)
         {
-            draft.Groups.Add(new GroupDraft { Id = group.Id, Name = group.Name, ColourText = group.Colour.ToHex(), LevelId = group.LevelId,
-                Favourite = group.Favourite });
+            GroupDraft groupDraft = new GroupDraft
+            {
+                Id = group.Id, Name = group.Name, ColourText = group.Colour.ToHex(), LevelId = group.LevelId,
+                Favourite = group.Favourite, TagsText = TagList.ToText(group.Tags), Hidden = group.Hidden,
+            };
+            groupDraft.OtherParentIds.AddRange(group.OtherParentIds);
+            draft.Groups.Add(groupDraft);
         }
 
         return draft;
@@ -244,6 +249,13 @@ public sealed class AttributeDraft
             throw new InvalidOperationException(problem);
         }
 
+        // Tags and "hidden" go on whatever kind was built (format 1.11).
+        return BuildKind(previous).WithLabels(TagList.FromText(TagsText), Hidden);
+    }
+
+    // The attribute of the draft's kind, without its tags.
+    private AttributeDefinition BuildKind(AttributeDefinition? previous)
+    {
         string name = Name.Trim();
         ExtraFields? extras = previous?.Extras;
         switch (Kind)
@@ -258,7 +270,7 @@ public sealed class AttributeDraft
             case AttributeKind.YesNo:
                 return AttributeDefinition.MakeYesNo(Id, name, Colour(YesColourText), Colour(NoColourText), extras);
             case AttributeKind.Groups:
-                return FamilyBuilding.Build(Id, name, Levels, Groups, previous, Colour);
+                return FamilyBuilding.Build(Id, name, Levels, Groups, previous, Colour, GroupsMayOverlap);
             default:
                 return AttributeDefinition.MakeText(Id, name, extras);
         }
@@ -269,9 +281,10 @@ public sealed class AttributeDraft
         List<CategoryChoice> choices = new List<CategoryChoice>();
         foreach (ChoiceDraft draft in Choices)
         {
-            // An existing choice keeps its extra fields (from newer versions).
-            ExtraFields? extras = previous?.FindChoice(draft.Id)?.Extras;
-            choices.Add(new CategoryChoice(draft.Id, draft.Name.Trim(), Colour(draft.ColourText), extras));
+            // An existing choice keeps its extra fields (from newer versions)
+            // and its star (format 1.11: stars are given in the Paint row).
+            CategoryChoice? before = previous?.FindChoice(draft.Id);
+            choices.Add(new CategoryChoice(draft.Id, draft.Name.Trim(), Colour(draft.ColourText), before?.Extras, before != null && before.Favourite));
         }
 
         return choices;

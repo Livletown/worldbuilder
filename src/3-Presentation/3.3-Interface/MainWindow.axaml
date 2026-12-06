@@ -39,7 +39,8 @@
     <StreamGeometry x:Key="ShapeIcon">M3,15 L9,4 L17,13 M1.5,13.5 h3 v3 h-3 z M7.5,2.5 h3 v3 h-3 z M15.5,11.5 h3 v3 h-3 z</StreamGeometry>
     <StreamGeometry x:Key="TransformIcon">M4,10 A6,6 0 0 1 14,6 M14,2 V6 H10 M8,10 h7 v7 h-7 z</StreamGeometry>
     <StreamGeometry x:Key="DrawIcon">M3,17 L5,12 L14,3 L17,6 L8,15 Z</StreamGeometry>
-    <StreamGeometry x:Key="StraightIcon">M3,16 L9,6 L17,10 M7.5,4.5 h3 v3 h-3 z</StreamGeometry>
+    <!-- A ruler (after 0.18.0: the old nodes icon looked like Edit shape, the project owner said). -->
+    <StreamGeometry x:Key="StraightIcon">M2.5,13.5 L13.5,2.5 L17.5,6.5 L6.5,17.5 Z M5.5,10.5 L7.5,12.5 M8,8 L9.5,9.5 M10.5,5.5 L12.5,7.5</StreamGeometry>
     <StreamGeometry x:Key="EraseIcon">M4,13 L11,5 L17,10 L11,17 L7,17 Z M3,17 H17</StreamGeometry>
     <StreamGeometry x:Key="SplitIcon">M3,3 h14 v14 h-14 z M3,9 L10,10 L17,7 M10,10 V17</StreamGeometry>
     <StreamGeometry x:Key="PaintIcon">M4,9 L10,3 L16,9 L10,15 Z M16,12 C17,14 18,15 17,16 C16,17 15,16 16,12</StreamGeometry>
@@ -157,6 +158,7 @@
           <Separator />
           <MenuItem x:Name="MergeButton" Header="_Merge selected provinces" InputGesture="Ctrl+M" Click="OnMergeClick" />
           <MenuItem x:Name="FitButton" Header="_Fit selected to neighbours" Click="OnFitSelectedClick" />
+          <MenuItem x:Name="FreezeMenuItem" Header="F_reeze routes of selected provinces" Click="OnFreezeClick" ToolTip.Tip="Each styled border of the selected provinces gets a route that is exactly its line now (Edit routes then starts from what you see)" />
         </MenuItem>
         <MenuItem Header="_View">
           <MenuItem x:Name="LegendMenuItem" Header="Show the _legend" InputGesture="L" Click="OnLegendMenuClick">
@@ -195,6 +197,14 @@
           <MenuItem x:Name="LookMenuItem" Header="Names and borders _look..." Click="OnLookMenuClick" />
           <Separator />
           <MenuItem x:Name="ZoomAllMenuItem" Header="_Zoom to the whole map" Click="OnZoomAllClick" />
+          <Separator />
+          <!-- Format 1.11: tags and hidden attributes and groups. -->
+          <MenuItem x:Name="ShowHiddenMenuItem" Header="Show _hidden attributes and groups" Click="OnShowHiddenClick">
+            <MenuItem.Icon>
+              <CheckBox x:Name="ShowHiddenMenuCheck" IsChecked="False" IsHitTestVisible="False" />
+            </MenuItem.Icon>
+          </MenuItem>
+          <MenuItem x:Name="TagsMenuItem" Header="Hide or show by _tag..." Click="OnTagsClick" />
         </MenuItem>
         <MenuItem Header="_Map">
           <MenuItem x:Name="NewDateMenuItem" Header="_New history date..." />
@@ -252,6 +262,10 @@
             <RadioButton x:Name="EraserLinesRadio" GroupName="EraserMode" Content="Borders" IsChecked="True" Click="OnSelectOptionClick" ToolTip.Tip="Click or drag over borders: each border touched is erased" />
             <RadioButton x:Name="EraserRectangleRadio" GroupName="EraserMode" Content="Rectangle" Click="OnSelectOptionClick" ToolTip.Tip="Drag a rectangle: every province, city, lone line and river inside it is erased (one undo step)" />
             <RadioButton x:Name="EraserLassoRadio" GroupName="EraserMode" Content="Lasso" Click="OnSelectOptionClick" ToolTip.Tip="Drag a free shape: every province, city, lone line and river inside it is erased (one undo step)" />
+            <!-- After 0.18.0 (the project owner's request): a round brush erasing every border it touches. -->
+            <RadioButton x:Name="EraserBrushRadio" GroupName="EraserMode" Content="Brush" Click="OnSelectOptionClick" ToolTip.Tip="Click or drag: every border inside the circle round the cursor is erased (one undo step per drag)" />
+            <TextBlock Text="Size" Margin="6,0,0,0" />
+            <Slider x:Name="EraserBrushSlider" Minimum="5" Maximum="150" Value="30" Width="110" ToolTip.Tip="The brush's radius, in pixels on screen" />
           </WrapPanel>
           <!-- Edit shape. -->
           <WrapPanel x:Name="ShapeControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
@@ -262,6 +276,7 @@
             <Button x:Name="DeleteNodesButton" Content="Delete nodes" Click="OnDeleteNodesClick" ToolTip.Tip="Deletes the selected nodes (Delete). Junctions, where borders meet, can only be moved. Also: Ctrl+Alt+click a node" />
             <Border Classes="separator" />
             <Button x:Name="RestyleButton" Content="Give the Draw tool's style" Click="OnRestyleClick" ToolTip.Tip="The borders of the selected nodes (no node selected: every border shown) are made again in the Draw tool's line style and roughness. Gives a style back to a border that lost it" />
+            <Button x:Name="FreezeButton" Content="Freeze routes" Click="OnFreezeClick" ToolTip.Tip="The borders of the selected nodes (no node selected: every border shown) get a route that is exactly their line now; the line does not move. Edit routes then starts from what you see" />
           </WrapPanel>
           <!-- Paint: the value to paint, for the map mode shown. -->
           <WrapPanel x:Name="PaintControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
@@ -271,8 +286,19 @@
             <ComboBox x:Name="PaintValueBox" Width="200" Margin="0,0,6,0" />
             <!-- Group levels only (0.18.0): find a group among thousands, and star the one painted. -->
             <Button x:Name="PaintFindButton" Content="Find..." Click="OnPaintFindClick" IsVisible="False" ToolTip.Tip="Search among all the groups of this level (favourites first, sort, show on map)" />
-            <Button x:Name="PaintStarButton" Content="☆" Click="OnPaintStarClick" IsVisible="False" ToolTip.Tip="Make the group painted a favourite (or not): favourites come first in the lists" />
+            <Button x:Name="PaintStarButton" Content="☆" Click="OnPaintStarClick" IsVisible="False" ToolTip.Tip="Make the value painted a favourite (or not): with more than 10 values, only favourites are listed" />
+            <!-- After 0.18.0: more than 10 values list only the favourites, unless "All" is ticked. -->
+            <CheckBox x:Name="PaintAllCheck" Content="All" IsVisible="False" Margin="0,0,6,0" ToolTip.Tip="List every value, not only the favourites (with more than 10 values, only the favourites are listed)" />
+            <!-- Numbers only (after 0.18.0): set the value, or add or subtract it. -->
+            <ComboBox x:Name="PaintNumberModeBox" Width="110" Margin="0,0,6,0" IsVisible="False" SelectedIndex="0" ToolTip.Tip="Set: every province gets the number. Add or Subtract: each province's own value changes by the number (no value counts as 0)">
+              <ComboBoxItem Content="Set to" />
+              <ComboBoxItem Content="Add" />
+              <ComboBoxItem Content="Subtract" />
+            </ComboBox>
             <TextBox x:Name="PaintTextBox" Width="160" Margin="0,0,6,0" IsVisible="False" PlaceholderText="value (empty: none)" />
+            <Border Classes="separator" />
+            <TextBlock Text="Brush" />
+            <Slider x:Name="PaintBrushSlider" Minimum="0" Maximum="150" Value="0" Width="110" ToolTip.Tip="The brush's radius in pixels: 0 paints only the province under the cursor's point; bigger paints every province under a circle" />
           </WrapPanel>
           <!-- River: the effects of new rivers. -->
           <WrapPanel x:Name="RiverControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
@@ -363,6 +389,8 @@
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <TextBlock Text="Map mode" VerticalAlignment="Center" Margin="0,0,6,0" />
           <ComboBox x:Name="MapModeBox" Width="190" ToolTip.Tip="What the colours show (keys 1 to 9 and 0)" />
+          <!-- Format 1.11: only the attributes with one tag in the list. -->
+          <ComboBox x:Name="MapTagBox" Width="120" Margin="6,0,0,0" ToolTip.Tip="Show in the Map mode list only the attributes with this tag (tags are set in Attributes > Edit...)" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
           <Border Classes="separator" />

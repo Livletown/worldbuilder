@@ -7,6 +7,9 @@
 // Everything changes the attribute window's draft only: nothing reaches
 // the map until OK there (Cancel there drops it all), as before.
 //
+// FORMAT 1.11: under the name, the group's tags and "Hidden", and, in an
+// overlapping family, "Also in": its other larger groups (GroupListWindowLinks.cs).
+//
 // WHY A SEPARATE WINDOW: the project owner's request. With thousands of
 // groups, the attribute window listed every one of them, one row of boxes
 // each; he asked for the list to open in its own window, on a button.
@@ -23,7 +26,7 @@ using Worldbuilder.Model.Attributes;
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The groups of one level, editable (see the file header). Example: <c>await GroupListWindow.ShowAsync(owner, draft, level, previous);</c>.</summary>
-public sealed class GroupListWindow : Window
+public sealed partial class GroupListWindow : Window
 {
     private readonly AttributeDraft draft;
     private readonly LevelDraft level;
@@ -117,7 +120,8 @@ public sealed class GroupListWindow : Window
             // larger group and "last used" come from the family as it is there.
             ProvinceGroup? old = previous?.FindGroup(group.Id);
             string larger = old?.ParentId == null ? "" : previous!.FindGroup(old.ParentId)?.Name ?? "";
-            rows.Add(new GroupRow(group.Id, group.Name, group.ColourText, larger, group.Favourite, old?.LastUsed ?? 0, i));
+            rows.Add(new GroupRow(group.Id, group.Name, group.ColourText, LargerNames(larger, group), group.Favourite, old?.LastUsed ?? 0, i,
+                group.TagsText, group.Hidden));
         }
 
         return rows;
@@ -175,5 +179,10 @@ public sealed class GroupListWindow : Window
         };
         line.Children.Add(remove);
         editor.Children.Add(line);
+        editor.Children.Add(MakeLabelsLine(group));
+        if (draft.GroupsMayOverlap)
+        {
+            editor.Children.Add(MakeAlsoInLine(group));
+        }
     }
 }

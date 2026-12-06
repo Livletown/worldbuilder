@@ -23,7 +23,8 @@ public sealed class CategoryChoice
     /// <param name="name">The name shown to the user (may be empty).</param>
     /// <param name="colour">Its colour on the map.</param>
     /// <param name="extras">Fields from newer app versions, kept unchanged; null means none.</param>
-    public CategoryChoice(string id, string name, MapColour colour, ExtraFields? extras = null)
+    /// <param name="favourite">True when the user starred it (format 1.11).</param>
+    public CategoryChoice(string id, string name, MapColour colour, ExtraFields? extras = null, bool favourite = false)
     {
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(name);
@@ -31,6 +32,7 @@ public sealed class CategoryChoice
         Name = name;
         Colour = colour;
         Extras = extras ?? ExtraFields.None;
+        Favourite = favourite;
     }
 
     /// <summary>The choice's stable ID.</summary>
@@ -44,4 +46,15 @@ public sealed class CategoryChoice
 
     /// <summary>Fields from newer app versions, kept unchanged.</summary>
     public ExtraFields Extras { get; }
+
+    /// <summary>True when the user starred this choice (shown in the Paint tool's short list).</summary>
+    public bool Favourite { get; }
+
+    /// <summary>A copy with the star set or taken away.</summary>
+    /// <param name="favourite">True for a favourite.</param>
+    /// <returns>The new choice (this one is unchanged).</returns>
+    public CategoryChoice WithFavourite(bool favourite)
+    {
+        return new CategoryChoice(Id, Name, Colour, Extras, favourite);
+    }
 }

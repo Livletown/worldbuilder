@@ -52,11 +52,7 @@ public sealed partial class MainWindow
         session = new EditingSession(MapArea, editor);
         session.StatusMessage += (sender, message) => MessageText.Text = message;
         session.MapChanged += (sender, e) => UpdateButtons();
-        editor.BackgroundChanged += (sender, e) =>
-        {
-            PlacePicture(editor.Background);
-            UpdateButtons();
-        };
+        editor.BackgroundChanged += (sender, e) => OnBackgroundChanged(editor);
         // The bytes are kept only when they really are a picture: a map file
         // from someone else could name any file in its folder, and keeping
         // non-image bytes would copy that file on the next save.
@@ -70,6 +66,7 @@ public sealed partial class MainWindow
         session.UseTool(SelectedTool());
         ApplyToolOptions();
         ConnectPaint(editor);
+        ApplyNumberMode();
         ApplyStyleChoice();
         ConnectAttributes(editor);
         ConnectLook(editor);
@@ -232,7 +229,10 @@ public sealed partial class MainWindow
         session.Transformer.RegenerateStyles = RegenerateCheckBox.IsChecked == true;
         session.Eraser.Mode = EraserRectangleRadio.IsChecked == true ? EraserMode.Rectangle
             : EraserLassoRadio.IsChecked == true ? EraserMode.Lasso
+            : EraserBrushRadio.IsChecked == true ? EraserMode.Brush
             : EraserMode.Lines;
+        session.Eraser.BrushPixels = EraserBrushSlider.Value;
+        session.Painter.BrushPixels = PaintBrushSlider.Value;
         if (session.ShapeEditor.EditRoutes != (RoutesCheckBox.IsChecked == true))
         {
             session.ShapeEditor.EditRoutes = RoutesCheckBox.IsChecked == true;
@@ -248,6 +248,12 @@ public sealed partial class MainWindow
     private void OnRestyleClick(object? sender, RoutedEventArgs e)
     {
         session?.RestyleShapeBorders();
+    }
+
+    // "Freeze routes" (Edit menu and Edit shape tool bar, after 0.18.0).
+    private void OnFreezeClick(object? sender, RoutedEventArgs e)
+    {
+        session?.FreezeRoutes();
     }
 
     private void OnAddNodesClick(object? sender, RoutedEventArgs e)

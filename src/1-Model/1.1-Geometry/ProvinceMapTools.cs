@@ -87,6 +87,15 @@ public sealed partial class ProvinceMap
         return BorderFinder.FindNearest(graph, where, distance);
     }
 
+    /// <summary>Every border (or lone line) that comes within the distance of a position, sorted by ID.</summary>
+    /// <param name="where">The centre, for example under the eraser's brush.</param>
+    /// <param name="distance">The radius in map units, greater than 0.</param>
+    /// <returns>A new list of border IDs (empty when none is that near).</returns>
+    public List<string> FindBordersNear(Position where, double distance)
+    {
+        return BorderFinder.FindAllNear(graph, where, distance);
+    }
+
     /// <summary>
     /// Erases borders. Two provinces separated by an erased border become
     /// one (the larger keeps its ID and name); a province whose coast is

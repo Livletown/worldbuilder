@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -151,6 +151,15 @@ public sealed class OldFileTests
         Assert.Equal(AtLeast(version, 9) ? 3 : 0, AtLeast(version, 3) ? lakeland.LastUsed : 0);
         Assert.Equal(AtLeast(version, 10), map.Look.ShowNames && map.Look.Borders == Model.Labels.BorderDisplay.ValuesOnly);
         Assert.Equal(AtLeast(version, 10) ? "Palatino Linotype" : "Georgia", map.Look.FontFamily);
+        // 1.11: a starred choice, an overlapping family (Lakeland also in a
+        // second realm, which is hidden, and mainly in it from 1204), tags,
+        // a hidden attribute.
+        Assert.Equal(AtLeast(version, 11), AtLeast(version, 2) && map.Attributes.Find("at-culture")!.FindChoice("ch-westron")!.Favourite);
+        Assert.Equal(AtLeast(version, 11), AtLeast(version, 3) && map.Attributes.Find("at-geography")!.GroupsMayOverlap);
+        Assert.Equal(AtLeast(version, 11) ? 1 : 0, AtLeast(version, 3) ? lakeland.OtherParentIds.Count : 0);
+        Assert.Equal(AtLeast(version, 11) ? 1 : 0, AtLeast(version, 3) ? lakeland.ParentChanges.Count : 0);
+        Assert.Equal(AtLeast(version, 11), AtLeast(version, 2) && map.Attributes.Find("at-notes")!.Hidden);
+        Assert.Equal(AtLeast(version, 11) ? 1 : 0, AtLeast(version, 2) ? map.Attributes.Find("at-notes")!.Tags.Count : 0);
         if (version.Major == 1 && version.Minor == 7)
         {
             Assert.Equal(9000, map.Time.StateAt("dt-1066").ValueOf("at-population", "ct-westhold")?.Number);

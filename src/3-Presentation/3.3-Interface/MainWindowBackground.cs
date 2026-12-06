@@ -11,6 +11,16 @@
 // On loading, the image is placed over the part of the map in view,
 // keeping its proportions.
 //
+// UNDO (after 0.18.0, the project owner's request): adding, removing,
+// switching and moving images are steps of the map's undo history
+// (MapEditorBackground.cs). The editor's steps hold only names and places,
+// so this window remembers the bytes of every image it has seen
+// ("imageBytes", one entry per image object), and whenever the editor
+// says the images changed (OnBackgroundChanged), it shows the picture of
+// the image that is now shown. An image the window has never seen can only
+// be the shown image moved by the Move image tool: it keeps the bytes of
+// the image shown just before.
+//
 // SHOW OR HIDE (after 0.15.0, the project owner's request): the "Show the
 // image" box (and View > Show the background image) hides the image for
 // now without removing it. Whether it is hidden is not saved in the map
@@ -18,6 +28,7 @@
 // image shown.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
@@ -33,8 +44,16 @@ namespace Worldbuilder.Presentation.Interface;
 public sealed partial class MainWindow
 {
     // The background image file's bytes, kept for saving (null: no image,
-    // or its file was not found when the map was opened).
+    // or its file was not found when the map was opened). Always the bytes
+    // of the editor's shown image (OnBackgroundChanged keeps it so).
     private byte[]? backgroundBytes;
+
+    // The bytes of every image seen in this session. The key is the image
+    // OBJECT itself (ReferenceEqualityComparer), not its name and place: the
+    // same file chosen again from the same view, after it was changed in a
+    // drawing program, is a new picture (review finding). Undo puts back
+    // the very objects the editor kept, so they are found here. Null: file not found.
+    private Dictionary<BackgroundImage, byte[]?> imageBytes = new Dictionary<BackgroundImage, byte[]?>(ReferenceEqualityComparer.Instance);
 
     /// <summary>
     /// Shows an image file as the background to trace over, placed over the part
@@ -56,8 +75,10 @@ public sealed partial class MainWindow
         }
 
         ShowNewImage(placed.Value.Image, placed.Value.Picture, bytes);
-        editor!.SetBackground(placed.Value.Image);
-        MessageText.Text = "Background image shown. It is saved beside the map file.";
+        // SetBackgrounds always records a step, even when the name and place
+        // are the same as the image shown (a changed file chosen again).
+        editor!.SetBackgrounds(placed.Value.Image, editor.OtherBackgrounds, "Choose image");
+        MessageText.Text = "Background image shown. It is saved beside the map file (Ctrl+Z takes it away).";
         return true;
     }
 
@@ -91,13 +112,14 @@ public sealed partial class MainWindow
         return (new BackgroundImage(safeName, area), picture);
     }
 
-    // Puts a newly chosen picture on screen (the caller then tells the editor).
+    // Gets a newly chosen picture ready (the caller then tells the editor,
+    // and OnBackgroundChanged puts it on screen). The picture was only
+    // needed to know the image's size.
     private void ShowNewImage(BackgroundImage image, Bitmap picture, byte[] bytes)
     {
-        backgroundBytes = bytes;
+        imageBytes[image] = bytes;
+        picture.Dispose();
         ShowImage(true);  // a newly chosen image is always shown
-        session!.BackgroundMover.ForgetMoves();  // the old image's moves mean nothing for the new one
-        ShowPicture(image, picture);
         if (OpacitySlider.Value > 0.6)
         {
             // Make the map see-through at once, or the image stays hidden.
@@ -124,6 +146,39 @@ public sealed partial class MainWindow
             MessageText.Text = "The image could not be opened: " + problem.Message;
             return null;
         }
+    }
+
+    // The editor's images changed (a new step, undo or redo): shows the
+    // picture of the image now shown, and keeps the bytes to save in the
+    // editor's order (see "UNDO" in the file header).
+    private void OnBackgroundChanged(MapEditor editor)
+    {
+        BackgroundImage? shown = editor.Background;
+        if (shown != null && !imageBytes.ContainsKey(shown))
+        {
+            imageBytes[shown] = backgroundBytes;  // never seen: the shown image moved
+        }
+
+        byte[]? bytes = shown == null ? null : imageBytes[shown];
+        bool otherPicture = shown == null || !ReferenceEquals(bytes, backgroundBytes)
+            || (bytes != null && MapArea.Painter.BackgroundImage == null);
+        backgroundBytes = bytes;
+        otherBytes = new List<byte[]?>();
+        foreach (BackgroundImage kept in editor.OtherBackgrounds)
+        {
+            otherBytes.Add(imageBytes.TryGetValue(kept, out byte[]? keptBytes) ? keptBytes : null);
+        }
+
+        if (otherPicture)
+        {
+            ShowPicture(shown, MakePicture(bytes));
+        }
+        else
+        {
+            PlacePicture(shown);
+        }
+
+        UpdateButtons();
     }
 
     // Moves the picture on screen to the background's place (after the
@@ -199,7 +254,7 @@ public sealed partial class MainWindow
 
     private void OnRemoveImageClick(object? sender, RoutedEventArgs e)
     {
-        RemoveShownImage();  // MainWindowSeveralImages.cs: the next kept image is shown
+        RemoveBackgroundImage();  // MainWindowSeveralImages.cs: the next kept image is shown
     }
 
     /// <summary>True when the background image is shown (it may also be hidden for now: View menu, Background tab).</summary>

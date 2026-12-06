@@ -14,7 +14,10 @@
 // holds the names and places (MapEditor.Background and OtherBackgrounds),
 // this window holds the files' bytes: backgroundBytes for the shown image,
 // otherBytes for the others, in the same order as the editor's list (an
-// entry is null when that file was not found beside the map file).
+// entry is null when that file was not found beside the map file). Both
+// are worked out again by OnBackgroundChanged after every change, undo
+// and redo included: each button below only tells the editor the new list,
+// as one undo step.
 
 using System;
 using System.Collections.Generic;
@@ -70,9 +73,8 @@ public sealed partial class MainWindow
         // the editor is told once, with the whole new list.
         List<BackgroundImage> others = new List<BackgroundImage>(editor.OtherBackgrounds);
         others.Insert(0, editor.Background);
-        otherBytes.Insert(0, backgroundBytes);
         ShowNewImage(placed.Value.Image, placed.Value.Picture, bytes);
-        editor.SetBackgrounds(placed.Value.Image, others);
+        editor.SetBackgrounds(placed.Value.Image, others, "Add image");
         MessageText.Text = "Image added and shown; the map now has " + BackgroundImageCount + " images (Next image switches).";
         return true;
     }
@@ -89,55 +91,48 @@ public sealed partial class MainWindow
 
         List<BackgroundImage> others = new List<BackgroundImage>(editor.OtherBackgrounds);
         BackgroundImage next = others[0];
-        byte[]? nextBytes = otherBytes[0];
         others.RemoveAt(0);
         others.Add(editor.Background);
-        otherBytes.RemoveAt(0);
-        otherBytes.Add(backgroundBytes);
-        ShowKeptImage(editor, next, nextBytes, others);
+        editor.SetBackgrounds(next, others, "Next image");
         MessageText.Text = "Showing " + next.FileName + " (" + BackgroundImageCount + " images).";
         return true;
     }
 
-    // Shows a kept image (its bytes may be missing: the place stays, with
-    // no picture). The Move image tool's history belongs to the old image.
-    private void ShowKeptImage(MapEditor editor, BackgroundImage image, byte[]? bytes, List<BackgroundImage> others)
-    {
-        backgroundBytes = bytes;
-        session!.BackgroundMover.ForgetMoves();
-        ShowPicture(image, MakePicture(bytes));
-        editor.SetBackgrounds(image, others);
-    }
-
-    // Removes the shown image; the first kept one (if any) is shown instead.
-    private void RemoveShownImage()
+    /// <summary>Removes the shown image, as one undo step; the first kept one (if any) is shown instead.</summary>
+    public void RemoveBackgroundImage()
     {
         MapEditor? editor = session?.Editor;
-        if (editor == null || editor.OtherBackgrounds.Count == 0)
+        if (editor == null)
         {
-            backgroundBytes = null;
-            otherBytes = new List<byte[]?>();
-            ShowPicture(null, null);
-            session?.BackgroundMover.ForgetMoves();
-            session?.Editor.SetBackground(null);
-            MessageText.Text = "Background image removed.";
+            return;
+        }
+
+        if (editor.OtherBackgrounds.Count == 0)
+        {
+            editor.SetBackground(null, "Remove image");
+            MessageText.Text = "Background image removed (Ctrl+Z brings it back).";
             return;
         }
 
         List<BackgroundImage> others = new List<BackgroundImage>(editor.OtherBackgrounds);
         BackgroundImage next = others[0];
-        byte[]? nextBytes = otherBytes[0];
         others.RemoveAt(0);
-        otherBytes.RemoveAt(0);
-        ShowKeptImage(editor, next, nextBytes, others);
-        MessageText.Text = "Image removed; showing " + next.FileName + ".";
+        editor.SetBackgrounds(next, others, "Remove image");
+        MessageText.Text = "Image removed; showing " + next.FileName + " (Ctrl+Z brings it back).";
     }
 
-    // Keeps the bytes of the other images of a map just opened, one per
-    // image. As for the shown image, bytes that are not a picture are not
-    // kept (MainWindowToolbar.StartSession says why).
+    // Keeps the bytes of the images of a map just opened, one per image
+    // (the shown one's bytes are already in backgroundBytes). As for the
+    // shown image, bytes that are not a picture are not kept
+    // (MainWindowToolbar.StartSession says why).
     private void KeepOtherImages(MapEditor editor, IReadOnlyList<byte[]?>? bytes)
     {
+        imageBytes = new Dictionary<BackgroundImage, byte[]?>(ReferenceEqualityComparer.Instance);
+        if (editor.Background != null)
+        {
+            imageBytes[editor.Background] = backgroundBytes;
+        }
+
         otherBytes = new List<byte[]?>();
         for (int i = 0; i < editor.OtherBackgrounds.Count; i++)
         {
@@ -145,6 +140,7 @@ public sealed partial class MainWindow
             using (Bitmap? check = MakePicture(one))
             {
                 otherBytes.Add(check == null ? null : one);
+                imageBytes[editor.OtherBackgrounds[i]] = check == null ? null : one;
             }
         }
     }

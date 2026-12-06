@@ -11,6 +11,11 @@
 // The attribute books are never changed (AttributeBook.cs) and share most of
 // their memory, so keeping two per step is cheap; for a step that did not
 // touch attributes, both are the same object.
+//
+// BACKGROUND IMAGES (after 0.18.0, the project owner's request: Ctrl+Z must
+// take back adding or removing an image): a step may also hold the
+// background images before and after it (BackgroundsBefore/After). For the
+// other steps both are null: the images did not change.
 
 using System;
 using System.Collections.Generic;
@@ -83,4 +88,10 @@ public sealed class HistoryEntry
 
     /// <summary>The rivers and cities after the command (put back by redo).</summary>
     public MapFeatures FeaturesAfter { get; }
+
+    /// <summary>The background images before the step (put back by undo), or null when the step did not change them.</summary>
+    public BackgroundSet? BackgroundsBefore { get; init; }
+
+    /// <summary>The background images after the step (put back by redo), or null when the step did not change them.</summary>
+    public BackgroundSet? BackgroundsAfter { get; init; }
 }

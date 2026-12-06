@@ -102,6 +102,7 @@ internal static partial class AttributesJson
             writer.WriteString(FieldNames.Name, attribute.Name);
             writer.WriteString(FieldNames.Kind, KindName(attribute.Kind));
             WriteKindFields(writer, attribute);
+            WriteLabels(writer, attribute.Tags, attribute.Hidden);
             MapJsonWriter.WriteExtras(writer, attribute.Extras);
             writer.WriteEndObject();
         }
@@ -142,6 +143,11 @@ internal static partial class AttributesJson
                 writer.WriteString(FieldNames.Id, choice.Id);
                 writer.WriteString(FieldNames.Name, choice.Name);
                 writer.WriteString(FieldNames.Colour, choice.Colour.ToHex());
+                if (choice.Favourite)
+                {
+                    writer.WriteBoolean(FieldNames.Favourite, true);  // 1.11, written only when set
+                }
+
                 MapJsonWriter.WriteExtras(writer, choice.Extras);
                 writer.WriteEndObject();
             }
@@ -213,6 +219,14 @@ internal static partial class AttributesJson
             attribute = AttributeDefinition.MakeYesNo(id, name, yes, no, extras);
         }
 
+        // Tags and "hidden" (format 1.11), for every kind.
+        List<string> tags = item.Has(FieldNames.Tags) ? ReadTextList(item, FieldNames.Tags, problems) : new List<string>();
+        bool hidden = item.Has(FieldNames.Hidden) && item.TrueOrFalse(FieldNames.Hidden);
+        if (attribute != null && (tags.Count > 0 || hidden))
+        {
+            attribute = attribute.WithLabels(tags, hidden);
+        }
+
         return problems.Count > problemsBefore ? null : attribute;
     }
 
@@ -252,13 +266,14 @@ internal static partial class AttributesJson
             string name = choice.Text(FieldNames.Name);
             MapColour colour = ReadColour(choice, FieldNames.Colour, problems);
             ExtraFields extras = choice.Extras(FieldNames.KnownInChoice);
+            bool favourite = choice.Has(FieldNames.Favourite) && choice.TrueOrFalse(FieldNames.Favourite);
             if (!ids.Add(id))
             {
                 problems.Add(path + ": the ID '" + id + "' is used by an earlier choice of this attribute.");
                 continue;
             }
 
-            choices.Add(new CategoryChoice(id, name, colour, extras));
+            choices.Add(new CategoryChoice(id, name, colour, extras, favourite));
         }
 
         return choices;

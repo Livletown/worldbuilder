@@ -176,7 +176,9 @@ public sealed partial class AttributeBook
 
         foreach (KeyValuePair<string, AttributeValue> entry in values[familyId])
         {
-            if (family.GroupAtLevel(entry.Value.ChoiceId!, group.LevelId)?.Id == groupId)
+            // Through every parent (format 1.11: in an overlapping family a
+            // province may be in several groups of this level).
+            if (family.GroupsAtLevel(entry.Value.ChoiceId!, group.LevelId).Exists(found => found.Id == groupId))
             {
                 members.Add(entry.Key);
             }
@@ -184,6 +186,28 @@ public sealed partial class AttributeBook
 
         members.Sort(StringComparer.Ordinal);
         return members;
+    }
+
+    /// <summary>
+    /// Every tag used by the attributes and groups of this book (format 1.11),
+    /// each once (capitals ignored), sorted A to Z.
+    /// </summary>
+    /// <returns>A new list, empty when nothing is tagged.</returns>
+    public List<string> AllTags()
+    {
+        List<string> all = new List<string>();
+        foreach (AttributeDefinition attribute in Attributes)
+        {
+            all.AddRange(attribute.Tags);
+            foreach (ProvinceGroup group in attribute.Groups)
+            {
+                all.AddRange(group.Tags);
+            }
+        }
+
+        List<string> tags = new List<string>(TagList.Clean(all));
+        tags.Sort(StringComparer.OrdinalIgnoreCase);
+        return tags;
     }
 
     /// <summary>A new book without an attribute and without its values.</summary>

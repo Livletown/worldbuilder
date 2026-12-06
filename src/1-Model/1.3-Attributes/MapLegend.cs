@@ -123,6 +123,7 @@ public sealed class MapLegend
             }
 
             counts[key] = counts.GetValueOrDefault(key) + 1;
+            CountOtherGroups(attribute, value!, levelId, counts);
             if (attribute.Kind == AttributeKind.Number)
             {
                 smallest = smallest == null ? value!.Number : Math.Min(smallest.Value, value!.Number);
@@ -156,6 +157,24 @@ public sealed class MapLegend
         int index = attribute.LevelIndex(levelId);
         string levelName = index < 0 || attribute.Levels[index].Name.Length == 0 ? "(no name)" : attribute.Levels[index].Name;
         return name + ": " + levelName;
+    }
+
+    // Overlapping families (format 1.11): a province striped in several
+    // groups of the level shown counts in each of them, not only in its
+    // main group (KeyOf gives the main one).
+    private static void CountOtherGroups(AttributeDefinition attribute, AttributeValue value, string? levelId,
+        Dictionary<string, int> counts)
+    {
+        if (attribute.Kind != AttributeKind.Groups || levelId == null || !attribute.GroupsMayOverlap)
+        {
+            return;
+        }
+
+        List<ProvinceGroup> all = attribute.GroupsAtLevel(value.ChoiceId!, levelId);
+        for (int i = 1; i < all.Count; i++)
+        {
+            counts[all[i].Id] = counts.GetValueOrDefault(all[i].Id) + 1;
+        }
     }
 
     // The key of the legend line a value belongs to: the choice's ID, the
