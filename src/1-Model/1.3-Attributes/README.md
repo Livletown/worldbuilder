@@ -10,4 +10,6 @@
 
 **Time.** The book holds the values at ONE moment. Values that change by date (step 9) live in subset 1.4, which gives the state at a date as an ordinary book (`AttributeBook.WithValues`, `AttributeBook.Refitted` exist for it).
 
+**Dated moves (format 1.10).** A group may move to another larger group from a date on (`ParentChange.cs`, `AttributeDefinitionDated.cs`). This subset knows dates only by ID: subset 1.4 passes each date's ordering number to work out the family at a date.
+
 **Still to come.** Links to other entities (later, after the project owner's choice).
