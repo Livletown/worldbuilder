@@ -100,10 +100,13 @@ public sealed partial class MapEditor
     }
 
     // A styled border changed in place (same ID: its nodes edited one by
-    // one, or a junction moved) that got no recipe above keeps its own,
-    // with its guide's ends put on the border's new ends (0.17.2, the
-    // project owner's rule: a border never loses its style). Made again
-    // later (Scale tool, route mode), it follows the guide, not the edited nodes.
+    // one, a junction moved, joined with another border) that got no
+    // recipe above keeps its style (0.17.2, the project owner's rule: a
+    // border never loses its style): its old route with the ends put on
+    // the border's new ends, if that route still fits the line; otherwise a
+    // new route made from the present line (StyleRoutes.cs). Made again
+    // later (Scale tool, route mode), it follows the route, so details
+    // edited node by node are made anew then.
     private List<BorderRecipe> KeepChangedInPlace(List<BorderRecipe> setAside)
     {
         List<BorderRecipe> kept = new List<BorderRecipe>();
@@ -118,6 +121,14 @@ public sealed partial class MapEditor
             List<Position> guide = new List<Position>(old.Guide);
             guide[0] = line[0];
             guide[guide.Count - 1] = line[line.Count - 1];
+            TerrainStyle? style = StyleRegistry.Find(old.StyleName, old.StyleVersion)
+                ?? Features.FindCustomStyle(old.StyleName, old.StyleVersion);
+            double tolerance = StyleRoutes.Tolerance(style, old.Roughness, line, RecipePieces.EndTolerance);
+            if (!StyleRoutes.Fits(guide, line, tolerance))
+            {
+                guide = StyleRoutes.FromLine(line, tolerance);
+            }
+
             BorderRecipe moved = new BorderRecipe(old.BorderId, guide, old.StyleName, old.StyleVersion, old.Roughness,
                 old.Seed, old.Extras);
             recipes[old.BorderId] = moved;

@@ -162,7 +162,7 @@ public sealed class SplitProvinceCommandTests
     }
 
     [Fact]
-    public void Styled_borders_keep_their_recipes_and_softened_ones_do_not()
+    public void Styled_borders_keep_their_recipes_and_softened_ones_a_softer_roughness()
     {
         MapEditor editor = new MapEditor();
         string land = SplitTestMaps.TwoProvinces(editor);
@@ -179,10 +179,13 @@ public sealed class SplitProvinceCommandTests
 
         editor.Undo();
 
-        // 200 provinces of 600 km²: softened, so no recipe.
+        // 200 provinces of 600 km²: softened. Since 0.17.2 they keep the
+        // style anyway (the project owner's rule), with the roughness
+        // multiplied by the softening (below the plan's 0.5).
         SplitPlan small = SplitPlanner.Plan(editor.Map, land, SplitTestMaps.NoRivers, new SplitSettings { Number = 200 });
         SplitProvinceCommand softened = new SplitProvinceCommand(small);
         Assert.True(editor.Execute(softened).WasDone);
-        Assert.Empty(softened.MadeRecipes);
+        Assert.NotEmpty(softened.MadeRecipes);
+        Assert.Contains(softened.MadeRecipes, recipe => recipe.Roughness < small.Roughness);
     }
 }

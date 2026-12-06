@@ -36,7 +36,9 @@ public sealed partial class RecipePieceIndex
     /// <summary>
     /// The recipe of a border that is a piece of one of the lines, in either
     /// direction, or made of several such pieces joined end to end; null
-    /// when less than half of its length comes from styled lines.
+    /// when less than half of its length comes from styled lines. A joined
+    /// border takes the style of its longest part: parts drawn in another
+    /// style are made again in that one (see the file header).
     /// </summary>
     /// <param name="borderId">The border, for the new recipe.</param>
     /// <param name="line">The border's line, from its start to its end.</param>
@@ -80,35 +82,50 @@ public sealed partial class RecipePieceIndex
             return null;
         }
 
-        List<Position> guide = new List<Position>();
+        // First each part's recipe (or none), and the longest part found.
+        List<BorderRecipe?> found = new List<BorderRecipe?>();
         BorderRecipe? longest = null;
         double longestLength = 0;
-        double found = 0;
+        double foundLength = 0;
         double total = 0;
         foreach (List<Position> part in parts)
         {
             double length = LengthOf(part);
             total += length;
             BorderRecipe? recipe = OnePieceEitherWay(borderId, part);
+            found.Add(recipe);
             if (recipe != null)
             {
-                found += length;
+                foundLength += length;
                 if (length > longestLength)
                 {
                     longestLength = length;
                     longest = recipe;
                 }
             }
+        }
 
+        if (longest == null || foundLength < total / 2)
+        {
+            return null;
+        }
+
+        // Then the guide: each part's guide; a part found nowhere is
+        // simplified first (StyleRoutes.cs), so its old details are not
+        // doubled by the style's own when it is made again.
+        List<Position> guide = new List<Position>();
+        for (int i = 0; i < parts.Count; i++)
+        {
+            IReadOnlyList<Position> partGuide = found[i]?.Guide ?? StyleRoutes.FromLine(parts[i],
+                StyleRoutes.Tolerance(StyleRegistry.Find(longest.StyleName, longest.StyleVersion), longest.Roughness, parts[i], RecipePieces.EndTolerance));
             // Each part starts where the one before ended: that position once.
-            IReadOnlyList<Position> partGuide = recipe != null ? recipe.Guide : part;
             for (int k = guide.Count == 0 ? 0 : 1; k < partGuide.Count; k++)
             {
                 guide.Add(partGuide[k]);
             }
         }
 
-        if (longest == null || found < total / 2 || guide.Count < 2)
+        if (guide.Count < 2)
         {
             return null;
         }
@@ -120,19 +137,12 @@ public sealed partial class RecipePieceIndex
     // The line cut at its inner positions that were an end of a styled line.
     private List<List<Position>> CutAtOldJunctions(IReadOnlyList<Position> line)
     {
-        HashSet<Position> ends = new HashSet<Position>();
-        foreach ((BorderRecipe Recipe, List<Position> Line) whole in wholes)
-        {
-            ends.Add(whole.Line[0]);
-            ends.Add(whole.Line[whole.Line.Count - 1]);
-        }
-
         List<List<Position>> parts = new List<List<Position>>();
         List<Position> current = new List<Position> { line[0] };
         for (int k = 1; k < line.Count; k++)
         {
             current.Add(line[k]);
-            if (k < line.Count - 1 && ends.Contains(line[k]))
+            if (k < line.Count - 1 && lineEnds.Contains(line[k]))
             {
                 parts.Add(current);
                 current = new List<Position> { line[k] };

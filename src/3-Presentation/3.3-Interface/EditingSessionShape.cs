@@ -68,7 +68,9 @@ public sealed partial class EditingSession
         RestyleBordersCommand command = new RestyleBordersCommand(borders, choice, touch);
         CommandResult result = Editor.Execute(command);
         StatusMessage?.Invoke(this, result.WasDone
-            ? result.CommandName + ": " + borders.Count + " border(s) in " + style.DisplayName + " (Ctrl+Z to undo)."
+            ? result.CommandName + ": " + borders.Count + " border(s) in " + style.DisplayName
+                + (command.KeptLines > 0 ? " (" + command.KeptLines + " kept their line: the style would touch itself there)" : "")
+                + " (Ctrl+Z to undo)."
             : "Not done: " + result.RefusalReason);
         return result;
     }

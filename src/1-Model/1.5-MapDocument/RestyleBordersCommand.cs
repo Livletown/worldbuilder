@@ -11,10 +11,11 @@
 // project owner's island had lost its style this way: this gives it back.
 // It can also simply restyle borders in another style.
 //
-// THE ROUTE: the present line simplified (Douglas-Peucker, LineSimplifier
-// in 1.1) with a tolerance as large as the style's own big wiggles (its big
-// layer's farthest distance from the route, at the chosen roughness): the
-// old details are smoothed away, the general shape stays.
+// THE ROUTE: the present line simplified as large as the style's own big
+// wiggles (StyleRoutes.cs): the old details are smoothed away, the general
+// shape stays. Known limit: when one new line would touch another border,
+// the whole command is refused (the map cannot be put back border by
+// border inside a command); trying again gives other random patterns.
 // A border whose new line would come too close to itself with six seeds
 // keeps its present line, but still gets the recipe (inferred: keeping the
 // style is what matters; the next resize makes it again).
@@ -34,6 +35,7 @@ public sealed class RestyleBordersCommand : IMapCommand, IMakesRecipes
 {
     private readonly List<string> borderIds;
     private readonly BorderStyleChoice style;
+    private readonly double roughness;
     private readonly double touchDistance;
     private readonly List<BorderRecipe> madeRecipes = new List<BorderRecipe>();
 
@@ -58,6 +60,8 @@ public sealed class RestyleBordersCommand : IMapCommand, IMakesRecipes
         }
 
         this.style = style;
+        // Clamped once, so the line, the route and the recipe use the same value.
+        roughness = Math.Clamp(style.Roughness, BorderRecipe.MinimumRoughness, BorderRecipe.MaximumRoughness);
         this.touchDistance = touchDistance;
     }
 
@@ -92,7 +96,7 @@ public sealed class RestyleBordersCommand : IMapCommand, IMakesRecipes
             }
 
             List<Position> line = map.FullLine(map.GetBorder(borderId));
-            List<Position> guide = LineSimplifier.Simplify(line, RouteTolerance(line));
+            List<Position> guide = StyleRoutes.FromLine(line, StyleRoutes.Tolerance(style.Style, roughness, line, touchDistance));
             List<Position>? made = Generate(guide, ref seed);
             if (made == null || made.Count < 2)
             {
@@ -103,7 +107,7 @@ public sealed class RestyleBordersCommand : IMapCommand, IMakesRecipes
                 reshape.SetInnerLine(borderId, made.GetRange(1, made.Count - 2));
             }
 
-            madeRecipes.Add(new BorderRecipe(borderId, guide, style.Style.Name, style.Style.Version, style.Roughness, seed));
+            madeRecipes.Add(new BorderRecipe(borderId, guide, style.Style.Name, style.Style.Version, roughness, seed));
             seed = unchecked(seed + 1);
         }
 
@@ -111,7 +115,8 @@ public sealed class RestyleBordersCommand : IMapCommand, IMakesRecipes
         if (changes.WasRefused)
         {
             madeRecipes.Clear();
-            return changes.RefusalReason;
+            return changes.RefusalReason + " (a new border would touch another one: try again for another random "
+                + "pattern, or select fewer provinces)";
         }
 
         return null;
@@ -122,7 +127,6 @@ public sealed class RestyleBordersCommand : IMapCommand, IMakesRecipes
     // Null when every seed fails.
     private List<Position>? Generate(List<Position> guide, ref int seed)
     {
-        double roughness = Math.Clamp(style.Roughness, BorderRecipe.MinimumRoughness, BorderRecipe.MaximumRoughness);
         for (int attempt = 0; attempt < 6; attempt++)
         {
             int tried = unchecked(seed + attempt);
@@ -135,20 +139,5 @@ public sealed class RestyleBordersCommand : IMapCommand, IMakesRecipes
         }
 
         return null;
-    }
-
-    // How far the route may be from the present line (see the file header):
-    // the style's big wiggles at this roughness, or a hundredth of the
-    // line's length for a style without layers, never zero.
-    private double RouteTolerance(List<Position> line)
-    {
-        double length = 0;
-        for (int i = 0; i < line.Count - 1; i++)
-        {
-            length += SegmentMath.Distance(line[i], line[i + 1]);
-        }
-
-        double wiggle = style.Style is WalkStyle walk ? walk.Settings.Big.MaxDistance * 2 * style.Roughness : 0;
-        return Math.Max(Math.Max(wiggle, length / 100), touchDistance);
     }
 }
