@@ -25,15 +25,28 @@ public sealed class RecipePieceIndex
 {
     private readonly List<(BorderRecipe Recipe, List<Position> Line)> wholes;
     private readonly Dictionary<Position, List<int>> linesAt = new Dictionary<Position, List<int>>();
+    private readonly List<HashSet<Position>> positionsOf = new List<HashSet<Position>>();
+    private readonly double tolerance;
 
     /// <summary>Builds the look-up table.</summary>
     /// <param name="styledLines">Each styled line with its recipe; the line runs from its start to its end.</param>
     public RecipePieceIndex(IEnumerable<(BorderRecipe Recipe, List<Position> Line)> styledLines)
+        : this(styledLines, RecipePieces.EndTolerance)
+    {
+    }
+
+    /// <summary>Builds the look-up table, with a chosen tolerance (see <see cref="RecipePieces.PieceOf(BorderRecipe, IReadOnlyList{Position}, string, IReadOnlyList{Position}, double)"/>).</summary>
+    /// <param name="styledLines">Each styled line with its recipe; the line runs from its start to its end.</param>
+    /// <param name="tolerance">How far, in map units, a position of a piece may be from its whole line.
+    /// Example: the fit distance after a resize with "Fit to neighbours".</param>
+    public RecipePieceIndex(IEnumerable<(BorderRecipe Recipe, List<Position> Line)> styledLines, double tolerance)
     {
         ArgumentNullException.ThrowIfNull(styledLines);
+        this.tolerance = tolerance;
         wholes = new List<(BorderRecipe Recipe, List<Position> Line)>(styledLines);
         for (int i = 0; i < wholes.Count; i++)
         {
+            positionsOf.Add(new HashSet<Position>(wholes[i].Line));
             foreach (Position p in wholes[i].Line)
             {
                 if (!linesAt.TryGetValue(p, out List<int>? list))
@@ -64,16 +77,34 @@ public sealed class RecipePieceIndex
     {
         ArgumentNullException.ThrowIfNull(borderId);
         ArgumentNullException.ThrowIfNull(line);
-        // A piece needs an inner position (RecipePieces: 3 positions or more),
-        // and every inner position lies on the whole line.
-        if (line.Count < 3 || !linesAt.TryGetValue(line[1], out List<int>? candidates))
+        // A piece needs an inner position that is one of the whole line's
+        // own (RecipePieces, step 1). Those positions tell which lines to
+        // try. Every inner position is looked up, not only the second one:
+        // fitting to neighbours can add positions on the line's segments,
+        // or pull one exactly onto another styled line (0.17.1 fix).
+        if (line.Count < 3)
         {
             return null;
         }
 
+        List<int> candidates = new List<int>();
+        for (int k = 1; k < line.Count - 1; k++)
+        {
+            if (linesAt.TryGetValue(line[k], out List<int>? here))
+            {
+                foreach (int i in here)
+                {
+                    if (!candidates.Contains(i))
+                    {
+                        candidates.Add(i);
+                    }
+                }
+            }
+        }
+
         foreach (int i in candidates)
         {
-            BorderRecipe? recipe = RecipePieces.PieceOf(wholes[i].Recipe, wholes[i].Line, borderId, line);
+            BorderRecipe? recipe = RecipePieces.PieceOf(wholes[i].Recipe, wholes[i].Line, positionsOf[i], borderId, line, tolerance);
             if (recipe != null)
             {
                 return recipe;

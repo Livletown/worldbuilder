@@ -145,6 +145,29 @@ public sealed class AttributeDraft
         return level;
     }
 
+    /// <summary>
+    /// Inserts an empty level just below another one (between it and the
+    /// next smaller level, 0.17.1). When the family is saved, each larger
+    /// group with smaller groups inside gets one group on the new level
+    /// (FamilyDraft.cs), so no province leaves any group.
+    /// </summary>
+    /// <param name="above">The level the new one goes just below.</param>
+    /// <returns>The new level.</returns>
+    /// <exception cref="ArgumentException">The level is not in <see cref="Levels"/>.</exception>
+    public LevelDraft InsertLevelBelow(LevelDraft above)
+    {
+        ArgumentNullException.ThrowIfNull(above);
+        int index = Levels.IndexOf(above);
+        if (index < 0)
+        {
+            throw new ArgumentException("The level is not one of this family's.", nameof(above));
+        }
+
+        LevelDraft level = new LevelDraft();
+        Levels.Insert(index, level);
+        return level;
+    }
+
     /// <summary>Removes a level and every group on it.</summary>
     /// <param name="level">The level.</param>
     public void RemoveLevel(LevelDraft level)

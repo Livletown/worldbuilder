@@ -5,9 +5,11 @@
 // level its groups (name, colour, Remove). The user names everything:
 // nothing is built in (Alban's rule, 5 December 2026).
 //
-// WHY LEVELS ARE ADDED ONLY AT THE ENDS: see FamilyDraft.cs (moving a level
-// in between would break which group lies in which). Which group lies in
-// which is set from the side panel, with the provinces selected.
+// LEVELS are added at either end, or inserted between two levels ("Insert
+// a level below", 0.17.1), never moved: see FamilyDraft.cs (moving a level
+// would break which group lies in which; an inserted level gets one new
+// group per larger group, so nothing breaks). Which group lies in which is
+// set from the side panel, with the provinces selected.
 
 using Avalonia;
 using Avalonia.Controls;
@@ -92,6 +94,22 @@ public sealed partial class AttributeDialog
             FillKindArea();
         };
         block.Children.Add(add);
+
+        // Between this level and the next smaller one (not below the smallest:
+        // "Add a smaller level" does that).
+        if (index > 0)
+        {
+            Button insert = new Button { Content = "Insert a level below this one" };
+            ToolTip.SetTip(insert, "On OK, each group of this level with smaller groups inside gets one group on the new level, "
+                + "with its name and colour, so no province leaves a group. Rename, merge or split them afterwards.");
+            insert.Click += (sender, e) =>
+            {
+                draft.InsertLevelBelow(level);
+                FillKindArea();
+            };
+            block.Children.Add(insert);
+        }
+
         return frame;
     }
 

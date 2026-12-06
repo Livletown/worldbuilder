@@ -210,7 +210,7 @@ internal static partial class ProvinceMover
             planned.Add(outline);
             bool pulled = false;
             List<Position> final = fitDistance > 0
-                ? OutlineFitter.SnapToBorders(graph, OutlineFitter.Densify(outline, fitDistance / 2), fitDistance, out pulled)
+                ? OutlineFitter.FitToBorders(graph, outline, fitDistance, out pulled)
                 : outline;
             pulledAny = pulledAny || pulled;
             // Fitting can pull a tiny outline onto a single junction: then

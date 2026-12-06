@@ -234,9 +234,10 @@
           <!-- Paint: the value to paint, for the map mode shown. -->
           <WrapPanel x:Name="PaintControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
             <TextBlock Text="Value" />
+            <!-- Just right of "Value" (the project owner's wish, 0.17.1): "Select a map mode" when nothing can be painted yet. -->
+            <TextBlock x:Name="PaintHint" Opacity="0.7" Margin="0,0,6,0" />
             <ComboBox x:Name="PaintValueBox" Width="200" Margin="0,0,6,0" />
             <TextBox x:Name="PaintTextBox" Width="160" Margin="0,0,6,0" IsVisible="False" PlaceholderText="value (empty: none)" />
-            <TextBlock x:Name="PaintHint" Opacity="0.7" />
           </WrapPanel>
           <!-- River: the effects of new rivers. -->
           <WrapPanel x:Name="RiverControls" Classes="controls" Orientation="Horizontal" IsVisible="False">

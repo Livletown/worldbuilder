@@ -214,7 +214,11 @@ public sealed class TransformProvincesCommand : IMapCommand, ICopiesValues, IMak
             wholes.Add((entry.Recipe, entry.Line));
         }
 
-        RecipePieceIndex index = new RecipePieceIndex(wholes);
+        // Fitting to neighbours may pull a position of a placed border onto
+        // a neighbour's border, by at most the fit distance, and drawing may
+        // move it a little more (fine snap), so a piece may be that far from
+        // its styled line (0.17.1 fix, RecipePieces.cs).
+        RecipePieceIndex index = new RecipePieceIndex(wholes, fitDistance + RecipePieces.EndTolerance);
         if (index.IsEmpty)
         {
             return;
