@@ -8,6 +8,7 @@
 // (subset 1.9) and drawn by FamilyTreeDrawing.cs.
 // At the top: how many generations above and below, "Back", "Go to..."
 // (choose anyone in the map) and the date the ages are given at.
+// Ctrl+Z and Ctrl+Y work here too; the tree follows any change.
 //
 // WHY ITS OWN WINDOW (the project owner's choice D1): a tree needs room;
 // it can be moved to a second screen while the map stays visible.
@@ -88,6 +89,7 @@ public sealed class FamilyTreeWindow : Window
         content.Children.Add(bar);
         content.Children.Add(scroller);
         Content = content;
+        KeyDown += OnUndoKeys;
         session.Editor.CharactersChanged += OnCharactersChanged;
         Closed += (sender, e) => session.Editor.CharactersChanged -= OnCharactersChanged;
         Redraw();
@@ -139,6 +141,23 @@ public sealed class FamilyTreeWindow : Window
             FormatString = "0",
             Width = 110,
         };
+    }
+
+    // Ctrl+Z / Ctrl+Y (Cmd on a Mac): the window blocks the main window, so
+    // it answers the undo keys itself; the tree follows (OnCharactersChanged).
+    private void OnUndoKeys(object? sender, Avalonia.Input.KeyEventArgs e)
+    {
+        bool command = (e.KeyModifiers & (Avalonia.Input.KeyModifiers.Control | Avalonia.Input.KeyModifiers.Meta)) != 0;
+        if (command && e.Key == Avalonia.Input.Key.Z && (e.KeyModifiers & Avalonia.Input.KeyModifiers.Shift) == 0)
+        {
+            e.Handled = true;
+            session.Editor.Undo();
+        }
+        else if (command && (e.Key == Avalonia.Input.Key.Y || e.Key == Avalonia.Input.Key.Z))
+        {
+            e.Handled = true;
+            session.Editor.Redo();
+        }
     }
 
     // An edit elsewhere (undo in the main window, for example): draw again,

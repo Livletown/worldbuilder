@@ -5,7 +5,9 @@
 // box to add a new one. On the right, the selected character:
 //   - name, sex, birth and death (a number on the history's scale, plus
 //     an optional text such as "c. 1032"), "born out of wedlock", notes,
-//     saved together by "Save changes" (one undo step);
+//     saved together by "Save changes" (one undo step), and also when
+//     another button is used or another person picked, so typing is never
+//     lost (CharactersWindowFields.cs);
 //   - the family (CharactersWindowFamily.cs): father, mother, adoptive
 //     parents, spouses with their marriage and divorce dates, children,
 //     "Add child";
@@ -19,7 +21,8 @@
 // come (a later part). The States window (format 1.12) set the example.
 //
 // WHY EVERY BUTTON RUNS ITS COMMAND AT ONCE: each action is one undo
-// step of its own, as in the States window.
+// step of its own, as in the States window. Ctrl+Z and Ctrl+Y work in the
+// window too (it blocks the main window while open).
 //
 // WHY BUILT IN CODE (no .axaml file): a list and a few boxes, like StatesWindow.cs.
 
@@ -41,13 +44,14 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>The Characters window (see the file header).</summary>
 public sealed partial class CharactersWindow : Window
 {
-    private static readonly string[] SexNames = { "Unknown", "Male", "Female" };
-
     private readonly EditingSession session;
     private readonly Action<string> status;
     private readonly CharacterBrowser browser;
     private readonly StackPanel details = new StackPanel { Spacing = 8, Width = 380 };
     private readonly TextBlock problemText = new TextBlock { Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock statusText = new TextBlock { Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
+
+    private string? lastProblem;  // the refusal to show under the details, once
 
     private CharactersWindow(EditingSession session, Action<string> status)
     {
@@ -58,9 +62,20 @@ public sealed partial class CharactersWindow : Window
         Height = 680;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         browser = new CharacterBrowser(() => CharacterListing.RowsOf(session.Editor.Characters, ShownNumber(session.Editor)));
-        browser.SelectionChanged += (sender, e) => ShowDetails();
+        browser.SelectionChanged += (sender, e) =>
+        {
+            // Typed but unsaved fields of the person left are kept (CharactersWindowFields.cs).
+            if (SaveTypedFields())
+            {
+                Dispatcher.UIThread.Post(() => browser.Reload());
+            }
+
+            ShowDetails();
+        };
         Content = MakeLayout(MakeNewCharacterBox());
         Opened += (sender, e) => browser.FocusSearch();
+        Closing += (sender, e) => SaveTypedFields();
+        KeyDown += OnUndoKeys;  // CharactersWindowFields.cs
     }
 
     /// <summary>The character whose details are shown, or null.</summary>
@@ -126,9 +141,13 @@ public sealed partial class CharactersWindow : Window
         left.Children.Add(newCharacter);
         left.Children.Add(browser);
 
+        DockPanel bottom = new DockPanel();
+        DockPanel.SetDock(close, Dock.Right);
+        bottom.Children.Add(close);
+        bottom.Children.Add(statusText);
         DockPanel content = new DockPanel { Margin = new Thickness(12) };
-        DockPanel.SetDock(close, Dock.Bottom);
-        content.Children.Add(close);
+        DockPanel.SetDock(bottom, Dock.Bottom);
+        content.Children.Add(bottom);
         ScrollViewer right = new ScrollViewer { Content = details, Margin = new Thickness(12, 0, 0, 0) };
         DockPanel.SetDock(right, Dock.Right);
         content.Children.Add(right);
@@ -145,19 +164,47 @@ public sealed partial class CharactersWindow : Window
     }
 
     // Runs a command; the list and the details follow, keeping the selected
-    // character (or showing "selectAfter" when given).
+    // character (or showing "selectAfter" when given). Fields typed but not
+    // saved yet are saved first, as their own step, so they are not lost.
     private void Run(ICharacterCommand command, string? selectAfter = null)
     {
-        CommandResult result = session.Editor.Execute(command);
-        status(result.WasDone ? command.Name + ": done (Ctrl+Z to undo)." : command.Name + ": " + result.RefusalReason);
+        SaveTypedFields();
+        Execute(command);
 
         // After the click: the clicked control must not be removed while it handles it.
         string? keep = selectAfter ?? browser.SelectedRow?.Id;
-        Dispatcher.UIThread.Post(() =>
+        Dispatcher.UIThread.Post(() => Refresh(keep));
+    }
+
+    // Like Run, for a change of one character worked out from the character
+    // as it is in the book NOW (after the typed fields were saved).
+    private void RunOnCurrent(string characterId, Func<Character, ICharacterCommand> makeCommand)
+    {
+        SaveTypedFields();
+        Character? now = session.Editor.Characters.Find(characterId);
+        if (now != null)
         {
-            browser.Reload(keep);
-            ShowDetails(result.WasDone ? null : result.RefusalReason);
-        });
+            Run(makeCommand(now));
+        }
+    }
+
+    // Runs a command and tells the result here and in the main window.
+    private CommandResult Execute(ICharacterCommand command)
+    {
+        CommandResult result = session.Editor.Execute(command);
+        string message = result.WasDone ? command.Name + ": done (Ctrl+Z to undo)." : command.Name + ": " + result.RefusalReason;
+        status(message);
+        statusText.Text = message;
+        lastProblem = result.WasDone ? null : result.RefusalReason;
+        return result;
+    }
+
+    // Reads the list again and rebuilds the details.
+    private void Refresh(string? selectId)
+    {
+        browser.Reload(selectId);
+        ShowDetails(lastProblem);
+        lastProblem = null;
     }
 
     private void AddCharacter(Character character, string stepName)
@@ -169,6 +216,7 @@ public sealed partial class CharactersWindow : Window
     private void ShowDetails(string? problem = null)
     {
         details.Children.Clear();
+        typedFields = null;  // the boxes are made again (MakeFieldsArea)
         Character? person = session.Editor.Characters.Find(browser.SelectedRow?.Id);
         if (person == null)
         {
@@ -203,46 +251,6 @@ public sealed partial class CharactersWindow : Window
         return char.ToUpperInvariant(words[0]) + words.Substring(1) + " in " + date.Label + " (the date shown).";
     }
 
-    // Name, sex, birth, death, mark and notes, saved together (one undo step).
-    private Control MakeFieldsArea(Character person)
-    {
-        StackPanel area = new StackPanel { Spacing = 4 };
-        TextBox name = new TextBox { Text = person.Name, PlaceholderText = "Name" };
-        ComboBox sex = new ComboBox { ItemsSource = SexNames, SelectedIndex = (int)person.Sex, MinWidth = 120 };
-        DateBoxes birth = new DateBoxes(person.Birth);
-        DateBoxes death = new DateBoxes(person.Death);
-        CheckBox outOfWedlock = new CheckBox { Content = "Born out of wedlock", IsChecked = person.OutOfWedlock };
-        TextBox notes = new TextBox { Text = person.Notes, PlaceholderText = "Notes", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60 };
-        Button save = new Button { Content = "Save changes" };
-        save.Click += (sender, e) =>
-        {
-            if (!birth.TryRead(out CharacterDate born) || !death.TryRead(out CharacterDate died))
-            {
-                problemText.Text = "A birth or death number must be a number such as 1032 or -250 (or left empty).";
-                return;
-            }
-
-            Run(new ChangeCharacterCommand(person with
-            {
-                Name = name.Text ?? "",
-                Sex = (Sex)Math.Max(0, sex.SelectedIndex),
-                Birth = born,
-                Death = died,
-                OutOfWedlock = outOfWedlock.IsChecked == true,
-                Notes = (notes.Text ?? "").Trim(),
-            }));
-        };
-
-        area.Children.Add(name);
-        area.Children.Add(Labelled("Sex", sex));
-        area.Children.Add(Labelled("Born", birth.Row));
-        area.Children.Add(Labelled("Died", death.Row));
-        area.Children.Add(outOfWedlock);
-        area.Children.Add(notes);
-        area.Children.Add(save);
-        return area;
-    }
-
     // "Family tree..." and "Remove character".
     private Control MakeLastButtons(Character person)
     {
@@ -250,12 +258,17 @@ public sealed partial class CharactersWindow : Window
         Button tree = new Button { Content = "Family tree..." };
         tree.Click += async (sender, e) =>
         {
+            SaveTypedFields();
             string? last = await FamilyTreeWindow.ShowAsync(this, session, person.Id);
             Select(last ?? person.Id);
         };
         Button remove = new Button { Content = "Remove character" };
         ToolTip.SetTip(remove, "Their children lose them as a parent and their marriages go. Ctrl+Z brings all back.");
-        remove.Click += (sender, e) => Run(new RemoveCharacterCommand(person.Id));
+        remove.Click += (sender, e) =>
+        {
+            typedFields = null;  // the person goes: what was typed for them goes too
+            Run(new RemoveCharacterCommand(person.Id));
+        };
         buttons.Children.Add(tree);
         buttons.Children.Add(remove);
         return buttons;

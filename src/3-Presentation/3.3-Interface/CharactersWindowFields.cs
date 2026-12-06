@@ -1,0 +1,125 @@
+// CharactersWindowFields.cs (subset 3.3 Interface)
+//
+// WHAT: another part of the CharactersWindow class ("partial class"): the
+// boxes of the selected character's fixed fields (name, sex, birth, death,
+// "born out of wedlock", notes) and the keys Ctrl+Z / Ctrl+Y.
+//
+// TYPED FIELDS ARE NEVER LOST (the review's finding): the boxes are saved
+// by "Save changes", and also, as their own undo step, before any other
+// button of the window runs its command, when another person is picked,
+// and when the window closes (SaveTypedFields). Without this, a family
+// button would rebuild the details and drop what was typed.
+//
+// UNDO KEYS: the window blocks the main window while it is open, so it
+// answers Ctrl+Z and Ctrl+Y (Cmd on a Mac) itself, like the main window.
+
+using System;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.MapDocument;
+
+namespace Worldbuilder.Presentation.Interface;
+
+/// <summary>The fields part of the Characters window (see the file header).</summary>
+public sealed partial class CharactersWindow
+{
+    private static readonly string[] SexNames = { "Unknown", "Male", "Female" };
+
+    // Reads the boxes of the details shown: the command that would save
+    // them, or null when nothing differs (or a number is wrong). Null when
+    // no character is shown.
+    private Func<ICharacterCommand?>? typedFields;
+
+    // Saves typed fields that differ from the book (see the file header).
+    // Returns true when something was saved.
+    private bool SaveTypedFields()
+    {
+        Func<ICharacterCommand?>? read = typedFields;
+        typedFields = null;
+        ICharacterCommand? command = read?.Invoke();
+        return command != null && Execute(command).WasDone;
+    }
+
+    // Name, sex, birth, death, mark and notes, saved together (one undo step).
+    private Control MakeFieldsArea(Character person)
+    {
+        StackPanel area = new StackPanel { Spacing = 4 };
+        TextBox name = new TextBox { Text = person.Name, PlaceholderText = "Name" };
+        ComboBox sex = new ComboBox { ItemsSource = SexNames, SelectedIndex = (int)person.Sex, MinWidth = 120 };
+        DateBoxes birth = new DateBoxes(person.Birth);
+        DateBoxes death = new DateBoxes(person.Death);
+        CheckBox outOfWedlock = new CheckBox { Content = "Born out of wedlock", IsChecked = person.OutOfWedlock };
+        TextBox notes = new TextBox { Text = person.Notes, PlaceholderText = "Notes", AcceptsReturn = true, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MinHeight = 60 };
+
+        // The character as typed, built on the character as it is in the book now.
+        Func<Character?> typed = () =>
+        {
+            Character? now = session.Editor.Characters.Find(person.Id);
+            if (now == null || !birth.TryRead(out CharacterDate born) || !death.TryRead(out CharacterDate died))
+            {
+                return null;
+            }
+
+            return now with
+            {
+                Name = name.Text ?? "",
+                Sex = (Sex)Math.Max(0, sex.SelectedIndex),
+                Birth = born,
+                Death = died,
+                OutOfWedlock = outOfWedlock.IsChecked == true,
+                Notes = (notes.Text ?? "").Trim(),
+            };
+        };
+        typedFields = () =>
+        {
+            Character? changed = typed();
+            return changed == null ? null : new ChangeCharacterCommand(changed);
+        };
+
+        Button save = new Button { Content = "Save changes" };
+        save.Click += (sender, e) =>
+        {
+            Character? changed = typed();
+            if (changed == null)
+            {
+                problemText.Text = "A birth or death number must be a number such as 1032 or -250 (or left empty).";
+                return;
+            }
+
+            typedFields = null;  // saved right here, not a second time by Run
+            Run(new ChangeCharacterCommand(changed));
+        };
+
+        area.Children.Add(name);
+        area.Children.Add(Labelled("Sex", sex));
+        area.Children.Add(Labelled("Born", birth.Row));
+        area.Children.Add(Labelled("Died", death.Row));
+        area.Children.Add(outOfWedlock);
+        area.Children.Add(notes);
+        area.Children.Add(save);
+        return area;
+    }
+
+    // Ctrl+Z undoes and Ctrl+Y (or Ctrl+Shift+Z) redoes the last step of the
+    // map, as in the main window; the list and the details follow.
+    private void OnUndoKeys(object? sender, KeyEventArgs e)
+    {
+        bool command = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
+        bool shift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
+        if (!command || (e.Key != Key.Z && e.Key != Key.Y))
+        {
+            return;
+        }
+
+        e.Handled = true;
+        typedFields = null;  // undo means "take back", not "save what was typed"
+        bool redo = e.Key == Key.Y || shift;
+        string? name = redo ? session.Editor.Redo() : session.Editor.Undo();
+        string message = name == null ? (redo ? "Nothing to redo." : "Nothing to undo.") : (redo ? "Redone: " : "Undone: ") + name;
+        status(message);
+        statusText.Text = message;
+        Dispatcher.UIThread.Post(() => Refresh(null));
+    }
+}

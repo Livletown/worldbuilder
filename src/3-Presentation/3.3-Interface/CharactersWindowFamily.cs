@@ -10,9 +10,11 @@
 // Every button is one command, so one undo step.
 //
 // "ADD CHILD" (inferred, easy to change): the new child's father or mother
-// is the selected character, by their sex (unknown counts as the father);
-// the other parent is the spouse of their latest marriage, when there is one
-// of another sex (or either sex unknown).
+// is the selected character, by their sex (unknown counts as the father,
+// unless the spouse is a man); the other parent is the spouse of their
+// latest marriage not ended by a divorce, unless both have the same sex.
+// Every change is worked out from the character as it is in the book when
+// the button is pressed (RunOnCurrent), after any typed fields were saved.
 
 using System;
 using System.Collections.Generic;
@@ -34,14 +36,16 @@ public sealed partial class CharactersWindow
     {
         StackPanel area = new StackPanel { Spacing = 4, Margin = new Thickness(0, 8, 0, 0) };
         area.Children.Add(Heading("Parents"));
-        area.Children.Add(MakeParentLine(person, "Father", person.FatherId, (chosen) => person with { FatherId = chosen }));
-        area.Children.Add(MakeParentLine(person, "Mother", person.MotherId, (chosen) => person with { MotherId = chosen }));
+        area.Children.Add(MakeParentLine(person, "Father", person.FatherId, (now, chosen) => now with { FatherId = chosen }));
+        area.Children.Add(MakeParentLine(person, "Mother", person.MotherId, (now, chosen) => now with { MotherId = chosen }));
         foreach (string adoptiveId in person.AdoptiveParentIds)
         {
-            List<string> without = new List<string>(person.AdoptiveParentIds);
-            without.Remove(adoptiveId);
-            area.Children.Add(PersonLine("Adoptive", adoptiveId, "Remove",
-                () => Run(new ChangeCharacterCommand(person with { AdoptiveParentIds = without }, "Remove adoptive parent"))));
+            area.Children.Add(PersonLine("Adoptive", adoptiveId, "Remove", () => RunOnCurrent(person.Id, now =>
+            {
+                List<string> without = new List<string>(now.AdoptiveParentIds);
+                without.Remove(adoptiveId);
+                return new ChangeCharacterCommand(now with { AdoptiveParentIds = without }, "Remove adoptive parent");
+            })));
         }
 
         Button adopt = new Button { Content = "Add adoptive parent..." };
@@ -50,8 +54,11 @@ public sealed partial class CharactersWindow
             string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose an adoptive parent of " + person.ShownName, OthersThan(person.Id));
             if (chosen != null)
             {
-                List<string> with = new List<string>(person.AdoptiveParentIds) { chosen };
-                Run(new ChangeCharacterCommand(person with { AdoptiveParentIds = with }, "Add adoptive parent"));
+                RunOnCurrent(person.Id, now =>
+                {
+                    List<string> with = new List<string>(now.AdoptiveParentIds) { chosen };
+                    return new ChangeCharacterCommand(now with { AdoptiveParentIds = with }, "Add adoptive parent");
+                });
             }
         };
         area.Children.Add(adopt);
@@ -77,7 +84,7 @@ public sealed partial class CharactersWindow
     }
 
     // "Father: Robert [Choose...] [None]".
-    private Control MakeParentLine(Character person, string role, string? parentId, Func<string?, Character> withParent)
+    private Control MakeParentLine(Character person, string role, string? parentId, Func<Character, string?, Character> withParent)
     {
         StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         line.Children.Add(new TextBlock { Text = role, Width = 70, VerticalAlignment = VerticalAlignment.Center });
@@ -88,14 +95,14 @@ public sealed partial class CharactersWindow
             string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose the " + role.ToLowerInvariant() + " of " + person.ShownName, OthersThan(person.Id));
             if (chosen != null)
             {
-                Run(new ChangeCharacterCommand(withParent(chosen), "Set " + role.ToLowerInvariant()));
+                RunOnCurrent(person.Id, now => new ChangeCharacterCommand(withParent(now, chosen), "Set " + role.ToLowerInvariant()));
             }
         };
         line.Children.Add(choose);
         if (parentId != null)
         {
             Button none = new Button { Content = "None" };
-            none.Click += (sender, e) => Run(new ChangeCharacterCommand(withParent(null), "Remove " + role.ToLowerInvariant()));
+            none.Click += (sender, e) => RunOnCurrent(person.Id, now => new ChangeCharacterCommand(withParent(now, null), "Remove " + role.ToLowerInvariant()));
             line.Children.Add(none);
         }
 
@@ -147,7 +154,15 @@ public sealed partial class CharactersWindow
 
         Button add = new Button { Content = "Add child" };
         ToolTip.SetTip(add, "A new character whose parents are this character and their latest spouse.");
-        add.Click += (sender, e) => AddCharacter(NewChildOf(person), "Add child");
+        add.Click += (sender, e) =>
+        {
+            SaveTypedFields();  // a sex just typed decides father or mother
+            Character? now = session.Editor.Characters.Find(person.Id);
+            if (now != null)
+            {
+                AddCharacter(NewChildOf(now), "Add child");
+            }
+        };
         area.Children.Add(add);
         return area;
     }
@@ -158,33 +173,43 @@ public sealed partial class CharactersWindow
     public Character NewChildOf(Character parent)
     {
         ArgumentNullException.ThrowIfNull(parent);
-        string? otherId = null;
-        List<Marriage> marriages = session.Editor.Characters.MarriagesOf(parent.Id);
-        if (marriages.Count > 0)
-        {
-            Character? other = session.Editor.Characters.Find(marriages[marriages.Count - 1].OtherThan(parent.Id));
-            if (other != null && (other.Sex != parent.Sex || other.Sex == Sex.Unknown))
-            {
-                otherId = other.Id;
-            }
-        }
+        Character? other = LatestSpouse(parent);
 
-        bool parentIsMother = parent.Sex == Sex.Female;
-        Character? otherPerson = session.Editor.Characters.Find(otherId);
-        if (otherPerson != null && otherPerson.Sex == Sex.Male)
+        // Who is the mother, as a small table:
+        //   parent female                        -> the parent
+        //   parent male                          -> the spouse (if any)
+        //   parent unknown, spouse male          -> the parent
+        //   parent unknown, spouse not male      -> the spouse (if any)
+        bool parentIsMother = parent.Sex == Sex.Female
+            || (parent.Sex == Sex.Unknown && other != null && other.Sex == Sex.Male);
+
+        // Two parents of the same known sex: the spouse is left out.
+        if (other != null && other.Sex != Sex.Unknown && other.Sex == parent.Sex)
         {
-            parentIsMother = true;  // a spouse known to be male is the father
-        }
-        else if (otherPerson != null && otherPerson.Sex == Sex.Female)
-        {
-            parentIsMother = false;
+            other = null;
         }
 
         return new Character(StableIds.NewCharacterId(), "")
         {
-            FatherId = parentIsMother ? otherId : parent.Id,
-            MotherId = parentIsMother ? parent.Id : otherId,
+            FatherId = parentIsMother ? other?.Id : parent.Id,
+            MotherId = parentIsMother ? parent.Id : other?.Id,
         };
+    }
+
+    // The spouse of the person's latest marriage not ended by a divorce
+    // (marriages come sorted by their number, unknown last), or null.
+    private Character? LatestSpouse(Character person)
+    {
+        List<Marriage> marriages = session.Editor.Characters.MarriagesOf(person.Id);
+        for (int i = marriages.Count - 1; i >= 0; i--)
+        {
+            if (marriages[i].Divorced.IsUnknown)
+            {
+                return session.Editor.Characters.Find(marriages[i].OtherThan(person.Id));
+            }
+        }
+
+        return null;
     }
 
     // "Spouse: Adela [Remove]" with the name as a link.

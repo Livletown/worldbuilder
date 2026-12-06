@@ -26,6 +26,9 @@
 // spec E2, but a tree of a whole dynasty would be unreadable and slow to
 // draw); FamilyTree.CutShort then says some were left out.
 //
+// Step 3 (descendants) is in the other part of this class,
+// FamilyTreeDescendants.cs.
+//
 // Plain arithmetic only (halves and whole numbers), so every computer
 // gives the same picture (CLAUDE.md rule 7).
 
@@ -35,7 +38,7 @@ using System.Collections.Generic;
 namespace Worldbuilder.Model.Characters;
 
 /// <summary>Places a family tree around one person (see the file header).</summary>
-public static class FamilyTreeLayout
+public static partial class FamilyTreeLayout
 {
     /// <summary>The most boxes in one tree.</summary>
     public const int MaxBoxes = 400;
@@ -94,29 +97,8 @@ public static class FamilyTreeLayout
     // Step 2: the pedigree chart, then the adoptive parents.
     private static void PlaceAncestors(CharacterBook book, Character focus, int generations, Placement placed)
     {
-        // Each generation as a list of (Ahnentafel index within it, person or null).
-        List<Character?[]> rows = new List<Character?[]> { new Character?[] { focus } };
-        int highest = 0;
-        for (int g = 1; g <= generations; g++)
-        {
-            Character?[] below = rows[g - 1];
-            Character?[] row = new Character?[below.Length * 2];
-            bool anyone = false;
-            for (int i = 0; i < below.Length; i++)
-            {
-                row[2 * i] = below[i] == null ? null : book.Find(below[i]!.FatherId);
-                row[2 * i + 1] = below[i] == null ? null : book.Find(below[i]!.MotherId);
-                anyone = anyone || row[2 * i] != null || row[2 * i + 1] != null;
-            }
-
-            if (!anyone)
-            {
-                break;
-            }
-
-            rows.Add(row);
-            highest = g;
-        }
+        List<Character?[]> rows = AncestorRows(book, focus, generations);
+        int highest = rows.Count - 1;
 
         // Slot of ancestor i in generation g: (i + 0.5) * 2^(highest - g) - 2^highest / 2,
         // so the highest generation is one box apart and the person sits at 0.
@@ -141,6 +123,7 @@ public static class FamilyTreeLayout
             return;
         }
 
+        // Adoptive parents on the parents' row, right of the father and mother.
         double next = rightmost + 1;
         foreach (string adoptiveId in focus.AdoptiveParentIds)
         {
@@ -151,125 +134,35 @@ public static class FamilyTreeLayout
         }
     }
 
-    // Step 3: the tidy tree of descendants.
-    private static void PlaceDescendants(CharacterBook book, Character focus, int generations, Placement placed)
+    // The ancestors, generation by generation: row g holds 2^g places, in
+    // Ahnentafel order (father of place i at 2i, mother at 2i + 1), null
+    // where nobody is known. Row 0 is the person. Stops at the first
+    // generation where nobody is known.
+    private static List<Character?[]> AncestorRows(CharacterBook book, Character focus, int generations)
     {
-        // First the tree itself: who is drawn under whom (each person once,
-        // the first time they are met, walking generation by generation).
-        Dictionary<string, List<string>> drawnChildren = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        HashSet<string> taken = new HashSet<string>(StringComparer.Ordinal) { focus.Id };
-        List<string> generation = new List<string> { focus.Id };
-        int counted = placed.Boxes.Count;
-        for (int depth = 1; depth <= generations && generation.Count > 0; depth++)
+        List<Character?[]> rows = new List<Character?[]> { new Character?[] { focus } };
+        for (int g = 1; g <= generations; g++)
         {
-            List<string> nextGeneration = new List<string>();
-            foreach (string parentId in generation)
+            Character?[] below = rows[g - 1];
+            Character?[] row = new Character?[below.Length * 2];
+            bool anyone = false;
+            for (int i = 0; i < below.Length; i++)
             {
-                List<string> children = new List<string>();
-                foreach (Character child in ChildrenInOrder(book, parentId))
-                {
-                    if (counted < MaxBoxes && !placed.Has(child.Id) && taken.Add(child.Id))
-                    {
-                        children.Add(child.Id);
-                        nextGeneration.Add(child.Id);
-                        counted++;
-                    }
-                    else if (counted >= MaxBoxes)
-                    {
-                        placed.CutShort = true;
-                    }
-                }
-
-                drawnChildren[parentId] = children;
+                row[2 * i] = below[i] == null ? null : book.Find(below[i]!.FatherId);
+                row[2 * i + 1] = below[i] == null ? null : book.Find(below[i]!.MotherId);
+                anyone = anyone || row[2 * i] != null || row[2 * i + 1] != null;
             }
 
-            generation = nextGeneration;
+            if (!anyone)
+            {
+                break;
+            }
+
+            rows.Add(row);
         }
 
-        // Then the widths, deepest first, and the places, from the top down.
-        Dictionary<string, double> widths = new Dictionary<string, double>(StringComparer.Ordinal);
-        double width = WidthOf(focus.Id, drawnChildren, widths);
-        PlaceChildren(focus.Id, -width / 2, 1, drawnChildren, widths, placed);
+        return rows;
     }
-
-    // Birth children and adopted children together, by birth.
-    private static List<Character> ChildrenInOrder(CharacterBook book, string parentId)
-    {
-        List<Character> all = book.ChildrenOf(parentId, false);
-        foreach (Character adopted in book.ChildrenOf(parentId, true))
-        {
-            int place = all.Count;
-            while (place > 0 && CharacterBook.CompareByBirth(adopted, all[place - 1]) < 0)
-            {
-                place--;
-            }
-
-            all.Insert(place, adopted);
-        }
-
-        return all;
-    }
-
-    // A person's width: 1 with no child drawn, else the sum of the children's widths.
-    // Walked with an explicit stack (deep families must not overflow it).
-    private static double WidthOf(string rootId, Dictionary<string, List<string>> drawnChildren, Dictionary<string, double> widths)
-    {
-        Stack<(string Id, bool ChildrenDone)> stack = new Stack<(string, bool)>();
-        stack.Push((rootId, false));
-        while (stack.Count > 0)
-        {
-            (string id, bool childrenDone) = stack.Pop();
-            List<string> children = drawnChildren.TryGetValue(id, out List<string>? found) ? found : new List<string>();
-            if (!childrenDone)
-            {
-                stack.Push((id, true));
-                foreach (string child in children)
-                {
-                    stack.Push((child, false));
-                }
-
-                continue;
-            }
-
-            double sum = 0;
-            foreach (string child in children)
-            {
-                sum += widths[child];
-            }
-
-            widths[id] = Math.Max(1, sum);
-        }
-
-        return widths[rootId];
-    }
-
-    // Places the children of one person side by side under their span, then theirs.
-    private static void PlaceChildren(string rootId, double rootLeft, int rootRow, Dictionary<string, List<string>> drawnChildren,
-        Dictionary<string, double> widths, Placement placed)
-    {
-        Queue<(string Id, double Left, int Row)> queue = new Queue<(string, double, int)>();
-        queue.Enqueue((rootId, rootLeft, rootRow));
-        while (queue.Count > 0)
-        {
-            (string parentId, double left, int row) = queue.Dequeue();
-            if (!drawnChildren.TryGetValue(parentId, out List<string>? children))
-            {
-                continue;
-            }
-
-            double start = left;
-            foreach (string childId in children)
-            {
-                double childWidth = widths[childId];
-                // X is a box's centre: the middle of the span its descendants take.
-                double centre = start + childWidth / 2;
-                placed.TryAdd(new TreeBox(childId, centre, row, TreeRole.Descendant));
-                queue.Enqueue((childId, start, row + 1));
-                start += childWidth;
-            }
-        }
-    }
-
     // Step 4: the lines between boxes already placed.
     private static List<TreeLine> FindLines(CharacterBook book, Placement placed)
     {

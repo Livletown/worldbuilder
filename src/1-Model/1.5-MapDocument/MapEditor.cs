@@ -220,6 +220,13 @@ public sealed partial class MapEditor
             recipes[recipe.BorderId] = recipe;
         }
 
+        // The characters are put back BEFORE anyone is told, so no listener
+        // sees the new shapes with the old characters; they are told after.
+        if (entry.CharactersBefore != null)
+        {
+            Characters = entry.CharactersBefore;
+        }
+
         PutBackAndTell(entry.AttributesBefore, entry.FeaturesBefore, changes);
         if (entry.BackgroundsBefore != null)
         {
@@ -228,7 +235,7 @@ public sealed partial class MapEditor
 
         if (entry.CharactersBefore != null)
         {
-            PutCharacters(entry.CharactersBefore);  // a step that changed the characters
+            CharactersChanged?.Invoke(this, EventArgs.Empty);  // a step that changed the characters
         }
 
         return entry.Name;
@@ -255,6 +262,13 @@ public sealed partial class MapEditor
             recipes[recipe.BorderId] = recipe;
         }
 
+        // The characters are put back BEFORE anyone is told, so no listener
+        // sees the new shapes with the old characters; they are told after.
+        if (entry.CharactersAfter != null)
+        {
+            Characters = entry.CharactersAfter;
+        }
+
         PutBackAndTell(entry.AttributesAfter, entry.FeaturesAfter, changes);
         if (entry.BackgroundsAfter != null)
         {
@@ -263,7 +277,7 @@ public sealed partial class MapEditor
 
         if (entry.CharactersAfter != null)
         {
-            PutCharacters(entry.CharactersAfter);
+            CharactersChanged?.Invoke(this, EventArgs.Empty);  // a step that changed the characters
         }
 
         return entry.Name;

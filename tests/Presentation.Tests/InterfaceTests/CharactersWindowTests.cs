@@ -131,6 +131,51 @@ public sealed class CharactersWindowTests
         }
     }
 
+    [AvaloniaFact]
+    public void Typed_fields_are_kept_when_another_button_is_used_and_ctrl_z_works_in_the_window()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            EditingSession session = window.Session!;
+            MapEditor editor = session.Editor;
+            editor.Execute(new AddCharacterCommand(new Character("ch-robert", "Robert")));
+            editor.Execute(new AddCharacterCommand(new Character("ch-adela", "Adela") { Sex = Sex.Female }));
+            // A divorced wife is not the mother "Add child" picks.
+            editor.Execute(new AddMarriageCommand(new Marriage("mg-1", "ch-robert", "ch-adela") { Divorced = new CharacterDate(1060, "") }));
+
+            _ = CharactersWindow.ShowAsync(window, session, "ch-robert", message => { });
+            Dispatcher.UIThread.RunJobs();
+            CharactersWindow characters = Assert.IsType<CharactersWindow>(Assert.Single(window.OwnedWindows));
+            FindBox(characters, "Name").Text = "Robert the Wise";
+            Press(characters, "Add child");
+            Assert.Equal("Robert the Wise", editor.Characters.Find("ch-robert")!.Name);
+            Character child = editor.Characters.Characters[2];
+            Assert.Equal("ch-robert", child.FatherId);
+            Assert.Null(child.MotherId);
+
+            // Ctrl+Z in the window takes the child back, then the name.
+            PressKeys(characters, Key.Z);
+            Assert.Null(editor.Characters.Find(child.Id));
+            PressKeys(characters, Key.Z);
+            Assert.Equal("Robert", editor.Characters.Find("ch-robert")!.Name);
+            PressKeys(characters, Key.Y);
+            Assert.Equal("Robert the Wise", editor.Characters.Find("ch-robert")!.Name);
+            characters.Close();
+            Dispatcher.UIThread.RunJobs();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static void PressKeys(Window target, Key key)
+    {
+        target.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, KeyModifiers = KeyModifiers.Control });
+        Dispatcher.UIThread.RunJobs();
+    }
+
     // A picture of the tree for the project owner (artifacts/visual-tests).
     [AvaloniaFact]
     public void A_family_tree_picture_is_saved()

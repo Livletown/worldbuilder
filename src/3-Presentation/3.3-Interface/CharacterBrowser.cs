@@ -111,7 +111,7 @@ public sealed class CharacterBrowser : UserControl
         if (selectId != null)
         {
             CharacterRow? again = shown.Find(row => row.Id == selectId);
-            if (again == null && SearchText.Length > 0)
+            if (again == null && SearchText.Length > 0 && allRows.Exists(row => row.Id == selectId))
             {
                 // The person asked for is hidden by the search: clear it.
                 searchBox.Text = "";

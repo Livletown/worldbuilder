@@ -21,6 +21,7 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Worldbuilder.Model.Characters;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -137,7 +138,9 @@ public sealed class FamilyTreeDrawing
             Tag = person.Id,
         };
         ToolTip.SetTip(frame, "Click to draw the tree around " + person.ShownName);
-        frame.PointerPressed += (sender, e) => clicked(person.Id);
+        // After the click: the tree (this box included) is replaced, which
+        // must not happen while the box is still handling the press.
+        frame.PointerPressed += (sender, e) => Dispatcher.UIThread.Post(() => clicked(person.Id));
         Point place = topLeft[box.CharacterId];
         Canvas.SetLeft(frame, place.X);
         Canvas.SetTop(frame, place.Y);

@@ -67,12 +67,4 @@ public sealed partial class MapEditor
         CharactersChanged?.Invoke(this, EventArgs.Empty);
         return CommandResult.Done(command.Name, noShapeChanges);
     }
-
-    // Undo and redo of a step that changed the characters (the change itself
-    // was already counted and announced by PutBackAndTell).
-    private void PutCharacters(CharacterBook book)
-    {
-        Characters = book;
-        CharactersChanged?.Invoke(this, EventArgs.Empty);
-    }
 }

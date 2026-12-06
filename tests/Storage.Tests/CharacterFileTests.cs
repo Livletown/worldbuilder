@@ -89,6 +89,7 @@ public sealed class CharacterFileTests
     [InlineData("""{ "id": "ch-a", "born": 1050, "died": 1040 }""", "dies before being born")]
     [InlineData("""{ "id": "ch-a" }, { "id": "ch-a" }""", "same ID")]
     [InlineData("""{ "id": "ch-a", "born": "long ago" }""", "born")]
+    [InlineData("""{ "id": "" }""", "must not be empty")]
     public void A_broken_family_gives_a_clear_message(string characters, string expected)
     {
         string text = Triangle("\"characters\": [ " + characters + " ],");
@@ -112,5 +113,13 @@ public sealed class CharacterFileTests
             """);
         error = Assert.Throws<MapFileException>(() => MapJsonReader.Read(missing));
         Assert.Contains(error.Problems, problem => problem.Contains("does not exist", StringComparison.Ordinal));
+
+        // A marriage without an ID is refused, never silently dropped.
+        string noId = Triangle("""
+            "characters": [ { "id": "ch-a" }, { "id": "ch-b" } ],
+            "marriages": [ { "id": "", "spouses": ["ch-a", "ch-b"] } ],
+            """);
+        error = Assert.Throws<MapFileException>(() => MapJsonReader.Read(noId));
+        Assert.Contains(error.Problems, problem => problem.Contains("marriages[0].id: must not be empty", StringComparison.Ordinal));
     }
 }
