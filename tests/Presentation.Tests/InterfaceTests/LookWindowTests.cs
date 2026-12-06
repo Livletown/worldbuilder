@@ -71,6 +71,56 @@ public sealed class LookWindowTests
         }
     }
 
+    // The project owner's addition: with the smaller level shown, the larger
+    // groups' borders are drawn thicker (picture: larger-group-borders-0.19.0.png).
+    [AvaloniaFact]
+    public void Larger_groups_get_thicker_borders_in_a_smaller_levels_map_mode()
+    {
+        MainWindow window = new MainWindow();
+        window.Show();
+        try
+        {
+            GroupPanelTests.WaitForDemoMap(window);
+            EditingSession session = window.Session!;
+            MapView view = window.FindControl<MapView>("MapArea")!;
+            AttributeDefinition family = GroupPanelTests.DemoFamily(session, view);
+            Dispatcher.UIThread.RunJobs();
+            window.ShowMapModeAt(MapModeList.PositionOf(window.MapModes, family.Id, family.Levels[0].Id));
+            Dispatcher.UIThread.RunJobs();
+            AttributeColouring areas = Assert.IsType<AttributeColouring>(view.Painter.Colouring);
+
+            // Two provinces of different regions are one level apart; of one area, none.
+            string? apart = null;
+            string? near = null;
+            string first = session.Editor.Map.Provinces[0].Id;
+            string? firstRegion = family.GroupAtLevel(session.Editor.Attributes.ValueOf(family.Id, first)!.ChoiceId!, family.Levels[1].Id)?.Id;
+            foreach (Model.Geometry.Province province in session.Editor.Map.Provinces)
+            {
+                string group = session.Editor.Attributes.ValueOf(family.Id, province.Id)!.ChoiceId!;
+                string? region = family.GroupAtLevel(group, family.Levels[1].Id)?.Id;
+                if (region != firstRegion)
+                {
+                    apart ??= province.Id;
+                }
+                else if (province.Id != first)
+                {
+                    near ??= province.Id;
+                }
+            }
+
+            Assert.Equal(1, areas.LargerGroupsApart(first, apart!));
+            Assert.Equal(0, areas.LargerGroupsApart(first, near!));
+
+            window.SetLook(session.Editor.Look with { ShowNames = true, Borders = BorderDisplay.ValuesOnly, LargerGroupBorders = true });
+            Dispatcher.UIThread.RunJobs();
+            MapImages.Save(window.CaptureRenderedFrame()!, "larger-group-borders-0.19.0.png");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public void The_look_window_changes_the_look_at_once()
     {

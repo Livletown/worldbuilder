@@ -260,12 +260,13 @@ border's recipe (`style`, `styleVersion`) still names what made it.
           "sizeFactor": 0.9, "smallestPixels": 9, "textColour": "#2b2622",
           "textOpacity": 0.85, "outlineColour": "#f4f0e6", "outlineWidth": 0.06,
           "hiddenModes": ["provinces"], "borders": "valuesOnly",
-          "valueBorderColour": "#3c3c44", "valueBorderPixels": 1.6 }
+          "valueBorderColour": "#3c3c44", "valueBorderPixels": 1.6,
+          "largerGroupBorders": true }
 ```
 How the map is shown (0.19.0; saved in the file by the project owner's
 choice, so friends and exported pictures see the same look). Every field is
 optional; a missing one takes the value shown above, except `showNames`
-(default `false`), `borders` (default `allProvinces`) and `hiddenModes`
+(default `false`), `largerGroupBorders` (default `false`), `borders` (default `allProvinces`) and `hiddenModes`
 (default empty).
 - `showNames`: write each region's name on the map (a region = touching
   provinces with the same value in the shown map mode).
@@ -280,6 +281,9 @@ optional; a missing one takes the value shown above, except `showNames`
 - `borders`: `allProvinces`, `faintProvinces` (faint province borders,
   strong borders between different values) or `valuesOnly` (only borders
   between different values, and coasts).
+- `largerGroupBorders`: in a group level's map mode, borders between
+  groups that differ N levels up are drawn again (1 + N) times as wide
+  as `valueBorderPixels`.
 - Unknown fields inside `look` are kept, and so is an unknown word in
   `shape` or `borders` (the app uses the default meanwhile).
 

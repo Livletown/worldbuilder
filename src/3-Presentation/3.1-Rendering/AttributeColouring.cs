@@ -97,6 +97,38 @@ public sealed class AttributeColouring : IProvinceColouring, ICityColouring, IRe
     }
 
     /// <inheritdoc/>
+    public int LargerGroupsApart(string firstProvinceId, string secondProvinceId)
+    {
+        AttributeBook book = currentBook();
+        AttributeDefinition? family = book.Find(AttributeId);
+        if (family == null || family.Kind != AttributeKind.Groups || LevelId == null)
+        {
+            return 0;
+        }
+
+        int shown = family.LevelIndex(LevelId);
+        AttributeValue? first = book.ValueOf(AttributeId, firstProvinceId);
+        AttributeValue? second = book.ValueOf(AttributeId, secondProvinceId);
+        string? firstGroup = first != null && first.Fits(family) ? first.ChoiceId : null;
+        string? secondGroup = second != null && second.Fits(family) ? second.ChoiceId : null;
+
+        // From the largest level down: the first level where the two
+        // provinces' groups differ tells how far apart they are.
+        for (int level = family.Levels.Count - 1; level > shown && shown >= 0; level--)
+        {
+            string levelId = family.Levels[level].Id;
+            ProvinceGroup? a = firstGroup == null ? null : family.GroupAtLevel(firstGroup, levelId);
+            ProvinceGroup? b = secondGroup == null ? null : family.GroupAtLevel(secondGroup, levelId);
+            if (a?.Id != b?.Id)
+            {
+                return level - shown;
+            }
+        }
+
+        return 0;
+    }
+
+    /// <inheritdoc/>
     public string NameOfRegion(string key, ProvinceMap map)
     {
         ArgumentNullException.ThrowIfNull(key);

@@ -9,7 +9,7 @@
 //             "outlineColour": "#F4F0E6", "outlineWidth": 0.06,
 //             "hiddenModes": ["attr-religion"],
 //             "borders": "valuesOnly", "valueBorderColour": "#3C3C44",
-//             "valueBorderPixels": 1.6 }
+//             "valueBorderPixels": 1.6, "largerGroupBorders": true }
 // Every field inside is optional: a missing one takes the default look's value.
 // The field is written only when the look differs from the default, so a map
 // whose look was never changed is saved exactly as before.
@@ -56,11 +56,12 @@ internal static class LookJson
     private const string Borders = "borders";
     private const string ValueBorderColour = "valueBorderColour";
     private const string ValueBorderPixels = "valueBorderPixels";
+    private const string LargerGroupBorders = "largerGroupBorders";
 
     private static readonly string[] KnownFields =
     {
         ShowNames, Font, Bold, Italic, Capitals, LetterSpacing, Shape, SizeFactor, SmallestPixels, TextColour, TextOpacity,
-        OutlineColour, OutlineWidth, HiddenModes, Borders, ValueBorderColour, ValueBorderPixels,
+        OutlineColour, OutlineWidth, HiddenModes, Borders, ValueBorderColour, ValueBorderPixels, LargerGroupBorders,
     };
 
     // The words written for each choice, in the order of the enums.
@@ -101,6 +102,7 @@ internal static class LookJson
             Borders = (BorderDisplay)ReadChoice(reader, Borders, BorderWords, (int)look.Borders, kept),
             ValueBorderColour = ReadColour(reader, ValueBorderColour, look.ValueBorderColour, problems),
             ValueBorderPixels = reader.Has(ValueBorderPixels) ? reader.Number(ValueBorderPixels) : look.ValueBorderPixels,
+            LargerGroupBorders = reader.Has(LargerGroupBorders) ? reader.TrueOrFalse(LargerGroupBorders) : look.LargerGroupBorders,
         };
 
         return (look with { Extras = new ExtraFields(kept) }).Checked();
@@ -140,6 +142,7 @@ internal static class LookJson
         bool bordersKept = WriteChoiceUnlessKept(writer, Borders, BorderWords[(int)look.Borders], look.Borders == MapLook.Default.Borders, look.Extras);
         writer.WriteString(ValueBorderColour, look.ValueBorderColour.ToHex());
         writer.WriteNumber(ValueBorderPixels, look.ValueBorderPixels);
+        writer.WriteBoolean(LargerGroupBorders, look.LargerGroupBorders);
         foreach (KeyValuePair<string, string> field in look.Extras.All)
         {
             // A kept word whose choice was changed since is replaced (written above).

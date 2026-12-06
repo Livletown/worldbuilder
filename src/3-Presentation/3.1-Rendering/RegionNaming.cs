@@ -44,4 +44,16 @@ public interface IRegionNaming
     /// <param name="map">The map (the Provinces mode writes each province's own name).</param>
     /// <returns>The name, or "".</returns>
     string NameOfRegion(string key, ProvinceMap map);
+
+    /// <summary>
+    /// For the map mode of a group level: how many levels above the shown
+    /// one two provinces still belong to different groups (0: same group
+    /// on the level just above, or not a group level). Example: with
+    /// counties shown, two counties of different kingdoms give 2, of the
+    /// same kingdom but different duchies 1. Used for MapLook.LargerGroupBorders.
+    /// </summary>
+    /// <param name="firstProvinceId">One province.</param>
+    /// <param name="secondProvinceId">The province on the other side of a border.</param>
+    /// <returns>0 or more.</returns>
+    int LargerGroupsApart(string firstProvinceId, string secondProvinceId);
 }

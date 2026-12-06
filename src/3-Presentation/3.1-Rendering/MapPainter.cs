@@ -177,6 +177,11 @@ public sealed partial class MapPainter
             {
                 PaintValueBorders(context, shapes, (IRegionNaming)Colouring, visible, level, viewport);
             }
+
+            if (Look.LargerGroupBorders && Colouring is IRegionNaming naming)
+            {
+                PaintLargerGroupBorders(context, shapes, naming, visible, level, viewport);
+            }
         }
     }
 

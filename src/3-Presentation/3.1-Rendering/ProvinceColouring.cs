@@ -56,6 +56,15 @@ public sealed class DistinctColouring : IProvinceColouring, IRegionNaming
         return provinceId;
     }
 
+    /// <summary>Plain provinces have no larger groups: always 0.</summary>
+    /// <param name="firstProvinceId">One province.</param>
+    /// <param name="secondProvinceId">Another province.</param>
+    /// <returns>0.</returns>
+    public int LargerGroupsApart(string firstProvinceId, string secondProvinceId)
+    {
+        return 0;
+    }
+
     /// <summary>The province's own name ("" when it has none or no longer exists).</summary>
     /// <param name="key">The province's ID.</param>
     /// <param name="map">The map.</param>

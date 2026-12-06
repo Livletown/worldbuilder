@@ -111,6 +111,15 @@ public sealed record MapLook
     /// <summary>The width of borders between different values, in screen pixels (0.5 to 8).</summary>
     public double ValueBorderPixels { get; init; } = 1.6;
 
+    /// <summary>
+    /// True: in the map mode of a group level, the borders of the larger
+    /// groups around it are drawn thicker, one step per level up (for
+    /// example, with counties shown, duchy borders twice and kingdom
+    /// borders three times as wide as county borders), as in Paradox games
+    /// (the project owner's request, 6 December 2026).
+    /// </summary>
+    public bool LargerGroupBorders { get; init; }
+
     /// <summary>Fields of the look written by a newer version of the app, kept unchanged.</summary>
     public ExtraFields Extras { get; init; } = ExtraFields.None;
 

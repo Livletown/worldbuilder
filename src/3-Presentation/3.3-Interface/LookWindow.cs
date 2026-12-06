@@ -140,6 +140,9 @@ public sealed partial class LookWindow : Window
 
         body.Children.Add(Heading("Borders"));
         body.Children.Add(BorderChoices());
+        body.Children.Add(Check("Thicker borders for larger groups", look.LargerGroupBorders, value => look with { LargerGroupBorders = value },
+            "In a group level's map mode (for example counties), the borders of the larger groups around it (duchies, kingdoms) "
+            + "are drawn thicker: twice as wide one level up, three times two levels up"));
         body.Children.Add(Row("Colour", Colour(look.ValueBorderColour, value => look with { ValueBorderColour = value })));
         body.Children.Add(Row("Width (pixels)", Slide(0.5, 8, look.ValueBorderPixels, value => look with { ValueBorderPixels = value },
             "The width of borders between different values")));

@@ -111,6 +111,11 @@ public static class SvgLayerWriter
             SvgNameWriter.WriteValueBorders(svg, scene, naming!, provinceIds, layout, decimals);
         }
 
+        if (naming != null && scene.Look.LargerGroupBorders)
+        {
+            SvgNameWriter.WriteLargerGroupBorders(svg, scene, naming, provinceIds, layout, decimals);
+        }
+
         svg.Append("<use xlink:href=\"#wb-rivers\"/>\n");
         if (naming != null)
         {

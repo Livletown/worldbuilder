@@ -62,6 +62,34 @@ internal static class SvgNameWriter
         svg.Append("</g>\n");
     }
 
+    /// <summary>Writes the thicker borders of larger groups (MapLook.LargerGroupBorders), in map units, inside the map's transform.</summary>
+    /// <param name="svg">Where to write.</param>
+    /// <param name="scene">What the picture is made from.</param>
+    /// <param name="naming">The layer's map mode (at the layer's date).</param>
+    /// <param name="provinceIds">The provinces shown.</param>
+    /// <param name="layout">The picture's layout (for the line width).</param>
+    /// <param name="decimals">How many decimals positions need.</param>
+    public static void WriteLargerGroupBorders(StringBuilder svg, ExportScene scene, IRegionNaming naming, IReadOnlyList<string> provinceIds,
+        ExportLayout layout, int decimals)
+    {
+        MapLook look = scene.Look;
+        double unitsPerPixel = 1.0 / layout.Viewport.Scale;
+        foreach (KeyValuePair<int, List<IReadOnlyList<Position>>> rank in MapPainter.LargerGroupLines(scene.Shapes, naming, provinceIds, scene.Shapes.FullBorderLine))
+        {
+            svg.Append("<g fill=\"none\" stroke=\"").Append(SvgText.Colour(look.ValueBorderColour))
+                .Append("\" stroke-width=\"").Append(SvgText.Number6(look.ValueBorderPixels * (1 + rank.Key) * unitsPerPixel))
+                .Append("\" stroke-linejoin=\"round\" stroke-linecap=\"round\">\n");
+            foreach (IReadOnlyList<Position> line in rank.Value)
+            {
+                svg.Append("<path d=\"");
+                SvgMapWriter.AppendLine(svg, line, decimals);
+                svg.Append("\"/>\n");
+            }
+
+            svg.Append("</g>\n");
+        }
+    }
+
     /// <summary>Writes the names of the layer's regions (in map units, inside the map's transform).</summary>
     /// <param name="svg">Where to write.</param>
     /// <param name="scene">What the picture is made from.</param>

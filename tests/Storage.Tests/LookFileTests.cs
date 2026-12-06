@@ -30,7 +30,8 @@ public sealed class LookFileTests
             { "showNames": true, "font": "Garamond", "bold": false, "italic": true, "capitals": false, "letterSpacing": 0.3,
               "shape": "straight", "sizeFactor": 1.2, "smallestPixels": 12, "textColour": "#112233", "textOpacity": 0.5,
               "outlineColour": "#ffeedd", "outlineWidth": 0.1, "hiddenModes": ["provinces", "at-x/lv-1"],
-              "borders": "faintProvinces", "valueBorderColour": "#445566", "valueBorderPixels": 3 }
+              "borders": "faintProvinces", "valueBorderColour": "#445566", "valueBorderPixels": 3,
+              "largerGroupBorders": true }
             """));
 
         MapLook look = map.Look;
@@ -51,6 +52,7 @@ public sealed class LookFileTests
         Assert.Equal(BorderDisplay.FaintProvinces, look.Borders);
         Assert.Equal(new MapColour(0x44, 0x55, 0x66), look.ValueBorderColour);
         Assert.Equal(3, look.ValueBorderPixels);
+        Assert.True(look.LargerGroupBorders);
 
         Map again = MapJsonReader.Read(MapJsonWriter.Write(map));
         Assert.True(again.Look.SameAs(look));

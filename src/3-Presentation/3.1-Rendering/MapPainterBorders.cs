@@ -16,6 +16,11 @@
 // on top of both provinces. Each border's line is the same simplified line
 // the provinces use (ProvinceShapes.BorderLineAt), so lines and fills match.
 //
+// Larger groups (MapLook.LargerGroupBorders): in a group level's map mode,
+// a border between two provinces whose groups differ N levels up is drawn
+// again on top, (1 + N) times as wide as a border between values: duchy
+// borders twice, kingdom borders three times as wide, with counties shown.
+//
 // Seams: without borders, two filled shapes side by side can leave a hair-
 // thin light gap where they meet (smoothed edges, "anti-aliasing"). When
 // province borders are hidden, each province is outlined in its own fill
@@ -88,6 +93,73 @@ public sealed partial class MapPainter
         Color colour = Color.FromRgb(Look.ValueBorderColour.Red, Look.ValueBorderColour.Green, Look.ValueBorderColour.Blue);
         Pen pen = new Pen(BrushOf(colour), Look.ValueBorderPixels / viewport.Scale, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
         context.DrawGeometry(null, pen, lines);
+    }
+
+    // Draws the thicker borders of larger groups (see the file header).
+    private void PaintLargerGroupBorders(DrawingContext context, ProvinceShapes shapes, IRegionNaming naming, BoundingBox visible, int level, Viewport viewport)
+    {
+        SortedDictionary<int, List<IReadOnlyList<Position>>> linesByRank = LargerGroupLines(shapes, naming, shapes.Index.FindTouching(visible),
+            borderId => shapes.BorderLineAt(borderId, level));
+        Color colour = Color.FromRgb(Look.ValueBorderColour.Red, Look.ValueBorderColour.Green, Look.ValueBorderColour.Blue);
+        foreach (KeyValuePair<int, List<IReadOnlyList<Position>>> rank in linesByRank)
+        {
+            StreamGeometry lines = new StreamGeometry();
+            using (StreamGeometryContext draw = lines.Open())
+            {
+                foreach (IReadOnlyList<Position> line in rank.Value)
+                {
+                    AddLine(draw, line);
+                }
+            }
+
+            double pixels = Look.ValueBorderPixels * (1 + rank.Key);
+            context.DrawGeometry(null, new Pen(BrushOf(colour), pixels / viewport.Scale, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), lines);
+        }
+    }
+
+    /// <summary>
+    /// The borders between larger groups, sorted by how many levels up the
+    /// groups differ (1, 2...); borders inside one larger group are left out.
+    /// Shared with the SVG export.
+    /// </summary>
+    /// <param name="shapes">The prepared provinces.</param>
+    /// <param name="naming">The map mode (a group level, else nothing is found).</param>
+    /// <param name="provinceIds">The provinces whose borders are looked at.</param>
+    /// <param name="lineOf">A border's line (simplified for the screen, full for an export).</param>
+    /// <returns>The lines, by rank.</returns>
+    internal static SortedDictionary<int, List<IReadOnlyList<Position>>> LargerGroupLines(ProvinceShapes shapes, IRegionNaming naming,
+        IEnumerable<string> provinceIds, System.Func<string, IReadOnlyList<Position>> lineOf)
+    {
+        SortedDictionary<int, List<IReadOnlyList<Position>>> byRank = new SortedDictionary<int, List<IReadOnlyList<Position>>>();
+        HashSet<string> seen = new HashSet<string>();
+        foreach (string provinceId in provinceIds)
+        {
+            foreach (ProvinceRing ring in shapes.ProvinceOf(provinceId).Rings)
+            {
+                foreach (BorderStep step in ring.Steps)
+                {
+                    List<string> sides = new List<string>(shapes.ProvincesUsing(step.BorderId));
+                    if (!seen.Add(step.BorderId) || sides.Count != 2)
+                    {
+                        continue;
+                    }
+
+                    int rank = naming.LargerGroupsApart(sides[0], sides[1]);
+                    if (rank > 0)
+                    {
+                        if (!byRank.TryGetValue(rank, out List<IReadOnlyList<Position>>? lines))
+                        {
+                            lines = new List<IReadOnlyList<Position>>();
+                            byRank.Add(rank, lines);
+                        }
+
+                        lines.Add(lineOf(step.BorderId));
+                    }
+                }
+            }
+        }
+
+        return byRank;
     }
 
     // True for a coast (one side only) or a border between two different values.

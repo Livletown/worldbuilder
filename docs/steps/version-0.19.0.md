@@ -38,6 +38,13 @@ in the map file, so friends and exported pictures see the same map).
   strong borders between values, or only borders between values (and
   coasts); colour and width of the borders between values. Provinces
   without a value count as one value (the sea stays one area).
+- **Larger group borders** (the owner's addition during the work): a tick
+  box "Thicker borders for larger groups". In a group level's map mode
+  (for example counties), a border between provinces whose groups differ
+  one level up (duchies) is drawn twice as wide as a border between values,
+  two levels up (kingdoms) three times, and so on (`LargerGroupsApart`,
+  `MapPainter.LargerGroupLines`; also in PNG and SVG; file field
+  `largerGroupBorders`). Picture: `larger-group-borders-0.19.0.png`.
 - Kinds that get names: categories and groups (each level of a family),
   and the Provinces map mode (each province's own name). Numbers, text and
   yes/no have no names but do have borders between values.
@@ -111,5 +118,5 @@ rectangles, arch, regions, labeller, spacing, look ranges), `LookFileTests`
 and `OldFileTests` 1.10 (Storage), `NameLabelsTests`, `NameLabelsSpeedTests`,
 `LookWindowTests`, `NameExportTests` (Presentation). Pictures in
 `artifacts/visual-tests/`: `names-on-the-map.png`, `names-on-the-map-faint.png`,
-`names-on-the-map.svg`, `names-window-0.19.0.png`, `look-window-0.19.0.png`,
+`names-on-the-map.svg`, `names-window-0.19.0.png`, `look-window-0.19.0.png`, `larger-group-borders-0.19.0.png`,
 `export-names-0.19.0.png`.
