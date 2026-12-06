@@ -86,7 +86,7 @@ public sealed class MapLegend
     /// <summary>The legend of one attribute's map mode.</summary>
     /// <param name="book">The attribute book of the map.</param>
     /// <param name="attributeId">The attribute shown.</param>
-    /// <param name="levelId">For a group family: the level shown; otherwise null.</param>
+    /// <param name="levelId">For a group family: the level shown; for States: a level key (StateLevels.cs); otherwise null.</param>
     /// <param name="provinceIds">The IDs of every province of the map (values of other IDs are ignored).</param>
     /// <returns>The legend; an empty one with a note when the attribute does not exist.</returns>
     public static MapLegend For(AttributeBook book, string attributeId, string? levelId, IEnumerable<string> provinceIds)
@@ -143,12 +143,17 @@ public sealed class MapLegend
 
     /// <summary>The title of a map mode, for example "Culture" or "Geography: Region".</summary>
     /// <param name="attribute">The attribute.</param>
-    /// <param name="levelId">For a group family: the level shown; otherwise null.</param>
+    /// <param name="levelId">For a group family: the level shown; for States: a level key (StateLevels.cs); otherwise null.</param>
     /// <returns>The title; "(no name)" stands for an empty name.</returns>
     public static string TitleOf(AttributeDefinition attribute, string? levelId)
     {
         ArgumentNullException.ThrowIfNull(attribute);
         string name = attribute.Name.Length > 0 ? attribute.Name : "(no name)";
+        if (attribute.Kind == AttributeKind.States && StateLevels.TryReadLevel(levelId, out int level))
+        {
+            return name + ": " + StateLevels.NameOf(level);
+        }
+
         if (attribute.Kind != AttributeKind.Groups || levelId == null)
         {
             return name;
@@ -178,7 +183,7 @@ public sealed class MapLegend
     }
 
     // The key of the legend line a value belongs to: the choice's ID, the
-    // group's ID on the shown level, "yes"/"no", "text", or "number". Null
+    // group's ID on the shown level, the state's ID shown on the level, "yes"/"no", "text", or "number". Null
     // means the value shows no colour (an empty text, or no group on that level).
     private static string? KeyOf(AttributeDefinition attribute, AttributeValue value, string? levelId)
     {
@@ -195,6 +200,8 @@ public sealed class MapLegend
             case AttributeKind.Groups:
                 ProvinceGroup? group = levelId == null ? attribute.FindGroup(value.ChoiceId!) : attribute.GroupAtLevel(value.ChoiceId!, levelId);
                 return group?.Id;
+            case AttributeKind.States:
+                return AttributeColours.StateShown(attribute, value, levelId)?.Id;
             default:
                 return null;
         }
@@ -228,6 +235,19 @@ public sealed class MapLegend
                     if (levelId == null || group.LevelId == levelId)
                     {
                         lines.Add(new LegendEntry(group.Colour, NameOrPlaceholder(group.Name), counts.GetValueOrDefault(group.Id)));
+                    }
+                }
+
+                break;
+            case AttributeKind.States:
+                // Only the states shown somewhere (format 1.12): a map may
+                // hold thousands of states, and which level a state is on
+                // changes with the date, so "free colours" mean little here.
+                foreach (PoliticalState state in attribute.States)
+                {
+                    if (counts.ContainsKey(state.Id))
+                    {
+                        lines.Add(new LegendEntry(state.Colour, NameOrPlaceholder(state.Name), counts[state.Id]));
                     }
                 }
 

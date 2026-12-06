@@ -13,7 +13,8 @@
 // book, so everything built before step 9 (map modes, legend, panel)
 // works at any date without knowing that time exists. Groups that move
 // to another larger group at a date (format 1.11, ParentChange in subset
-// 1.3) are put in the larger groups of that date too.
+// 1.3) are put in the larger groups of that date too, and states (format
+// 1.12) under their upper states of that date (TimedAttributesStates.cs).
 //
 // EDITING AT A DATE: attribute commands (subset 1.5) still work on one
 // ordinary book: the state at the date shown. WithEdit then compares the
@@ -179,12 +180,13 @@ public sealed partial class TimedAttributes
         return latest;
     }
 
-    // True when a group of some family moves at a date (format 1.11).
+    // True when a group of some family moves at a date (format 1.11), or
+    // a state changes its link at a date (format 1.12).
     private bool HasDatedMoves()
     {
         foreach (AttributeDefinition attribute in Starting.Attributes)
         {
-            if (attribute.HasParentChanges)
+            if (attribute.HasParentChanges || attribute.HasStateLinkChanges)
             {
                 return true;
             }
@@ -193,7 +195,8 @@ public sealed partial class TimedAttributes
         return false;
     }
 
-    // The book with each family's groups in the larger groups of a date.
+    // The book with each family's groups in the larger groups of a date,
+    // and each state under its upper state of that date.
     private static AttributeBook FamiliesAt(AttributeBook book, Dictionary<string, double> orders, double order)
     {
         AttributeBook result = book;
@@ -202,6 +205,11 @@ public sealed partial class TimedAttributes
             if (attribute.HasParentChanges)
             {
                 result = result.WithChangedAttribute(attribute.WithParentsAt(orders, order));
+            }
+
+            if (attribute.HasStateLinkChanges)
+            {
+                result = result.WithChangedAttribute(attribute.WithStateLinksAt(orders, order));
             }
         }
 
@@ -224,6 +232,7 @@ public sealed partial class TimedAttributes
     {
         Dictionary<string, double> orders = OrdersById();
         CheckMovesFit(orders);
+        CheckStateLinksFit(orders);
         foreach (string attributeId in Log.AttributeIds)
         {
             AttributeDefinition attribute = Starting.Find(attributeId)

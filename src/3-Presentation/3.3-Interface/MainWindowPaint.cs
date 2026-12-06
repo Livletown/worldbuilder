@@ -80,19 +80,19 @@ public sealed partial class MainWindow
         AttributeDefinition? attribute = ShownAttributeId == null ? null : session.Editor.Attributes.Find(ShownAttributeId);
         // Another attribute (or level): the value must be chosen again. An
         // attribute made by a newer app version cannot be painted at all.
-        bool same = painter.AttributeId == attribute?.Id && painter.GroupLevelId == ShownLevelId;
+        bool same = painter.AttributeId == attribute?.Id && painter.GroupLevelId == ShownGroupLevelId;
         bool paintable = attribute != null && attribute.Kind != AttributeKind.FromNewerApp;
         painter.Value = same ? painter.Value : null;
         painter.ValueChosen = same && painter.ValueChosen;
         painter.AttributeId = paintable ? attribute!.Id : null;
-        painter.GroupLevelId = ShownLevelId;
+        painter.GroupLevelId = ShownGroupLevelId;
         fillingPaint = true;
         paintValues = new List<AttributeValue?>();
         List<string> names = new List<string>();
         bool typed = attribute != null && (attribute.Kind == AttributeKind.Number || attribute.Kind == AttributeKind.Text);
-        if (attribute != null && ShownLevelId != null)
+        if (attribute != null && ShownGroupLevelId != null)
         {
-            AddGroupValues(attribute, ShownLevelId, names);
+            AddGroupValues(attribute, ShownGroupLevelId, names);
         }
         else if (attribute != null && ValueChoices.IsPicked(attribute))
         {
@@ -105,7 +105,7 @@ public sealed partial class MainWindow
         PaintValueBox.IsVisible = !typed && attribute != null;
         PaintValueBox.IsEnabled = names.Count > 0;
         PaintTextBox.IsVisible = typed;
-        PaintFindButton.IsVisible = attribute != null && ShownLevelId != null;
+        PaintFindButton.IsVisible = attribute != null && ShownGroupLevelId != null;
         PaintAllCheck.IsVisible = attribute != null && ValueCount(attribute) > FavouritesOnlyAbove;
         PaintNumberModeBox.IsVisible = attribute != null && attribute.Kind == AttributeKind.Number;
         PaintHint.Text = attribute == null
@@ -152,7 +152,7 @@ public sealed partial class MainWindow
     private async void OnPaintFindClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         AttributeDefinition? family = session == null || ShownAttributeId == null ? null : session.Editor.Attributes.Find(ShownAttributeId);
-        int levelIndex = family == null || ShownLevelId == null ? -1 : family.LevelIndex(ShownLevelId);
+        int levelIndex = family == null || ShownGroupLevelId == null ? -1 : family.LevelIndex(ShownGroupLevelId);
         if (session == null || family == null || levelIndex < 0)
         {
             return;
@@ -195,7 +195,7 @@ public sealed partial class MainWindow
     // The group the Paint tool paints with, or null (no group chosen, or another kind of attribute).
     private ProvinceGroup? PaintedGroup()
     {
-        if (session == null || !session.Painter.ValueChosen || session.Painter.Value?.ChoiceId == null || ShownLevelId == null)
+        if (session == null || !session.Painter.ValueChosen || session.Painter.Value?.ChoiceId == null || ShownGroupLevelId == null)
         {
             return null;
         }

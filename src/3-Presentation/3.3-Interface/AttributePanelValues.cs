@@ -9,7 +9,8 @@
 //   - number and text: a box; Enter or leaving the box applies it
 //     (an empty box removes the value; details in TypedValueBox.cs);
 //   - yes/no: "(none)", "yes", "no";
-//   - group family: one row per level (AttributePanelGroups.cs).
+//   - group family: one row per level (AttributePanelGroups.cs);
+//   - states: a list, "States..." and "New state" (AttributePanelStates.cs).
 // With several provinces selected, a value picked applies to all of them
 // (one undo step); a row whose provinces differ shows "(mixed)". Under the
 // rows, "Set a value over dates..." (step 10, AttributePanelSpan.cs).
@@ -115,6 +116,10 @@ public sealed partial class AttributePanel
             if (attribute.Kind == AttributeKind.Groups)
             {
                 selectionArea.Children.Add(MakeFamilyRows(attribute, selected));
+            }
+            else if (attribute.Kind == AttributeKind.States)
+            {
+                selectionArea.Children.Add(MakeStatesRows(attribute, selected));  // AttributePanelStates.cs
             }
             else if (attribute.Kind != AttributeKind.FromNewerApp)
             {

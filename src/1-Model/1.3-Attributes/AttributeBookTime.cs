@@ -86,6 +86,28 @@ public sealed partial class AttributeBook
             return NearestGroupLeft(oldDefinition, newDefinition, value.ChoiceId!);
         }
 
+        // The same for states (format 1.12): a province whose own state was
+        // removed stays in the nearest state above it that is left.
+        if (newDefinition.Kind == AttributeKind.States && value.Kind == AttributeKind.States)
+        {
+            return NearestStateLeft(oldDefinition, newDefinition, value.ChoiceId!);
+        }
+
+        return null;
+    }
+
+    // The first state, going up the links in the old attribute, that still
+    // exists in the new one; null when none is left.
+    private static AttributeValue? NearestStateLeft(AttributeDefinition oldStates, AttributeDefinition newStates, string stateId)
+    {
+        foreach (PoliticalState state in oldStates.UpperChain(stateId))
+        {
+            if (newStates.FindState(state.Id) != null)
+            {
+                return AttributeValue.FromState(state.Id);
+            }
+        }
+
         return null;
     }
 

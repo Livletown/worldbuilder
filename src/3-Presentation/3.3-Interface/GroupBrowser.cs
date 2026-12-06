@@ -51,11 +51,16 @@ public sealed class GroupBrowser : UserControl
     /// <summary>Creates the list.</summary>
     /// <param name="rowsSource">Returns every row of the level (called by <see cref="Reload"/>).</param>
     /// <param name="countOf">How many provinces a group holds, by group ID; null: not shown.</param>
-    public GroupBrowser(Func<List<GroupRow>> rowsSource, Func<string, int>? countOf)
+    /// <param name="searchHint">The grey hint in the empty search box; null for the groups' one (format 1.12: the States window has its own).</param>
+    public GroupBrowser(Func<List<GroupRow>> rowsSource, Func<string, int>? countOf, string? searchHint = null)
     {
         ArgumentNullException.ThrowIfNull(rowsSource);
         this.rowsSource = rowsSource;
         this.countOf = countOf;
+        if (searchHint != null)
+        {
+            searchBox.PlaceholderText = searchHint;
+        }
 
         orderBox.SelectedIndex = (int)lastOrder;
         orderBox.SelectionChanged += (sender, e) =>

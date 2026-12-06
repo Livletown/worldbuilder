@@ -48,8 +48,22 @@ public sealed partial class MainWindow
     /// <summary>The attribute whose map mode is shown, or null for plain provinces.</summary>
     public string? ShownAttributeId { get; private set; }
 
-    /// <summary>For a group family: the level shown; otherwise null.</summary>
+    /// <summary>For a group family: the level shown; for States: the level key (StateLevels.cs); otherwise null.</summary>
     public string? ShownLevelId { get; private set; }
+
+    /// <summary>
+    /// For a group family only: the level shown; otherwise null (format
+    /// 1.12: a States map mode also has a level key, but painting and
+    /// clicking work on single states, not on groups).
+    /// </summary>
+    public string? ShownGroupLevelId
+    {
+        get
+        {
+            AttributeDefinition? shown = ShownAttributeId == null || session == null ? null : session.Editor.Attributes.Find(ShownAttributeId);
+            return shown != null && shown.Kind == AttributeKind.Groups ? ShownLevelId : null;
+        }
+    }
 
     /// <summary>The map modes in the order of the list (for tests).</summary>
     public IReadOnlyList<MapModeEntry> MapModes
@@ -139,7 +153,8 @@ public sealed partial class MainWindow
     // a shown attribute or level that was deleted falls back (MapModeList.PositionOf).
     private void FillMapModes()
     {
-        modes = MapModeList.Build(session?.Editor.Attributes ?? AttributeBook.Empty, session != null && session.ShowHidden, ChosenTag());
+        Func<string, int>? deepest = session == null ? null : session.Editor.Timed.DeepestStateLevelEver;
+        modes = MapModeList.Build(session?.Editor.Attributes ?? AttributeBook.Empty, session != null && session.ShowHidden, ChosenTag(), deepest);
         int shown = MapModeList.PositionOf(modes, ShownAttributeId, ShownLevelId);
         ShownAttributeId = modes[shown].AttributeId;
         ShownLevelId = modes[shown].LevelId;
@@ -214,7 +229,7 @@ public sealed partial class MainWindow
         {
             EditingSession shown = session;
             MapArea.Painter.Colouring = new AttributeColouring(() => shown.Editor.Attributes, ShownAttributeId, ShownLevelId);
-            session.Selection.GroupOf = ShownLevelId == null ? null : GroupSelector(shown, ShownAttributeId, ShownLevelId);
+            session.Selection.GroupOf = ShownGroupLevelId == null ? null : GroupSelector(shown, ShownAttributeId, ShownGroupLevelId);
         }
 
         MapArea.RedrawMap();

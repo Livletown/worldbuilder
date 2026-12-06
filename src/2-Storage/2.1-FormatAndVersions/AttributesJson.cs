@@ -11,7 +11,9 @@
 //     { "id": "at-4", "name": "Coastal", "kind": "yesNo",
 //       "yesColour": "#3c8d4f", "noColour": "#c9cfd6" },
 //     { "id": "at-5", "name": "Geography", "kind": "groups", (format 1.3)
-//       "levels": [ ... ], "groups": [ ... ] } ]   (AttributesJsonGroups.cs)
+//       "levels": [ ... ], "groups": [ ... ] },   (AttributesJsonGroups.cs)
+//     { "id": "at-6", "name": "States", "kind": "states", (format 1.12)
+//       "linkKinds": [ ... ], "states": [ ... ] } ]   (AttributesJsonStates.cs)
 // The provinces' values are in each province (ProvinceValuesJson.cs).
 //
 // WHY A SEPARATE FILE: MapJsonReader and MapJsonWriter are near the
@@ -127,6 +129,8 @@ internal static partial class AttributesJson
                 return FieldNames.KindYesNo;
             case AttributeKind.Groups:
                 return FieldNames.KindGroups;
+            case AttributeKind.States:
+                return FieldNames.KindStates;
             default:
                 throw new ArgumentException("A kind from a newer app has no name here.", nameof(kind));
         }
@@ -171,6 +175,10 @@ internal static partial class AttributesJson
         {
             WriteFamily(writer, attribute);
         }
+        else if (attribute.Kind == AttributeKind.States)
+        {
+            WriteStates(writer, attribute);  // AttributesJsonStates.cs
+        }
     }
 
     // Reads one attribute, or returns null when it has problems.
@@ -186,7 +194,7 @@ internal static partial class AttributesJson
         }
 
         if (kind != FieldNames.KindCategory && kind != FieldNames.KindNumber && kind != FieldNames.KindText
-            && kind != FieldNames.KindYesNo && kind != FieldNames.KindGroups)
+            && kind != FieldNames.KindYesNo && kind != FieldNames.KindGroups && kind != FieldNames.KindStates)
         {
             // A kind from a newer app: kept whole and unchanged (file header).
             string? raw = item.WholeRawText();
@@ -211,6 +219,10 @@ internal static partial class AttributesJson
         else if (kind == FieldNames.KindGroups)
         {
             attribute = ReadFamily(item, id, name, extras, problems);
+        }
+        else if (kind == FieldNames.KindStates)
+        {
+            attribute = ReadStates(item, id, name, extras, problems);
         }
         else
         {

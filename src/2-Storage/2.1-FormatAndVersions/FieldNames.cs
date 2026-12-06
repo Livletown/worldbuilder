@@ -115,6 +115,24 @@ public static class FieldNames
     /// <summary>True when an attribute or a group is hidden from the lists (format 1.11).</summary>
     public const string Hidden = "hidden";
 
+    /// <summary>A States attribute's kinds of link between states (format 1.12).</summary>
+    public const string LinkKinds = "linkKinds";
+
+    /// <summary>A States attribute's states (format 1.12).</summary>
+    public const string States = "states";
+
+    /// <summary>The state a state lies under (format 1.12).</summary>
+    public const string Upper = "upper";
+
+    /// <summary>The kind of a state's link to its upper state (format 1.12).</summary>
+    public const string Link = "link";
+
+    /// <summary>A kind of link's switch: lower states drawn in the upper state's colour (format 1.12).</summary>
+    public const string DrawnInUpperColour = "drawnInUpperColour";
+
+    /// <summary>A state's dated link changes (format 1.12).</summary>
+    public const string LinkChanges = "linkChanges";
+
     // A river (step 7b, format 1.4). "id", "name", "line" and "recipe" are shared above.
     public const string Magnet = "magnet";
     public const string Split = "split";
@@ -133,6 +151,7 @@ public static class FieldNames
     public const string KindText = "text";
     public const string KindYesNo = "yesNo";
     public const string KindGroups = "groups";
+    public const string KindStates = "states";
 #pragma warning restore CS1591
 
     // The fields this version understands, per kind of object. Any other
@@ -161,6 +180,7 @@ public static class FieldNames
     public static readonly IReadOnlyList<string> KnownInAttribute = new[]
     {
         Id, Name, Kind, Choices, Low, High, LowColour, HighColour, YesColour, NoColour, Levels, Groups, Overlapping, Tags, Hidden,
+        LinkKinds, States,
     };
 
     /// <summary>Fields known in a choice of a category attribute.</summary>
@@ -174,6 +194,15 @@ public static class FieldNames
 
     /// <summary>Fields known in a group of a group family (step 7 part B; "favourite" and "lastUsed" since 1.9).</summary>
     public static readonly IReadOnlyList<string> KnownInGroup = new[] { Id, Name, Colour, Level, Parent, Favourite, LastUsed, OtherParents, Tags, Hidden, ParentChanges };
+
+    /// <summary>Fields known in a kind of link between states (format 1.12).</summary>
+    public static readonly IReadOnlyList<string> KnownInLinkKind = new[] { Id, Name, DrawnInUpperColour };
+
+    /// <summary>Fields known in a state (format 1.12).</summary>
+    public static readonly IReadOnlyList<string> KnownInState = new[] { Id, Name, Colour, Upper, Link, Favourite, LastUsed, Tags, Hidden, LinkChanges };
+
+    /// <summary>Fields known in a state's dated link change (format 1.12).</summary>
+    public static readonly IReadOnlyList<string> KnownInLinkChange = new[] { Date, Upper, Link };
 
     /// <summary>Fields known in a river (step 7b, format 1.4).</summary>
     public static readonly IReadOnlyList<string> KnownInRiver = new[] { Id, Name, Line, Recipe, Magnet, Split, Channel, ChannelWidth };

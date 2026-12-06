@@ -8,6 +8,8 @@
 
 **Why groups are an attribute.** A family is one more kind of attribute: a province's value is its own smallest group, and its larger groups follow from each group's parent. So families reuse the book, undo, saving and map modes for free, and two families (Geography, Church) may overlap freely while groups inside one family nest cleanly (the project owner's rules, 5 December 2026).
 
+**Why states are an attribute too (format 1.12).** The kind `States` (`StateFamily.cs`, `AttributeDefinitionStates.cs`, `AttributeDefinitionStateLinks.cs`, `StateLevels.cs`): states inside states at any depth, linked by dated links of kinds the user creates (the project owner's characters-and-states spec, choices B1 and B2). Like a family, a province's value is its own (smallest) state, so values, painting, history, saving and map modes are reused; unlike a family, there are no named levels: one map mode per depth ("top states", "1 level down"...), and a link whose kind is not "drawn in the upper state's colour" (a vassal) keeps the lower state's own colour. Links change only through their own commands (subset 1.5); circles are refused.
+
 **Time.** The book holds the values at ONE moment. Values that change by date (step 9) live in subset 1.4, which gives the state at a date as an ordinary book (`AttributeBook.WithValues`, `AttributeBook.Refitted` exist for it).
 
 **Dated moves (format 1.11).** A group may move to another larger group from a date on (`ParentChange.cs`, `AttributeDefinitionDated.cs`). This subset knows dates only by ID: subset 1.4 passes each date's ordering number to work out the family at a date.

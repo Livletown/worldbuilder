@@ -6,6 +6,8 @@
 //   2  Culture
 //   3  Geography: Region      (a group family: one mode per level,
 //   4  Geography: Area        largest level first)
+//   5  States: top states     (states, format 1.12: one mode per level,
+//   6  States: 1 level down    top states first)
 //   ...
 // Key 1 shows mode 1, key 2 mode 2, ... key 9 mode 9, and key 0 mode 10.
 // Modes after the tenth have no key; they are still in the "Map mode" list.
@@ -28,7 +30,7 @@ namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>One map mode: what it shows, its name and its key.</summary>
 /// <param name="AttributeId">The attribute shown, or null for plain provinces.</param>
-/// <param name="LevelId">For a group family: the level shown; otherwise null.</param>
+/// <param name="LevelId">For a group family: the level shown; for States: a level key (StateLevels.cs); otherwise null.</param>
 /// <param name="Name">Its name, for example "Geography: Region" (the list shows "3  Geography: Region").</param>
 /// <param name="KeyLabel">The key that shows it ("1" to "9", "0"), or "" when it has none.</param>
 public sealed record MapModeEntry(string? AttributeId, string? LevelId, string Name, string KeyLabel);
@@ -43,8 +45,13 @@ public static class MapModeList
     /// <param name="book">The map's attribute book.</param>
     /// <param name="showHidden">True to list hidden attributes too (format 1.11).</param>
     /// <param name="tag">Only the attributes with this tag (format 1.11), or null for all.</param>
+    /// <param name="deepestStateLevel">
+    /// For a States attribute (by ID): the deepest level it reaches at any
+    /// date (TimedAttributes.DeepestStateLevelEver); null to use the levels
+    /// of the book given.
+    /// </param>
     /// <returns>The modes. Attributes made by a newer app are left out (they cannot be shown).</returns>
-    public static List<MapModeEntry> Build(AttributeBook book, bool showHidden = true, string? tag = null)
+    public static List<MapModeEntry> Build(AttributeBook book, bool showHidden = true, string? tag = null, Func<string, int>? deepestStateLevel = null)
     {
         ArgumentNullException.ThrowIfNull(book);
         List<MapModeEntry> modes = new List<MapModeEntry>();
@@ -65,6 +72,16 @@ public static class MapModeList
                 {
                     string levelId = attribute.Levels[i].Id;
                     modes.Add(new MapModeEntry(attribute.Id, levelId, MapLegend.TitleOf(attribute, levelId), KeyLabelFor(modes.Count)));
+                }
+            }
+            else if (attribute.Kind == AttributeKind.States)
+            {
+                // One mode per level, the top states first (format 1.12).
+                int deepest = deepestStateLevel == null ? attribute.DeepestStateLevel() : deepestStateLevel(attribute.Id);
+                for (int level = 0; level <= deepest; level++)
+                {
+                    string key = StateLevels.KeyOf(level);
+                    modes.Add(new MapModeEntry(attribute.Id, key, MapLegend.TitleOf(attribute, key), KeyLabelFor(modes.Count)));
                 }
             }
             else if (attribute.Kind != AttributeKind.FromNewerApp)

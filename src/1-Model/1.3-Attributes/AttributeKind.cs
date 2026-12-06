@@ -2,7 +2,8 @@
 //
 // WHAT: the kinds of attribute a user can create (Alban's choice, decision
 // card of 5 December 2026: categories, numbers, text, yes/no; no links yet),
-// and (step 7 part B) group families: nested groups of provinces.
+// and (step 7 part B) group families: nested groups of provinces, and
+// (format 1.12) states: states inside states at any depth.
 //
 // WHY "FromNewerApp": a newer version of the app may add kinds (for example
 // links to other entities). An older app cannot understand them, but it must
@@ -34,6 +35,14 @@ public enum AttributeKind
     /// "Brittany". See GroupFamily.cs.
     /// </summary>
     Groups,
+
+    /// <summary>
+    /// States (format 1.12): states inside states at any depth, linked by
+    /// dated links of kinds the user creates. Example: the province is in
+    /// the duchy "Dijon", a substate of "Burgundy", a vassal of "France".
+    /// See StateFamily.cs.
+    /// </summary>
+    States,
 
     /// <summary>A kind made by a newer version of the app: kept unchanged, not shown (see the file header).</summary>
     FromNewerApp,

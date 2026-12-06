@@ -97,7 +97,7 @@ public sealed partial class TimedAttributes
         AttributeBook starting = Starting;
         foreach (AttributeDefinition attribute in Starting.Attributes)
         {
-            starting = starting.WithChangedAttribute(attribute.WithoutParentChangesAt(dateId));
+            starting = starting.WithChangedAttribute(attribute.WithoutParentChangesAt(dateId).WithoutStateLinkChangesAt(dateId));
         }
 
         return Trusted(starting, Timeline.WithoutDate(dateId), Log.WithoutDate(dateId));
@@ -175,6 +175,13 @@ public sealed partial class TimedAttributes
             if (edited != null && stored.HasParentChanges)
             {
                 result = result.WithChangedAttribute(stored.KeepDatedParents(edited, orders, date?.Order));
+            }
+
+            // States (format 1.12): links change only through their own
+            // command, so the stored ones are put back (AttributeDefinitionStateLinks.cs).
+            if (edited != null && stored.HasStateLinkChanges)
+            {
+                result = result.WithChangedAttribute(stored.KeepStoredLinks(edited));
             }
         }
 

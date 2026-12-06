@@ -271,6 +271,10 @@ internal static partial class AttributesJson
         {
             allowed.AddRange(new[] { FieldNames.Levels, FieldNames.Groups, FieldNames.Overlapping });
         }
+        else if (kind == FieldNames.KindStates)
+        {
+            allowed.AddRange(new[] { FieldNames.LinkKinds, FieldNames.States });
+        }
 
         // Every kind may carry tags and be hidden (format 1.11).
         allowed.AddRange(new[] { FieldNames.Tags, FieldNames.Hidden });

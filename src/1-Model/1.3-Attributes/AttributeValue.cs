@@ -2,7 +2,7 @@
 //
 // WHAT: the value one province has for one attribute: a choice (for a
 // category), a number, a text, yes/no, or (step 7 part B) its own group in
-// a group family. A province with no value for an
+// a group family, or (format 1.12) its own state. A province with no value for an
 // attribute simply has no AttributeValue for it (no "empty" value object).
 //
 // WHY ONE CLASS FOR FOUR KINDS: the book of values (AttributeBook.cs) can
@@ -74,6 +74,15 @@ public sealed record AttributeValue
         return new AttributeValue(AttributeKind.Groups, groupId, 0, null, false, null);
     }
 
+    /// <summary>Makes a States value: the province's own state, the smallest one it belongs to (format 1.12).</summary>
+    /// <param name="stateId">The state's ID (kept in <see cref="ChoiceId"/>).</param>
+    /// <returns>The value.</returns>
+    public static AttributeValue FromState(string stateId)
+    {
+        ArgumentNullException.ThrowIfNull(stateId);
+        return new AttributeValue(AttributeKind.States, stateId, 0, null, false, null);
+    }
+
     /// <summary>A number value.</summary>
     /// <param name="number">A finite number.</param>
     /// <returns>The value.</returns>
@@ -133,6 +142,11 @@ public sealed record AttributeValue
         if (Kind == AttributeKind.Groups)
         {
             return definition.FindGroup(ChoiceId!) != null;
+        }
+
+        if (Kind == AttributeKind.States)
+        {
+            return definition.FindState(ChoiceId!) != null;
         }
 
         return true;

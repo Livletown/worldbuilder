@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -160,6 +160,16 @@ public sealed class OldFileTests
         Assert.Equal(AtLeast(version, 11) ? 1 : 0, AtLeast(version, 3) ? lakeland.ParentChanges.Count : 0);
         Assert.Equal(AtLeast(version, 11), AtLeast(version, 2) && map.Attributes.Find("at-notes")!.Hidden);
         Assert.Equal(AtLeast(version, 11) ? 1 : 0, AtLeast(version, 2) ? map.Attributes.Find("at-notes")!.Tags.Count : 0);
+        // 1.12: states (the duchy of Westmarch, a vassal of the High Kingdom,
+        // becomes a substate in 1066 and independent in 1204).
+        Model.Attributes.AttributeDefinition? states = map.Attributes.Find("at-states");
+        Assert.Equal(AtLeast(version, 12), states != null && states.States.Count == 3 && states.LinkKinds.Count == 2);
+        Assert.Equal(AtLeast(version, 12), map.Attributes.ValueOf("at-states", "pv-westmarch")?.ChoiceId == "st-westmarch");
+        Assert.Equal(AtLeast(version, 12) ? "st-high-kingdom" : null,
+            map.Time.StateAt("dt-1066").Find("at-states")?.FindState("st-westmarch")?.UpperId);
+        Assert.Equal(AtLeast(version, 12) ? "lk-substate" : null,
+            map.Time.StateAt("dt-1066").Find("at-states")?.FindState("st-westmarch")?.KindId);
+        Assert.True(!AtLeast(version, 12) || map.Time.StateAt("dt-1204").Find("at-states")!.FindState("st-westmarch")!.UpperId == null);
         if (version.Major == 1 && version.Minor == 7)
         {
             Assert.Equal(9000, map.Time.StateAt("dt-1066").ValueOf("at-population", "ct-westhold")?.Number);

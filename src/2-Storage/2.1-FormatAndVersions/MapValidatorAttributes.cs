@@ -2,7 +2,8 @@
 //
 // WHAT: the part of MapValidator ("partial class": one class written in
 // several files) that checks the attributes of a map (step 7):
-//   - attribute, choice, level and group IDs are non-empty and unique in the whole map
+//   - attribute, choice, level, group, kind-of-link and state IDs are
+//     non-empty and unique in the whole map
 //     (docs/file-format.md: "every ID must be unique in the whole file");
 //   - their extra fields (from newer versions) are valid and do not reuse
 //     the name of a known field;
@@ -52,6 +53,33 @@ public static partial class MapValidator
                 string groupWhere = where + ", " + Place(FieldNames.Groups, g, group.Id);
                 CheckId(group.Id, groupWhere, placeOfId, problems);
                 CheckExtras(group.Extras, FieldNames.KnownInGroup, groupWhere, problems);
+            }
+
+            CheckStates(attribute, where, placeOfId, problems);
+        }
+    }
+
+    // Format 1.12: the kinds of link and the states of a States attribute
+    // (IDs unique in the whole map, extra fields valid).
+    private static void CheckStates(AttributeDefinition attribute, string where, Dictionary<string, string> placeOfId, List<string> problems)
+    {
+        for (int k = 0; k < attribute.LinkKinds.Count; k++)
+        {
+            LinkKind kind = attribute.LinkKinds[k];
+            string kindWhere = where + ", " + Place(FieldNames.LinkKinds, k, kind.Id);
+            CheckId(kind.Id, kindWhere, placeOfId, problems);
+            CheckExtras(kind.Extras, FieldNames.KnownInLinkKind, kindWhere, problems);
+        }
+
+        for (int s = 0; s < attribute.States.Count; s++)
+        {
+            PoliticalState state = attribute.States[s];
+            string stateWhere = where + ", " + Place(FieldNames.States, s, state.Id);
+            CheckId(state.Id, stateWhere, placeOfId, problems);
+            CheckExtras(state.Extras, FieldNames.KnownInState, stateWhere, problems);
+            foreach (StateLinkChange change in state.LinkChanges)
+            {
+                CheckExtras(change.Extras, FieldNames.KnownInLinkChange, stateWhere + "." + FieldNames.LinkChanges + " ('" + change.DateId + "')", problems);
             }
         }
     }

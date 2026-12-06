@@ -124,8 +124,19 @@ public static class MapJsonReader
             throw new MapFileException(problems);
         }
 
-        MapDocument map = new MapDocument(points, borders, recipes, provinces, mapExtras, background, attributes, features,
-            timeline, changes, otherBackgrounds, look);
+        MapDocument map;
+        try
+        {
+            map = new MapDocument(points, borders, recipes, provinces, mapExtras, background, attributes, features,
+                timeline, changes, otherBackgrounds, look);
+        }
+        catch (ArgumentException broken)
+        {
+            // A rule only the whole history can check, such as links
+            // between states going round in a circle at one date (format 1.12).
+            throw new MapFileException(new List<string> { broken.Message });
+        }
+
         List<string> consistencyProblems = MapValidator.FindProblems(map);
         if (consistencyProblems.Count > 0)
         {

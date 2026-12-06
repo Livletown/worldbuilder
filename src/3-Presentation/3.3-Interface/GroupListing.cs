@@ -177,7 +177,20 @@ public static class GroupListing
     {
         // Hidden groups never appear here (unless current): "Find..." with
         // "Show hidden" reaches them.
-        List<GroupRow> all = WithoutHidden(RowsOf(family, levelId), currentId);
+        return ShortListOf(WithoutHidden(RowsOf(family, levelId), currentId), currentId);
+    }
+
+    /// <summary>
+    /// The short list made from any rows (groups of a level, or the states
+    /// of a States attribute, format 1.12): all of them by name when there
+    /// are only a few, else the favourites, the recently used and the current one.
+    /// </summary>
+    /// <param name="all">The rows to choose from (hidden ones already left out).</param>
+    /// <param name="currentId">The current row's ID, or null.</param>
+    /// <returns>The rows, in the order shown.</returns>
+    public static List<GroupRow> ShortListOf(List<GroupRow> all, string? currentId)
+    {
+        ArgumentNullException.ThrowIfNull(all);
         if (all.Count <= ShortLevel)
         {
             return Arrange(all, "", GroupOrder.NameAToZ);

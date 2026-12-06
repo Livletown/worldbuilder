@@ -3,7 +3,7 @@
 // WHAT: another part of the MainWindow class: the Paint row's options
 // added after 0.18.0 (the project owner's requests):
 //   - favourites only: with more than 10 values (category values, or the
-//     groups of a level), the list holds only "(none)", the favourites and
+//     groups of a level, or states), the list holds only "(none)", the favourites and
 //     the value being painted; "All" lists every value. Numbers and text
 //     are typed, so this does not apply to them;
 //   - Set to / Add / Subtract for a number attribute;
@@ -50,9 +50,14 @@ public sealed partial class MainWindow
     // groups of the level shown; 0 for the others (yes/no has only two).
     private int ValueCount(AttributeDefinition attribute)
     {
-        if (ShownLevelId != null && attribute.Kind == AttributeKind.Groups)
+        if (ShownGroupLevelId != null && attribute.Kind == AttributeKind.Groups)
         {
-            return PaintableGroupRows(attribute, ShownLevelId).Count;
+            return PaintableGroupRows(attribute, ShownGroupLevelId).Count;
+        }
+
+        if (attribute.Kind == AttributeKind.States)
+        {
+            return attribute.States.Count;  // format 1.12
         }
 
         return attribute.Kind == AttributeKind.Category ? attribute.Choices.Count : 0;
@@ -66,8 +71,7 @@ public sealed partial class MainWindow
         AttributeValue? painted = session != null && session.Painter.ValueChosen ? session.Painter.Value : null;
         foreach (KeyValuePair<string, AttributeValue?> pair in ValueChoices.PickedValues(attribute))
         {
-            CategoryChoice? choice = pair.Value?.ChoiceId == null ? null : attribute.FindChoice(pair.Value.ChoiceId);
-            bool listed = all || pair.Value == null || choice == null || choice.Favourite || Equals(pair.Value, painted);
+            bool listed = all || pair.Value == null || IsFavouriteValue(attribute, pair.Value) || Equals(pair.Value, painted);
             if (listed)
             {
                 names.Add(pair.Key);
@@ -89,9 +93,9 @@ public sealed partial class MainWindow
 
     private bool HasFavourite(AttributeDefinition attribute)
     {
-        if (ShownLevelId != null && attribute.Kind == AttributeKind.Groups)
+        if (ShownGroupLevelId != null && attribute.Kind == AttributeKind.Groups)
         {
-            return PaintableGroupRows(attribute, ShownLevelId).Exists(row => row.Favourite);
+            return PaintableGroupRows(attribute, ShownGroupLevelId).Exists(row => row.Favourite);
         }
 
         foreach (CategoryChoice choice in attribute.Choices)
@@ -102,7 +106,32 @@ public sealed partial class MainWindow
             }
         }
 
+        foreach (PoliticalState state in attribute.States)
+        {
+            if (state.Favourite)
+            {
+                return true;
+            }
+        }
+
         return false;
+    }
+
+    // True for a starred category value or state (format 1.12); yes and no
+    // are never starred, and are always listed (only two of them).
+    private static bool IsFavouriteValue(AttributeDefinition attribute, AttributeValue value)
+    {
+        if (value.ChoiceId == null)
+        {
+            return true;
+        }
+
+        if (attribute.Kind == AttributeKind.States)
+        {
+            return attribute.FindState(value.ChoiceId)?.Favourite ?? false;
+        }
+
+        return attribute.FindChoice(value.ChoiceId)?.Favourite ?? true;
     }
 
     // The groups of a level that the Paint list may offer: all of them, less
@@ -124,7 +153,7 @@ public sealed partial class MainWindow
     // The category value the Paint tool paints with, or null.
     private CategoryChoice? PaintedChoice()
     {
-        if (session == null || !session.Painter.ValueChosen || session.Painter.Value?.ChoiceId == null || ShownLevelId != null)
+        if (session == null || !session.Painter.ValueChosen || session.Painter.Value?.ChoiceId == null || ShownGroupLevelId != null)
         {
             return null;
         }

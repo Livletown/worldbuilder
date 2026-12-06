@@ -11,7 +11,8 @@
 // WHY ONE CLASS FOR ALL KINDS: a list of attributes in the file and on
 // screen is one list. Only the parts of the kind mean something: Choices
 // for a category, Scale for a number, YesColour and NoColour for yes/no,
-// Levels and Groups for a group family (AttributeDefinitionGroups.cs).
+// Levels and Groups for a group family (AttributeDefinitionGroups.cs),
+// LinkKinds and States for states (AttributeDefinitionStates.cs).
 // The four "Make..." methods build each kind correctly.
 //
 // A definition is never changed: "With..." methods return a changed copy
@@ -34,7 +35,7 @@ public sealed partial class AttributeDefinition
 
     private AttributeDefinition(string id, string name, AttributeKind kind, IEnumerable<CategoryChoice> choices,
         NumberScale? scale, MapColour yesColour, MapColour noColour, string? rawJson, ExtraFields? extras,
-        Family? family = null)
+        Family? family = null, StateSet? states = null)
     {
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(name);
@@ -57,6 +58,16 @@ public sealed partial class AttributeDefinition
         foreach (ProvinceGroup group in Groups)
         {
             groupsById[group.Id] = group;
+        }
+
+        StateSet checkedStates = states ?? StateSet.None;
+        CheckStates(checkedStates);
+        LinkKinds = checkedStates.Kinds;
+        States = checkedStates.States;
+        statesById = new Dictionary<string, PoliticalState>(StringComparer.Ordinal);
+        foreach (PoliticalState state in States)
+        {
+            statesById[state.Id] = state;
         }
     }
 
@@ -103,7 +114,7 @@ public sealed partial class AttributeDefinition
     public AttributeDefinition WithLabels(IEnumerable<string> tags, bool hidden)
     {
         ArgumentNullException.ThrowIfNull(tags);
-        AttributeDefinition copy = new AttributeDefinition(Id, Name, Kind, Choices, Scale, YesColour, NoColour, RawJson, Extras, SameFamily());
+        AttributeDefinition copy = new AttributeDefinition(Id, Name, Kind, Choices, Scale, YesColour, NoColour, RawJson, Extras, SameFamily(), SameStates());
         copy.Tags = TagList.Clean(tags);
         copy.Hidden = hidden;
         return copy;
@@ -208,7 +219,7 @@ public sealed partial class AttributeDefinition
     /// <returns>The copy.</returns>
     public AttributeDefinition WithName(string name)
     {
-        return CarryLabelsTo(new AttributeDefinition(Id, name, Kind, Choices, Scale, YesColour, NoColour, RawJson, Extras, SameFamily()));
+        return CarryLabelsTo(new AttributeDefinition(Id, name, Kind, Choices, Scale, YesColour, NoColour, RawJson, Extras, SameFamily(), SameStates()));
     }
 
     /// <summary>A copy of a category with other choices.</summary>
@@ -218,7 +229,7 @@ public sealed partial class AttributeDefinition
     public AttributeDefinition WithChoices(IEnumerable<CategoryChoice> choices)
     {
         RequireKind(AttributeKind.Category);
-        return CarryLabelsTo(new AttributeDefinition(Id, Name, Kind, choices, Scale, YesColour, NoColour, RawJson, Extras, SameFamily()));
+        return CarryLabelsTo(new AttributeDefinition(Id, Name, Kind, choices, Scale, YesColour, NoColour, RawJson, Extras, SameFamily(), SameStates()));
     }
 
     /// <summary>A copy of a number attribute with another colour scale.</summary>
@@ -229,7 +240,7 @@ public sealed partial class AttributeDefinition
     {
         ArgumentNullException.ThrowIfNull(scale);
         RequireKind(AttributeKind.Number);
-        return CarryLabelsTo(new AttributeDefinition(Id, Name, Kind, Choices, scale, YesColour, NoColour, RawJson, Extras, SameFamily()));
+        return CarryLabelsTo(new AttributeDefinition(Id, Name, Kind, Choices, scale, YesColour, NoColour, RawJson, Extras, SameFamily(), SameStates()));
     }
 
     /// <summary>A copy of a yes/no attribute with other colours.</summary>
@@ -240,7 +251,7 @@ public sealed partial class AttributeDefinition
     public AttributeDefinition WithYesNoColours(MapColour yesColour, MapColour noColour)
     {
         RequireKind(AttributeKind.YesNo);
-        return CarryLabelsTo(new AttributeDefinition(Id, Name, Kind, Choices, Scale, yesColour, noColour, RawJson, Extras, SameFamily()));
+        return CarryLabelsTo(new AttributeDefinition(Id, Name, Kind, Choices, Scale, yesColour, noColour, RawJson, Extras, SameFamily(), SameStates()));
     }
 
     /// <summary>True when two definitions say exactly the same thing (used to see whether an edit changed anything).</summary>
@@ -251,7 +262,7 @@ public sealed partial class AttributeDefinition
         ArgumentNullException.ThrowIfNull(other);
         if (Id != other.Id || Name != other.Name || Kind != other.Kind || !Equals(Scale, other.Scale)
             || YesColour != other.YesColour || NoColour != other.NoColour || RawJson != other.RawJson
-            || !ReferenceEquals(Extras, other.Extras) || Choices.Count != other.Choices.Count || !SameFamilyAs(other)
+            || !ReferenceEquals(Extras, other.Extras) || Choices.Count != other.Choices.Count || !SameFamilyAs(other) || !SameStatesAs(other)
             || !TagList.Same(Tags, other.Tags) || Hidden != other.Hidden)
         {
             return false;
