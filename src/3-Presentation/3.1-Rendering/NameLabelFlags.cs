@@ -13,6 +13,11 @@
 // function (an export, a test) no flag is drawn, as the spec asks: flags
 // are "not in exported pictures for now".
 //
+// KNOWN LIMIT: the flag is not part of the name's box (DrawnName.Box), which
+// is used to skip names off screen and to keep names apart. So a flag can be
+// cut at the screen's edge for a name just off screen, and can overlap a
+// neighbouring name or stick out of a small region.
+//
 // WHY UPRIGHT, EVEN ALONG A CURVED NAME: a flag turned with the letters
 // would look like a falling flag; upright, it reads like a Paradox map's
 // coat of arms beside a name [inferred: the owner's model maps].

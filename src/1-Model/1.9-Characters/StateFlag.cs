@@ -46,6 +46,9 @@ public sealed record StateFlag
     /// <summary>The endings a flag picture may have: ".svg", ".png", ".jpg" and ".jpeg".</summary>
     public static readonly string[] Endings = { ".svg", ".png", ".jpg", ".jpeg" };
 
+    /// <summary>The largest flag picture file the app reads: 10 MB (a flag is a small picture; a larger file is refused).</summary>
+    public const long MostBytes = 10L * 1024 * 1024;
+
     /// <summary>Creates a flag entry.</summary>
     /// <param name="stateId">The state's ID.</param>
     /// <param name="from">The number from which the flag is used, or null for "from the start".</param>
@@ -66,7 +69,10 @@ public sealed record StateFlag
         }
 
         StateId = stateId;
-        From = from;
+
+        // -0 and 0 are the same start (adding 0.0 turns -0 into 0), so the
+        // rule "one flag per start" (StateFlagRules) sees them as one.
+        From = from == null ? null : from.Value + 0.0;
         FileName = fileName;
     }
 

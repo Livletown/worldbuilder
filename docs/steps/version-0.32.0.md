@@ -83,7 +83,21 @@ format 1.20.
   other state values do.
 
 ## Review (separate session, without the writer's context)
-(filled in after the review)
+12 findings, all applied:
+- Saving a flag picture never overwrites a different file of the same name
+  beside the map (it is refused), and identical files are not rewritten.
+- Autosave clean-up deletes flag pictures no autosaved map uses any more
+  (only app-named files, only after an hour).
+- The SVG reader limits nesting depth and element count, and any error while
+  building a picture means "cannot show it" instead of a crash.
+- A picture the app cannot draw keeps its bytes, so saving does not lose it.
+- Picture files over 10 MB are refused on import and ignored on reading.
+- A start of -0 is treated as 0.
+- Large files were split (SvgFlagShapes.cs, SvgPaintState.cs) to stay under
+  about 300 lines; known limits and unsupported SVG features are written in
+  the headers; more tests were added.
+Written down instead of changed: the flag is not part of the name's box when
+names are placed (see "Not done").
 
 ## Not done
 - Flags are not in exported pictures (spec 2.6: "not for now").

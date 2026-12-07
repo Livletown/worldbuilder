@@ -8,6 +8,7 @@
 // no size or carry a DTD are refused. And FlagPictures keeps only real
 // pictures, and gives each flag its size at a height.
 
+using System.Linq;
 using System.Text;
 using Avalonia;
 using Avalonia.Headless.XUnit;
@@ -129,6 +130,42 @@ public sealed class SvgFlagReaderTests
         png.Save(stream, new PngBitmapEncoderOptions());
         Assert.True(pictures.TryAdd("flag-e.png", stream.ToArray()));
         Assert.Equal(new Size(30, 20), pictures.Find("flag-e.png")!.Size);
+    }
+
+    [AvaloniaFact]
+    public void Deeply_nested_groups_are_read_only_to_a_safe_depth()
+    {
+        StringBuilder svg = new StringBuilder("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\">");
+        svg.Append("<rect width=\"10\" height=\"10\" fill=\"blue\"/>");
+        for (int i = 0; i < 5000; i++)
+        {
+            svg.Append("<g>");
+        }
+
+        svg.Append("<rect width=\"10\" height=\"10\" fill=\"red\"/>");
+        for (int i = 0; i < 5000; i++)
+        {
+            svg.Append("</g>");
+        }
+
+        svg.Append("</svg>");
+        DrawingImage? flag = SvgFlagReader.Read(Encoding.UTF8.GetBytes(svg.ToString()));
+        Assert.NotNull(flag);
+        using RenderTargetBitmap image = Draw(flag!, 10, 10);
+        Assert.True(MapImages.Near(Colors.Blue, MapImages.PixelAt(image, 5, 5)), "the red square, too deep, is left out");
+    }
+
+    [Fact]
+    public void A_picture_the_app_named_is_kept_to_be_saved_even_when_it_cannot_be_drawn()
+    {
+        byte[] percentOnly = Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\"/>");
+        string name = Worldbuilder.Model.Characters.StateFlag.NameFor(percentOnly, ".svg");
+        FlagPictures pictures = new FlagPictures();
+        Assert.Equal(new[] { name, "flag-000000000000.svg" }.OrderBy(text => text, System.StringComparer.Ordinal).ToArray(),
+            pictures.AddAll(new System.Collections.Generic.Dictionary<string, byte[]> { [name] = percentOnly, ["flag-000000000000.svg"] = percentOnly }).ToArray());
+        Assert.Null(pictures.Find(name));             // not shown
+        Assert.True(pictures.Bytes.ContainsKey(name)); // but saved
+        Assert.False(pictures.Bytes.ContainsKey("flag-000000000000.svg"));  // not its own name: not kept
     }
 
     // The picture drawn over the whole of a new image of this size.

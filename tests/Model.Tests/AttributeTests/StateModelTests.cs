@@ -169,8 +169,8 @@ public sealed class StateModelTests
         MapLegend legend = MapLegend.For(book, "at-states", StateLevels.KeyOf(0), new[] { "pv-1", "pv-2", "pv-3", "pv-4" });
         Assert.Equal("States: top states", legend.Title);
         Assert.Equal(3, legend.Entries.Count);
-        Assert.Equal(new LegendEntry(Blue, "France", 2), legend.Entries[0]);
-        Assert.Equal(new LegendEntry(Red, "Burgundy", 1), legend.Entries[1]);
+        Assert.Equal(new LegendEntry(Blue, "France", 2) { StateId = "st-france" }, legend.Entries[0]);  // the state's ID shows its flag (format 1.20)
+        Assert.Equal(new LegendEntry(Red, "Burgundy", 1) { StateId = "st-burgundy" }, legend.Entries[1]);
         Assert.Equal(MapLegend.NoValueLabel, legend.Entries[2].Label);
     }
 

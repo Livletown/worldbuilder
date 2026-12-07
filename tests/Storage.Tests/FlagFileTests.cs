@@ -167,4 +167,67 @@ public sealed class FlagFileTests : IDisposable
         Assert.Matches("^flag-[0-9a-f]{12}\\.svg$", StateFlag.NameFor(picture, ".svg"));
         Assert.Throws<ArgumentException>(() => StateFlag.NameFor(picture, ".gif"));
     }
+
+    [Fact]
+    public async Task Save_as_in_another_folder_copies_the_pictures_and_saving_again_writes_nothing_new()
+    {
+        (MapWithImage content, string first, string _) = MapWithTwoFlags();
+        string elsewhere = Path.Combine(folder, "elsewhere");
+        Directory.CreateDirectory(elsewhere);
+        await MapFileStore.SaveWithImageAsync(content, Path.Combine(folder, "a.map.json"));
+        await MapFileStore.SaveWithImageAsync(content, Path.Combine(elsewhere, "a.map.json"));
+        Assert.True(File.Exists(Path.Combine(elsewhere, first)));
+
+        System.DateTime written = File.GetLastWriteTimeUtc(Path.Combine(folder, first));
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        await MapFileStore.SaveWithImageAsync(content, Path.Combine(folder, "a.map.json"));
+        Assert.Equal(written, File.GetLastWriteTimeUtc(Path.Combine(folder, first)));  // same bytes: not written again
+    }
+
+    [Fact]
+    public async Task A_different_file_with_a_flags_name_is_never_replaced()
+    {
+        // A map edited by hand names "holiday.jpg"; the folder already has another holiday.jpg.
+        MapEditor editor = new MapEditor(TestMaps.Triangle());
+        Assert.True(editor.Execute(new SetStateFlagCommand("st-a", null, "holiday.jpg")).WasDone);
+        MapWithImage content = new MapWithImage(editor.ToDocument(), null, null,
+            new Dictionary<string, byte[]> { ["holiday.jpg"] = new byte[] { 1, 2 } });
+        File.WriteAllBytes(Path.Combine(folder, "holiday.jpg"), new byte[] { 9, 9, 9 });
+        string path = Path.Combine(folder, "a.map.json");
+        IOException error = await Assert.ThrowsAsync<IOException>(() => MapFileStore.SaveWithImageAsync(content, path));
+        Assert.Contains("holiday.jpg", error.Message);
+        Assert.Equal(new byte[] { 9, 9, 9 }, File.ReadAllBytes(Path.Combine(folder, "holiday.jpg")));
+        Assert.False(File.Exists(path));
+    }
+
+    [Fact]
+    public async Task The_autosave_folder_deletes_flag_pictures_no_copy_uses_any_more()
+    {
+        (MapWithImage content, string first, string second) = MapWithTwoFlags();
+        string recovery = Path.Combine(folder, "recovery");
+        using (AutosaveStore store = new AutosaveStore(recovery))
+        {
+            await store.SaveAsync(content, null);
+            Assert.True(File.Exists(Path.Combine(recovery, first)));
+        }
+
+        // Fresh pictures are kept for an hour (another running app may have just written them); old ones go.
+        Assert.True(File.Exists(Path.Combine(recovery, first)));
+        File.SetLastWriteTimeUtc(Path.Combine(recovery, first), System.DateTime.UtcNow.AddHours(-2));
+        File.WriteAllBytes(Path.Combine(recovery, "flag-hand-made.png"), new byte[] { 1 });
+        File.SetLastWriteTimeUtc(Path.Combine(recovery, "flag-hand-made.png"), System.DateTime.UtcNow.AddHours(-2));
+        FlagFiles.DeleteUnused(recovery, System.TimeSpan.FromHours(1));
+        Assert.False(File.Exists(Path.Combine(recovery, first)));
+        Assert.True(File.Exists(Path.Combine(recovery, second)));                 // still young
+        Assert.True(File.Exists(Path.Combine(recovery, "flag-hand-made.png")));   // not a name the app makes
+    }
+
+    [Fact]
+    public void Starts_of_0_and_minus_0_are_the_same_start()
+    {
+        MapFileException error = Assert.Throws<MapFileException>(() => MapJsonReader.Read(Triangle("""
+            "flags": [ { "state": "st-a", "from": 0, "file": "a.png" }, { "state": "st-a", "from": -0.0, "file": "b.png" } ],
+            """)));
+        Assert.Contains("two flags from 0", string.Join(" | ", error.Problems));
+    }
 }

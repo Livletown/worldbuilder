@@ -15,7 +15,9 @@
 // friend and name any file in its folder; keeping bytes that are not a
 // picture would copy that file beside the map at the next save (the same
 // rule as for background images). Only bytes that really read as an SVG
-// (SvgFlagReader.cs), a PNG or a JPEG are kept.
+// (SvgFlagReader.cs), a PNG or a JPEG are kept. One exception: bytes the app
+// itself named (their name is the one their content gives, StateFlag.NameFor)
+// are kept to be saved even when they cannot be drawn, so no picture is lost.
 
 using System;
 using System.Collections.Generic;
@@ -23,6 +25,7 @@ using System.IO;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Worldbuilder.Model.Characters;
 
 namespace Worldbuilder.Presentation.Rendering;
 
@@ -55,7 +58,7 @@ public sealed class FlagPictures
             return true;
         }
 
-        IImage? picture = Decode(fileName, bytes);
+        IImage? picture = bytes.Length > StateFlag.MostBytes ? null : Decode(fileName, bytes);
         if (picture == null)
         {
             return false;
@@ -68,16 +71,27 @@ public sealed class FlagPictures
 
     /// <summary>Keeps every picture of a list (those that are not pictures are left out).</summary>
     /// <param name="pictures">Flag file name to bytes, for example from an opened map.</param>
-    /// <returns>The names that were not kept (not pictures), sorted.</returns>
+    /// <returns>The names that cannot be shown (not pictures, or pictures this app cannot draw), sorted.</returns>
     public List<string> AddAll(IReadOnlyDictionary<string, byte[]> pictures)
     {
         ArgumentNullException.ThrowIfNull(pictures);
         List<string> refused = new List<string>();
         foreach (KeyValuePair<string, byte[]> picture in pictures)
         {
-            if (!TryAdd(picture.Key, picture.Value))
+            if (TryAdd(picture.Key, picture.Value))
             {
-                refused.Add(picture.Key);
+                continue;
+            }
+
+            refused.Add(picture.Key);
+
+            // A picture this app cannot draw (an SVG using features the small
+            // reader lacks) but that the app itself named, from these very
+            // bytes, is still kept to be saved, so "Save as" elsewhere does
+            // not lose it; it is simply not shown.
+            if (NamedAfterContent(picture.Key, picture.Value))
+            {
+                bytesByName[picture.Key] = picture.Value;
             }
         }
 
@@ -114,6 +128,13 @@ public sealed class FlagPictures
         // A strange file (a 1-pixel-high strip) must not draw a flag across the whole map.
         ratio = Math.Clamp(ratio, 0.25, 4);
         return new Size(height * ratio, height);
+    }
+
+    // True when the name is the one StateFlag.NameFor gives these bytes.
+    private static bool NamedAfterContent(string fileName, byte[] bytes)
+    {
+        string ending = Path.GetExtension(fileName);
+        return StateFlag.IsFlagFileName(fileName) && StateFlag.NameFor(bytes, ending) == fileName;
     }
 
     // The picture made from the bytes, or null when they are not one.

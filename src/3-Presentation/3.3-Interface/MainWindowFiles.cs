@@ -238,7 +238,7 @@ public sealed partial class MainWindow
         StatusText.Text = $"{editor.Map.ProvinceCount:N0} provinces.";
     }
 
-    // " 2 flag pictures were not found beside the map file." (or "" when every flag the map uses has its picture).
+    // " 2 flag pictures were not found beside the map file or could not be shown." (or "" when every flag the map uses has its picture).
     private string MissingFlagsNote()
     {
         if (session == null)
@@ -257,7 +257,7 @@ public sealed partial class MainWindow
 
         return missing.Count == 0
             ? ""
-            : " " + missing.Count + (missing.Count == 1 ? " flag picture was" : " flag pictures were") + " not found beside the map file.";
+            : " " + missing.Count + (missing.Count == 1 ? " flag picture was" : " flag pictures were") + " not found beside the map file or could not be shown.";
     }
 
     // A new map in the window: no file yet, nothing unsaved, nothing to

@@ -105,7 +105,7 @@ public sealed partial class StatesWindow
     private Control MakeAddFlagRow(PoliticalState state)
     {
         WrapPanel row = new WrapPanel { Orientation = Orientation.Horizontal };
-        TextBox fromBox = new TextBox { PlaceholderText = "from (empty: start)", Width = 130, Margin = new Thickness(0, 0, 6, 4) };
+        TextBox fromBox = new TextBox { PlaceholderText = "flag from (empty: start)", Width = 150, Margin = new Thickness(0, 0, 6, 4) };
         ToolTip.SetTip(fromBox, "The number from which the flag is used, on the history's scale (1205). Empty: the flag the state has from the start.");
         Button choose = new Button { Content = "Choose picture...", Margin = new Thickness(0, 0, 0, 4) };
         ToolTip.SetTip(choose, "An SVG, PNG or JPEG picture. It is saved as a file beside the map file: send it along when you share the map.");
@@ -181,6 +181,12 @@ public sealed partial class StatesWindow
         await using Stream stream = await picked[0].OpenReadAsync();
         using MemoryStream copy = new MemoryStream();
         await stream.CopyToAsync(copy);
+        if (copy.Length > StateFlag.MostBytes)
+        {
+            ShowProblem("'" + picked[0].Name + "' is larger than 10 MB: a flag must be a small picture.");
+            return null;
+        }
+
         return (picked[0].Name, copy.ToArray());
     }
 
