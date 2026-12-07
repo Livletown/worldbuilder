@@ -3,7 +3,8 @@
 // WHAT: makes the IDs of points, borders and provinces, such as
 // "bd-7k2m9q4x1c0z", and (since step 7) of attributes and their choices,
 // and of group families' levels and groups, and (since step 7b) of rivers
-// and cities, and (format 1.13) of characters and marriages.
+// and cities, and (format 1.13) of characters and marriages, and (format 1.19) of
+// relations between states, their kinds and leagues.
 //
 // WHY RANDOM: design document, section 5: "random stable IDs, so two friends'
 // copies can be merged later without collisions". A counter (1, 2, 3...) would
@@ -74,6 +75,15 @@ public static class StableIds
 
     /// <summary>Prefix of a holding's ID (format 1.15): a character holding a function.</summary>
     public const string HoldingPrefix = "hd-";
+
+    /// <summary>Prefix of a kind of relation between states (format 1.19), for example "rk-3f9k2m7q0x1z" (alliance, war...).</summary>
+    public const string RelationKindPrefix = "rk-";
+
+    /// <summary>Prefix of a relation between two states (format 1.19): "rl-".</summary>
+    public const string RelationPrefix = "rl-";
+
+    /// <summary>Prefix of a league of states (format 1.19): "lg-".</summary>
+    public const string LeaguePrefix = "lg-";
 
     /// <summary>How many random characters follow the prefix.</summary>
     public const int RandomLength = 12;
@@ -207,6 +217,27 @@ public static class StableIds
     public static string NewHoldingId()
     {
         return NewId(HoldingPrefix);
+    }
+
+    /// <summary>Makes a new ID for a kind of relation between states (format 1.19). Example: "rk-3f9k2m7q0x1z".</summary>
+    /// <returns>A new ID, different from every earlier one (with near certainty).</returns>
+    public static string NewRelationKindId()
+    {
+        return NewId(RelationKindPrefix);
+    }
+
+    /// <summary>Makes a new ID for a relation between two states (format 1.19). Example: "rl-3f9k2m7q0x1z".</summary>
+    /// <returns>A new ID, different from every earlier one (with near certainty).</returns>
+    public static string NewRelationId()
+    {
+        return NewId(RelationPrefix);
+    }
+
+    /// <summary>Makes a new league ID (format 1.19). Example: "lg-3f9k2m7q0x1z".</summary>
+    /// <returns>A new ID, different from every earlier one (with near certainty).</returns>
+    public static string NewLeagueId()
+    {
+        return NewId(LeaguePrefix);
     }
 
     /// <summary>Makes a new history date ID (step 9). Example: "dt-8b2d4f6h8k0m".</summary>

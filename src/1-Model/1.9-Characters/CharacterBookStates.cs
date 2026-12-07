@@ -260,7 +260,7 @@ public sealed partial class CharacterBook
     // A new book with other state lists and everything else of this book.
     private CharacterBook WithStateLists(IEnumerable<AttributeDefinition> attributeList, IEnumerable<StateValue> valueList)
     {
-        return new CharacterBook(characters, marriages, lineages, functions, holdings, characterAttributes, attributeList, valueList);
+        return new CharacterBook(characters, marriages, lineages, functions, holdings, characterAttributes, attributeList, valueList, relationKinds, relations, leagues);
     }
 
     // The index key of a state and an attribute; IDs never hold a line break.

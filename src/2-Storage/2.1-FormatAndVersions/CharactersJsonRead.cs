@@ -19,7 +19,7 @@ namespace Worldbuilder.Storage.FormatAndVersions;
 
 internal static partial class CharactersJson
 {
-    /// <summary>Reads the eight lists (lineages in LineagesJson.cs, functions and holdings in FunctionsJson.cs, character attributes in CharacterAttributesJson.cs, state attributes and values in StateAttributesJson.cs): an empty book when the file has none (problems are added for wrong fields).</summary>
+    /// <summary>Reads the eleven lists (lineages in LineagesJson.cs, functions and holdings in FunctionsJson.cs, character attributes in CharacterAttributesJson.cs, state attributes and values in StateAttributesJson.cs, relation kinds, relations and leagues in RelationsJson.cs): an empty book when the file has none (problems are added for wrong fields).</summary>
     /// <param name="top">The top of the file.</param>
     /// <param name="problems">Where problems are added.</param>
     /// <returns>The book of characters.</returns>
@@ -71,6 +71,11 @@ internal static partial class CharactersJson
         }
 
         List<StateValue> stateValues = StateAttributesJson.ReadValues(top, stateAttributesById, problems);
+
+        // The relations between states (format 1.19).
+        List<RelationKind> relationKinds = RelationsJson.ReadKinds(top, problems);
+        List<StateRelation> relations = RelationsJson.ReadRelations(top, problems);
+        List<League> leagues = RelationsJson.ReadLeagues(top, problems);
         int before = problems.Count;
         if (before > 0)
         {
@@ -127,9 +132,42 @@ internal static partial class CharactersJson
             problems.Add(FieldNames.StateValues + ": " + problem);
         }
 
+        AddRelationProblems(relationKinds, relations, leagues, problems);
         return problems.Count > before
             ? CharacterBook.Empty
-            : new CharacterBook(characters, marriages, lineages, functions, holdings, attributes, stateAttributes, stateValues);
+            : new CharacterBook(characters, marriages, lineages, functions, holdings, attributes, stateAttributes, stateValues,
+                relationKinds, relations, leagues);
+    }
+
+    // The relations' rules (format 1.19), each problem named after its own list.
+    private static void AddRelationProblems(List<RelationKind> kinds, List<StateRelation> relations, List<League> leagues, List<string> problems)
+    {
+        List<string> kindProblems = new List<string>();
+        RelationRules.AddProblems(kinds, new List<StateRelation>(), new List<League>(), kindProblems);
+        foreach (string problem in kindProblems)
+        {
+            problems.Add(FieldNames.RelationKinds + ": " + problem);
+        }
+
+        HashSet<string> kindIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (RelationKind kind in kinds)
+        {
+            kindIds.Add(kind.Id);
+        }
+
+        List<string> relationProblems = new List<string>();
+        RelationRules.AddRelationProblems(kindIds, relations, relationProblems);
+        foreach (string problem in relationProblems)
+        {
+            problems.Add(FieldNames.Relations + ": " + problem);
+        }
+
+        List<string> leagueProblems = new List<string>();
+        RelationRules.AddLeagueProblems(kindIds, leagues, leagueProblems);
+        foreach (string problem in leagueProblems)
+        {
+            problems.Add(FieldNames.Leagues + ": " + problem);
+        }
     }
 
     private static Character ReadCharacter(JsonFieldReader item, Dictionary<string, AttributeDefinition> attributes, List<string> problems)

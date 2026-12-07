@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.18
+# Worldbuilder map file format, version 1.19
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -30,6 +30,9 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `characterAttributes` | list | Optional, since 1.16: the attributes of characters (2.16). Written only when there is one. |
 | `stateAttributes` | list | Optional, since 1.18: the attributes of states (2.17). Written only when there is one. |
 | `stateValues` | list | Optional, since 1.18: the states' dated values of them (2.17). Written only when there is one. |
+| `relationKinds` | list | Optional, since 1.19: the kinds of relation between states (2.18). Written only when there is one. |
+| `relations` | list | Optional, since 1.19: dated relations between two states (2.18). Written only when there is one. |
+| `leagues` | list | Optional, since 1.19: leagues of states, with members joining and leaving (2.18). Written only when there is one. |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -515,6 +518,41 @@ spec, part 2.4: laws, political system and everything else about a state):
 - An attribute of a kind this app does not know is kept whole, with its
   values. Unknown fields inside an attribute, a choice or a value are kept.
 
+### 2.18 Relations between states and leagues (since 1.19)
+
+```json
+"relationKinds": [
+  { "id": "rk-1", "name": "Alliance", "colour": "#1e88e5" },
+  { "id": "rk-2", "name": "War", "colour": "#e53935" } ],
+"relations": [
+  { "id": "rl-1", "kind": "rk-1", "first": "st-runios", "second": "st-westmarch", "start": 1200, "end": 1250 } ],
+"leagues": [
+  { "id": "lg-1", "name": "Northern League", "kind": "rk-1",
+    "members": [ { "state": "st-runios", "joined": 1210 },
+                 { "state": "st-estval", "joined": 1215, "left": 1230 } ] } ]
+```
+
+Relations between states (0.31.0, the project owner's characters-and-states
+spec, part 2.5):
+- `relationKinds`: the kinds the user creates (alliance, war, personal
+  union...): `id` (required), `name`, `colour` (required, `#rrggbb`, the
+  colour of partners on the relations map mode).
+- `relations`: a relation between two states, both ways: `id`, `kind`,
+  `first` and `second` (states' IDs, 2.5.2; all four required), `start`
+  and `end` (numbers on the history dates' scale; each left out when not
+  known). The start is included, the end excluded: a relation from 1200
+  to 1250 holds in 1249, not in 1250.
+- `leagues`: a named relation joining many states: `id` and `kind`
+  (required), `name`, and `members`, one object per stay: `state`
+  (required), `joined` and `left` (included and excluded, like `start`
+  and `end`). A state that leaves and joins again has two stays.
+- Rules checked on opening: unique IDs in each list; a relation or league
+  of a kind not in `relationKinds`; a relation joining a state to itself;
+  numbers that end before they start; two stays of one state in one
+  league at the same time. A relation or stay naming a state that does
+  not exist is kept and ignored (an older app may have removed the state).
+- Unknown fields inside a kind, a relation, a league or a member are kept.
+
 ## 3. Versions and compatibility
 
 - **Minor** version (1.0 to 1.1): only adds optional fields. Older apps open
@@ -522,7 +560,7 @@ spec, part 2.4: laws, political system and everything else about a state):
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.18`), even after opening
+- An app always saves in its own version (today `1.19`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -577,11 +615,15 @@ spec, part 2.4: laws, political system and everything else about a state):
   1.18 (0.29.0) adds the optional `stateAttributes` and `stateValues`; a
   1.17 app keeps both lists as unknown fields, unchanged. A state it
   removes leaves values naming it; newer apps keep and ignore them.
+  1.19 (0.31.0) adds the optional `relationKinds`, `relations` and
+  `leagues`; a 1.18 app keeps the three lists as unknown fields,
+  unchanged. A state it removes leaves relations and stays naming it;
+  newer apps keep and ignore them.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.18) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.19) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

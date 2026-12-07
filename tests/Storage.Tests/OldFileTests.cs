@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -212,6 +212,15 @@ public sealed class OldFileTests
         Assert.Equal(AtLeast(version, 18) ? 1200 : 0, people.StateValueAt("st-westmarch", "at-levy", 1100)?.Number ?? 0);
         Assert.Equal(AtLeast(version, 18), people.StateValueAt("st-estval", "at-serfdom", double.NegativeInfinity)?.Yes == true);
         Assert.Equal(AtLeast(version, 18), people.FindStateAttribute("at-motto")?.Hidden == true);
+        // 1.19: relations (the High Kingdom and Westmarch allied from 1050; a war 1100 to 1110; the Northern League).
+        Assert.Equal(AtLeast(version, 19) ? 2 : 0, people.RelationKinds.Count);
+        Assert.Equal(AtLeast(version, 19) ? 3 : 0, people.Relations.Count);
+        Assert.Equal(AtLeast(version, 19) ? 1 : 0, people.Leagues.Count);
+        Assert.Equal(AtLeast(version, 19) ? 2 : 0, people.TiesAt("st-westmarch", 1105).Count);  // the pact and the war
+        Assert.Equal(AtLeast(version, 19) ? 1 : 0, people.TiesAt("st-westmarch", 1110).Count);  // the war ended
+        Assert.Equal(AtLeast(version, 19) ? 1 : 0, people.TiesAt("st-estval", 1030).FindAll(tie => tie.League != null).Count);
+        Assert.Empty(people.TiesAt("st-estval", 1070).FindAll(tie => tie.League != null));  // left in 1060, back in 1080
+        Assert.Equal(AtLeast(version, 19) ? 3 : 0, people.FindLeague("lg-north")?.Members.Count ?? 0);
         Assert.Equal(AtLeast(version, 16), people.Find("ch-edwin")?.ValueAt("at-crowned", double.NegativeInfinity)?.Yes == true);
         if (version.Major == 1 && version.Minor == 7)
         {

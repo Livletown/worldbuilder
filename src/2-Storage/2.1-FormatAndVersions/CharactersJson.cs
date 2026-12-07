@@ -18,7 +18,8 @@
 // and "holdings" lists (format 1.15) in FunctionsJson.cs, the
 // "characterAttributes" list and each character's "values" (format 1.16)
 // in CharacterAttributesJson.cs, the "stateAttributes" and "stateValues"
-// lists (format 1.18) in StateAttributesJson.cs.
+// lists (format 1.18) in StateAttributesJson.cs, the "relationKinds",
+// "relations" and "leagues" lists (format 1.19) in RelationsJson.cs.
 //
 // WHY THESE RULES (the project owner's file rules, CLAUDE.md, step 12):
 //   - unknown fields inside a character or a marriage are KEPT (Extras),
@@ -95,6 +96,7 @@ internal static partial class CharactersJson
         FunctionsJson.Write(writer, book);
         CharacterAttributesJson.WriteAttributes(writer, book);
         StateAttributesJson.Write(writer, book);
+        RelationsJson.Write(writer, book);
         if (book.Marriages.Count == 0)
         {
             return;

@@ -4,8 +4,8 @@
 // words and the legend of the map modes that come from functions (format
 // 1.15): what a province shows on any mode (ItemsShown, ShownInWords;
 // format 1.18 adds the state attributes' modes, which show values, not
-// holders), the holders in words for the status line ("Robert and Hugh"),
-// and the legend, one line per holder (or lineage, or value) with the
+// holders; format 1.19 the relations mode, which shows partners), the
+// holders in words for the status line ("Robert and Hugh"), and the legend, one line per holder (or lineage, or value) with the
 // number of provinces of each. Kept apart so each file stays short.
 
 using System;
@@ -40,6 +40,11 @@ public static partial class FunctionMapModes
             return StateValueMeaningOf(states, ownStateId, book, key, at);
         }
 
+        if (IsRelationsKey(key))
+        {
+            return RelationMeaningOf(states, ownStateId, book, key, at);  // RelationMapModes.cs
+        }
+
         return MeaningOf(HoldersShown(states, ownStateId, book, key, at), book, key, at);
     }
 
@@ -62,6 +67,11 @@ public static partial class FunctionMapModes
         if (IsStateValueKey(key))
         {
             return StateValueInWords(states, ownStateId, book, key, at);
+        }
+
+        if (IsRelationsKey(key))
+        {
+            return RelationInWords(states, ownStateId, book, key, at);  // RelationMapModes.cs
         }
 
         return InWords(HoldersShown(states, ownStateId, book, key, at), book, key, at);

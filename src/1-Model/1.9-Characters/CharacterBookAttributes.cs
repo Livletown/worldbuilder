@@ -76,7 +76,7 @@ public sealed partial class CharacterBook
     {
         ArgumentNullException.ThrowIfNull(attribute);
         List<AttributeDefinition> list = new List<AttributeDefinition>(characterAttributes) { attribute };
-        return new CharacterBook(characters, marriages, lineages, functions, holdings, list, stateAttributes, stateValues);
+        return new CharacterBook(characters, marriages, lineages, functions, holdings, list, stateAttributes, stateValues, relationKinds, relations, leagues);
     }
 
     /// <summary>
@@ -99,7 +99,7 @@ public sealed partial class CharacterBook
         List<AttributeDefinition> list = new List<AttributeDefinition>(characterAttributes);
         list[index] = attribute;
         List<Character> people = PeopleKeeping(value => value.AttributeId != attribute.Id || value.Value.Fits(attribute));
-        return new CharacterBook(people, marriages, lineages, functions, holdings, list, stateAttributes, stateValues);
+        return new CharacterBook(people, marriages, lineages, functions, holdings, list, stateAttributes, stateValues, relationKinds, relations, leagues);
     }
 
     /// <summary>A copy without one character attribute and without every value of it.</summary>
@@ -114,7 +114,7 @@ public sealed partial class CharacterBook
 
         List<AttributeDefinition> list = characterAttributes.FindAll(attribute => attribute.Id != attributeId);
         List<Character> people = PeopleKeeping(value => value.AttributeId != attributeId);
-        return new CharacterBook(people, marriages, lineages, functions, holdings, list, stateAttributes, stateValues);
+        return new CharacterBook(people, marriages, lineages, functions, holdings, list, stateAttributes, stateValues, relationKinds, relations, leagues);
     }
 
     /// <summary>
@@ -184,6 +184,6 @@ public sealed partial class CharacterBook
     private CharacterBook Copy(IEnumerable<Character> people, IEnumerable<Marriage> marriageList, IEnumerable<Lineage> lineageList,
         IEnumerable<StateFunction> functionList, IEnumerable<Holding> holdingList)
     {
-        return new CharacterBook(people, marriageList, lineageList, functionList, holdingList, characterAttributes, stateAttributes, stateValues);
+        return new CharacterBook(people, marriageList, lineageList, functionList, holdingList, characterAttributes, stateAttributes, stateValues, relationKinds, relations, leagues);
     }
 }
