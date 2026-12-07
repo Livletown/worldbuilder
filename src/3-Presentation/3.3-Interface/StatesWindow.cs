@@ -53,7 +53,7 @@ public sealed partial class StatesWindow : Window
     private readonly GroupBrowser browser;
     private Dictionary<string, int>? counts;  // see CountOf
     private readonly StackPanel details = new StackPanel { Spacing = 8, Width = 360 };
-    private readonly TextBlock problemText = new TextBlock { Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
 
     private StatesWindow(EditingSession session, string attributeId, List<string> selectedOwners, Action<string> status)
     {

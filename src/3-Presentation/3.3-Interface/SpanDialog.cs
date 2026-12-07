@@ -37,7 +37,7 @@ public sealed class SpanDialog : Window
     private readonly ComboBox fromBox = new ComboBox { MinWidth = 260 };
     private readonly ComboBox untilBox = new ComboBox { MinWidth = 260 };
     private readonly TextBlock summaryText = new TextBlock { TextWrapping = TextWrapping.Wrap };
-    private readonly TextBlock problemText = new TextBlock { Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
     private List<KeyValuePair<string, AttributeValue?>> pickedValues = new List<KeyValuePair<string, AttributeValue?>>();
     private List<HistoryDate> endDates = new List<HistoryDate>();
     private bool filling;
