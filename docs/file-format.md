@@ -681,10 +681,10 @@ part 2.6): a state can have a new flag from a number on.
   unknown field, unchanged. Known limit: "Save as" into another folder in
   a 1.19 app does not copy the flag pictures, so they are missing there
   (the map still opens, without flags).
-  1.21 (0.36.0) adds the optional `modeOrder` inside `look`; a 1.20 app
+  1.21 (0.38.0) adds the optional `modeOrder` inside `look`; a 1.20 app
   keeps it as an unknown field of the look, unchanged, and shows the map
   modes in the usual order.
-  1.22 (0.38.0) adds the optional `look` fields `statePanel` and
+  1.22 (0.39.0) adds the optional `look` fields `statePanel` and
   `statePanelAttributes`; a 1.21 app keeps both as unknown fields of the
   look, unchanged (it has no state panel).
 

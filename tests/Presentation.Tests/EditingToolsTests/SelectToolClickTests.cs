@@ -46,16 +46,16 @@ public sealed class SelectToolClickTests
         string right = editor.Map.FindProvinceAt(new Position(250, 200))!;
 
         // Without GroupOf a right click selects one province, like a left click.
-        select.RightClicked(new Position(150, 200), false, false);
+        select.RightClicked(new Position(150, 200), KeyModifiers.None);
         Assert.Equal(new[] { left }, select.Selected);
 
         // With GroupOf: the clicked one first (a merge keeps it), then the others.
         select.GroupOf = id => new[] { left, right };
-        select.RightClicked(new Position(250, 200), false, false);
+        select.RightClicked(new Position(250, 200), KeyModifiers.None);
         Assert.Equal(new[] { right, left }, select.Selected);
 
         // Shift+right click on a selected one takes the whole group out.
-        select.RightClicked(new Position(150, 200), true, false);
+        select.RightClicked(new Position(150, 200), KeyModifiers.Shift);
         Assert.Empty(select.Selected);
 
         // A left click selects one province even with GroupOf set.
@@ -64,7 +64,7 @@ public sealed class SelectToolClickTests
         Assert.Equal(new[] { left }, select.Selected);
 
         // A right click outside every province clears the selection.
-        select.RightClicked(new Position(500, 500), false, false);
+        select.RightClicked(new Position(500, 500), KeyModifiers.None);
         Assert.Empty(select.Selected);
     }
 
@@ -75,6 +75,7 @@ public sealed class SelectToolClickTests
         try
         {
             EditingSession session = window.Session!;
+            session.Selection.MacKeys = false;  // Windows keys on every computer (the Mac keys are tested below)
             AttributePanel panel = window.FindControl<AttributePanel>("AttributeSidePanel")!;
             MapView view = window.FindControl<MapView>("MapArea")!;
             AttributeDraft draft = new AttributeDraft { Name = "States", Kind = AttributeKind.States };
@@ -98,6 +99,14 @@ public sealed class SelectToolClickTests
             window.MouseUp(west, MouseButton.Right);
             Assert.Equal(2, session.Selection.Selected.Count);
             Assert.Equal(session.Editor.Map.FindProvinceAt(West), session.Selection.Selected[0]);
+
+            // On a Mac, Ctrl+click is a right click: the whole state too.
+            session.Selection.ClearSelection();
+            session.Selection.MacKeys = true;
+            window.MouseDown(west, MouseButton.Left, RawInputModifiers.Control);
+            window.MouseUp(west, MouseButton.Left, RawInputModifiers.Control);
+            Assert.Equal(2, session.Selection.Selected.Count);
+            session.Selection.MacKeys = false;
 
             // A shaky right click (3 pixels) still selects, and the map does not move.
             session.Selection.ClearSelection();
@@ -142,6 +151,7 @@ public sealed class SelectToolClickTests
         try
         {
             EditingSession session = window.Session!;
+            session.Selection.MacKeys = false;  // Windows keys on every computer (the Mac keys are tested below)
             AttributePanel panel = window.FindControl<AttributePanel>("AttributeSidePanel")!;
             MapView view = window.FindControl<MapView>("MapArea")!;
             AttributeDraft draft = new AttributeDraft { Name = "Culture", Kind = AttributeKind.Category };
@@ -168,6 +178,24 @@ public sealed class SelectToolClickTests
             window.MouseUp(west, MouseButton.Right, RawInputModifiers.Control);
             Assert.Equal(draft.Id, window.ShownAttributeId);
             Assert.Empty(session.Selection.Selected);
+
+            // A Mac's keys: Cmd+click shows the next mode, Cmd+right click the
+            // previous one, and Ctrl+click is a right click (a province here,
+            // since Culture has no groups or states).
+            session.Selection.MacKeys = true;
+            window.MouseDown(west, MouseButton.Left, RawInputModifiers.Meta);
+            window.MouseUp(west, MouseButton.Left, RawInputModifiers.Meta);
+            Assert.Null(window.ShownAttributeId);
+            window.MouseDown(west, MouseButton.Right, RawInputModifiers.Meta);
+            window.MouseUp(west, MouseButton.Right, RawInputModifiers.Meta);
+            Assert.Equal(draft.Id, window.ShownAttributeId);
+            Assert.Empty(session.Selection.Selected);
+            window.MouseDown(west, MouseButton.Left, RawInputModifiers.Control);
+            window.MouseUp(west, MouseButton.Left, RawInputModifiers.Control);
+            Assert.Equal(draft.Id, window.ShownAttributeId);
+            Assert.Single(session.Selection.Selected);
+            session.Selection.ClearSelection();
+            session.Selection.MacKeys = false;
 
             // Shift still adds to the selection.
             window.MouseDown(west, MouseButton.Left);

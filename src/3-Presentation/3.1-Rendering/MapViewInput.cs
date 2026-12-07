@@ -155,13 +155,7 @@ public sealed partial class MapView
 
         if (rightClickFrom != null && e.InitialPressMouseButton == MouseButton.Right && tool is IRightClickTool rightClickTool)
         {
-            // Unlike a left press, Ctrl does not "extend" here: Ctrl+right
-            // click has its own meaning for the tool (the Select tool: the
-            // previous map mode), so it is passed apart.
-            KeyModifiers keys = e.KeyModifiers;
-            bool extend = (keys & (KeyModifiers.Shift | KeyModifiers.Meta)) != 0;
-            bool control = (keys & KeyModifiers.Control) != 0;
-            rightClickTool.RightClicked(new Position(here.X, here.Y), extend, control);
+            rightClickTool.RightClicked(new Position(here.X, here.Y), e.KeyModifiers);
         }
 
         rightClickFrom = null;

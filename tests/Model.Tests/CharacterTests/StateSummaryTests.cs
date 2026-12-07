@@ -1,7 +1,7 @@
 // StateSummaryTests.cs
 //
 // WHAT: what the state panel says about a state (StateSummary and
-// RulerSummaries, subset 1.9, 0.38.0): which state is shown for a province
+// RulerSummaries, subset 1.9, 0.39.0): which state is shown for a province
 // on each map mode, the rulers at a number (life, start of the holding,
 // lineage, spouses), co-rulers beyond the limit, the leagues and states
 // under it, and only the attributes the user chose, in the book's order.
