@@ -46,6 +46,14 @@ public interface IRegionNaming
     string NameOfRegion(string key, ProvinceMap map);
 
     /// <summary>
+    /// The state a region is, when the map mode shows states (format 1.20:
+    /// its flag is drawn beside its name, NameLabelFlags.cs); null otherwise.
+    /// </summary>
+    /// <param name="key">A key given by <see cref="RegionKeyOf"/>.</param>
+    /// <returns>The state's ID, or null.</returns>
+    string? StateIdOfRegion(string key);
+
+    /// <summary>
     /// For the map mode of a group level: how many levels above the shown
     /// one two provinces still belong to different groups (0: same group
     /// on the level just above, or not a group level). Example: with

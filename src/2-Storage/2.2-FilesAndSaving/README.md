@@ -11,3 +11,5 @@
 **Name lists (format 1.17, 0.27.0).** `NameListsFile` reads and writes the file of name lists (the app's own list of names on this computer, and the files made by Export to give lists to friends): a small JSON file, read leniently (unknown fields ignored), saved through `SafeFileWriter`. The lists are not part of any map.
 
 **Lineage presets (0.28.0).** `LineagePresetsFile` reads and writes the lineage generator's presets ("Medieval", "Elves"...), in a file of their own (`worldbuilder-lineage-presets`), with the same lenient reading and safe saving.
+
+**Flags of states (format 1.20, 0.32.0).** `FlagFiles` writes each flag picture beside the map file under the name the map gives it ("flag-" and 12 letters of the picture's fingerprint, so the same picture always has the same name and a save never writes one picture over another), before the map itself, and reads them back when opening; a missing picture does not stop the map from opening.

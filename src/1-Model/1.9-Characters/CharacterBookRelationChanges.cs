@@ -178,6 +178,6 @@ public sealed partial class CharacterBook
     private CharacterBook WithRelationLists(IEnumerable<RelationKind> kindList, IEnumerable<StateRelation> relationList, IEnumerable<League> leagueList)
     {
         return new CharacterBook(characters, marriages, lineages, functions, holdings, characterAttributes, stateAttributes, stateValues,
-            kindList, relationList, leagueList);
+            kindList, relationList, leagueList, flags);
     }
 }

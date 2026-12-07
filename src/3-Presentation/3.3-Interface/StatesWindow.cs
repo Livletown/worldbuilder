@@ -6,6 +6,7 @@
 // (vassal)" says where each lies at the date shown). On the right, the
 // selected state:
 //   - its name, colour, star, tags and "Hidden", with "Save changes";
+//   - its flags from a date on (format 1.20, StatesWindowFlags.cs);
 //   - "Put the selected provinces in it" (the provinces selected when the
 //     window was opened);
 //   - its links through history, and a row to link it under another state
@@ -257,6 +258,7 @@ public sealed partial class StatesWindow : Window
 
         details.Children.Add(new TextBlock { Text = StateListing.PlaceInWords(attribute, state.Id), TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.SemiBold });
         details.Children.Add(MakeLooksArea(state));
+        details.Children.Add(MakeFlagsArea(state));  // StatesWindowFlags.cs
         if (selectedOwners.Count > 0)
         {
             Button put = new Button { Content = "Put the selected provinces in it (" + selectedOwners.Count + ")" };

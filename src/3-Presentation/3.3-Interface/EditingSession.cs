@@ -124,6 +124,7 @@ public sealed partial class EditingSession
         view.Tool = null;
         view.ShowMap(editor.Map);
         view.ShowFeatures(editor.Features);
+        ConnectFlags();  // EditingSessionFlags.cs
     }
 
     /// <summary>Raised with a short message for the status line.</summary>
@@ -237,6 +238,7 @@ public sealed partial class EditingSession
         Selection.Detach();
         Features.Detach();
         ShapeEditor.Detach();
+        view.Painter.Names.FlagOfState = null;  // the next session connects its own flags
     }
 
     /// <summary>The pen's snap distance at the current zoom, in map units (river commands need it).</summary>

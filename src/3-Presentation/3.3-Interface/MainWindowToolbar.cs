@@ -68,6 +68,7 @@ public sealed partial class MainWindow
         ConnectPaint(editor);
         ApplyNumberMode();
         ApplyStyleChoice();
+        Legend.FlagOfState = session.FlagOfState;  // flags beside the states' lines (format 1.20)
         ConnectRelations(session);  // before ConnectAttributes, which draws the first map mode (MainWindowRelations.cs)
         ConnectAttributes(editor);
         ConnectLook(editor);

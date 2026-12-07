@@ -18,6 +18,9 @@
 //
 // Small names: a name whose letters would be smaller on screen than the
 // look's SmallestPixels is not drawn (zoom in to see it), as in Paradox games.
+//
+// Flags (format 1.20): in a map mode of states, a state's flag is drawn
+// just before its name (NameLabelFlags.cs).
 
 using System;
 using System.Collections.Generic;
@@ -31,7 +34,7 @@ using Worldbuilder.Model.Labels;
 namespace Worldbuilder.Presentation.Rendering;
 
 /// <summary>Makes, keeps and draws the names of regions (see the file header).</summary>
-public sealed class NameLabels
+public sealed partial class NameLabels
 {
     private List<DrawnName> names = new List<DrawnName>();
 
@@ -66,6 +69,7 @@ public sealed class NameLabels
         ArgumentNullException.ThrowIfNull(look);
         ArgumentNullException.ThrowIfNull(viewport);
         LastDrawnCount = 0;
+        LastFlagCount = 0;
         if (shapes == null || colouring is not IRegionNaming naming || !look.ShowsNamesIn(naming.ModeKey))
         {
             return;
@@ -99,6 +103,9 @@ public sealed class NameLabels
 
                     DrawLetters(context, name, fill, null);
                 }
+
+                // At full opacity: the look's text opacity makes letters faint, not pictures.
+                DrawFlag(context, name, naming);  // format 1.20, NameLabelFlags.cs
 
                 LastDrawnCount++;
             }
@@ -214,4 +221,14 @@ internal sealed record PlacedLetter(Geometry Shape, Matrix Where);
 /// <param name="Letters">The letters that have a shape (spaces are left out).</param>
 /// <param name="Size">The font size in map units.</param>
 /// <param name="Box">A box around the whole name, to skip names off screen.</param>
-internal sealed record DrawnName(IReadOnlyList<PlacedLetter> Letters, double Size, BoundingBox Box);
+internal sealed record DrawnName(IReadOnlyList<PlacedLetter> Letters, double Size, BoundingBox Box)
+{
+    /// <summary>The region's key (IRegionNaming.RegionKeyOf), to find the state of a flag.</summary>
+    public string Key { get; init; } = "";
+
+    /// <summary>Where the name begins, on its path, in map units.</summary>
+    public Position Start { get; init; }
+
+    /// <summary>The name's direction where it begins (a unit vector; (1, 0) for a level name).</summary>
+    public Position StartDirection { get; init; } = new Position(1, 0);
+}

@@ -13,7 +13,8 @@
 //   - a box "New state: type a name, Enter": creates the state and puts the
 //     selected provinces in it, in the same undo step (AddStateCommand);
 //   - where their state lies at the date shown, in words: "Dijon, a
-//     substate of Burgundy, a vassal of France";
+//     substate of Burgundy, a vassal of France", after the state's flag
+//     at the date shown when it has one (format 1.20);
 //   - who holds the functions of that state and of the states above it at
 //     the date shown (format 1.15): "King of France: Robert"; a click on a
 //     name opens the family tree on that person (AttributePanelFunctions.cs).
@@ -30,12 +31,16 @@ using Avalonia.Threading;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Rendering;
 
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>States part of the attribute panel (see the file header).</summary>
 public sealed partial class AttributePanel
 {
+    /// <summary>The height of a state's flag in the panel, in pixels (format 1.20).</summary>
+    public const double FlagHeight = 28;
+
     /// <summary>Creates a state and puts the selected provinces in it, as one undoable command.</summary>
     /// <param name="attributeId">The States attribute's ID.</param>
     /// <param name="name">The new state's name.</param>
@@ -104,12 +109,7 @@ public sealed partial class AttributePanel
         editors.Children.Add(newState.Box);
         if (!mixed && shared != null)
         {
-            editors.Children.Add(new TextBlock
-            {
-                Text = StateListing.PlaceInWords(attribute, shared),
-                TextWrapping = TextWrapping.Wrap,
-                Opacity = 0.75,
-            });
+            editors.Children.Add(MakePlaceLine(attribute, shared));
             editors.Children.Add(MakeHolderLines(attribute, shared));  // AttributePanelFunctions.cs
         }
 
@@ -117,6 +117,32 @@ public sealed partial class AttributePanel
         rows.Children.Add(new TextBlock { Text = attribute.Name.Length > 0 ? attribute.Name : "(no name)", FontWeight = FontWeight.SemiBold });
         rows.Children.Add(editors);
         return rows;
+    }
+
+    // "Dijon, a substate of Burgundy", after the state's flag at the date
+    // shown when it has one (format 1.20).
+    private Control MakePlaceLine(AttributeDefinition attribute, string stateId)
+    {
+        TextBlock words = new TextBlock
+        {
+            Text = StateListing.PlaceInWords(attribute, stateId),
+            TextWrapping = TextWrapping.Wrap,
+            Opacity = 0.75,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        IImage? flag = session!.FlagOfState(stateId);
+        if (flag == null)
+        {
+            return words;
+        }
+
+        DockPanel line = new DockPanel();
+        Avalonia.Size size = FlagPictures.SizeAtHeight(flag, FlagHeight);
+        Image picture = new Image { Source = flag, Width = size.Width, Height = size.Height, Margin = new Avalonia.Thickness(0, 0, 6, 0) };
+        DockPanel.SetDock(picture, Dock.Left);
+        line.Children.Add(picture);
+        line.Children.Add(words);
+        return line;
     }
 
     // The state the selected provinces share (null for none), and whether they differ.
