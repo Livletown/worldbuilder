@@ -1,4 +1,4 @@
-# Report: version 0.42.0, the parliament view (7 December 2026)
+# Report: version 0.43.0, the parliament view (7 December 2026)
 
 The project owner's request: "a customisable parliament view accessible
 from the state panel, linked to functions having several seats, and with

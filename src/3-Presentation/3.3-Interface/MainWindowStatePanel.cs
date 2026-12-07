@@ -11,7 +11,7 @@
 //   - remakes it after every change that could alter it (selection, date,
 //     map mode, attributes, characters, look), once per burst of notices;
 //   - answers its buttons: the Characters, Family tree, Lineages and States
-//     windows, the parliament view (0.42.0), the "⚙" window and "×";
+//     windows, the parliament view (0.43.0), the "⚙" window and "×";
 //   - keeps View > "Show the state panel" ticked right. Whether the panel
 //     is shown is part of the map's look (MapLook.ShowStatePanel, saved with
 //     the map, inferred from the owner's choice to save the panel's ticks
@@ -266,7 +266,7 @@ public sealed partial class MainWindow
         }
     }
 
-    // "Parliament" beside a function of several seats (0.42.0).
+    // "Parliament" beside a function of several seats (0.43.0).
     private void OnPanelParliament(object? sender, string functionId)
     {
         if (session != null)

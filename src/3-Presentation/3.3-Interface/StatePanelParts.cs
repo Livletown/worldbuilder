@@ -4,7 +4,7 @@
 // pieces the card is built from: a heading in capitals ("RULER"), the
 // "name   ■ value" lines of the chosen attributes, the lines of the
 // assemblies (functions of several seats, each with a "Parliament"
-// button, 0.42.0), a row of buttons, a
+// button, 0.43.0), a row of buttons, a
 // name drawn as a link, and a brush of a map colour.
 //
 // WHY A SEPARATE FILE: StatePanel.cs says what the card shows and in which

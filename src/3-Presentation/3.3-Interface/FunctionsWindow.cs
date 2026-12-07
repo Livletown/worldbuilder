@@ -292,7 +292,7 @@ public sealed partial class FunctionsWindow : Window
         List<Control> parts = new List<Control> { name, seats, new TextBlock { Text = "seats", VerticalAlignment = VerticalAlignment.Center }, head, save, remove };
         if (function.Seats > 1)
         {
-            parts.Add(ParliamentWindow.MakeOpenButton(this, session, function.Id, status));  // 0.42.0
+            parts.Add(ParliamentWindow.MakeOpenButton(this, session, function.Id, status));  // 0.43.0
         }
 
         WrapPanel fields = new WrapPanel { Orientation = Orientation.Horizontal };

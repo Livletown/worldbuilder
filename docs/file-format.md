@@ -487,7 +487,7 @@ other field is written only when it differs from the usual value.
   older app may have removed the person or the state).
 - Unknown fields inside a function or a holding are kept.
 - `parliament` (since 1.23, optional object): how the function's
-  PARLIAMENT VIEW looks (0.42.0), for example
+  PARLIAMENT VIEW looks (0.43.0), for example
   `"parliament": { "layout": "rows", "rows": 3, "seatShape": "square", "colourBy": "value:at-faith" }`.
   `layout`: `"hemicycle"` (default, a half circle), `"horseshoe"`,
   `"circle"` or `"rows"`; `rows`: 0 (default, chosen by the app) to 50;
@@ -699,7 +699,7 @@ part 2.6): a state can have a new flag from a number on.
   1.22 (0.39.0) adds the optional `look` fields `statePanel` and
   `statePanelAttributes`; a 1.21 app keeps both as unknown fields of the
   look, unchanged (it has no state panel).
-  1.23 (0.42.0) adds the optional function `parliament`; a 1.22 app keeps
+  1.23 (0.43.0) adds the optional function `parliament`; a 1.22 app keeps
   it as an unknown field of the function, unchanged (it has no
   parliament view).
 
