@@ -45,6 +45,11 @@ values), the `dates` their dated links name, and the characters' lists
 it opens as a map. "Import characters and states" reads such a file, or
 any map file, and gives every imported thing a new ID before adding it
 (a date with the number of one of the open map's dates takes that date's ID).
+The renaming replaces every text value equal to an ID of the file, so a
+name or text that is exactly such an ID (`"st-france"`) would change too;
+IDs used as field NAMES inside unknown fields are not renamed. Functions,
+values, relations, flags and holdings naming a state or character that no
+longer exists are not exported.
 
 ## 2. Elements
 

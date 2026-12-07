@@ -10,7 +10,12 @@
 // attribute of this map; or, if the user picks one of this map's States
 // attributes, all imported states and kinds of link are added to it (so
 // one map mode shows old and new states together). Imported states own no
-// province here: the user paints them in.
+// province here: the user paints them in. A kind of link of the file with
+// the same name and drawing as one of the chosen attribute's kinds (a
+// "Vassal" that keeps its own colour) becomes that kind, so importing
+// twice does not give two "Vassal" kinds. The imported attribute's own
+// name, tags and unknown fields are not kept in that case (only its states
+// and kinds go in); the message after the import says where they went.
 //
 // DATES: the dated links between imported states name history dates. The
 // storage set has already given each of them this map's date with the
@@ -122,11 +127,58 @@ public sealed class ImportSharedPartsCommand : IStatesAndCharactersCommand
             }
             else
             {
-                kinds.AddRange(attribute.LinkKinds);
-                states.AddRange(attribute.States);
+                Dictionary<string, string> sameKinds = KindsMatched(attribute.LinkKinds, kinds);
+                foreach (PoliticalState state in attribute.States)
+                {
+                    states.Add(WithKindsMatched(state, sameKinds));
+                }
             }
         }
 
         return target == null ? starting : starting.WithChangedAttribute(target.WithStates(kinds, states));
+    }
+
+    // Adds to "kinds" each imported kind that has no twin there (same name
+    // and drawing); gives imported kind ID -> the twin's ID for the others.
+    private static Dictionary<string, string> KindsMatched(IReadOnlyList<LinkKind> imported, List<LinkKind> kinds)
+    {
+        Dictionary<string, string> twins = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (LinkKind kind in imported)
+        {
+            LinkKind? twin = kinds.Find(old => old.Name == kind.Name && old.DrawnInUpperColour == kind.DrawnInUpperColour);
+            if (twin == null)
+            {
+                kinds.Add(kind);
+            }
+            else
+            {
+                twins.Add(kind.Id, twin.Id);
+            }
+        }
+
+        return twins;
+    }
+
+    // A state whose link at the start and dated links use the twin kinds.
+    private static PoliticalState WithKindsMatched(PoliticalState state, Dictionary<string, string> twins)
+    {
+        if (twins.Count == 0)
+        {
+            return state;
+        }
+
+        List<StateLinkChange> changes = new List<StateLinkChange>();
+        foreach (StateLinkChange change in state.LinkChanges)
+        {
+            changes.Add(new StateLinkChange(change.DateId, change.UpperId, Twin(change.KindId, twins), change.Extras));
+        }
+
+        return state.WithLink(state.UpperId, Twin(state.KindId, twins)).WithLinkChanges(changes);
+    }
+
+    // The twin of a kind, or the kind itself.
+    private static string? Twin(string? kindId, Dictionary<string, string> twins)
+    {
+        return kindId != null && twins.TryGetValue(kindId, out string? twin) ? twin : kindId;
     }
 }

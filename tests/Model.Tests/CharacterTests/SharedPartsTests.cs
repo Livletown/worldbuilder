@@ -97,7 +97,10 @@ public sealed class SharedPartsTests
         Assert.True(editor.Execute(new ImportSharedPartsCommand(SharedParts.Of(Source("b-", 1480)), "a-at-states")).WasDone);
         AttributeDefinition states = editor.Timed.Starting.Find("a-at-states")!;
         Assert.Equal(4, states.States.Count);
-        Assert.Equal(2, states.LinkKinds.Count);
+
+        // The file's "Vassal" (same name and drawing) became this map's "Vassal".
+        Assert.Single(states.LinkKinds);
+        Assert.Equal("a-lk-vassal", states.FindState("b-st-burgundy")!.KindId);
         Assert.Null(editor.Timed.Starting.Find("b-at-states"));
 
         // Burgundy of the file is still a vassal of the file's France until 1477.

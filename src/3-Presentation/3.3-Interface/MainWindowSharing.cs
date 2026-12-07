@@ -133,8 +133,23 @@ public sealed partial class MainWindow
         // The flags' pictures, saved beside this map at the next save.
         session.Flags.AddAll(shared.FlagBytes);
         MessageText.Text = "Imported " + shared.Map.Characters.Characters.Count + " characters and " + CountStates(shared.Map.Attributes)
-            + " states. They own no province here yet: paint them in. Undo takes the import back.";
+            + " states" + (targetStatesId == null ? "" : " into the chosen States attribute (kinds of link with the same name are shared)")
+            + ". They own no province here yet: paint them in. Undo takes the import back.";
         return true;
+    }
+
+    // A map file's name without its ending: "my.world.map.json.gz" gives "my.world".
+    private static string MapNameOf(string fileName)
+    {
+        foreach (string ending in new[] { ".map.json.gz", ".map.json", ".json.gz", ".json", ".gz" })
+        {
+            if (fileName.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
+            {
+                return fileName.Substring(0, fileName.Length - ending.Length);
+            }
+        }
+
+        return fileName;
     }
 
     // Every state of every States attribute of a book.
@@ -216,7 +231,7 @@ public sealed partial class MainWindow
         }
 
         (bool cancelled, string? targetId) = await AskStatesTargetAsync("Make states",
-            "A new States attribute (in an existing one, the provinces of this category lose their states there)", "Make states");
+            "A new States attribute (in an existing one, the provinces of this category lose their states there; running it twice makes the states twice)", "Make states");
         if (!cancelled)
         {
             MakeStates(categories[picked].Id, targetId);
@@ -230,7 +245,7 @@ public sealed partial class MainWindow
             return;
         }
 
-        string mapName = currentPath == null ? "My map" : Path.GetFileName(currentPath).Split('.')[0];
+        string mapName = currentPath == null ? "My map" : MapNameOf(Path.GetFileName(currentPath));
         FilePickerSaveOptions options = new FilePickerSaveOptions
         {
             Title = "Export characters and states",
@@ -268,6 +283,9 @@ public sealed partial class MainWindow
             return;
         }
 
+        // The dates were matched with this map's dates when the file was read;
+        // the question below is modal, so they cannot change in between (if
+        // they did, the command would refuse rather than add a second date).
         string? targetId = null;
         if (CountStates(shared.Map.Attributes) > 0)
         {

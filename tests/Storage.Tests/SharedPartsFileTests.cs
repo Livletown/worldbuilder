@@ -152,4 +152,24 @@ public sealed class SharedPartsFileTests : IDisposable
         Assert.Equal(2, again.Map.Attributes.Attributes[0].States.Count);
         Assert.Single(again.FlagBytes);
     }
+
+    [Fact]
+    public async Task Leftovers_of_gone_states_are_not_imported_onto_the_open_maps_states()
+    {
+        // An older app removed the state "st-gone" but kept its function and flag.
+        string text = MinimalFiles.Triangle
+            .Replace("\"formatVersion\": \"1.0\",", "\"formatVersion\": \"1.20\",\n" + Parts.Replace(
+                "\"flags\": [ { \"state\": \"st-france\", \"file\": \"flag-aaaaaaaaaaaa.svg\" } ],",
+                "\"flags\": [ { \"state\": \"st-france\", \"file\": \"flag-aaaaaaaaaaaa.svg\" }, { \"state\": \"st-gone\", \"file\": \"flag-aaaaaaaaaaaa.svg\" } ],")
+                .Replace("\"functions\": [", "\"functions\": [ { \"id\": \"fn-gone\", \"state\": \"st-gone\", \"name\": \"Duke\" },"))
+            .Replace("\"name\": \"Triangle\",", "\"name\": \"Triangle\",\n" + Values);
+        string path = Path.Combine(folder, "old.map.json");
+        File.WriteAllText(path, text);
+        Map original = await MapFileStore.LoadAsync(path);
+        Assert.Equal(2, original.Characters.Functions.Count);
+
+        MapWithImage shared = await SharedPartsFile.LoadForImportAsync(path, Timeline.Empty);
+        Assert.Single(shared.Map.Characters.Functions);
+        Assert.Single(shared.Map.Characters.Flags);
+    }
 }

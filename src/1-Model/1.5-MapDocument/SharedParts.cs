@@ -10,6 +10,14 @@
 // provinces only makes sense on this map), rivers, cities, the other
 // attributes, the background and the look.
 //
+// LEFTOVERS ARE NOT SHARED: a file changed by an older app may hold
+// functions, values, relations or flags of a state that is gone, or a
+// holding of a character that is gone (kept and ignored on this map, see
+// MapEditorFunctions.cs). They are left out here: in another map, their
+// old IDs could name one of ITS states or characters by chance (a friend's
+// copy of the same map), since only things that are really shared get new
+// IDs on import (SharedPartsFile.cs in subset 2.2). The map itself keeps them.
+//
 // WHY A MAP DOCUMENT: the shared parts are saved as an ordinary map file
 // with no provinces. So the file has the same layout, the same checks and
 // the same rules for older and newer versions as every map (no second
@@ -18,6 +26,7 @@
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.TerrainStyles;
 using Worldbuilder.Model.Time;
@@ -65,7 +74,69 @@ public static class SharedParts
         }
 
         return new MapDocument(new List<MapPoint>(), new List<Border>(), new List<BorderRecipe>(), new List<Province>(),
-            attributes: states, timeline: Timeline.From(dates), characters: map.Characters);
+            attributes: states, timeline: Timeline.From(dates), characters: WithoutLeftovers(map.Characters, states));
+    }
+
+    // The book without what names a state or a character that is not shared (see the file header).
+    private static CharacterBook WithoutLeftovers(CharacterBook book, AttributeBook states)
+    {
+        HashSet<string> present = new HashSet<string>(StringComparer.Ordinal);
+        foreach (AttributeDefinition attribute in states.Attributes)
+        {
+            foreach (PoliticalState state in attribute.States)
+            {
+                present.Add(state.Id);
+            }
+        }
+
+        HashSet<string> gone = new HashSet<string>(StringComparer.Ordinal);
+        foreach (StateFunction function in book.Functions)
+        {
+            gone.Add(function.StateId);
+        }
+
+        foreach (StateValue value in book.StateValues)
+        {
+            gone.Add(value.StateId);
+        }
+
+        foreach (StateRelation relation in book.Relations)
+        {
+            gone.Add(relation.FirstStateId);
+            gone.Add(relation.SecondStateId);
+        }
+
+        foreach (League league in book.Leagues)
+        {
+            foreach (LeagueMember member in league.Members)
+            {
+                gone.Add(member.StateId);
+            }
+        }
+
+        foreach (StateFlag flag in book.Flags)
+        {
+            gone.Add(flag.StateId);
+        }
+
+        gone.ExceptWith(present);
+        CharacterBook result = book;
+        if (gone.Count > 0)
+        {
+            result = result.WithoutFunctionsOfStates(gone).WithoutStateValuesOfStates(gone).WithoutRelationsOfStates(gone)
+                .WithoutFlagsOfStates(gone);
+        }
+
+        // Holdings of a character or a function that is gone.
+        foreach (Holding holding in new List<Holding>(result.Holdings))
+        {
+            if (result.Find(holding.CharacterId) == null || result.FindFunction(holding.FunctionId) == null)
+            {
+                result = result.WithoutHolding(holding.Id);
+            }
+        }
+
+        return result;
     }
 
     /// <summary>True when a map has nothing to share: no character, no lineage, no States attribute...</summary>

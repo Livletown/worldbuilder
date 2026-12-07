@@ -20,6 +20,11 @@
 // the whole history (TimedAttributes, subset 1.4) holds. One undo step
 // takes everything back, the new attribute or states included.
 //
+// Running it twice makes the states twice (inferred: "one state per
+// choice", the spec's words); the first copies are left with no province.
+// The window says so. A choice's star is kept, its tags are not (a
+// category's choices have none).
+//
 // The new states lie under no other state: links between them, such as
 // "Westmarch is a vassal of Runios", are the user's to set afterwards.
 
@@ -101,11 +106,16 @@ public sealed class MakeStatesCommand : ITimeCommand
             ? history.Starting.WithNewAttribute(withStates)
             : history.Starting.WithChangedAttribute(withStates);
         ChangeLog log = history.Log;
+        List<KeyValuePair<string, AttributeValue?>> startValues = new List<KeyValuePair<string, AttributeValue?>>();
         foreach (string itemId in ItemsWithCategory(history))
         {
-            starting = starting.WithValue(target.Id, itemId, StateValue(history.Starting.ValueOf(categoryId, itemId), stateOfChoice));
+            startValues.Add(new KeyValuePair<string, AttributeValue?>(itemId,
+                StateValue(history.Starting.ValueOf(categoryId, itemId), stateOfChoice)));
             log = log.WithList(target.Id, itemId, StateChanges(history.Log.ChangesOf(categoryId, itemId), stateOfChoice));
         }
+
+        // All starting values at once (faster than one by one on a large map).
+        starting = starting.WithValues(target.Id, startValues);
 
         return TimeEdit.Done(new TimedAttributes(starting, history.Timeline, log));
     }
