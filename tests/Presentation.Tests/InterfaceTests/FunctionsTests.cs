@@ -1,7 +1,8 @@
 // FunctionsTests.cs
 //
 // WHAT: functions of states in the real windows (format 1.15): the States
-// window adds a function (the first one is head of state) and shows its
+// window adds a function (the first one is head of state) and sums it
+// up; its "Functions..." button opens the Functions window with the
 // holders; the "Rulers" map mode appears and colours a state in its
 // ruler's colour, the other state stays grey; the side panel names the
 // ruler. Window-free: co-rulers give stripes and one region named after
@@ -70,8 +71,14 @@ public sealed class FunctionsTests
             _ = StatesWindow.ShowAsync(window, session, draft.Id, new List<string>(), france, message => { });
             Dispatcher.UIThread.RunJobs();
             statesWindow = Assert.Single(window.OwnedWindows);
-            Assert.Contains("Add holder...", StatesPanelTestsAccess.ButtonTexts(statesWindow));
-            Assert.Contains(StatesPanelTestsAccess.ButtonTexts(statesWindow), text => text.StartsWith("Robert"));
+            Assert.Contains(StatesPanelTestsAccess.Texts(statesWindow), text => text.StartsWith("King of France (head of state), 1 holder"));
+
+            // "Functions..." opens the Functions window beside it, with Robert in the table.
+            CharactersWindowTests.Press(statesWindow, "Functions...");
+            FunctionsWindow functionsWindow = Assert.IsType<FunctionsWindow>(Assert.Single(statesWindow.OwnedWindows));
+            Assert.Contains("Add holder...", StatesPanelTestsAccess.ButtonTexts(functionsWindow));
+            Assert.Contains(StatesPanelTestsAccess.Texts(functionsWindow), text => text.StartsWith("Robert"));
+            functionsWindow.Close();
             statesWindow.Close();
             Dispatcher.UIThread.RunJobs();
 
