@@ -130,7 +130,8 @@ public sealed class LookWindowTests
             new MapModeEntry(null, null, "Provinces", "1"),
             new MapModeEntry("at-religion", null, "Religion", "2"),
         };
-        LookWindow look = new LookWindow(MapLook.Default with { ShowNames = true }, () => modes, applied.Add);
+        MapLook start = (MapLook.Default with { ShowNames = true, ShowStatePanel = false }).WithStatePanelAttribute("at-faith", true);
+        LookWindow look = new LookWindow(start, () => modes, applied.Add);
         look.Show();
         try
         {
@@ -155,6 +156,21 @@ public sealed class LookWindowTests
             Assert.Equal(new[] { "at-religion" }, applied[^1].HiddenModes);
 
             MapImages.Save(look.CaptureRenderedFrame()!, "look-window-0.19.0.png");
+
+            // "Default look" keeps the state panel's settings, which this window does not show (format 1.22).
+            Button reset = null!;
+            foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(look))
+            {
+                if (item is Button button && (string?)button.Content == "Default look")
+                {
+                    reset = button;
+                }
+            }
+
+            reset.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.True(applied[^1].Bold);
+            Assert.False(applied[^1].ShowStatePanel);
+            Assert.Equal(new[] { "at-faith" }, applied[^1].StatePanelAttributes);
         }
         finally
         {

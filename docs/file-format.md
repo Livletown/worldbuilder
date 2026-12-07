@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.21
+# Worldbuilder map file format, version 1.22
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -353,7 +353,8 @@ border's recipe (`style`, `styleVersion`) still names what made it.
           "hiddenModes": ["provinces"], "borders": "valuesOnly",
           "valueBorderColour": "#3c3c44", "valueBorderPixels": 1.6,
           "largerGroupBorders": true,
-          "modeOrder": ["at-religion", "provinces", "at-states/rulers"] }
+          "modeOrder": ["at-religion", "provinces", "at-states/rulers"],
+          "statePanel": false, "statePanelAttributes": ["at-system", "at-faith"] }
 ```
 How the map is shown (0.19.0; saved in the file by the project owner's
 choice, so friends and exported pictures see the same look). Every field is
@@ -381,6 +382,12 @@ optional; a missing one takes the value shown above, except `showNames`
 - `largerGroupBorders`: in a group level's map mode, borders between
   groups that differ N levels up are drawn again (1 + N) times as wide
   as `valueBorderPixels`.
+- `statePanel` (since 1.22, default `true`): show the state panel, the
+  card about the selected province's state in the map's top-right corner.
+- `statePanelAttributes` (since 1.22, default empty): the IDs of the state
+  attributes and character attributes (2.16, 2.17) the state panel lists,
+  for the state and for its rulers. An ID no attribute has is kept and
+  ignored.
 - Unknown fields inside `look` are kept, and so is an unknown word in
   `shape` or `borders` (the app uses the default meanwhile).
 
@@ -611,7 +618,7 @@ part 2.6): a state can have a new flag from a number on.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.21`), even after opening
+- An app always saves in its own version (today `1.22`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -677,11 +684,14 @@ part 2.6): a state can have a new flag from a number on.
   1.21 (0.38.0) adds the optional `modeOrder` inside `look`; a 1.20 app
   keeps it as an unknown field of the look, unchanged, and shows the map
   modes in the usual order.
+  1.22 (0.39.0) adds the optional `look` fields `statePanel` and
+  `statePanelAttributes`; a 1.21 app keeps both as unknown fields of the
+  look, unchanged (it has no state panel).
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.21) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.22) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

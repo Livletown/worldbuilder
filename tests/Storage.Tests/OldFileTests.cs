@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -229,6 +229,9 @@ public sealed class OldFileTests
         Assert.Equal(AtLeast(version, 20), people.FlagAt("st-removed-long-ago", double.NegativeInfinity) != null);
         // 1.21: the user's own order of map modes (a key of a mode that no longer exists is kept).
         Assert.Equal(AtLeast(version, 21) ? "at-states/rulers,provinces,at-gone-long-ago" : "", string.Join(",", map.Look.ModeOrder));
+        // 1.22: the state panel is hidden and lists the political system and the faith.
+        Assert.Equal(!AtLeast(version, 22), map.Look.ShowStatePanel);
+        Assert.Equal(AtLeast(version, 22) ? new[] { "at-system", "at-faith" } : new string[0], map.Look.StatePanelAttributes);
         Assert.Equal(AtLeast(version, 16), people.Find("ch-edwin")?.ValueAt("at-crowned", double.NegativeInfinity)?.Yes == true);
         if (version.Major == 1 && version.Minor == 7)
         {

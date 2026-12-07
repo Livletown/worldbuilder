@@ -15,6 +15,12 @@
 // "with" (for example look with { Bold = false }). Saving, undo-free
 // switching and comparing two looks are then simple.
 //
+// THE STATE PANEL (format 1.22, 0.39.0): whether the card about the
+// selected province's state is shown in the map's top-right corner, and
+// which state and character attributes it lists. The project owner's
+// choice (decision card, 7 December 2026): ticked in the panel, saved in
+// the map, like the rest of the look.
+//
 // Fields written by a newer app version are kept unchanged (Extras), so
 // a friend's newer settings survive a save with this version.
 
@@ -129,6 +135,61 @@ public sealed record MapLook
     /// </summary>
     public IReadOnlyList<string> ModeOrder { get; init; } = new List<string>();
 
+    /// <summary>True when the state panel is shown in the map's top-right corner (format 1.22; on by default).</summary>
+    public bool ShowStatePanel { get; init; } = true;
+
+    /// <summary>
+    /// The IDs of the state attributes and character attributes the state
+    /// panel lists (format 1.22), in no particular order: the panel follows
+    /// the order of the attributes themselves. Empty: none.
+    /// </summary>
+    public IReadOnlyList<string> StatePanelAttributes { get; init; } = new List<string>();
+
+    /// <summary>True when the state panel lists an attribute.</summary>
+    /// <param name="attributeId">The attribute's ID.</param>
+    /// <returns>True when its ID is in <see cref="StatePanelAttributes"/>.</returns>
+    public bool ShowsInStatePanel(string attributeId)
+    {
+        ArgumentNullException.ThrowIfNull(attributeId);
+        foreach (string id in StatePanelAttributes)
+        {
+            if (string.Equals(id, attributeId, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// The same look with an attribute added to, or taken out of, the state
+    /// panel's list. Example: <c>look.WithStatePanelAttribute("at-faith", true)</c>.
+    /// </summary>
+    /// <param name="attributeId">The attribute's ID.</param>
+    /// <param name="shown">True to list it, false to take it out.</param>
+    /// <returns>The new look (this one when nothing changes).</returns>
+    public MapLook WithStatePanelAttribute(string attributeId, bool shown)
+    {
+        ArgumentNullException.ThrowIfNull(attributeId);
+        if (ShowsInStatePanel(attributeId) == shown)
+        {
+            return this;
+        }
+
+        List<string> ids = new List<string>(StatePanelAttributes);
+        if (shown)
+        {
+            ids.Add(attributeId);
+        }
+        else
+        {
+            ids.RemoveAll(id => string.Equals(id, attributeId, StringComparison.Ordinal));
+        }
+
+        return this with { StatePanelAttributes = ids };
+    }
+
     /// <summary>Fields of the look written by a newer version of the app, kept unchanged.</summary>
     public ExtraFields Extras { get; init; } = ExtraFields.None;
 
@@ -199,12 +260,20 @@ public sealed record MapLook
         ArgumentNullException.ThrowIfNull(other);
         // Lists are compared one by one below: a record's own comparison
         // would only check that they are the same list object.
-        if (!(this with { HiddenModes = other.HiddenModes, ModeOrder = other.ModeOrder, Extras = other.Extras }).Equals(other))
+        MapLook sameLists = this with
+        {
+            HiddenModes = other.HiddenModes,
+            ModeOrder = other.ModeOrder,
+            StatePanelAttributes = other.StatePanelAttributes,
+            Extras = other.Extras,
+        };
+        if (!sameLists.Equals(other))
         {
             return false;
         }
 
-        if (!SameTexts(HiddenModes, other.HiddenModes) || !SameTexts(ModeOrder, other.ModeOrder) || Extras.Count != other.Extras.Count)
+        if (!SameTexts(HiddenModes, other.HiddenModes) || !SameTexts(ModeOrder, other.ModeOrder)
+            || !SameTexts(StatePanelAttributes, other.StatePanelAttributes) || Extras.Count != other.Extras.Count)
         {
             return false;
         }

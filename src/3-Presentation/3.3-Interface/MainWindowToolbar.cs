@@ -73,6 +73,7 @@ public sealed partial class MainWindow
         ConnectLevelClicks(session);  // MainWindowLevelClicks.cs
         ConnectAttributes(editor);
         ConnectLook(editor);
+        ConnectStatePanel(session);  // MainWindowStatePanel.cs
         ConnectDates(editor);
         ConnectFeatures();
         ConnectCustomStyles(editor);

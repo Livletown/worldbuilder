@@ -282,6 +282,7 @@ public sealed partial class MainWindow
 
         MapArea.RedrawMap();
         UpdateLegend();
+        UpdateStatePanel();  // the panel shows the state of the shown level (MainWindowStatePanel.cs)
         RefreshPaintRow();
     }
 

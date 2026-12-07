@@ -71,6 +71,7 @@ public sealed partial class MainWindow : Window
         ListenToShowImageBox();
         ListenToPaintOptions();
         FillToolsMenu();
+        ConnectStatePanelButtons();  // MainWindowStatePanel.cs
         ShowToolControls(ToolChoice.Pan);
         KeyDown += OnKeyDown;
         Opened += OnOpened;
