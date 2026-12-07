@@ -3,14 +3,17 @@
 // WHAT: the Select tool, which since step 10c also MOVES provinces (the
 // project owner asked for Select and Move province to be one tool):
 //   - click a province: select it (and only it); Shift-click (or
-//     Ctrl/Cmd-click): add it to the selection, or take it out;
+//     Cmd-click on a Mac): add it to the selection, or take it out;
+//   - RIGHT click (0.35.0): select the whole group or state the province
+//     is in, on the level the map mode shows (Shift: add or take out);
+//   - Ctrl+click (0.35.0): show the next map mode in the list (Ctrl+right
+//     click: the previous one); SelectToolClicks.cs;
 //   - drag from empty space or from a province that is NOT selected:
 //     draw a rectangle (or, with Lasso on, a free shape); the provinces
 //     inside it are selected instead. The press itself already counted
 //     as a click, which the area then replaces; with Shift, the press
 //     added (or took out) the province under it, and the area's
-//     provinces are added too. An area selects provinces one by one,
-//     even where a click would pick a whole group;
+//     provinces are added too. An area selects provinces one by one;
 //   - drag a province that IS selected: the whole selection moves, as one
 //     undo step (TransformProvincesCommand, subset 1.5);
 //   - click outside every province, or Escape: clear the selection.
@@ -28,9 +31,11 @@
 // change of the map, so it is not a command and is not undone. After any
 // change of the map, provinces that no longer exist leave the selection.
 //
-// WHOLE GROUPS (step 7 part B): when the window shows a group level's map
-// mode, it sets GroupOf; a click then selects every province of the
-// clicked group at once.
+// WHOLE GROUPS AND STATES: when the window shows a group level's or a
+// state level's map mode, it sets GroupOf. Until 0.33 a LEFT click then
+// selected the whole group; the project owner asked (December 2026) for
+// the left click to always select one province and the right click to
+// select the whole group or state, so GroupOf now serves right clicks.
 //
 // CITIES (step 10c): a click on a city's square selects the city, and an
 // area selects the cities inside it too (SelectToolCities.cs). They are
@@ -42,10 +47,12 @@
 // the rest of the selection, in one undo step.
 //
 // The moving part (drag, outline preview, the command) is in
-// SelectToolMove.cs, the clicks and areas in SelectToolArea.cs.
+// SelectToolMove.cs, the clicks and areas in SelectToolArea.cs, the right
+// clicks and Ctrl+clicks in SelectToolClicks.cs.
 
 using System;
 using System.Collections.Generic;
+using Avalonia.Input;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Rendering;
@@ -53,7 +60,7 @@ using Worldbuilder.Presentation.Rendering;
 namespace Worldbuilder.Presentation.EditingTools;
 
 /// <summary>The Select (and move) tool (see the file header).</summary>
-public sealed partial class SelectTool : IMapTool
+public sealed partial class SelectTool : IMapTool, IRightClickTool
 {
     /// <summary>Width of the outline round selected provinces, in pixels.</summary>
     public const double SelectionPixels = 3.0;
@@ -99,13 +106,6 @@ public sealed partial class SelectTool : IMapTool
         Moving,        // dragging the selection
     }
 
-    /// <summary>
-    /// When set, a click selects a whole group: given a province's ID, it
-    /// returns every province of the same group (or that province alone when
-    /// it is in no group). Null: one province per click.
-    /// </summary>
-    public Func<string, IReadOnlyList<string>>? GroupOf { get; set; }
-
     /// <summary>False (the default): a drag draws a rectangle. True: a free lasso shape.</summary>
     public bool Lasso { get; set; }
 
@@ -130,6 +130,15 @@ public sealed partial class SelectTool : IMapTool
     /// <inheritdoc/>
     public void Pressed(Position screen, bool extend)
     {
+        // Ctrl+click changes the map mode and selects nothing
+        // (SelectToolClicks.cs). Cmd on a Mac still adds to the selection.
+        if ((view.LastPressModifiers & KeyModifiers.Control) != 0)
+        {
+            gesture = Gesture.None;
+            AskForMapMode(false);
+            return;
+        }
+
         pressedAt = screen;
         pressedWithShift = extend;
         pressedOn = editor.Map.FindProvinceAt(view.Viewport.ToMap(screen));
@@ -137,7 +146,8 @@ public sealed partial class SelectTool : IMapTool
         area.Clear();
 
         // A city's square lies on top of a province: the city wins. A group
-        // click (GroupOf) is for provinces; a city is selected alone. A drag
+        // left click on a city selects the city alone (a right click passes
+        // it to GroupOf, SelectToolClicks.cs). A drag
         // that starts on a city draws a selection area.
         string? city = CityAt(screen);
         waitingId = null;

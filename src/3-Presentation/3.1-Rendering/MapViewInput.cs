@@ -9,6 +9,9 @@
 //     still drags the map;
 //   - holding the Space bar: any button drags the map, whatever the tool
 //     (as in Inkscape; useful on a Mac trackpad, which has no middle button);
+//   - a right CLICK (no move) goes to a tool that wants one
+//     (IRightClickTool, 0.34.0: the Select tool selects a whole state or
+//     group with it); a right DRAG still moves the map;
 //   - without a tool: any button drags the map;
 //   - mouse wheel (or two-finger scroll): zoom round the cursor;
 //   - Escape: the tool stops what it was doing (for example a stroke);
@@ -37,6 +40,18 @@ public sealed partial class MapView
     /// </summary>
     public KeyModifiers LastPressModifiers { get; private set; }
 
+    /// <summary>
+    /// A right press becomes a drag of the map (not a right click) once the
+    /// cursor is this far, in pixels, from where it was pressed. The same
+    /// dead zone as the Select tool's (SelectTool.DragStartPixels), so a
+    /// shaky hand still clicks.
+    /// </summary>
+    public const double RightClickPixels = 6.0;
+
+    // Where the right button was pressed, while that press may still be a
+    // click for an IRightClickTool; null once it moved too far (a drag).
+    private Point? rightClickFrom;
+
     /// <inheritdoc/>
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
@@ -63,6 +78,10 @@ public sealed partial class MapView
             return;
         }
 
+        // A right press with a tool that wants right clicks: it may be a
+        // click (decided on release) or a drag of the map (as before).
+        rightClickFrom = tool is IRightClickTool && buttons.IsRightButtonPressed ? here : null;
+
         bool leftButton = buttons.IsLeftButtonPressed;
         if (tool != null && leftButton)
         {
@@ -81,6 +100,18 @@ public sealed partial class MapView
         base.OnPointerMoved(e);
         Point here = e.GetPosition(this);
         lastCursor = here;
+        if (rightClickFrom != null)
+        {
+            if (Distance(rightClickFrom.Value, here) < RightClickPixels)
+            {
+                return;  // still maybe a click: the map does not move yet
+            }
+
+            // Moved too far: a drag of the map, not a click. dragFrom is still
+            // the press position, so the map catches up in one step.
+            rightClickFrom = null;
+        }
+
         if (dragFrom != null)
         {
             Viewport.Pan(here.X - dragFrom.Value.X, here.Y - dragFrom.Value.Y);
@@ -122,6 +153,18 @@ public sealed partial class MapView
             tool.Released(new Position(here.X, here.Y));
         }
 
+        if (rightClickFrom != null && e.InitialPressMouseButton == MouseButton.Right && tool is IRightClickTool rightClickTool)
+        {
+            // Unlike a left press, Ctrl does not "extend" here: Ctrl+right
+            // click has its own meaning for the tool (the Select tool: the
+            // previous map mode), so it is passed apart.
+            KeyModifiers keys = e.KeyModifiers;
+            bool extend = (keys & (KeyModifiers.Shift | KeyModifiers.Meta)) != 0;
+            bool control = (keys & KeyModifiers.Control) != 0;
+            rightClickTool.RightClicked(new Position(here.X, here.Y), extend, control);
+        }
+
+        rightClickFrom = null;
         e.Pointer.Capture(null);
         PickAgain();
     }
@@ -136,6 +179,7 @@ public sealed partial class MapView
         // come. Stop dragging, and drop an unfinished stroke rather than
         // keep drawing with no button held.
         dragFrom = null;
+        rightClickFrom = null;
         if (toolButtonDown)
         {
             toolButtonDown = false;
@@ -148,6 +192,14 @@ public sealed partial class MapView
             rightButtonTool?.Cancel();
             RedrawOverlay();
         }
+    }
+
+    // The distance between two points, in pixels.
+    private static double Distance(Point a, Point b)
+    {
+        double dx = a.X - b.X;
+        double dy = a.Y - b.Y;
+        return Math.Sqrt((dx * dx) + (dy * dy));
     }
 
     /// <inheritdoc/>
