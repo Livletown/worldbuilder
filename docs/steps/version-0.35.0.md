@@ -1,66 +1,56 @@
-# Report: version 0.35.0, splash screen at start (7 December 2026)
+# Report: version 0.35.0, Select tool clicks (7 December 2026)
 
-The project owner's request: a beautiful screen with the app's icon and
-its name, shown for 3 seconds when the app opens. No file format change.
+The project owner asked for new clicks with the Select tool: a left click
+selects ONE province, a right click the whole state or group, and
+Ctrl+left click changes the map mode. Asked which map mode, he answered
+"next map mode in the list". No file format change.
 
-## What was built
-- `SplashWindow.cs` (subset 3.3): a 560 x 420 card without a title bar:
-  the icon (the 1024-pixel picture from `packaging/icon`, now also built
-  into the app as `Assets/worldbuilder-icon-1024.png`), the name
-  "Worldbuilder", a small red diamond between two golden lines, the motto
-  "Maps, realms and their histories" and the version. Colours are taken
-  from the icon (parchment, frame gold, banner red, pole brown) and the
-  card has a double frame like an old map. It fades in over half a second.
-- `StartupSplash.cs` (subset 3.3): the order at start. The splash opens;
-  once it has faded in, the main window is built (not yet shown); after
-  3 seconds the main window is shown and only THEN the splash closes
-  (Avalonia closes the app when its last window closes). A click or any
-  key on the splash skips the wait; closing the splash early (Windows
-  taskbar) brings the main window instead of quitting; an error while
-  building the main window closes the splash and stops the app visibly.
-- `App.axaml.cs` starts this sequence instead of opening the main window
-  directly.
-- Tests: `SplashWindowTests` (the card shows icon, name, motto and
-  version, with the banner's red where expected; the main window comes
-  only after the waiting time and the splash closes; a key skips the
-  wait; the main window is built once; an early close opens the main
-  window; an error closes the splash and is thrown again). Picture:
-  `artifacts/visual-tests/splash-screen-0.35.0.png`.
-
-## Why built this way
-- The main window is built while the splash is shown, after the fade-in
-  so the fade does not stutter. The demo map (or the file given at start,
-  and the recovery offer) still starts only once the main window opens,
-  so the 3 seconds DO add to the time before the map appears (about a
-  second for the demo map, inferred).
-- The waiting uses `Task.Delay`, not a timer object, because Avalonia's
-  test mode runs awaited tasks but not timers; this keeps the timing
-  testable with a fraction of a second instead of 3 real seconds.
-- Any failure to load the icon shows the card without it: a splash
-  screen must never stop the app from starting.
+## What changed
+- Left click: always one province (or city, river, lone line). Until
+  0.33 a left click in a group level's map mode selected the whole group.
+  Shift-click (Cmd-click on a Mac) still adds or takes out; **Ctrl-click
+  no longer adds** in the Select tool (other tools are unchanged).
+- Right click (press and release that moved less than 6 pixels): the
+  whole group on the level shown (group family modes) or the whole state
+  shown on the level (States modes, `StateShownOnLevel`); in the rulers',
+  holders' and relations modes, the whole top state (inferred, simplest).
+  In other modes, the province alone. Shift+right click adds the group or
+  state, or takes it out when the clicked province is already selected.
+  A right DRAG still moves the map, as before; the map waits for the 6
+  pixels before moving, then catches up.
+- Ctrl+click: the next map mode in the list; Ctrl+right click: the
+  previous one. Both go round at the ends (our addition), and neither
+  selects anything.
+- Where: `IRightClickTool` and `MapViewInput.cs` (3.1),
+  `SelectToolClicks.cs` (3.2), `MapModeSteps.cs` and
+  `MainWindowLevelClicks.cs` (3.3). Tool help text updated.
+- Tests: `SelectToolClickTests` (unit and real mouse clicks: right click,
+  shaky right click, Shift+right click, right drag pans, another tool
+  ignores right clicks, Ctrl+click and Ctrl+right click round the list,
+  Shift still extends), `GroupPanelTests` updated.
 
 ## Review (separate session, without the writer's context)
-Applied: an error at the end of the wait no longer leaves a splash
-without a title bar stuck on screen (it closes and the error is thrown
-again on the window's thread); closing the splash early from the Windows
-taskbar brings the main window instead of quitting; the main window is
-built after the fade-in; the icon is read at 380 pixels wide instead of
-1024 and the window's own icon is the same .ico as the main window's;
-the test's waiting time is 2 s (300 ms could fail on a slow machine);
-clearer names and comments. Written down: on macOS a key may not reach a
-window without a title bar (a click always works; not checked on a Mac);
-on macOS a double-clicked map file may arrive as an "open file" event
-rather than a command-line argument (older, not part of this change).
+Applied: Shift+right click on a large state used a slow list check (now a
+set); a shaky right click no longer moves the map by a few pixels; the
+state of each province is worked out once per state, not per province;
+an unused field removed; comments corrected; more tests. Written down:
+- On macOS, Ctrl+click is usually the system's right click. We believe
+  Avalonia passes it as a left click with Ctrl held, so on a Mac it
+  changes the map mode (not tested on a Mac; inferred).
+- Ctrl+left acts on the press, Ctrl+right on the release.
+- Ctrl+drag no longer draws an area that adds to the selection (use Shift+drag).
+- Pressing the right button in the middle of a left drag still ends that
+  drag (an older behaviour).
+- Ctrl+click into the relations mode shows it with no state chosen yet
+  (click a state to choose one, as before).
 
 ## Not done
-- No setting to switch the splash off or change its length (the owner
-  asked for 3 seconds; easy to add in subset 4.3 later).
-- The motto was chosen by the writer; the owner may want another text.
+- Rearranging the order of map modes (the owner's follow-up): a separate
+  change with a file format version, merged only with his approval.
 
 ## What to try in the app
-1. Start the app: the card appears in the middle of the screen, fades in,
-   and after 3 seconds the main window replaces it.
-2. Start it again and click the card (or press a key; on macOS perhaps
-   only a click works): the main window comes at once.
-3. Open a map file by double-clicking it: the splash comes first, then
-   the map opens as before.
+1. Make a group family or a States attribute and show one of its levels.
+2. Left click a province: only it is outlined. Right click it: the whole
+   group or state is. Shift+right click another state: it is added.
+3. Ctrl+click anywhere on the map: the next map mode; Ctrl+right click:
+   the previous one.

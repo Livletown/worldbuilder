@@ -2,7 +2,8 @@
 //
 // WHAT: the part of the Select tool ("partial class": one class written in
 // several files) that turns a click or a dragged area into a selection:
-// a click selects the province (or its whole group) under it; a rectangle
+// a click selects the province under it (a right click: its whole group
+// or state, SelectToolClicks.cs); a rectangle
 // or lasso selects the provinces inside it (AreaSelection.cs). Also here:
 // clearing the selection, Ctrl+A and replacing the selection.
 //
@@ -70,9 +71,10 @@ public sealed partial class SelectTool
         SelectionWasChanged();
     }
 
-    // A click (no drag): the province under it, or its whole group, is
-    // selected; with Shift it is added, or taken out if already selected.
-    private void Click(string? under, bool extend)
+    // A click (no drag): the province under it is selected; with Shift it
+    // is added, or taken out if already selected. A right click passes
+    // the whole group or state (SelectToolClicks.cs) as "members".
+    private void Click(string? under, bool extend, IReadOnlyList<string>? members = null)
     {
         if (!extend)
         {
@@ -83,9 +85,9 @@ public sealed partial class SelectTool
         {
             // The clicked province first, so it is the one kept by a merge.
             List<string> clicked = new List<string> { under };
-            if (GroupOf != null)
+            if (members != null)
             {
-                foreach (string member in GroupOf(under))
+                foreach (string member in members)
                 {
                     if (member != under)
                     {
@@ -94,10 +96,12 @@ public sealed partial class SelectTool
                 }
             }
 
-            if (extend && selected.Contains(under))
+            if (extend && (selected.Contains(under) || selectedCities.Contains(under)))
             {
-                selected.RemoveAll(clicked.Contains);
-                selectedCities.RemoveAll(clicked.Contains);
+                // A set for the check: a whole state can hold thousands of provinces.
+                HashSet<string> taken = new HashSet<string>(clicked, StringComparer.Ordinal);
+                selected.RemoveAll(taken.Contains);
+                selectedCities.RemoveAll(taken.Contains);
             }
             else
             {

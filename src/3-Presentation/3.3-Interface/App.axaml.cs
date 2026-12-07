@@ -2,7 +2,7 @@
 //
 // WHAT: the Avalonia "application" object. Avalonia creates it once at start-up,
 // then calls OnFrameworkInitializationCompleted, where we open the splash
-// window, then the main window (0.35.0: StartupSplash.cs).
+// window, then the main window (0.37.0: StartupSplash.cs).
 //
 // WHY HERE: the application object belongs to the interface (it decides which
 // window appears). Starting the program itself (the Main method) is the job of

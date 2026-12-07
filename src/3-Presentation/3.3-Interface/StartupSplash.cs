@@ -7,7 +7,7 @@
 //   3. after 3 seconds (or at once if the user clicks the splash or
 //      presses a key), the main window is shown and the splash closes.
 //
-// WHY: the project owner asked for the splash to stay 3 seconds (0.35.0).
+// WHY: the project owner asked for the splash to stay 3 seconds (0.37.0).
 // The main window is shown BEFORE the splash closes, so the app never has
 // zero windows open: with Avalonia's default rule ("close the app when the
 // last window closes"), closing the splash first would quit the app.

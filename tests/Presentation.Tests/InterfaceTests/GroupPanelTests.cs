@@ -3,8 +3,9 @@
 // WHAT: group families in the real main window (step 7 part B): creating a
 // family shows its largest level as a map mode; the panel places selected
 // provinces in a new or existing group (colouring the map); in a level's
-// map mode a click with the Select tool selects the whole group; in other
-// map modes it selects one province. Also a picture of the demo map
+// map mode a RIGHT click with the Select tool selects the whole group (a
+// left click one province, since 0.35.0); in other map modes a right click
+// selects one province. Also a picture of the demo map
 // coloured by regions, for people (artifacts/visual-tests/group-map-mode.png).
 
 using System.Collections.Generic;
@@ -31,7 +32,7 @@ public sealed class GroupPanelTests
     private static readonly Position East = new Position(900, 500);
 
     [AvaloniaFact]
-    public void Provinces_are_placed_in_groups_and_a_click_selects_the_whole_group()
+    public void Provinces_are_placed_in_groups_and_a_right_click_selects_the_whole_group()
     {
         MainWindow window = OpenWithTwoProvinces();
         try
@@ -66,18 +67,20 @@ public sealed class GroupPanelTests
             Dispatcher.UIThread.RunJobs();
             Assert.True(MapImages.Near(Color.FromRgb(0x3A, 0x7B, 0xD5), PixelAt(window, view, East)));
 
-            // Now both are in Brittany: one click selects both.
+            // Now both are in Brittany: a left click selects one, a right click both.
             Click(session, view, West, false);
+            Assert.Single(session.Selection.Selected);
+            RightClick(session, view, West, false);
             Assert.Equal(2, session.Selection.Selected.Count);
             Assert.Equal(session.Editor.Map.FindProvinceAt(West), session.Selection.Selected[0]);
 
-            // Shift-click takes the whole group out again.
-            Click(session, view, East, true);
+            // Shift+right click takes the whole group out again.
+            RightClick(session, view, East, true);
             Assert.Empty(session.Selection.Selected);
 
-            // In the plain map mode, a click selects one province.
+            // In the plain map mode, a right click selects one province.
             window.ShowMapMode(null);
-            Click(session, view, West, false);
+            RightClick(session, view, West, false);
             Assert.Single(session.Selection.Selected);
 
             // Ctrl+Z (through the editor) takes East back out of Brittany.
@@ -112,7 +115,7 @@ public sealed class GroupPanelTests
             AttributeDefinition family = DemoFamily(session, view);
             window.ShowMapMode(family.Id, family.Levels[1].Id);
             session.UseTool(ToolChoice.Select);
-            session.Selection.Pressed(new Position(view.Bounds.Width / 2, view.Bounds.Height / 2), false);
+            session.Selection.RightClicked(new Position(view.Bounds.Width / 2, view.Bounds.Height / 2), false, false);
             Dispatcher.UIThread.RunJobs();
             Assert.True(session.Selection.Selected.Count > 1);
             MapImages.Save(window.CaptureRenderedFrame()!, "group-map-mode.png");
@@ -227,6 +230,12 @@ public sealed class GroupPanelTests
     private static void Click(EditingSession session, MapView view, Position mapPoint, bool shift)
     {
         session.Selection.Pressed(view.Viewport.ToScreen(mapPoint), shift);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void RightClick(EditingSession session, MapView view, Position mapPoint, bool shift)
+    {
+        session.Selection.RightClicked(view.Viewport.ToScreen(mapPoint), shift, false);
         Dispatcher.UIThread.RunJobs();
     }
 

@@ -70,6 +70,7 @@ public sealed partial class MainWindow
         ApplyStyleChoice();
         Legend.FlagOfState = session.FlagOfState;  // flags beside the states' lines (format 1.20)
         ConnectRelations(session);  // before ConnectAttributes, which draws the first map mode (MainWindowRelations.cs)
+        ConnectLevelClicks(session);  // MainWindowLevelClicks.cs
         ConnectAttributes(editor);
         ConnectLook(editor);
         ConnectDates(editor);
