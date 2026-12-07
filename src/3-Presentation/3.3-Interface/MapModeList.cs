@@ -13,7 +13,8 @@
 //   9  States: holders of Chancellor
 //  10  States: rulers' Religion  (format 1.16: one per character attribute, last
 //                                 so older maps keep their keys)
-//  11  States: Political system  (format 1.18: one per state attribute, after
+//  11  States: Political system (top states)  (format 1.18: one per state
+//  12  States: Political system (1 level down)  attribute and level, after
 //                                 all of these, for the same reason)
 //  12  States: relations (click a state)  (format 1.19: once the map has a
 //                                 relation or a league; the window adds the
@@ -82,7 +83,9 @@ public static class MapModeList
 
             if (tag != null && !HasTag(attribute, tag))
             {
-                AddTaggedRulerValueModes(modes, attribute, characters, showHidden, tag);
+                int deepestTagged = attribute.Kind != AttributeKind.States ? 0
+                    : deepestStateLevel == null ? attribute.DeepestStateLevel() : deepestStateLevel(attribute.Id);
+                AddTaggedRulerValueModes(modes, attribute, characters, showHidden, tag, deepestTagged);
                 continue;
             }
 
@@ -107,7 +110,7 @@ public static class MapModeList
 
                 // Rulers and holders of functions (format 1.15), only when the states have functions.
                 CharacterBook people = characters ?? CharacterBook.Empty;
-                foreach (string key in FunctionMapModes.KeysOf(attribute, people, showHidden))
+                foreach (string key in FunctionMapModes.KeysOf(attribute, people, showHidden, deepest))
                 {
                     modes.Add(new MapModeEntry(attribute.Id, key, FunctionMapModes.TitleOf(attribute, key, people), KeyLabelFor(modes.Count)));
                 }
@@ -126,14 +129,14 @@ public static class MapModeList
     // (format 1.16): the tag "religion" then shows "States: rulers' Religion".
     // The same for the modes of state attributes with the tag (format 1.18).
     private static void AddTaggedRulerValueModes(List<MapModeEntry> modes, AttributeDefinition attribute, CharacterBook? characters, bool showHidden,
-        string tag)
+        string tag, int deepest)
     {
         if (attribute.Kind != AttributeKind.States || characters == null)
         {
             return;
         }
 
-        foreach (string key in FunctionMapModes.KeysOf(attribute, characters, showHidden))
+        foreach (string key in FunctionMapModes.KeysOf(attribute, characters, showHidden, deepest))
         {
             AttributeDefinition? shown = FunctionMapModes.CharacterAttributeOf(key, characters) ?? FunctionMapModes.StateAttributeOf(key, characters);
             if (shown != null && TagList.Has(shown.Tags, tag))

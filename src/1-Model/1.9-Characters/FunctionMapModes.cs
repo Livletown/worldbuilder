@@ -18,8 +18,8 @@
 //     ruler's value at the number looked at ("Rulers' Religion");
 //     FunctionMapModesValues.cs;
 //   - "<state attribute>" (format 1.18, spec 2.4): one per state
-//     attribute, each province in the colour of the value of its state
-//     (or the nearest state above with a value): StateValueMapModes.cs.
+//     attribute and level of states, each province in the colour of the
+//     value of its state shown on that level: StateValueMapModes.cs.
 //     These modes show values, not holders: ItemsShown and ShownInWords
 //     (FunctionMapModesLegend.cs) are the doors that work for every mode;
 //   - "relations of <state>" (format 1.19, spec 2.5): the partners of a
@@ -81,8 +81,9 @@ public static partial class FunctionMapModes
     /// <param name="states">A States attribute.</param>
     /// <param name="book">The characters, functions and character attributes.</param>
     /// <param name="showHidden">False to leave out the modes of hidden character and state attributes (format 1.11 "hidden").</param>
+    /// <param name="deepestLevel">The deepest level of states to give state attributes a mode for (one mode per level); null: the deepest level of these states now.</param>
     /// <returns>A new list.</returns>
-    public static List<string> KeysOf(AttributeDefinition states, CharacterBook book, bool showHidden = true)
+    public static List<string> KeysOf(AttributeDefinition states, CharacterBook book, bool showHidden = true, int? deepestLevel = null)
     {
         ArgumentNullException.ThrowIfNull(states);
         ArgumentNullException.ThrowIfNull(book);
@@ -134,7 +135,7 @@ public static partial class FunctionMapModes
         // Last of all (format 1.18), for the same reason; they need states, not functions.
         if (states.States.Count > 0)
         {
-            keys.AddRange(StateValueKeys(book, showHidden));  // StateValueMapModes.cs
+            keys.AddRange(StateValueKeys(book, showHidden, deepestLevel ?? states.DeepestStateLevel()));  // StateValueMapModes.cs
         }
 
         // After those (format 1.19), for the same reason: the relations of a chosen state.
