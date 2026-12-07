@@ -1,4 +1,4 @@
-# Report: version 0.36.0, your own order of map modes (7 December 2026)
+# Report: version 0.38.0, your own order of map modes (7 December 2026)
 
 The project owner's follow-up to 0.35.0 (Ctrl+click shows the next map
 mode): the user can rearrange the map modes. His choice (decision card):

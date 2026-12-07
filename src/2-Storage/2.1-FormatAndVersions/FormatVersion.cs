@@ -44,7 +44,7 @@ public readonly record struct FormatVersion(int Major, int Minor)
     /// the optional choice and lineage "nameList", 0.29.0 (1.18) the
     /// optional "stateAttributes" and "stateValues", 0.31.0 (1.19) the
     /// optional "relationKinds", "relations" and "leagues", 0.32.0 (1.20)
-    /// the optional "flags", 0.36.0 (1.21) the optional look "modeOrder";
+    /// the optional "flags", 0.38.0 (1.21) the optional look "modeOrder";
     /// older files are read unchanged).
     /// </summary>
     public static readonly FormatVersion Current = new FormatVersion(1, 21);
