@@ -21,12 +21,18 @@
 // coloured squares could be seen, not the names beside them. The box now
 // sets its own dark text colour, which every line inside inherits.
 //
+// FLAGS (format 1.20): in a map mode of states, a line whose state has a
+// flag at the date shown shows it after the colour square (FlagOfState,
+// given by the main window). Exported legends show no flags (spec 2.6:
+// "not in exported pictures for now").
+//
 // WHY A LIMIT, AND NO MOUSE: the review of step 8 measured about 380 ms to
 // build a box of 1,000 lines, and the legend is made again after every
 // edit. Twenty lines take a few milliseconds and fit beside the map, so
 // the box needs no scroll bar; it then lets every click and mouse-wheel
 // turn pass through to the map below (IsHitTestVisible = false).
 
+using System;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
@@ -65,6 +71,13 @@ public sealed class LegendBox : UserControl
             Child = content,
         };
     }
+
+    /// <summary>
+    /// Gives the flag picture of a state at the date shown (by state ID), or
+    /// null for none (format 1.20); when set, the lines of a map mode of
+    /// states show the state's flag beside its colour.
+    /// </summary>
+    public Func<string, IImage?>? FlagOfState { get; set; }
 
     /// <summary>The legend shown, or null before the first one.</summary>
     public MapLegend? Shown { get; private set; }
@@ -107,7 +120,7 @@ public sealed class LegendBox : UserControl
             int row = lines.RowDefinitions.Count;
             LegendEntry entry = legend.Entries[i];
             lines.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            AddCell(lines, ColourSquare(entry.Colour), row, 0);
+            AddCell(lines, ColourAndFlag(entry), row, 0);
             AddCell(lines, new TextBlock { Text = entry.Label, Margin = new Thickness(6, 1, 12, 1), VerticalAlignment = VerticalAlignment.Center }, row, 1);
             AddCell(lines, new TextBlock
             {
@@ -150,6 +163,22 @@ public sealed class LegendBox : UserControl
             : "On the map: " + AttributeColours.FormatNumber(legend.SmallestValue.Value) + " to "
                 + AttributeColours.FormatNumber(legend.LargestValue!.Value) + " (" + legend.NumberCount + " provinces)";
         content.Children.Add(new TextBlock { Text = found, Opacity = 0.75 });
+    }
+
+    // The line's colour square, followed by the state's flag when it has one (format 1.20).
+    private Control ColourAndFlag(LegendEntry entry)
+    {
+        IImage? flag = entry.StateId == null || FlagOfState == null ? null : FlagOfState(entry.StateId);
+        if (flag == null)
+        {
+            return ColourSquare(entry.Colour);
+        }
+
+        StackPanel both = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        both.Children.Add(ColourSquare(entry.Colour));
+        Size size = FlagPictures.SizeAtHeight(flag, 14);
+        both.Children.Add(new Image { Source = flag, Width = size.Width, Height = size.Height, VerticalAlignment = VerticalAlignment.Center });
+        return both;
     }
 
     // A 14-pixel square of a colour; null means "no value" (the map's grey).

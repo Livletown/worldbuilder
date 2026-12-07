@@ -28,7 +28,11 @@ namespace Worldbuilder.Model.Attributes;
 /// <param name="Colour">The colour on the map, or null for "no value" (the screen's neutral grey).</param>
 /// <param name="Label">What the colour means, for example "Breton" or "yes".</param>
 /// <param name="ProvinceCount">How many provinces of the map have this colour (since step 10c the window counts cities too).</param>
-public sealed record LegendEntry(MapColour? Colour, string Label, int ProvinceCount);
+public sealed record LegendEntry(MapColour? Colour, string Label, int ProvinceCount)
+{
+    /// <summary>For a line of a map mode of states: the state's ID, so the screen can show its flag (format 1.20); otherwise null.</summary>
+    public string? StateId { get; init; }
+}
 
 /// <summary>
 /// The legend of one attribute's map mode (see the file header).
@@ -263,7 +267,7 @@ public sealed class MapLegend
                 {
                     if (counts.ContainsKey(state.Id))
                     {
-                        lines.Add(new LegendEntry(state.Colour, NameOrPlaceholder(state.Name), counts[state.Id]));
+                        lines.Add(new LegendEntry(state.Colour, NameOrPlaceholder(state.Name), counts[state.Id]) { StateId = state.Id });
                     }
                 }
 

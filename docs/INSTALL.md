@@ -32,6 +32,10 @@ unzip it anywhere, and open `Worldbuilder.exe`.
   the map, named after it: `Europe.map.json` and `Europe.background.png`.
   **To share a map with its image, send both files** (or zip the folder).
   Without the image, the map still opens.
+- **Flags of states** (since 0.32.0) are saved the same way: one picture
+  file per flag next to the map, named `flag-` and 12 letters (for example
+  `flag-3f9a0c1d2e4b.svg`). **Send them with the map** (or zip the
+  folder). Without them, the map still opens, without its flags.
 - **Open...** (Ctrl+O): pick a map file a friend sent you. If your friend's
   app is newer, Worldbuilder either opens the map and keeps what it does not
   understand, or says which version is needed.

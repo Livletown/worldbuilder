@@ -70,6 +70,12 @@ public sealed class DistinctColouring : IProvinceColouring, IRegionNaming
         return provinceId;
     }
 
+    /// <inheritdoc/>
+    public string? StateIdOfRegion(string key)
+    {
+        return null;  // provinces are not states
+    }
+
     /// <summary>Plain provinces have no larger groups: always 0.</summary>
     /// <param name="firstProvinceId">One province.</param>
     /// <param name="secondProvinceId">Another province.</param>

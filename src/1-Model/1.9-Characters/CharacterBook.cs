@@ -21,7 +21,8 @@
 // the character attributes (format 1.16) in CharacterBookAttributes.cs;
 // the state attributes and the states' values (format 1.18) in
 // CharacterBookStates.cs; the relations between states and the leagues
-// (format 1.19) in CharacterBookRelations.cs.
+// (format 1.19) in CharacterBookRelations.cs; the flags of states (format
+// 1.20) in CharacterBookFlags.cs.
 //
 // MEMORY (a known trade-off): each undo step keeps a whole book, but the
 // characters themselves are shared between books (they never change), so
@@ -62,69 +63,8 @@ public sealed partial class CharacterBook
     private Dictionary<string, List<Character>>? childrenByParent;
     private Dictionary<string, List<Marriage>>? marriagesByCharacter;
 
-    /// <summary>Creates a book without lineages (the lists are copied).</summary>
-    /// <param name="characters">The characters, in the order to keep (the order they were made in).</param>
-    /// <param name="marriages">The marriages, in the order to keep.</param>
-    /// <exception cref="ArgumentException">When the book breaks a rule of CharacterRules (the message says which).</exception>
-    public CharacterBook(IEnumerable<Character> characters, IEnumerable<Marriage> marriages)
-        : this(characters, marriages, new List<Lineage>())
-    {
-    }
-
-    /// <summary>Creates a book (the lists are copied).</summary>
-    /// <param name="characters">The characters, in the order to keep (the order they were made in).</param>
-    /// <param name="marriages">The marriages, in the order to keep.</param>
-    /// <param name="lineages">The lineages (dynasties and houses), in the order to keep.</param>
-    /// <exception cref="ArgumentException">When the book breaks a rule of CharacterRules or LineageRules (the message says which).</exception>
-    public CharacterBook(IEnumerable<Character> characters, IEnumerable<Marriage> marriages, IEnumerable<Lineage> lineages)
-        : this(characters, marriages, lineages, new List<StateFunction>(), new List<Holding>())
-    {
-    }
-
-    /// <summary>Creates a book with functions of states and their holders, without character attributes (the lists are copied).</summary>
-    /// <param name="characters">The characters, in the order to keep (the order they were made in).</param>
-    /// <param name="marriages">The marriages, in the order to keep.</param>
-    /// <param name="lineages">The lineages (dynasties and houses), in the order to keep.</param>
-    /// <param name="functions">The functions of states (format 1.15), in the order to keep.</param>
-    /// <param name="holdings">Who holds which function, and when (format 1.15), in the order to keep.</param>
-    /// <exception cref="ArgumentException">When the book breaks a rule of CharacterRules, LineageRules or FunctionRules (the message says which).</exception>
-    public CharacterBook(IEnumerable<Character> characters, IEnumerable<Marriage> marriages, IEnumerable<Lineage> lineages,
-        IEnumerable<StateFunction> functions, IEnumerable<Holding> holdings)
-        : this(characters, marriages, lineages, functions, holdings, new List<AttributeDefinition>())
-    {
-    }
-
-    /// <summary>Creates a book without state attributes (the lists are copied).</summary>
-    /// <param name="characters">The characters, in the order to keep (the order they were made in).</param>
-    /// <param name="marriages">The marriages, in the order to keep.</param>
-    /// <param name="lineages">The lineages (dynasties and houses), in the order to keep.</param>
-    /// <param name="functions">The functions of states (format 1.15), in the order to keep.</param>
-    /// <param name="holdings">Who holds which function, and when (format 1.15), in the order to keep.</param>
-    /// <param name="characterAttributes">The character attributes (format 1.16), in the order to keep.</param>
-    /// <exception cref="ArgumentException">When the book breaks a rule of CharacterRules, LineageRules, FunctionRules or CharacterAttributeRules (the message says which).</exception>
-    public CharacterBook(IEnumerable<Character> characters, IEnumerable<Marriage> marriages, IEnumerable<Lineage> lineages,
-        IEnumerable<StateFunction> functions, IEnumerable<Holding> holdings, IEnumerable<AttributeDefinition> characterAttributes)
-        : this(characters, marriages, lineages, functions, holdings, characterAttributes, new List<AttributeDefinition>(), new List<StateValue>())
-    {
-    }
-
-    /// <summary>Creates a book without relations between states (the lists are copied).</summary>
-    /// <param name="characters">The characters, in the order to keep (the order they were made in).</param>
-    /// <param name="marriages">The marriages, in the order to keep.</param>
-    /// <param name="lineages">The lineages (dynasties and houses), in the order to keep.</param>
-    /// <param name="functions">The functions of states (format 1.15), in the order to keep.</param>
-    /// <param name="holdings">Who holds which function, and when (format 1.15), in the order to keep.</param>
-    /// <param name="characterAttributes">The character attributes (format 1.16), in the order to keep.</param>
-    /// <param name="stateAttributes">The state attributes (format 1.18), in the order to keep.</param>
-    /// <param name="stateValues">The states' dated values of them (format 1.18), in the order to keep.</param>
-    /// <exception cref="ArgumentException">When the book breaks a rule of CharacterRules, LineageRules, FunctionRules, CharacterAttributeRules or StateAttributeRules (the message says which).</exception>
-    public CharacterBook(IEnumerable<Character> characters, IEnumerable<Marriage> marriages, IEnumerable<Lineage> lineages,
-        IEnumerable<StateFunction> functions, IEnumerable<Holding> holdings, IEnumerable<AttributeDefinition> characterAttributes,
-        IEnumerable<AttributeDefinition> stateAttributes, IEnumerable<StateValue> stateValues)
-        : this(characters, marriages, lineages, functions, holdings, characterAttributes, stateAttributes, stateValues,
-            new List<RelationKind>(), new List<StateRelation>(), new List<League>())
-    {
-    }
+    // Shorter constructors, for books without the later lists (lineages,
+    // functions, attributes, relations, flags), are in CharacterBookConstructors.cs.
 
     /// <summary>Creates a whole book (the lists are copied).</summary>
     /// <param name="characters">The characters, in the order to keep (the order they were made in).</param>
@@ -138,11 +78,13 @@ public sealed partial class CharacterBook
     /// <param name="relationKinds">The kinds of relation between states (format 1.19), in the order to keep.</param>
     /// <param name="relations">The relations between two states (format 1.19), in the order to keep.</param>
     /// <param name="leagues">The leagues of states (format 1.19), in the order to keep.</param>
-    /// <exception cref="ArgumentException">When the book breaks a rule of CharacterRules, LineageRules, FunctionRules, CharacterAttributeRules, StateAttributeRules or RelationRules (the message says which).</exception>
+    /// <param name="flags">The flags of states (format 1.20), in the order to keep.</param>
+    /// <exception cref="ArgumentException">When the book breaks a rule of CharacterRules, LineageRules, FunctionRules, CharacterAttributeRules, StateAttributeRules, RelationRules or StateFlagRules (the message says which).</exception>
     public CharacterBook(IEnumerable<Character> characters, IEnumerable<Marriage> marriages, IEnumerable<Lineage> lineages,
         IEnumerable<StateFunction> functions, IEnumerable<Holding> holdings, IEnumerable<AttributeDefinition> characterAttributes,
         IEnumerable<AttributeDefinition> stateAttributes, IEnumerable<StateValue> stateValues,
-        IEnumerable<RelationKind> relationKinds, IEnumerable<StateRelation> relations, IEnumerable<League> leagues)
+        IEnumerable<RelationKind> relationKinds, IEnumerable<StateRelation> relations, IEnumerable<League> leagues,
+        IEnumerable<StateFlag> flags)
     {
         ArgumentNullException.ThrowIfNull(characters);
         ArgumentNullException.ThrowIfNull(marriages);
@@ -155,6 +97,7 @@ public sealed partial class CharacterBook
         ArgumentNullException.ThrowIfNull(relationKinds);
         ArgumentNullException.ThrowIfNull(relations);
         ArgumentNullException.ThrowIfNull(leagues);
+        ArgumentNullException.ThrowIfNull(flags);
         this.characters = new List<Character>(characters);
         this.marriages = new List<Marriage>(marriages);
         this.lineages = new List<Lineage>(lineages);
@@ -166,11 +109,13 @@ public sealed partial class CharacterBook
         this.relationKinds = new List<RelationKind>(relationKinds);
         this.relations = new List<StateRelation>(relations);
         this.leagues = new List<League>(leagues);
+        this.flags = new List<StateFlag>(flags);
         List<string> problems = CharacterRules.FindProblems(this.characters, this.marriages, this.lineages);
         FunctionRules.AddProblems(this.functions, this.holdings, problems);
         CharacterAttributeRules.AddProblems(this.characterAttributes, this.characters, problems);
         StateAttributeRules.AddProblems(this.stateAttributes, this.stateValues, problems);
         RelationRules.AddProblems(this.relationKinds, this.relations, this.leagues, problems);
+        StateFlagRules.AddProblems(this.flags, problems);
         if (problems.Count > 0)
         {
             throw new ArgumentException(problems[0]);
@@ -235,14 +180,14 @@ public sealed partial class CharacterBook
         get { return lineages; }
     }
 
-    /// <summary>True when the book has no character, no marriage, no lineage, no function, no holding, no character attribute, no state attribute or value, and no relation between states.</summary>
+    /// <summary>True when the book has no character, no marriage, no lineage, no function, no holding, no character attribute, no state attribute or value, no relation between states and no flag.</summary>
     public bool IsEmpty
     {
         get
         {
             return characters.Count == 0 && marriages.Count == 0 && lineages.Count == 0 && functions.Count == 0 && holdings.Count == 0
                 && characterAttributes.Count == 0 && stateAttributes.Count == 0 && stateValues.Count == 0
-                && relationKinds.Count == 0 && relations.Count == 0 && leagues.Count == 0;
+                && relationKinds.Count == 0 && relations.Count == 0 && leagues.Count == 0 && flags.Count == 0;
         }
     }
 

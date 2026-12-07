@@ -4,7 +4,7 @@
 // where it lies on the map. The picture itself is NOT here: only its file
 // name and its place.
 //
-// WHY ONLY A NAME: Alban chose (5 December 2026) to save the image as a copy
+// WHY ONLY A NAME: the project owner chose (5 December 2026) to save the image as a copy
 // BESIDE the map file, not inside it. The map file then stays small, plain
 // text. The storage set (2.2) copies the picture next to the map and writes
 // this name into the map file.
@@ -14,10 +14,10 @@
 // map's folder, and "passwords.txt" a private file inside it (which the next
 // save would copy beside the map). So only plain names (no folders) with an
 // image ending are accepted, and never a Windows device name such as "CON"
-// (IsPlainFileName).
+// (IsPlainFileName; the check itself is PlainFileName.cs in subset 1.1,
+// shared with the flags of states).
 
 using System;
-using System.IO;
 
 using Worldbuilder.Model.Geometry;
 
@@ -31,13 +31,6 @@ public sealed record BackgroundImage
 {
     // The image kinds the app can show (those Avalonia's pictures read).
     private static readonly string[] ImageEndings = { ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp" };
-
-    // Names Windows keeps for devices (CON = the console, COM1 = a serial port...).
-    private static readonly string[] WindowsDeviceNames =
-    {
-        "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
-        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
-    };
 
     /// <summary>Creates the description of a background image.</summary>
     /// <param name="fileName">A plain image file name (see IsPlainFileName), for example "europe.background.png".</param>
@@ -67,47 +60,14 @@ public sealed record BackgroundImage
     public BoundingBox Area { get; }
 
     /// <summary>
-    /// Says whether a name is a plain image file name: not empty, no folder
-    /// separators, not "." or "..", no characters Windows forbids in names, an
-    /// image ending, and not a Windows device name.
+    /// Says whether a name is a plain image file name (PlainFileName, subset
+    /// 1.1): no folders, no device name, an image ending.
     /// </summary>
     /// <param name="name">The name to check.</param>
     /// <returns>True for names like "map.background.png"; false for "../x.png", "C:\x.png", "notes.txt" or "CON.png".</returns>
     public static bool IsPlainFileName(string name)
     {
-        if (string.IsNullOrWhiteSpace(name) || name == "." || name == "..")
-        {
-            return false;
-        }
-
-        // Both separators are refused on every system, so a file made on
-        // Windows behaves the same on a Mac and the other way round.
-        if (name.Contains('/') || name.Contains('\\') || name.Contains(':'))
-        {
-            return false;
-        }
-
-        // The characters Windows does not allow in file names (the list of
-        // .NET on Windows; on macOS this list is shorter, so it is spelled
-        // out here to give the same answer everywhere).
-        foreach (char letter in name)
-        {
-            if (letter < 32 || letter == '<' || letter == '>' || letter == '"' || letter == '|' || letter == '?' || letter == '*')
-            {
-                return false;
-            }
-        }
-
-        if (name != Path.GetFileName(name) || !HasImageEnding(name))
-        {
-            return false;
-        }
-
-        // Windows treats these names as devices, even with an ending
-        // ("CON.png") on older versions [established, Microsoft's "Naming
-        // Files" page]; refused everywhere so files behave the same on a Mac.
-        string baseName = name.Substring(0, name.IndexOf('.')).Trim().ToUpperInvariant();
-        return Array.IndexOf(WindowsDeviceNames, baseName) < 0;
+        return PlainFileName.IsPlain(name, ImageEndings);
     }
 
     /// <summary>Says whether a name ends like an image file (.png, .jpg, .jpeg, .bmp, .gif or .webp, any letter case).</summary>
@@ -115,9 +75,7 @@ public sealed record BackgroundImage
     /// <returns>True for "map.PNG"; false for "notes.txt".</returns>
     public static bool HasImageEnding(string name)
     {
-        ArgumentNullException.ThrowIfNull(name);
-        string ending = Path.GetExtension(name).ToLowerInvariant();
-        return Array.IndexOf(ImageEndings, ending) >= 0;
+        return PlainFileName.HasEnding(name, ImageEndings);
     }
 
     /// <summary>Says whether an area can hold an image: finite corners, width and height above 0.</summary>

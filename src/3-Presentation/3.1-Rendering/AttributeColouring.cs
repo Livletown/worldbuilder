@@ -101,6 +101,13 @@ public sealed class AttributeColouring : IProvinceColouring, ICityColouring, IRe
     }
 
     /// <inheritdoc/>
+    public string? StateIdOfRegion(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        return key.StartsWith("s:", StringComparison.Ordinal) ? key.Substring(2) : null;  // "s:" + state ID, see RegionKeyOf
+    }
+
+    /// <inheritdoc/>
     public int LargerGroupsApart(string firstProvinceId, string secondProvinceId)
     {
         AttributeBook book = currentBook();

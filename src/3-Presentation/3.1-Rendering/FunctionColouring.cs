@@ -191,6 +191,12 @@ public sealed class FunctionColouring : IProvinceColouring, ICityColouring, IReg
         return names.Count <= 1 ? string.Join("", names) : string.Join(", ", names.GetRange(0, names.Count - 1)) + " and " + names[names.Count - 1];
     }
 
+    /// <inheritdoc/>
+    public string? StateIdOfRegion(string key)
+    {
+        return null;  // these regions are rulers, lineages, values or ties, not states: no flag
+    }
+
     /// <summary>Holders have no larger groups: always 0 (no thicker borders).</summary>
     /// <param name="firstProvinceId">One province.</param>
     /// <param name="secondProvinceId">Another province.</param>

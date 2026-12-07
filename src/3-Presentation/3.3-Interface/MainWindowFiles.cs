@@ -16,8 +16,10 @@
 //     can never overwrite a newer one or a deletion.
 
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalonia.Threading;
+using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.MapDocument;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -95,9 +97,9 @@ public sealed partial class MainWindow
             ShowMapFromFile(content);
             currentPath = path;
             UpdateTitle();
-            MessageText.Text = content.IsImageMissing
+            MessageText.Text = (content.IsImageMissing
                 ? "Opened. Its background image \"" + content.Map.Background!.FileName + "\" was not found beside the map file."
-                : "Opened " + System.IO.Path.GetFileName(path) + ".";
+                : "Opened " + System.IO.Path.GetFileName(path) + ".") + MissingFlagsNote();
             return true;
         }
         catch (Exception problem)
@@ -126,7 +128,7 @@ public sealed partial class MainWindow
 
         EditingSession savedSession = session;
         long changeCount = session.Editor.ChangeCount;
-        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes, otherBytes);
+        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes, otherBytes, session.Flags.Bytes);
         MessageText.Text = "Saving...";
         saving = true;
         try
@@ -175,7 +177,7 @@ public sealed partial class MainWindow
         IMapFiles service = files;
         string? original = currentPath;
         autosavedChangeCount = session.Editor.ChangeCount;
-        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes, otherBytes);
+        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes, otherBytes, session.Flags.Bytes);
         QueueAutosaveWork(async () =>
         {
             try
@@ -201,7 +203,7 @@ public sealed partial class MainWindow
         IMapFiles service = files;
         string? original = currentPath;
         autosavedChangeCount = session.Editor.ChangeCount;
-        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes, otherBytes);
+        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes, otherBytes, session.Flags.Bytes);
         bool written = false;
         QueueAutosaveWork(async () =>
         {
@@ -224,6 +226,9 @@ public sealed partial class MainWindow
     {
         MapEditor editor = new MapEditor(content.Map);
         StartSession(editor, content.ImageBytes, content.OtherImageBytes);
+
+        // The flags' pictures (format 1.20); bytes that are not a picture are not kept.
+        session!.Flags.AddAll(content.FlagBytes);
         if (editor.Map.ProvinceCount == 0)
         {
             // Nothing to fit the view on: show the background, or the usual area.
@@ -231,6 +236,28 @@ public sealed partial class MainWindow
         }
 
         StatusText.Text = $"{editor.Map.ProvinceCount:N0} provinces.";
+    }
+
+    // " 2 flag pictures were not found beside the map file." (or "" when every flag the map uses has its picture).
+    private string MissingFlagsNote()
+    {
+        if (session == null)
+        {
+            return "";
+        }
+
+        HashSet<string> missing = new HashSet<string>(StringComparer.Ordinal);
+        foreach (StateFlag flag in session.Editor.Characters.Flags)
+        {
+            if (session.Flags.Find(flag.FileName) == null)
+            {
+                missing.Add(flag.FileName);
+            }
+        }
+
+        return missing.Count == 0
+            ? ""
+            : " " + missing.Count + (missing.Count == 1 ? " flag picture was" : " flag pictures were") + " not found beside the map file.";
     }
 
     // A new map in the window: no file yet, nothing unsaved, nothing to

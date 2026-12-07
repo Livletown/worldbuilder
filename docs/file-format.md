@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.19
+# Worldbuilder map file format, version 1.20
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -33,6 +33,7 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `relationKinds` | list | Optional, since 1.19: the kinds of relation between states (2.18). Written only when there is one. |
 | `relations` | list | Optional, since 1.19: dated relations between two states (2.18). Written only when there is one. |
 | `leagues` | list | Optional, since 1.19: leagues of states, with members joining and leaving (2.18). Written only when there is one. |
+| `flags` | list | Optional, since 1.20: the flags of states, each from a number on; the pictures are files beside the map file (2.19). Written only when there is one. |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -553,6 +554,36 @@ spec, part 2.5):
   not exist is kept and ignored (an older app may have removed the state).
 - Unknown fields inside a kind, a relation, a league or a member are kept.
 
+### 2.19 Flags of states (since 1.20)
+
+```json
+"flags": [
+  { "state": "st-runios", "file": "flag-3f9a0c1d2e4b.svg" },
+  { "state": "st-runios", "from": 1205, "file": "flag-0b1c2d3e4f5a.png" } ]
+```
+
+Flags of states (0.32.0, the project owner's characters-and-states spec,
+part 2.6): a state can have a new flag from a number on.
+- `state` (required): the state's ID (2.5.2).
+- `from`: the number from which the flag is used, on the history dates'
+  scale; left out for "from the start". A flag holds until the next flag
+  of the same state takes over.
+- `file` (required): the picture's file name, in the same folder as the
+  map file. Only a plain name (no folder, not a Windows device name such
+  as `CON`) ending in `.svg`, `.png`, `.jpg` or `.jpeg` is accepted, so a
+  map can never make the app read a file elsewhere.
+- The pictures themselves are files BESIDE the map file, like background
+  images. The app names each one after its content: `flag-`, 12 letters of
+  the SHA-256 fingerprint of the file's bytes, and its ending. The same
+  picture therefore always has the same name, in any map and any folder,
+  and a save never writes one picture over another. **To share a map with
+  its flags, send the `flag-...` files with it.** A missing picture does
+  not stop the map from opening (the flag is kept, without a picture).
+- Rules checked on opening: a plain file name with one of the four
+  endings; at most one flag per state and start. A flag naming a state
+  that does not exist is kept and ignored (an older app may have removed
+  the state). Unknown fields inside a flag are kept.
+
 ## 3. Versions and compatibility
 
 - **Minor** version (1.0 to 1.1): only adds optional fields. Older apps open
@@ -560,7 +591,7 @@ spec, part 2.5):
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.19`), even after opening
+- An app always saves in its own version (today `1.20`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -619,11 +650,15 @@ spec, part 2.5):
   `leagues`; a 1.18 app keeps the three lists as unknown fields,
   unchanged. A state it removes leaves relations and stays naming it;
   newer apps keep and ignore them.
+  1.20 (0.32.0) adds the optional `flags`; a 1.19 app keeps the list as an
+  unknown field, unchanged. Known limit: "Save as" into another folder in
+  a 1.19 app does not copy the flag pictures, so they are missing there
+  (the map still opens, without flags).
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.19) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.20) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

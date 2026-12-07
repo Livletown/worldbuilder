@@ -39,6 +39,11 @@ internal static class LabelPath
         double nameLength = size * letters.WidthPerSize(label.Text, letterSpacing);
         double along = (pathLength - nameLength) / 2;
 
+        // Where the name begins, and its direction there: a flag (format
+        // 1.20) is drawn just before it (NameLabelFlags.cs).
+        Position start = PointAt(label.Placement.Path, lengths, along);
+        (double startX, double startY) = Direction(start, PointAt(label.Placement.Path, lengths, along + (size * 0.5)));
+
         List<PlacedLetter> placed = new List<PlacedLetter>();
         List<Position> corners = new List<Position>();
         foreach (string part in parts)
@@ -65,7 +70,7 @@ internal static class LabelPath
         BoundingBox box = corners.Count == 0
             ? BoundingBox.Around(label.Placement.Path).Grow(size)
             : BoundingBox.Around(corners).Grow(size);
-        return new DrawnName(placed, size, box);
+        return new DrawnName(placed, size, box) { Key = label.Key, Start = start, StartDirection = new Position(startX, startY) };
     }
 
     // The distance along the path to each of its positions (0 at the first).

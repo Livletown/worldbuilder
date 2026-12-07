@@ -6,8 +6,9 @@
 // removing a whole States attribute), the functions of that state and
 // their holdings are removed IN THE SAME UNDO STEP, and so are the
 // state's attribute values (format 1.18), its relations with other states
-// and its stays in leagues (format 1.19); Ctrl+Z brings the state, its
-// functions, its values and its relations back together.
+// and its stays in leagues (format 1.19), and its flags (format 1.20);
+// Ctrl+Z brings the state, its functions, its values, its relations and
+// its flags back together.
 //
 // WHY ONLY STATES THE STEP REMOVED: a file changed by an older app may
 // hold functions of states that are already gone (the older app kept the
@@ -29,7 +30,7 @@ public sealed partial class MapEditor
     private CharacterBook WithoutFunctionsOfRemovedStates(AttributeBook before, AttributeBook after)
     {
         bool nothingNamesStates = Characters.Functions.Count == 0 && Characters.StateValues.Count == 0
-            && Characters.Relations.Count == 0 && Characters.Leagues.Count == 0;
+            && Characters.Relations.Count == 0 && Characters.Leagues.Count == 0 && Characters.Flags.Count == 0;
         if (nothingNamesStates || ReferenceEquals(before, after))
         {
             return Characters;
@@ -42,7 +43,8 @@ public sealed partial class MapEditor
             return Characters;
         }
 
-        return Characters.WithoutFunctionsOfStates(removed).WithoutStateValuesOfStates(removed).WithoutRelationsOfStates(removed);
+        return Characters.WithoutFunctionsOfStates(removed).WithoutStateValuesOfStates(removed).WithoutRelationsOfStates(removed)
+            .WithoutFlagsOfStates(removed);
     }
 
     // Every state of every States attribute of a book.
