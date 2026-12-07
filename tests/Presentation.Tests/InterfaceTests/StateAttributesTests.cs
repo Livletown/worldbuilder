@@ -59,7 +59,7 @@ public sealed class StateAttributesTests
             editor.Execute(new AddDateCommand(new HistoryDate("dt-1400", "Year 1400", 1400)));
             editor.ShowDate("dt-1400");
             Assert.True(editor.Execute(new CreateAttributeCommand(OneState())).WasDone);
-            _ = StatesWindow.ShowAsync(window, session, "at-s", new List<string>(), "st-a", message => { });
+            _ = StatesWindow.ShowAsync(window, session, "at-s", "st-a", message => { });
             Dispatcher.UIThread.RunJobs();
             Window states = Assert.Single(window.OwnedWindows);
             Assert.Contains("New state attribute...", StatesPanelTestsAccess.ButtonTexts(states));
@@ -69,7 +69,7 @@ public sealed class StateAttributesTests
             Assert.True(editor.Execute(new AddStateAttributeCommand(PoliticalSystem())).WasDone);
             states.Close();
             Dispatcher.UIThread.RunJobs();
-            _ = StatesWindow.ShowAsync(window, session, "at-s", new List<string>(), "st-a", message => { });
+            _ = StatesWindow.ShowAsync(window, session, "at-s", "st-a", message => { });
             Dispatcher.UIThread.RunJobs();
             states = Assert.Single(window.OwnedWindows);
             Assert.Contains("Remove 'Political system'", StatesPanelTestsAccess.ButtonTexts(states));

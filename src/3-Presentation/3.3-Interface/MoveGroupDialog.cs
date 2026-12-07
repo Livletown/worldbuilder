@@ -90,7 +90,7 @@ public sealed partial class MoveGroupDialog : Window
         }
 
         MoveGroupDialog dialog = new MoveGroupDialog(history, family, group, shownDateId);
-        await dialog.ShowDialog(owner);
+        await ToolWindows.AskAsync(dialog, owner);
         return dialog.chosen;
     }
 

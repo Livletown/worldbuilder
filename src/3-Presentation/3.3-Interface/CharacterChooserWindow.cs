@@ -67,7 +67,7 @@ public sealed class CharacterChooserWindow : Window
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(rows);
         CharacterChooserWindow window = new CharacterChooserWindow(title, rows, noun);
-        await window.ShowDialog(owner);
+        await ToolWindows.AskAsync(window, owner);
         return window.chosenId;
     }
 

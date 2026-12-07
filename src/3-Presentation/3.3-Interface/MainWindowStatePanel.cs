@@ -238,9 +238,7 @@ public sealed partial class MainWindow
             return;
         }
 
-        List<string> owners = new List<string>(session.Selection.Selected);
-        owners.AddRange(session.Selection.SelectedCities);
-        await StatesWindow.ShowAsync(this, session, states.Id, owners, stateId, message => StatusText.Text = message);
+        await StatesWindow.ShowAsync(this, session, states.Id, stateId, message => StatusText.Text = message);
     }
 
     private async void OnPanelCharacter(object? sender, string characterId)

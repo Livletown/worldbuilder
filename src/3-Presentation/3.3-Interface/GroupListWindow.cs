@@ -94,7 +94,7 @@ public sealed partial class GroupListWindow : Window
     {
         ArgumentNullException.ThrowIfNull(owner);
         GroupListWindow window = new GroupListWindow(draft, level, previous);
-        return window.ShowDialog(owner);
+        return ToolWindows.AskAsync(window, owner);
     }
 
     /// <summary>The searchable list (for the tests).</summary>

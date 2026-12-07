@@ -11,7 +11,7 @@
 // ignored) is not added again, so pasting the same list twice changes
 // nothing. To replace a box, the user empties it first (Ctrl+A, Delete).
 //
-// Like everything in this window, the names are saved when it closes.
+// Like everything in this window, the names are saved when it closes or is left.
 
 using System.Collections.Generic;
 using Avalonia.Controls;

@@ -118,7 +118,7 @@ public sealed class CustomStyleDialog : Window
     public static async Task<bool> AskAsync(Window owner, CustomStyleDraft draft, bool isEditing)
     {
         CustomStyleDialog dialog = new CustomStyleDialog(draft, isEditing);
-        bool? ok = await dialog.ShowDialog<bool?>(owner);
+        bool? ok = await ToolWindows.AskAsync<bool?>(dialog, owner);
         return ok == true;
     }
 

@@ -64,7 +64,7 @@ public sealed class FlagsWindowTests
             EditingSession session = window.Session!;
             MapEditor editor = session.Editor;
             Assert.True(editor.Execute(new CreateAttributeCommand(TwoStates())).WasDone);
-            _ = StatesWindow.ShowAsync(window, session, "at-s", new List<string>(), "st-a", message => { });
+            _ = StatesWindow.ShowAsync(window, session, "at-s", "st-a", message => { });
             Dispatcher.UIThread.RunJobs();
             StatesWindow states = Assert.IsType<StatesWindow>(Assert.Single(window.OwnedWindows));
             Assert.Contains(CharactersWindowTests.Texts(states), text => text.StartsWith("No flag yet."));

@@ -99,7 +99,7 @@ public sealed class SpanDialog : Window
         }
 
         SpanDialog dialog = new SpanDialog(history, new List<string>(provinceIds), shownDateId);
-        return await dialog.ShowDialog<SpanDialogResult?>(owner);
+        return await ToolWindows.AskAsync<SpanDialogResult?>(dialog, owner);
     }
 
     /// <summary>The sentence shown under the boxes (for tests).</summary>

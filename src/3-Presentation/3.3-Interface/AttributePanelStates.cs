@@ -196,11 +196,9 @@ public sealed partial class AttributePanel
         ToolTip.SetTip(open, "Every state, with search: rename, recolour, star, link a state under another from a date, remove");
         open.Click += async (sender, e) =>
         {
-            // The provinces selected NOW, for "Put the selected provinces in it".
-            List<string> owners = SelectedOwners();
             if (session != null && TopLevel.GetTopLevel(this) is Window owner)
             {
-                await StatesWindow.ShowAsync(owner, session, attribute.Id, owners, startStateId,
+                await StatesWindow.ShowAsync(owner, session, attribute.Id, startStateId,
                     message => StatusMessage?.Invoke(this, message));
                 Dispatcher.UIThread.Post(Refresh);
             }

@@ -52,7 +52,7 @@ public sealed class FunctionsTests
             Assert.DoesNotContain(window.MapModes, mode => mode.LevelId == FunctionMapModes.RulersKey);
 
             // In the States window, on France: "King of France" becomes its head of state.
-            _ = StatesWindow.ShowAsync(window, session, draft.Id, new List<string>(), france, message => { });
+            _ = StatesWindow.ShowAsync(window, session, draft.Id, france, message => { });
             Dispatcher.UIThread.RunJobs();
             Window statesWindow = Assert.Single(window.OwnedWindows);
             TextBox newBox = CharactersWindowTests.FindBox(statesWindow, "New function: type a name, Enter");
@@ -67,7 +67,7 @@ public sealed class FunctionsTests
             Assert.True(editor.Execute(new AddHoldingCommand(new Holding("hd-1", "ch-robert", king.Id))).WasDone);
             statesWindow.Close();
             Dispatcher.UIThread.RunJobs();
-            _ = StatesWindow.ShowAsync(window, session, draft.Id, new List<string>(), france, message => { });
+            _ = StatesWindow.ShowAsync(window, session, draft.Id, france, message => { });
             Dispatcher.UIThread.RunJobs();
             statesWindow = Assert.Single(window.OwnedWindows);
             Assert.Contains("Add holder...", StatesPanelTestsAccess.ButtonTexts(statesWindow));

@@ -36,8 +36,23 @@ public sealed partial class LineagesWindow
     // lineage is shown.
     private Func<ICharacterCommand?>? typedFields;
 
+    // True once the user changed a box of the details shown: only then do
+    // the boxes count as typed (the window does not block the main window,
+    // so the lineage can change meanwhile; an undo made there must not be
+    // put back by saving boxes the user never touched).
+    private bool fieldsEdited;
+
     // Saves typed fields that differ from the book (see the file header).
     // Returns true when something was saved.
+    /// <inheritdoc/>
+    public void SaveTypedText()
+    {
+        if (SaveTypedFields())
+        {
+            Dispatcher.UIThread.Post(() => Refresh(browser.SelectedRow?.Id));
+        }
+    }
+
     private bool SaveTypedFields()
     {
         Func<ICharacterCommand?>? read = typedFields;
@@ -49,11 +64,17 @@ public sealed partial class LineagesWindow
     // Name, label, colour, founded, rule and notes, saved together (one undo step).
     private Control MakeFieldsArea(Lineage lineage)
     {
+        fieldsEdited = false;  // new boxes, filled from the book
         LineageBoxes boxes = new LineageBoxes(lineage, session.Names.Library.ListNames());
         typedFields = () =>
         {
+            if (!fieldsEdited)
+            {
+                return null;  // the boxes show the book as it was read: nothing typed
+            }
+
             Lineage? now = session.Editor.Characters.FindLineage(lineage.Id);
-            Lineage? changed = now == null ? null : boxes.Read(now);
+            Lineage? changed = now == null ? null : boxes.Read(lineage, now);
 
             // Nothing typed differs: no command, so no "Nothing changed." message.
             return changed == null || changed == now ? null : new ChangeLineageCommand(changed);
@@ -63,7 +84,7 @@ public sealed partial class LineagesWindow
         save.Click += (sender, e) =>
         {
             Lineage? now = session.Editor.Characters.FindLineage(lineage.Id);
-            Lineage? changed = now == null ? null : boxes.Read(now);
+            Lineage? changed = now == null ? null : boxes.Read(lineage, now);
             if (changed == null)
             {
                 problemText.Text = "The colour must be like #3a7bd5, and the founding number a number such as 987 (or left empty).";
@@ -87,6 +108,8 @@ public sealed partial class LineagesWindow
         area.Children.Add(Labelled("Name list", boxes.NameList));
         area.Children.Add(boxes.Notes);
         area.Children.Add(save);
+        ToolWindows.WatchEdits(area, () => fieldsEdited = true);
+        ToolWindows.AfterFilling(() => fieldsEdited = false);  // the filling itself is not typing
         return area;
     }
 
@@ -129,24 +152,30 @@ public sealed partial class LineagesWindow
             return NameListChoices.ListOf(NameList.SelectedItem);
         }
 
-        // The lineage as typed, built on the lineage as it is in the book now;
-        // null when the colour or the founding number is wrong.
-        public Lineage? Read(Lineage now)
+        // The lineage as typed: the fields that differ from the lineage as
+        // the boxes were filled ("shown"), over the lineage as it is in the
+        // book now; null when the colour or the founding number is wrong.
+        public Lineage? Read(Lineage shown, Lineage now)
         {
             if (!Founded.TryRead(out CharacterDate date) || !MapColour.TryParse(ColourText.Trim(), out MapColour colour))
             {
                 return null;
             }
 
+            string name = Name.Text ?? "";
+            string label = Label.Text ?? "";
+            LineageRule rule = (LineageRule)Math.Max(0, Rule.SelectedIndex);
+            string notes = (Notes.Text ?? "").Trim();
+            string nameList = ReadNameList();
             return now with
             {
-                Name = Name.Text ?? "",
-                Label = Label.Text ?? "",
-                Colour = colour,
-                Founded = date,
-                Rule = (LineageRule)Math.Max(0, Rule.SelectedIndex),
-                Notes = (Notes.Text ?? "").Trim(),
-                NameList = ReadNameList(),
+                Name = name != shown.Name ? name : now.Name,
+                Label = label != shown.Label ? label : now.Label,
+                Colour = colour != shown.Colour ? colour : now.Colour,
+                Founded = date != shown.Founded ? date : now.Founded,
+                Rule = rule != shown.Rule ? rule : now.Rule,
+                Notes = notes != shown.Notes.Trim() ? notes : now.Notes,
+                NameList = nameList != shown.NameList ? nameList : now.NameList,
             };
         }
     }

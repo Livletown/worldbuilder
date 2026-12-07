@@ -9,11 +9,15 @@
 // from a CSV text (NameListsWindowPaste.cs). At the bottom, the default
 // list and the share of children named after a parent or grandparent.
 //
-// WHY THE CHANGES ARE SAVED WHEN THE WINDOW CLOSES: the lists are app
-// settings, not part of the map, so they are not undone with Ctrl+Z; the
-// window works on a copy (working) and saves it once, on Close (or the
-// window's own close button). A list's boxes are read back into the copy
-// whenever another list is picked, so typing is never lost.
+// WHY THE CHANGES ARE SAVED WHEN THE WINDOW CLOSES OR IS LEFT: the lists
+// are app settings, not part of the map, so they are not undone with
+// Ctrl+Z; the window works on a copy (working) and saves it on Close (or
+// the window's own close button), and also whenever another window is
+// clicked: the window does not block the main window (ToolWindows.cs), so
+// a Generate button there must already use the lists as typed. A list's
+// boxes are read back into the copy whenever another list is picked, so
+// typing is never lost. There is one Name lists window at a time, and it
+// stays open when another map is opened (the lists belong to the app).
 //
 // WHERE A LIST IS USED: a value of a category attribute (attribute
 // window) or a lineage (Lineages window) names it; the Generate buttons
@@ -23,7 +27,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -57,7 +60,8 @@ public sealed partial class NameListsWindow : Window
     private NameLibrary working;
     private string? shownList;  // the list whose boxes are shown, or null
     private TextBox? shownNameBox;  // the box of the shown list's name, or null
-    private bool saved;  // true once the copy was saved (Close, then the window's closing)
+    private bool saved;  // true once the window is closed and the copy saved a last time
+    private string? toldProblem;  // the saving problem told last, so leaving the window does not repeat it
     private bool filling;  // true while the lists are refilled: selection changes are not the user's
 
     private NameListsWindow(NameListKeeper keeper, Action<string> status)
@@ -89,7 +93,11 @@ public sealed partial class NameListsWindow : Window
             }
         };
         Content = MakeLayout();
-        Closing += (sender, e) => SaveOnce();
+        // Closed, not Closing: when the main window is closed, this window
+        // hears "closing" first, and the main window may still be kept open
+        // (Cancel on "Save changes?"); then nothing must count as saved.
+        Closed += (sender, e) => SaveOnce();
+        Deactivated += (sender, e) => SaveWhenLeft();
         FillLists(working.Lists.Count > 0 ? working.Lists[0].Name : null);
         statusText.Text = keeper.LoadProblem ?? "Lists are kept on this computer for every map. Give a culture value or a lineage a list in its window.";
     }
@@ -102,20 +110,6 @@ public sealed partial class NameListsWindow : Window
             ReadBoxes();
             return working;
         }
-    }
-
-    /// <summary>Opens the window and waits until it is closed (the lists are saved then).</summary>
-    /// <param name="owner">The main window.</param>
-    /// <param name="keeper">The name lists of this computer.</param>
-    /// <param name="status">Shows a message in the main window's status line.</param>
-    /// <returns>A task that ends when the window is closed.</returns>
-    public static async Task ShowAsync(Window owner, NameListKeeper keeper, Action<string> status)
-    {
-        ArgumentNullException.ThrowIfNull(owner);
-        ArgumentNullException.ThrowIfNull(keeper);
-        ArgumentNullException.ThrowIfNull(status);
-        NameListsWindow window = new NameListsWindow(keeper, status);
-        await window.ShowDialog(owner);
     }
 
     private Control MakeLayout()
@@ -254,19 +248,5 @@ public sealed partial class NameListsWindow : Window
         string chosenDefault = defaultBox.SelectedItem as string ?? FirstListWords;
         working = working.WithDefaultList(chosenDefault == FirstListWords ? "" : chosenDefault);
         working = working.WithAncestorShare((int)Math.Round(shareBox.Value ?? NameLibrary.DefaultAncestorShare));
-    }
-
-    // Saves the working copy once (Close, then the closing that follows).
-    private void SaveOnce()
-    {
-        if (saved)
-        {
-            return;
-        }
-
-        saved = true;
-        ReadBoxes();
-        string? problem = keeper.Replace(working);
-        status(problem ?? "Name lists saved (" + working.Lists.Count + (working.Lists.Count == 1 ? " list)." : " lists)."));
     }
 }

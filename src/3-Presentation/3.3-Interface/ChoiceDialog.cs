@@ -46,7 +46,7 @@ public sealed class ChoiceDialog : Window
     public static async Task<int> AskAsync(Window owner, string title, string question, params string[] buttons)
     {
         ChoiceDialog dialog = new ChoiceDialog(title, question, buttons);
-        int? choice = await dialog.ShowDialog<int?>(owner);
+        int? choice = await ToolWindows.AskAsync<int?>(dialog, owner);
         return choice ?? -1;
     }
 }

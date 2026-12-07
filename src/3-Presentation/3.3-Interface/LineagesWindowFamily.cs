@@ -182,11 +182,12 @@ public sealed partial class LineagesWindow
     private Control PersonLink(Character person)
     {
         Button link = FlatLink(person.ShownName + (person.YearsText.Length > 0 ? " (" + person.YearsText + ")" : ""));
-        link.Click += async (sender, e) =>
+        link.Click += (sender, e) =>
         {
+            // Not awaited: the Characters window stays open beside this one,
+            // which follows any change by itself (ToolWindows.FollowChanges).
             SaveTypedFields();
-            await CharactersWindow.ShowAsync(this, session, person.Id, status);
-            Refresh(null);
+            _ = CharactersWindow.ShowAsync(this, session, person.Id, status);
         };
         return link;
     }

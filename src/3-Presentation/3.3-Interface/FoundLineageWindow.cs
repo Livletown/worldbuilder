@@ -100,7 +100,7 @@ public sealed class FoundLineageWindow : Window
         }
 
         FoundLineageWindow window = new FoundLineageWindow(session, first);
-        await window.ShowDialog(owner);
+        await ToolWindows.AskAsync(window, owner);
         return window.result;
     }
 

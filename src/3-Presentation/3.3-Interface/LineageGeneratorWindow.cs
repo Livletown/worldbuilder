@@ -98,7 +98,7 @@ public sealed partial class LineageGeneratorWindow : Window
             window.statusText.Text = session.Presets.LoadProblem;  // the presets file was damaged: say so once
         }
 
-        await window.ShowDialog(owner);
+        await ToolWindows.AskAsync(window, owner);
         return window.kept;
     }
 

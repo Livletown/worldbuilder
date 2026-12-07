@@ -7,8 +7,8 @@
 // selected state:
 //   - its name, colour, star, tags and "Hidden", with "Save changes";
 //   - its flags from a date on (format 1.20, StatesWindowFlags.cs);
-//   - "Put the selected provinces in it" (the provinces selected when the
-//     window was opened);
+//   - "Put the selected provinces in it" (the provinces and cities
+//     selected in the map NOW, StatesWindowOpen.cs);
 //   - its links through history, and a row to link it under another state
 //     from a date (StatesWindowLinks.cs);
 //   - "Absorb" another state, or "Release" this one (StatesWindowAbsorb.cs);
@@ -26,12 +26,16 @@
 // map behind the window shows the result straight away, which matters
 // when linking states (the map modes by level change).
 //
+// WHY IT DOES NOT BLOCK THE MAIN WINDOW (ToolWindows.cs): provinces can be
+// selected on the map while it is open, and it follows every change made
+// elsewhere (StatesWindowOpen.cs). There is one window per States
+// attribute: asking again brings it to the front on the state asked for.
+//
 // WHY BUILT IN CODE (no .axaml file): a list and a few boxes, like
 // GroupListWindow.cs.
 
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -48,18 +52,16 @@ public sealed partial class StatesWindow : Window
 {
     private readonly EditingSession session;
     private readonly string attributeId;
-    private readonly List<string> selectedOwners;
     private readonly Action<string> status;
     private readonly GroupBrowser browser;
     private Dictionary<string, int>? counts;  // see CountOf
     private readonly StackPanel details = new StackPanel { Spacing = 8, Width = 360 };
     private readonly TextBlock problemText = new TextBlock { Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap };
 
-    private StatesWindow(EditingSession session, string attributeId, List<string> selectedOwners, Action<string> status)
+    private StatesWindow(EditingSession session, string attributeId, Action<string> status)
     {
         this.session = session;
         this.attributeId = attributeId;
-        this.selectedOwners = selectedOwners;
         this.status = status;
         Title = "States: " + (Current()?.Name ?? "");
         Width = 940;
@@ -121,24 +123,6 @@ public sealed partial class StatesWindow : Window
         content.Children.Add(right);
         content.Children.Add(left);
         return content;
-    }
-
-    /// <summary>Opens the window and waits until it is closed.</summary>
-    /// <param name="owner">The main window.</param>
-    /// <param name="session">The open map's editing session.</param>
-    /// <param name="attributeId">The States attribute shown.</param>
-    /// <param name="selectedOwners">The provinces and cities selected now (may be empty).</param>
-    /// <param name="startStateId">The state selected at first, or null.</param>
-    /// <param name="status">Shows a message in the main window's status line.</param>
-    /// <returns>A task that ends when the window is closed.</returns>
-    public static async Task ShowAsync(Window owner, EditingSession session, string attributeId, List<string> selectedOwners,
-        string? startStateId, Action<string> status)
-    {
-        ArgumentNullException.ThrowIfNull(owner);
-        ArgumentNullException.ThrowIfNull(session);
-        StatesWindow window = new StatesWindow(session, attributeId, selectedOwners, status);
-        window.browser.Reload(startStateId);
-        await window.ShowDialog(owner);
     }
 
     // The States attribute as it is at the date shown, or null when it is gone.
@@ -259,12 +243,7 @@ public sealed partial class StatesWindow : Window
         details.Children.Add(new TextBlock { Text = StateListing.PlaceInWords(attribute, state.Id), TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.SemiBold });
         details.Children.Add(MakeLooksArea(state));
         details.Children.Add(MakeFlagsArea(state));  // StatesWindowFlags.cs
-        if (selectedOwners.Count > 0)
-        {
-            Button put = new Button { Content = "Put the selected provinces in it (" + selectedOwners.Count + ")" };
-            put.Click += (sender, e) => Run(new SetAttributeValueCommand(attributeId, selectedOwners, AttributeValue.FromState(state.Id), session.Editor.Features));
-            details.Children.Add(put);
-        }
+        details.Children.Add(putButton);  // StatesWindowOpen.cs
 
         details.Children.Add(MakeLinksArea(attribute, state));  // StatesWindowLinks.cs
         details.Children.Add(MakeAbsorbArea(attribute, state));  // StatesWindowAbsorb.cs
@@ -277,6 +256,8 @@ public sealed partial class StatesWindow : Window
         details.Children.Add(remove);
         problemText.Text = problem ?? "";
         details.Children.Add(problemText);
+        detailsEdited = false;  // the boxes were just filled from the map (StatesWindowOpen.cs)
+        ToolWindows.AfterFilling(() => detailsEdited = false);  // and they tell of it a moment later
     }
 
     // Name, colour, star, tags and "Hidden", saved together by one button (one undo step).

@@ -14,7 +14,9 @@
 // two (FamilyTreeWindowHouses.cs).
 //
 // WHY ITS OWN WINDOW (the project owner's choice D1): a tree needs room;
-// it can be moved to a second screen while the map stays visible.
+// it can be moved to a second screen while the map stays visible. It does
+// not block the main window (ToolWindows.cs); there is one at a time:
+// asking for another tree draws the open one around the person asked for.
 
 using System;
 using System.Collections.Generic;
@@ -95,18 +97,35 @@ public sealed partial class FamilyTreeWindow : Window
     /// <summary>The tree drawn now (for the tests).</summary>
     public FamilyTree Tree { get; private set; } = new FamilyTree(new List<TreeBox>(), new List<TreeLine>(), false);
 
-    /// <summary>Opens the window and waits until it is closed.</summary>
-    /// <param name="owner">The window it belongs to.</param>
+    /// <summary>
+    /// Opens the window without blocking the main window (ToolWindows.cs), or
+    /// brings the open one to the front, drawn around the person asked for.
+    /// </summary>
+    /// <param name="owner">The window it is opened from (it then belongs to the main window).</param>
     /// <param name="session">The open map's editing session.</param>
     /// <param name="focusId">The person shown first.</param>
-    /// <returns>A task that ends when the window is closed; its result is the person the tree was last drawn around.</returns>
+    /// <returns>
+    /// A task that ends when the window is closed; its result is the person
+    /// the tree was last drawn around. When the window was already open, the
+    /// task ends at once with null.
+    /// </returns>
     public static async Task<string?> ShowAsync(Window owner, EditingSession session, string focusId)
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(session);
         ArgumentException.ThrowIfNullOrEmpty(focusId);
+        Window main = ToolWindows.MainOf(owner);
+        FamilyTreeWindow? open = FindOpen(main, session);
+        if (open != null)
+        {
+            open.ShowPerson(focusId);
+            open.Activate();
+            return null;
+        }
+
         FamilyTreeWindow window = new FamilyTreeWindow(session, focusId, null);
-        await window.ShowDialog(owner);
+        window.FollowDateShown();  // FamilyTreeWindowOpen.cs
+        await ToolWindows.ShowBeside(window, main);
         return session.Editor.Characters.Find(window.FocusId) == null ? null : window.FocusId;
     }
 
@@ -181,8 +200,8 @@ public sealed partial class FamilyTreeWindow : Window
         };
     }
 
-    // Ctrl+Z / Ctrl+Y (Cmd on a Mac): the window blocks the main window, so
-    // it answers the undo keys itself; the tree follows (OnCharactersChanged).
+    // Ctrl+Z / Ctrl+Y (Cmd on a Mac): the keys of the main window work only
+    // there, so it answers the undo keys itself; the tree follows (OnCharactersChanged).
     private void OnUndoKeys(object? sender, Avalonia.Input.KeyEventArgs e)
     {
         bool command = (e.KeyModifiers & (Avalonia.Input.KeyModifiers.Control | Avalonia.Input.KeyModifiers.Meta)) != 0;

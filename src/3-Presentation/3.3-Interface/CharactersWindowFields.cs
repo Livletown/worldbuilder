@@ -10,7 +10,14 @@
 // and when the window closes (SaveTypedFields). Without this, a family
 // button would rebuild the details and drop what was typed.
 //
-// UNDO KEYS: the window blocks the main window while it is open, so it
+// ONLY WHAT THE USER CHANGED IS SAVED: the window does not block the main
+// window, so the person can change meanwhile (an undo there, a function
+// given in the States window). The boxes count as typed only once the
+// user changed one (fieldsEdited), and only the fields that differ from
+// the person as the boxes were filled are written over the person as
+// they are NOW (OnlyEdited); an undo made elsewhere is never put back.
+//
+// UNDO KEYS: the keys of the main window work only there, so this window
 // answers Ctrl+Z and Ctrl+Y (Cmd on a Mac) itself, like the main window.
 
 using System;
@@ -32,8 +39,20 @@ public sealed partial class CharactersWindow
     // no character is shown.
     private Func<ICharacterCommand?>? typedFields;
 
+    // True once the user changed a box of the details shown (see the file header).
+    private bool fieldsEdited;
+
     // Saves typed fields that differ from the book (see the file header).
     // Returns true when something was saved.
+    /// <inheritdoc/>
+    public void SaveTypedText()
+    {
+        if (SaveTypedFields())
+        {
+            Dispatcher.UIThread.Post(() => Refresh(browser.SelectedRow?.Id));
+        }
+    }
+
     private bool SaveTypedFields()
     {
         Func<ICharacterCommand?>? read = typedFields;
@@ -45,6 +64,7 @@ public sealed partial class CharactersWindow
     // Name, sex, birth, death, mark and notes, saved together (one undo step).
     private Control MakeFieldsArea(Character person)
     {
+        fieldsEdited = false;  // new boxes, filled from the book
         StackPanel area = new StackPanel { Spacing = 4 };
         TextBox name = new TextBox { Text = person.Name, PlaceholderText = "Name" };
         ComboBox sex = new ComboBox { ItemsSource = SexNames, SelectedIndex = (int)person.Sex, MinWidth = 120 };
@@ -53,7 +73,8 @@ public sealed partial class CharactersWindow
         CheckBox outOfWedlock = new CheckBox { Content = "Born out of wedlock", IsChecked = person.OutOfWedlock };
         TextBox notes = new TextBox { Text = person.Notes, PlaceholderText = "Notes", AcceptsReturn = true, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MinHeight = 60 };
 
-        // The character as typed, built on the character as it is in the book now.
+        // The character as typed: the fields the user changed, over the
+        // character as it is in the book now (see the file header).
         Func<Character?> typed = () =>
         {
             Character? now = session.Editor.Characters.Find(person.Id);
@@ -62,7 +83,7 @@ public sealed partial class CharactersWindow
                 return null;
             }
 
-            return now with
+            Character boxes = person with
             {
                 Name = name.Text ?? "",
                 Sex = (Sex)Math.Max(0, sex.SelectedIndex),
@@ -71,9 +92,15 @@ public sealed partial class CharactersWindow
                 OutOfWedlock = outOfWedlock.IsChecked == true,
                 Notes = (notes.Text ?? "").Trim(),
             };
+            return OnlyEdited(person, boxes, now);
         };
         typedFields = () =>
         {
+            if (!fieldsEdited)
+            {
+                return null;  // the boxes show the book as it was read: nothing typed
+            }
+
             Character? changed = typed();
             Character? now = session.Editor.Characters.Find(person.Id);
 
@@ -107,7 +134,24 @@ public sealed partial class CharactersWindow
         area.Children.Add(outOfWedlock);
         area.Children.Add(notes);
         area.Children.Add(save);
+        ToolWindows.WatchEdits(area, () => fieldsEdited = true);
+        ToolWindows.AfterFilling(() => fieldsEdited = false);  // the filling itself is not typing
         return area;
+    }
+
+    // The person as they are now, with only the fields that the boxes
+    // changed from the person as the boxes were filled ("shown").
+    private static Character OnlyEdited(Character shown, Character boxes, Character now)
+    {
+        return now with
+        {
+            Name = boxes.Name != shown.Name ? boxes.Name : now.Name,
+            Sex = boxes.Sex != shown.Sex ? boxes.Sex : now.Sex,
+            Birth = boxes.Birth != shown.Birth ? boxes.Birth : now.Birth,
+            Death = boxes.Death != shown.Death ? boxes.Death : now.Death,
+            OutOfWedlock = boxes.OutOfWedlock != shown.OutOfWedlock ? boxes.OutOfWedlock : now.OutOfWedlock,
+            Notes = boxes.Notes != shown.Notes.Trim() ? boxes.Notes : now.Notes,
+        };
     }
 
     // Ctrl+Z undoes and Ctrl+Y (or Ctrl+Shift+Z) redoes the last step of the

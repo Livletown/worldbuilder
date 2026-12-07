@@ -30,6 +30,8 @@ public sealed partial class MainWindow
     /// <returns>True when the current map may be dropped (saved, or the user said "Don't save").</returns>
     public async Task<bool> ConfirmDropChangesAsync()
     {
+        ToolWindows.SaveTypedText(this);  // typing in the Characters or Lineages window counts as a change
+
         // Without file services (tests), nothing could be saved anyway.
         if (!HasUnsavedChanges || files == null)
         {

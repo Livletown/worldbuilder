@@ -54,7 +54,7 @@ public sealed class DateDialog : Window
     public static async Task<DateDialogResult?> AskAsync(Window owner, HistoryDate? existing, double suggestedNumber)
     {
         DateDialog dialog = new DateDialog(existing, suggestedNumber);
-        return await dialog.ShowDialog<DateDialogResult?>(owner);
+        return await ToolWindows.AskAsync<DateDialogResult?>(dialog, owner);
     }
 
     private Control MakeButtons()

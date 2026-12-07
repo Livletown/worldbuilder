@@ -25,13 +25,17 @@
 //
 // WHY EVERY BUTTON RUNS ITS COMMAND AT ONCE: each action is one undo
 // step of its own, as in the States window. Ctrl+Z and Ctrl+Y work in the
-// window too (it blocks the main window while open).
+// window too.
+//
+// WHY IT DOES NOT BLOCK THE MAIN WINDOW (ToolWindows.cs): the map and the
+// other windows stay usable while it is open; it follows every change made
+// elsewhere (RefreshAfterChange). Asking for it again brings it to the
+// front on the character asked for.
 //
 // WHY BUILT IN CODE (no .axaml file): a list and a few boxes, like StatesWindow.cs.
 
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -45,7 +49,7 @@ using Worldbuilder.Model.Time;
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The Characters window (see the file header).</summary>
-public sealed partial class CharactersWindow : Window
+public sealed partial class CharactersWindow : Window, IHoldsTypedText
 {
     private readonly EditingSession session;
     private readonly Action<string> status;
@@ -85,24 +89,6 @@ public sealed partial class CharactersWindow : Window
     public string? SelectedId
     {
         get { return browser.SelectedRow?.Id; }
-    }
-
-    /// <summary>Opens the window and waits until it is closed.</summary>
-    /// <param name="owner">The main window.</param>
-    /// <param name="session">The open map's editing session.</param>
-    /// <param name="startId">The character selected at first, or null.</param>
-    /// <param name="status">Shows a message in the main window's status line.</param>
-    /// <returns>A task that ends when the window is closed; its result is the character selected last, or null.</returns>
-    public static async Task<string?> ShowAsync(Window owner, EditingSession session, string? startId, Action<string> status)
-    {
-        ArgumentNullException.ThrowIfNull(owner);
-        ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(status);
-        CharactersWindow window = new CharactersWindow(session, status);
-        window.browser.Reload(startId);
-        window.ShowDetails();
-        await window.ShowDialog(owner);
-        return window.SelectedId;
     }
 
     /// <summary>
@@ -260,11 +246,12 @@ public sealed partial class CharactersWindow : Window
     {
         WrapPanel buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };  // wraps when the three buttons do not fit
         Button tree = new Button { Content = "Family tree..." };
-        tree.Click += async (sender, e) =>
+        tree.Click += (sender, e) =>
         {
+            // Not awaited: the tree stays open beside this window, which
+            // follows any change by itself (ToolWindows.FollowChanges).
             SaveTypedFields();
-            string? last = await FamilyTreeWindow.ShowAsync(this, session, person.Id);
-            Select(last ?? person.Id);
+            _ = FamilyTreeWindow.ShowAsync(this, session, person.Id);
         };
         Button remove = new Button { Content = "Remove character" };
         ToolTip.SetTip(remove, "Their children lose them as a parent and their marriages go. Ctrl+Z brings all back.");
