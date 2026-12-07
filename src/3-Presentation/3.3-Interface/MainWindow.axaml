@@ -272,6 +272,9 @@
             <Border Classes="separator" />
             <Button x:Name="MergeSelectedButton" Content="Merge" Click="OnMergeClick" ToolTip.Tip="Merge the selected provinces into one (Ctrl+M)" />
             <Button x:Name="FitSelectedButton" Content="Fit to neighbours" Click="OnFitSelectedClick" ToolTip.Tip="Fit the selected provinces to the borders of their neighbours" />
+            <!-- 0.42.0 (the project owner's request): mirror the selection round its centre. -->
+            <Button x:Name="MirrorLeftRightButton" Content="Mirror ↔" Click="OnMirrorLeftRightClick" ToolTip.Tip="Mirror the selected provinces: left and right swap (one undo step)" />
+            <Button x:Name="MirrorUpDownButton" Content="Mirror ↕" Click="OnMirrorUpDownClick" ToolTip.Tip="Mirror the selected provinces: top and bottom swap (one undo step)" />
           </WrapPanel>
           <!-- Eraser: what a drag erases. -->
           <WrapPanel x:Name="EraserControls" Classes="controls" Orientation="Horizontal" IsVisible="False">

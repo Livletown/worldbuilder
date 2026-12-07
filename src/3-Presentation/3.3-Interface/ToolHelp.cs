@@ -24,7 +24,7 @@ public static class ToolHelp
         (ToolChoice.Shape, "Edit shape", "O",
             "Edit shape: click a province, a river or a lone line; drag nodes (box-select several) or segments; double-click or Ctrl+Alt+click a segment adds a node, Insert or Add nodes halves selected segments; Delete or Ctrl+Alt+click removes nodes. Dashed orange = route."),
         (ToolChoice.Transform, "Scale and rotate", "T",
-            "Scale and rotate: drag a corner square to resize the selection, the round handle to turn it (Shift: 15 degree steps)."),
+            "Scale and rotate: drag a corner square to resize the selection (Shift: free stretch), a side square to stretch it one way, the round handle to turn it (Shift: 15 degree steps). Mirror buttons flip it."),
         (ToolChoice.Draw, "Draw", "D",
             "Draw: hold the left button and draw. A dot or ring shows where the line joins the map."),
         (ToolChoice.DrawStraight, "Draw straight", "N",
@@ -42,7 +42,7 @@ public static class ToolHelp
         (ToolChoice.Island, "Island", "I",
             "Island: press where the island's centre goes and drag outwards (size and direction). Shift+drag places another one. Re-roll for another shape, then Apply."),
         (ToolChoice.Background, "Move image", "G",
-            "Move image: drag the background image to move it; drag a corner square to resize it (it keeps its proportions)."),
+            "Move image: drag the image to move it; a corner square resizes it (Shift: free stretch), a side square stretches it one way, the round handle turns it (Shift: 15 degree steps)."),
         (ToolChoice.Pan, "Move the view", "H",
             "Move the view: drag to move it. With every tool, right-drag moves the view and the wheel zooms."),
     };

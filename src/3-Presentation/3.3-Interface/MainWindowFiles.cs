@@ -21,6 +21,7 @@ using System.Threading.Tasks;
 using Avalonia.Threading;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.EditingTools;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -234,7 +235,9 @@ public sealed partial class MainWindow
         if (editor.Map.ProvinceCount == 0)
         {
             // Nothing to fit the view on: show the background, or the usual area.
-            MapArea.FitArea(content.Map.Background?.Area ?? EmptyMapArea);
+            // A turned picture (0.42.0): the box round its turned corners.
+            BackgroundImage? image = content.Map.Background;
+            MapArea.FitArea(image == null ? EmptyMapArea : new BackgroundFrame(image.Area, image.AngleDegrees).Bounds());
         }
 
         StatusText.Text = $"{editor.Map.ProvinceCount:N0} provinces.";

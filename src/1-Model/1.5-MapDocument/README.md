@@ -25,6 +25,8 @@ Erase many (after step 13): `DeleteSelectionCommand` deletes provinces, lone lin
 
 Step 10e: `ReshapeBordersCommand` ("Edit shape"): moved junctions, new exact lines, and new routes for styled borders (the style makes them again with the same seed; `BorderRestyler.FromGuide`), as one undo step. An edited exact line loses its recipe (set aside until undo, as for any changed border).
 
+0.42.0: `ShapeTransform` has its own factor across and down (a stretch; a negative factor mirrors, `ShapeTransform.Mirror`); `BackgroundImage.AngleDegrees` turns the background image round its centre (format 1.23).
+
 Fix after 0.15.0 (stretched details): recipes follow their borders. A cut styled border's pieces get their part of the recipe (`RecipePieces`, found fast with `RecipePieceIndex`); `TransformProvincesCommand` gives moved or resized borders their moved or regenerated recipe.
 
 Format 1.12 (states): `AddStateCommand`, `ChangeStateCommand`, `RemoveStateCommand` (attribute commands, `StateCommands.cs`) and `SetStateLinkCommand`, `CancelStateLinkCommand` (time commands, `StateLinkCommands.cs`: a state under another state from a date on, refused when the links would go round in a circle at any date). Putting provinces in an existing state is an ordinary value (`SetAttributeValueCommand`).

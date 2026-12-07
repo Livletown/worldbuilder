@@ -88,8 +88,11 @@ public sealed partial class MapPainter
     /// <summary>An image drawn under the provinces, to trace over, or null for none.</summary>
     public IImage? BackgroundImage { get; set; }
 
-    /// <summary>Where the background image lies, in map units (its top-left corner and size).</summary>
+    /// <summary>Where the background image lies before its turn, in map units (its top-left corner and size).</summary>
     public Rect BackgroundImageArea { get; set; }
+
+    /// <summary>The background image's turn round the centre of its area, in degrees, clockwise (0.42.0; 0 for none).</summary>
+    public double BackgroundImageAngle { get; set; }
 
     /// <summary>
     /// True (the default): the background image is drawn. False: it is
@@ -151,8 +154,14 @@ public sealed partial class MapPainter
         LastDrawnCount = 0;
         if (BackgroundImage != null && ShowBackgroundImage)
         {
+            // The turn round the image's centre, then map to screen (Avalonia
+            // matrices apply the LEFT one first).
+            Point middle = BackgroundImageArea.Center;
+            Matrix turn = Matrix.CreateTranslation(-middle.X, -middle.Y)
+                * Matrix.CreateRotation(BackgroundImageAngle * Math.PI / 180.0)
+                * Matrix.CreateTranslation(middle.X, middle.Y);
             using (context.PushClip(new Rect(size)))
-            using (context.PushTransform(MapToScreen(viewport)))
+            using (context.PushTransform(turn * MapToScreen(viewport)))
             {
                 context.DrawImage(BackgroundImage, BackgroundImageArea);
             }

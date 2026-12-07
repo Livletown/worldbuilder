@@ -58,6 +58,17 @@ public sealed partial class MainWindow
             || tool == ToolChoice.Split || tool == ToolChoice.Island;
     }
 
+    // The Mirror buttons of Select / move and Scale and rotate (0.42.0).
+    private void OnMirrorLeftRightClick(object? sender, RoutedEventArgs e)
+    {
+        session?.MirrorSelected(true);
+    }
+
+    private void OnMirrorUpDownClick(object? sender, RoutedEventArgs e)
+    {
+        session?.MirrorSelected(false);
+    }
+
     // Fills the Tools menu: one entry per tool, with its key.
     private void FillToolsMenu()
     {

@@ -3,12 +3,20 @@
 // WHAT: the "Scale and rotate" tool (step 10c). It works on the provinces
 // selected with the Select tool. A dashed box surrounds them, with:
 //   - a small square at each corner: drag it to resize the selection
-//     round the box's centre (the same factor across and down);
+//     round the box's centre (the same factor across and down); with
+//     Shift held when pressing, width and height follow the mouse each on
+//     its own (a free stretch, 0.42.0);
+//   - a small square in the middle of each side (0.42.0, the project
+//     owner's request "resize not proportionally"): drag it to stretch
+//     the selection in one direction only (left and right squares: the
+//     width; top and bottom ones: the height);
 //   - a round handle above the box: drag it to turn the selection round
 //     the centre; with Shift held when pressing, the angle goes by steps
 //     of 15 degrees.
 // While dragging, the outlines follow; on release, one
 // TransformProvincesCommand (subset 1.5) does it, as one undo step.
+// The Mirror buttons of the tool bar (TransformToolApply.cs) flip the
+// selection left-right or upside down round the same centre.
 //
 // "Regenerate border styles" (on by default, the project owner's request):
 // when resizing, borders that still have their style recipe are generated
@@ -49,7 +57,11 @@ public sealed partial class TransformTool : IMapTool
     private bool stepAngles;
     private Position pressedMap;   // map units
     private Position centre;       // map units, the box's centre when pressed
-    private double scale = 1;
+    private bool stretchAcross;    // the drag changes the width
+    private bool stretchDown;      // the drag changes the height
+    private bool keepProportions;  // a corner without Shift: the same factor both ways
+    private double scaleX = 1;
+    private double scaleY = 1;
     private double angle;          // degrees
 
     /// <summary>Creates the tool.</summary>
@@ -66,11 +78,12 @@ public sealed partial class TransformTool : IMapTool
         this.selection = selection;
     }
 
-    // Which handle is held.
+    // Which handle is held: a corner square, a side square, or the round one.
     private enum Grab
     {
         None,
         Corner,
+        Side,
         Turn,
     }
 
@@ -83,10 +96,16 @@ public sealed partial class TransformTool : IMapTool
     /// <summary>True (the default): the result is fitted to its neighbours (closes thin gaps).</summary>
     public bool FitToNeighbours { get; set; } = true;
 
-    /// <summary>The resize factor of the drag in progress (1 when none).</summary>
+    /// <summary>The resize factor across of the drag in progress (1 when none); the same as down when proportions are kept.</summary>
     public double CurrentScale
     {
-        get { return scale; }
+        get { return scaleX; }
+    }
+
+    /// <summary>The resize factor down of the drag in progress (1 when none).</summary>
+    public double CurrentScaleY
+    {
+        get { return scaleY; }
     }
 
     /// <summary>The turn of the drag in progress, in degrees (0 when none).</summary>
@@ -134,7 +153,8 @@ public sealed partial class TransformTool : IMapTool
         centre = new Position((box.Value.MinX + box.Value.MaxX) / 2, (box.Value.MinY + box.Value.MaxY) / 2);
         pressedMap = view.Viewport.ToMap(screen);
         stepAngles = extend;
-        scale = 1;
+        scaleX = 1;
+        scaleY = 1;
         angle = 0;
         if (SegmentMath.Distance(screen, TurnHandle(box.Value, view.Viewport)) <= HandlePixels * 1.5)
         {
@@ -148,11 +168,30 @@ public sealed partial class TransformTool : IMapTool
             {
                 grab = Grab.Corner;
                 pressedMap = corner;
+                stretchAcross = true;
+                stretchDown = true;
+                keepProportions = !extend;
                 return;
             }
         }
 
-        StatusMessage?.Invoke(this, "Drag a corner square to resize, or the round handle above to turn (Shift: 15 degree steps).");
+        // The side squares: index 0 top, 1 right, 2 bottom, 3 left (Sides).
+        List<Position> sides = Sides(box.Value);
+        for (int i = 0; i < sides.Count; i++)
+        {
+            if (SegmentMath.Distance(screen, view.Viewport.ToScreen(sides[i])) <= HandlePixels * 1.5)
+            {
+                grab = Grab.Side;
+                pressedMap = sides[i];
+                stretchAcross = i == 1 || i == 3;
+                stretchDown = i == 0 || i == 2;
+                keepProportions = false;
+                return;
+            }
+        }
+
+        StatusMessage?.Invoke(this, "Drag a corner square to resize (Shift: free stretch), a side square to stretch one way, "
+            + "or the round handle above to turn (Shift: 15 degree steps).");
     }
 
     /// <inheritdoc/>
@@ -164,12 +203,20 @@ public sealed partial class TransformTool : IMapTool
         }
 
         Position here = view.Viewport.ToMap(screen);
-        if (grab == Grab.Corner)
+        if (grab == Grab.Corner && keepProportions)
         {
             double from = SegmentMath.Distance(centre, pressedMap);
             double to = SegmentMath.Distance(centre, here);
-            // Rounded to 1/1000, never 0 (the selection cannot vanish into a point).
-            scale = from <= 0 ? 1 : Math.Max(0.001, Math.Round(to / from, 3));
+            scaleX = Factor(from, to);
+            scaleY = scaleX;
+        }
+        else if (grab == Grab.Corner || grab == Grab.Side)
+        {
+            // Each direction on its own: how much farther from the centre
+            // the mouse is than the grabbed square was, across and down.
+            // A direction the square does not change stays at 1.
+            scaleX = stretchAcross ? Factor(Math.Abs(pressedMap.X - centre.X), Math.Abs(here.X - centre.X)) : 1;
+            scaleY = stretchDown ? Factor(Math.Abs(pressedMap.Y - centre.Y), Math.Abs(here.Y - centre.Y)) : 1;
         }
         else
         {
@@ -196,10 +243,27 @@ public sealed partial class TransformTool : IMapTool
             angle = degrees;
         }
 
-        StatusMessage?.Invoke(this, grab == Grab.Corner
-            ? "Size: " + (scale * 100).ToString("0.#") + " %"
-            : "Turn: " + angle.ToString("0.#") + " degrees");
+        StatusMessage?.Invoke(this, grab == Grab.Turn ? "Turn: " + angle.ToString("0.#") + " degrees" : SizeText());
         view.RedrawOverlay();
+    }
+
+    // A size factor from two distances to the centre: rounded to 1/1000,
+    // never 0 (the selection cannot vanish into a line or a point), and 1
+    // when the grabbed square was on the centre itself.
+    private static double Factor(double from, double to)
+    {
+        return from <= 0 ? 1 : Math.Max(0.001, Math.Round(to / from, 3));
+    }
+
+    // "Size: 150 %" when proportions are kept, else "Width: 150 %, height: 100 %".
+    private string SizeText()
+    {
+        if (scaleX == scaleY)
+        {
+            return "Size: " + (scaleX * 100).ToString("0.#") + " %";
+        }
+
+        return "Width: " + (scaleX * 100).ToString("0.#") + " %, height: " + (scaleY * 100).ToString("0.#") + " %";
     }
 
     /// <inheritdoc/>
@@ -207,62 +271,27 @@ public sealed partial class TransformTool : IMapTool
     {
         Grab was = grab;
         grab = Grab.None;
-        double usedScale = scale;
+        double usedX = scaleX;
+        double usedY = scaleY;
         double usedAngle = angle;
-        scale = 1;
+        scaleX = 1;
+        scaleY = 1;
         angle = 0;
         view.RedrawOverlay();
-        if (was == Grab.None || (usedScale == 1 && usedAngle == 0))
+        if (was == Grab.None || (usedX == 1 && usedY == 1 && usedAngle == 0))
         {
             return;
         }
 
-        Apply(usedScale, usedAngle);
-    }
-
-    /// <summary>Resizes and turns the selection round its box's centre, as one undo step.</summary>
-    /// <param name="factor">The resize factor, above 0.</param>
-    /// <param name="degrees">The turn, in degrees.</param>
-    /// <returns>What happened (also sent as a status message).</returns>
-    public CommandResult Apply(double factor, double degrees)
-    {
-        List<string> group = new List<string>(selection.Selected);
-        BoundingBox? box = SelectionBox();
-        CommandResult result;
-        if (group.Count == 0 || box == null)
-        {
-            result = CommandResult.Refused("Resize provinces", "Select provinces first.");
-        }
-        else
-        {
-            Position middle = new Position((box.Value.MinX + box.Value.MaxX) / 2, (box.Value.MinY + box.Value.MaxY) / 2);
-            double zoom = view.Viewport.Scale;
-            try
-            {
-                ShapeTransform transform = new ShapeTransform(new Position(0, 0), middle, factor, degrees);
-                // The restyler is always given, so the recipes follow the
-                // provinces even when styles are not regenerated this time.
-                BorderRestyler restyler = BorderRestyler.For(editor);
-                double fit = FitToNeighbours ? ToolSettings.FitPixels / zoom : 0;
-                result = editor.Execute(new TransformProvincesCommand(group, transform, fit, ToolSettings.SnapPixels / zoom,
-                    restyler, RegenerateStyles));
-            }
-            catch (Exception problem)
-            {
-                // A hidden fault must not close the app: the editor has put the map back.
-                result = CommandResult.Refused("Resize provinces", "internal error: " + problem.Message);
-            }
-        }
-
-        StatusMessage?.Invoke(this, result.WasDone ? result.CommandName + ": done." : "Not done: " + result.RefusalReason);
-        return result;
+        Apply(usedX, usedY, usedAngle);
     }
 
     /// <inheritdoc/>
     public void Cancel()
     {
         grab = Grab.None;
-        scale = 1;
+        scaleX = 1;
+        scaleY = 1;
         angle = 0;
         view.RedrawOverlay();
     }
