@@ -58,7 +58,7 @@ public sealed partial class MainWindow
             || tool == ToolChoice.Split || tool == ToolChoice.Island;
     }
 
-    // The Mirror buttons of Select / move and Scale and rotate (0.42.0).
+    // The Mirror buttons of Select / move and Scale and rotate (0.43.0).
     private void OnMirrorLeftRightClick(object? sender, RoutedEventArgs e)
     {
         session?.MirrorSelected(true);

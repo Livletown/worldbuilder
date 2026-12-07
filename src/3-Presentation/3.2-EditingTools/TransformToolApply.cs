@@ -2,7 +2,7 @@
 //
 // WHAT: the part of the Scale and rotate tool ("partial class") that
 // changes the map: a resize, stretch or turn once a drag ends, and the two
-// mirrors of the tool bar (0.42.0, the project owner's request "mirror a
+// mirrors of the tool bar (0.43.0, the project owner's request "mirror a
 // selection"): left-right and upside down, round the centre of the box
 // round the selection. Each is ONE TransformProvincesCommand (subset 1.5),
 // so one Ctrl+Z takes it back.

@@ -3,7 +3,7 @@
 // WHAT: the drawing part of the Move image tool ("partial class"): the
 // dashed frame round the picture (turned with it), its four corner
 // squares, its four smaller side squares and the round turning handle
-// above it (0.42.0); and which handle a press is near.
+// above it (0.43.0); and which handle a press is near.
 //
 // WHY A SEPARATE FILE: BackgroundTool.cs reads as "what a press, a drag
 // and a release do"; the drawing would hide it.

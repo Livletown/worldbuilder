@@ -5,7 +5,7 @@
 // effects new rivers get (magnet, split provinces, water channel) and the
 // channel width, and the side panel of the selected river or city.
 //
-// WHY: Alban's choice (5 December 2026): each effect is the user's own
+// WHY: the project owner's choice (5 December 2026): each effect is the user's own
 // choice. The row sets the effects of the NEXT rivers drawn; a river
 // already on the map is changed in the side panel (FeaturePanel.cs).
 
@@ -30,11 +30,25 @@ public sealed partial class MainWindow
         {
             featuresConnected = true;
             FeatureSidePanel.StatusMessage += (sender, message) => MessageText.Text = message;
+            FeatureSidePanel.EditShapeAsked += OnEditRiverShapeAsked;
             RiverWidthSlider.PropertyChanged += OnRiverWidthChanged;
         }
 
         FeatureSidePanel.Attach(session);
         ApplyRiverChoice();
+    }
+
+    // The panel's "Edit shape" button: the Edit shape tool, with this river's nodes shown.
+    private void OnEditRiverShapeAsked(object? sender, string riverId)
+    {
+        if (session == null)
+        {
+            return;
+        }
+
+        PickTool(ToolChoice.Shape);
+        session.ShapeEditor.Edit(Array.Empty<string>(), Array.Empty<string>(), new[] { riverId });
+        MessageText.Text = "Edit shape: drag the river's nodes; double-click the river adds a node; Delete removes selected nodes. River tool (R) to go back.";
     }
 
     private void OnRiverChoiceClick(object? sender, RoutedEventArgs e)
@@ -58,6 +72,7 @@ public sealed partial class MainWindow
         bool channel = RiverChannelCheck.IsChecked == true;
         if (session != null)
         {
+            session.Rivers.StickToBorders = RiverStickCheck.IsChecked == true;
             session.Rivers.Effects = new RiverEffects(magnet, split, channel, RiverEffects.None.ChannelWidth);
             session.Rivers.ChannelWidthPixels = RiverWidthSlider.Value;
         }
@@ -69,7 +84,7 @@ public sealed partial class MainWindow
         }
         else if (split)
         {
-            RiverHint.Text = "The river will cut the provinces it crosses.";
+            RiverHint.Text = "The river will cut the provinces it crosses (a split river does not stick to borders).";
         }
         else if (magnet)
         {

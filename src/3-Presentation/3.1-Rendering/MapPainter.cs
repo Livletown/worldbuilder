@@ -91,7 +91,7 @@ public sealed partial class MapPainter
     /// <summary>Where the background image lies before its turn, in map units (its top-left corner and size).</summary>
     public Rect BackgroundImageArea { get; set; }
 
-    /// <summary>The background image's turn round the centre of its area, in degrees, clockwise (0.42.0; 0 for none).</summary>
+    /// <summary>The background image's turn round the centre of its area, in degrees, clockwise (0.43.0; 0 for none).</summary>
     public double BackgroundImageAngle { get; set; }
 
     /// <summary>

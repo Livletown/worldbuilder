@@ -1,6 +1,6 @@
 // BackgroundFrame.cs
 //
-// WHAT: the frame of a background image that may be turned (0.42.0): its
+// WHAT: the frame of a background image that may be turned (0.43.0): its
 // box before the turn ("Area", as in BackgroundImage) and its angle round
 // the box's centre. It answers the Move image tool's questions: where are
 // the corners and side middles on the map, is a position inside the

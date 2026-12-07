@@ -700,7 +700,7 @@ part 2.6): a state can have a new flag from a number on.
   1.22 (0.39.0) adds the optional `look` fields `statePanel` and
   `statePanelAttributes`; a 1.21 app keeps both as unknown fields of the
   look, unchanged (it has no state panel).
-  1.23 (0.42.0) adds the optional `backgroundAngles`; a 1.22 app keeps it
+  1.23 (0.43.0) adds the optional `backgroundAngles`; a 1.22 app keeps it
   as an unknown field, unchanged, and shows the background images unturned.
 
 **Old files always open (the project owner's rule, step 12).** Every file

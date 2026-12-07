@@ -6,15 +6,15 @@
 //   - Drag one of its four corner squares: it grows or shrinks, the
 //     opposite corner staying still. The image keeps its proportions, so
 //     a traced map is never squashed by accident; with Shift held when
-//     pressing, width and height follow the mouse each on its own (0.42.0).
-//   - Drag one of the four side squares (0.42.0, the project owner's
+//     pressing, width and height follow the mouse each on its own (0.43.0).
+//   - Drag one of the four side squares (0.43.0, the project owner's
 //     request "resize not proportionally"): only the width (left and
 //     right squares) or only the height (top and bottom) changes, the
 //     opposite side staying still. (The Scale and rotate tool's side
 //     squares stretch provinces round their centre instead, as its corners
 //     always did: a picture is placed against a fixed edge, a selection
 //     stays where it is.)
-//   - Drag the round handle above the image (0.42.0, "rotate the
+//   - Drag the round handle above the image (0.43.0, "rotate the
 //     background image"): it turns round its centre; with Shift held when
 //     pressing, by steps of 15 degrees (0 included, to straighten it).
 //   - While dragging, only a frame is drawn; the image itself jumps to its

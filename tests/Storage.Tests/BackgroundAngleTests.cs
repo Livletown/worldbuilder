@@ -1,6 +1,6 @@
 // BackgroundAngleTests.cs
 //
-// WHAT: format 1.23 (0.42.0): the turn of background images is saved in
+// WHAT: format 1.23 (0.43.0): the turn of background images is saved in
 // the top-level "backgroundAngles" field, under each image's file name.
 // Checks that it is written only for turned images, read back, kept when
 // the images are copied beside the map (their names then change), and

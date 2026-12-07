@@ -2,7 +2,7 @@
 //
 // WHAT: the drawing part of the Scale and rotate tool ("partial class"):
 // the dashed box round the selection, its four corner squares, its four
-// side squares (stretch one way, 0.42.0) and the round turning handle
+// side squares (stretch one way, 0.43.0) and the round turning handle
 // above it, and, while a handle is dragged, the
 // selection's outlines resized and turned as they will be.
 //

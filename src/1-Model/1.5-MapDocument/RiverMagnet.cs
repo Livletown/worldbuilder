@@ -5,13 +5,11 @@
 // river, and follow its exact course between two pulled positions.
 // Example: a border drawn roughly along a river becomes the river itself.
 //
-// HOW, position by position along the pen line:
-//   1. find the closest point of a magnet river, if it is within the
-//      magnet distance;
-//   2. if found, the position moves there; if the PREVIOUS position was also
-//      pulled onto the same river, the river's own bends between the two
-//      are added first (forwards or backwards along the river), so the line
-//      follows every meander, not a shortcut across it.
+// HOW: since December 2026 the rules are those of the general line magnet
+// (LineMagnet.cs, subset 1.1): the line follows every node of the river,
+// also along long straight pieces of the stroke, and a line that only
+// crosses a river is not bent along it. Two magnet rivers that meet (a
+// tributary) are followed through the node where they meet.
 //
 // WHY BEFORE THE COMMAND: the magnet changes no map and no river: it only
 // changes the line given to DrawLineCommand, so the pen's command stays one
@@ -36,88 +34,27 @@ public static class RiverMagnet
     {
         ArgumentNullException.ThrowIfNull(line);
         ArgumentNullException.ThrowIfNull(features);
-        pulled = false;
-        List<Position> result = new List<Position>();
-        RiverSpot? previous = null;
-        foreach (Position position in line)
-        {
-            RiverSpot? spot = FindSpot(position, features, distance);
-            if (spot == null)
-            {
-                AddIfNew(result, position);
-                previous = null;
-                continue;
-            }
-
-            pulled = true;
-            if (previous != null && ReferenceEquals(previous.River, spot.River))
-            {
-                AddBendsBetween(result, spot.River.Line, previous, spot);
-            }
-
-            AddIfNew(result, spot.Where);
-            previous = spot;
-        }
-
-        return result;
-    }
-
-    // Step 2: the river's own positions between two spots on it. A spot on
-    // piece k lies between the river's positions k and k + 1.
-    private static void AddBendsBetween(List<Position> result, IReadOnlyList<Position> river, RiverSpot from, RiverSpot to)
-    {
-        if (from.Piece < to.Piece)
-        {
-            for (int k = from.Piece + 1; k <= to.Piece; k++)
-            {
-                AddIfNew(result, river[k]);
-            }
-        }
-        else if (from.Piece > to.Piece)
-        {
-            for (int k = from.Piece; k >= to.Piece + 1; k--)
-            {
-                AddIfNew(result, river[k]);
-            }
-        }
-    }
-
-    // Step 1: the closest point of a magnet river within the distance, or null.
-    private static RiverSpot? FindSpot(Position position, MapFeatures features, double distance)
-    {
-        RiverSpot? best = null;
-        double bestDistance = distance;
+        List<IReadOnlyList<Position>> targets = new List<IReadOnlyList<Position>>();
         foreach (River river in features.Rivers)
         {
-            if (!river.Effects.Magnet)
+            if (river.Effects.Magnet)
             {
-                continue;
-            }
-
-            for (int k = 0; k + 1 < river.Line.Count; k++)
-            {
-                double t = SegmentMath.ClosestParameter(position, river.Line[k], river.Line[k + 1]);
-                Position where = SegmentMath.PointAt(river.Line[k], river.Line[k + 1], t);
-                double away = SegmentMath.Distance(position, where);
-                if (away <= bestDistance)
-                {
-                    bestDistance = away;
-                    best = new RiverSpot(river, k, where);
-                }
+                targets.Add(river.Line);
             }
         }
 
-        return best;
-    }
-
-    private static void AddIfNew(List<Position> line, Position position)
-    {
-        if (line.Count == 0 || line[line.Count - 1] != position)
+        pulled = false;
+        if (targets.Count == 0 || line.Count == 0)
         {
-            line.Add(position);
+            return new List<Position>(line);
         }
-    }
 
-    // A point on a river: which river, which piece of it, and where.
-    private sealed record RiverSpot(River River, int Piece, Position Where);
+        List<MagnetPosition> result = LineMagnet.Pull(line, targets, distance);
+        foreach (MagnetPosition position in result)
+        {
+            pulled = pulled || position.Stuck;
+        }
+
+        return LineMagnet.PositionsOf(result);
+    }
 }

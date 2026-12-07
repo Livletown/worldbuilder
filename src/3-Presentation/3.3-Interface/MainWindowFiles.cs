@@ -235,7 +235,7 @@ public sealed partial class MainWindow
         if (editor.Map.ProvinceCount == 0)
         {
             // Nothing to fit the view on: show the background, or the usual area.
-            // A turned picture (0.42.0): the box round its turned corners.
+            // A turned picture (0.43.0): the box round its turned corners.
             BackgroundImage? image = content.Map.Background;
             MapArea.FitArea(image == null ? EmptyMapArea : new BackgroundFrame(image.Area, image.AngleDegrees).Bounds());
         }

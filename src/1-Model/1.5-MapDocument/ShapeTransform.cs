@@ -7,7 +7,7 @@
 // (1, 0) into (0, 1) (Y points down on the map, so this turns clockwise
 // on screen).
 //
-// STRETCH AND MIRROR (0.42.0, the project owner's request): the size
+// STRETCH AND MIRROR (0.43.0, the project owner's request): the size
 // factor may differ across (X) and down (Y), which stretches a shape
 // without keeping its proportions; a NEGATIVE factor mirrors it. Example:
 // ScaleX -1 round (10, 10) turns (12, 10) into (8, 10): a left-right
@@ -160,7 +160,7 @@ public sealed class ShapeTransform
     }
 
     // The one-factor constructor accepts only sizes above 0 (a mirror
-    // goes through the two-factor one), as before 0.42.0.
+    // goes through the two-factor one), as before 0.43.0.
     private static double CheckedPositive(double scale)
     {
         if (!double.IsFinite(scale) || scale <= 0)

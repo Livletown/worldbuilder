@@ -46,7 +46,7 @@ public readonly record struct FormatVersion(int Major, int Minor)
     /// optional "relationKinds", "relations" and "leagues", 0.32.0 (1.20)
     /// the optional "flags", 0.38.0 (1.21) the optional look "modeOrder",
     /// 0.39.0 (1.22) the optional look fields "statePanel" and
-    /// "statePanelAttributes", 0.42.0 (1.23) the optional
+    /// "statePanelAttributes", 0.43.0 (1.23) the optional
     /// "backgroundAngles";
     /// older files are read unchanged).
     /// </summary>

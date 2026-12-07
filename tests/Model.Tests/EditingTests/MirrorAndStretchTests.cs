@@ -1,6 +1,6 @@
 // MirrorAndStretchTests.cs
 //
-// WHAT: tests of mirroring and stretching provinces (0.42.0, the project
+// WHAT: tests of mirroring and stretching provinces (0.43.0, the project
 // owner's request): ShapeTransform with its own factor across and down,
 // and TransformProvincesCommand with such transforms. An L-shaped
 // province is used, so a mirror really changes where its land is.

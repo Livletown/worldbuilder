@@ -22,4 +22,6 @@ Step 10c: `PlaceShapes` (`ProvinceMapPlacing.cs`, algorithm in `ProvinceGroupMov
 
 Step 10e: `ReshapeBorders` (`ProvinceMapReshaping.cs`, algorithm in `BorderReshaper.cs`, request in `BorderReshape.cs`) moves junction points and gives borders new lines IN PLACE: every ID stays, so a shared border changes for both provinces. Refused if a border would cross another, a junction would land on another, or a province would no longer go round the same area (checked with `ProvinceMatcher`). `ElementStates.Compare` now reports borders at a moved point, and provinces along a changed border, as changed (points used to be only added or removed).
 
+0.42.0: `LineMagnet` (`LineMagnet.cs`, `LineMagnetBuild.cs`) pulls a drawn line onto target lines near it: the parts along a target follow every one of its nodes (also along a long straight stroke), a line that only crosses a target is left alone, ends land on a target they stop near, and two targets meeting at a node are followed through it. Used by the river magnet for pen lines and by "Stick to borders" for new rivers (subset 1.5).
+
 **Not yet.** Province names, owners and attributes are edited through commands (steps 4 and 7).

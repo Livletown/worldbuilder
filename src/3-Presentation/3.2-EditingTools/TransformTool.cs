@@ -5,8 +5,8 @@
 //   - a small square at each corner: drag it to resize the selection
 //     round the box's centre (the same factor across and down); with
 //     Shift held when pressing, width and height follow the mouse each on
-//     its own (a free stretch, 0.42.0);
-//   - a small square in the middle of each side (0.42.0, the project
+//     its own (a free stretch, 0.43.0);
+//   - a small square in the middle of each side (0.43.0, the project
 //     owner's request "resize not proportionally"): drag it to stretch
 //     the selection in one direction only (left and right squares: the
 //     width; top and bottom ones: the height);

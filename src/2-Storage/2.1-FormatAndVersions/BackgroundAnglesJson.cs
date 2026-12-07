@@ -1,7 +1,7 @@
 // BackgroundAnglesJson.cs
 //
 // WHAT: reads and writes the optional "backgroundAngles" field at the top
-// of a map file (format 1.23, 0.42.0): the turn of each background image,
+// of a map file (format 1.23, 0.43.0): the turn of each background image,
 // in degrees, under the image's file name:
 //   "backgroundAngles": { "europe.background.png": 12.5 }
 // An image whose name is not listed is not turned (angle 0). The field is

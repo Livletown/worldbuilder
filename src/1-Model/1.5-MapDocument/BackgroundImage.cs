@@ -17,11 +17,11 @@
 // (IsPlainFileName; the check itself is PlainFileName.cs in subset 1.1,
 // shared with the flags of states).
 //
-// THE TURN (0.42.0, format 1.23, the project owner's request "rotate the
+// THE TURN (0.43.0, format 1.23, the project owner's request "rotate the
 // background image"): AngleDegrees turns the picture round the centre of
 // Area, clockwise on screen for a positive angle. Area stays the picture's
 // box BEFORE the turn: the turn itself never changes its width and height
-// (only a stretch does), and an angle of 0 is the picture as before 0.42.0.
+// (only a stretch does), and an angle of 0 is the picture as before 0.43.0.
 
 using System;
 
@@ -48,7 +48,7 @@ public sealed record BackgroundImage
     }
 
     /// <summary>
-    /// Creates the description of a turned background image (0.42.0). Example:
+    /// Creates the description of a turned background image (0.43.0). Example:
     /// <c>new BackgroundImage("europe.png", new BoundingBox(0, 0, 1600, 1000), 15)</c> turns it 15 degrees
     /// clockwise round (800, 500).
     /// </summary>

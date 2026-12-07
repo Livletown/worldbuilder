@@ -44,7 +44,7 @@ public sealed partial class EditingSession
 
     /// <summary>
     /// Mirrors the selected provinces round the centre of the box round
-    /// them (0.42.0), as one undo step: the Mirror buttons of the Select
+    /// them (0.43.0), as one undo step: the Mirror buttons of the Select
     /// and Scale and rotate tools.
     /// </summary>
     /// <param name="leftRight">True: left and right swap. False: top and bottom swap.</param>
