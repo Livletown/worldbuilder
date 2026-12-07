@@ -6,8 +6,12 @@
 //     the level the map mode shows (GroupOf, set by the window); with
 //     Shift (Cmd on a Mac) it adds that group or state to the selection,
 //     or takes it out when the clicked province is already selected;
-//   - a Ctrl+click asks the window for the NEXT map mode in the list, a
-//     Ctrl+right click for the PREVIOUS one (MapModeAsked).
+//   - a Ctrl+click (Cmd+click on a Mac) asks the window for the NEXT map
+//     mode in the list, a Ctrl+right click (Cmd+right click) for the
+//     PREVIOUS one (MapModeAsked);
+//   - on a Mac, Ctrl+click is the system's usual right click, so it does
+//     what a right click does (the project owner's choice, 7 December 2026).
+//     Only Shift adds to the selection there (Cmd changes the map mode).
 //
 // WHY THE TOOL ONLY "ASKS" FOR A MAP MODE: the map modes belong to the
 // window (subset 3.3), which this subset may not use. The tool raises an
@@ -19,6 +23,7 @@
 
 using System;
 using System.Collections.Generic;
+using Avalonia.Input;
 using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Presentation.EditingTools;
@@ -40,10 +45,17 @@ public sealed partial class SelectTool
     /// </summary>
     public event EventHandler<MapModeRequest>? MapModeAsked;
 
+    /// <summary>
+    /// True to use a Mac's keys: Cmd+click changes the map mode and
+    /// Ctrl+click is a right click. False (Windows): Ctrl+click changes the
+    /// map mode. Set from the computer the app runs on; tests may change it.
+    /// </summary>
+    public bool MacKeys { get; set; } = OperatingSystem.IsMacOS();
+
     /// <inheritdoc/>
-    public void RightClicked(Position screen, bool extend, bool control)
+    public void RightClicked(Position screen, KeyModifiers keys)
     {
-        if (control)
+        if (IsMapModeKey(keys))
         {
             AskForMapMode(true);
             return;
@@ -59,8 +71,22 @@ public sealed partial class SelectTool
         // A city's square lies on top of a province: the city wins, as for a left click.
         string? under = CityAt(screen) ?? editor.Map.FindProvinceAt(view.Viewport.ToMap(screen));
         IReadOnlyList<string>? members = under != null && GroupOf != null ? GroupOf(under) : null;
+        bool extend = (keys & KeyModifiers.Shift) != 0;
         Click(under, extend, members);
         view.RedrawOverlay();
+    }
+
+    // True when the keys held ask for another map mode: Cmd on a Mac, Ctrl elsewhere.
+    private bool IsMapModeKey(KeyModifiers keys)
+    {
+        KeyModifiers mapModeKey = MacKeys ? KeyModifiers.Meta : KeyModifiers.Control;
+        return (keys & mapModeKey) != 0;
+    }
+
+    // True when a LEFT press is a Mac's Ctrl+click, which acts as a right click.
+    private bool IsMacRightClick(KeyModifiers keys)
+    {
+        return MacKeys && (keys & KeyModifiers.Control) != 0;
     }
 
     // Raises MapModeAsked (where the click was does not matter).

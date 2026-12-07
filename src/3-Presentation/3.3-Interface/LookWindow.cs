@@ -57,10 +57,10 @@ public sealed partial class LookWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         Button reset = new Button { Content = "Default look" };
-        ToolTip.SetTip(reset, "Puts every setting back as for a new map (names stay shown or hidden as they are; settings of newer app versions are kept)");
+        ToolTip.SetTip(reset, "Puts every setting back as for a new map (names stay shown or hidden as they are; the order of map modes and settings of newer app versions are kept)");
         reset.Click += (sender, e) =>
         {
-            Change(MapLook.Default with { ShowNames = look.ShowNames, Extras = look.Extras });
+            Change(MapLook.Default with { ShowNames = look.ShowNames, ModeOrder = look.ModeOrder, Extras = look.Extras });
             Build();
         };
         Button close = new Button { Content = "Close", IsCancel = true, IsDefault = true };

@@ -120,12 +120,22 @@ public sealed record MapLook
     /// </summary>
     public bool LargerGroupBorders { get; init; }
 
+    /// <summary>
+    /// The user's own order of the map modes (format 1.21, the project
+    /// owner's request of 7 December 2026), by mode key (<see cref="ModeKey"/>).
+    /// Modes named here come first, in this order; the others follow in the
+    /// usual order. Empty (the default): the usual order. A key of a mode
+    /// that no longer exists is simply skipped.
+    /// </summary>
+    public IReadOnlyList<string> ModeOrder { get; init; } = new List<string>();
+
     /// <summary>Fields of the look written by a newer version of the app, kept unchanged.</summary>
     public ExtraFields Extras { get; init; } = ExtraFields.None;
 
     /// <summary>
-    /// The key of a map mode in <see cref="HiddenModes"/>: "provinces", the
-    /// attribute's ID, or for a group level "family ID/level ID".
+    /// The key of a map mode in <see cref="HiddenModes"/> and <see cref="ModeOrder"/>:
+    /// "provinces", the attribute's ID, or for a mode with a level key
+    /// (a group level, a States level, "rulers"...) "attribute ID/level key".
     /// </summary>
     /// <param name="attributeId">The attribute's ID, or null for the Provinces mode.</param>
     /// <param name="levelId">For a group family: the level's ID; otherwise null.</param>
@@ -181,28 +191,22 @@ public sealed record MapLook
         };
     }
 
-    /// <summary>True when two looks are the same in every setting (the hidden modes compared one by one).</summary>
+    /// <summary>True when two looks are the same in every setting (the hidden modes and the mode order compared one by one).</summary>
     /// <param name="other">The other look.</param>
     /// <returns>True when equal.</returns>
     public bool SameAs(MapLook other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        if (!(this with { HiddenModes = other.HiddenModes, Extras = other.Extras }).Equals(other))
+        // Lists are compared one by one below: a record's own comparison
+        // would only check that they are the same list object.
+        if (!(this with { HiddenModes = other.HiddenModes, ModeOrder = other.ModeOrder, Extras = other.Extras }).Equals(other))
         {
             return false;
         }
 
-        if (HiddenModes.Count != other.HiddenModes.Count || Extras.Count != other.Extras.Count)
+        if (!SameTexts(HiddenModes, other.HiddenModes) || !SameTexts(ModeOrder, other.ModeOrder) || Extras.Count != other.Extras.Count)
         {
             return false;
-        }
-
-        for (int i = 0; i < HiddenModes.Count; i++)
-        {
-            if (!string.Equals(HiddenModes[i], other.HiddenModes[i], StringComparison.Ordinal))
-            {
-                return false;
-            }
         }
 
         IReadOnlyList<KeyValuePair<string, string>> mine = Extras.All;
@@ -210,6 +214,25 @@ public sealed record MapLook
         for (int i = 0; i < mine.Count; i++)
         {
             if (mine[i].Key != theirs[i].Key || mine[i].Value != theirs[i].Value)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // True when two lists hold the same texts in the same order.
+    private static bool SameTexts(IReadOnlyList<string> first, IReadOnlyList<string> second)
+    {
+        if (first.Count != second.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < first.Count; i++)
+        {
+            if (!string.Equals(first[i], second[i], StringComparison.Ordinal))
             {
                 return false;
             }

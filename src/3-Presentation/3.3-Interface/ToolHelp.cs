@@ -20,7 +20,7 @@ public static class ToolHelp
         new List<(ToolChoice Tool, string Name, string Key, string Help)>
     {
         (ToolChoice.Select, "Select / move", "S",
-            "Select / move: click a province (Shift: add); right click: its whole group or state; Ctrl+click: next map mode (Ctrl+right click: previous); drag round provinces to select them; drag a SELECTED province to move the selection."),
+            "Select / move: click a province (Shift: add); right click: its whole group or state; Ctrl+click (Cmd+click on a Mac): next map mode (with the right button: previous); drag round provinces to select them; drag a SELECTED province to move the selection."),
         (ToolChoice.Shape, "Edit shape", "O",
             "Edit shape: click a province, a river or a lone line; drag nodes (box-select several) or segments; double-click or Ctrl+Alt+click a segment adds a node, Insert or Add nodes halves selected segments; Delete or Ctrl+Alt+click removes nodes. Dashed orange = route."),
         (ToolChoice.Transform, "Scale and rotate", "T",

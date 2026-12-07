@@ -29,6 +29,7 @@ public sealed partial class MainWindow
     // Called when a map is opened: Ctrl+clicks of its Select tool change the map mode.
     private void ConnectLevelClicks(EditingSession opened)
     {
+        CloseModeOrderWindow();  // it belonged to the previous map (MainWindowModeOrder.cs)
         opened.Selection.MapModeAsked += (sender, request) => StepMapMode(request.Previous);
     }
 

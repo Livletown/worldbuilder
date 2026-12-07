@@ -54,6 +54,7 @@ public sealed partial class MainWindow
 
     private void OnLookChanged(object? sender, EventArgs e)
     {
+        FollowModeOrder();  // the order of map modes is part of the look (format 1.21); first, so the look window lists the modes in the new order
         ShowLook();
     }
 

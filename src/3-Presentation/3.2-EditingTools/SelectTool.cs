@@ -2,12 +2,13 @@
 //
 // WHAT: the Select tool, which since step 10c also MOVES provinces (the
 // project owner asked for Select and Move province to be one tool):
-//   - click a province: select it (and only it); Shift-click (or
-//     Cmd-click on a Mac): add it to the selection, or take it out;
+//   - click a province: select it (and only it); Shift-click: add it to
+//     the selection, or take it out;
 //   - RIGHT click (0.35.0): select the whole group or state the province
 //     is in, on the level the map mode shows (Shift: add or take out);
-//   - Ctrl+click (0.35.0): show the next map mode in the list (Ctrl+right
-//     click: the previous one); SelectToolClicks.cs;
+//   - Ctrl+click (Cmd+click on a Mac, 0.35.0): show the next map mode in
+//     the list (with the right button: the previous one); on a Mac,
+//     Ctrl+click is a right click; SelectToolClicks.cs;
 //   - drag from empty space or from a province that is NOT selected:
 //     draw a rectangle (or, with Lasso on, a free shape); the provinces
 //     inside it are selected instead. The press itself already counted
@@ -130,15 +131,26 @@ public sealed partial class SelectTool : IMapTool, IRightClickTool
     /// <inheritdoc/>
     public void Pressed(Position screen, bool extend)
     {
-        // Ctrl+click changes the map mode and selects nothing
-        // (SelectToolClicks.cs). Cmd on a Mac still adds to the selection.
-        if ((view.LastPressModifiers & KeyModifiers.Control) != 0)
+        // Ctrl+click (Cmd+click on a Mac) changes the map mode and selects
+        // nothing; a Mac's Ctrl+click is a right click (SelectToolClicks.cs).
+        KeyModifiers keys = view.LastPressModifiers;
+        if (IsMapModeKey(keys) || IsMacRightClick(keys))
         {
             gesture = Gesture.None;
-            AskForMapMode(false);
+            if (IsMapModeKey(keys))
+            {
+                AskForMapMode(false);
+            }
+            else
+            {
+                RightClicked(screen, keys & ~KeyModifiers.Control);
+            }
+
             return;
         }
 
+        // From here, "extend" means Shift: the map view also counts Ctrl and
+        // Cmd as "extend", but here those keys were handled just above.
         pressedAt = screen;
         pressedWithShift = extend;
         pressedOn = editor.Map.FindProvinceAt(view.Viewport.ToMap(screen));

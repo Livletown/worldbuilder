@@ -14,6 +14,7 @@
 // WHY IN 3.1: as for IMapTool, the map view (3.1) must not know the tools
 // (3.2), so it only knows this interface.
 
+using Avalonia.Input;
 using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Presentation.Rendering;
@@ -23,7 +24,6 @@ public interface IRightClickTool
 {
     /// <summary>The right button was pressed and released without the cursor moving.</summary>
     /// <param name="screen">Where, in pixels inside the map view.</param>
-    /// <param name="extend">True when Shift (or Cmd on a Mac) was held, for example to add to a selection.</param>
-    /// <param name="control">True when Ctrl was held.</param>
-    void RightClicked(Position screen, bool extend, bool control);
+    /// <param name="keys">The keys held (Shift, Ctrl, Cmd...): the tool decides what they mean.</param>
+    void RightClicked(Position screen, KeyModifiers keys);
 }
