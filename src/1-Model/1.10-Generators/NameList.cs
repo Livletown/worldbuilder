@@ -85,6 +85,30 @@ public sealed class NameList
         return new NameList(Name, copy);
     }
 
+    /// <summary>A copy with names added at the end of one part; a name the part already has (case ignored) is not added again.</summary>
+    /// <param name="kind">Which part.</param>
+    /// <param name="names">The names to add, for example those pasted from a CSV text.</param>
+    /// <param name="added">How many names were really added.</param>
+    /// <returns>The changed copy.</returns>
+    public NameList WithAdded(NameKind kind, IEnumerable<string> names, out int added)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+        List<string> all = new List<string>(parts[kind]);
+        HashSet<string> known = new HashSet<string>(all, StringComparer.OrdinalIgnoreCase);
+        added = 0;
+        foreach (string name in names)
+        {
+            string trimmed = (name ?? "").Trim();
+            if (trimmed.Length > 0 && known.Add(trimmed))
+            {
+                all.Add(trimmed);
+                added++;
+            }
+        }
+
+        return With(kind, all);
+    }
+
     /// <summary>A copy with another name (same names inside).</summary>
     /// <param name="newName">The new list name.</param>
     /// <returns>The renamed copy.</returns>
