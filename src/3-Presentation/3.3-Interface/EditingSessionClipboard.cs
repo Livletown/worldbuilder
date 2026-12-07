@@ -82,9 +82,9 @@ public sealed partial class EditingSession
         string message = copied.Count == 0
             ? "Nothing copied: select provinces first."
             : copied.Count + " province" + (copied.Count == 1 ? "" : "s") + " copied.";
-        if (skipped > 0)
+        if (skipped > 0 && copied.Count > 0)
         {
-            message += " " + skipped + " with a hole (a lake or a province inside) cannot be copied yet.";
+            message += " " + skipped + " no longer existed.";
         }
 
         StatusMessage?.Invoke(this, message);
@@ -99,8 +99,8 @@ public sealed partial class EditingSession
             return;
         }
 
-        // Only what was really copied is deleted: a province with a hole
-        // cannot be copied yet, so it stays (and stays selected).
+        // Only what was really copied is deleted (a province that no longer
+        // exists cannot be copied).
         List<string> copiedIds = new List<string>();
         foreach (CopiedProvince copy in copied)
         {

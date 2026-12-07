@@ -14,14 +14,27 @@
 //      outside the group uses it. Lifting them one by one would be wrong:
 //      when two neighbours move together, the first would land on the
 //      second's old place, and "neighbours win" would cut it;
-//   3. fit each outline to nearby borders (when asked) and draw it. The
+//   3. fit each outline to nearby borders (when asked) and draw it, with
+//      its holes (a lake, or the edge of an island inside it). Every
+//      outline is fitted BEFORE any is drawn, so the provinces of the
+//      group are fitted only to the provinces outside it, never to each
+//      other: they moved together and already fit each other (fix after
+//      0.41.0: islands of a moved archipelago used to be pulled onto each
+//      other, a small island could be squashed to nothing, and the move
+//      was refused or the islands came out misshapen). The
 //      border shared by two provinces of the group is drawn twice at the
 //      same place; the second drawing joins the first (AddLine never
 //      doubles a border);
 //   4. "neighbours win": pieces running through provinces OUTSIDE the
 //      group are erased (the group's own provinces are not in the store
 //      at this moment, so they never count as neighbours of each other);
-//   5. each empty area inside an outline goes to that outline's province.
+//   5. each empty area inside an outline (and outside its holes) goes to
+//      that outline's province. A hole stays empty unless a province of
+//      the group (its island, moved with it) lands there. With fitting, a
+//      thin empty gap along an outline also goes to it, but only a gap
+//      that touches something outside the group (a neighbour or a lone
+//      line): a narrow strait between two moved islands stays sea (same
+//      fix after 0.41.0).
 //      If one province of the group would vanish entirely (it landed on
 //      other provinces), the whole edit is refused: the user would lose a
 //      province without noticing.
@@ -71,9 +84,23 @@ internal static partial class ProvinceMover
 
         // Step 3.
         bool fitting = fitDistance > 0;
-        List<List<Position>> planned = new List<List<Position>>();
+        // Per shape: its rings as planned and as drawn (outline first,
+        // then holes); and every drawn ring in one list, for steps 4 and 6,
+        // which only ask "does this line lie on a drawn ring?".
+        List<List<List<Position>>> planned = new List<List<List<Position>>>();
+        List<List<List<Position>>> drawnRings = new List<List<List<Position>>>();
+        // "Fit in place" (refuseIfNothingFitted) is the one case where the
+        // group's provinces are fitted to each other too: the user asked to
+        // close the gaps around and between the selected provinces.
+        bool fitToEachOther = refuseIfNothingFitted;
+        AddLineResult? drawn = FitAndDrawAll(graph, shapes, fitDistance, snapDistance, fitToEachOther, planned, drawnRings,
+            out bool pulled);
         List<List<Position>> drawnOutlines = new List<List<Position>>();
-        AddLineResult? drawn = FitAndDrawAll(graph, shapes, fitDistance, snapDistance, planned, drawnOutlines, out bool pulled);
+        foreach (List<List<Position>> rings in drawnRings)
+        {
+            drawnOutlines.AddRange(rings);
+        }
+
         if (drawn == null)
         {
             return ProvinceChanges.Refused("The provinces could not be placed cleanly there; try again, zoomed in.");
@@ -91,15 +118,20 @@ internal static partial class ProvinceMover
 
         // Step 5.
         double fit = fitting ? fitDistance : 0;
-        List<BoundingBox> drawnBoxes = BoxesAround(drawnOutlines, 0);
-        List<BoundingBox> plannedBoxes = BoxesAround(planned, fit);
+        // The outer ring (0) holds the holes, so its box is the shape's box.
+        List<BoundingBox> drawnBoxes = BoxesAround(OuterRings(drawnRings), 0);
+        List<BoundingBox> plannedBoxes = BoxesAround(OuterRings(planned), fit);
+        // For the pieces joined in step 6 (already land): any thin gap counts.
         Func<IReadOnlyList<IReadOnlyList<Position>>, Position, string?> ownerOf = (area, inside) =>
-            OutlineHolding(shapes, drawnOutlines, drawnBoxes, planned, plannedBoxes, fit, area, inside);
+            OutlineHolding(shapes, drawnRings, drawnBoxes, planned, plannedBoxes, fit, area, inside, () => true);
+        List<BoundingBox> ringBoxes = BoxesAround(drawnOutlines, snapDistance);
         ClaimRules rules = new ClaimRules
         {
             DetachedProvinces = records,
             LeaveUnclaimedEmpty = true,
-            ClaimUnclaimed = (face, inside) => ownerOf(face.Outlines(graph), inside),
+            ClaimUnclaimed = (face, inside) => OutlineHolding(shapes, drawnRings, drawnBoxes, planned, plannedBoxes, fit,
+                face.Outlines(graph), inside,
+                () => fitToEachOther || TouchesOutside(graph, face, drawnOutlines, ringBoxes, snapDistance)),
         };
         ProvinceChanges changes = GiveAreas(graph, store, drawn, erasedPieces, removedBorders, removedPoints, rules);
         string? vanished = VanishedProvince(store, shapes, records);
@@ -190,13 +222,33 @@ internal static partial class ProvinceMover
         return taken;
     }
 
-    // Step 3: fits (when asked) and draws each outline, in the given order.
-    // The reports of the drawings are joined into one: a border added by an
-    // earlier drawing and cut by a later one is still "added", and one
+    // Step 3: fits (when asked) every outline with its holes, then draws
+    // them all, in the given order. Fitting comes first for all of them:
+    // the graph then holds only the borders outside the group (step 2
+    // erased the group's own), so the group is never fitted to itself.
+    // Only with fitToEachOther ("fit in place") is each shape fitted and
+    // drawn in turn, so later shapes are fitted to the earlier ones too.
+    // The reports of the drawings are joined into one: a border added by
+    // an earlier drawing and cut by a later one is still "added", and one
     // added then removed again is not reported at all.
+    // "planned" and "drawnRings" get one entry per shape: its rings.
     private static AddLineResult? FitAndDrawAll(BorderGraph graph, IReadOnlyList<ShapeToPlace> shapes, double fitDistance,
-        double snapDistance, List<List<Position>> planned, List<List<Position>> drawnOutlines, out bool pulledAny)
+        double snapDistance, bool fitToEachOther, List<List<List<Position>>> planned, List<List<List<Position>>> drawnRings,
+        out bool pulledAny)
     {
+        List<List<ShapeToPlace>> batches = new List<List<ShapeToPlace>>();
+        if (fitToEachOther)
+        {
+            foreach (ShapeToPlace shape in shapes)
+            {
+                batches.Add(new List<ShapeToPlace> { shape });
+            }
+        }
+        else
+        {
+            batches.Add(new List<ShapeToPlace>(shapes));
+        }
+
         pulledAny = false;
         // Sets: a whole map selected can mean thousands of borders, and a
         // list would be searched from the start for every one.
@@ -204,89 +256,31 @@ internal static partial class ProvinceMover
         HashSet<string> changed = new HashSet<string>(StringComparer.Ordinal);
         HashSet<string> removed = new HashSet<string>(StringComparer.Ordinal);
         List<string> points = new List<string>();
-        foreach (ShapeToPlace shape in shapes)
+        foreach (List<ShapeToPlace> batch in batches)
         {
-            List<Position> outline = shape.ClosedOutline();
-            planned.Add(outline);
-            bool pulled = false;
-            List<Position> final = fitDistance > 0
-                ? OutlineFitter.FitToBorders(graph, outline, fitDistance, out pulled)
-                : outline;
-            pulledAny = pulledAny || pulled;
-            // Fitting can pull a tiny outline onto a single junction: then
-            // nothing is left to draw (refused, as "too small"). The limit
-            // uses the larger of the fit and snap distances: the outlines
-            // are drawn with a very small (fine) snap distance, and its
-            // square alone would only refuse an area of exactly zero.
-            double sizeUnit = Math.Max(fitDistance, snapDistance);
-            if (Math.Abs(PolygonMath.TwiceSignedArea(final)) <= sizeUnit * sizeUnit * 1e-6)
+            int first = drawnRings.Count;
+            pulledAny = FitAll(graph, batch, fitDistance, snapDistance, planned, drawnRings, out bool tooSmall) || pulledAny;
+            if (tooSmall)
             {
                 return null;
             }
 
-            drawnOutlines.Add(final);
-            AddLineResult result = graph.AddLine(final, snapDistance);
-            if (result.WasRefused)
+            for (int i = first; i < drawnRings.Count; i++)
             {
-                return null;
-            }
-
-            JoinReports(result, added, changed, removed);
-            points.AddRange(result.AddedPointIds);
-        }
-
-        return new AddLineResult(added, changed, removed, points);
-    }
-
-    private static void JoinReports(AddLineResult result, HashSet<string> added, HashSet<string> changed, HashSet<string> removed)
-    {
-        foreach (string id in result.RemovedBorderIds)
-        {
-            if (!added.Remove(id))
-            {
-                changed.Remove(id);
-                removed.Add(id);
-            }
-        }
-
-        foreach (string id in result.ChangedBorderIds)
-        {
-            if (!added.Contains(id))
-            {
-                changed.Add(id);
-            }
-        }
-
-        added.UnionWith(result.AddedBorderIds);
-    }
-
-    // Step 5: which province of the group an empty area belongs to: the one
-    // whose drawn outline holds it, else (with fitting) the one it lies
-    // along as a thin gap; null for none. The group's order decides ties.
-    // The boxes skip far outlines quickly.
-    private static string? OutlineHolding(IReadOnlyList<ShapeToPlace> shapes, List<List<Position>> drawnOutlines,
-        List<BoundingBox> drawnBoxes, List<List<Position>> planned, List<BoundingBox> plannedBoxes, double fitDistance,
-        IReadOnlyList<IReadOnlyList<Position>> area, Position inside)
-    {
-        for (int i = 0; i < shapes.Count; i++)
-        {
-            if (drawnBoxes[i].Contains(inside) && PolygonMath.Contains(new[] { drawnOutlines[i] }, inside))
-            {
-                return shapes[i].ProvinceId;
-            }
-        }
-
-        if (fitDistance > 0)
-        {
-            for (int i = 0; i < shapes.Count; i++)
-            {
-                if (plannedBoxes[i].Contains(inside) && OutlineFitter.LiesAlong(area, inside, planned[i], fitDistance))
+                foreach (List<Position> ring in drawnRings[i])
                 {
-                    return shapes[i].ProvinceId;
+                    AddLineResult result = graph.AddLine(ring, snapDistance);
+                    if (result.WasRefused)
+                    {
+                        return null;
+                    }
+
+                    JoinReports(result, added, changed, removed);
+                    points.AddRange(result.AddedPointIds);
                 }
             }
         }
 
-        return null;
+        return new AddLineResult(added, changed, removed, points);
     }
 }

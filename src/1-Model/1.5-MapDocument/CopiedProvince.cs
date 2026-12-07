@@ -1,7 +1,9 @@
 // CopiedProvince.cs
 //
 // WHAT: one province as it was when the user copied it (Ctrl+C or Ctrl+X,
-// step 10c): its ID (to copy its values from), its name and its outline.
+// step 10c): its ID (to copy its values from), its name and its outline,
+// with its holes (a lake, or the edge of an island inside it; since the
+// fix after 0.41.0, before which such a province could not be copied).
 //
 // WHY A SNAPSHOT OF THE OUTLINE: after copying, the user may change or
 // delete the province (that is what "cut" does) before pasting; the paste
@@ -27,7 +29,7 @@ public sealed class CopiedProvince
     /// <param name="map">The map.</param>
     /// <param name="provinceId">An existing province.</param>
     /// <param name="recipeOf">A border ID -> its recipe or null (MapEditor.FindRecipe); null: no styles are kept.</param>
-    /// <returns>The copy, or null when the province has a hole (not supported yet) or does not exist.</returns>
+    /// <returns>The copy, or null when the province does not exist.</returns>
     public static CopiedProvince? From(ProvinceMap map, string provinceId, Func<string, BorderRecipe?>? recipeOf = null)
     {
         ArgumentNullException.ThrowIfNull(map);
@@ -37,11 +39,10 @@ public sealed class CopiedProvince
             return null;
         }
 
-        List<Position>? outline = map.TransformedOutline(provinceId, p => p, null);
-        if (outline == null)
-        {
-            return null;
-        }
+        // Ring 0 is the outline; any others are holes.
+        List<List<Position>> rings = map.TransformedRings(provinceId, p => p, null);
+        List<Position> outline = rings[0];
+        List<IReadOnlyList<Position>> holes = new List<IReadOnlyList<Position>>(rings.GetRange(1, rings.Count - 1));
 
         Province province = map.GetProvince(provinceId);
         List<(BorderRecipe Recipe, List<Position> Line)> styled = new List<(BorderRecipe Recipe, List<Position> Line)>();
@@ -60,12 +61,13 @@ public sealed class CopiedProvince
             }
         }
 
-        return new CopiedProvince(provinceId, province.Name, outline, province.Extras, styled);
+        return new CopiedProvince(provinceId, province.Name, outline, holes, province.Extras, styled);
     }
 
-    private CopiedProvince(string sourceId, string name, List<Position> outline, ExtraFields extras,
+    private CopiedProvince(string sourceId, string name, List<Position> outline, List<IReadOnlyList<Position>> holes, ExtraFields extras,
         List<(BorderRecipe Recipe, List<Position> Line)> styledLines)
     {
+        Holes = holes;
         StyledLines = styledLines;
         SourceId = sourceId;
         Name = name;
@@ -81,6 +83,9 @@ public sealed class CopiedProvince
 
     /// <summary>Its outer outline when copied, each junction once.</summary>
     public IReadOnlyList<Position> Outline { get; }
+
+    /// <summary>Its holes when copied (each like <see cref="Outline"/>); empty for none.</summary>
+    public IReadOnlyList<IReadOnlyList<Position>> Holes { get; }
 
     /// <summary>Its styled borders when copied, each with its recipe (empty when copied without recipes).</summary>
     public IReadOnlyList<(BorderRecipe Recipe, List<Position> Line)> StyledLines { get; }
