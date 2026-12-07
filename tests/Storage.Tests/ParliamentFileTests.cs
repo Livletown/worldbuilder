@@ -1,6 +1,6 @@
 // ParliamentFileTests.cs
 //
-// WHAT: the "parliament" object of a function in map files (format 1.23):
+// WHAT: the "parliament" object of a function in map files (format 1.24):
 // read and saved back the same; left out for a function nobody
 // customised; a layout or colouring of a newer app, and its unknown
 // fields, kept as they are; wrong rows and empty texts refused with a
@@ -24,7 +24,7 @@ public sealed class ParliamentFileTests
               { "id": "fn-council", "state": "st-france", "name": "Council", "seats": 12PARLIAMENT }
             ],
             """.Replace("PARLIAMENT", parliament);
-        return MinimalFiles.Triangle.Replace("\"formatVersion\": \"1.0\",", "\"formatVersion\": \"1.23\",\n" + body);
+        return MinimalFiles.Triangle.Replace("\"formatVersion\": \"1.0\",", "\"formatVersion\": \"1.24\",\n" + body);
     }
 
     [Fact]

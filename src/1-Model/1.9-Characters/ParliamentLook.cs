@@ -1,6 +1,6 @@
 // ParliamentLook.cs
 //
-// WHAT: how the PARLIAMENT VIEW of one function looks (format 1.23): the
+// WHAT: how the PARLIAMENT VIEW of one function looks (format 1.24): the
 // drawing of its seats, one dot per seat, that the project owner asked
 // for ("a customisable parliament view, linked to functions having
 // several seats, with its own legend and map mode"). Example: the

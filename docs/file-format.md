@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.23
+# Worldbuilder map file format, version 1.24
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -16,6 +16,7 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `provinces` | list | Provinces (2.3). |
 | `background` | object | Optional, since 1.1: the background image (2.4), the one shown. |
 | `otherBackgrounds` | list | Optional, since 1.8: other background images, kept but not shown (2.4). Only beside `background`. |
+| `backgroundAngles` | object | Optional, since 1.23: the turn of background images, in degrees, under their file names (2.4). |
 | `attributes` | list | Optional, since 1.2: the attributes the user created (2.5). Written right after `formatVersion`. |
 | `rivers` | list | Optional, since 1.4: rivers (2.7). |
 | `cities` | list | Optional, since 1.4: cities (2.8). |
@@ -114,6 +115,18 @@ so two friends' copies can be merged later. Any non-empty text is accepted.
 - A file with `otherBackgrounds` but no `background` (a 1.7 app removed the
   shown image and kept the list) opens with the first listed image shown.
   Unknown fields inside the list's objects are refused, as in `background`.
+- Since 1.23, `backgroundAngles` turns images round the centre of their
+  box, clockwise on screen for a positive angle, from -180 (excluded) to
+  180 degrees (other numbers are brought into this range when read):
+  `"backgroundAngles": { "Europe.background.png": 12.5 }`.
+  `x`, `y`, `width` and `height` stay the box BEFORE the turn. An image
+  not listed is not turned; a name matching no image is ignored. It is a
+  field of its own because a field inside `background` would be refused by
+  older apps (section 3); a 1.22 app keeps it unchanged and shows the
+  images unturned. Known limits: the same picture file listed twice (shown
+  and kept; copies are named after their content) has one angle, the
+  shown image's, after a save; and a 1.22 app that renames the copies
+  when saving several images loses their angles (the images stay).
 
 ### 2.5 Attributes (since 1.2)
 No attribute is built in: the user creates them (the project owner's rule, step 7), and
@@ -486,7 +499,7 @@ other field is written only when it differs from the usual value.
   function naming a state that does not exist, are kept and ignored (an
   older app may have removed the person or the state).
 - Unknown fields inside a function or a holding are kept.
-- `parliament` (since 1.23, optional object): how the function's
+- `parliament` (since 1.24, optional object): how the function's
   PARLIAMENT VIEW looks (0.43.0), for example
   `"parliament": { "layout": "rows", "rows": 3, "seatShape": "square", "colourBy": "value:at-faith" }`.
   `layout`: `"hemicycle"` (default, a half circle), `"horseshoe"`,
@@ -630,7 +643,7 @@ part 2.6): a state can have a new flag from a number on.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.23`), even after opening
+- An app always saves in its own version (today `1.24`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -699,14 +712,16 @@ part 2.6): a state can have a new flag from a number on.
   1.22 (0.39.0) adds the optional `look` fields `statePanel` and
   `statePanelAttributes`; a 1.21 app keeps both as unknown fields of the
   look, unchanged (it has no state panel).
-  1.23 (0.43.0) adds the optional function `parliament`; a 1.22 app keeps
+  1.23 (0.43.0) adds the optional `backgroundAngles`; a 1.22 app keeps it
+  as an unknown field, unchanged, and shows the background images unturned.
+  1.24 (0.44.0) adds the optional function `parliament`; a 1.23 app keeps
   it as an unknown field of the function, unchanged (it has no
   parliament view).
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.23) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.24) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

@@ -192,9 +192,10 @@ public sealed partial class MainWindow
 
         BoundingBox area = background.Area;
         Rect place = new Rect(area.MinX, area.MinY, area.MaxX - area.MinX, area.MaxY - area.MinY);
-        if (MapArea.Painter.BackgroundImageArea != place)
+        if (MapArea.Painter.BackgroundImageArea != place || MapArea.Painter.BackgroundImageAngle != background.AngleDegrees)
         {
             MapArea.Painter.BackgroundImageArea = place;
+            MapArea.Painter.BackgroundImageAngle = background.AngleDegrees;
             MapArea.RedrawMap();
         }
     }
@@ -215,6 +216,7 @@ public sealed partial class MainWindow
             BoundingBox area = background.Area;
             MapArea.Painter.BackgroundImage = picture;
             MapArea.Painter.BackgroundImageArea = new Rect(area.MinX, area.MinY, area.MaxX - area.MinX, area.MaxY - area.MinY);
+            MapArea.Painter.BackgroundImageAngle = background.AngleDegrees;
         }
         else
         {

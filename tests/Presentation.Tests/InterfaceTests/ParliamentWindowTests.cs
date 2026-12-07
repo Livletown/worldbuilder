@@ -1,6 +1,6 @@
 // ParliamentWindowTests.cs
 //
-// WHAT: the parliament view in the real main window (0.43.0, format 1.23):
+// WHAT: the parliament view in the real main window (0.44.0, format 1.24):
 // the state panel lists the state's functions of several seats with a
 // "Parliament" button; it opens the view beside the map without blocking
 // it; the seats and the legend count the members by faith, then the

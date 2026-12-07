@@ -1,7 +1,7 @@
 // ParliamentJson.cs
 //
 // WHAT: reads and writes the optional "parliament" object inside a
-// function (format 1.23): how its parliament view looks (ParliamentLook,
+// function (format 1.24): how its parliament view looks (ParliamentLook,
 // subset 1.9). Example:
 //   { "id": "fn-2", "state": "st-runios", "name": "Council", "seats": 12,
 //     "parliament": { "layout": "rows", "rows": 3, "seatShape": "square", "colourBy": "value:at-faith" } }
@@ -17,7 +17,7 @@
 //   - unknown fields inside "parliament" are kept too (Extras);
 //   - rows below 0 or above 50, and empty texts, are refused with the reason.
 //
-// OLDER APPS: an app of format 1.22 keeps "parliament" as an unknown field
+// OLDER APPS: an app of format 1.23 keeps "parliament" as an unknown field
 // of the function and writes it back unchanged.
 
 using System.Collections.Generic;

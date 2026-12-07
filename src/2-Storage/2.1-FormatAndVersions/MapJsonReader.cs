@@ -119,6 +119,8 @@ public static class MapJsonReader
             background = otherBackgrounds[0];
             otherBackgrounds.RemoveAt(0);
         }
+
+        (background, otherBackgrounds) = BackgroundAnglesJson.Read(top, background, otherBackgrounds, problems);  // format 1.23
         MapLook look = LookJson.Read(top, problems);
         CharacterBook characters = CharactersJson.Read(top, problems);  // format 1.13
         ExtraFields mapExtras = top.Extras(FieldNames.KnownAtTop);

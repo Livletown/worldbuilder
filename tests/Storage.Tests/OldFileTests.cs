@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -232,13 +232,16 @@ public sealed class OldFileTests
         // 1.22: the state panel is hidden and lists the political system and the faith.
         Assert.Equal(!AtLeast(version, 22), map.Look.ShowStatePanel);
         Assert.Equal(AtLeast(version, 22) ? new[] { "at-system", "at-faith" } : new string[0], map.Look.StatePanelAttributes);
-        // 1.23: the council's parliament view is two rows of square seats by faith (an unknown field kept).
+        // 1.23: the background images are turned (a name that matches no image is ignored).
+        Assert.Equal(AtLeast(version, 23) ? 12.5 : 0, map.Background?.AngleDegrees ?? 0);
+        Assert.Equal(AtLeast(version, 23) ? -90 : 0, map.OtherBackgrounds.Count > 0 ? map.OtherBackgrounds[0].AngleDegrees : 0);
+        // 1.24: the council's parliament view is two rows of square seats by faith (an unknown field kept).
         Model.Characters.ParliamentLook council = people.FindFunction("fn-council")?.Parliament ?? Model.Characters.ParliamentLook.Default;
-        Assert.Equal(AtLeast(version, 23) ? "rows" : "hemicycle", council.Layout);
-        Assert.Equal(AtLeast(version, 23) ? 2 : 0, council.Rows);
-        Assert.Equal(AtLeast(version, 23) ? "square" : "round", council.SeatShape);
-        Assert.Equal(AtLeast(version, 23) ? "value:at-faith" : "", council.ColourBy);
-        Assert.Equal(AtLeast(version, 23) ? 1 : 0, council.Extras.Count);
+        Assert.Equal(AtLeast(version, 24) ? "rows" : "hemicycle", council.Layout);
+        Assert.Equal(AtLeast(version, 24) ? 2 : 0, council.Rows);
+        Assert.Equal(AtLeast(version, 24) ? "square" : "round", council.SeatShape);
+        Assert.Equal(AtLeast(version, 24) ? "value:at-faith" : "", council.ColourBy);
+        Assert.Equal(AtLeast(version, 24) ? 1 : 0, council.Extras.Count);
         Assert.Equal(AtLeast(version, 16), people.Find("ch-edwin")?.ValueAt("at-crowned", double.NegativeInfinity)?.Yes == true);
         if (version.Major == 1 && version.Minor == 7)
         {

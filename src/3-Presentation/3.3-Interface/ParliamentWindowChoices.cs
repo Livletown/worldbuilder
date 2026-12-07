@@ -7,7 +7,7 @@
 //     This only changes what the window shows, not the map.
 //   - "Colour by" (the parliament mode), "Layout", "Rows" and the seats'
 //     shape: each choice is saved in the function (ParliamentLook, format
-//     1.23) by one command, ChangeFunctionCommand, named "Change parliament
+//     1.24) by one command, ChangeFunctionCommand, named "Change parliament
 //     view", so Ctrl+Z (here or in the main window) undoes it.
 // Ctrl+Z and Ctrl+Y work in this window as in the main window.
 //

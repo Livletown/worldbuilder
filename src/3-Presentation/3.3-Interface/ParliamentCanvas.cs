@@ -1,6 +1,6 @@
 // ParliamentCanvas.cs (subset 3.3 Interface)
 //
-// WHAT: draws the seats of a parliament view (format 1.23) on a white
+// WHAT: draws the seats of a parliament view (format 1.24) on a white
 // card: one dot per seat, at the place ParliamentSeats gives (subset 1.11),
 // in the colour ParliamentPicture gives (the member's group, or light grey
 // for an empty seat). The drawing is made as large as the control allows,

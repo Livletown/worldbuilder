@@ -12,7 +12,7 @@
 //   - IsHeadOfState: the function that rules the state (the owner's
 //     choice A5b: one function per state is marked "head of state"). The
 //     "Rulers" map modes show its holders;
-//   - Parliament: how its parliament view looks (format 1.23,
+//   - Parliament: how its parliament view looks (format 1.24,
 //     ParliamentLook.cs), useful for a function of several seats.
 //
 // WHY EACH STATE HAS ITS OWN FUNCTIONS (the project owner's choice A5):
@@ -104,7 +104,7 @@ public sealed record StateFunction
     public bool IsHeadOfState { get; init; }
 
     /// <summary>
-    /// How its parliament view looks (format 1.23, ParliamentLook.cs): the
+    /// How its parliament view looks (format 1.24, ParliamentLook.cs): the
     /// layout of its seats and what colours them. Every function has one,
     /// <see cref="ParliamentLook.Default"/> until the user changes it.
     /// </summary>

@@ -10,7 +10,7 @@
 //     { "id": "hd-2", "character": "ch-hugh", "function": "fn-1", "start": 1050 } ]
 // "id", "state", "character" and "function" are required; "seats" is left
 // out for 1, "head" for false, "start" and "end" when not known. A
-// function may also hold a "parliament" object (format 1.23): how its
+// function may also hold a "parliament" object (format 1.24): how its
 // parliament view looks (ParliamentJson.cs).
 //
 // WHY THESE RULES (the project owner's file rules, CLAUDE.md, step 12):
@@ -72,7 +72,7 @@ internal static class FunctionsJson
                     writer.WriteBoolean(Head, true);
                 }
 
-                ParliamentJson.Write(writer, function.Parliament);  // format 1.23, left out when usual
+                ParliamentJson.Write(writer, function.Parliament);  // format 1.24, left out when usual
                 MapJsonWriter.WriteExtras(writer, function.Extras);
                 writer.WriteEndObject();
             }

@@ -1,6 +1,6 @@
 // ParliamentModes.cs
 //
-// WHAT: the "PARLIAMENT MODES" (format 1.23): what colours the seats of a
+// WHAT: the "PARLIAMENT MODES" (format 1.24): what colours the seats of a
 // parliament view, chosen like a map mode. Each has a key, saved in the
 // function's look (ParliamentLook.ColourBy, subset 1.9):
 //   - "person": each member in their own colour (CharacterColours, the

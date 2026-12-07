@@ -18,7 +18,7 @@
 //   │      [Character] [Family tree] [Lineage]
 //   │ STATE                              │
 //   │ Political system  ■ Monarchy       │
-//   │ ASSEMBLIES                         │  (functions of several seats, 0.43.0)
+//   │ ASSEMBLIES                         │  (functions of several seats, 0.44.0)
 //   │ Council of Ten  8/10  [Parliament] │  (opens the parliament view)
 //   │ [States window]                    │
 //   └────────────────────────────────────┘
@@ -115,7 +115,7 @@ public sealed partial class StatePanel : UserControl
     /// <summary>Raised with a character's ID when "Family tree" is clicked.</summary>
     public event EventHandler<string>? FamilyTreeRequested;
 
-    /// <summary>Raised with a function's ID when "Parliament" is clicked beside one of the state's assemblies (0.43.0).</summary>
+    /// <summary>Raised with a function's ID when "Parliament" is clicked beside one of the state's assemblies (0.44.0).</summary>
     public event EventHandler<string>? ParliamentRequested;
 
     /// <summary>Raised with a lineage's ID when "Lineage" is clicked.</summary>

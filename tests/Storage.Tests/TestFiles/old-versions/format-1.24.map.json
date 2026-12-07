@@ -1,0 +1,611 @@
+{
+  "format": "worldbuilder-map",
+  "formatVersion": "1.24",
+  "attributes": [
+    {
+      "id": "at-culture",
+      "name": "Culture",
+      "kind": "category",
+      "choices": [
+        {
+          "id": "ch-westron",
+          "name": "Westron",
+          "colour": "#3a7bd5",
+          "favourite": true,
+          "nameList": "Westron names"
+        },
+        {
+          "id": "ch-estvalais",
+          "name": "Estvalais",
+          "colour": "#d5533a"
+        }
+      ]
+    },
+    {
+      "id": "at-population",
+      "name": "Population",
+      "kind": "number",
+      "low": 0,
+      "high": 50000,
+      "lowColour": "#ffffff",
+      "highColour": "#1b5e20"
+    },
+    {
+      "id": "at-notes",
+      "name": "Notes",
+      "kind": "text",
+      "tags": [
+        "draft"
+      ],
+      "hidden": true
+    },
+    {
+      "id": "at-coastal",
+      "name": "Coastal",
+      "kind": "yesNo",
+      "yesColour": "#3c8d4f",
+      "noColour": "#c9cfd6"
+    },
+    {
+      "id": "at-geography",
+      "name": "Geography",
+      "kind": "groups",
+      "overlapping": true,
+      "levels": [
+        {
+          "id": "lv-march",
+          "name": "March"
+        },
+        {
+          "id": "lv-realm",
+          "name": "Realm"
+        }
+      ],
+      "groups": [
+        {
+          "id": "gr-lakeland",
+          "name": "Lakeland",
+          "colour": "#2bb3b1",
+          "level": "lv-march",
+          "parent": "gr-old-crown",
+          "favourite": true,
+          "lastUsed": 3,
+          "otherParents": [
+            "gr-new-realm"
+          ],
+          "parentChanges": [
+            {
+              "date": "dt-1204",
+              "parent": "gr-new-realm",
+              "otherParents": [
+                "gr-old-crown"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "gr-old-crown",
+          "name": "The Old Crown",
+          "colour": "#8e5bc4",
+          "level": "lv-realm",
+          "tags": [
+            "old"
+          ]
+        },
+        {
+          "id": "gr-new-realm",
+          "name": "The New Realm",
+          "colour": "#f2b134",
+          "level": "lv-realm",
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "id": "at-states",
+      "name": "States",
+      "kind": "states",
+      "linkKinds": [
+        {
+          "id": "lk-substate",
+          "name": "Substate",
+          "drawnInUpperColour": true
+        },
+        {
+          "id": "lk-vassal",
+          "name": "Vassal",
+          "drawnInUpperColour": false
+        }
+      ],
+      "states": [
+        {
+          "id": "st-high-kingdom",
+          "name": "High Kingdom",
+          "colour": "#6a1b9a",
+          "favourite": true,
+          "lastUsed": 2
+        },
+        {
+          "id": "st-westmarch",
+          "name": "Duchy of Westmarch",
+          "colour": "#2e7d32",
+          "upper": "st-high-kingdom",
+          "link": "lk-vassal",
+          "linkChanges": [
+            {
+              "date": "dt-1066",
+              "upper": "st-high-kingdom",
+              "link": "lk-substate"
+            },
+            {
+              "date": "dt-1204"
+            }
+          ]
+        },
+        {
+          "id": "st-estval",
+          "name": "Estval",
+          "colour": "#ef6c00",
+          "tags": [
+            "coast"
+          ],
+          "hidden": true
+        }
+      ]
+    }
+  ],
+  "dates": [
+    {
+      "id": "dt-1000",
+      "label": "Year 1000",
+      "order": 1000
+    },
+    {
+      "id": "dt-1066",
+      "label": "Year 1066, the Crossing",
+      "order": 1066
+    },
+    {
+      "id": "dt-1204",
+      "label": "Year 1204",
+      "order": 1204
+    }
+  ],
+  "points": [
+    {
+      "id": "pt-northwest",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "pt-river-source",
+      "x": 100,
+      "y": 0
+    },
+    {
+      "id": "pt-northeast",
+      "x": 200,
+      "y": 0
+    },
+    {
+      "id": "pt-southeast",
+      "x": 200,
+      "y": 100
+    },
+    {
+      "id": "pt-river-mouth",
+      "x": 100,
+      "y": 100
+    },
+    {
+      "id": "pt-southwest",
+      "x": 0,
+      "y": 100
+    },
+    {
+      "id": "pt-lake",
+      "x": 40,
+      "y": 50
+    }
+  ],
+  "borders": [
+    {
+      "id": "bd-north-coast-west",
+      "start": "pt-northwest",
+      "end": "pt-river-source",
+      "line": []
+    },
+    {
+      "id": "bd-river",
+      "start": "pt-river-source",
+      "end": "pt-river-mouth",
+      "line": [
+        104.5,
+        20,
+        97.25,
+        40,
+        103,
+        60.75,
+        98,
+        80
+      ],
+      "recipe": {
+        "guide": [
+          100,
+          0,
+          100,
+          100
+        ],
+        "style": "river",
+        "styleVersion": 1,
+        "roughness": 0.35,
+        "seed": 7
+      }
+    },
+    {
+      "id": "bd-south-coast-west",
+      "start": "pt-river-mouth",
+      "end": "pt-southwest",
+      "line": []
+    },
+    {
+      "id": "bd-west-coast",
+      "start": "pt-southwest",
+      "end": "pt-northwest",
+      "line": [
+        3,
+        75,
+        -2.5,
+        50,
+        2,
+        25
+      ]
+    },
+    {
+      "id": "bd-lake-shore",
+      "start": "pt-lake",
+      "end": "pt-lake",
+      "line": [
+        55,
+        42,
+        62,
+        55,
+        50,
+        63,
+        38,
+        58
+      ],
+      "recipe": {
+        "guide": [
+          40,
+          50,
+          60,
+          40,
+          60,
+          60,
+          40,
+          50
+        ],
+        "style": "smooth-coast",
+        "styleVersion": 1,
+        "roughness": 0.2,
+        "seed": 42
+      }
+    },
+    {
+      "id": "bd-north-coast-east",
+      "start": "pt-river-source",
+      "end": "pt-northeast",
+      "line": []
+    },
+    {
+      "id": "bd-east-coast",
+      "start": "pt-northeast",
+      "end": "pt-southeast",
+      "line": []
+    },
+    {
+      "id": "bd-south-coast-east",
+      "start": "pt-southeast",
+      "end": "pt-river-mouth",
+      "line": []
+    }
+  ],
+  "provinces": [
+    {
+      "id": "pv-westmarch",
+      "name": "Westmarch",
+      "rings": [
+        [
+          {
+            "border": "bd-north-coast-west",
+            "reversed": false
+          },
+          {
+            "border": "bd-river",
+            "reversed": false
+          },
+          {
+            "border": "bd-south-coast-west",
+            "reversed": false
+          },
+          {
+            "border": "bd-west-coast",
+            "reversed": false
+          }
+        ],
+        [
+          {
+            "border": "bd-lake-shore",
+            "reversed": false
+          }
+        ]
+      ],
+      "values": {
+        "at-culture": "ch-westron",
+        "at-population": 12000,
+        "at-notes": "Lake Ondre lies in its heart.",
+        "at-coastal": true,
+        "at-geography": "gr-lakeland",
+        "at-states": "st-westmarch"
+      },
+      "history": {
+        "at-population": [
+          {
+            "date": "dt-1066",
+            "value": 15000
+          }
+        ],
+        "at-notes": [
+          {
+            "date": "dt-1204",
+            "value": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "pv-cote-d-estval",
+      "name": "Côte-d'Estval",
+      "rings": [
+        [
+          {
+            "border": "bd-north-coast-east",
+            "reversed": false
+          },
+          {
+            "border": "bd-east-coast",
+            "reversed": false
+          },
+          {
+            "border": "bd-south-coast-east",
+            "reversed": false
+          },
+          {
+            "border": "bd-river",
+            "reversed": true
+          }
+        ]
+      ],
+      "values": {
+        "at-culture": "ch-estvalais",
+        "at-population": 30500.5,
+        "at-coastal": true,
+        "at-geography": "gr-old-crown",
+        "at-states": "st-estval"
+      },
+      "history": {
+        "at-culture": [
+          {
+            "date": "dt-1066",
+            "value": "ch-westron"
+          },
+          {
+            "date": "dt-1204",
+            "value": "ch-estvalais"
+          }
+        ]
+      }
+    }
+  ],
+  "rivers": [
+    {
+      "id": "rv-little-brook",
+      "name": "Little Brook",
+      "line": [
+        150,
+        30,
+        158,
+        45,
+        170,
+        52,
+        180,
+        70
+      ],
+      "magnet": true,
+      "split": false,
+      "channel": false,
+      "channelWidth": 6
+    }
+  ],
+  "cities": [
+    {
+      "id": "ct-westhold",
+      "name": "Westhold",
+      "x": 25,
+      "y": 30,
+      "values": {
+        "at-culture": "ch-westron",
+        "at-population": 8000
+      },
+      "history": {
+        "at-population": [
+          {
+            "date": "dt-1066",
+            "value": 9000
+          }
+        ]
+      }
+    },
+    {
+      "id": "ct-estval",
+      "name": "Estval",
+      "x": 150,
+      "y": 80
+    }
+  ],
+  "background": {
+    "file": "two-kingdoms.background.png",
+    "x": 0,
+    "y": 0,
+    "width": 200,
+    "height": 100
+  },
+  "otherBackgrounds": [
+    {
+      "file": "two-kingdoms.background-2.jpg",
+      "x": 10,
+      "y": 20,
+      "width": 180,
+      "height": 60
+    }
+  ],
+  "backgroundAngles": {
+    "two-kingdoms.background.png": 12.5,
+    "two-kingdoms.background-2.jpg": -90,
+    "an-image-removed-long-ago.png": 30
+  },
+  "borderStyles": [
+    {
+      "name": "custom-desert",
+      "version": 1,
+      "displayName": "Desert border",
+      "big": {
+        "shape": "square",
+        "pieceLength": 56,
+        "maxDistance": 20,
+        "cornerVariety": 11,
+        "acuteShare": 0.18,
+        "widestTurn": 45
+      },
+      "small": {
+        "shape": "smooth",
+        "pieceLength": 14,
+        "maxDistance": 5.5,
+        "cornerVariety": 45,
+        "acuteShare": 0,
+        "widestTurn": 45
+      },
+      "roundCorners": false
+    }
+  ],
+  "look": {
+    "showNames": true,
+    "font": "Palatino Linotype",
+    "bold": false,
+    "italic": true,
+    "capitals": true,
+    "letterSpacing": 0.2,
+    "shape": "curved",
+    "sizeFactor": 0.8,
+    "smallestPixels": 10,
+    "textColour": "#402010",
+    "textOpacity": 0.9,
+    "outlineColour": "#fff8e8",
+    "outlineWidth": 0.08,
+    "hiddenModes": [
+      "provinces"
+    ],
+    "borders": "valuesOnly",
+    "valueBorderColour": "#202020",
+    "valueBorderPixels": 2,
+    "modeOrder": [
+      "at-states/rulers",
+      "provinces",
+      "at-gone-long-ago"
+    ],
+    "statePanel": false,
+    "statePanelAttributes": [
+      "at-system",
+      "at-faith"
+    ]
+  },
+  "characters": [
+    { "id": "ch-aldric", "name": "Aldric the Old", "sex": "male", "born": 1010, "bornText": "c. 1010", "died": 1066,
+      "lineage": "ln-westmarch",
+      "values": [ { "attribute": "at-faith", "value": "cf-old-gods" },
+                  { "attribute": "at-faith", "from": 1050, "value": "cf-sun" },
+                  { "attribute": "at-prestige", "value": 40 } ] },
+    { "id": "ch-matilda", "name": "Matilda", "sex": "female", "born": 1015, "died": 1080 },
+    { "id": "ch-edwin", "name": "Edwin", "sex": "male", "father": "ch-aldric", "mother": "ch-matilda", "born": 1040,
+      "notes": "Duke of Westmarch", "lineage": "ln-edwinings",
+      "values": [ { "attribute": "at-faith", "value": "cf-sun" }, { "attribute": "at-epithet", "from": 1070, "value": "the Builder" },
+                  { "attribute": "at-crowned", "value": true } ] },
+    { "id": "ch-osric", "name": "Osric", "father": "ch-aldric", "born": 1045, "outOfWedlock": true },
+    { "id": "ch-wenna", "name": "Wenna", "sex": "female", "adoptiveParents": ["ch-matilda"] }
+  ],
+  "lineages": [
+    { "id": "ln-westmarch", "name": "Westmarch", "label": "Dynasty", "colour": "#8d6e63", "founded": 990, "foundedText": "c. 990" },
+    { "id": "ln-riverfolk", "name": "Riverfolk", "label": "Clan", "colour": "#26a69a", "rule": "mother", "nameList": "River names" },
+    { "id": "ln-edwinings", "name": "Edwinings", "label": "House", "colour": "#5c6bc0",
+      "parents": ["ln-westmarch", "ln-riverfolk"], "rule": "higherRanked", "notes": "Founded by Edwin" }
+  ],
+  "marriages": [
+    { "id": "mg-aldric-matilda", "spouses": ["ch-aldric", "ch-matilda"], "married": 1035 },
+    { "id": "mg-edwin-first", "spouses": ["ch-edwin", "ch-wenna"], "married": 1060, "divorced": 1062, "divorcedText": "soon after" }
+  ],
+  "functions": [
+    { "id": "fn-duke", "state": "st-westmarch", "name": "Duke of Westmarch", "head": true },
+    { "id": "fn-council", "state": "st-westmarch", "name": "Council", "seats": 2,
+      "parliament": { "layout": "rows", "rows": 2, "seatShape": "square", "colourBy": "value:at-faith", "fromNewerApp": [1] } }
+  ],
+  "holdings": [
+    { "id": "hd-aldric", "character": "ch-aldric", "function": "fn-duke", "start": 1035 },
+    { "id": "hd-edwin", "character": "ch-edwin", "function": "fn-duke", "start": 1066 },
+    { "id": "hd-matilda", "character": "ch-matilda", "function": "fn-council", "start": 1040, "end": 1070 }
+  ],
+  "characterAttributes": [
+    { "id": "at-faith", "name": "Faith", "kind": "category", "tags": ["religion"],
+      "choices": [ { "id": "cf-old-gods", "name": "Old Gods", "colour": "#8d6e63" },
+                   { "id": "cf-sun", "name": "Sun Church", "colour": "#fbc02d", "nameList": "Sun names" } ] },
+    { "id": "at-prestige", "name": "Prestige", "kind": "number", "low": 0, "high": 100, "lowColour": "#ffffff", "highColour": "#6a1b9a" },
+    { "id": "at-epithet", "name": "Epithet", "kind": "text", "hidden": true },
+    { "id": "at-crowned", "name": "Crowned", "kind": "yesNo", "yesColour": "#3c8d4f", "noColour": "#c9cfd6" }
+  ],
+  "stateAttributes": [
+    { "id": "at-system", "name": "Political system", "kind": "category", "tags": ["laws"],
+      "choices": [ { "id": "cs-monarchy", "name": "Monarchy", "colour": "#8e24aa" },
+                   { "id": "cs-elective", "name": "Elective monarchy", "colour": "#43a047" } ] },
+    { "id": "at-levy", "name": "Levy size", "kind": "number", "low": 0, "high": 5000, "lowColour": "#ffffff", "highColour": "#b71c1c" },
+    { "id": "at-motto", "name": "Motto", "kind": "text", "hidden": true },
+    { "id": "at-serfdom", "name": "Serfdom", "kind": "yesNo", "yesColour": "#6d4c41", "noColour": "#c9cfd6" }
+  ],
+  "stateValues": [
+    { "state": "st-high-kingdom", "attribute": "at-system", "value": "cs-monarchy" },
+    { "state": "st-westmarch", "attribute": "at-system", "from": 1204, "value": "cs-elective" },
+    { "state": "st-westmarch", "attribute": "at-levy", "from": 1050, "value": 1200 },
+    { "state": "st-estval", "attribute": "at-motto", "value": "By the river" },
+    { "state": "st-estval", "attribute": "at-serfdom", "value": true }
+  ],
+  "relationKinds": [
+    { "id": "rk-alliance", "name": "Alliance", "colour": "#1e88e5" },
+    { "id": "rk-war", "name": "War", "colour": "#e53935", "fromNewerApp": "kept" }
+  ],
+  "relations": [
+    { "id": "rl-pact", "kind": "rk-alliance", "first": "st-high-kingdom", "second": "st-westmarch", "start": 1050 },
+    { "id": "rl-river-war", "kind": "rk-war", "first": "st-westmarch", "second": "st-estval", "start": 1100, "end": 1110 },
+    { "id": "rl-gone", "kind": "rk-war", "first": "st-estval", "second": "st-removed-long-ago" }
+  ],
+  "leagues": [
+    { "id": "lg-north", "name": "Northern League", "kind": "rk-alliance",
+      "members": [ { "state": "st-high-kingdom", "joined": 1000 },
+                   { "state": "st-estval", "joined": 1020, "left": 1060 },
+                   { "state": "st-estval", "joined": 1080 } ] }
+  ],
+  "flags": [
+    { "state": "st-high-kingdom", "file": "flag-1a2b3c4d5e6f.svg" },
+    { "state": "st-westmarch", "from": 1204, "file": "flag-0f9e8d7c6b5a.png", "fromNewerApp": "kept" },
+    { "state": "st-westmarch", "file": "flag-1a2b3c4d5e6f.svg" },
+    { "state": "st-removed-long-ago", "file": "flag-777777777777.jpg" }
+  ]
+}

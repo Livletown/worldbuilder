@@ -97,7 +97,7 @@ public static class ArchitectureTree
         // never use it. The lineage generator (spec 5.2) also takes new IDs
         // for the people it makes from 1.1 (StableIds).
         new("1-Model/1.10-Generators", Generators, new[] { Geometry, Attributes, Characters }),
-        // 1.11 (parliament view, format 1.23) places the seats of a function
+        // 1.11 (parliament view, format 1.24) places the seats of a function
         // and colours them by its holders' lineages or values: it reads the
         // characters (1.9) and the colours of values (1.3), and ExtraFields
         // (1.1). It changes nothing, so it needs no 1.5; 1.3 and 1.9 must

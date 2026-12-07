@@ -1,7 +1,7 @@
 // ParliamentPicture.cs
 //
 // WHAT: WHO sits in each seat of a parliament view, and in which colour
-// (format 1.23). Example: the Council of Ten at 1100, by Faith:
+// (format 1.24). Example: the Council of Ten at 1100, by Faith:
 //     Old Gods    ●●●●     4 seats
 //     Sun Church  ●●●      3 seats
 //     (no value)  ●        1 seat

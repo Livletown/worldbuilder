@@ -1,8 +1,9 @@
 // TransformToolPaint.cs
 //
 // WHAT: the drawing part of the Scale and rotate tool ("partial class"):
-// the dashed box round the selection, its four corner squares and the
-// round turning handle above it, and, while a handle is dragged, the
+// the dashed box round the selection, its four corner squares, its four
+// side squares (stretch one way, 0.43.0) and the round turning handle
+// above it, and, while a handle is dragged, the
 // selection's outlines resized and turned as they will be.
 //
 // WHY A SEPARATE FILE: TransformTool.cs reads as "what a press, a drag and
@@ -52,6 +53,14 @@ public sealed partial class TransformTool
             context.DrawRectangle(Brushes.White, solid, new Rect(at.X - HandlePixels, at.Y - HandlePixels, 2 * HandlePixels, 2 * HandlePixels));
         }
 
+        // The side squares are a little smaller, so they read as "one way only".
+        double side = HandlePixels * 0.75;
+        foreach (Position middle in Sides(box.Value))
+        {
+            Position at = viewport.ToScreen(middle);
+            context.DrawRectangle(Brushes.White, solid, new Rect(at.X - side, at.Y - side, 2 * side, 2 * side));
+        }
+
         Position handle = TurnHandle(box.Value, viewport);
         Position topMiddle = viewport.ToScreen(new Position((box.Value.MinX + box.Value.MaxX) / 2, box.Value.MinY));
         DrawSegment(context, solid, topMiddle, handle);
@@ -69,6 +78,21 @@ public sealed partial class TransformTool
         return AreaSelection.Rectangle(new Position(box.MinX, box.MinY), new Position(box.MaxX, box.MaxY));
     }
 
+    // The middles of the box's four sides: top, right, bottom, left (the
+    // order TransformTool.Pressed relies on).
+    private static List<Position> Sides(BoundingBox box)
+    {
+        double middleX = (box.MinX + box.MaxX) / 2;
+        double middleY = (box.MinY + box.MaxY) / 2;
+        return new List<Position>
+        {
+            new Position(middleX, box.MinY),
+            new Position(box.MaxX, middleY),
+            new Position(middleX, box.MaxY),
+            new Position(box.MinX, middleY),
+        };
+    }
+
     // The turning handle, in screen pixels: above the middle of the box's top.
     private static Position TurnHandle(BoundingBox box, Viewport viewport)
     {
@@ -84,7 +108,7 @@ public sealed partial class TransformTool
             return;
         }
 
-        ShapeTransform preview = new ShapeTransform(new Position(0, 0), centre, scale, angle);
+        ShapeTransform preview = new ShapeTransform(new Position(0, 0), centre, scaleX, scaleY, angle);
         Pen pen = new Pen(new SolidColorBrush(ToolSettings.StrokeColour), 2);
         if (selection.Selected.Count > MostOutlinesInPreview)
         {

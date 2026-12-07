@@ -470,6 +470,11 @@
       "height": 60
     }
   ],
+  "backgroundAngles": {
+    "two-kingdoms.background.png": 12.5,
+    "two-kingdoms.background-2.jpg": -90,
+    "an-image-removed-long-ago.png": 30
+  },
   "borderStyles": [
     {
       "name": "custom-desert",
@@ -551,8 +556,7 @@
   ],
   "functions": [
     { "id": "fn-duke", "state": "st-westmarch", "name": "Duke of Westmarch", "head": true },
-    { "id": "fn-council", "state": "st-westmarch", "name": "Council", "seats": 2,
-      "parliament": { "layout": "rows", "rows": 2, "seatShape": "square", "colourBy": "value:at-faith", "fromNewerApp": [1] } }
+    { "id": "fn-council", "state": "st-westmarch", "name": "Council", "seats": 2 }
   ],
   "holdings": [
     { "id": "hd-aldric", "character": "ch-aldric", "function": "fn-duke", "start": 1035 },

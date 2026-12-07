@@ -1,7 +1,7 @@
 // ParliamentWindow.cs (subset 3.3 Interface)
 //
 // WHAT: the PARLIAMENT VIEW of a function with several seats (format
-// 1.23, the project owner's request): its seats drawn as a half circle
+// 1.24, the project owner's request): its seats drawn as a half circle
 // (or a horseshoe, a round table, straight rows), each seat in the colour
 // of its member's party, faith, house... like a map mode, with a legend.
 //   ┌───────────────────────────────────────────────────────────────┐

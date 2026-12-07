@@ -1,6 +1,6 @@
 // ParliamentSeats.cs
 //
-// WHAT: WHERE the seats of a parliament view go (format 1.23). Given a
+// WHAT: WHERE the seats of a parliament view go (format 1.24). Given a
 // number of seats, a layout and a number of rows (ParliamentLook, subset
 // 1.9), it gives one position per seat and one seat size, in a box whose
 // top-left corner is (0, 0), Y growing DOWN as on the screen. The seats
