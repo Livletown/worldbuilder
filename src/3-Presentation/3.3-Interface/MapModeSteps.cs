@@ -1,6 +1,6 @@
 // MapModeSteps.cs (subset 3.3 Interface)
 //
-// WHAT: two small rules for the Select tool's clicks on map modes (0.34.0):
+// WHAT: two small rules for the Select tool's clicks on map modes (0.35.0):
 //   - Next: which mode a Ctrl+click shows: the next mode in the list
 //     (after the last one, the first again); a Ctrl+right click shows the
 //     previous one (before the first, the last);

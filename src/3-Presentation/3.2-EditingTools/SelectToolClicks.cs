@@ -1,7 +1,7 @@
 // SelectToolClicks.cs
 //
 // WHAT: the part of the Select tool ("partial class") that handles the two
-// clicks added in 0.34.0, at the project owner's request:
+// clicks added in 0.35.0, at the project owner's request:
 //   - a RIGHT click selects the whole group or state under the cursor, on
 //     the level the map mode shows (GroupOf, set by the window); with
 //     Shift (Cmd on a Mac) it adds that group or state to the selection,
@@ -29,7 +29,7 @@ public sealed partial class SelectTool
     /// <summary>
     /// When set, a RIGHT click selects a whole group or state: given a
     /// province's (or city's) ID, it returns every province and city of the
-    /// same group or state on the level shown (the name says "group"; since 0.34.0 it also serves states) (or that ID alone when it is in
+    /// same group or state on the level shown (the name says "group"; since 0.35.0 it also serves states) (or that ID alone when it is in
     /// none). Null: a right click selects one province, like a left click.
     /// </summary>
     public Func<string, IReadOnlyList<string>>? GroupOf { get; set; }

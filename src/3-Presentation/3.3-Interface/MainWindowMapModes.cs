@@ -12,7 +12,7 @@
 //     hides or shows it.
 //   - While a group level (or a state level) is shown, a RIGHT click with
 //     the Select tool selects the whole group or state (SelectTool.GroupOf,
-//     MainWindowLevelClicks.cs; a left click selects one province since 0.34.0).
+//     MainWindowLevelClicks.cs; a left click selects one province since 0.35.0).
 //
 // WHY: the project owner's rule (5 December 2026): each attribute the user creates
 // becomes its own map mode automatically. His choice for step 8 (decision

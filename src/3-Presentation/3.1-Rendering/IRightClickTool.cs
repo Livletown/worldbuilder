@@ -1,7 +1,7 @@
 // IRightClickTool.cs
 //
 // WHAT: an extra door for an editing tool that also wants a right CLICK
-// (press and release without moving). The Select tool uses it (0.34.0):
+// (press and release without moving). The Select tool uses it (0.35.0):
 // a right click selects the whole state or group under the cursor.
 //
 // WHY A SEPARATE INTERFACE: most tools leave the right button to the map

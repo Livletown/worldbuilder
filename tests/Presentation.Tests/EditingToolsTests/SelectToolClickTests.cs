@@ -1,6 +1,6 @@
 // SelectToolClickTests.cs
 //
-// WHAT: the Select tool's clicks of 0.34.0: a left click selects one
+// WHAT: the Select tool's clicks of 0.35.0: a left click selects one
 // province, a right click the whole group or state of the map mode shown
 // (Shift: added or taken out), a right DRAG still moves the map, and
 // Ctrl+click (Ctrl+right click) shows the next (previous) map mode, going

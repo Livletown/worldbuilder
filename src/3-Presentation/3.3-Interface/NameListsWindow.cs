@@ -3,10 +3,11 @@
 // WHAT: the "Name lists" window (spec 5.1 and 5.3), opened by Map > Name
 // lists... On the left, the lists of this computer, a box to make a new
 // one, Remove, Export... and Import... (NameListsWindowFiles.cs). On the
-// right, the selected list: its name (NameListsWindowRename.cs) and five
+// right, the selected list: its name (NameListsWindowRename.cs), five
 // boxes of names, one name per line (male first names, female first names,
-// lineage, state and province names). At the bottom, the default list and the share of
-// children named after a parent or grandparent.
+// lineage, state and province names), and "Paste a list..." to add names
+// from a CSV text (NameListsWindowPaste.cs). At the bottom, the default
+// list and the share of children named after a parent or grandparent.
 //
 // WHY THE CHANGES ARE SAVED WHEN THE WINDOW CLOSES: the lists are app
 // settings, not part of the map, so they are not undone with Ctrl+Z; the
@@ -229,7 +230,10 @@ public sealed partial class NameListsWindow : Window
             FillLists(working.Lists.Count > 0 ? working.Lists[0].Name : null);
             statusText.Text = "List '" + list.Name + "' removed (it is gone once the window closes).";
         };
-        details.Children.Add(remove);
+        StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        buttons.Children.Add(MakePasteButton());  // NameListsWindowPaste.cs
+        buttons.Children.Add(remove);
+        details.Children.Add(buttons);
     }
 
     // Puts the boxes of the list shown back into the working copy, with the two settings.

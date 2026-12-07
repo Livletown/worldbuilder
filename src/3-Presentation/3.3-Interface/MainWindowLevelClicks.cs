@@ -1,7 +1,7 @@
 // MainWindowLevelClicks.cs (subset 3.3 Interface)
 //
 // WHAT: another part of the MainWindow class ("partial class"): what the
-// Select tool's right click and Ctrl+click do with the map modes (0.34.0):
+// Select tool's right click and Ctrl+click do with the map modes (0.35.0):
 //   - right click: the window tells the tool (SelectTool.GroupOf) what
 //     "the whole thing under the cursor" is in the map mode shown: the
 //     group on the level shown (a group family's mode), or the state shown

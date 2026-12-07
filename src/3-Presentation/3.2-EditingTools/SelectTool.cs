@@ -4,9 +4,9 @@
 // project owner asked for Select and Move province to be one tool):
 //   - click a province: select it (and only it); Shift-click (or
 //     Cmd-click on a Mac): add it to the selection, or take it out;
-//   - RIGHT click (0.34.0): select the whole group or state the province
+//   - RIGHT click (0.35.0): select the whole group or state the province
 //     is in, on the level the map mode shows (Shift: add or take out);
-//   - Ctrl+click (0.34.0): show the next map mode in the list (Ctrl+right
+//   - Ctrl+click (0.35.0): show the next map mode in the list (Ctrl+right
 //     click: the previous one); SelectToolClicks.cs;
 //   - drag from empty space or from a province that is NOT selected:
 //     draw a rectangle (or, with Lasso on, a free shape); the provinces

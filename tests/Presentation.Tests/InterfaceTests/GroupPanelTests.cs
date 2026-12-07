@@ -4,7 +4,7 @@
 // family shows its largest level as a map mode; the panel places selected
 // provinces in a new or existing group (colouring the map); in a level's
 // map mode a RIGHT click with the Select tool selects the whole group (a
-// left click one province, since 0.34.0); in other map modes a right click
+// left click one province, since 0.35.0); in other map modes a right click
 // selects one province. Also a picture of the demo map
 // coloured by regions, for people (artifacts/visual-tests/group-map-mode.png).
 
