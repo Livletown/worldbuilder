@@ -116,7 +116,7 @@ public sealed class StateAttributesTests
             Assert.True(editor.Execute(new SetStateValueCommand("st-a", "at-system", null, AttributeValue.FromChoice("cs-monarchy"))).WasDone);
             Dispatcher.UIThread.RunJobs();
 
-            Assert.Contains(window.MapModes, mode => mode.LevelId == SystemMode && mode.Name == "Realms: Political system");
+            Assert.Contains(window.MapModes, mode => mode.LevelId == SystemMode && mode.Name == "Realms: Political system (top states)");
             window.ShowMapMode("at-s", SystemMode);
             Dispatcher.UIThread.RunJobs();
             Assert.True(MapImages.Near(Color.FromRgb(Monarchy.Red, Monarchy.Green, Monarchy.Blue), GroupPanelTests.PixelAt(window, view, East)));
@@ -139,12 +139,35 @@ public sealed class StateAttributesTests
         AttributeBook book = AttributeBook.Empty.WithNewAttribute(OneState());
         CharacterBook people = CharacterBook.Empty.WithStateAttribute(PoliticalSystem())
             .WithStateAttribute(AttributeDefinition.MakeText("at-motto", "Motto").WithLabels(new string[0], true));
-        Assert.Equal(new[] { "Provinces", "Realms: top states", "Realms: Political system" },
+        Assert.Equal(new[] { "Provinces", "Realms: top states", "Realms: Political system (top states)" },
             MapModeList.Build(book, false, null, null, people).ConvertAll(mode => mode.Name));
-        Assert.Contains("Realms: Motto", MapModeList.Build(book, true, null, null, people).ConvertAll(mode => mode.Name));
+        Assert.Contains("Realms: Motto (top states)", MapModeList.Build(book, true, null, null, people).ConvertAll(mode => mode.Name));
 
         // The tag "laws": Realms has no tag, but its Political system does.
-        Assert.Equal(new[] { "Provinces", "Realms: Political system" }, MapModeList.Build(book, true, "laws", null, people).ConvertAll(mode => mode.Name));
+        Assert.Equal(new[] { "Provinces", "Realms: Political system (top states)" }, MapModeList.Build(book, true, "laws", null, people).ConvertAll(mode => mode.Name));
+    }
+
+    [Fact]
+    public void Nested_states_give_one_mode_per_level_and_a_lost_level_falls_back_to_the_top()
+    {
+        AttributeDefinition nested = AttributeDefinition.MakeStates("at-s", "Realms", new[] { new LinkKind("lk-sub", "Substate", true) },
+            new[]
+            {
+                new PoliticalState("st-a", "Runios", new MapColour(1, 2, 3), null, null),
+                new PoliticalState("st-b", "Duchy", new MapColour(4, 5, 6), "st-a", "lk-sub"),
+            });
+        AttributeBook book = AttributeBook.Empty.WithNewAttribute(nested);
+        CharacterBook people = CharacterBook.Empty.WithStateAttribute(PoliticalSystem());
+        List<MapModeEntry> modes = MapModeList.Build(book, true, null, null, people);
+        Assert.Equal(new[] { "Provinces", "Realms: top states", "Realms: 1 level down", "Realms: Political system (top states)",
+            "Realms: Political system (1 level down)" }, modes.ConvertAll(mode => mode.Name));
+        Assert.Equal(new[] { "Provinces", "Realms: Political system (top states)", "Realms: Political system (2 levels down)" },
+            MapModeList.Build(book, true, "laws", id => 2, people).ConvertAll(mode => mode.Name).FindAll(name => name != "Realms: Political system (1 level down)"));
+
+        // A saved level that is gone (here level 3) falls back to the attribute's top-level mode.
+        Assert.Equal(4, MapModeList.PositionOf(modes, "at-s", "state-value:1:at-system"));
+        Assert.Equal(3, MapModeList.PositionOf(modes, "at-s", "state-value:3:at-system"));
+        Assert.Equal(1, MapModeList.PositionOf(modes, "at-s", "depth-7"));
     }
 
     [Fact]
@@ -167,7 +190,7 @@ public sealed class StateAttributesTests
         };
         Assert.Equal(Color.FromRgb(Monarchy.Red, Monarchy.Green, Monarchy.Blue), scene.ColouringAt(null).ColourOf(editor.Map.Provinces[0]));
         MapLegend legend = scene.LegendAt(null);
-        Assert.Equal("Realms: Political system", legend.Title);
+        Assert.Equal("Realms: Political system (top states)", legend.Title);
         Assert.Equal("Monarchy", legend.Entries[0].Label);
     }
 }
