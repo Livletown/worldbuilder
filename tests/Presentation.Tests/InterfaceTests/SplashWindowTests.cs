@@ -1,8 +1,8 @@
 // SplashWindowTests.cs
 //
-// WHAT: the splash window shown at start (0.34.0): it shows the icon, the
+// WHAT: the splash window shown at start (0.35.0): it shows the icon, the
 // name, the motto and the version (picture for people:
-// artifacts/visual-tests/splash-screen-0.34.0.png); the start-up order
+// artifacts/visual-tests/splash-screen-0.35.0.png); the start-up order
 // shows the main window only after the waiting time, then closes the
 // splash; a key press skips the wait; the main window is built only once;
 // closing the splash early brings the main window instead of quitting; an
@@ -48,7 +48,7 @@ public sealed class SplashWindowTests
             Assert.StartsWith("Version ", SplashWindow.VersionLine());
 
             using Bitmap picture = splash.CaptureRenderedFrame()!;
-            MapImages.Save(picture, "splash-screen-0.34.0.png");
+            MapImages.Save(picture, "splash-screen-0.35.0.png");
 
             // The icon's red banner is drawn in the upper middle of the card.
             Color banner = MapImages.PixelAt(picture, (int)(SplashWindow.CardWidth / 2), 110);

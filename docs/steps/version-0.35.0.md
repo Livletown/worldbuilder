@@ -1,4 +1,4 @@
-# Report: version 0.34.0, splash screen at start (7 December 2026)
+# Report: version 0.35.0, splash screen at start (7 December 2026)
 
 The project owner's request: a beautiful screen with the app's icon and
 its name, shown for 3 seconds when the app opens. No file format change.
@@ -25,7 +25,7 @@ its name, shown for 3 seconds when the app opens. No file format change.
   only after the waiting time and the splash closes; a key skips the
   wait; the main window is built once; an early close opens the main
   window; an error closes the splash and is thrown again). Picture:
-  `artifacts/visual-tests/splash-screen-0.34.0.png`.
+  `artifacts/visual-tests/splash-screen-0.35.0.png`.
 
 ## Why built this way
 - The main window is built while the splash is shown, after the fade-in

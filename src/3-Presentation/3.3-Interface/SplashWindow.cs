@@ -7,7 +7,7 @@
 // decides how it looks.
 //
 // WHY: the project owner asked for a "beautiful screen with the app logo
-// and its name" for 3 seconds at start (0.34.0). The colours are taken
+// and its name" for 3 seconds at start (0.35.0). The colours are taken
 // from the icon itself (packaging/icon/worldbuilder-icon.svg: parchment
 // #E6D0A4, frame #C8A06A, banner red #A3302E, pole brown #6E4126), so
 // the card and the icon look like one picture.
@@ -113,7 +113,7 @@ public sealed class SplashWindow : Window
         get { return icon != null; }
     }
 
-    /// <summary>The version line shown at the bottom, for example "Version 0.34.0" (for tests).</summary>
+    /// <summary>The version line shown at the bottom, for example "Version 0.35.0" (for tests).</summary>
     internal static string VersionLine()
     {
         return "Version " + MainWindow.DescribeVersion();
