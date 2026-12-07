@@ -21,3 +21,5 @@
 **Not here yet.** Style and roughness brush (after the terrain style lab, step 5).
 
 **0.16.0.** `IUndoesOwnSteps.cs`: Ctrl+Z first takes back a tool's own unfinished steps (Draw straight nodes, an Edit shape drag, image moves, island groups). Edit shape also edits lone lines and rivers (`ShapeLine.cs`, `ShapeToolTargets.cs`); Select moves cities, rivers and lone lines with the selection (`SelectToolMoveFeatures.cs`); the Island tool places several groups with Shift (`IslandToolGroups.cs`).
+
+**0.42.0.** River tool: "Stick to borders" (`RiverTool.StickToBorders`), and a square handle halfway along the selected river that moves it (`RiverToolMove.cs`, with `MoveSelectionCommand`).

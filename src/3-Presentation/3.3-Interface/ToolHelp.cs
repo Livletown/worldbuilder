@@ -36,7 +36,7 @@ public static class ToolHelp
         (ToolChoice.Paint, "Paint", "B",
             "Paint: sweep over provinces to give them the value chosen above (map mode shown). Shift-click picks up a value."),
         (ToolChoice.River, "River", "R",
-            "River: draw a river with the left button (effects in the bar above); click a river to select it."),
+            "River: draw a river with the left button (effects in the bar above; \"Stick to borders\" puts it exactly on borders it is drawn along); click a river to select it, drag its square handle to move it."),
         (ToolChoice.City, "City", "C",
             "City: click to add a city; click or drag a city to select or move it. Delete removes the selected one."),
         (ToolChoice.Island, "Island", "I",
