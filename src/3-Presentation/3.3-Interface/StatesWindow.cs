@@ -10,6 +10,7 @@
 //     window was opened);
 //   - its links through history, and a row to link it under another state
 //     from a date (StatesWindowLinks.cs);
+//   - "Absorb" another state, or "Release" this one (StatesWindowAbsorb.cs);
 //   - its functions ("King of Runios") and who holds them when (format
 //     1.15, StatesWindowFunctions.cs);
 //   - its attributes (laws, political system...) and their dated values
@@ -258,6 +259,7 @@ public sealed partial class StatesWindow : Window
         }
 
         details.Children.Add(MakeLinksArea(attribute, state));  // StatesWindowLinks.cs
+        details.Children.Add(MakeAbsorbArea(attribute, state));  // StatesWindowAbsorb.cs
         details.Children.Add(MakeFunctionsArea(state));  // StatesWindowFunctions.cs
         details.Children.Add(MakeStateAttributesArea(state));  // StatesWindowAttributes.cs
         Button remove = new Button { Content = "Remove state" };

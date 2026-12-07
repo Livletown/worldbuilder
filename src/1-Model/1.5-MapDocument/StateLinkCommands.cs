@@ -91,26 +91,8 @@ public sealed class SetStateLinkCommand : ITimeCommand
             return TimeEdit.Refused("This date no longer exists.");
         }
 
-        PoliticalState linked = date == null ? state.WithLink(upperId, kindId) : LinkedAt(state, date, DateOrders.Of(history.Timeline));
+        PoliticalState linked = StateLinks.LinkedAt(state, date, DateOrders.Of(history.Timeline), upperId, kindId);
         return StateLinks.Store(history, attribute, linked);
-    }
-
-    // The state with a link change at the date: replaces a change already
-    // there, or none is written when it gives back the link of just before.
-    private PoliticalState LinkedAt(PoliticalState state, HistoryDate date, IReadOnlyDictionary<string, double> orders)
-    {
-        List<StateLinkChange> changes = new List<StateLinkChange>(state.LinkChanges);
-        changes.RemoveAll(change => change.DateId == date.Id);
-        StateLinkChange? before = AttributeDefinition.LinkChangeInEffect(state.WithLinkChanges(changes), orders, date.Order);
-        string? upperBefore = before == null ? state.UpperId : before.UpperId;
-        string? kindBefore = before == null ? state.KindId : before.KindId;
-        if (upperBefore != upperId || kindBefore != kindId)
-        {
-            changes.Add(new StateLinkChange(date.Id, upperId, kindId));
-            changes.Sort((first, second) => orders[first.DateId].CompareTo(orders[second.DateId]));
-        }
-
-        return state.WithLinkChanges(changes);
     }
 }
 
@@ -165,15 +147,66 @@ public sealed class CancelStateLinkCommand : ITimeCommand
     }
 }
 
-// Stores one changed state in its attribute, after the checks both commands share.
+// What the link commands share (also used by absorption and release,
+// StateAbsorption.cs and StateRelease.cs): writing a link at a date, and
+// storing changed states after the checks.
 internal static class StateLinks
 {
+    // The state with the link "under upperId, as kindId" from a date on
+    // (from the start when the date is null). At a date, it replaces a
+    // change already there, and none is written when it gives back the
+    // link of just before (the history keeps only real changes).
+    public static PoliticalState LinkedAt(PoliticalState state, HistoryDate? date, IReadOnlyDictionary<string, double> orders,
+        string? upperId, string? kindId)
+    {
+        if (date == null)
+        {
+            return state.WithLink(upperId, kindId);
+        }
+
+        List<StateLinkChange> changes = new List<StateLinkChange>(state.LinkChanges);
+        changes.RemoveAll(change => change.DateId == date.Id);
+        StateLinkChange? before = AttributeDefinition.LinkChangeInEffect(state.WithLinkChanges(changes), orders, date.Order);
+        string? upperBefore = before == null ? state.UpperId : before.UpperId;
+        string? kindBefore = before == null ? state.KindId : before.KindId;
+        if (upperBefore != upperId || kindBefore != kindId)
+        {
+            changes.Add(new StateLinkChange(date.Id, upperId, kindId));
+            changes.Sort((first, second) => orders[first.DateId].CompareTo(orders[second.DateId]));
+        }
+
+        return state.WithLinkChanges(changes);
+    }
+
+    // Stores one changed state; refused when nothing changes.
     public static TimeEdit Store(TimedAttributes history, AttributeDefinition attribute, PoliticalState changed)
     {
+        TimeEdit edit = StoreMany(history, attribute, new List<PoliticalState> { changed });
+        if (edit.History != null && edit.History.Starting.Find(attribute.Id)!.SameAs(attribute))
+        {
+            // Refused rather than done: an empty step would sit in the undo list.
+            return TimeEdit.Refused("Nothing changes: the state already has this link at that date.");
+        }
+
+        return edit;
+    }
+
+    // Stores several changed states at once, refused when the links would
+    // go round in a circle at the start or at any date. Unlike Store, a
+    // result with nothing changed is given back as done: the caller may
+    // change values too, and decides itself.
+    public static TimeEdit StoreMany(TimedAttributes history, AttributeDefinition attribute, IReadOnlyList<PoliticalState> changed)
+    {
+        Dictionary<string, PoliticalState> byId = new Dictionary<string, PoliticalState>(StringComparer.Ordinal);
+        foreach (PoliticalState state in changed)
+        {
+            byId[state.Id] = state;
+        }
+
         List<PoliticalState> states = new List<PoliticalState>();
         foreach (PoliticalState state in attribute.States)
         {
-            states.Add(state.Id == changed.Id ? changed : state);
+            states.Add(byId.TryGetValue(state.Id, out PoliticalState? newer) ? newer : state);
         }
 
         // The attribute's own rules refuse a circle at the start (with a
@@ -196,12 +229,6 @@ internal static class StateLinks
             return TimeEdit.Refused("This link would put the state under itself (through other states) at " + circleDate + ".");
         }
 
-        if (result.SameAs(attribute))
-        {
-            // Refused rather than done: an empty step would sit in the undo list.
-            return TimeEdit.Refused("Nothing changes: the state already has this link at that date.");
-        }
-
-        return TimeEdit.Done(history.WithStoredAttribute(result));
+        return TimeEdit.Done(result.SameAs(attribute) ? history : history.WithStoredAttribute(result));
     }
 }
