@@ -132,7 +132,7 @@ public sealed partial class FamilyTreeWindow
         backButton.IsEnabled = visitedHouses.Count > 0;
         HouseTree = focus == null ? LineageTree.Empty : LineageTreeLayout.Build(book, focus.Id);
         LineageTreeDrawing drawing = new LineageTreeDrawing(book, HouseTree, CentreOnHouse);
-        scroller.Content = drawing.Canvas;
+        ShowDrawing(drawing.Canvas);  // FamilyTreeWindowZoom.cs
         dateText.Text = focus == null
             ? "This lineage no longer exists: use Go to... to pick another."
             : "Older lineages above, younger ones below. Click a lineage to draw the view around it.";

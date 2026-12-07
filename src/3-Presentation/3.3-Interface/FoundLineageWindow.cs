@@ -38,7 +38,7 @@ public sealed class FoundLineageWindow : Window
     private readonly TextBox labelBox = new TextBox { Text = "House", Width = 200 };
     private readonly StackPanel secondLine = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
     private readonly StackPanel peopleList = new StackPanel { Spacing = 2 };
-    private readonly TextBlock problemText = new TextBlock { Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
     private readonly List<string> memberIds = new List<string>();
     private string? secondId;
     private FoundLineageCommand? result;

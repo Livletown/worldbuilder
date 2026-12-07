@@ -52,7 +52,7 @@ public sealed partial class FunctionsWindow : Window
     private readonly Action<string> status;
     private readonly ListBox functionList = new ListBox();
     private readonly DockPanel right = new DockPanel { Margin = new Thickness(12, 0, 0, 0) };
-    private readonly TextBlock problemText = new TextBlock { Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
     private string? shownFunctionId;
     private bool fillingList;  // true while the list is refilled: its selection events are not the user's
 
@@ -255,7 +255,7 @@ public sealed partial class FunctionsWindow : Window
         string? overfilled = SeatCheck.Problem(session.Editor.Characters, function.Id);
         if (overfilled != null)
         {
-            top.Children.Add(new TextBlock { Text = overfilled, Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap });
+            top.Children.Add(new TextBlock { Text = overfilled, Classes = { "problem" }, TextWrapping = TextWrapping.Wrap });
         }
 
         // The problem line is kept from one redraw to the next: take it out of the old one first.

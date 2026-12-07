@@ -13,6 +13,11 @@
 //
 // WHY SHAPES ON A CANVAS (not one big picture): each box is a control, so
 // it can be clicked, and the canvas grows with the tree inside a scroller.
+//
+// WHY FIXED COLOURS (not the theme's): the boxes are white in every theme,
+// so their text is always dark (LegendBox.TextColour). Left to the theme,
+// it turned white in dark mode and the boxes looked empty. The lines are a
+// middle grey that shows both on a white and on a black window.
 
 using System;
 using System.Collections.Generic;
@@ -41,7 +46,10 @@ public sealed class FamilyTreeDrawing
     private const double RowHeight = 110;    // box height plus the room for lines
     private const double Margin = 30;
 
-    private static readonly IBrush LineBrush = new SolidColorBrush(Color.FromRgb(0x55, 0x55, 0x60));
+    /// <summary>The colour of all text in the boxes: dark, whatever the theme (see the file header).</summary>
+    public static readonly IBrush TextBrush = new SolidColorBrush(LegendBox.TextColour);
+
+    private static readonly IBrush LineBrush = new SolidColorBrush(Color.FromRgb(0x80, 0x80, 0x88));
     private static readonly IBrush MarriageBrush = new SolidColorBrush(Color.FromRgb(0xB0, 0x40, 0x40));
 
     private readonly Dictionary<string, Point> topLeft = new Dictionary<string, Point>(StringComparer.Ordinal);
@@ -112,17 +120,17 @@ public sealed class FamilyTreeDrawing
     private void DrawBox(TreeBox box, Character person, Lineage? lineage, double? shownNumber, Action<string> clicked)
     {
         StackPanel text = new StackPanel { Spacing = 1, HorizontalAlignment = HorizontalAlignment.Center };
-        text.Children.Add(new TextBlock { Text = person.ShownName, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center });
+        text.Children.Add(new TextBlock { Foreground = TextBrush, Text = person.ShownName, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center });
         string years = person.YearsText + (person.OutOfWedlock ? (person.YearsText.Length > 0 ? " · " : "") + "out of wedlock" : "");
         if (years.Length > 0)
         {
-            text.Children.Add(new TextBlock { Text = years, FontSize = 11, Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Center });
+            text.Children.Add(new TextBlock { Foreground = TextBrush, Text = years, FontSize = 11, Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Center });
         }
 
         bool alive = shownNumber == null || LifeSpan.IsAliveAt(person, shownNumber.Value);
         if (shownNumber != null)
         {
-            text.Children.Add(new TextBlock { Text = LifeSpan.InWords(person, shownNumber.Value), FontSize = 11, Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Center });
+            text.Children.Add(new TextBlock { Foreground = TextBrush, Text = LifeSpan.InWords(person, shownNumber.Value), FontSize = 11, Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Center });
         }
 
         Border frame = new Border

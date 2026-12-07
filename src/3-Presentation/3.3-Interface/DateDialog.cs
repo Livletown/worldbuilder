@@ -24,7 +24,7 @@ public sealed class DateDialog : Window
 {
     private readonly TextBox labelBox = new TextBox();
     private readonly TextBox numberBox = new TextBox();
-    private readonly TextBlock problemText = new TextBlock { Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
 
     private DateDialog(HistoryDate? existing, double suggestedNumber)
     {

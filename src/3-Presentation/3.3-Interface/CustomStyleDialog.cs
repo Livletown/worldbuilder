@@ -49,7 +49,7 @@ public sealed class CustomStyleDialog : Window
 
     private readonly CustomStyleDraft draft;
     private readonly Canvas preview = new Canvas { Width = PreviewWidth, Height = PreviewHeight, Background = Brushes.White };
-    private readonly TextBlock problemText = new TextBlock { Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
 
     // The preview is redrawn 200 ms after the last change, not on every
     // slider tick: a detailed style can take most of a second to draw, and

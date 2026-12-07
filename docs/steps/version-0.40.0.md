@@ -1,77 +1,50 @@
-# Report: version 0.40.0, the Functions window and the date generator (7 December 2026)
+# Report: version 0.40.0, family tree in dark mode, and its zoom (7 December 2026)
 
-The project owner's request: the functions editor must stay usable "when
-there will be 100 kings for one state", "maybe it would be better to be
-able to select only some functions"; and "a date generator (a simple
-thing: a random number between the last year of the previous holder, and
-the death of the new holder, with possibility to automatically take the
-death of the new holder and not a number before)". No file format change.
+The project owner's report: in the family tree, with Windows in dark mode,
+only empty white rectangles were visible. And his request: "allow the
+possibility to zoom out more in family trees". No file format change.
 
 ## What was built
-- **Model**:
-  - `HoldingDates` (subset 1.10 Generators): `Generate` makes up the end
-    of one holding (a random whole year from the start + 1 to the
-    holder's death, or the death itself with "until death");
-    `GenerateAll` dates every holding of a function; `InOrder` sorts a
-    function's holdings by start; `StartForNewHolder` says where a new
-    holder starts.
-  - `ChangeHoldingsCommand` (subset 1.5): changes several holdings of one
-    function in ONE undo step, checking the seats once on the result.
-- **Screen** (subset 3.3):
-  - `FunctionsWindow.cs` (+ `FunctionsWindowHolders.cs`,
-    `FunctionsWindowFilter.cs`, `FunctionsWindowDates.cs`): the state's
-    functions on the left (one shown at a time, with its number of
-    holders, "♛" for the head of state), a box to add one; on the right
-    the function's name, seats, head of state, then the holders in a
-    table: "Find a holder", "Years ... to ...", sortable "Holder", "From",
-    "To" columns, one line per holder with "from", "to", "⚄" (generate),
-    "Save" and "✕"; under it "Add holder...", "Generate all dates" and
-    "until death". It does not block the other windows, follows every
-    change of the characters (an undo in the main window, a death typed
-    elsewhere), and answers Ctrl+Z / Ctrl+Y.
-  - `StatesWindowFunctions.cs`: the States window now only sums up each
-    function (name, holders, who holds it at the date shown; a click
-    opens the Functions window on it), with "Functions..." and the "New
-    function" box.
-
-## Choices
-- The project owner's choice (decision card, 7 December 2026): a
-  separate Functions window, among four layouts.
-- Inferred: "the previous holder" is the holding just before in start
-  order, for one-seat functions only; its "last year" is its end, or its
-  holder's death. An empty start takes it; a typed start is kept by "⚄".
-- Inferred: a reign lasts at least one year when the dates allow it.
-- Inferred: "Generate all dates" on a one-seat function builds a chain:
-  each holder starts where the one before ended (typed starts are
-  replaced: keeping them would leave gaps that grow at each new click).
-  On a function with several seats each holder is dated on its own.
-- Inferred: a new holder of a one-seat function starts at the last
-  holder's last year, so that a list of kings can be typed in a row.
-- Holders with no death year are not dated, and are named.
+- **Dark mode fix** (established, seen on his screenshot): the boxes of the
+  family tree and of the house view are always white, but their text took
+  the theme's colour, which is white in dark mode. The text is now always
+  dark (`LegendBox.TextColour`, as the legend and state panel already do),
+  in `FamilyTreeDrawing.cs` and `LineageTreeDrawing.cs`. The lines are a
+  middle grey (was dark grey, hard to see on black), and the purple lines
+  of the house view are a little lighter, for the same reason.
+- **Other windows checked**: the texts that say what is wrong (name already
+  used, unreadable date...) were dark red, hard to read on the black window
+  of dark mode. They now have the class `problem` (13 places), styled in
+  `App.axaml` with a red per theme: deep red (#B00020) on light, soft red
+  (#FF8A80) on dark. The splash screen, legend and state panel already used
+  fixed colours on their own light backgrounds, so they were fine. The
+  border style preview is black on white on purpose (a picture of a map).
+- **Zoom** (`FamilyTreeWindowZoom.cs`, a new part of the family tree
+  window): "−" and "+" buttons with the percentage between them, "Fit" (the
+  whole tree in the window), and Ctrl (Cmd on a Mac) + mouse wheel. Steps
+  from 10 % to 200 %. The zoom stays when another person or lineage is
+  clicked, and works in the house view too.
+- The hint "Show a history date..." is now on its own line under the
+  buttons, so the longer button row never cuts it off.
 
 ## Tests
-- `GeneratorTests/HoldingDatesTests.cs` (11): ranges, same seed same
-  year, until death, chains, several seats, problems, the command.
-- `InterfaceTests/FunctionsWindowTests.cs`: 100 kings found, narrowed,
-  sorted, dated in one undo step; the window follows an undo.
-- `InterfaceTests/FunctionsTests.cs` updated for the summary.
+`FamilyTreeLookTests.cs`: in dark mode, every text in the boxes of the tree
+and of the house view is dark; the "problem" red differs per theme; zoom
+steps, Fit, "−", and the zoom kept after a click and in the house view.
+A picture `family-tree-dark-mode.png` is saved with the visual tests.
+All 1,509 tests pass locally.
 
 ## Review
-An independent review found 12 points: 9 fixed (several-seat functions
-not chained, new king after one with no end, Ctrl+Z in the window, one
-Functions window per States window, refusal message kept, header, file
-split, tooltip, sorting written out); the chain replacing typed starts is
-kept on purpose (see Choices); the States window's summary refreshing
-live and the main window being usable while the States window is open
-come with the non-blocking windows change shipped in the same version;
-a number typed but not saved in a line is lost when something else
-changes (written in the window's header).
+An independent review found no blocking bug. Fixed: fast wheel or touchpad
+zooming drifted the view (the next zoom now starts from the point about to
+be shown) and a touchpad could jump many steps at once (small movements are
+now added up to whole notches); comments. Not fixed (cosmetic): "Fit"
+measures the window while scroll bars are showing, so it can choose one
+step smaller than needed.
 
 ## Not done
-- Natural number order in the name sort ("Ruler 9" comes after "Ruler 89").
-- The search and years are forgotten when the window is closed.
+- No Ctrl + plus / minus keys and no pinch-to-zoom.
 
 ## What to try in the app
-States window > a state > "Functions...": add a few holders, tick "until
-death" or not, press "Generate all dates", then Ctrl+Z; type part of a
-name in "Find a holder"; click the column titles.
+Open Map > Family tree... with Windows in dark mode: names should be
+readable. Press "−" several times or "Fit", or hold Ctrl and turn the wheel.
