@@ -19,7 +19,7 @@ namespace Worldbuilder.Storage.FormatAndVersions;
 
 internal static partial class CharactersJson
 {
-    /// <summary>Reads the eight lists (lineages in LineagesJson.cs, functions and holdings in FunctionsJson.cs, character attributes in CharacterAttributesJson.cs, state attributes and values in StateAttributesJson.cs): an empty book when the file has none (problems are added for wrong fields).</summary>
+    /// <summary>Reads the eleven lists (lineages in LineagesJson.cs, functions and holdings in FunctionsJson.cs, character attributes in CharacterAttributesJson.cs, state attributes and values in StateAttributesJson.cs, relation kinds, relations and leagues in RelationsJson.cs): an empty book when the file has none (problems are added for wrong fields).</summary>
     /// <param name="top">The top of the file.</param>
     /// <param name="problems">Where problems are added.</param>
     /// <returns>The book of characters.</returns>
@@ -71,6 +71,11 @@ internal static partial class CharactersJson
         }
 
         List<StateValue> stateValues = StateAttributesJson.ReadValues(top, stateAttributesById, problems);
+
+        // The relations between states (format 1.19).
+        List<RelationKind> relationKinds = RelationsJson.ReadKinds(top, problems);
+        List<StateRelation> relations = RelationsJson.ReadRelations(top, problems);
+        List<League> leagues = RelationsJson.ReadLeagues(top, problems);
         int before = problems.Count;
         if (before > 0)
         {
@@ -127,9 +132,11 @@ internal static partial class CharactersJson
             problems.Add(FieldNames.StateValues + ": " + problem);
         }
 
+        RelationsJson.AddRuleProblems(relationKinds, relations, leagues, problems);
         return problems.Count > before
             ? CharacterBook.Empty
-            : new CharacterBook(characters, marriages, lineages, functions, holdings, attributes, stateAttributes, stateValues);
+            : new CharacterBook(characters, marriages, lineages, functions, holdings, attributes, stateAttributes, stateValues,
+                relationKinds, relations, leagues);
     }
 
     private static Character ReadCharacter(JsonFieldReader item, Dictionary<string, AttributeDefinition> attributes, List<string> problems)

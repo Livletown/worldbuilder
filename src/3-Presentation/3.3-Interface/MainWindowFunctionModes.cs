@@ -3,7 +3,8 @@
 // WHAT: another part of the MainWindow class ("partial class"): the map
 // modes that come from functions of states (format 1.15: "Rulers",
 // "Rulers' lineages", "Holders of ..."; format 1.18 the state attributes'
-// modes): their colouring, their legend
+// modes; format 1.19 the relations mode, drawn with ShownModeKey, which
+// adds the chosen state, MainWindowRelations.cs): their colouring, their legend
 // and the status-line text for the hovered province. What to show is
 // decided in the model (FunctionMapModes.cs, subset 1.9); this file only
 // connects it to the window, so MainWindowMapModes.cs stays shorter.
@@ -22,14 +23,14 @@ public sealed partial class MainWindow
     private FunctionColouring FunctionColouringOf(EditingSession shown)
     {
         return new FunctionColouring(() => shown.Editor.Attributes, () => shown.Editor.Characters,
-            () => CharactersWindow.ShownNumber(shown.Editor), ShownAttributeId!, ShownLevelId!);
+            () => CharactersWindow.ShownNumber(shown.Editor), ShownAttributeId!, ShownModeKey!);
     }
 
     // The legend of the shown function mode, counting these provinces and cities.
     private MapLegend FunctionLegendOf(EditingSession shown, List<string> ids)
     {
         double at = FunctionMapModes.NumberLookedAt(CharactersWindow.ShownNumber(shown.Editor));
-        return FunctionMapModes.LegendOf(shown.Editor.Attributes, ShownAttributeId!, shown.Editor.Characters, ShownLevelId!, at, ids);
+        return FunctionMapModes.LegendOf(shown.Editor.Attributes, ShownAttributeId!, shown.Editor.Characters, ShownModeKey!, at, ids);
     }
 
     // "States: rulers: Robert and Hugh" (or "States: Political system:
@@ -39,6 +40,6 @@ public sealed partial class MainWindow
         CharacterBook people = shown.Editor.Characters;
         string? own = value == null || !value.Fits(states) ? null : value.ChoiceId;
         double at = FunctionMapModes.NumberLookedAt(CharactersWindow.ShownNumber(shown.Editor));
-        return FunctionMapModes.TitleOf(states, ShownLevelId!, people) + ": " + FunctionMapModes.ShownInWords(states, own, people, ShownLevelId!, at);
+        return FunctionMapModes.TitleOf(states, ShownModeKey!, people) + ": " + FunctionMapModes.ShownInWords(states, own, people, ShownModeKey!, at);
     }
 }

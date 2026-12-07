@@ -21,7 +21,10 @@
 //     attribute, each province in the colour of the value of its state
 //     (or the nearest state above with a value): StateValueMapModes.cs.
 //     These modes show values, not holders: ItemsShown and ShownInWords
-//     (FunctionMapModesLegend.cs) are the doors that work for every mode.
+//     (FunctionMapModesLegend.cs) are the doors that work for every mode;
+//   - "relations of <state>" (format 1.19, spec 2.5): the partners of a
+//     chosen state, in the colours of the kinds of relation:
+//     RelationMapModes.cs.
 //
 // WHICH NAMES GET A "HOLDERS" MODE (inferred, to keep the list short):
 // every name of a function that is not head of state, and the names of
@@ -61,18 +64,19 @@ public static partial class FunctionMapModes
 
     /// <summary>True when a level key is one of these map modes.</summary>
     /// <param name="key">A level key, or null.</param>
-    /// <returns>True for "rulers", "rulers-lineage", "holders:...", "ruler-value:..." and "state-value:...".</returns>
+    /// <returns>True for "rulers", "rulers-lineage", "holders:...", "ruler-value:...", "state-value:..." and "relations...".</returns>
     public static bool IsFunctionMode(string? key)
     {
         return key == RulersKey || key == RulersLineageKey || (key != null && key.StartsWith(HoldersPrefix, StringComparison.Ordinal))
-            || IsRulerValueKey(key) || IsStateValueKey(key);
+            || IsRulerValueKey(key) || IsStateValueKey(key) || IsRelationsKey(key);
     }
 
     /// <summary>
     /// The keys of a States attribute's function map modes, in the order to
     /// list them: the rulers' and holders' modes when a state of it has a
-    /// function, then one per state attribute when it has states.
-    /// Example: ["rulers", "rulers-lineage", "holders:Chancellor", "ruler-value:at-1", "state-value:at-2"].
+    /// function, then one per state attribute when it has states, then
+    /// "relations" when a relation or a league names one of its states.
+    /// Example: ["rulers", "rulers-lineage", "holders:Chancellor", "ruler-value:at-1", "state-value:at-2", "relations"].
     /// </summary>
     /// <param name="states">A States attribute.</param>
     /// <param name="book">The characters, functions and character attributes.</param>
@@ -133,6 +137,12 @@ public static partial class FunctionMapModes
             keys.AddRange(StateValueKeys(book, showHidden));  // StateValueMapModes.cs
         }
 
+        // After those (format 1.19), for the same reason: the relations of a chosen state.
+        if (HasRelationsMode(states, book))
+        {
+            keys.Add(RelationsKey);  // RelationMapModes.cs
+        }
+
         return keys;
     }
 
@@ -146,6 +156,11 @@ public static partial class FunctionMapModes
         if (IsStateValueKey(key))
         {
             return StateAttributeNameOf(key, book);  // StateValueMapModes.cs
+        }
+
+        if (IsRelationsKey(key))
+        {
+            return RelationsNameOf(null, key);  // RelationMapModes.cs; TitleOf names the chosen state
         }
 
         if (IsRulerValueKey(key))
@@ -196,9 +211,9 @@ public static partial class FunctionMapModes
         ArgumentNullException.ThrowIfNull(ownStateId);
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(key);
-        if (IsStateValueKey(key))
+        if (IsStateValueKey(key) || IsRelationsKey(key))
         {
-            return null;  // a state attribute's mode shows values, not holders
+            return null;  // a state attribute's or the relations mode shows values or partners, not holders
         }
 
         if (key == RulersKey || key == RulersLineageKey || IsRulerValueKey(key))
@@ -263,7 +278,7 @@ public static partial class FunctionMapModes
         return items;
     }
 
-    /// <summary>The title of a mode. Example: "States: rulers", "States: rulers' Religion".</summary>
+    /// <summary>The title of a mode. Example: "States: rulers", "States: rulers' Religion", "States: relations of Runios".</summary>
     /// <param name="states">The States attribute.</param>
     /// <param name="key">The mode's key.</param>
     /// <param name="book">The characters, to name a character attribute (null: "rulers' (attribute)").</param>
@@ -271,7 +286,9 @@ public static partial class FunctionMapModes
     public static string TitleOf(AttributeDefinition states, string key, CharacterBook? book = null)
     {
         ArgumentNullException.ThrowIfNull(states);
-        return (states.Name.Length > 0 ? states.Name : "(no name)") + ": " + NameOf(key, book);
+        ArgumentNullException.ThrowIfNull(key);
+        string name = IsRelationsKey(key) ? RelationsNameOf(states, key) : NameOf(key, book);
+        return (states.Name.Length > 0 ? states.Name : "(no name)") + ": " + name;
     }
 
     /// <summary>The number to look at: the date shown's order number, or minus infinity for the starting values.</summary>
