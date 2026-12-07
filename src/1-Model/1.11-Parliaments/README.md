@@ -1,0 +1,7 @@
+# 1.11 Parliaments
+
+**What it does.** Works out the PARLIAMENT VIEW of a function with several seats (format 1.23): where each seat goes (`ParliamentSeats`: a half circle, a horseshoe, a round table or straight rows, in as many rows as asked or as fit), and who sits in it and in which colour (`ParliamentPicture`), coloured by one "parliament mode" (`ParliamentModes`: each member's own colour, their lineage, or one of their character attributes), with the lines of its legend (one per party, value or house, with its number of seats, then the empty seats).
+
+**What it may use / must not do.** May use 1.1 Geometry (ExtraFields of the look it reads), 1.3 Attributes (the colours of a value, the same as on the map) and 1.9 Characters (functions, holders, lineages, values, and the look saved on each function). Changes nothing and draws nothing: the window (3.3) paints the seats it gets from here, and a change of the look is an ordinary command of 1.5 (`ChangeFunctionCommand`), so Ctrl+Z undoes it.
+
+**Why it is built this way.** Keeping the seat geometry and the colouring out of the window lets tests check them without a screen (no two seats overlap, members of one party sit together), and keeps the window short. Seats are given to the parties in the order of their angle, as the well-known parliament diagram tool does, so each party forms one wedge of the half circle. 1.9 must never use this subset: it only reads the characters.

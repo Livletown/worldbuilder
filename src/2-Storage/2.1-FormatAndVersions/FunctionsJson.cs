@@ -9,7 +9,9 @@
 //     { "id": "hd-1", "character": "ch-robert", "function": "fn-1", "start": 1000, "end": 1050 },
 //     { "id": "hd-2", "character": "ch-hugh", "function": "fn-1", "start": 1050 } ]
 // "id", "state", "character" and "function" are required; "seats" is left
-// out for 1, "head" for false, "start" and "end" when not known.
+// out for 1, "head" for false, "start" and "end" when not known. A
+// function may also hold a "parliament" object (format 1.23): how its
+// parliament view looks (ParliamentJson.cs).
 //
 // WHY THESE RULES (the project owner's file rules, CLAUDE.md, step 12):
 //   - unknown fields inside a function or a holding are KEPT (Extras), so
@@ -42,7 +44,7 @@ internal static class FunctionsJson
     private const string Start = "start";
     private const string End = "end";
 
-    private static readonly string[] KnownInFunction = { FieldNames.Id, StateField, FieldNames.Name, Seats, Head };
+    private static readonly string[] KnownInFunction = { FieldNames.Id, StateField, FieldNames.Name, Seats, Head, ParliamentJson.Field };
 
     private static readonly string[] KnownInHolding = { FieldNames.Id, CharacterField, FunctionField, Start, End };
 
@@ -70,6 +72,7 @@ internal static class FunctionsJson
                     writer.WriteBoolean(Head, true);
                 }
 
+                ParliamentJson.Write(writer, function.Parliament);  // format 1.23, left out when usual
                 MapJsonWriter.WriteExtras(writer, function.Extras);
                 writer.WriteEndObject();
             }
@@ -107,6 +110,7 @@ internal static class FunctionsJson
             }
 
             bool head = item.Has(Head) && item.TrueOrFalse(Head);
+            ParliamentLook parliament = ParliamentJson.Read(item, problems);
             if (id.Length == 0 || stateId.Length == 0 || seats < 1)
             {
                 continue;  // already a problem: the file is refused, nothing is lost
@@ -116,6 +120,7 @@ internal static class FunctionsJson
             {
                 Seats = seats,
                 IsHeadOfState = head,
+                Parliament = parliament,
                 Extras = item.Extras(KnownInFunction),
             });
         }

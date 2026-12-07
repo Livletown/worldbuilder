@@ -11,7 +11,9 @@
 //     2 for co-rulers, 12 for a council). The commands check it (SeatCheck.cs);
 //   - IsHeadOfState: the function that rules the state (the owner's
 //     choice A5b: one function per state is marked "head of state"). The
-//     "Rulers" map modes show its holders.
+//     "Rulers" map modes show its holders;
+//   - Parliament: how its parliament view looks (format 1.23,
+//     ParliamentLook.cs), useful for a function of several seats.
 //
 // WHY EACH STATE HAS ITS OWN FUNCTIONS (the project owner's choice A5):
 // there is no shared list; "Hand of the King" of Runios and "Hand of the
@@ -41,6 +43,7 @@ public sealed record StateFunction
 {
     private readonly string name = "";
     private readonly int seats = 1;
+    private readonly ParliamentLook parliament = ParliamentLook.Default;
 
     /// <summary>Creates a function with one seat; set the other fields with an initializer.</summary>
     /// <param name="id">A unique ID, for example from StableIds.NewFunctionId ("fn-...").</param>
@@ -99,6 +102,26 @@ public sealed record StateFunction
 
     /// <summary>True for the function that rules the state (at most one per state).</summary>
     public bool IsHeadOfState { get; init; }
+
+    /// <summary>
+    /// How its parliament view looks (format 1.23, ParliamentLook.cs): the
+    /// layout of its seats and what colours them. Every function has one,
+    /// <see cref="ParliamentLook.Default"/> until the user changes it.
+    /// </summary>
+    /// <exception cref="ArgumentNullException">When set to null.</exception>
+    public ParliamentLook Parliament
+    {
+        get
+        {
+            return parliament;
+        }
+
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            parliament = value;
+        }
+    }
 
     /// <summary>Fields written by a newer app version, kept unchanged.</summary>
     public ExtraFields Extras { get; init; } = ExtraFields.None;
