@@ -5,7 +5,8 @@
 //   - an absorbed state that ends: its substates and provinces go to the
 //     absorber from that date on, earlier dates unchanged;
 //   - an absorbed state kept as a substate keeps its provinces;
-//   - refused: absorbing itself, or a state lying under the absorber;
+//   - a state absorbing its vassal, or its own overlord (it takes the
+//     overlord's place); refused: absorbing itself, a missing state, date or kind;
 //   - release: the dates of losses, what is offered back (only what still
 //     lies where the absorption put it), ticked and unticked substates,
 //     provinces given back or not;
@@ -93,25 +94,58 @@ public sealed class StateAbsorptionTests
     }
 
     [Fact]
-    public void An_absorption_from_the_start_changes_the_starting_links_and_values()
+    public void A_state_can_absorb_its_vassal_or_its_own_overlord()
     {
-        TimedAttributes absorbed = Run(Map(), new AbsorbStateCommand("at-states", "st-france", "st-burgundy", null, null));
-        Assert.Equal("st-france", absorbed.Starting.Find("at-states")!.FindState("st-dijon")!.UpperId);
-        Assert.Null(absorbed.Starting.Find("at-states")!.FindState("st-burgundy")!.UpperId);
-        Assert.Equal("st-france", absorbed.Starting.ValueOf("at-states", "pv-2")!.ChoiceId);
+        // France absorbs its vassal Burgundy: Dijon comes directly under France.
+        TimedAttributes vassal = Run(Map(), new AbsorbStateCommand("at-states", "st-france", "st-burgundy", "dt-1477", null));
+        Assert.Equal("st-france", StateAt(vassal, "dt-1477", "st-dijon").UpperId);
+        Assert.Equal("st-france", ValueAt(vassal, "dt-1477", "pv-2"));
+
+        // Dijon absorbs Burgundy, its own overlord: Dijon takes Burgundy's
+        // place under France (as a vassal), Burgundy becomes its substate.
+        TimedAttributes overlord = Run(Map(), new AbsorbStateCommand("at-states", "st-dijon", "st-burgundy", "dt-1477", "lk-sub"));
+        Assert.Equal("st-france", StateAt(overlord, "dt-1477", "st-dijon").UpperId);
+        Assert.Equal("lk-vassal", StateAt(overlord, "dt-1477", "st-dijon").KindId);
+        Assert.Equal("st-dijon", StateAt(overlord, "dt-1477", "st-burgundy").UpperId);
+
+        // Burgundy absorbs France, two levels up from Dijon's point of view:
+        // Burgundy becomes independent, Paris comes under it.
+        TimedAttributes top = Run(Map(), new AbsorbStateCommand("at-states", "st-burgundy", "st-france", "dt-1477", null));
+        Assert.Null(StateAt(top, "dt-1477", "st-burgundy").UpperId);
+        Assert.Equal("st-burgundy", StateAt(top, "dt-1477", "st-paris").UpperId);
+        Assert.Null(StateAt(top, "dt-1477", "st-france").UpperId);
     }
 
     [Fact]
-    public void Absorbing_itself_or_an_upper_state_is_refused()
+    public void An_ended_state_absorbed_again_changes_nothing_and_is_refused()
     {
-        Assert.NotNull(new AbsorbStateCommand("at-states", "st-savoy", "st-savoy", "dt-1477", null).Apply(Map()).RefusalReason);
+        TimedAttributes absorbed = Run(Map(), new AbsorbStateCommand("at-states", "st-savoy", "st-burgundy", "dt-1477", null));
+        Assert.NotNull(new AbsorbStateCommand("at-states", "st-savoy", "st-burgundy", "dt-1477", null).Apply(absorbed).RefusalReason);
+    }
 
-        // Dijon lies under Burgundy, which lies under France.
-        string? refusal = new AbsorbStateCommand("at-states", "st-dijon", "st-france", "dt-1477", null).Apply(Map()).RefusalReason;
-        Assert.Contains("independent first", refusal);
-        Assert.NotNull(new AbsorbStateCommand("at-states", "st-savoy", "st-gone", "dt-1477", null).Apply(Map()).RefusalReason);
-        Assert.NotNull(new AbsorbStateCommand("at-states", "st-savoy", "st-burgundy", "dt-gone", null).Apply(Map()).RefusalReason);
-        Assert.NotNull(new AbsorbStateCommand("at-states", "st-savoy", "st-burgundy", "dt-1477", "lk-gone").Apply(Map()).RefusalReason);
+    [Fact]
+    public void Several_loss_dates_come_latest_first_and_items_name_their_holders()
+    {
+        // 1066: Dijon becomes independent, pv-2 goes to France; 1477: Savoy absorbs Burgundy (ct-1 to Savoy).
+        TimedAttributes history = Run(Map(), new SetStateLinkCommand("at-states", "st-dijon", null, null, "dt-1066"));
+        AttributeBook at1066 = history.StateAt("dt-1066");
+        history = history.WithEdit(at1066, at1066.WithValue("at-states", "pv-2", AttributeValue.FromState("st-france")), "dt-1066");
+        history = Run(history, new AbsorbStateCommand("at-states", "st-savoy", "st-burgundy", "dt-1477", null));
+
+        List<HistoryDate> dates = StateLosses.LossDates(history, "at-states", "st-burgundy", "dt-1600");
+        Assert.Equal(new[] { "dt-1477", "dt-1066" }, dates.ConvertAll(date => date.Id));
+        StateLossesAt early = StateLosses.Find(history, "at-states", "st-burgundy", "dt-1066", "dt-1600");
+        Assert.Equal(new LostSubstate("st-dijon", "lk-sub", null), Assert.Single(early.Substates));
+        Assert.Equal(new[] { "pv-2" }, early.ItemIds);
+        Assert.Equal(new[] { "st-france" }, early.HolderIds);
+        Assert.Equal(new[] { "st-savoy" }, StateLosses.Find(history, "at-states", "st-burgundy", "dt-1477", "dt-1600").HolderIds);
+
+        // Releasing for 1066 gives back Dijon (independent until then) and pv-2 (from France).
+        TimedAttributes released = Run(history,
+            new ReleaseStateCommand("at-states", "st-burgundy", "dt-1600", "dt-1066", new[] { "st-dijon" }, true));
+        Assert.Equal("st-burgundy", StateAt(released, "dt-1600", "st-dijon").UpperId);
+        Assert.Equal("st-burgundy", ValueAt(released, "dt-1600", "pv-2"));
+        Assert.Equal("st-savoy", ValueAt(released, "dt-1600", "ct-1"));
     }
 
     [Fact]

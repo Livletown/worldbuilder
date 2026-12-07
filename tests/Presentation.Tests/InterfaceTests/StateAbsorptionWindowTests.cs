@@ -1,8 +1,8 @@
 // StateAbsorptionWindowTests.cs
 //
 // WHAT: absorbing and releasing states in the real States window: "Absorb"
-// with the boxes as they open (the first other state, the date shown,
-// "ends") puts the absorbed state's substate under the selected state;
+// with no state chosen says so; with Burgundy chosen (the date shown,
+// "ends") it puts the absorbed state's substate under the selected state;
 // reopened on the absorbed state at a later date, the release part lists
 // that substate, ticked, and "Release" puts it back (one undo step each).
 
@@ -60,6 +60,11 @@ public sealed class StateAbsorptionWindowTests
             Window states = Open(window, "st-a");
             Assert.Contains("Absorb and release:", CharactersWindowTests.Texts(states));
             CharactersWindowTests.Press(states, "Absorb");
+            Assert.Contains("Choose the state to absorb.", CharactersWindowTests.Texts(states));
+            Assert.Equal("st-b", UpperAt(editor, "dt-1400", "st-c"));
+            ComboBox absorbed = FindCombo(states, "(choose a state)");
+            absorbed.SelectedIndex = 1;  // Burgundy (the list is sorted by name, Arles itself left out)
+            CharactersWindowTests.Press(states, "Absorb");
             Assert.Equal("st-a", UpperAt(editor, "dt-1400", "st-c"));
             Assert.Equal("st-b", editor.Timed.Starting.Find("at-s")!.FindState("st-c")!.UpperId);
             states.Close();
@@ -82,6 +87,19 @@ public sealed class StateAbsorptionWindowTests
         {
             window.Close();
         }
+    }
+
+    private static ComboBox FindCombo(Control root, string firstItem)
+    {
+        foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(root))
+        {
+            if (item is ComboBox box && box.ItemsSource is List<string> items && items.Count > 0 && items[0] == firstItem)
+            {
+                return box;
+            }
+        }
+
+        throw new Xunit.Sdk.XunitException("No list starting with '" + firstItem + "'.");
     }
 
     private static CheckBox FindTick(Control root, string text)

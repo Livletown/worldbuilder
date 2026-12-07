@@ -64,7 +64,11 @@ public sealed partial class StatesWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         browser = new GroupBrowser(Rows, CountOf, "Search a state or the state it lies under...");
-        browser.SelectionChanged += (sender, e) => ShowDetails();
+        browser.SelectionChanged += (sender, e) =>
+        {
+            releaseUnticked.Clear();  // unticks belong to one state's release (StatesWindowAbsorb.cs)
+            ShowDetails();
+        };
         browser.StarClicked += (sender, row) =>
         {
             PoliticalState? state = Current()?.FindState(row.Id);

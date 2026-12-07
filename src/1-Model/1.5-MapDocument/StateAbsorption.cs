@@ -18,9 +18,18 @@
 // this date on", exactly as if the user had changed each link and painted
 // the provinces by hand. One undo step takes it all back.
 //
-// REFUSED: a state absorbing itself, or a state that lies under it at that
-// date (France cannot absorb its own overlord: make it independent first,
-// otherwise France would end up under itself).
+// A STATE ABSORBING ITS OWN OVERLORD (Dijon, a substate of Burgundy,
+// absorbs Burgundy): the absorber first takes the absorbed state's own
+// place (its upper state and kind at that date, or none), so the links
+// never go round in a circle. Absorbing itself is refused.
+//
+// WHY ONLY AT A DATE (never "from the start"): from the start, there would
+// be no earlier date showing the old situation, and "Release" could not
+// find the absorption (StateLosses.cs reads it from the dated changes).
+//
+// KNOWN LIMIT: a state that ends keeps what the history already says about
+// it AFTER that date (a later link, provinces painted into it later): it
+// comes back then. The window's tooltip says so.
 
 using System;
 using System.Collections.Generic;
@@ -39,21 +48,22 @@ public sealed class AbsorbStateCommand : ITimeCommand
     private readonly string attributeId;
     private readonly string absorberId;
     private readonly string absorbedId;
-    private readonly string? dateId;
+    private readonly string dateId;
     private readonly string? keptKindId;
 
     /// <summary>Creates the command.</summary>
     /// <param name="attributeId">The States attribute.</param>
     /// <param name="absorberId">The state that absorbs.</param>
     /// <param name="absorbedId">The state absorbed.</param>
-    /// <param name="dateId">The date of the absorption, or null for the start.</param>
+    /// <param name="dateId">The date of the absorption (see the file header: never the start).</param>
     /// <param name="keptKindId">
     /// The kind of link under which the absorbed state lies under the absorber
     /// from then on; null when it ends (its provinces go to the absorber).
     /// </param>
-    public AbsorbStateCommand(string attributeId, string absorberId, string absorbedId, string? dateId, string? keptKindId)
+    public AbsorbStateCommand(string attributeId, string absorberId, string absorbedId, string dateId, string? keptKindId)
     {
         ArgumentNullException.ThrowIfNull(attributeId);
+        ArgumentNullException.ThrowIfNull(dateId);
         ArgumentNullException.ThrowIfNull(absorberId);
         ArgumentNullException.ThrowIfNull(absorbedId);
         this.attributeId = attributeId;
@@ -74,39 +84,16 @@ public sealed class AbsorbStateCommand : ITimeCommand
     {
         ArgumentNullException.ThrowIfNull(history);
         AttributeDefinition? attribute = history.Starting.Find(attributeId);
-        if (attribute == null || attribute.FindState(absorberId) == null || attribute.FindState(absorbedId) == null)
+        HistoryDate? date = history.Timeline.Find(dateId);
+        string? refusal = Problem(attribute, date);
+        if (refusal != null)
         {
-            return TimeEdit.Refused("This state no longer exists.");
-        }
-
-        if (absorberId == absorbedId)
-        {
-            return TimeEdit.Refused("A state cannot absorb itself.");
-        }
-
-        if (keptKindId != null && attribute.FindLinkKind(keptKindId) == null)
-        {
-            return TimeEdit.Refused("This kind of link no longer exists.");
-        }
-
-        HistoryDate? date = dateId == null ? null : history.Timeline.Find(dateId);
-        if (dateId != null && date == null)
-        {
-            return TimeEdit.Refused("This date no longer exists.");
+            return TimeEdit.Refused(refusal);
         }
 
         // The states as they lie at that date (the stored attribute is the start).
         Dictionary<string, double> orders = DateOrders.Of(history.Timeline);
-        AttributeDefinition atDate = date == null ? attribute : attribute.WithStateLinksAt(orders, date.Order);
-        foreach (PoliticalState upper in atDate.UpperChain(absorberId))
-        {
-            if (upper.Id == absorbedId)
-            {
-                return TimeEdit.Refused(atDate.FindState(absorberId)!.Name + " lies under " + upper.Name
-                    + " at that date: make it independent first.");
-            }
-        }
-
+        AttributeDefinition atDate = attribute!.WithStateLinksAt(orders, date!.Order);
         TimeEdit links = StateLinks.StoreMany(history, attribute, ChangedStates(attribute, atDate, date, orders));
         if (links.History == null)
         {
@@ -128,15 +115,44 @@ public sealed class AbsorbStateCommand : ITimeCommand
         return TimeEdit.Done(result);
     }
 
+    // Why the command cannot run, or null when it can.
+    private string? Problem(AttributeDefinition? attribute, HistoryDate? date)
+    {
+        if (attribute == null || attribute.FindState(absorberId) == null || attribute.FindState(absorbedId) == null)
+        {
+            return "This state no longer exists.";
+        }
+
+        if (absorberId == absorbedId)
+        {
+            return "A state cannot absorb itself.";
+        }
+
+        if (keptKindId != null && attribute.FindLinkKind(keptKindId) == null)
+        {
+            return "This kind of link no longer exists.";
+        }
+
+        return date == null ? "This date no longer exists." : null;
+    }
+
     // The absorbed state's direct substates go under the absorber (same
     // kind); the absorbed state goes under it too, or under none (it ends).
-    private List<PoliticalState> ChangedStates(AttributeDefinition stored, AttributeDefinition atDate, HistoryDate? date,
+    // An absorber lying under the absorbed state first takes its place.
+    private List<PoliticalState> ChangedStates(AttributeDefinition stored, AttributeDefinition atDate, HistoryDate date,
         IReadOnlyDictionary<string, double> orders)
     {
         List<PoliticalState> changed = new List<PoliticalState>();
+        PoliticalState absorbedThen = atDate.FindState(absorbedId)!;
+        bool absorberBelow = atDate.UpperChain(absorberId).Exists(upper => upper.Id == absorbedId);
+        if (absorberBelow)
+        {
+            changed.Add(StateLinks.LinkedAt(stored.FindState(absorberId)!, date, orders, absorbedThen.UpperId, absorbedThen.KindId));
+        }
+
         foreach (PoliticalState state in atDate.States)
         {
-            if (state.UpperId == absorbedId)
+            if (state.UpperId == absorbedId && state.Id != absorberId)
             {
                 changed.Add(StateLinks.LinkedAt(stored.FindState(state.Id)!, date, orders, absorberId, state.KindId));
             }

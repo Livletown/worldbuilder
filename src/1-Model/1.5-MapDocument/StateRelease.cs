@@ -75,37 +75,28 @@ public sealed class ReleaseStateCommand : ITimeCommand
         ArgumentNullException.ThrowIfNull(history);
         AttributeDefinition? attribute = history.Starting.Find(attributeId);
         PoliticalState? state = attribute?.FindState(stateId);
-        if (attribute == null || state == null)
-        {
-            return TimeEdit.Refused("This state no longer exists.");
-        }
-
         HistoryDate? release = history.Timeline.Find(releaseDateId);
         HistoryDate? loss = lossDateId == null ? null : history.Timeline.Find(lossDateId);
-        if (release == null || (lossDateId != null && loss == null))
+        string? refusal = Problem(state, release, loss, lossDateId);
+        if (refusal != null)
         {
-            return TimeEdit.Refused("This date no longer exists.");
-        }
-
-        if (loss != null && loss.Order >= release.Order)
-        {
-            return TimeEdit.Refused("The release must come after the date of the absorption.");
+            return TimeEdit.Refused(refusal);
         }
 
         StateLossesAt losses = loss == null
-            ? new StateLossesAt(new List<LostSubstate>(), new List<string>())
-            : StateLosses.Find(history, attributeId, stateId, loss.Id, release.Id);
+            ? new StateLossesAt(new List<LostSubstate>(), new List<string>(), new List<string>())
+            : StateLosses.Find(history, attributeId, stateId, loss.Id, release!.Id);
         Dictionary<string, double> orders = DateOrders.Of(history.Timeline);
-        List<PoliticalState> changed = new List<PoliticalState> { StateLinks.LinkedAt(state, release, orders, null, null) };
+        List<PoliticalState> changed = new List<PoliticalState> { StateLinks.LinkedAt(state!, release!, orders, null, null) };
         foreach (LostSubstate lost in losses.Substates)
         {
-            if (substateIds.Contains(lost.StateId) && attribute.FindLinkKind(lost.KindId) != null)
+            if (substateIds.Contains(lost.StateId))
             {
-                changed.Add(StateLinks.LinkedAt(attribute.FindState(lost.StateId)!, release, orders, stateId, lost.KindId));
+                changed.Add(StateLinks.LinkedAt(attribute!.FindState(lost.StateId)!, release, orders, stateId, lost.KindId));
             }
         }
 
-        TimeEdit links = StateLinks.StoreMany(history, attribute, changed);
+        TimeEdit links = StateLinks.StoreMany(history, attribute!, changed);
         if (links.History == null)
         {
             return links;
@@ -115,7 +106,7 @@ public sealed class ReleaseStateCommand : ITimeCommand
         int moved = 0;
         if (giveBackItems && losses.ItemIds.Count > 0)
         {
-            result = GiveBackItems(result, losses.ItemIds, release, out moved);
+            result = GiveBackItems(result, losses.ItemIds, release!, out moved);
         }
 
         if (moved == 0 && ReferenceEquals(result, history))
@@ -124,6 +115,22 @@ public sealed class ReleaseStateCommand : ITimeCommand
         }
 
         return TimeEdit.Done(result);
+    }
+
+    // Why the command cannot run, or null when it can.
+    private static string? Problem(PoliticalState? state, HistoryDate? release, HistoryDate? loss, string? lossDateId)
+    {
+        if (state == null)
+        {
+            return "This state no longer exists.";
+        }
+
+        if (release == null || (lossDateId != null && loss == null))
+        {
+            return "This date no longer exists.";
+        }
+
+        return loss != null && loss.Order >= release.Order ? "The release must come after the date of the absorption." : null;
     }
 
     // Each lost item goes back from the state holding it now. Items are

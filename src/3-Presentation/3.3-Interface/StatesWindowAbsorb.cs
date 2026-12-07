@@ -12,7 +12,11 @@
 //     stay with the absorber), with a tick box for its lost provinces and
 //     cities; "Release" runs ReleaseStateCommand.
 // The release list is worked out again whenever a date box changes, so
-// it always shows what the button will do.
+// it always shows what the button will do. Boxes the user unticked stay
+// unticked when the window is rebuilt (for example after a refusal), so
+// a second click never gives back what the user meant to leave.
+// Absorbing needs a date (never "the start", see StateAbsorption.cs) and
+// starts with no state chosen, so one stray click absorbs nothing.
 //
 // WHY IN THE STATES WINDOW: that is where links are changed already; an
 // absorption is many link changes at once.
@@ -30,6 +34,9 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>The absorb and release part of the States window (see the file header).</summary>
 public sealed partial class StatesWindow
 {
+    // The lost states the user unticked in the release list (see the file header).
+    private readonly HashSet<string> releaseUnticked = new HashSet<string>(System.StringComparer.Ordinal);
+
     private Control MakeAbsorbArea(AttributeDefinition attribute, PoliticalState state)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
@@ -50,8 +57,15 @@ public sealed partial class StatesWindow
             TextWrapping = TextWrapping.Wrap,
         });
 
-        List<string> otherNames = new List<string>();
-        List<string> otherIds = new List<string>();
+        Timeline timeline = session.Editor.Timed.Timeline;
+        if (timeline.Dates.Count == 0)
+        {
+            area.Children.Add(new TextBlock { Text = "Add dates to the history first: an absorption happens at a date.", TextWrapping = TextWrapping.Wrap, Opacity = 0.8 });
+            return area;
+        }
+
+        List<string> otherNames = new List<string> { "(choose a state)" };
+        List<string?> otherIds = new List<string?> { null };
         foreach (GroupRow row in StateListing.Arrange(StateListing.RowsOf(attribute), "", GroupOrder.NameAToZ))
         {
             if (row.Id != state.Id)
@@ -61,8 +75,8 @@ public sealed partial class StatesWindow
             }
         }
 
-        ComboBox absorbedBox = new ComboBox { ItemsSource = otherNames, SelectedIndex = otherNames.Count == 0 ? -1 : 0, MinWidth = 200 };
-        (ComboBox dateBox, List<string?> dateIds) = MakeDateBox(session.Editor.Timed.Timeline);
+        ComboBox absorbedBox = new ComboBox { ItemsSource = otherNames, SelectedIndex = 0, MinWidth = 200 };
+        (ComboBox dateBox, List<string> dateIds) = MakeDatesOnlyBox(timeline);
 
         // "ends" first (the spec's default reading), then "becomes a <kind>".
         List<string> fates = new List<string> { "ends: its provinces come here" };
@@ -73,18 +87,18 @@ public sealed partial class StatesWindow
 
         ComboBox fateBox = new ComboBox { ItemsSource = fates, SelectedIndex = 0, MinWidth = 200 };
         Button absorb = new Button { Content = "Absorb" };
-        ToolTip.SetTip(absorb, "From the date chosen on; earlier dates keep the old situation. Ctrl+Z takes it back.");
+        ToolTip.SetTip(absorb, "From the date chosen on; earlier dates keep the old situation. A state that ends comes back where the history already gives it something later (a link, provinces). Ctrl+Z takes it back.");
         absorb.Click += (sender, e) =>
         {
-            if (absorbedBox.SelectedIndex < 0)
+            string? absorbedId = absorbedBox.SelectedIndex < 0 ? null : otherIds[absorbedBox.SelectedIndex];
+            if (absorbedId == null)
             {
-                ShowProblem("There is no other state to absorb.");
+                ShowProblem("Choose the state to absorb.");
                 return;
             }
 
             string? keptKindId = fateBox.SelectedIndex <= 0 ? null : attribute.LinkKinds[fateBox.SelectedIndex - 1].Id;
-            string? dateId = dateBox.SelectedIndex < 0 ? null : dateIds[dateBox.SelectedIndex];
-            Run(new AbsorbStateCommand(attributeId, state.Id, otherIds[absorbedBox.SelectedIndex], dateId, keptKindId));
+            Run(new AbsorbStateCommand(attributeId, state.Id, absorbedId, dateIds[dateBox.SelectedIndex], keptKindId));
         };
 
         area.Children.Add(Pair("Absorb", absorbedBox));
@@ -105,16 +119,7 @@ public sealed partial class StatesWindow
             return area;
         }
 
-        List<string> dateNames = new List<string>();
-        List<string> dateIds = new List<string>();
-        foreach (HistoryDate date in timeline.Dates)
-        {
-            dateNames.Add(date.Label);
-            dateIds.Add(date.Id);
-        }
-
-        int shown = session.Editor.ShownDateId == null ? -1 : dateIds.IndexOf(session.Editor.ShownDateId);
-        ComboBox releaseBox = new ComboBox { ItemsSource = dateNames, SelectedIndex = shown >= 0 ? shown : dateIds.Count - 1, MinWidth = 140 };
+        (ComboBox releaseBox, List<string> dateIds) = MakeDatesOnlyBox(timeline);
         StackPanel offer = new StackPanel { Spacing = 4 };
         releaseBox.SelectionChanged += (sender, e) => FillReleaseOffer(offer, attribute, state, dateIds[releaseBox.SelectedIndex]);
         area.Children.Add(new TextBlock { Text = "Release " + Named(state) + ": it becomes independent and gets back what it lost.", Opacity = 0.8, TextWrapping = TextWrapping.Wrap });
@@ -155,7 +160,19 @@ public sealed partial class StatesWindow
         foreach (LostSubstate substate in losses.Substates)
         {
             string where = substate.ReceiverId == null ? "independent now" : "now under " + Named(attribute.FindState(substate.ReceiverId));
-            CheckBox tick = new CheckBox { Content = Named(attribute.FindState(substate.StateId)) + " (" + where + ")", IsChecked = true };
+            string lostId = substate.StateId;
+            CheckBox tick = new CheckBox { Content = Named(attribute.FindState(lostId)) + " (" + where + ")", IsChecked = !releaseUnticked.Contains(lostId) };
+            tick.IsCheckedChanged += (sender, e) =>
+            {
+                if (tick.IsChecked == true)
+                {
+                    releaseUnticked.Remove(lostId);
+                }
+                else
+                {
+                    releaseUnticked.Add(lostId);
+                }
+            };
             ticks.Add(tick);
             tickIds.Add(substate.StateId);
             lost.Children.Add(tick);
@@ -164,7 +181,17 @@ public sealed partial class StatesWindow
         CheckBox? items = null;
         if (losses.ItemIds.Count > 0)
         {
-            items = new CheckBox { Content = "Give back its " + losses.ItemIds.Count + " provinces and cities lost then", IsChecked = true };
+            List<string> holders = new List<string>();
+            foreach (string holderId in losses.HolderIds)
+            {
+                holders.Add(Named(attribute.FindState(holderId)));
+            }
+
+            items = new CheckBox
+            {
+                Content = "Give back its " + losses.ItemIds.Count + " provinces and cities lost then (held now by " + string.Join(", ", holders) + ")",
+                IsChecked = true,
+            };
             lost.Children.Add(items);
         }
 
@@ -194,6 +221,22 @@ public sealed partial class StatesWindow
             Run(new ReleaseStateCommand(attributeId, stateId, releaseDateId, lossDateId, chosen, items?.IsChecked == true));
         };
         return release;
+    }
+
+    // The history's dates (no "the start"); the date shown is picked, else the last date.
+    private (ComboBox Box, List<string> Ids) MakeDatesOnlyBox(Timeline timeline)
+    {
+        List<string> dateNames = new List<string>();
+        List<string> dateIds = new List<string>();
+        foreach (HistoryDate date in timeline.Dates)
+        {
+            dateNames.Add(date.Label);
+            dateIds.Add(date.Id);
+        }
+
+        int shown = session.Editor.ShownDateId == null ? -1 : dateIds.IndexOf(session.Editor.ShownDateId);
+        ComboBox box = new ComboBox { ItemsSource = dateNames, SelectedIndex = shown >= 0 ? shown : dateIds.Count - 1, MinWidth = 140 };
+        return (box, dateIds);
     }
 
     private static string Named(PoliticalState? state)

@@ -11,6 +11,7 @@
 //     date put it at the release date (a substate taken by a third state
 //     later is not offered back, since releasing would take it from the
 //     wrong state).
+// Both read the same list of losses (AllLosses), so they always agree.
 //
 // WHY WORKED OUT FROM THE HISTORY, NOT SAVED (the spec's "no format
 // change"): an absorption writes only ordinary dated links and values
@@ -19,9 +20,16 @@
 // made by hand with "Change its link" and painting, and in files made by
 // older versions of the app.
 //
-// "LOST AT A DATE": a state lying under it just before that date and no
-// longer at it; a province whose value was the state just before and is
-// another value (or none) from that date on.
+// "LOST AT A DATE": a state lying under it just before that date and
+// under another state (or none) from that date on; a province or city
+// whose value was the state just before and ANOTHER STATE from that date
+// on (one left with no value is not counted: no state holds it, so there
+// is nobody to take it back from).
+//
+// KNOWN LIMIT: only the link or value in force just before the date
+// counts. Something given to the state AT that same date and taken away
+// by the absorption at that date is not seen (the absorption replaced
+// that change: the history no longer holds it).
 
 using System;
 using System.Collections.Generic;
@@ -39,12 +47,18 @@ public sealed record LostSubstate(string StateId, string KindId, string? Receive
 
 /// <summary>What a state lost at one date and could get back at a release date (see the file header).</summary>
 /// <param name="Substates">The states that lay under it, still where that date put them.</param>
-/// <param name="ItemIds">The provinces and cities it lost, still with the value that date gave them.</param>
-public sealed record StateLossesAt(IReadOnlyList<LostSubstate> Substates, IReadOnlyList<string> ItemIds);
+/// <param name="ItemIds">The provinces and cities it lost, still held by the state that took them.</param>
+/// <param name="HolderIds">The states holding those provinces and cities at the release date, each once.</param>
+public sealed record StateLossesAt(IReadOnlyList<LostSubstate> Substates, IReadOnlyList<string> ItemIds, IReadOnlyList<string> HolderIds);
 
 /// <summary>Finds what a state lost through history (see the file header).</summary>
 public static class StateLosses
 {
+    // One loss: at a date, a state or an item (province or city) went from
+    // the state to "ReceiverId". KindId is the lost state's old kind of
+    // link; null for an item.
+    private sealed record Loss(string DateId, string Id, bool IsState, string? KindId, string? ReceiverId);
+
     /// <summary>
     /// The dates before a release date at which a state lost substates or
     /// provinces, the latest first. Example: Burgundy, absorbed by France
@@ -58,50 +72,21 @@ public static class StateLosses
     public static List<HistoryDate> LossDates(TimedAttributes history, string attributeId, string stateId, string releaseDateId)
     {
         ArgumentNullException.ThrowIfNull(history);
-        AttributeDefinition? attribute = history.Starting.Find(attributeId);
         HistoryDate? release = history.Timeline.Find(releaseDateId);
-        HashSet<string> dateIds = new HashSet<string>(StringComparer.Ordinal);
-        if (attribute == null || attribute.Kind != AttributeKind.States || release == null)
-        {
-            return new List<HistoryDate>();
-        }
-
-        Dictionary<string, double> orders = DateOrders.Of(history.Timeline);
-
-        // States: walk each state's own links in date order.
-        foreach (PoliticalState state in attribute.States)
-        {
-            string? upper = state.UpperId;
-            foreach (StateLinkChange change in SortedLinks(state, orders))
-            {
-                if (orders[change.DateId] < release.Order && upper == stateId && change.UpperId != stateId)
-                {
-                    dateIds.Add(change.DateId);
-                }
-
-                upper = change.UpperId;
-            }
-        }
-
-        // Provinces and cities: walk each one's values in date order.
-        foreach (KeyValuePair<string, ImmutableList<ValueChange>> entry in history.Log.ChangesOf(attributeId))
-        {
-            string? value = history.Starting.ValueOf(attributeId, entry.Key)?.ChoiceId;
-            foreach (ValueChange change in SortedValues(entry.Value, orders))
-            {
-                if (orders[change.DateId] < release.Order && value == stateId && change.Value != null && change.Value.ChoiceId != stateId)
-                {
-                    dateIds.Add(change.DateId);
-                }
-
-                value = change.Value?.ChoiceId;
-            }
-        }
-
         List<HistoryDate> dates = new List<HistoryDate>();
-        foreach (string dateId in dateIds)
+        if (release == null)
         {
-            dates.Add(history.Timeline.Find(dateId)!);
+            return dates;
+        }
+
+        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (Loss loss in AllLosses(history, attributeId, stateId))
+        {
+            HistoryDate date = history.Timeline.Find(loss.DateId)!;
+            if (date.Order < release.Order && seen.Add(date.Id))
+            {
+                dates.Add(date);
+            }
         }
 
         dates.Sort((first, second) => second.Order.CompareTo(first.Order));
@@ -117,7 +102,7 @@ public static class StateLosses
     /// <param name="stateId">The state to release.</param>
     /// <param name="lossDateId">The date of the losses (one of <see cref="LossDates"/>).</param>
     /// <param name="releaseDateId">The release date.</param>
-    /// <returns>The losses; empty lists when a part is missing.</returns>
+    /// <returns>The losses; empty lists when a part is missing or the loss date is not before the release.</returns>
     public static StateLossesAt Find(TimedAttributes history, string attributeId, string stateId, string lossDateId, string releaseDateId)
     {
         ArgumentNullException.ThrowIfNull(history);
@@ -126,117 +111,108 @@ public static class StateLosses
         HistoryDate? release = history.Timeline.Find(releaseDateId);
         List<LostSubstate> substates = new List<LostSubstate>();
         List<string> itemIds = new List<string>();
-        if (attribute == null || attribute.Kind != AttributeKind.States || loss == null || release == null || loss.Order >= release.Order)
+        List<string> holderIds = new List<string>();
+        if (attribute == null || loss == null || release == null || loss.Order >= release.Order)
         {
-            return new StateLossesAt(substates, itemIds);
+            return new StateLossesAt(substates, itemIds, holderIds);
         }
 
-        Dictionary<string, double> orders = DateOrders.Of(history.Timeline);
-        Dictionary<string, string?> uppersAtRelease = attribute.UppersAt(orders, release.Order);
-        foreach (PoliticalState state in attribute.States)
-        {
-            LostSubstate? lost = LostAt(state, loss, orders, stateId);
-            if (lost != null && uppersAtRelease[state.Id] == lost.ReceiverId)
-            {
-                substates.Add(lost);
-            }
-        }
-
+        Dictionary<string, string?> uppersAtRelease = attribute.UppersAt(DateOrders.Of(history.Timeline), release.Order);
         IReadOnlyDictionary<string, AttributeValue> valuesAtRelease = history.StateAt(release.Id).ValuesOf(attributeId);
-        foreach (KeyValuePair<string, ImmutableList<ValueChange>> entry in history.Log.ChangesOf(attributeId))
+        foreach (Loss lost in AllLosses(history, attributeId, stateId))
         {
-            string? receiver = ItemLostAt(history, attributeId, entry.Key, entry.Value, loss, orders, stateId);
-            if (receiver != null)
+            if (lost.DateId != loss.Id)
             {
-                valuesAtRelease.TryGetValue(entry.Key, out AttributeValue? now);
-                if (now?.ChoiceId == receiver)
+                continue;
+            }
+
+            if (lost.IsState && uppersAtRelease.TryGetValue(lost.Id, out string? upper) && upper == lost.ReceiverId)
+            {
+                substates.Add(new LostSubstate(lost.Id, lost.KindId!, lost.ReceiverId));
+            }
+            else if (!lost.IsState && valuesAtRelease.TryGetValue(lost.Id, out AttributeValue? now) && now.ChoiceId == lost.ReceiverId)
+            {
+                itemIds.Add(lost.Id);
+                if (!holderIds.Contains(lost.ReceiverId!))
                 {
-                    itemIds.Add(entry.Key);
+                    holderIds.Add(lost.ReceiverId!);
                 }
             }
         }
 
         itemIds.Sort(StringComparer.Ordinal);
-        return new StateLossesAt(substates, itemIds);
+        return new StateLossesAt(substates, itemIds, holderIds);
     }
 
-    // The state as lost at that date: it lay under "stateId" just before
-    // and has a change at the date that takes it elsewhere; else null.
-    private static LostSubstate? LostAt(PoliticalState state, HistoryDate date, IReadOnlyDictionary<string, double> orders, string stateId)
+    // Every loss of the state through history: each state's links and each
+    // item's values are walked in date order, remembering what held just
+    // before each change.
+    private static List<Loss> AllLosses(TimedAttributes history, string attributeId, string stateId)
     {
-        StateLinkChange? atDate = null;
-        List<StateLinkChange> others = new List<StateLinkChange>();
-        foreach (StateLinkChange change in state.LinkChanges)
+        List<Loss> losses = new List<Loss>();
+        AttributeDefinition? attribute = history.Starting.Find(attributeId);
+        if (attribute == null || attribute.Kind != AttributeKind.States)
         {
-            if (change.DateId == date.Id)
-            {
-                atDate = change;
-            }
-            else
-            {
-                others.Add(change);
-            }
+            return losses;
         }
 
-        if (atDate == null || atDate.UpperId == stateId)
+        Dictionary<string, double> orders = DateOrders.Of(history.Timeline);
+        foreach (PoliticalState state in attribute.States)
         {
-            return null;
+            AddStateLosses(losses, attribute, state, orders, stateId);
         }
 
-        StateLinkChange? before = AttributeDefinition.LinkChangeInEffect(state.WithLinkChanges(others), orders, date.Order);
-        string? upperBefore = before == null ? state.UpperId : before.UpperId;
-        string? kindBefore = before == null ? state.KindId : before.KindId;
-        return upperBefore == stateId && kindBefore != null ? new LostSubstate(state.Id, kindBefore, atDate.UpperId) : null;
-    }
-
-    // The value a province or city got at that date, when it held "stateId"
-    // just before and something else from then on; else null. A province
-    // left with no value counts as not lost (nothing to take it back from).
-    private static string? ItemLostAt(TimedAttributes history, string attributeId, string itemId, IReadOnlyList<ValueChange> changes,
-        HistoryDate date, IReadOnlyDictionary<string, double> orders, string stateId)
-    {
-        string? value = history.Starting.ValueOf(attributeId, itemId)?.ChoiceId;
-        foreach (ValueChange change in SortedValues(changes, orders))
+        foreach (KeyValuePair<string, ImmutableList<ValueChange>> entry in history.Log.ChangesOf(attributeId))
         {
-            if (change.DateId == date.Id)
+            string? value = history.Starting.ValueOf(attributeId, entry.Key)?.ChoiceId;
+            foreach (ValueChange change in Sorted(entry.Value, change => change.DateId, orders))
             {
                 string? next = change.Value?.ChoiceId;
-                return value == stateId && next != null && next != stateId ? next : null;
-            }
+                if (value == stateId && next != null && next != stateId)
+                {
+                    losses.Add(new Loss(change.DateId, entry.Key, false, null, next));
+                }
 
-            value = change.Value?.ChoiceId;
+                value = next;
+            }
         }
 
-        return null;
+        return losses;
     }
 
-    private static List<StateLinkChange> SortedLinks(PoliticalState state, IReadOnlyDictionary<string, double> orders)
+    // One state's losses: each time it left "stateId". A lost state whose
+    // old kind of link no longer exists is left out: it could not be put
+    // back as it was (removing a kind already turns its links to "none").
+    private static void AddStateLosses(List<Loss> losses, AttributeDefinition attribute, PoliticalState state,
+        IReadOnlyDictionary<string, double> orders, string stateId)
     {
-        List<StateLinkChange> sorted = new List<StateLinkChange>();
-        foreach (StateLinkChange change in state.LinkChanges)
+        string? upper = state.UpperId;
+        string? kind = state.KindId;
+        foreach (StateLinkChange change in Sorted(state.LinkChanges, change => change.DateId, orders))
         {
-            if (orders.ContainsKey(change.DateId))
+            if (upper == stateId && change.UpperId != stateId && kind != null && attribute.FindLinkKind(kind) != null)
+            {
+                losses.Add(new Loss(change.DateId, state.Id, true, kind, change.UpperId));
+            }
+
+            upper = change.UpperId;
+            kind = change.KindId;
+        }
+    }
+
+    // The changes whose date still exists, sorted by date.
+    private static List<T> Sorted<T>(IEnumerable<T> changes, Func<T, string> dateOf, IReadOnlyDictionary<string, double> orders)
+    {
+        List<T> sorted = new List<T>();
+        foreach (T change in changes)
+        {
+            if (orders.ContainsKey(dateOf(change)))
             {
                 sorted.Add(change);
             }
         }
 
-        sorted.Sort((first, second) => orders[first.DateId].CompareTo(orders[second.DateId]));
-        return sorted;
-    }
-
-    private static List<ValueChange> SortedValues(IReadOnlyList<ValueChange> changes, IReadOnlyDictionary<string, double> orders)
-    {
-        List<ValueChange> sorted = new List<ValueChange>();
-        foreach (ValueChange change in changes)
-        {
-            if (orders.ContainsKey(change.DateId))
-            {
-                sorted.Add(change);
-            }
-        }
-
-        sorted.Sort((first, second) => orders[first.DateId].CompareTo(orders[second.DateId]));
+        sorted.Sort((first, second) => orders[dateOf(first)].CompareTo(orders[dateOf(second)]));
         return sorted;
     }
 }
