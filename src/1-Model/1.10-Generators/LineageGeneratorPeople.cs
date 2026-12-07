@@ -26,7 +26,7 @@ public sealed partial class LineageGenerator
         bool tooLate = false;
         for (int number = 1; number <= count; number++)
         {
-            if (made.Count >= MostPeople)
+            if (made.Count + 2 > MostPeople)  // room for the child and a spouse
             {
                 AddNote("Stopped at " + MostPeople.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)
                     + " people: lower the generations or the children per couple.");
@@ -137,9 +137,16 @@ public sealed partial class LineageGenerator
             }
 
             double married = descendantBirth + random.Between(settings.MarriageAgeMin, settings.MarriageAgeMax);
-            if (!mustMarry && married >= descendantDeath)
+            if (married >= descendantDeath)
             {
-                return null;  // died before the age of marrying
+                if (!mustMarry)
+                {
+                    return null;  // died before the age of marrying
+                }
+
+                // The founder must marry (the couple is the start), but not after
+                // their death: the wedding is moved to the year before it.
+                married = Math.Max(descendantBirth + settings.MarriageAgeMin, descendantDeath - 1);
             }
 
             double spouseBirth = married - random.Between(settings.MarriageAgeMin, settings.MarriageAgeMax);

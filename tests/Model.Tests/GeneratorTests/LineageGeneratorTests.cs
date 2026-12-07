@@ -165,7 +165,7 @@ public sealed class LineageGeneratorTests
             YearsBetweenChildrenMin = 1, YearsBetweenChildrenMax = 1,
         };
         GeneratedFamily family = Make(FounderAlone(), settings, 3);
-        Assert.InRange(family.People.Count, LineageGenerator.MostPeople, LineageGenerator.MostPeople + 2);
+        Assert.InRange(family.People.Count, LineageGenerator.MostPeople - 2, LineageGenerator.MostPeople);
         Assert.Contains("Stopped at 5,000 people", family.Note);
     }
 
@@ -190,6 +190,28 @@ public sealed class LineageGeneratorTests
         editor.Undo();
         Assert.Equal(before, editor.Characters.Characters.Count);
         Assert.Empty(editor.Characters.Marriages);
+    }
+
+    [Fact]
+    public void A_founder_who_died_a_child_has_no_descendants_and_the_note_says_why()
+    {
+        CharacterBook book = FounderAlone();
+        book = book.WithChanged(book.Find("ch-founder")! with { Death = new CharacterDate(1008, "") });
+        GeneratedFamily family = Make(book, LineageSettings.Medieval, 1);
+        Assert.Empty(family.People);
+        Assert.Contains("died before the youngest marriage age", family.Note);
+    }
+
+    [Fact]
+    public void The_couple_is_the_founder_and_the_spouse_of_the_latest_wedding()
+    {
+        CharacterBook book = FounderAlone()
+            .WithAdded(new Character("ch-second", "Wenna") { Sex = Sex.Female, Birth = new CharacterDate(1010, "") })
+            .WithAdded(new Character("ch-first", "Matilda") { Sex = Sex.Female, Birth = new CharacterDate(1002, "") })
+            .WithMarriage(new Marriage("mg-2", "ch-founder", "ch-second") { Married = new CharacterDate(1040, "") })
+            .WithMarriage(new Marriage("mg-1", "ch-founder", "ch-first") { Married = new CharacterDate(1020, "") });
+        GeneratedFamily family = Make(book, LineageSettings.Medieval with { ChildrenMin = 1, AdoptionPercent = 0, OutOfWedlockPercent = 0 }, 4);
+        Assert.Equal("ch-second", family.InSlot("1")!.MotherId);
     }
 
     [Fact]

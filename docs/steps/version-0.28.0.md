@@ -75,9 +75,32 @@ ordinary characters and marriages.
 - Generations at most 20; at most 5,000 people per run.
 
 ## Review (separate session, without the writer's context)
-See the end of this report (filled in after the review).
+14 findings; applied:
+- with locked people the seed alone cannot remake the family (they come
+  from an earlier try): the summary, header and tooltip now say so;
+- Enter in the seed box generates; "Keep" is no longer the Enter button,
+  so a family is never added by accident;
+- refilling the preset list (after Save or Import) no longer overwrites
+  the numbers typed;
+- a damaged presets file is now said in the window (it was copied aside
+  silently);
+- the couple uses the spouse of the latest wedding by date, not the
+  marriage entered last;
+- a founder who died before the youngest marriage age makes nobody (with
+  a note), and the founder's wedding is never after their death;
+- a run never passes 5,000 people (room is kept for a child's spouse);
+- a founder's birth typed wrongly is said instead of silently replaced;
+- an unexpected refusal of the generator is shown, not a crash;
+- parents kept because a descendant is locked show a greyed, ticked box;
+- comments corrected (generations, the three added numbers, the partner),
+  and the longest function split.
+Written down, not changed: the founder's existing children are left as
+they are (see Known limits).
 
 ## Known limits
+- The founder's existing children are ignored: the generated children
+  come in addition and may share birth years with them, so "children per
+  couple" does not count them. Can be changed if the project owner wants.
 - The founder needs a birth year or the one typed in the window; existing
   spouses without a birth year are taken as born with the founder.
 - Children are not named by the "Add child" button (only by the generator).

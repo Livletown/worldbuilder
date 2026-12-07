@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Generators;
@@ -182,6 +183,33 @@ public sealed class LineageGeneratorWindowTests
             Assert.Equal("3 presets imported.", generator.ImportFrom("presets.json"));
             Assert.Equal(new[] { "Medieval", "Elves", "Long", "Medieval (2)", "Elves (2)", "Long (2)" }, store.Saved.Names());
             Assert.Contains("could not be imported", generator.ImportFrom("missing.json"));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Importing_presets_keeps_the_numbers_typed_and_enter_in_the_seed_box_never_keeps()
+    {
+        PretendStore store = new PretendStore();
+        store.Files["presets.json"] = LineagePresets.Starting;
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            window.Session!.Presets = new LineagePresetKeeper(store);
+            LineageGeneratorWindow generator = Open(window);
+            CharactersWindowTests.FindBox(generator, "Generations").Text = "7";
+            generator.ImportFrom("presets.json");
+            Assert.Equal("7", CharactersWindowTests.FindBox(generator, "Generations").Text);
+
+            TextBox seed = CharactersWindowTests.FindBox(generator, "Seed");
+            seed.Text = "99";
+            seed.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(99, generator.Family!.Seed);
+            Assert.Single(window.Session!.Editor.Characters.Characters);  // nothing kept
         }
         finally
         {

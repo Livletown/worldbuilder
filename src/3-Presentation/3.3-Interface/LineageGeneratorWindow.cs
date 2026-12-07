@@ -9,9 +9,12 @@
 //     lineage and the seed;
 //   - on the right, the PREVIEW: the generated family as an indented tree,
 //     with a lock box on each person (LineageGeneratorWindowPreview.cs);
-//   - "Generate" makes the family of the seed in the box (the same seed
-//     and numbers remake the same family), "Try again" draws a new seed;
-//     both keep the locked people and redraw the rest;
+//   - "Generate" makes the family of the seed in the box (the same seed,
+//     numbers, founder's birth and name lists remake the same family, as
+//     long as nobody is locked), "Try again" draws a new seed; both keep
+//     the locked people and redraw the rest. Locked people come from an
+//     earlier try, so a family with locked people cannot be remade from
+//     its seed alone: the summary says so;
 //   - "Keep" adds everything as ONE undo step (AddFamilyCommand), "Cancel"
 //     adds nothing.
 //
@@ -65,10 +68,10 @@ public sealed partial class LineageGeneratorWindow : Window
         get { return family; }
     }
 
-    /// <summary>The slots locked now (see GeneratedFamily).</summary>
+    /// <summary>The slots kept by the next try: the ones the user locked, with their forebears (see GeneratedFamily.Expand).</summary>
     internal IReadOnlyCollection<string> Locked
     {
-        get { return locked; }
+        get { return GeneratedFamily.Expand(locked); }
     }
 
     /// <summary>Opens the window for a founder, shows a first family, and waits until it is closed.</summary>
@@ -90,6 +93,11 @@ public sealed partial class LineageGeneratorWindow : Window
 
         LineageGeneratorWindow window = new LineageGeneratorWindow(session, founder, status);
         window.TryAgain();
+        if (session.Presets.LoadProblem != null)
+        {
+            window.statusText.Text = session.Presets.LoadProblem;  // the presets file was damaged: say so once
+        }
+
         await window.ShowDialog(owner);
         return window.kept;
     }
@@ -153,7 +161,8 @@ public sealed partial class LineageGeneratorWindow : Window
     private string Generate(long seed)
     {
         LineageSettings? settings = ReadSettings(out string? problem);  // LineageGeneratorWindowSettings.cs
-        if (settings == null)
+        double? birth = settings == null ? null : ReadFounderBirth(out problem);
+        if (settings == null || birth == null)
         {
             statusText.Text = problem ?? "";
             return statusText.Text;
@@ -163,25 +172,26 @@ public sealed partial class LineageGeneratorWindow : Window
         double shown = CharactersWindow.ShownNumber(editor) ?? 0;
         LineageRequest request = new LineageRequest(editor.Characters, founder.Id, settings, seed, session.Names.Library)
         {
-            FounderBirthIfUnknown = FounderBirthIfUnknown(shown),
+            FounderBirthIfUnknown = birth.Value,
             ShownNumber = shown,
             SpouseLineageId = SpouseLineageId(),
             Previous = family,
             Locked = new List<string>(locked),
         };
-        family = LineageGenerator.Generate(request);
-
-        // Every slot kept is shown locked, so the user sees what "Try again" keeps.
-        HashSet<string> keptSlots = locked.Count == 0 ? new HashSet<string>() : GeneratedFamily.Expand(locked);
-        locked.Clear();
-        foreach (string slot in keptSlots)
+        try
         {
-            if (family.InSlot(slot) != null)
-            {
-                locked.Add(slot);
-            }
+            family = LineageGenerator.Generate(request);
+        }
+        catch (ArgumentException error)
+        {
+            // The founder was removed, or the map's characters refuse the
+            // family: say why instead of closing the app.
+            statusText.Text = error.Message;
+            return statusText.Text;
         }
 
+        // A lock on someone who is not in the new family is dropped.
+        locked.RemoveWhere(slot => family.InSlot(slot) == null);
         seedBox.Text = seed.ToString(CultureInfo.InvariantCulture);
         ShowPreview();  // LineageGeneratorWindowPreview.cs
         statusText.Text = family.Note;
@@ -192,12 +202,20 @@ public sealed partial class LineageGeneratorWindow : Window
     private Control MakeLayout()
     {
         Button generate = new Button { Content = "Generate" };
-        ToolTip.SetTip(generate, "Make the family of the seed in the box: the same seed and numbers make the same family.");
+        ToolTip.SetTip(generate, "Make the family of the seed in the box: the same seed and numbers make the same family (when nobody is locked).");
         generate.Click += (sender, e) => GenerateFromSeedBox();
         Button again = new Button { Content = "Try again" };
         ToolTip.SetTip(again, "A new seed: the locked people stay, the others are drawn again.");
         again.Click += (sender, e) => TryAgain();
         StackPanel seedLine = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        seedBox.KeyDown += (sender, e) =>
+        {
+            if (e.Key == Avalonia.Input.Key.Enter)
+            {
+                e.Handled = true;  // Enter in the seed box generates; it never keeps
+                GenerateFromSeedBox();
+            }
+        };
         seedLine.Children.Add(new TextBlock { Text = "Seed", Width = 40, VerticalAlignment = VerticalAlignment.Center });
         seedLine.Children.Add(seedBox);
         seedLine.Children.Add(generate);
@@ -207,7 +225,7 @@ public sealed partial class LineageGeneratorWindow : Window
         left.Children.Add(MakeSettingsArea());  // LineageGeneratorWindowSettings.cs
         left.Children.Add(seedLine);
 
-        Button keep = new Button { Content = "Keep", IsDefault = true };
+        Button keep = new Button { Content = "Keep" };  // not the Enter button: adding a family must be a click
         ToolTip.SetTip(keep, "Add these people to the map, as one step (Ctrl+Z takes them all away).");
         keep.Click += (sender, e) => Keep();
         Button cancel = new Button { Content = "Cancel", IsCancel = true };

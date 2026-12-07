@@ -7,8 +7,8 @@
 // adopted children.
 //
 // THREE NUMBERS ADDED TO THE SPEC'S LIST (inferred, so that elves and
-// humans both look right): the years between two children, and the
-// mother's age at her last child. Without them a human woman of 70, or an
+// humans both look right): the fewest and the most years between two
+// children, and the mother's age at her last child. Without them a human woman of 70, or an
 // elf of 30, could have children.
 //
 // "DIES YOUNG" means dying before the youngest marriage age (inferred), so
@@ -54,7 +54,7 @@ public sealed record LineageSettings
         LastChildAge = 500,
     };
 
-    /// <summary>How many generations of descendants (1 = only the couple's children).</summary>
+    /// <summary>How many generations of descendants (1 = the couple's children and their spouses).</summary>
     public int Generations { get; init; } = 4;
 
     /// <summary>The fewest children a couple has (fewer when the mother is too old or a parent dies).</summary>

@@ -47,6 +47,7 @@ public sealed partial class LineageGeneratorWindow
     private readonly ComboBox spouseLineage = new ComboBox { Width = 200 };
     private readonly TextBox founderBirth = new TextBox { PlaceholderText = "Founder born in", Width = 90 };
     private readonly List<string?> spouseLineageIds = new List<string?>();
+    private bool fillingPresets;  // true while the drop-down is refilled: its selection then must not touch the boxes
 
     private Control MakeSettingsArea()
     {
@@ -54,6 +55,11 @@ public sealed partial class LineageGeneratorWindow
         area.Children.Add(new TextBlock { Text = "Preset", FontWeight = FontWeight.SemiBold });
         presetChoice.SelectionChanged += (sender, e) =>
         {
+            if (fillingPresets)
+            {
+                return;  // refilled after Save or Import: the numbers typed stay
+            }
+
             LineagePreset? preset = session.Presets.Presets.Find(presetChoice.SelectedItem as string);
             if (preset != null)
             {
@@ -86,6 +92,15 @@ public sealed partial class LineageGeneratorWindow
             area.Children.Add(Line(founder.ShownName + " has no birth year; born in", founderBirth));
         }
 
+        area.Children.Add(MakeSpouseLineageLine());
+        FillNumbers(session.Presets.Presets.Presets.Count > 0 ? session.Presets.Presets.Presets[0].Settings : LineageSettings.Medieval);
+        FillPresetChoice(session.Presets.Presets.Presets.Count > 0 ? session.Presets.Presets.Presets[0].Name : null);
+        return area;
+    }
+
+    // "New spouses' lineage": None, or one of the map's lineages.
+    private Control MakeSpouseLineageLine()
+    {
         spouseLineageIds.Add(null);
         List<string> lineageNames = new List<string> { "None" };
         foreach (Lineage lineage in session.Editor.Characters.Lineages)
@@ -96,14 +111,7 @@ public sealed partial class LineageGeneratorWindow
 
         spouseLineage.ItemsSource = lineageNames;
         spouseLineage.SelectedIndex = 0;
-        area.Children.Add(Line("New spouses' lineage", spouseLineage));
-        FillPresetChoice(session.Presets.Presets.Presets.Count > 0 ? session.Presets.Presets.Presets[0].Name : null);
-        if (presetChoice.SelectedItem == null)
-        {
-            FillNumbers(LineageSettings.Medieval);
-        }
-
-        return area;
+        return Line("New spouses' lineage", spouseLineage);
     }
 
     private TextBox NumberBox(string field, string placeholder)
@@ -150,10 +158,12 @@ public sealed partial class LineageGeneratorWindow
     // The preset drop-down, with one preset selected (or none).
     private void FillPresetChoice(string? select)
     {
+        fillingPresets = true;
         List<string> names = session.Presets.Presets.Names();
         presetChoice.ItemsSource = names;
         LineagePreset? found = session.Presets.Presets.Find(select);
         presetChoice.SelectedItem = found == null ? null : found.Name;
+        fillingPresets = false;
     }
 
     /// <summary>"Save preset": keeps the numbers in the boxes under the name typed.</summary>
@@ -249,11 +259,24 @@ public sealed partial class LineageGeneratorWindow
         }.Checked();
     }
 
-    // The founder's birth typed in the box (when the founder has none), else the date shown.
-    private double FounderBirthIfUnknown(double shown)
+    // The founder's birth typed in the box (used only when the founder has
+    // none; it is part of what remakes a family, so a wrong one is said).
+    private double? ReadFounderBirth(out string? problem)
     {
+        problem = null;
+        if (founder.Birth.Number != null)
+        {
+            return founder.Birth.Number;
+        }
+
         string typed = (founderBirth.Text ?? "").Trim();
-        return double.TryParse(typed, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) && double.IsFinite(number) ? number : shown;
+        if (double.TryParse(typed, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) && double.IsFinite(number))
+        {
+            return number;
+        }
+
+        problem = "The founder's birth year must be a number, for example 1032.";
+        return null;
     }
 
     private string? SpouseLineageId()

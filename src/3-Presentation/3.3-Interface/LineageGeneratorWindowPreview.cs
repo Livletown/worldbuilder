@@ -6,7 +6,8 @@
 // each child under its parents, followed by its own spouse and children.
 // Each new person has a "Lock" box: locked people are kept by "Generate"
 // and "Try again"; their parents and the parents' spouses are kept too
-// (GeneratedFamily.Expand), and shown locked after the next try.
+// (GeneratedFamily.Expand): their box is shown ticked and greyed, since
+// they cannot be unlocked while a descendant is locked.
 //
 // WHY A LIST, NOT THE FAMILY TREE DRAWING: a generated family may hold
 // thousands of people over many generations; an indented list shows all
@@ -76,23 +77,31 @@ public sealed partial class LineageGeneratorWindow
         }
 
         slots.Sort(CompareSlots);
+        HashSet<string> kept = GeneratedFamily.Expand(locked);
         summaryText.Text = family.People.Count + " new people (" + (family.People.Count - spouses) + " descendants, "
             + spouses + " spouses), " + family.Marriages.Count + " marriages. Seed " + family.Seed + "."
-            + (slots.Count > MostLinesShown ? " The first " + MostLinesShown + " are shown; Keep adds them all." : "");
+            + (slots.Count > MostLinesShown ? " The first " + MostLinesShown + " are shown; Keep adds them all." : "")
+            + (locked.Count > 0 ? " Locked people come from earlier tries: the seed alone will not remake this family." : "");
 
         previewLines.Children.Add(new TextBlock { Text = "Founder: " + Describe(founder), FontWeight = FontWeight.SemiBold });
         for (int i = 0; i < slots.Count && i < MostLinesShown; i++)
         {
-            previewLines.Children.Add(MakeLine(slots[i], family.InSlot(slots[i])!));
+            previewLines.Children.Add(MakeLine(slots[i], family.InSlot(slots[i])!, kept));
         }
     }
 
     // One person's line: indented by generation, a Lock box, words.
-    private Control MakeLine(string slot, Character person)
+    private Control MakeLine(string slot, Character person, HashSet<string> kept)
     {
         bool isSpouse = slot.EndsWith('s') || slot == GeneratedFamily.FounderSpouseSlot;
         int depth = slot == GeneratedFamily.FounderSpouseSlot ? 0 : slot.Split('.').Length;  // a spouse stands beside the child
-        CheckBox lockBox = new CheckBox { Content = "Lock", IsChecked = locked.Contains(slot), Tag = slot };
+        bool keptForOther = !locked.Contains(slot) && kept.Contains(slot);
+        CheckBox lockBox = new CheckBox { Content = "Lock", IsChecked = locked.Contains(slot) || keptForOther, IsEnabled = !keptForOther, Tag = slot };
+        if (keptForOther)
+        {
+            ToolTip.SetTip(lockBox, "Kept because someone below is locked.");
+        }
+
         lockBox.IsCheckedChanged += (sender, e) =>
         {
             if (lockBox.IsChecked == true)

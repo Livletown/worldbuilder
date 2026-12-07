@@ -132,8 +132,7 @@ public sealed partial class LineageGenerator
     }
 
     // The couple whose children are made next. "Slot" is the descendant's
-    // slot ("" for the founder); the partner may be missing for an
-    // existing founder whose spouse is not known (never for made people).
+    // slot ("" for the founder); the partner is the spouse, existing or made.
     private sealed record Couple(string Slot, Character Descendant, double DescendantBirth, double DescendantDeath,
         Character Partner, double PartnerBirth, double PartnerDeath, double Married, int Generation);
 
@@ -141,9 +140,14 @@ public sealed partial class LineageGenerator
     {
         Character founder = book.Find(request.FounderId)
             ?? throw new ArgumentException("The founder is no longer in the map.", nameof(request));
-        Couple root = MakeRootCouple(founder);
+        Couple? root = MakeRootCouple(founder);
         AddBatchToBook();
-        List<Couple> current = new List<Couple> { root };
+        List<Couple> current = new List<Couple>();
+        if (root != null)
+        {
+            current.Add(root);
+        }
+
         for (int generation = 1; generation <= settings.Generations && current.Count > 0; generation++)
         {
             List<Couple> next = new List<Couple>();
@@ -160,17 +164,22 @@ public sealed partial class LineageGenerator
     }
 
     // The founder and their spouse: the latest marriage without a divorce,
-    // else a spouse made here (slot "S").
-    private Couple MakeRootCouple(Character founder)
+    // else a spouse made here (slot "S"); null, with a note, for a founder
+    // who died before the youngest marriage age (nobody is made then).
+    private Couple? MakeRootCouple(Character founder)
     {
         double founderBirth = founder.Birth.Number ?? request.FounderBirthIfUnknown;
         double founderDeath = founder.Death.Number ?? founderBirth + settings.LifespanMax;
+        // The latest by its wedding number; a marriage without one counts as
+        // the earliest; between equal numbers, the one entered last wins.
         Marriage? existing = null;
         foreach (Marriage marriage in book.MarriagesOf(founder.Id))
         {
-            if (marriage.Divorced.IsUnknown)
+            double married = marriage.Married.Number ?? double.NegativeInfinity;
+            double latest = existing?.Married.Number ?? double.NegativeInfinity;
+            if (marriage.Divorced.IsUnknown && (existing == null || married >= latest))
             {
-                existing = marriage;  // the last one found is the latest
+                existing = marriage;
             }
         }
 
@@ -184,8 +193,13 @@ public sealed partial class LineageGenerator
             return new Couple("", founder, founderBirth, founderDeath, partner, partnerBirth, partnerDeath, married, 0);
         }
 
-        Couple? withNewSpouse = MakeSpouse("", founder, founderBirth, founderDeath, 0, mustMarry: true);
-        return withNewSpouse!;  // never null when the marriage is forced
+        if (founderDeath <= founderBirth + settings.MarriageAgeMin)
+        {
+            notes.Add(founder.ShownName + " died before the youngest marriage age: nobody was made.");
+            return null;
+        }
+
+        return MakeSpouse("", founder, founderBirth, founderDeath, 0, mustMarry: true);
     }
 
     // The founder's (else the spouse's) character values at the founder's
