@@ -58,7 +58,7 @@ public sealed class RelationFileTests
         Assert.Empty(book.FindLeague("lg-2")!.Members);
 
         string saved = MapJsonWriter.Write(map);
-        Assert.Contains("\"formatVersion\": \"1.20\"", saved);
+        Assert.Contains("\"formatVersion\": \"1.21\"", saved);
         Assert.Contains("\"icon\": \"handshake\"", saved);   // a newer app's field on a kind is kept
         Assert.Contains("\"treaty\": \"Oak Hill\"", saved);  // ... on a relation
         Assert.Contains("\"seat\": \"Hightower\"", saved);   // ... on a league

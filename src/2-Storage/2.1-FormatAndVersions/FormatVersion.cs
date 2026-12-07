@@ -25,7 +25,7 @@ namespace Worldbuilder.Storage.FormatAndVersions;
 public readonly record struct FormatVersion(int Major, int Minor)
 {
     /// <summary>
-    /// The version this app writes: 1.20 (step 6 added the optional
+    /// The version this app writes: 1.21 (step 6 added the optional
     /// "background" field, step 7 the optional "attributes" and province
     /// "values", step 7 part B the "groups" kind of attribute, step 7b the
     /// optional "rivers" and "cities", step 9 the optional "dates" and
@@ -44,10 +44,10 @@ public readonly record struct FormatVersion(int Major, int Minor)
     /// the optional choice and lineage "nameList", 0.29.0 (1.18) the
     /// optional "stateAttributes" and "stateValues", 0.31.0 (1.19) the
     /// optional "relationKinds", "relations" and "leagues", 0.32.0 (1.20)
-    /// the optional "flags";
+    /// the optional "flags", 0.36.0 (1.21) the optional look "modeOrder";
     /// older files are read unchanged).
     /// </summary>
-    public static readonly FormatVersion Current = new FormatVersion(1, 20);
+    public static readonly FormatVersion Current = new FormatVersion(1, 21);
 
     /// <summary>Reads a version written as "major.minor".</summary>
     /// <param name="text">For example "1.0". Both parts must be whole numbers, 0 or more.</param>

@@ -59,6 +59,21 @@ public sealed class LookFileTests
     }
 
     [Fact]
+    public void An_order_of_map_modes_alone_is_saved_and_read_back()
+    {
+        // Format 1.21: a look that differs from the default only by its order is still written.
+        Map map = MapJsonReader.Read(Triangle("""{ "modeOrder": ["at-x/lv-1", "provinces", "at-gone"] }"""));
+        Assert.Equal(new[] { "at-x/lv-1", "provinces", "at-gone" }, map.Look.ModeOrder);
+        string saved = MapJsonWriter.Write(map);
+        Assert.Contains("\"modeOrder\"", saved);
+        Assert.Equal(new[] { "at-x/lv-1", "provinces", "at-gone" }, MapJsonReader.Read(saved).Look.ModeOrder);
+
+        // An empty order is the default: no "look" field at all.
+        Map plain = MapJsonReader.Read(Triangle("""{ "modeOrder": [] }"""));
+        Assert.DoesNotContain("\"look\"", MapJsonWriter.Write(plain));
+    }
+
+    [Fact]
     public void A_map_with_the_default_look_is_saved_without_the_field()
     {
         string saved = MapJsonWriter.Write(MapJsonReader.Read(MinimalFiles.Triangle));

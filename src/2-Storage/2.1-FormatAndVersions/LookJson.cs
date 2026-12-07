@@ -9,7 +9,10 @@
 //             "outlineColour": "#F4F0E6", "outlineWidth": 0.06,
 //             "hiddenModes": ["attr-religion"],
 //             "borders": "valuesOnly", "valueBorderColour": "#3C3C44",
-//             "valueBorderPixels": 1.6, "largerGroupBorders": true }
+//             "valueBorderPixels": 1.6, "largerGroupBorders": true,
+//             "modeOrder": ["attr-religion", "provinces"] }
+// "modeOrder" (format 1.21) is the user's own order of the map modes; it is
+// written only when the user chose one.
 // Every field inside is optional: a missing one takes the default look's value.
 // The field is written only when the look differs from the default, so a map
 // whose look was never changed is saved exactly as before.
@@ -57,11 +60,12 @@ internal static class LookJson
     private const string ValueBorderColour = "valueBorderColour";
     private const string ValueBorderPixels = "valueBorderPixels";
     private const string LargerGroupBorders = "largerGroupBorders";
+    private const string ModeOrder = "modeOrder";
 
     private static readonly string[] KnownFields =
     {
         ShowNames, Font, Bold, Italic, Capitals, LetterSpacing, Shape, SizeFactor, SmallestPixels, TextColour, TextOpacity,
-        OutlineColour, OutlineWidth, HiddenModes, Borders, ValueBorderColour, ValueBorderPixels, LargerGroupBorders,
+        OutlineColour, OutlineWidth, HiddenModes, Borders, ValueBorderColour, ValueBorderPixels, LargerGroupBorders, ModeOrder,
     };
 
     // The words written for each choice, in the order of the enums.
@@ -103,6 +107,7 @@ internal static class LookJson
             ValueBorderColour = ReadColour(reader, ValueBorderColour, look.ValueBorderColour, problems),
             ValueBorderPixels = reader.Has(ValueBorderPixels) ? reader.Number(ValueBorderPixels) : look.ValueBorderPixels,
             LargerGroupBorders = reader.Has(LargerGroupBorders) ? reader.TrueOrFalse(LargerGroupBorders) : look.LargerGroupBorders,
+            ModeOrder = ReadTexts(reader, ModeOrder, problems),
         };
 
         return (look with { Extras = new ExtraFields(kept) }).Checked();
@@ -143,6 +148,17 @@ internal static class LookJson
         writer.WriteString(ValueBorderColour, look.ValueBorderColour.ToHex());
         writer.WriteNumber(ValueBorderPixels, look.ValueBorderPixels);
         writer.WriteBoolean(LargerGroupBorders, look.LargerGroupBorders);
+        if (look.ModeOrder.Count > 0)
+        {
+            // Only when the user chose an order (format 1.21): other maps are saved as before.
+            writer.WriteStartArray(ModeOrder);
+            foreach (string mode in look.ModeOrder)
+            {
+                writer.WriteStringValue(mode);
+            }
+
+            writer.WriteEndArray();
+        }
         foreach (KeyValuePair<string, string> field in look.Extras.All)
         {
             // A kept word whose choice was changed since is replaced (written above).
