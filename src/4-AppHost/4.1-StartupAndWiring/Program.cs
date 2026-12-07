@@ -33,7 +33,8 @@ public static class Program
         using MapFilesConnector files = new MapFilesConnector(AppFolders.Recovery());
         MapExportConnector exporter = new MapExportConnector();
         NameListSettings nameLists = new NameListSettings(AppFolders.AppData());  // the name lists of this computer (4.3)
-        BuildAvaloniaApp(() => new App(files, startupFile, exporter, nameLists)).StartWithClassicDesktopLifetime(args);
+        LineagePresetSettings presets = new LineagePresetSettings(AppFolders.AppData());  // the lineage generator's presets (4.3)
+        BuildAvaloniaApp(() => new App(files, startupFile, exporter, nameLists, presets)).StartWithClassicDesktopLifetime(args);
 
         // Reached when the app closes normally ("using" then releases the
         // autosave slot, so nothing is offered for recovery next time).

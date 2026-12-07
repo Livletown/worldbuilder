@@ -22,6 +22,7 @@ public sealed class App : Application
     private readonly string? startupFile;
     private readonly IMapExport? exporter;
     private readonly INameListStore? nameLists;
+    private readonly ILineagePresetStore? lineagePresets;
 
     /// <summary>An app without file services (used by tests and design tools): open and save are off.</summary>
     public App()
@@ -33,9 +34,12 @@ public sealed class App : Application
     /// <param name="startupFile">A map file to open at start, or null.</param>
     /// <param name="exporter">Making SVG and PNG pictures (step 11), or null to switch Export off.</param>
     /// <param name="nameLists">Where the name lists of this computer are kept (format 1.17), or null to keep them in memory only.</param>
-    public App(IMapFiles files, string? startupFile, IMapExport? exporter = null, INameListStore? nameLists = null)
+    /// <param name="lineagePresets">Where the lineage generator's presets are kept, or null to keep them in memory only.</param>
+    public App(IMapFiles files, string? startupFile, IMapExport? exporter = null, INameListStore? nameLists = null,
+        ILineagePresetStore? lineagePresets = null)
     {
         this.nameLists = nameLists;
+        this.lineagePresets = lineagePresets;
         this.files = files;
         this.startupFile = startupFile;
         this.exporter = exporter;
@@ -58,7 +62,7 @@ public sealed class App : Application
         // (as opposed to a phone or a browser, which we do not target).
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow(files, startupFile, exporter, nameLists);
+            desktop.MainWindow = new MainWindow(files, startupFile, exporter, nameLists, lineagePresets);
         }
 
         base.OnFrameworkInitializationCompleted();

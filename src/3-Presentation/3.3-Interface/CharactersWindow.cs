@@ -13,7 +13,8 @@
 //     "Add child";
 //   - the attributes (CharactersWindowAttributes.cs, format 1.16): dated
 //     values such as "Religion: Catholic from 1080";
-//   - "Family tree..." and "Remove character".
+//   - "Family tree...", "Generate family..." (the lineage generator,
+//     LineageGeneratorWindow.cs) and "Remove character".
 // At the top of the details, how the character is at the date shown
 // ("alive, 34 in Year 1066").
 //
@@ -254,10 +255,10 @@ public sealed partial class CharactersWindow : Window
         return char.ToUpperInvariant(words[0]) + words.Substring(1) + " in " + date.Label + " (the date shown).";
     }
 
-    // "Family tree..." and "Remove character".
+    // "Family tree...", "Generate family..." and "Remove character".
     private Control MakeLastButtons(Character person)
     {
-        StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0) };
+        WrapPanel buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };  // wraps when the three buttons do not fit
         Button tree = new Button { Content = "Family tree..." };
         tree.Click += async (sender, e) =>
         {
@@ -272,8 +273,23 @@ public sealed partial class CharactersWindow : Window
             typedFields = null;  // the person goes: what was typed for them goes too
             Run(new RemoveCharacterCommand(person.Id));
         };
-        buttons.Children.Add(tree);
-        buttons.Children.Add(remove);
+        Button generate = new Button { Content = "Generate family..." };
+        ToolTip.SetTip(generate, "Make descendants of this person (and their spouse) over several generations, with a preview before anything is added.");
+        generate.Click += async (sender, e) =>
+        {
+            SaveTypedFields();
+            bool added = await LineageGeneratorWindow.ShowAsync(this, session, person.Id, status);
+            if (added)
+            {
+                Refresh(person.Id);
+            }
+        };
+        foreach (Button button in new[] { tree, generate, remove })
+        {
+            button.Margin = new Thickness(0, 0, 8, 6);
+            buttons.Children.Add(button);
+        }
+
         return buttons;
     }
 

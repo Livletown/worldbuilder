@@ -1,6 +1,6 @@
 # 4.3 Settings
 
-**What it does.** The app's own settings on this computer. Now: the name lists for the Generate buttons (format 1.17), kept in the file `name-lists.json` of the app's folder (`NameListSettings`), with Export and Import of list files to give them to friends. Later: other preferences, and the optional, never forced, update check.
+**What it does.** The app's own settings on this computer. Now: the name lists for the Generate buttons (format 1.17), kept in the file `name-lists.json` of the app's folder (`NameListSettings`), with Export and Import of list files to give them to friends; the lineage generator's presets, in `lineage-presets.json` (`LineagePresetSettings`). `SettingsFileGuard` holds the care both files share. Later: other preferences, and the optional, never forced, update check.
 
 **What it may use / must not do.** May use: sets 1 to 3. Must not use 4.1. It does not know where the app's folder is (4.2 does): 4.1 hands it the folder.
 

@@ -93,8 +93,9 @@ public static class ArchitectureTree
         // lineages, states and provinces from the user's lists: it reads a
         // category value's list (1.3) and a person's family and lineage
         // (1.9). It changes nothing, so it needs no 1.5; 1.3 and 1.9 must
-        // never use it.
-        new("1-Model/1.10-Generators", Generators, new[] { Attributes, Characters }),
+        // never use it. The lineage generator (spec 5.2) also takes new IDs
+        // for the people it makes from 1.1 (StableIds).
+        new("1-Model/1.10-Generators", Generators, new[] { Geometry, Attributes, Characters }),
 
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),

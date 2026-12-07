@@ -194,6 +194,26 @@ public sealed partial class CharacterBook
         return b == null || a.Value < b.Value;
     }
 
+    /// <summary>
+    /// A copy with many new characters and marriages at once (the lineage
+    /// generator's family): the rules are checked once for all of them,
+    /// which is much faster than adding them one by one.
+    /// </summary>
+    /// <param name="newCharacters">The new characters (new IDs; parents must exist or be among them).</param>
+    /// <param name="newMarriages">The new marriages (new IDs, between existing or new characters).</param>
+    /// <returns>The new book.</returns>
+    /// <exception cref="ArgumentException">When the result would break a rule.</exception>
+    public CharacterBook WithMany(IEnumerable<Character> newCharacters, IEnumerable<Marriage> newMarriages)
+    {
+        ArgumentNullException.ThrowIfNull(newCharacters);
+        ArgumentNullException.ThrowIfNull(newMarriages);
+        List<Character> list = new List<Character>(characters);
+        list.AddRange(newCharacters);
+        List<Marriage> marriageList = new List<Marriage>(marriages);
+        marriageList.AddRange(newMarriages);
+        return Copy(list, marriageList, lineages, functions, holdings);
+    }
+
     /// <summary>A copy with one more marriage.</summary>
     /// <param name="marriage">The new marriage (its ID must be new).</param>
     /// <returns>The new book.</returns>
