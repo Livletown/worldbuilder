@@ -1,7 +1,7 @@
 // MainWindowStatePanel.cs (subset 3.3 Interface)
 //
 // WHAT: another part of the MainWindow class ("partial class"): the STATE
-// PANEL in the map's top-right corner (StatePanel.cs, 0.37.0). This part
+// PANEL in the map's top-right corner (StatePanel.cs, 0.38.0). This part
 //   - decides which state it shows: the state of the first selected
 //     province (or city), in the States attribute of the map mode shown,
 //     else in the map's first States attribute; on a States map mode of a

@@ -1,7 +1,7 @@
 // StateSummaryTests.cs
 //
 // WHAT: what the state panel says about a state (StateSummary and
-// RulerSummaries, subset 1.9, 0.37.0): which state is shown for a province
+// RulerSummaries, subset 1.9, 0.38.0): which state is shown for a province
 // on each map mode, the rulers at a number (life, start of the holding,
 // lineage, spouses), co-rulers beyond the limit, the leagues and states
 // under it, and only the attributes the user chose, in the book's order.
@@ -57,7 +57,7 @@ public sealed class StateSummaryTests
     {
         // Any other mode: the province's own state.
         Assert.Equal("st-dijon", StateSummary.StateFor(Realms, "st-dijon", null));
-        Assert.Equal("st-dijon", StateSummary.StateFor(Realms, "st-dijon", "rulers"));
+        Assert.Equal("st-burgundy", StateSummary.StateFor(Realms, "st-dijon", "rulers"));  // the vassal Burgundy is drawn in its own colour
 
         // Top states: Dijon's chain goes up to Burgundy, a vassal drawn in its own colour, which stops there.
         Assert.Equal(Realms.StateShownOnLevel("st-dijon", 0)!.Id, StateSummary.StateFor(Realms, "st-dijon", StateLevels.KeyOf(0)));

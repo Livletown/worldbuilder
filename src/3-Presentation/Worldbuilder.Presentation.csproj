@@ -24,6 +24,8 @@
          stays in packaging/icon (one copy for every use); "Link" gives it the
          name avares://Worldbuilder.Presentation/Assets/worldbuilder.ico inside the app. -->
     <AvaloniaResource Include="..\..\packaging\icon\worldbuilder.ico" Link="Assets\worldbuilder.ico" />
+    <!-- The same icon as a large picture, for the splash window at start (0.37.0). -->
+    <AvaloniaResource Include="..\..\packaging\icon\worldbuilder-icon-1024.png" Link="Assets\worldbuilder-icon-1024.png" />
   </ItemGroup>
   <ItemGroup>
     <!-- Lets the Presentation tests see "internal" members. -->

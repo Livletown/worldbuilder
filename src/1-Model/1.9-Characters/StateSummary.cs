@@ -1,7 +1,7 @@
 // StateSummary.cs
 //
 // WHAT: what the STATE PANEL (the card floating in the map's top-right
-// corner, 0.37.0) says about one state at one number on the history's
+// corner, 0.38.0) says about one state at one number on the history's
 // scale. Example, for Burgundy in 1100:
 //     Burgundy                       (its name, colour and flag come from elsewhere)
 //     Substates: 2   Leagues: Northern League

@@ -15,7 +15,7 @@
 // "with" (for example look with { Bold = false }). Saving, undo-free
 // switching and comparing two looks are then simple.
 //
-// THE STATE PANEL (format 1.22, 0.37.0): whether the card about the
+// THE STATE PANEL (format 1.22, 0.38.0): whether the card about the
 // selected province's state is shown in the map's top-right corner, and
 // which state and character attributes it lists. The project owner's
 // choice (decision card, 7 December 2026): ticked in the panel, saved in

@@ -1,6 +1,6 @@
 // StatePanel.cs (subset 3.3 Interface)
 //
-// WHAT: the STATE PANEL (0.37.0, the project owner's request): a card
+// WHAT: the STATE PANEL (0.38.0, the project owner's request): a card
 // floating in the map's top-right corner about the state of the selected
 // province, at the date shown:
 //   ┌────────────────────────────────────┐

@@ -1,6 +1,6 @@
 // StatePanelTests.cs
 //
-// WHAT: the state panel in the real main window (0.37.0, format 1.22):
+// WHAT: the state panel in the real main window (0.38.0, format 1.22):
 // a hint without a selection; the selected province's state with its flag,
 // its ruler (life, lineage, spouse) and the chosen attributes; the state
 // above it on a "top states" map mode; a click on the state above shows it;
@@ -122,7 +122,7 @@ public sealed class StatePanelTests
             Assert.Contains("the Old", texts);
             choices.Close();
             Dispatcher.UIThread.RunJobs();
-            MapImages.Save(window.CaptureRenderedFrame()!, "state-panel-0.37.0.png");
+            MapImages.Save(window.CaptureRenderedFrame()!, "state-panel-0.38.0.png");
 
             // "Substate of Kingdom of Runios": a click on the name shows the kingdom, which has no head of state.
             Click(panel, "Kingdom of Runios");

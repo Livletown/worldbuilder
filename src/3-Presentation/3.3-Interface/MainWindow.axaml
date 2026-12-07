@@ -21,7 +21,7 @@
       from a tool, and the province under the cursor;
     - the map (MapView, subset 3.1) fills the rest, with the legend of the
       shown map mode floating in its lower-left corner (step 8; L hides it),
-      and the state panel in its top-right corner (0.37.0, StatePanel.cs).
+      and the state panel in its top-right corner (0.38.0, StatePanel.cs).
   The control names (x:Name) are the ones the code and the tests use; most
   are unchanged from before step 13, only their place moved.
 -->
@@ -502,7 +502,7 @@
     <Panel>
       <rendering:MapView x:Name="MapArea" />
       <interface:LegendBox x:Name="Legend" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" />
-      <!-- The state panel (0.37.0): the selected province's state, its flag and ruler (StatePanel.cs). -->
+      <!-- The state panel (0.38.0): the selected province's state, its flag and ruler (StatePanel.cs). -->
       <interface:StatePanel x:Name="MapStatePanel" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" />
     </Panel>
   </DockPanel>
