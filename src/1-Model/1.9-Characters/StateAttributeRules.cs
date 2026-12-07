@@ -27,19 +27,27 @@ namespace Worldbuilder.Model.Characters;
 /// <summary>The rules of the state attributes (see the file header).</summary>
 public static class StateAttributeRules
 {
-    /// <summary>Adds one plain sentence per broken rule.</summary>
+    /// <summary>Adds one plain sentence per broken rule (rules 1 to 4).</summary>
     /// <param name="attributes">The state attributes.</param>
     /// <param name="values">The states' dated values.</param>
     /// <param name="problems">Where the sentences are added.</param>
     public static void AddProblems(IReadOnlyList<AttributeDefinition> attributes, IReadOnlyList<StateValue> values, List<string> problems)
     {
+        AddAttributeProblems(attributes, problems);
+        AddValueProblems(attributes, values, problems);
+    }
+
+    /// <summary>Adds one plain sentence per broken rule about the attributes themselves (rules 1 and 2).</summary>
+    /// <param name="attributes">The state attributes.</param>
+    /// <param name="problems">Where the sentences are added.</param>
+    public static void AddAttributeProblems(IReadOnlyList<AttributeDefinition> attributes, List<string> problems)
+    {
         ArgumentNullException.ThrowIfNull(attributes);
-        ArgumentNullException.ThrowIfNull(values);
         ArgumentNullException.ThrowIfNull(problems);
-        Dictionary<string, AttributeDefinition> byId = new Dictionary<string, AttributeDefinition>(StringComparer.Ordinal);
+        HashSet<string> ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (AttributeDefinition attribute in attributes)
         {
-            if (!byId.TryAdd(attribute.Id, attribute))
+            if (!ids.Add(attribute.Id))
             {
                 problems.Add("Two state attributes share the ID '" + attribute.Id + "'.");
             }
@@ -49,6 +57,22 @@ public static class StateAttributeRules
                 problems.Add("The state attribute '" + attribute.Name + "' is a " + attribute.Kind
                     + "; only categories, numbers, texts and yes/no can describe states.");
             }
+        }
+    }
+
+    /// <summary>Adds one plain sentence per broken rule about the values (rules 3 and 4).</summary>
+    /// <param name="attributes">The state attributes.</param>
+    /// <param name="values">The states' dated values.</param>
+    /// <param name="problems">Where the sentences are added.</param>
+    public static void AddValueProblems(IReadOnlyList<AttributeDefinition> attributes, IReadOnlyList<StateValue> values, List<string> problems)
+    {
+        ArgumentNullException.ThrowIfNull(attributes);
+        ArgumentNullException.ThrowIfNull(values);
+        ArgumentNullException.ThrowIfNull(problems);
+        Dictionary<string, AttributeDefinition> byId = new Dictionary<string, AttributeDefinition>(StringComparer.Ordinal);
+        foreach (AttributeDefinition attribute in attributes)
+        {
+            byId.TryAdd(attribute.Id, attribute);
         }
 
         HashSet<string> starts = new HashSet<string>(StringComparer.Ordinal);
@@ -65,13 +89,25 @@ public static class StateAttributeRules
                 problems.Add("The state '" + value.StateId + "''s value of '" + attribute.Name + "' (" + value.FromInWords + ") does not fit it.");
             }
 
-            // The start written as text, so "from the start" and each number are told apart.
-            string start = value.StateId + "|" + value.AttributeId + "|"
-                + (value.From == null ? "start" : value.From.Value.ToString("R", CultureInfo.InvariantCulture));
+            // The start written as text, so "from the start" and each number
+            // are told apart. -0 is written as 0, because StateValue.Matches
+            // (Equals) counts them as the same start (the review's advice).
+            string start = value.StateId + "|" + value.AttributeId + "|" + StartText(value.From);
             if (!starts.Add(start))
             {
                 problems.Add("The state '" + value.StateId + "' has two values of '" + attribute.Name + "' " + value.FromInWords + ".");
             }
         }
+    }
+
+    // "start" for "from the start", else the number in full ("R"), -0 as 0.
+    private static string StartText(double? from)
+    {
+        if (from == null)
+        {
+            return "start";
+        }
+
+        return from.Value == 0 ? "0" : from.Value.ToString("R", CultureInfo.InvariantCulture);
     }
 }

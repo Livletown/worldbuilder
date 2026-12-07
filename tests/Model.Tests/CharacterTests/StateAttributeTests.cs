@@ -176,4 +176,31 @@ public sealed class StateAttributeTests
         Assert.False(editor.Characters.FindCharacterAttribute("at-faith")!.Hidden);
         Assert.False(editor.HideOrShowTag("laws", false).WasDone);  // already shown
     }
+
+    [Fact]
+    public void Hiding_by_tag_with_only_state_attributes_tagged_still_works()
+    {
+        MapEditor editor = new MapEditor();
+        Assert.True(editor.Execute(new AddStateAttributeCommand(PoliticalSystem())).WasDone);
+        Assert.True(editor.Execute(new HideCharacterAttributesByTagCommand("laws", true)).WasDone);
+        Assert.True(editor.Characters.FindStateAttribute("at-system")!.Hidden);
+        CommandResult again = editor.Execute(new HideCharacterAttributesByTagCommand("laws", true));
+        Assert.Contains("No character or state attribute has the tag 'laws'", again.RefusalReason);
+    }
+
+    [Fact]
+    public void An_infinite_start_is_refused_and_minus_zero_is_zero()
+    {
+        MapEditor editor = new MapEditor();
+        Assert.True(editor.Execute(new AddStateAttributeCommand(PoliticalSystem())).WasDone);
+        Assert.False(editor.Execute(new SetStateValueCommand("st-a", "at-system", double.PositiveInfinity, AttributeValue.FromChoice("cs-monarchy"))).WasDone);
+
+        // 0 and -0 are the same start: two such values are refused, as Matches finds them the same.
+        Assert.Throws<System.ArgumentException>(() => new CharacterBook(new Character[0], new Marriage[0],
+            new Lineage[0], new StateFunction[0], new Holding[0], new AttributeDefinition[0], new[] { PoliticalSystem() }, new[]
+            {
+                new StateValue("st-a", "at-system", 0.0, AttributeValue.FromChoice("cs-monarchy")),
+                new StateValue("st-a", "at-system", -0.0, AttributeValue.FromChoice("cs-republic")),
+            }));
+    }
 }

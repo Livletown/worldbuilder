@@ -112,9 +112,17 @@ internal static partial class CharactersJson
             problems.Add(FieldNames.CharacterAttributes + ": " + problem);
         }
 
-        List<string> stateProblems = new List<string>();
-        StateAttributeRules.AddProblems(stateAttributes, stateValues, stateProblems);
-        foreach (string problem in stateProblems)
+        // The state attributes' rules and the values' rules, each named after its own list.
+        List<string> stateAttributeProblems = new List<string>();
+        StateAttributeRules.AddAttributeProblems(stateAttributes, stateAttributeProblems);
+        foreach (string problem in stateAttributeProblems)
+        {
+            problems.Add(FieldNames.StateAttributes + ": " + problem);
+        }
+
+        List<string> stateValueProblems = new List<string>();
+        StateAttributeRules.AddValueProblems(stateAttributes, stateValues, stateValueProblems);
+        foreach (string problem in stateValueProblems)
         {
             problems.Add(FieldNames.StateValues + ": " + problem);
         }

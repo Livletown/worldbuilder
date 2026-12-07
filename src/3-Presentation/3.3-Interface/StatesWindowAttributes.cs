@@ -65,13 +65,12 @@ public sealed partial class StatesWindow
         List<AttributeDefinition> offered = OfferedStateAttributes(book);
         if (offered.Count == 0)
         {
-            area.Children.Add(new TextBlock
-            {
-                Text = "No state attribute yet. \"New state attribute...\" makes one (for example Political system), shared by every state of this map"
-                    + " and shown as a map mode.",
-                TextWrapping = TextWrapping.Wrap,
-                Opacity = 0.75,
-            });
+            // None at all, or all hidden (or of a newer app's kind): say which (the review's advice).
+            string text = book.StateAttributes.Count == 0
+                ? "No state attribute yet. \"New state attribute...\" makes one (for example Political system), shared by every state of this map"
+                    + " and shown as a map mode."
+                : "Every state attribute is hidden (View > Show hidden lists them here).";
+            area.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Opacity = 0.75 });
         }
         else
         {
@@ -141,49 +140,17 @@ public sealed partial class StatesWindow
         TextBox fromBox = new TextBox { PlaceholderText = "from (empty: start)", Width = 130, Margin = new Thickness(0, 0, 6, 4) };
         ToolTip.SetTip(fromBox, "The number from which the value holds, on the history's scale (1300). Empty: the value the state has from the start.");
         ContentControl valueSlot = new ContentControl { Margin = new Thickness(0, 0, 6, 4) };
-        Func<AttributeValue?>? readValue = null;  // reads the value control (null: none, or a typing problem shown)
-
-        void FillValueSlot()
-        {
-            AttributeDefinition? attribute = offered.Find(known => known.Id == chosenStateAttributeId);
-            readValue = null;
-            valueSlot.Content = null;
-            if (attribute == null)
-            {
-                return;
-            }
-
-            if (ValueChoices.IsPicked(attribute))
-            {
-                List<KeyValuePair<string, AttributeValue?>> values = ValueChoices.PickedValues(attribute);
-                values.RemoveAt(0);  // "(none)": a value is taken away with its "Remove" button
-                ComboBox picked = new ComboBox { ItemsSource = values.ConvertAll(pair => pair.Key), MinWidth = 110, SelectedIndex = values.Count > 0 ? 0 : -1 };
-                valueSlot.Content = picked;
-                readValue = () => picked.SelectedIndex >= 0 ? values[picked.SelectedIndex].Value : null;
-            }
-            else
-            {
-                TextBox typed = new TextBox { PlaceholderText = attribute.Kind == AttributeKind.Number ? "a number" : "a text", Width = 120 };
-                valueSlot.Content = typed;
-                readValue = () =>
-                {
-                    string? problem = ValueChoices.ReadTyped(attribute, typed.Text ?? "", out AttributeValue? value);
-                    ShowProblem(problem ?? "");
-                    return problem == null ? value : null;
-                };
-            }
-        }
+        Func<AttributeValue?>? readValue = ValueReaderFor(offered.Find(known => known.Id == chosenStateAttributeId), valueSlot);
 
         attributeBox.SelectionChanged += (sender, e) =>
         {
             if (attributeBox.SelectedIndex >= 0)
             {
                 chosenStateAttributeId = offered[attributeBox.SelectedIndex].Id;
-                FillValueSlot();
+                readValue = ValueReaderFor(offered[attributeBox.SelectedIndex], valueSlot);
                 NameStateAttributeButtons(offered[attributeBox.SelectedIndex]);
             }
         };
-        FillValueSlot();
 
         // "Set value", not "Set": the links' row above already has a "Set" button.
         Button set = new Button { Content = "Set value", Margin = new Thickness(0, 0, 0, 4) };
@@ -195,11 +162,50 @@ public sealed partial class StatesWindow
         return row;
     }
 
+    // Puts the value control of an attribute in the slot (a list for
+    // choices and yes/no, a box for numbers and texts) and gives back what
+    // reads it: null when there is nothing to read, or when a typed value
+    // is wrong (the problem is then shown under the details).
+    private Func<AttributeValue?>? ValueReaderFor(AttributeDefinition? attribute, ContentControl valueSlot)
+    {
+        valueSlot.Content = null;
+        if (attribute == null)
+        {
+            return null;
+        }
+
+        if (ValueChoices.IsPicked(attribute))
+        {
+            List<KeyValuePair<string, AttributeValue?>> values = ValueChoices.PickedValues(attribute);
+            values.RemoveAt(0);  // "(none)": a value is taken away with its "Remove" button
+            ComboBox picked = new ComboBox { ItemsSource = values.ConvertAll(pair => pair.Key), MinWidth = 110, SelectedIndex = values.Count > 0 ? 0 : -1 };
+            valueSlot.Content = picked;
+            return () => picked.SelectedIndex >= 0 ? values[picked.SelectedIndex].Value : null;
+        }
+
+        TextBox typed = new TextBox { PlaceholderText = attribute.Kind == AttributeKind.Number ? "a number" : "a text", Width = 120 };
+        valueSlot.Content = typed;
+        return () =>
+        {
+            string? problem = ValueChoices.ReadTyped(attribute, typed.Text ?? "", out AttributeValue? value);
+            ShowProblem(problem ?? "");
+            return problem == null ? value : null;
+        };
+    }
+
     // Reads the row and runs the command (or says what is wrong).
     private void SetChosenStateValue(PoliticalState state, string? fromText, Func<AttributeValue?>? readValue)
     {
         if (chosenStateAttributeId == null || readValue == null)
         {
+            return;
+        }
+
+        // The state may be gone (undone in the main window while this window
+        // was open): a value must never be written for a missing state.
+        if (Current()?.FindState(state.Id) == null)
+        {
+            ShowProblem("This state no longer exists.");
             return;
         }
 
@@ -240,7 +246,7 @@ public sealed partial class StatesWindow
         Button create = new Button { Content = "New state attribute...", Margin = new Thickness(0, 0, 6, 4) };
         create.Click += async (sender, e) =>
         {
-            AttributeDraft? draft = await AttributeDialog.AskAsync(this, null, forStates: true);
+            AttributeDraft? draft = await AttributeDialog.AskAsync(this, null, nameLists: session.Names.Library.ListNames(), forStates: true);
             if (draft != null)
             {
                 AttributeDefinition made = draft.Build(null);
@@ -260,7 +266,7 @@ public sealed partial class StatesWindow
         change.Click += async (sender, e) =>
         {
             AttributeDefinition? now = session.Editor.Characters.FindStateAttribute(chosenStateAttributeId);
-            AttributeDraft? draft = now == null ? null : await AttributeDialog.AskAsync(this, now, forStates: true);
+            AttributeDraft? draft = now == null ? null : await AttributeDialog.AskAsync(this, now, nameLists: session.Names.Library.ListNames(), forStates: true);
             if (draft != null)
             {
                 Run(new ChangeStateAttributeCommand(draft.Build(now)));

@@ -77,6 +77,9 @@ public sealed class StateAttributeFileTests
         "stateAttributes": [ { "id": "at-g", "name": "Clans", "kind": "groups", "levels": [ { "id": "lv-1", "name": "Clan" } ], "groups": [] } ],
         """, "only category, number, text and yesNo can describe states")]
     [InlineData("""
+        "stateAttributes": [ { "id": "at-t", "name": "Motto", "kind": "text" }, { "id": "at-t", "name": "Motto again", "kind": "text" } ],
+        """, "stateAttributes[1]: the ID 'at-t' is used by an")]
+    [InlineData("""
         "stateValues": [ { "state": "st-a", "attribute": "at-missing", "value": 1 } ],
         """, "stateValues[0].attribute: 'at-missing' is not in \"stateAttributes\"")]
     [InlineData("""
