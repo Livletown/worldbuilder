@@ -51,8 +51,23 @@ public sealed class SplashWindowTests
             MapImages.Save(picture, "splash-screen-0.35.0.png");
 
             // The icon's red banner is drawn in the upper middle of the card.
-            Color banner = MapImages.PixelAt(picture, (int)(SplashWindow.CardWidth / 2), 110);
-            Assert.True(banner.R > 140 && banner.G < 80 && banner.B < 80, $"red banner expected, found {banner}");
+            // Red pixels are counted over the icon's area rather than one
+            // pixel read, because fonts differ slightly between computers
+            // and can move the icon up or down by a few pixels.
+            int redPixels = 0;
+            for (int y = 20; y < 260; y += 4)
+            {
+                for (int x = 180; x < 380; x += 4)
+                {
+                    Color colour = MapImages.PixelAt(picture, x, y);
+                    if (colour.R > 140 && colour.G < 80 && colour.B < 80)
+                    {
+                        redPixels++;
+                    }
+                }
+            }
+
+            Assert.True(redPixels > 100, $"the red banner of the icon is drawn (red points found: {redPixels})");
         }
         finally
         {
