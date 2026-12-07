@@ -11,7 +11,7 @@
 // provinces showing the same holders form one region, named after them
 // ("Robert", "Robert and Hugh", "House Capet", "Catholic" on a rulers'
 // attribute mode, format 1.16, "Republic" on a state attribute's mode,
-// format 1.18).
+// format 1.18; the partner's name on the relations mode, format 1.19).
 //
 // WHY FUNCTIONS FOR THE BOOKS AND THE NUMBER: the attribute book, the
 // book of characters and the date shown are replaced at every change.
@@ -72,7 +72,9 @@ public sealed class FunctionColouring : IProvinceColouring, ICityColouring, IReg
     /// <inheritdoc/>
     public string ModeKey
     {
-        get { return MapLook.ModeKey(AttributeId, Key); }
+        // The relations mode (format 1.19) counts as ONE mode whatever state
+        // is chosen, so "names on the map" set for it stays set.
+        get { return MapLook.ModeKey(AttributeId, FunctionMapModes.IsRelationsKey(Key) ? FunctionMapModes.RelationsKey : Key); }
     }
 
     /// <inheritdoc/>
@@ -159,14 +161,19 @@ public sealed class FunctionColouring : IProvinceColouring, ICityColouring, IReg
         }
 
         CharacterBook people = currentCharacters();
+        AttributeDefinition? states = currentBook().Find(AttributeId);
         List<string> names = new List<string>();
         foreach (string id in key.Substring(2).Split('|'))
         {
-            // A value's item ("v:cf-sun", format 1.16) is named by the model.
-            string? name = id.StartsWith(FunctionMapModes.ValueItemPrefix, StringComparison.Ordinal)
-                ? FunctionMapModes.ItemLabel(id, Key, people)
-                : people.Find(id)?.ShownName ?? people.FindLineage(id)?.FullName;
-            if (name != null)
+            // A value's item ("v:cf-sun", format 1.16) is named by the model;
+            // on the relations mode (format 1.19), each region is named after
+            // its state (a partner tied in two ways is named once).
+            string? name = FunctionMapModes.IsRelationsKey(Key) && states != null
+                ? FunctionMapModes.RelationItemStateName(id, states)
+                : id.StartsWith(FunctionMapModes.ValueItemPrefix, StringComparison.Ordinal)
+                    ? FunctionMapModes.ItemLabel(id, Key, people)
+                    : people.Find(id)?.ShownName ?? people.FindLineage(id)?.FullName;
+            if (name != null && !names.Contains(name))
             {
                 names.Add(name);
             }

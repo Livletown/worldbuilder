@@ -15,6 +15,9 @@
 //                                 so older maps keep their keys)
 //  11  States: Political system  (format 1.18: one per state attribute, after
 //                                 all of these, for the same reason)
+//  12  States: relations (click a state)  (format 1.19: once the map has a
+//                                 relation or a league; the window adds the
+//                                 chosen state, MainWindowRelations.cs)
 //   ...
 // Key 1 shows mode 1, key 2 mode 2, ... key 9 mode 9, and key 0 mode 10.
 // Modes after the tenth have no key; they are still in the "Map mode" list.

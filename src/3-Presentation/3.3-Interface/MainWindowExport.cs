@@ -16,6 +16,8 @@ using System.Threading.Tasks;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.Time;
 
@@ -51,7 +53,7 @@ public sealed partial class MainWindow
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
         BoundingBox shownArea = MapArea.Viewport.VisibleMapBox(MapArea.Bounds.Width, MapArea.Bounds.Height);
         MapExportRequest request = new MapExportRequest(session.Editor.Map, session.Editor.Features, session.Editor.Timed,
-            ShownAttributeId, ShownLevelId, session.Editor.ShownDateId, shownArea, choices)
+            ShownAttributeId, ShownModeKey, session.Editor.ShownDateId, shownArea, choices)
         {
             Look = session.Editor.Look,
             Characters = session.Editor.Characters,
@@ -142,9 +144,16 @@ public sealed partial class MainWindow
         return path.EndsWith(ending, StringComparison.OrdinalIgnoreCase) ? path : path + ending;
     }
 
-    // The shown map mode's name, without its key ("Culture", not "2  Culture").
+    // The shown map mode's name, without its key ("Culture", not "2  Culture");
+    // on the relations mode, with the chosen state ("States: relations of Runios").
     private string ShownModeName()
     {
+        AttributeDefinition? states = ShownAttributeId == null || session == null ? null : session.Editor.Attributes.Find(ShownAttributeId);
+        if (states != null && states.Kind == AttributeKind.States && FunctionMapModes.IsRelationsKey(ShownLevelId))
+        {
+            return FunctionMapModes.TitleOf(states, ShownModeKey!, session!.Editor.Characters);
+        }
+
         int shown = MapModeList.PositionOf(modes, ShownAttributeId, ShownLevelId);
         return shown >= 0 && shown < modes.Count ? modes[shown].Name : "Provinces";
     }
