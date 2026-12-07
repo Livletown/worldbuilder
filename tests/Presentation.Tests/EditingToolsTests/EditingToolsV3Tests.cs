@@ -214,6 +214,61 @@ public sealed class EditingToolsV3Tests
     }
 
     [AvaloniaFact]
+    public void A_side_square_stretches_one_way_and_Shift_on_a_corner_stretches_freely()
+    {
+        MapView view = NewView(out MapEditor editor);
+        editor.Execute(new DrawLineCommand(Square(100, 100, 100), 1));
+        SelectTool select = new SelectTool(view, editor);
+        select.SelectAll();
+        TransformTool transform = new TransformTool(view, editor, select) { FitToNeighbours = false };
+
+        // The right side's square (200, 150) dragged to (250, 150): twice
+        // as far from the centre across, the height unchanged.
+        transform.Pressed(new Position(200, 150), false);
+        transform.Moved(new Position(250, 170), true);
+        Assert.Equal(2, transform.CurrentScale);
+        Assert.Equal(1, transform.CurrentScaleY);
+        transform.Released(new Position(250, 170));
+        Assert.Equal("Stretch province", editor.History.NextUndoName);
+        Assert.NotNull(editor.Map.FindProvinceAt(new Position(60, 150)));
+        Assert.Null(editor.Map.FindProvinceAt(new Position(150, 90)));
+
+        // Shift on the bottom-right corner (250, 200): width and height each
+        // follow the mouse (the width back to 100, the height to 200).
+        transform.Pressed(new Position(250, 200), true);
+        transform.Moved(new Position(200, 250), true);
+        Assert.Equal(0.5, transform.CurrentScale);
+        Assert.Equal(2, transform.CurrentScaleY);
+        transform.Cancel();
+    }
+
+    [AvaloniaFact]
+    public void The_mirror_buttons_flip_the_selection_as_one_undo_step()
+    {
+        MapView view = NewView(out MapEditor editor);
+        // An L: a bar on top, a foot under its right half.
+        editor.Execute(new DrawLineCommand(new[]
+        {
+            new Position(100, 100), new Position(300, 100), new Position(300, 300), new Position(200, 300),
+            new Position(200, 200), new Position(100, 200), new Position(100, 100),
+        }, 1));
+        EditingSession session = new EditingSession(view, editor);
+        session.Selection.SelectAll();
+        int steps = editor.History.UndoCount;
+
+        session.MirrorSelected(true);
+        Assert.Equal(steps + 1, editor.History.UndoCount);
+        Assert.Equal("Mirror province", editor.History.NextUndoName);
+        Assert.NotNull(editor.Map.FindProvinceAt(new Position(150, 250)));
+        Assert.Null(editor.Map.FindProvinceAt(new Position(250, 250)));
+
+        // Upside down: the bar goes to the bottom, the foot (left) to the top.
+        session.MirrorSelected(false);
+        Assert.NotNull(editor.Map.FindProvinceAt(new Position(150, 150)));
+        Assert.Null(editor.Map.FindProvinceAt(new Position(250, 150)));
+    }
+
+    [AvaloniaFact]
     public void Copy_paste_cut_delete_and_select_all_work_through_the_session()
     {
         (MapView view, MapEditor editor) = Grid();

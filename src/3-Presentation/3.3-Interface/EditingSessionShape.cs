@@ -43,6 +43,23 @@ public sealed partial class EditingSession
     }
 
     /// <summary>
+    /// Mirrors the selected provinces round the centre of the box round
+    /// them (0.43.0), as one undo step: the Mirror buttons of the Select
+    /// and Scale and rotate tools.
+    /// </summary>
+    /// <param name="leftRight">True: left and right swap. False: top and bottom swap.</param>
+    public void MirrorSelected(bool leftRight)
+    {
+        if (Selection.Selected.Count == 0)
+        {
+            StatusMessage?.Invoke(this, "Select provinces first (Select tool), then press Mirror.");
+            return;
+        }
+
+        Transformer.Mirror(leftRight);
+    }
+
+    /// <summary>
     /// Gives the Draw tool's style and roughness to the borders the Edit
     /// shape tool points at (ShapeTool.BordersToRestyle: those of the
     /// selected nodes, or every border shown), as one undo step
