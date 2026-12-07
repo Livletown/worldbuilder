@@ -40,4 +40,14 @@ public sealed class StableIdsTests
             Assert.True(ids.Add(StableIds.NewBorderId()));
         }
     }
+
+    [Fact]
+    public void A_new_id_like_another_keeps_its_prefix()
+    {
+        string id = StableIds.NewIdLike("ch-3f9k2m7q0x1z");
+        Assert.StartsWith("ch-", id);
+        Assert.Equal(15, id.Length);
+        Assert.NotEqual("ch-3f9k2m7q0x1z", id);
+        Assert.StartsWith("odd-", StableIds.NewIdLike("odd"));
+    }
 }

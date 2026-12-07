@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Interface;
 
 namespace Worldbuilder.Presentation.Tests.InterfaceTests;
@@ -46,6 +47,18 @@ public sealed class PretendFiles : IMapFiles
         }
 
         return Task.FromResult(content);
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>In memory: the saved map's shared parts as they are (no new IDs; the real renaming is tested in Storage.Tests).</remarks>
+    public Task<MapWithImage> OpenForImportAsync(string path, Timeline target)
+    {
+        if (!Saved.TryGetValue(path, out MapWithImage? content))
+        {
+            throw new FileNotFoundException("No such file: " + path);
+        }
+
+        return Task.FromResult(new MapWithImage(SharedParts.Of(content.Map), null, null, content.FlagBytes));
     }
 
     /// <inheritdoc/>

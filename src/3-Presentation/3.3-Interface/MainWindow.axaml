@@ -142,6 +142,8 @@
           <MenuItem x:Name="SaveAsButton" Header="Save _as..." InputGesture="Ctrl+Shift+S" Click="OnSaveAsClick" />
           <Separator />
           <MenuItem x:Name="ExportButton" Header="_Export picture..." Click="OnExportClick" ToolTip.Tip="Save the map mode and date shown as a PNG or SVG picture" />
+          <MenuItem x:Name="ExportSharedMenuItem" Header="Export c_haracters and states..." Click="OnExportSharedClick" ToolTip.Tip="Save this map's characters, lineages and states in a small file, to import them into another map" />
+          <MenuItem x:Name="ImportSharedMenuItem" Header="_Import characters and states..." Click="OnImportSharedClick" ToolTip.Tip="Add the characters, lineages and states of an exported file or of another map to this map (as copies with their own IDs)" />
           <Separator />
           <MenuItem x:Name="CloseMenuItem" Header="_Quit" Click="OnQuitClick" />
         </MenuItem>
@@ -216,6 +218,7 @@
           <MenuItem x:Name="CharactersMenuItem" Header="C_haracters..." Click="OnCharactersClick" ToolTip.Tip="The people of the world: names, dates, parents, marriages" />
           <MenuItem x:Name="FamilyTreeMenuItem" Header="_Family tree..." Click="OnFamilyTreeClick" ToolTip.Tip="The family tree around one person" />
           <MenuItem x:Name="LineagesMenuItem" Header="Li_neages..." Click="OnLineagesClick" ToolTip.Tip="Dynasties and houses: where they come from, their colours, their members, the house view" />
+          <MenuItem x:Name="MakeStatesMenuItem" Header="_Make states from a category..." Click="OnMakeStatesClick" ToolTip.Tip="Each value of a category such as Owner becomes a state with the same provinces at every date" />
           <MenuItem x:Name="NameListsMenuItem" Header="Name lists..." Click="OnNameListsClick" ToolTip.Tip="Your lists of names for the Generate buttons, kept on this computer for every map" />
           <Separator />
           <MenuItem x:Name="ImageMenuItem" Header="_Background image..." Click="OnImageClick" />
