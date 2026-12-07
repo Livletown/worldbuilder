@@ -6,7 +6,8 @@
 //     per attribute the user created, and for a group family one per level,
 //     largest first ("Geography: Region"). A new attribute is shown at once.
 //   - Switching: the "Map mode" list, or (step 8) keys 1 to 9 and 0 for the
-//     first ten modes; each name in the list starts with its key.
+//     first ten modes; each name in the list starts with its key. Since
+//     format 1.21 the user can rearrange the list (MainWindowModeOrder.cs).
 //   - The legend (step 8): a box floating in the map's lower-left corner
 //     (LegendBox.cs), made again after every change of the map; the L key
 //     hides or shows it.
@@ -196,8 +197,8 @@ public sealed partial class MainWindow
     private void FillMapModes()
     {
         Func<string, int>? deepest = session == null ? null : DeepestLevel;
-        modes = MapModeList.Build(session?.Editor.Attributes ?? AttributeBook.Empty, session != null && session.ShowHidden, ChosenTag(), deepest,
-            session?.Editor.Characters);
+        modes = InUserOrder(MapModeList.Build(session?.Editor.Attributes ?? AttributeBook.Empty, session != null && session.ShowHidden, ChosenTag(), deepest,
+            session?.Editor.Characters));  // the user's order, format 1.21 (MainWindowModeOrder.cs)
         int shown = MapModeList.PositionOf(modes, ShownAttributeId, ShownLevelId);
         ShownAttributeId = modes[shown].AttributeId;
         ShownLevelId = modes[shown].LevelId;
@@ -211,6 +212,7 @@ public sealed partial class MainWindow
         MapModeBox.ItemsSource = names;
         MapModeBox.SelectedIndex = shown;
         fillingModes = false;
+        modeOrderWindow?.Refresh();  // MainWindowModeOrder.cs
         ApplyMapMode();
     }
 

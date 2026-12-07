@@ -248,7 +248,7 @@ public static class MapModeList
     }
 
     // "1" for position 0, ... "9" for position 8, "0" for position 9, "" after.
-    private static string KeyLabelFor(int position)
+    internal static string KeyLabelFor(int position)
     {
         if (position < 9)
         {

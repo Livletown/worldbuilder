@@ -272,5 +272,11 @@ public sealed class LabelPlacementTests
         Assert.False((look with { ShowNames = false }).ShowsNamesIn("culture"));
         Assert.True(look.SameAs(look with { HiddenModes = new List<string> { "religion" } }));
         Assert.False(look.SameAs(look with { HiddenModes = new List<string>() }));
+
+        // The order of map modes (format 1.21) is compared one key at a time too.
+        MapLook ordered = look with { ModeOrder = new List<string> { "religion", "provinces" } };
+        Assert.True(ordered.SameAs(look with { ModeOrder = new List<string> { "religion", "provinces" } }));
+        Assert.False(ordered.SameAs(look with { ModeOrder = new List<string> { "provinces", "religion" } }));
+        Assert.False(ordered.SameAs(look));
     }
 }

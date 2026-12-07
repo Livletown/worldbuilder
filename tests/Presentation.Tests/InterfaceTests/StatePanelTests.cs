@@ -1,6 +1,6 @@
 // StatePanelTests.cs
 //
-// WHAT: the state panel in the real main window (0.37.0, format 1.21):
+// WHAT: the state panel in the real main window (0.37.0, format 1.22):
 // a hint without a selection; the selected province's state with its flag,
 // its ruler (life, lineage, spouse) and the chosen attributes; the state
 // above it on a "top states" map mode; a click on the state above shows it;

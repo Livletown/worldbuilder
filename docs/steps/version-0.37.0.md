@@ -23,8 +23,10 @@ off". File format 1.22 (two optional fields inside `look`).
     `StatePanelAttributes` (the IDs of the chosen state and character
     attributes), with `WithStatePanelAttribute` and `ShowsInStatePanel`.
 - **File format 1.22** (subset 2.1, `LookJson.cs`): `look.statePanel` and
-  `look.statePanelAttributes`, described in `docs/file-format.md` 2.12. An
-  older app keeps both as unknown fields of the look. Old-version file
+  `look.statePanelAttributes`, described in `docs/file-format.md` 2.12,
+  each written only when it differs from the default (shown; none), so
+  other maps are saved as before. An older app keeps both as unknown
+  fields of the look. The Look window's "Default look" keeps them. Old-version file
   `format-1.22.map.json` added.
 - **Screen** (subset 3.3):
   - `StatePanel.cs` + `StatePanelRuler.cs`: the card in the map's
@@ -56,6 +58,21 @@ off". File format 1.22 (two optional fields inside `look`).
   head-of-state function at the date shown.
 - Inferred: "since" shows the label of the history date with that number
   when one exists, else the number.
+
+## Review (separate session, without the writer's context)
+Applied: on the "Rulers", "Rulers' lineages" and "Rulers' <attribute>"
+map modes the panel shows the top state (whose ruler colours the
+province there), not the province's own state; the Look window's
+"Default look" no longer wipes the panel's settings; the card asks for
+the light theme so its buttons stay readable under the mouse in dark
+mode; a selected province without a state says so instead of "Select a
+province"; `StatePanel.cs` split (`StatePanelParts.cs`) to stay under
+300 lines; the "first selected" choice written plainly.
+Written down: the "⚙" window's lists are made when it opens (an
+attribute added while it is open appears when it is opened again); a
+tick or "×" redraws the map once, like every look change; the main
+window's notices from a replaced map are ignored but not unhooked (as
+for the relations mode).
 
 ## Tests
 - `StateSummaryTests` (model): which state is shown on each mode, a

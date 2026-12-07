@@ -204,6 +204,7 @@
             </MenuItem>
           </MenuItem>
           <MenuItem x:Name="LookMenuItem" Header="Names and borders _look..." Click="OnLookMenuClick" />
+          <MenuItem x:Name="ModeOrderMenuItem" Header="_Order of map modes..." Click="OnModeOrderMenuClick" />
           <Separator />
           <MenuItem x:Name="ZoomAllMenuItem" Header="_Zoom to the whole map" Click="OnZoomAllClick" />
           <Separator />

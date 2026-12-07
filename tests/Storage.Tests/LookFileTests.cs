@@ -5,7 +5,7 @@
 // default look is saved without the field, missing fields take the default,
 // numbers out of range are brought within it, unknown fields and a newer
 // app's unknown words are kept, and wrong kinds of values are refused.
-// Format 1.21: the state panel's "statePanel" and "statePanelAttributes".
+// Format 1.22: the state panel's "statePanel" and "statePanelAttributes".
 
 using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
@@ -57,6 +57,21 @@ public sealed class LookFileTests
 
         Map again = MapJsonReader.Read(MapJsonWriter.Write(map));
         Assert.True(again.Look.SameAs(look));
+    }
+
+    [Fact]
+    public void An_order_of_map_modes_alone_is_saved_and_read_back()
+    {
+        // Format 1.21: a look that differs from the default only by its order is still written.
+        Map map = MapJsonReader.Read(Triangle("""{ "modeOrder": ["at-x/lv-1", "provinces", "at-gone"] }"""));
+        Assert.Equal(new[] { "at-x/lv-1", "provinces", "at-gone" }, map.Look.ModeOrder);
+        string saved = MapJsonWriter.Write(map);
+        Assert.Contains("\"modeOrder\"", saved);
+        Assert.Equal(new[] { "at-x/lv-1", "provinces", "at-gone" }, MapJsonReader.Read(saved).Look.ModeOrder);
+
+        // An empty order is the default: no "look" field at all.
+        Map plain = MapJsonReader.Read(Triangle("""{ "modeOrder": [] }"""));
+        Assert.DoesNotContain("\"look\"", MapJsonWriter.Write(plain));
     }
 
     [Fact]

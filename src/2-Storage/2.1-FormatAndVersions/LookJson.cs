@@ -10,8 +10,13 @@
 //             "hiddenModes": ["attr-religion"],
 //             "borders": "valuesOnly", "valueBorderColour": "#3C3C44",
 //             "valueBorderPixels": 1.6, "largerGroupBorders": true,
-//             "statePanel": true, "statePanelAttributes": ["at-faith"] }
-// ("statePanel" and "statePanelAttributes": format 1.21, the state panel.)
+//             "modeOrder": ["attr-religion", "provinces"],
+//             "statePanel": false, "statePanelAttributes": ["at-faith"] }
+// "modeOrder" (format 1.21) is the user's own order of the map modes; it is
+// written only when the user chose one. "statePanel" and
+// "statePanelAttributes" (format 1.22) say whether the state panel is shown
+// and which attributes it lists; each is written only when it differs from
+// the default (shown; none).
 // Every field inside is optional: a missing one takes the default look's value.
 // The field is written only when the look differs from the default, so a map
 // whose look was never changed is saved exactly as before.
@@ -59,13 +64,14 @@ internal static class LookJson
     private const string ValueBorderColour = "valueBorderColour";
     private const string ValueBorderPixels = "valueBorderPixels";
     private const string LargerGroupBorders = "largerGroupBorders";
+    private const string ModeOrder = "modeOrder";
     private const string StatePanel = "statePanel";
     private const string StatePanelAttributes = "statePanelAttributes";
 
     private static readonly string[] KnownFields =
     {
         ShowNames, Font, Bold, Italic, Capitals, LetterSpacing, Shape, SizeFactor, SmallestPixels, TextColour, TextOpacity,
-        OutlineColour, OutlineWidth, HiddenModes, Borders, ValueBorderColour, ValueBorderPixels, LargerGroupBorders,
+        OutlineColour, OutlineWidth, HiddenModes, Borders, ValueBorderColour, ValueBorderPixels, LargerGroupBorders, ModeOrder,
         StatePanel, StatePanelAttributes,
     };
 
@@ -108,6 +114,7 @@ internal static class LookJson
             ValueBorderColour = ReadColour(reader, ValueBorderColour, look.ValueBorderColour, problems),
             ValueBorderPixels = reader.Has(ValueBorderPixels) ? reader.Number(ValueBorderPixels) : look.ValueBorderPixels,
             LargerGroupBorders = reader.Has(LargerGroupBorders) ? reader.TrueOrFalse(LargerGroupBorders) : look.LargerGroupBorders,
+            ModeOrder = ReadTexts(reader, ModeOrder, problems),
             ShowStatePanel = reader.Has(StatePanel) ? reader.TrueOrFalse(StatePanel) : look.ShowStatePanel,
             StatePanelAttributes = ReadTexts(reader, StatePanelAttributes, problems),
         };
@@ -150,14 +157,34 @@ internal static class LookJson
         writer.WriteString(ValueBorderColour, look.ValueBorderColour.ToHex());
         writer.WriteNumber(ValueBorderPixels, look.ValueBorderPixels);
         writer.WriteBoolean(LargerGroupBorders, look.LargerGroupBorders);
-        writer.WriteBoolean(StatePanel, look.ShowStatePanel);
-        writer.WriteStartArray(StatePanelAttributes);
-        foreach (string id in look.StatePanelAttributes)
+        if (look.ModeOrder.Count > 0)
         {
-            writer.WriteStringValue(id);
+            // Only when the user chose an order (format 1.21): other maps are saved as before.
+            writer.WriteStartArray(ModeOrder);
+            foreach (string mode in look.ModeOrder)
+            {
+                writer.WriteStringValue(mode);
+            }
+
+            writer.WriteEndArray();
+        }
+        if (!look.ShowStatePanel)
+        {
+            // Only when hidden (format 1.22): the panel is shown by default.
+            writer.WriteBoolean(StatePanel, false);
         }
 
-        writer.WriteEndArray();
+        if (look.StatePanelAttributes.Count > 0)
+        {
+            // Only when the user ticked some (format 1.22).
+            writer.WriteStartArray(StatePanelAttributes);
+            foreach (string id in look.StatePanelAttributes)
+            {
+                writer.WriteStringValue(id);
+            }
+
+            writer.WriteEndArray();
+        }
         foreach (KeyValuePair<string, string> field in look.Extras.All)
         {
             // A kept word whose choice was changed since is replaced (written above).

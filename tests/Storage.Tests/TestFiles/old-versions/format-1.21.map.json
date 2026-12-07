@@ -514,10 +514,10 @@
     "borders": "valuesOnly",
     "valueBorderColour": "#202020",
     "valueBorderPixels": 2,
-    "statePanel": false,
-    "statePanelAttributes": [
-      "at-system",
-      "at-faith"
+    "modeOrder": [
+      "at-states/rulers",
+      "provinces",
+      "at-gone-long-ago"
     ]
   },
   "characters": [

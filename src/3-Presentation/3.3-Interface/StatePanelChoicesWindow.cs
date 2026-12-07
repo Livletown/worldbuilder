@@ -5,7 +5,7 @@
 //   About the state:   [x] Political system   [ ] Levy   [x] Motto
 //   About its rulers:  [x] Faith              [ ] Epithet
 // Each tick changes the map's look at once (MapLook.StatePanelAttributes,
-// format 1.21), so the panel behind the window changes while the user
+// format 1.22), so the panel behind the window changes while the user
 // ticks; "Close" only closes. The ticks are saved with the map (the
 // project owner's choice, 7 December 2026).
 //

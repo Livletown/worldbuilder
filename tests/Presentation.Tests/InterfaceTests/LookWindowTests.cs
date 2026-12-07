@@ -157,7 +157,7 @@ public sealed class LookWindowTests
 
             MapImages.Save(look.CaptureRenderedFrame()!, "look-window-0.19.0.png");
 
-            // "Default look" keeps the state panel's settings, which this window does not show (format 1.21).
+            // "Default look" keeps the state panel's settings, which this window does not show (format 1.22).
             Button reset = null!;
             foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(look))
             {
