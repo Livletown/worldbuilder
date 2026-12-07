@@ -1,6 +1,6 @@
 // LargeMapSpeedTests.cs
 //
-// WHAT: a rough speed check on a map the size Alban plans (about 5,000
+// WHAT: a rough speed check on a map the size the project owner plans (about 5,000
 // provinces): 5,184 junctions and 10,224 borders of 100 bends each, then a
 // long line of 300 positions drawn right across it.
 //
@@ -9,6 +9,15 @@
 // limit below is generous on purpose, so a slow test computer does not fail
 // it; it only catches a return of that kind of slowness. Precise speed
 // measurements are planned for step 3.
+//
+// WHY THE BEST OF THREE TRIES: the time is wall-clock time, and on shared
+// CI computers other test assemblies run at the same time. The line takes
+// about 2 seconds alone, but a busy Windows runner measured 5.3 to 8
+// seconds in 5 of about 140 runs of the main branch, failing the test
+// although nothing was slower. Taking the fastest of up to three tries,
+// each on a freshly built map, removes that noise (the usual way to time
+// code on a noisy computer), while the slowness this test guards against
+// (31 seconds) would fail all three.
 
 using System;
 using System.Collections.Generic;
@@ -27,6 +36,20 @@ public sealed class LargeMapSpeedTests
     {
         // Waits for any other speed test to finish (SpeedTestLock.cs).
         using IDisposable speedLock = SpeedTestLock.Take();
+        long fastest = long.MaxValue;
+        for (int attempt = 0; attempt < 3 && fastest >= LimitInMilliseconds; attempt++)
+        {
+            fastest = Math.Min(fastest, TimeOneLine());
+        }
+
+        Assert.True(fastest < LimitInMilliseconds, $"Took {fastest} ms at best of three tries");
+    }
+
+    private const long LimitInMilliseconds = 5000;
+
+    // Builds the map, draws the line across it, checks the result and gives the time the line took.
+    private static long TimeOneLine()
+    {
         BorderGraph graph = BuildLargeMap(72);
         Assert.Equal(10224, graph.BorderCount);
 
@@ -44,7 +67,7 @@ public sealed class LargeMapSpeedTests
 
         Assert.False(result.WasRefused);
         Assert.True(result.AddedBorderIds.Count > 100);
-        Assert.True(watch.ElapsedMilliseconds < 5000, $"Took {watch.ElapsedMilliseconds} ms");
+        return watch.ElapsedMilliseconds;
     }
 
     // A square grid of junctions 10 units apart, with a wavy border between
