@@ -6,8 +6,17 @@
 //     meanders) and the effects ticked in the river row (magnet, split,
 //     water channel, width);
 //   - a click (no drawing) near a river selects it, so the side panel can
-//     rename it, change its effects or delete it; a click elsewhere
-//     selects nothing.
+//     rename it, change its effects, edit its shape or delete it; a click
+//     elsewhere selects nothing;
+//   - the selected river has a small square handle halfway along it:
+//     dragging it moves the river (December 2026, RiverToolMove.cs);
+//   - "Stick to borders" (on by default, December 2026): the parts of the
+//     stroke drawn along province borders or other rivers are put exactly
+//     on them, through their nodes, and an end drawn near a coast or a
+//     junction lands on it (RiverSticking.cs, subset 1.5). NOT for a river
+//     with "Split" on: switching Split off after the map was opened again
+//     erases every border lying exactly along the river (RiverShaper.cs),
+//     so a split river stuck on existing borders would erase them too.
 //
 // WHY LIKE THE PEN: drawing a river should feel like drawing a border. The
 // map changes only through one AddRiverCommand per stroke (subset 1.5).
@@ -24,7 +33,7 @@ using Worldbuilder.Presentation.Rendering;
 namespace Worldbuilder.Presentation.EditingTools;
 
 /// <summary>Draws and selects rivers (see the file header).</summary>
-public sealed class RiverTool : IMapTool
+public sealed partial class RiverTool : IMapTool
 {
     private readonly MapView view;
     private readonly MapEditor editor;
@@ -66,9 +75,20 @@ public sealed class RiverTool : IMapTool
     /// </summary>
     public double ChannelWidthPixels { get; set; } = 12;
 
+    /// <summary>
+    /// True (the default): parts of new rivers drawn along province borders
+    /// or other rivers stick exactly to them (see the file header).
+    /// </summary>
+    public bool StickToBorders { get; set; } = true;
+
     /// <inheritdoc/>
     public void Pressed(Position screen, bool extend)
     {
+        if (TryStartMove(screen))
+        {
+            return;
+        }
+
         stroke.Clear();
         stroke.Add(view.Viewport.ToMap(screen));
         drawing = true;
@@ -78,7 +98,11 @@ public sealed class RiverTool : IMapTool
     /// <inheritdoc/>
     public void Moved(Position screen, bool buttonDown)
     {
-        if (drawing && buttonDown)
+        if (moving && buttonDown)
+        {
+            DragMove(screen);
+        }
+        else if (drawing && buttonDown)
         {
             Position last = view.Viewport.ToScreen(stroke[stroke.Count - 1]);
             if (SegmentMath.Distance(last, screen) >= ToolSettings.StrokeStepPixels)
@@ -92,6 +116,12 @@ public sealed class RiverTool : IMapTool
     /// <inheritdoc/>
     public void Released(Position screen)
     {
+        if (moving)
+        {
+            FinishMove(screen);
+            return;
+        }
+
         if (!drawing)
         {
             return;
@@ -114,6 +144,11 @@ public sealed class RiverTool : IMapTool
             // A click: select the river under it, or nothing.
             double pick = ToolSettings.PickFeaturePixels / view.Viewport.Scale;
             selection.Select(FeaturePicker.NearestRiver(editor.Features, end, pick));
+            if (selection.SelectedRiver != null)
+            {
+                StatusMessage?.Invoke(this, selection.SelectedRiver.Name + " selected. Drag its square handle to move it; Edit shape (in the panel) moves its nodes; Delete erases it.");
+            }
+
             return;
         }
 
@@ -124,6 +159,8 @@ public sealed class RiverTool : IMapTool
     public void Cancel()
     {
         drawing = false;
+        moving = false;
+        moveOffset = new Position(0, 0);
         stroke.Clear();
         view.RedrawOverlay();
     }
@@ -134,6 +171,7 @@ public sealed class RiverTool : IMapTool
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(viewport);
         FeaturePainter.DrawSelected(context, editor.Features, selection.SelectedId, viewport, ToolSettings.SelectionColour);
+        PaintMove(context, viewport);
         Pen pen = new Pen(new SolidColorBrush(FeaturePainter.RiverColour), 2);
         for (int i = 0; i + 1 < stroke.Count; i++)
         {
@@ -154,12 +192,27 @@ public sealed class RiverTool : IMapTool
                 ? null
                 : new BorderStyleChoice(Style, Math.Clamp(Roughness, 0, 1), Random.Shared.Next());
             double width = Math.Max(ChannelWidthPixels, 1) / view.Viewport.Scale;
-            River river = RiverMaker.Make(id, name, line, choice, Effects with { ChannelWidth = width });
+            RiverEffects effects = Effects with { ChannelWidth = width };
+            River river;
+            bool stuck = false;
+            if (StickToBorders && !Effects.Split)
+            {
+                double magnet = ToolSettings.MagnetPixels / view.Viewport.Scale;
+                List<MagnetPosition> pulled = RiverSticking.Stick(line, editor.Map, editor.Features, magnet);
+                stuck = RiverSticking.AnyStuck(pulled);
+                river = RiverSticking.Make(id, name, pulled, choice, effects);
+            }
+            else
+            {
+                river = RiverMaker.Make(id, name, line, choice, effects);
+            }
+
             CommandResult result = editor.Execute(new AddRiverCommand(river, snapDistance));
             if (result.WasDone)
             {
                 selection.Select(id);
-                StatusMessage?.Invoke(this, name + " drawn. Click a river to select it; its settings are in the panel on the right.");
+                string sticks = stuck ? " It follows the borders it was drawn along." : "";
+                StatusMessage?.Invoke(this, name + " drawn." + sticks + " Drag its square handle to move it; its settings and Edit shape are in the panel on the right.");
             }
             else
             {

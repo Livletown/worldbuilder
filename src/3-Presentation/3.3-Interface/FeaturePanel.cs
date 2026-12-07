@@ -7,9 +7,12 @@
 //     channel), and the channel's width in map units;
 //   - for a city (step 10c): a reminder that its values are in the
 //     attribute panel below (picking a city also selects it there);
+//   - for a river (December 2026): an "Edit shape" button, which picks
+//     the Edit shape tool with this river's nodes shown (the window does
+//     the switch: EditShapeAsked);
 //   - a Delete button (the Delete key does the same).
 //
-// WHY: Alban's choice (5 December 2026): each effect is the user's choice,
+// WHY: the project owner's choice (5 December 2026): each effect is the user's choice,
 // per river. Every change goes through a command (CLAUDE.md, rule 6), so
 // Ctrl+Z undoes it; when a command is refused (for example a channel too
 // wide for the river's bends), the panel shows the river as it really is
@@ -45,6 +48,9 @@ public sealed class FeaturePanel : UserControl
 
     /// <summary>A message for the status line (why a change was refused, for example).</summary>
     public event EventHandler<string>? StatusMessage;
+
+    /// <summary>Raised with a river's ID when its "Edit shape" button is clicked: the window picks the Edit shape tool for it.</summary>
+    public event EventHandler<string>? EditShapeAsked;
 
     /// <summary>Follows another editing session (or none).</summary>
     /// <param name="newSession">The session, or null.</param>
@@ -114,6 +120,10 @@ public sealed class FeaturePanel : UserControl
         if (river != null)
         {
             AddRiverSettings(river);
+            Button shape = new Button { Content = "Edit shape (move its nodes)" };
+            ToolTip.SetTip(shape, "Shows the river's nodes in the Edit shape tool. To move the whole river, drag its square handle on the map.");
+            shape.Click += (sender, e) => EditShapeAsked?.Invoke(this, id);
+            content.Children.Add(shape);
         }
         else
         {
