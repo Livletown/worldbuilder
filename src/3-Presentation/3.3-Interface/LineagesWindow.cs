@@ -187,6 +187,7 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
     {
         details.Children.Clear();
         typedFields = null;  // the boxes are made again (MakeFieldsArea)
+        fieldsChanged = null;
         Lineage? lineage = session.Editor.Characters.FindLineage(browser.SelectedRow?.Id);
         if (lineage == null)
         {

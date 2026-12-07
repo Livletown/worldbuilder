@@ -206,6 +206,7 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
     {
         details.Children.Clear();
         typedFields = null;  // the boxes are made again (MakeFieldsArea)
+        fieldsChanged = null;
         Character? person = session.Editor.Characters.Find(browser.SelectedRow?.Id);
         if (person == null)
         {

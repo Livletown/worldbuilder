@@ -63,7 +63,7 @@ public sealed partial class CharactersWindow
     {
         // (When the person shown is gone, Reload selects another one, and the
         // list's SelectionChanged rebuilds the details by itself.)
-        bool typing = typedFields != null && fieldsEdited;
+        bool typing = fieldsChanged?.Invoke() == true;
         browser.Reload();
         if (!typing)
         {

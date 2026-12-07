@@ -144,14 +144,20 @@ public static class ToolWindows
         }
     }
 
-    // Blocks the main window and its tool windows; returns those that were
-    // usable before, so only they are unblocked afterwards (a window that a
-    // question asked earlier still blocks stays blocked).
+    // Blocks the main window and every window it owns, and the windows
+    // those own (the Functions window belongs to the States window);
+    // returns those that were usable before, so only they are unblocked
+    // afterwards (a window that a question asked earlier still blocks
+    // stays blocked).
     private static List<Window> BlockAll(Window main)
     {
         List<Window> blocked = new List<Window>();
-        List<Window> all = new List<Window>(main.OwnedWindows);
-        all.Add(main);
+        List<Window> all = new List<Window> { main };
+        for (int i = 0; i < all.Count; i++)  // the list grows while it is read: each window adds those it owns
+        {
+            all.AddRange(all[i].OwnedWindows);
+        }
+
         foreach (Window window in all)
         {
             if (window.IsEnabled)
@@ -248,7 +254,7 @@ public static class ToolWindows
     /// <summary>
     /// Runs "forget" once the boxes just filled have told of their changes
     /// (posted with a low priority, after Avalonia's own posted events).
-    /// Example: <c>ToolWindows.AfterFilling(() =&gt; fieldsEdited = false)</c>.
+    /// Example: <c>ToolWindows.AfterFilling(() =&gt; detailsEdited = false)</c>.
     /// </summary>
     /// <param name="forget">Sets the window's "edited" flag back to false.</param>
     public static void AfterFilling(Action forget)

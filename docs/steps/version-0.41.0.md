@@ -75,3 +75,67 @@ changes (written in the window's header).
 States window > a state > "Functions...": add a few holders, tick "until
 death" or not, press "Generate all dates", then Ctrl+Z; type part of a
 name in "Find a holder"; click the column titles.
+
+# Part 2: windows that do not block the map
+
+The project owner's request: "windows often block me from navigating
+between them until they are closed".
+
+## What was built (subset 3.3)
+- `ToolWindows.cs`: the shared rules of the long-lived windows. States,
+  Characters, Lineages, Family tree (and house view), Name lists and
+  "Hide or show by tag" are now shown beside the map without blocking it.
+  Each belongs to the main window (a family tree opened from the
+  Characters window stays when that window closes); there is one of each
+  kind (one States window per States attribute), and asking again brings
+  the open one to the front on the person, lineage or state asked for;
+  each is read again after every change of the map made anywhere
+  (command, undo, redo) and after another date is shown; all but Name
+  lists close when another map is opened.
+- `*WindowOpen.cs` files (Characters, Lineages, States, Family tree, Name
+  lists): the "open beside the map" part of each window.
+- States window: "Put the selected provinces in it (N)" works on what is
+  selected on the map NOW and follows the selection (hidden when nothing
+  is selected).
+- Typing is safe: in the Characters and Lineages windows, boxes that
+  differ from what was read are kept when the map changes elsewhere; only
+  the fields the user changed are saved, over the person or lineage as
+  they are now, so an undo made in the main window is never put back.
+  Typing not saved yet is saved before the map is saved and before the
+  app asks "Save changes?" (`IHoldsTypedText.cs`). The States window
+  keeps its details as they are once the user typed in them.
+- Name lists: saved quietly whenever another window is clicked, so the
+  Generate buttons elsewhere use the lists as typed.
+- Question windows (OK / Cancel, a date, a person, the attribute window,
+  export, new value...) open through `ToolWindows.AskAsync`, which blocks
+  the main window and every tool window until answered, so nothing can
+  change the map under a pending answer.
+
+## Choices (inferred, not asked)
+- The question windows stay blocking: their answer is applied after they
+  close, and would be wrong if the map changed meanwhile.
+- One window of each kind rather than several copies.
+
+## Tests
+`ToolWindowsTests.cs` (6 tests): one window per kind and the undo
+followed, the family tree switching between people and houses, the
+States window following the selection and an undo, another map closing
+the map windows but not Name lists, typing kept and an undo elsewhere
+never put back, a question window blocking everything until answered.
+
+## Review
+An independent review found 12 points; fixed: undo elsewhere put back by
+a later save, typing lost when a window opened from another one closed,
+typing lost or left out of the file when the map is saved or another map
+opened, Name lists saving marked done when closing the app was
+cancelled, question windows no longer stopping changes elsewhere, old
+refusal messages kept, a state hidden by the search, long files split,
+comments. Written down: the States window has no Ctrl+Z of its own (use
+the main window); the Name lists file is written each time the window is
+left.
+
+## What to try in the app
+Open Map > Characters..., then click on the map and draw or paint: the
+window stays open and usable. Press Ctrl+Z in the main window: the
+Characters window follows. Open States..., select provinces on the map:
+"Put the selected provinces in it" shows how many.

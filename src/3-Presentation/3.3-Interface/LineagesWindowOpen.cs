@@ -63,7 +63,7 @@ public sealed partial class LineagesWindow
     // SelectionChanged rebuilds the details by itself.)
     private void RefreshAfterChange()
     {
-        bool typing = typedFields != null && fieldsEdited;
+        bool typing = fieldsChanged?.Invoke() == true;
         browser.Reload();
         if (!typing)
         {

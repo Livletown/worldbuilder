@@ -36,11 +36,13 @@ public sealed partial class LineagesWindow
     // lineage is shown.
     private Func<ICharacterCommand?>? typedFields;
 
-    // True once the user changed a box of the details shown: only then do
-    // the boxes count as typed (the window does not block the main window,
-    // so the lineage can change meanwhile; an undo made there must not be
-    // put back by saving boxes the user never touched).
-    private bool fieldsEdited;
+    // True when a box of the details shown differs from the lineage as the
+    // boxes were filled, or holds a colour or number that cannot be read:
+    // only then do the boxes count as typed (the window does not block the
+    // main window, so the lineage can change meanwhile; an undo made there
+    // must not be put back by saving boxes the user never touched). Null
+    // when no lineage is shown.
+    private Func<bool>? fieldsChanged;
 
     // Saves typed fields that differ from the book (see the file header).
     // Returns true when something was saved.
@@ -64,13 +66,14 @@ public sealed partial class LineagesWindow
     // Name, label, colour, founded, rule and notes, saved together (one undo step).
     private Control MakeFieldsArea(Lineage lineage)
     {
-        fieldsEdited = false;  // new boxes, filled from the book
         LineageBoxes boxes = new LineageBoxes(lineage, session.Names.Library.ListNames());
+        Lineage filled = lineage with { Notes = lineage.Notes.Trim() };  // as Read gives it when nothing was typed
+        fieldsChanged = () => boxes.Read(lineage, lineage) != filled;
         typedFields = () =>
         {
-            if (!fieldsEdited)
+            if (!fieldsChanged())
             {
-                return null;  // the boxes show the book as it was read: nothing typed
+                return null;  // the boxes show the lineage as it was read: nothing typed
             }
 
             Lineage? now = session.Editor.Characters.FindLineage(lineage.Id);
@@ -108,8 +111,6 @@ public sealed partial class LineagesWindow
         area.Children.Add(Labelled("Name list", boxes.NameList));
         area.Children.Add(boxes.Notes);
         area.Children.Add(save);
-        ToolWindows.WatchEdits(area, () => fieldsEdited = true);
-        ToolWindows.AfterFilling(() => fieldsEdited = false);  // the filling itself is not typing
         return area;
     }
 
