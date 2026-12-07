@@ -172,6 +172,9 @@ public sealed partial class MainWindow
         SaveButton.IsEnabled = files != null && session != null;
         SaveAsButton.IsEnabled = files != null && session != null;
         ExportButton.IsEnabled = exporter != null && session != null;
+        ExportSharedMenuItem.IsEnabled = files != null && session != null;
+        ImportSharedMenuItem.IsEnabled = files != null && session != null;
+        MakeStatesMenuItem.IsEnabled = session != null;
         OpenButton.IsEnabled = files != null;
         UpdateTitle();
     }

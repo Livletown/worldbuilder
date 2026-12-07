@@ -247,6 +247,23 @@ public static class StableIds
         return NewId(DatePrefix);
     }
 
+    /// <summary>
+    /// Makes a new ID of the same kind as another one: the same prefix (the
+    /// letters up to and including the first "-"), new random characters.
+    /// Used when characters and states are copied into another map, where
+    /// the copies need IDs of their own. Example: "ch-3f9k2m7q0x1z" gives
+    /// "ch-" and 12 new characters.
+    /// </summary>
+    /// <param name="oldId">An existing ID.</param>
+    /// <returns>A new ID with the same prefix (with no "-" in the old ID, the whole old ID is the prefix, followed by "-").</returns>
+    public static string NewIdLike(string oldId)
+    {
+        System.ArgumentNullException.ThrowIfNull(oldId);
+        int dash = oldId.IndexOf('-');
+        string prefix = dash < 0 ? oldId + "-" : oldId.Substring(0, dash + 1);
+        return NewId(prefix);
+    }
+
     private static string NewId(string prefix)
     {
         StringBuilder id = new StringBuilder(prefix);

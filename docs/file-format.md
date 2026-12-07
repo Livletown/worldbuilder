@@ -37,6 +37,15 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
+**Files of characters and states (0.33.0).** "Export characters and
+states" writes an ordinary map file with empty `points`, `borders` and
+`provinces`: only the `states` attributes (2.5.2, without province
+values), the `dates` their dated links name, and the characters' lists
+(2.13 to 2.19), with flag pictures beside it. Nothing new in the format:
+it opens as a map. "Import characters and states" reads such a file, or
+any map file, and gives every imported thing a new ID before adding it
+(a date with the number of one of the open map's dates takes that date's ID).
+
 ## 2. Elements
 
 Every ID must be unique in the whole file. The app makes random IDs such as

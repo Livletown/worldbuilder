@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.Time;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -31,6 +32,19 @@ public interface IMapFiles
     /// <returns>The map and its image (bytes null when the image file is missing).</returns>
     /// <exception cref="Exception">The file cannot be read or is not a valid map; the message says why, in plain words.</exception>
     Task<MapWithImage> OpenAsync(string path);
+
+    /// <summary>
+    /// Opens a map file (or a file made by "Export characters and states")
+    /// for "Import characters and states": gives only its characters and
+    /// states, each with a NEW ID, so that they can be added to the open map
+    /// next to what it already holds; a date with the same number as one of
+    /// <paramref name="target"/>'s dates takes that date's ID.
+    /// </summary>
+    /// <param name="path">The file's path.</param>
+    /// <param name="target">The open map's dates.</param>
+    /// <returns>The shared parts (a map with no provinces) and the flag pictures found beside the file.</returns>
+    /// <exception cref="Exception">The file cannot be read or is not a valid map; the message says why, in plain words.</exception>
+    Task<MapWithImage> OpenForImportAsync(string path, Timeline target);
 
     /// <summary>Saves a map (compressed when the path ends with ".gz") and its image beside it.</summary>
     /// <param name="content">The map (a read-only snapshot) and its image's bytes.</param>
