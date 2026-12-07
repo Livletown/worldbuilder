@@ -46,7 +46,7 @@ public sealed partial class AttributeDialog : Window
     private readonly AttributeDefinition? previous;  // the attribute as it is on the map, or null for a new one
     private readonly IReadOnlyList<string> nameLists;  // the name lists of this computer (format 1.17)
     private readonly StackPanel kindArea = new StackPanel { Spacing = 6 };
-    private readonly TextBlock problemText = new TextBlock { Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
 
     private AttributeDialog(AttributeDraft draft, AttributeDefinition? previous, bool forCharacters, bool forStates, IReadOnlyList<string> nameLists)
     {

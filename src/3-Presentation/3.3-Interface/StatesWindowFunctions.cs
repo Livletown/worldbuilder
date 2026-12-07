@@ -105,7 +105,7 @@ public sealed partial class StatesWindow
         string? overfilled = SeatCheck.Problem(book, function.Id);
         if (overfilled != null)
         {
-            block.Children.Add(new TextBlock { Text = overfilled, Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap });
+            block.Children.Add(new TextBlock { Text = overfilled, Classes = { "problem" }, TextWrapping = TextWrapping.Wrap });
         }
 
         foreach (Holding holding in HoldingsInOrder(book, function.Id))

@@ -15,6 +15,11 @@
 //
 // WHY LIKE FamilyTreeDrawing.cs: the same slots-to-pixels idea and the same
 // "a box is a control, so it can be clicked" approach, so both views feel alike.
+//
+// WHY FIXED COLOURS (not the theme's): the boxes are white in every theme,
+// so their text is always dark (LegendBox.TextColour). Left to the theme,
+// it turned white in dark mode and the boxes looked empty. The lines are a
+// middle grey that shows both on a white and on a black window.
 
 using System;
 using System.Collections.Generic;
@@ -43,8 +48,11 @@ public sealed class LineageTreeDrawing
     private const double RowHeight = 120;    // box height plus the room for lines
     private const double Margin = 30;
 
-    private static readonly IBrush LineBrush = new SolidColorBrush(Color.FromRgb(0x55, 0x55, 0x60));
-    private static readonly IBrush TwoParentsBrush = new SolidColorBrush(Color.FromRgb(0x7B, 0x1F, 0xA2));
+    /// <summary>The colour of all text in the boxes: dark, whatever the theme (see the file header).</summary>
+    public static readonly IBrush TextBrush = new SolidColorBrush(LegendBox.TextColour);
+
+    private static readonly IBrush LineBrush = new SolidColorBrush(Color.FromRgb(0x80, 0x80, 0x88));
+    private static readonly IBrush TwoParentsBrush = new SolidColorBrush(Color.FromRgb(0xA0, 0x40, 0xC0));
 
     private readonly Dictionary<string, Point> topLeft = new Dictionary<string, Point>(StringComparer.Ordinal);
 
@@ -113,13 +121,13 @@ public sealed class LineageTreeDrawing
     private void DrawBox(LineageBox box, Lineage lineage, int members, Action<string> clicked)
     {
         StackPanel text = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 4, 0) };
-        text.Children.Add(new TextBlock { Text = lineage.FullName, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+        text.Children.Add(new TextBlock { Foreground = TextBrush, Text = lineage.FullName, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
         if (!lineage.Founded.IsUnknown)
         {
-            text.Children.Add(new TextBlock { Text = "founded " + lineage.Founded.Shown, FontSize = 11, Opacity = 0.75 });
+            text.Children.Add(new TextBlock { Foreground = TextBrush, Text = "founded " + lineage.Founded.Shown, FontSize = 11, Opacity = 0.75 });
         }
 
-        text.Children.Add(new TextBlock { Text = members == 1 ? "1 member" : members + " members", FontSize = 11, Opacity = 0.75 });
+        text.Children.Add(new TextBlock { Foreground = TextBrush, Text = members == 1 ? "1 member" : members + " members", FontSize = 11, Opacity = 0.75 });
         Border band = new Border
         {
             Width = 10,

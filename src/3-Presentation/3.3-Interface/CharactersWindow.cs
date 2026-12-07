@@ -51,7 +51,7 @@ public sealed partial class CharactersWindow : Window
     private readonly Action<string> status;
     private readonly CharacterBrowser browser;
     private readonly StackPanel details = new StackPanel { Spacing = 8, Width = 380 };
-    private readonly TextBlock problemText = new TextBlock { Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock statusText = new TextBlock { Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
 
     private string? lastProblem;  // the refusal to show under the details, once

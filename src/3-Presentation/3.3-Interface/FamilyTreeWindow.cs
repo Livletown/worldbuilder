@@ -7,7 +7,8 @@
 // person before. The boxes and lines are placed by FamilyTreeLayout
 // (subset 1.9) and drawn by FamilyTreeDrawing.cs.
 // At the top: how many generations above and below, "Back", "Go to..."
-// (choose anyone in the map) and the date the ages are given at.
+// (choose anyone in the map), the zoom (FamilyTreeWindowZoom.cs) and the
+// date the ages are given at.
 // Ctrl+Z and Ctrl+Y work here too; the tree follows any change.
 // The same window also shows the HOUSE VIEW (format 1.14, spec 4): boxes
 // are lineages instead of people; "Houses" and "People" switch between the
@@ -75,11 +76,16 @@ public sealed partial class FamilyTreeWindow : Window
         bar.Children.Add(backButton);
         bar.Children.Add(goTo);
         bar.Children.Add(close);
-        bar.Children.Add(dateText);
+        bar.Children.Add(MakeZoomControls());  // FamilyTreeWindowZoom.cs
 
         DockPanel content = new DockPanel { Margin = new Thickness(12) };
         DockPanel.SetDock(bar, Dock.Top);
         content.Children.Add(bar);
+        // The hint gets its own line under the buttons, so it is never cut off.
+        dateText.Margin = new Thickness(0, 0, 0, 8);
+        dateText.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
+        DockPanel.SetDock(dateText, Dock.Top);
+        content.Children.Add(dateText);
         content.Children.Add(scroller);
         Content = content;
         KeyDown += OnUndoKeys;
@@ -225,23 +231,12 @@ public sealed partial class FamilyTreeWindow : Window
         int down = (int)(downBox.Value ?? StartGenerations);
         Tree = FamilyTreeLayout.Build(book, FocusId, up, down);
         FamilyTreeDrawing drawing = new FamilyTreeDrawing(book, Tree, shown?.Order, CentreOn);
-        scroller.Content = drawing.Canvas;
+        ShowDrawing(drawing.Canvas);  // FamilyTreeWindowZoom.cs
         if (Tree.CutShort)
         {
             dateText.Text += " The tree is too large: some people are left out (show fewer generations).";
         }
 
         ScrollToCentre(drawing.FocusCentre);
-    }
-
-    // Once laid out, scroll so the box in the middle (a person or a lineage) is in view.
-    private void ScrollToCentre(Point centre)
-    {
-        Dispatcher.UIThread.Post(() =>
-        {
-            scroller.Offset = new Vector(
-                Math.Max(0, centre.X - scroller.Viewport.Width / 2),
-                Math.Max(0, centre.Y - scroller.Viewport.Height / 2));
-        }, DispatcherPriority.Background);
     }
 }
