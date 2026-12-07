@@ -14,7 +14,8 @@
 // Built in code (no .axaml file), like the other small windows of this
 // subset. It has no title bar (WindowDecorations.None): a splash screen
 // is a picture, not a window to move or resize. A click or any key
-// skips it (StartupSplash listens to "SkipRequested").
+// skips it (StartupSplash listens to "SkipRequested"; a key may not
+// reach a window without a title bar on macOS, a click always does).
 
 using System;
 using Avalonia;
@@ -45,6 +46,11 @@ public sealed class SplashWindow : Window
 
     // Where the icon picture is inside the app (see Worldbuilder.Presentation.csproj).
     private const string IconAddress = "avares://Worldbuilder.Presentation/Assets/worldbuilder-icon-1024.png";
+    private const string WindowIconAddress = "avares://Worldbuilder.Presentation/Assets/worldbuilder.ico";
+
+    // The icon is drawn 190 pixels wide; it is read at twice that, so it
+    // stays sharp on screens scaled to 200 % and uses little memory.
+    private const int IconDrawnWidth = 190;
 
     // Colours from the icon (see the file header).
     private static readonly Color LightParchment = Color.Parse("#F6ECD4");
@@ -70,8 +76,8 @@ public sealed class SplashWindow : Window
         Topmost = false;                               // never hide other programs' windows
         Background = new SolidColorBrush(Parchment);
         icon = LoadIcon();
-        Icon = icon == null ? null : new WindowIcon(icon);
-        Control card = BuildCard();
+        Icon = new WindowIcon(AssetLoader.Open(new Uri(WindowIconAddress)));   // the same small icon as the main window
+        card = BuildCard();
         Content = card;
 
         // The card's drawing fades in over half a second, on the window's
@@ -85,10 +91,10 @@ public sealed class SplashWindow : Window
             new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(500) },
         };
         Opened += (sender, e) => card.Opacity = 1;
-        this.card = card;
 
         PointerPressed += (sender, e) => SkipRequested?.Invoke(this, EventArgs.Empty);
         KeyDown += (sender, e) => SkipRequested?.Invoke(this, EventArgs.Empty);
+        // Safe once closed: a closed window no longer draws its picture.
         Closed += (sender, e) => icon?.Dispose();
     }
 
@@ -128,8 +134,8 @@ public sealed class SplashWindow : Window
             middle.Children.Add(new Image
             {
                 Source = icon,
-                Width = 190,
-                Height = 190,
+                Width = IconDrawnWidth,
+                Height = IconDrawnWidth,
                 Margin = new Thickness(0, 0, 0, 8),
             });
         }
@@ -227,7 +233,7 @@ public sealed class SplashWindow : Window
         try
         {
             using System.IO.Stream stream = AssetLoader.Open(new Uri(IconAddress));
-            return new Bitmap(stream);
+            return Bitmap.DecodeToWidth(stream, IconDrawnWidth * 2, BitmapInterpolationMode.HighQuality);
         }
         catch (Exception)
         {

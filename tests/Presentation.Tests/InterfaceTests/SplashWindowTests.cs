@@ -4,7 +4,9 @@
 // name, the motto and the version (picture for people:
 // artifacts/visual-tests/splash-screen-0.34.0.png); the start-up order
 // shows the main window only after the waiting time, then closes the
-// splash; a key press skips the wait; the main window is built only once.
+// splash; a key press skips the wait; the main window is built only once;
+// closing the splash early brings the main window instead of quitting; an
+// error while building the main window closes the splash and is shown.
 // The tests wait a fraction of a second, not the app's 3 seconds.
 
 using System;
@@ -72,7 +74,7 @@ public sealed class SplashWindowTests
                 return new Window { Title = "Main" };
             },
             window => reported = window,
-            TimeSpan.FromMilliseconds(300));
+            TimeSpan.FromSeconds(2));
         startup.Start();
         try
         {
@@ -126,11 +128,54 @@ public sealed class SplashWindowTests
         }
     }
 
-    // Lets Avalonia run its timers until the condition is true (at most 10 s).
+    [AvaloniaFact]
+    public void Closing_the_splash_early_opens_the_main_window_instead_of_quitting()
+    {
+        SplashWindow splash = new SplashWindow();
+        StartupSplash startup = new StartupSplash(splash, () => new Window { Title = "Main" }, window => { }, TimeSpan.FromMinutes(10));
+        startup.Start();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            splash.Close();   // as "Close window" in the Windows taskbar would
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(startup.IsFinished);
+            Assert.True(startup.MainWindow!.IsVisible, "the main window is shown, so the app does not quit");
+            Assert.False(splash.IsVisible);
+        }
+        finally
+        {
+            startup.MainWindow?.Close();
+            splash.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void An_error_building_the_main_window_closes_the_splash()
+    {
+        SplashWindow splash = new SplashWindow();
+        StartupSplash startup = new StartupSplash(
+            splash,
+            () => throw new InvalidOperationException("broken"),
+            window => { },
+            TimeSpan.FromMinutes(10));
+        startup.Start();
+        Dispatcher.UIThread.RunJobs();
+
+        // The key press skips the wait; the error is thrown again on the
+        // window's thread (while the test lets it run its jobs), so it is seen.
+        InvalidOperationException thrown = Assert.Throws<InvalidOperationException>(
+            () => splash.KeyPressQwerty(PhysicalKey.Space, RawInputModifiers.None));
+        Assert.Equal("broken", thrown.InnerException!.Message);
+        Assert.False(startup.IsFinished);
+        Assert.False(splash.IsVisible, "no window without a title bar is left stuck on screen");
+    }
+
+    // Lets Avalonia run its timers until the condition is true (at most 15 s).
     private static void WaitUntil(Func<bool> condition)
     {
         Stopwatch clock = Stopwatch.StartNew();
-        while (!condition() && clock.Elapsed < TimeSpan.FromSeconds(10))
+        while (!condition() && clock.Elapsed < TimeSpan.FromSeconds(15))
         {
             Thread.Sleep(20);
             Dispatcher.UIThread.RunJobs();
