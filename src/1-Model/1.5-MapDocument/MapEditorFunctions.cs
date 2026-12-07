@@ -4,8 +4,9 @@
 // functions of states (format 1.15, subset 1.9) in step with the states
 // (subset 1.3). When an attribute step removes a state (Remove state, or
 // removing a whole States attribute), the functions of that state and
-// their holdings are removed IN THE SAME UNDO STEP; Ctrl+Z brings the
-// state and its functions back together.
+// their holdings are removed IN THE SAME UNDO STEP, and so are the
+// state's attribute values (format 1.18); Ctrl+Z brings the state, its
+// functions and its values back together.
 //
 // WHY ONLY STATES THE STEP REMOVED: a file changed by an older app may
 // hold functions of states that are already gone (the older app kept the
@@ -26,14 +27,14 @@ public sealed partial class MapEditor
     // "before" but not in "after"; the same book when there are none.
     private CharacterBook WithoutFunctionsOfRemovedStates(AttributeBook before, AttributeBook after)
     {
-        if (Characters.Functions.Count == 0 || ReferenceEquals(before, after))
+        if ((Characters.Functions.Count == 0 && Characters.StateValues.Count == 0) || ReferenceEquals(before, after))
         {
             return Characters;
         }
 
         HashSet<string> removed = StateIdsOf(before);
         removed.ExceptWith(StateIdsOf(after));
-        return removed.Count == 0 ? Characters : Characters.WithoutFunctionsOfStates(removed);
+        return removed.Count == 0 ? Characters : Characters.WithoutFunctionsOfStates(removed).WithoutStateValuesOfStates(removed);
     }
 
     // Every state of every States attribute of a book.

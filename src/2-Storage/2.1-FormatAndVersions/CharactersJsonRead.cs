@@ -19,7 +19,7 @@ namespace Worldbuilder.Storage.FormatAndVersions;
 
 internal static partial class CharactersJson
 {
-    /// <summary>Reads the six lists (lineages in LineagesJson.cs, functions and holdings in FunctionsJson.cs, character attributes in CharacterAttributesJson.cs): an empty book when the file has none (problems are added for wrong fields).</summary>
+    /// <summary>Reads the eight lists (lineages in LineagesJson.cs, functions and holdings in FunctionsJson.cs, character attributes in CharacterAttributesJson.cs, state attributes and values in StateAttributesJson.cs): an empty book when the file has none (problems are added for wrong fields).</summary>
     /// <param name="top">The top of the file.</param>
     /// <param name="problems">Where problems are added.</param>
     /// <returns>The book of characters.</returns>
@@ -61,6 +61,16 @@ internal static partial class CharactersJson
 
         List<StateFunction> functions = FunctionsJson.ReadFunctions(top, problems);
         List<Holding> holdings = FunctionsJson.ReadHoldings(top, problems);
+
+        // The state attributes and the states' values (format 1.18).
+        List<AttributeDefinition> stateAttributes = StateAttributesJson.ReadAttributes(top, problems);
+        Dictionary<string, AttributeDefinition> stateAttributesById = new Dictionary<string, AttributeDefinition>(StringComparer.Ordinal);
+        foreach (AttributeDefinition attribute in stateAttributes)
+        {
+            stateAttributesById[attribute.Id] = attribute;
+        }
+
+        List<StateValue> stateValues = StateAttributesJson.ReadValues(top, stateAttributesById, problems);
         int before = problems.Count;
         if (before > 0)
         {
@@ -102,7 +112,24 @@ internal static partial class CharactersJson
             problems.Add(FieldNames.CharacterAttributes + ": " + problem);
         }
 
-        return problems.Count > before ? CharacterBook.Empty : new CharacterBook(characters, marriages, lineages, functions, holdings, attributes);
+        // The state attributes' rules and the values' rules, each named after its own list.
+        List<string> stateAttributeProblems = new List<string>();
+        StateAttributeRules.AddAttributeProblems(stateAttributes, stateAttributeProblems);
+        foreach (string problem in stateAttributeProblems)
+        {
+            problems.Add(FieldNames.StateAttributes + ": " + problem);
+        }
+
+        List<string> stateValueProblems = new List<string>();
+        StateAttributeRules.AddValueProblems(stateAttributes, stateValues, stateValueProblems);
+        foreach (string problem in stateValueProblems)
+        {
+            problems.Add(FieldNames.StateValues + ": " + problem);
+        }
+
+        return problems.Count > before
+            ? CharacterBook.Empty
+            : new CharacterBook(characters, marriages, lineages, functions, holdings, attributes, stateAttributes, stateValues);
     }
 
     private static Character ReadCharacter(JsonFieldReader item, Dictionary<string, AttributeDefinition> attributes, List<string> problems)

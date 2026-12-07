@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -203,6 +203,15 @@ public sealed class OldFileTests
         Assert.Equal(AtLeast(version, 17) ? "Sun names" : "", people.FindCharacterAttribute("at-faith")?.FindChoice("cf-sun")?.NameList ?? "");
         Assert.Equal(AtLeast(version, 17) ? "River names" : "", people.FindLineage("ln-riverfolk")?.NameList ?? "");
         Assert.Equal("", people.FindLineage("ln-westmarch")?.NameList ?? "");
+        // 1.18: state attributes (the High Kingdom is a monarchy; Westmarch elects its dukes from 1204).
+        Assert.Equal(AtLeast(version, 18) ? 4 : 0, people.StateAttributes.Count);
+        Assert.Equal(AtLeast(version, 18) ? 5 : 0, people.StateValues.Count);
+        Assert.Equal(AtLeast(version, 18) ? "cs-monarchy" : null, people.StateValueAt("st-high-kingdom", "at-system", 1300)?.ChoiceId);
+        Assert.Null(people.StateValueAt("st-westmarch", "at-system", 1203));
+        Assert.Equal(AtLeast(version, 18) ? "cs-elective" : null, people.StateValueAt("st-westmarch", "at-system", 1204)?.ChoiceId);
+        Assert.Equal(AtLeast(version, 18) ? 1200 : 0, people.StateValueAt("st-westmarch", "at-levy", 1100)?.Number ?? 0);
+        Assert.Equal(AtLeast(version, 18), people.StateValueAt("st-estval", "at-serfdom", double.NegativeInfinity)?.Yes == true);
+        Assert.Equal(AtLeast(version, 18), people.FindStateAttribute("at-motto")?.Hidden == true);
         Assert.Equal(AtLeast(version, 16), people.Find("ch-edwin")?.ValueAt("at-crowned", double.NegativeInfinity)?.Yes == true);
         if (version.Major == 1 && version.Minor == 7)
         {

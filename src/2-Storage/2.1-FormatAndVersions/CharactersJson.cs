@@ -17,7 +17,8 @@
 // The "lineages" list (format 1.14) is in LineagesJson.cs, the "functions"
 // and "holdings" lists (format 1.15) in FunctionsJson.cs, the
 // "characterAttributes" list and each character's "values" (format 1.16)
-// in CharacterAttributesJson.cs.
+// in CharacterAttributesJson.cs, the "stateAttributes" and "stateValues"
+// lists (format 1.18) in StateAttributesJson.cs.
 //
 // WHY THESE RULES (the project owner's file rules, CLAUDE.md, step 12):
 //   - unknown fields inside a character or a marriage are KEPT (Extras),
@@ -93,6 +94,7 @@ internal static partial class CharactersJson
         LineagesJson.Write(writer, book.Lineages);
         FunctionsJson.Write(writer, book);
         CharacterAttributesJson.WriteAttributes(writer, book);
+        StateAttributesJson.Write(writer, book);
         if (book.Marriages.Count == 0)
         {
             return;

@@ -13,6 +13,8 @@
 //   9  States: holders of Chancellor
 //  10  States: rulers' Religion  (format 1.16: one per character attribute, last
 //                                 so older maps keep their keys)
+//  11  States: Political system  (format 1.18: one per state attribute, after
+//                                 all of these, for the same reason)
 //   ...
 // Key 1 shows mode 1, key 2 mode 2, ... key 9 mode 9, and key 0 mode 10.
 // Modes after the tenth have no key; they are still in the "Map mode" list.
@@ -21,7 +23,7 @@
 // "Show hidden" is ticked (View menu), and the "Tag" list next to the map
 // modes keeps only the attributes with one tag. A "Rulers' <attribute>"
 // mode (format 1.16) is kept when its States attribute OR its character
-// attribute has the tag.
+// attribute has the tag; a state attribute's mode (format 1.18) likewise.
 //
 // WHY A SEPARATE CLASS: the window's "Map mode" list, the keys and the tests all
 // need the same list in the same order. Building it here, from the
@@ -119,6 +121,7 @@ public static class MapModeList
     // With a tag chosen, a States attribute without the tag still lists the
     // "Rulers' <attribute>" modes of character attributes WITH the tag
     // (format 1.16): the tag "religion" then shows "States: rulers' Religion".
+    // The same for the modes of state attributes with the tag (format 1.18).
     private static void AddTaggedRulerValueModes(List<MapModeEntry> modes, AttributeDefinition attribute, CharacterBook? characters, bool showHidden,
         string tag)
     {
@@ -129,7 +132,7 @@ public static class MapModeList
 
         foreach (string key in FunctionMapModes.KeysOf(attribute, characters, showHidden))
         {
-            AttributeDefinition? shown = FunctionMapModes.CharacterAttributeOf(key, characters);
+            AttributeDefinition? shown = FunctionMapModes.CharacterAttributeOf(key, characters) ?? FunctionMapModes.StateAttributeOf(key, characters);
             if (shown != null && TagList.Has(shown.Tags, tag))
             {
                 modes.Add(new MapModeEntry(attribute.Id, key, FunctionMapModes.TitleOf(attribute, key, characters), KeyLabelFor(modes.Count)));

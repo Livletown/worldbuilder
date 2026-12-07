@@ -18,7 +18,9 @@
 // changes are in another part of this class, CharacterBookFamily.cs; the lineages (dynasties and
 // houses, format 1.14) in CharacterBookLineages.cs; the functions of
 // states and who holds them (format 1.15) in CharacterBookFunctions.cs;
-// the character attributes (format 1.16) in CharacterBookAttributes.cs.
+// the character attributes (format 1.16) in CharacterBookAttributes.cs;
+// the state attributes and the states' values (format 1.18) in
+// CharacterBookStates.cs.
 //
 // MEMORY (a known trade-off): each undo step keeps a whole book, but the
 // characters themselves are shared between books (they never change), so
@@ -91,7 +93,7 @@ public sealed partial class CharacterBook
     {
     }
 
-    /// <summary>Creates a whole book (the lists are copied).</summary>
+    /// <summary>Creates a book without state attributes (the lists are copied).</summary>
     /// <param name="characters">The characters, in the order to keep (the order they were made in).</param>
     /// <param name="marriages">The marriages, in the order to keep.</param>
     /// <param name="lineages">The lineages (dynasties and houses), in the order to keep.</param>
@@ -101,6 +103,23 @@ public sealed partial class CharacterBook
     /// <exception cref="ArgumentException">When the book breaks a rule of CharacterRules, LineageRules, FunctionRules or CharacterAttributeRules (the message says which).</exception>
     public CharacterBook(IEnumerable<Character> characters, IEnumerable<Marriage> marriages, IEnumerable<Lineage> lineages,
         IEnumerable<StateFunction> functions, IEnumerable<Holding> holdings, IEnumerable<AttributeDefinition> characterAttributes)
+        : this(characters, marriages, lineages, functions, holdings, characterAttributes, new List<AttributeDefinition>(), new List<StateValue>())
+    {
+    }
+
+    /// <summary>Creates a whole book (the lists are copied).</summary>
+    /// <param name="characters">The characters, in the order to keep (the order they were made in).</param>
+    /// <param name="marriages">The marriages, in the order to keep.</param>
+    /// <param name="lineages">The lineages (dynasties and houses), in the order to keep.</param>
+    /// <param name="functions">The functions of states (format 1.15), in the order to keep.</param>
+    /// <param name="holdings">Who holds which function, and when (format 1.15), in the order to keep.</param>
+    /// <param name="characterAttributes">The character attributes (format 1.16), in the order to keep.</param>
+    /// <param name="stateAttributes">The state attributes (format 1.18), in the order to keep.</param>
+    /// <param name="stateValues">The states' dated values of them (format 1.18), in the order to keep.</param>
+    /// <exception cref="ArgumentException">When the book breaks a rule of CharacterRules, LineageRules, FunctionRules, CharacterAttributeRules or StateAttributeRules (the message says which).</exception>
+    public CharacterBook(IEnumerable<Character> characters, IEnumerable<Marriage> marriages, IEnumerable<Lineage> lineages,
+        IEnumerable<StateFunction> functions, IEnumerable<Holding> holdings, IEnumerable<AttributeDefinition> characterAttributes,
+        IEnumerable<AttributeDefinition> stateAttributes, IEnumerable<StateValue> stateValues)
     {
         ArgumentNullException.ThrowIfNull(characters);
         ArgumentNullException.ThrowIfNull(marriages);
@@ -108,15 +127,20 @@ public sealed partial class CharacterBook
         ArgumentNullException.ThrowIfNull(functions);
         ArgumentNullException.ThrowIfNull(holdings);
         ArgumentNullException.ThrowIfNull(characterAttributes);
+        ArgumentNullException.ThrowIfNull(stateAttributes);
+        ArgumentNullException.ThrowIfNull(stateValues);
         this.characters = new List<Character>(characters);
         this.marriages = new List<Marriage>(marriages);
         this.lineages = new List<Lineage>(lineages);
         this.functions = new List<StateFunction>(functions);
         this.holdings = new List<Holding>(holdings);
         this.characterAttributes = new List<AttributeDefinition>(characterAttributes);
+        this.stateAttributes = new List<AttributeDefinition>(stateAttributes);
+        this.stateValues = new List<StateValue>(stateValues);
         List<string> problems = CharacterRules.FindProblems(this.characters, this.marriages, this.lineages);
         FunctionRules.AddProblems(this.functions, this.holdings, problems);
         CharacterAttributeRules.AddProblems(this.characterAttributes, this.characters, problems);
+        StateAttributeRules.AddProblems(this.stateAttributes, this.stateValues, problems);
         if (problems.Count > 0)
         {
             throw new ArgumentException(problems[0]);
@@ -146,6 +170,11 @@ public sealed partial class CharacterBook
         {
             characterAttributesById.Add(attribute.Id, attribute);
         }
+
+        foreach (AttributeDefinition attribute in this.stateAttributes)
+        {
+            stateAttributesById.Add(attribute.Id, attribute);
+        }
     }
 
     /// <summary>Every character, in the order they were made in.</summary>
@@ -166,13 +195,13 @@ public sealed partial class CharacterBook
         get { return lineages; }
     }
 
-    /// <summary>True when the book has no character, no marriage, no lineage, no function, no holding and no character attribute.</summary>
+    /// <summary>True when the book has no character, no marriage, no lineage, no function, no holding, no character attribute and no state attribute or value.</summary>
     public bool IsEmpty
     {
         get
         {
             return characters.Count == 0 && marriages.Count == 0 && lineages.Count == 0 && functions.Count == 0 && holdings.Count == 0
-                && characterAttributes.Count == 0;
+                && characterAttributes.Count == 0 && stateAttributes.Count == 0 && stateValues.Count == 0;
         }
     }
 

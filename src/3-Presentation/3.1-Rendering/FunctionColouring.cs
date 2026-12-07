@@ -10,7 +10,8 @@
 // It also names regions (IRegionNaming, the names written on the map):
 // provinces showing the same holders form one region, named after them
 // ("Robert", "Robert and Hugh", "House Capet", "Catholic" on a rulers'
-// attribute mode, format 1.16).
+// attribute mode, format 1.16, "Republic" on a state attribute's mode,
+// format 1.18).
 //
 // WHY FUNCTIONS FOR THE BOOKS AND THE NUMBER: the attribute book, the
 // book of characters and the date shown are replaced at every change.
@@ -197,7 +198,7 @@ public sealed class FunctionColouring : IProvinceColouring, ICityColouring, IReg
         string? own = value == null || !value.Fits(states) ? null : value.ChoiceId;
         CharacterBook people = currentCharacters();
         double at = FunctionMapModes.NumberLookedAt(shownNumber());
-        return FunctionMapModes.MeaningOf(FunctionMapModes.HoldersShown(states, own, people, Key, at), people, Key, at);
+        return FunctionMapModes.ItemsShown(states, own, people, Key, at);
     }
 
     private static Color ScreenColour(MapColour colour)

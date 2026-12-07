@@ -42,18 +42,20 @@ public sealed partial class AttributeDialog : Window
 
     private readonly AttributeDraft draft;
     private readonly bool forCharacters;  // true: a character attribute (four kinds only)
+    private readonly bool forStates;  // true: a state attribute (format 1.18, four kinds only)
     private readonly AttributeDefinition? previous;  // the attribute as it is on the map, or null for a new one
     private readonly IReadOnlyList<string> nameLists;  // the name lists of this computer (format 1.17)
     private readonly StackPanel kindArea = new StackPanel { Spacing = 6 };
     private readonly TextBlock problemText = new TextBlock { Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap };
 
-    private AttributeDialog(AttributeDraft draft, AttributeDefinition? previous, bool forCharacters, IReadOnlyList<string> nameLists)
+    private AttributeDialog(AttributeDraft draft, AttributeDefinition? previous, bool forCharacters, bool forStates, IReadOnlyList<string> nameLists)
     {
         this.nameLists = nameLists;
         this.draft = draft;
         this.previous = previous;
         this.forCharacters = forCharacters;
-        string what = forCharacters ? "character attribute" : "attribute";
+        this.forStates = forStates;
+        string what = forCharacters ? "character attribute" : forStates ? "state attribute" : "attribute";
         Title = draft.IsEditing ? "Change " + what : "New " + what;
         Width = 680;
         SizeToContent = SizeToContent.Height;
@@ -63,7 +65,9 @@ public sealed partial class AttributeDialog : Window
         StackPanel content = new StackPanel { Margin = new Thickness(16), Spacing = 10 };
         content.Children.Add(new TextBlock
         {
-            Text = forCharacters ? "Name (for example Religion, Culture, Prestige):" : "Name (for example Culture, Population, Coastal):",
+            Text = forCharacters ? "Name (for example Religion, Culture, Prestige):"
+                : forStates ? "Name (for example Political system, Serfdom, Capital):"
+                : "Name (for example Culture, Population, Coastal):",
         });
         TextBox nameBox = new TextBox { Text = draft.Name };
         nameBox.TextChanged += (sender, e) => draft.Name = nameBox.Text ?? "";
@@ -82,8 +86,10 @@ public sealed partial class AttributeDialog : Window
     /// <param name="existing">The attribute to change, or null to create one.</param>
     /// <param name="forCharacters">True for a character attribute (format 1.16): only category, number, text and yes/no are offered.</param>
     /// <param name="nameLists">The name lists of this computer, offered for each choice (format 1.17); null for none.</param>
+    /// <param name="forStates">True for a state attribute (format 1.18): only category, number, text and yes/no are offered.</param>
     /// <returns>The checked draft after OK, or null after Cancel.</returns>
-    public static async Task<AttributeDraft?> AskAsync(Window owner, AttributeDefinition? existing, bool forCharacters = false, IReadOnlyList<string>? nameLists = null)
+    public static async Task<AttributeDraft?> AskAsync(Window owner, AttributeDefinition? existing, bool forCharacters = false, IReadOnlyList<string>? nameLists = null,
+        bool forStates = false)
     {
         AttributeDraft draft = existing == null ? new AttributeDraft() : AttributeDraft.From(existing);
         if (existing == null)
@@ -93,7 +99,7 @@ public sealed partial class AttributeDialog : Window
             draft.AddLevel(true);
         }
 
-        AttributeDialog dialog = new AttributeDialog(draft, existing, forCharacters, nameLists ?? new List<string>());
+        AttributeDialog dialog = new AttributeDialog(draft, existing, forCharacters, forStates, nameLists ?? new List<string>());
         bool? ok = await dialog.ShowDialog<bool?>(owner);
         return ok == true ? draft : null;
     }
@@ -102,8 +108,8 @@ public sealed partial class AttributeDialog : Window
     {
         StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         row.Children.Add(new TextBlock { Text = "Kind:", VerticalAlignment = VerticalAlignment.Center });
-        // People get the first four kinds only (groups and states gather provinces).
-        int offered = forCharacters ? 4 : Kinds.Length;
+        // People and states get the first four kinds only (groups and states gather provinces).
+        int offered = forCharacters || forStates ? 4 : Kinds.Length;
         ComboBox kindBox = new ComboBox { ItemsSource = KindNames[..offered], SelectedIndex = System.Array.IndexOf(Kinds, draft.Kind) };
         if (draft.IsEditing)
         {
@@ -151,7 +157,7 @@ public sealed partial class AttributeDialog : Window
         {
             kindArea.Children.Add(new TextBlock
             {
-                Text = "Choices (name and colour). Removing a choice also clears it from the " + (forCharacters ? "people" : "provinces")
+                Text = "Choices (name and colour). Removing a choice also clears it from the " + (forCharacters ? "people" : forStates ? "states" : "provinces")
                     + " that have it (Ctrl+Z brings it back).",
                 TextWrapping = TextWrapping.Wrap,
             });

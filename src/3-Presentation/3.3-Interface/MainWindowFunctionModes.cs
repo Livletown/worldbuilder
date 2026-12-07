@@ -2,7 +2,8 @@
 //
 // WHAT: another part of the MainWindow class ("partial class"): the map
 // modes that come from functions of states (format 1.15: "Rulers",
-// "Rulers' lineages", "Holders of ..."): their colouring, their legend
+// "Rulers' lineages", "Holders of ..."; format 1.18 the state attributes'
+// modes): their colouring, their legend
 // and the status-line text for the hovered province. What to show is
 // decided in the model (FunctionMapModes.cs, subset 1.9); this file only
 // connects it to the window, so MainWindowMapModes.cs stays shorter.
@@ -31,13 +32,13 @@ public sealed partial class MainWindow
         return FunctionMapModes.LegendOf(shown.Editor.Attributes, ShownAttributeId!, shown.Editor.Characters, ShownLevelId!, at, ids);
     }
 
-    // "States: rulers: Robert and Hugh" for the hovered province.
+    // "States: rulers: Robert and Hugh" (or "States: Political system:
+    // Republic (Runios)", format 1.18) for the hovered province.
     private string DescribeHolders(EditingSession shown, AttributeDefinition states, AttributeValue? value)
     {
         CharacterBook people = shown.Editor.Characters;
         string? own = value == null || !value.Fits(states) ? null : value.ChoiceId;
         double at = FunctionMapModes.NumberLookedAt(CharactersWindow.ShownNumber(shown.Editor));
-        List<Character> holders = FunctionMapModes.HoldersShown(states, own, people, ShownLevelId!, at);
-        return FunctionMapModes.TitleOf(states, ShownLevelId!, people) + ": " + FunctionMapModes.InWords(holders, people, ShownLevelId!, at);
+        return FunctionMapModes.TitleOf(states, ShownLevelId!, people) + ": " + FunctionMapModes.ShownInWords(states, own, people, ShownLevelId!, at);
     }
 }

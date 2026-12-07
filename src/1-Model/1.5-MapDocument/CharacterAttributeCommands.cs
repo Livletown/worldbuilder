@@ -12,7 +12,9 @@
 //   - SetCharacterValueCommand: one person's value from one number on
 //     (or from the start), or clearing that entry;
 //   - HideCharacterAttributesByTagCommand: hides or shows every character
-//     attribute with a tag (the character side of HideByTagCommand).
+//     attribute with a tag (the character side of HideByTagCommand), and
+//     every state attribute with it (format 1.18, same book).
+// The state attributes' own commands are in StateAttributeCommands.cs.
 // Every refusal says why in plain words, from CharacterAttributeRules.
 
 using System;
@@ -214,7 +216,7 @@ public sealed class SetCharacterValueCommand : ICharacterCommand
     }
 }
 
-/// <summary>Hides or shows every character attribute with a tag. Example: <c>new HideCharacterAttributesByTagCommand("draft", true)</c>.</summary>
+/// <summary>Hides or shows every character attribute and state attribute (format 1.18) with a tag. Example: <c>new HideCharacterAttributesByTagCommand("draft", true)</c>.</summary>
 public sealed class HideCharacterAttributesByTagCommand : ICharacterCommand
 {
     private readonly string tag;
@@ -249,8 +251,17 @@ public sealed class HideCharacterAttributesByTagCommand : ICharacterCommand
             }
         }
 
+        // The state attributes (format 1.18) live in the same book, so they follow in the same step.
+        foreach (AttributeDefinition attribute in book.StateAttributes)
+        {
+            if (TagList.Has(attribute.Tags, tag) && attribute.Hidden != hidden)
+            {
+                result = result.WithStateAttributeChanged(attribute.WithLabels(attribute.Tags, hidden));
+            }
+        }
+
         return ReferenceEquals(result, book)
-            ? CharacterEdit.Refused("No character attribute has the tag '" + tag.Trim() + "', or they are already " + (hidden ? "hidden." : "shown."))
+            ? CharacterEdit.Refused("No character or state attribute has the tag '" + tag.Trim() + "', or they are already " + (hidden ? "hidden." : "shown."))
             : CharacterEdit.Done(result);
     }
 }

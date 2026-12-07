@@ -16,7 +16,12 @@
 //   - "Rulers' <attribute>" (format 1.16, spec 3.1): one per character
 //     attribute, the same states as "Rulers", in the colour of each
 //     ruler's value at the number looked at ("Rulers' Religion");
-//     FunctionMapModesValues.cs.
+//     FunctionMapModesValues.cs;
+//   - "<state attribute>" (format 1.18, spec 2.4): one per state
+//     attribute, each province in the colour of the value of its state
+//     (or the nearest state above with a value): StateValueMapModes.cs.
+//     These modes show values, not holders: ItemsShown and ShownInWords
+//     (FunctionMapModesLegend.cs) are the doors that work for every mode.
 //
 // WHICH NAMES GET A "HOLDERS" MODE (inferred, to keep the list short):
 // every name of a function that is not head of state, and the names of
@@ -56,21 +61,22 @@ public static partial class FunctionMapModes
 
     /// <summary>True when a level key is one of these map modes.</summary>
     /// <param name="key">A level key, or null.</param>
-    /// <returns>True for "rulers", "rulers-lineage" and "holders:...".</returns>
+    /// <returns>True for "rulers", "rulers-lineage", "holders:...", "ruler-value:..." and "state-value:...".</returns>
     public static bool IsFunctionMode(string? key)
     {
         return key == RulersKey || key == RulersLineageKey || (key != null && key.StartsWith(HoldersPrefix, StringComparison.Ordinal))
-            || IsRulerValueKey(key);
+            || IsRulerValueKey(key) || IsStateValueKey(key);
     }
 
     /// <summary>
     /// The keys of a States attribute's function map modes, in the order to
-    /// list them: none when no state of it has a function.
-    /// Example: ["rulers", "rulers-lineage", "holders:Chancellor", "ruler-value:at-1"].
+    /// list them: the rulers' and holders' modes when a state of it has a
+    /// function, then one per state attribute when it has states.
+    /// Example: ["rulers", "rulers-lineage", "holders:Chancellor", "ruler-value:at-1", "state-value:at-2"].
     /// </summary>
     /// <param name="states">A States attribute.</param>
     /// <param name="book">The characters, functions and character attributes.</param>
-    /// <param name="showHidden">False to leave out the modes of hidden character attributes (format 1.11 "hidden").</param>
+    /// <param name="showHidden">False to leave out the modes of hidden character and state attributes (format 1.11 "hidden").</param>
     /// <returns>A new list.</returns>
     public static List<string> KeysOf(AttributeDefinition states, CharacterBook book, bool showHidden = true)
     {
@@ -121,16 +127,27 @@ public static partial class FunctionMapModes
             keys.AddRange(RulerValueKeys(book, showHidden));  // FunctionMapModesValues.cs
         }
 
+        // Last of all (format 1.18), for the same reason; they need states, not functions.
+        if (states.States.Count > 0)
+        {
+            keys.AddRange(StateValueKeys(book, showHidden));  // StateValueMapModes.cs
+        }
+
         return keys;
     }
 
-    /// <summary>The name of a mode, for lists and legends. Example: "rulers", "holders of Chancellor", "rulers' Religion".</summary>
+    /// <summary>The name of a mode, for lists and legends. Example: "rulers", "holders of Chancellor", "rulers' Religion", "Political system".</summary>
     /// <param name="key">One of the keys (see <see cref="IsFunctionMode"/>).</param>
-    /// <param name="book">The characters, to name a character attribute; null gives "rulers' (attribute)".</param>
+    /// <param name="book">The characters, to name a character or state attribute; null gives "rulers' (attribute)" or "(state attribute)".</param>
     /// <returns>The name.</returns>
     public static string NameOf(string key, CharacterBook? book = null)
     {
         ArgumentNullException.ThrowIfNull(key);
+        if (IsStateValueKey(key))
+        {
+            return StateAttributeNameOf(key, book);  // StateValueMapModes.cs
+        }
+
         if (IsRulerValueKey(key))
         {
             return "rulers' " + AttributeNameOf(key, book);
@@ -179,6 +196,11 @@ public static partial class FunctionMapModes
         ArgumentNullException.ThrowIfNull(ownStateId);
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(key);
+        if (IsStateValueKey(key))
+        {
+            return null;  // a state attribute's mode shows values, not holders
+        }
+
         if (key == RulersKey || key == RulersLineageKey || IsRulerValueKey(key))
         {
             PoliticalState? top = states.StateShownOnLevel(ownStateId, 0);

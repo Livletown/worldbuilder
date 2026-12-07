@@ -12,6 +12,8 @@
 //     from a date (StatesWindowLinks.cs);
 //   - its functions ("King of Runios") and who holds them when (format
 //     1.15, StatesWindowFunctions.cs);
+//   - its attributes (laws, political system...) and their dated values
+//     (format 1.18, StatesWindowAttributes.cs);
 //   - "Remove state".
 // Under the list, a box to add a state without provinces.
 //
@@ -257,6 +259,7 @@ public sealed partial class StatesWindow : Window
 
         details.Children.Add(MakeLinksArea(attribute, state));  // StatesWindowLinks.cs
         details.Children.Add(MakeFunctionsArea(state));  // StatesWindowFunctions.cs
+        details.Children.Add(MakeStateAttributesArea(state));  // StatesWindowAttributes.cs
         Button remove = new Button { Content = "Remove state" };
         ToolTip.SetTip(remove, "Its provinces go to the state it lies under (or to none); states under it lie under no state. Ctrl+Z brings all back.");
         remove.Click += (sender, e) => Run(new RemoveStateCommand(attributeId, state.Id));

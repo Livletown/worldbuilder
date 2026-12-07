@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.17
+# Worldbuilder map file format, version 1.18
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -28,6 +28,8 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `functions` | list | Optional, since 1.15: the functions of states (2.15). Written only when there is one. |
 | `holdings` | list | Optional, since 1.15: who holds which function, and when (2.15). Written only when there is one. |
 | `characterAttributes` | list | Optional, since 1.16: the attributes of characters (2.16). Written only when there is one. |
+| `stateAttributes` | list | Optional, since 1.18: the attributes of states (2.17). Written only when there is one. |
+| `stateValues` | list | Optional, since 1.18: the states' dated values of them (2.17). Written only when there is one. |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -483,6 +485,36 @@ spec, part 1.1: "a ruler can convert in 1080"):
 - An attribute of a kind this app does not know is kept whole, with its
   values. Unknown fields inside an attribute, a choice or a value are kept.
 
+### 2.17 State attributes and their dated values (since 1.18)
+
+```json
+"stateAttributes": [
+  { "id": "at-12", "name": "Political system", "kind": "category", "tags": ["laws"],
+    "choices": [ { "id": "cc-5", "name": "Monarchy", "colour": "#8e24aa" },
+                 { "id": "cc-6", "name": "Republic", "colour": "#43a047" } ] } ],
+"stateValues": [
+  { "state": "st-1", "attribute": "at-12", "value": "cc-5" },
+  { "state": "st-1", "attribute": "at-12", "from": 1300, "value": "cc-6" } ]
+```
+
+State attributes (0.29.0, the project owner's characters-and-states
+spec, part 2.4: laws, political system and everything else about a state):
+- `stateAttributes` has exactly the layout of `attributes` (2.5), with
+  the kinds `category`, `number`, `text` and `yesNo` only (`groups` and
+  `states` gather provinces: refused). Tags and `hidden` work as for
+  province attributes.
+- `stateValues` lists dated values: `state` (required, a state's ID, 2.5.2),
+  `attribute` (required), `from` (a number on the history dates' scale;
+  left out for "from the start") and `value` (written as a province's
+  value, 2.6). A value holds until the next value of the same state and
+  attribute takes over. A state's value is NOT given to its provinces.
+- Rules checked on opening: a value naming no state attribute, a value
+  that does not fit, two values of one state and attribute with the same
+  `from`. A value naming a state that does not exist is kept and ignored
+  (an older app may have removed the state).
+- An attribute of a kind this app does not know is kept whole, with its
+  values. Unknown fields inside an attribute, a choice or a value are kept.
+
 ## 3. Versions and compatibility
 
 - **Minor** version (1.0 to 1.1): only adds optional fields. Older apps open
@@ -490,7 +522,7 @@ spec, part 1.1: "a ruler can convert in 1080"):
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.17`), even after opening
+- An app always saves in its own version (today `1.18`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -542,11 +574,14 @@ spec, part 1.1: "a ruler can convert in 1080"):
   1.17 (0.27.0) adds the optional choice and lineage `nameList`; a 1.16
   app keeps both as unknown fields of the choice or lineage, unchanged
   (it has no Generate buttons).
+  1.18 (0.29.0) adds the optional `stateAttributes` and `stateValues`; a
+  1.17 app keeps both lists as unknown fields, unchanged. A state it
+  removes leaves values naming it; newer apps keep and ignore them.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.17) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.18) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists
