@@ -133,22 +133,24 @@ public sealed class TransformProvincesCommand : IMapCommand, ICopiesValues, IMak
         madeRecipes.Clear();
         Dictionary<string, (List<Position> Line, BorderRecipe Recipe)> styled =
             new Dictionary<string, (List<Position> Line, BorderRecipe Recipe)>(StringComparer.Ordinal);
-        Func<string, List<Position>?>? newLineOf = restyler == null ? null : NewLineFinder(map, styled);
-        List<ShapeToPlace> shapes = new List<ShapeToPlace>();
-        foreach (string provinceId in provinceIds)
+        // Borders whose style must NOT be generated again (only resized):
+        // filled by ReadShapes when a regenerated ring would be flat.
+        HashSet<string> keepShape = new HashSet<string>(StringComparer.Ordinal);
+        List<ShapeToPlace>? shapes = null;
+        string? problem = null;
+        // Each new round keeps the shape of at least one more border (else
+        // ReadShapes gives a problem), and a map has a limited number of
+        // borders, so this always ends.
+        while (shapes == null && problem == null)
         {
-            if (!map.HasProvince(provinceId))
-            {
-                return "A selected province no longer exists.";
-            }
+            styled.Clear();
+            Func<string, List<Position>?>? newLineOf = restyler == null ? null : NewLineFinder(map, styled, keepShape);
+            shapes = ReadShapes(map, newLineOf, keepShape, out problem);
+        }
 
-            List<Position>? outline = map.TransformedOutline(provinceId, transform.Apply, newLineOf);
-            if (outline == null)
-            {
-                return "Provinces with a hole (a lake or a province inside) cannot be moved yet.";
-            }
-
-            shapes.Add(new ShapeToPlace(provinceId, outline, string.Empty));
+        if (shapes == null)
+        {
+            return problem ?? "The provinces would become too small there.";
         }
 
         // The outlines are always drawn with the fine snap distance
@@ -186,12 +188,77 @@ public sealed class TransformProvincesCommand : IMapCommand, ICopiesValues, IMak
         return null;
     }
 
+    // The outlines (with their holes) of every province after the
+    // transform. Null when one cannot be placed: "problem" says why, or, if
+    // it is null, the borders of a ring that became flat (fewer than three
+    // positions, or no area) were added to keepShape and the caller tries
+    // again. Cause (found by a test, fix after 0.41.0): generating a style
+    // again at a smaller size can give a small two-border island two
+    // straight lines between the same two junctions, a ring with no area,
+    // and the move crashed. Those borders are then only resized.
+    private List<ShapeToPlace>? ReadShapes(ProvinceMap map, Func<string, List<Position>?>? newLineOf,
+        HashSet<string> keepShape, out string? problem)
+    {
+        problem = null;
+        List<ShapeToPlace> shapes = new List<ShapeToPlace>();
+        foreach (string provinceId in provinceIds)
+        {
+            if (!map.HasProvince(provinceId))
+            {
+                problem = "A selected province no longer exists.";
+                return null;
+            }
+
+            // Ring 0 is the outline; any others are holes (a lake, or the
+            // edge of an island inside), which move with it. Before the
+            // fix after 0.41.0 such a province was refused, so moving or
+            // turning a selection holding islands in a lake or a sea
+            // province always failed.
+            List<List<Position>> rings = map.TransformedRings(provinceId, transform.Apply, newLineOf);
+            for (int r = 0; r < rings.Count; r++)
+            {
+                if (!IsFlat(rings[r]))
+                {
+                    continue;
+                }
+
+                int before = keepShape.Count;
+                foreach (BorderStep step in map.GetProvince(provinceId).Rings[r].Steps)
+                {
+                    keepShape.Add(step.BorderId);
+                }
+
+                // Nothing new to keep: the ring is flat even only resized.
+                problem = keepShape.Count == before ? "The provinces would become too small there." : null;
+                return null;
+            }
+
+            List<List<Position>> holes = rings.GetRange(1, rings.Count - 1);
+            shapes.Add(new ShapeToPlace(provinceId, rings[0], string.Empty, null, holes));
+        }
+
+        return shapes;
+    }
+
+    // True when a ring has fewer than three positions or (almost) no area.
+    private bool IsFlat(List<Position> ring)
+    {
+        if (ring.Count < 3)
+        {
+            return true;
+        }
+
+        double fine = FineSnap.From(snapDistance);
+        return Math.Abs(PolygonMath.TwiceSignedArea(ring)) <= fine * fine * 1e-6;
+    }
+
     // A border ID -> its new line (or null to transform its present line),
     // remembering each styled border's new line and recipe in "styled".
     // Styles are generated again only when the size changes (a move or a
     // turn alone keeps the details at their size).
+    // Borders in keepShape are only resized, never generated again.
     private Func<string, List<Position>?> NewLineFinder(ProvinceMap map,
-        Dictionary<string, (List<Position> Line, BorderRecipe Recipe)> styled)
+        Dictionary<string, (List<Position> Line, BorderRecipe Recipe)> styled, HashSet<string> keepShape)
     {
         bool regenerate = regenerateStyles && transform.Scale != 1;
         double gap = 2 * FineSnap.From(snapDistance);
@@ -199,7 +266,8 @@ public sealed class TransformProvincesCommand : IMapCommand, ICopiesValues, IMak
         {
             if (!styled.TryGetValue(borderId, out (List<Position> Line, BorderRecipe Recipe) made))
             {
-                (List<Position> Line, BorderRecipe Recipe)? found = restyler!.NewLine(map, borderId, transform, gap, regenerate);
+                (List<Position> Line, BorderRecipe Recipe)? found = restyler!.NewLine(map, borderId, transform, gap,
+                    regenerate && !keepShape.Contains(borderId));
                 if (found == null)
                 {
                     return null;

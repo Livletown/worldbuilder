@@ -5,10 +5,10 @@
 //   - PlaceShapes: puts several province outlines on the map at once:
 //     existing provinces at a new place (a whole selection moved, scaled
 //     or rotated) and new provinces (pasted copies);
-//   - TransformedOutline: a province's outline after a move, scale or
-//     rotation, worked out position by position, with the option of
-//     giving some borders a brand new line (a border style generated
-//     again at the new size, subset 1.5 decides which).
+//   - TransformedRings: a province's outline and holes after a move,
+//     scale or rotation, worked out position by position, with the
+//     option of giving some borders a brand new line (a border style
+//     generated again at the new size, subset 1.5 decides which).
 //
 // WHY: moving, scaling, rotating and pasting all come down to "these
 // outlines, there, without taking land from other provinces". The
@@ -107,28 +107,40 @@ public sealed partial class ProvinceMap
     }
 
     /// <summary>
-    /// A province's outer outline after a transform (move, scale, rotate),
-    /// each junction once, not repeating the first position at the end.
-    /// Example: <c>map.TransformedOutline("pv-a", p => new Position(p.X + 10, p.Y), null)</c>.
+    /// Every ring of a province after a transform: the outer outline first,
+    /// then its holes (a lake, or the edge of an island province inside
+    /// it). Each ring lists every junction once and does not repeat its
+    /// first position at the end. Moving a province with a hole moves its
+    /// holes with it (fix after 0.41.0; this replaces TransformedOutline,
+    /// which refused a province with a hole).
+    /// Example: <c>map.TransformedRings("pv-a", p => new Position(p.X + 10, p.Y), null)</c>
+    /// gives two rings for a lake province with one island.
     /// </summary>
     /// <param name="provinceId">An existing province.</param>
     /// <param name="transform">What happens to every position.</param>
     /// <param name="newLineOf">Optional: for a border ID, a whole new line for it, already transformed, from its
     /// start to its end (or null to transform its present line). Its ends must be the transformed junctions.</param>
-    /// <returns>The outline, or null when the province has a hole (not supported yet).</returns>
-    public List<Position>? TransformedOutline(string provinceId, Func<Position, Position> transform,
+    /// <returns>One list per ring, ring 0 being the outer outline.</returns>
+    public List<List<Position>> TransformedRings(string provinceId, Func<Position, Position> transform,
         Func<string, List<Position>?>? newLineOf)
     {
         ArgumentNullException.ThrowIfNull(provinceId);
         ArgumentNullException.ThrowIfNull(transform);
-        Province province = store.Get(provinceId);
-        if (province.Rings.Count > 1)
+        List<List<Position>> rings = new List<List<Position>>();
+        foreach (ProvinceRing ring in store.Get(provinceId).Rings)
         {
-            return null;
+            rings.Add(TransformedRing(ring, transform, newLineOf));
         }
 
+        return rings;
+    }
+
+    // One ring, transformed, each junction once (see TransformedRings).
+    private List<Position> TransformedRing(ProvinceRing ring, Func<Position, Position> transform,
+        Func<string, List<Position>?>? newLineOf)
+    {
         List<Position> outline = new List<Position>();
-        foreach (BorderStep step in province.Rings[0].Steps)
+        foreach (BorderStep step in ring.Steps)
         {
             List<Position>? line = newLineOf?.Invoke(step.BorderId);
             if (line == null)

@@ -89,15 +89,16 @@ public sealed class PasteProvincesCommand : IMapCommand, ICopiesValues, IMakesRe
         List<string> pasted = new List<string>();
         foreach (CopiedProvince copy in copies)
         {
-            List<Position> outline = new List<Position>();
-            foreach (Position p in copy.Outline)
+            List<Position> outline = Shifted(copy.Outline);
+            List<List<Position>> holes = new List<List<Position>>();
+            foreach (IReadOnlyList<Position> hole in copy.Holes)
             {
-                outline.Add(new Position(p.X + offset.X, p.Y + offset.Y));
+                holes.Add(Shifted(hole));
             }
 
             // A fresh ID for every paste: pasting twice makes two provinces.
             string newId = StableIds.NewProvinceId();
-            shapes.Add(new ShapeToPlace(newId, outline, copy.Name, copy.Extras));
+            shapes.Add(new ShapeToPlace(newId, outline, copy.Name, copy.Extras, holes));
             pasted.Add(newId);
             valuesFrom[newId] = copy.SourceId;
         }

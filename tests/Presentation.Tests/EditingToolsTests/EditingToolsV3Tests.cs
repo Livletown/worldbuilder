@@ -108,19 +108,29 @@ public sealed class EditingToolsV3Tests
     }
 
     [AvaloniaFact]
-    public void Cut_deletes_only_what_it_could_copy()
+    public void Cut_and_paste_carry_a_province_with_a_hole_and_its_island()
     {
-        // A square with a smaller square inside: the outer one has a hole
-        // and cannot be copied yet, so Ctrl+X must leave it.
+        // A square with a smaller square inside: the outer one has a hole.
+        // Before the fix after 0.41.0 it could not be copied, so Ctrl+X
+        // left it; now both go, and pasting puts both back, hole and all.
         MapView view = NewView(out MapEditor editor);
         editor.Execute(new DrawLineCommand(Square(100, 100, 200), 1));
         editor.Execute(new DrawLineCommand(Square(150, 150, 50), 1));
         EditingSession session = new EditingSession(view, editor);
         session.Selection.SelectAll();
         session.CutSelected();
-        Assert.Equal(1, session.CopiedCount);
-        Assert.Equal(1, editor.Map.ProvinceCount);
-        Assert.NotNull(editor.Map.FindProvinceAt(new Position(120, 120)));
+        Assert.Equal(2, session.CopiedCount);
+        Assert.Equal(0, editor.Map.ProvinceCount);
+
+        CommandResult? pasted = session.Paste(new Position(200, 200));
+
+        Assert.NotNull(pasted);
+        Assert.True(pasted!.WasDone, pasted.RefusalReason);
+        Assert.Equal(2, editor.Map.ProvinceCount);
+        string outer = editor.Map.FindProvinceAt(new Position(120, 120))!;
+        string inner = editor.Map.FindProvinceAt(new Position(175, 175))!;
+        Assert.NotEqual(outer, inner);
+        Assert.Equal(2, editor.Map.GetProvince(outer).Rings.Count);
     }
 
     [AvaloniaFact]

@@ -189,12 +189,24 @@ public sealed class MoveProvinceTests
     }
 
     [Fact]
-    public void A_province_with_a_hole_cannot_be_moved_yet()
+    public void A_province_with_a_hole_moves_with_its_hole_and_leaves_the_island_alone()
     {
+        // Fix after 0.41.0: a province with a hole used to be refused.
+        // Moved alone, its hole goes with it; the island inside is not
+        // moved (not asked) and keeps its land, as any neighbour does.
         ProvinceMap map = Square(10);
         Draw(map, 3, 3, 6, 3, 6, 6, 3, 6, 3, 3);
         string outer = At(map, 1, 1).Id;
-        Assert.True(map.MoveProvince(outer, new Position(30, 0), 0, Snap).WasRefused);
+        string island = At(map, 4.5, 4.5).Id;
+
+        ProvinceChanges changes = map.MoveProvince(outer, new Position(30, 0), 0, Snap);
+
+        Assert.False(changes.WasRefused, changes.RefusalReason);
+        AssertConsistent(map, Snap, false);
+        Assert.Equal(outer, At(map, 31, 1).Id);
+        Assert.Null(map.FindProvinceAt(new Position(34.5, 4.5)));
+        Assert.Equal(island, At(map, 4.5, 4.5).Id);
+        Assert.Null(map.FindProvinceAt(new Position(1, 1)));
     }
 
     [Fact]
