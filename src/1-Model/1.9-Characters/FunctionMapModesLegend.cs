@@ -2,9 +2,11 @@
 //
 // WHAT: another part of the FunctionMapModes class ("partial class"): the
 // words and the legend of the map modes that come from functions (format
-// 1.15): the holders in words for the status line ("Robert and Hugh"),
-// and the legend, one line per holder (or lineage) with the number of
-// provinces of each. Kept apart so each file stays short.
+// 1.15): what a province shows on any mode (ItemsShown, ShownInWords;
+// format 1.18 adds the state attributes' modes, which show values, not
+// holders), the holders in words for the status line ("Robert and Hugh"),
+// and the legend, one line per holder (or lineage, or value) with the
+// number of provinces of each. Kept apart so each file stays short.
 
 using System;
 using System.Collections.Generic;
@@ -15,6 +17,56 @@ namespace Worldbuilder.Model.Characters;
 /// <summary>Words and legend of the function map modes (see the file header).</summary>
 public static partial class FunctionMapModes
 {
+    /// <summary>
+    /// What a province shows on any of these modes: one item per colour (a
+    /// key, a colour, a label), none for grey. On a state attribute's mode,
+    /// the value of its state (StateValueMapModes.cs); on the others, the
+    /// meaning of the holders shown (MeaningOf of HoldersShown).
+    /// </summary>
+    /// <param name="states">The States attribute.</param>
+    /// <param name="ownStateId">The province's own state, or null.</param>
+    /// <param name="book">The characters, functions and state values.</param>
+    /// <param name="key">The mode's key.</param>
+    /// <param name="at">The number looked at (minus infinity for the starting values).</param>
+    /// <returns>A new list.</returns>
+    public static List<(string Key, MapColour Colour, string Label)> ItemsShown(AttributeDefinition states, string? ownStateId, CharacterBook book,
+        string key, double at)
+    {
+        ArgumentNullException.ThrowIfNull(states);
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(key);
+        if (IsStateValueKey(key))
+        {
+            return StateValueMeaningOf(states, ownStateId, book, key, at);
+        }
+
+        return MeaningOf(HoldersShown(states, ownStateId, book, key, at), book, key, at);
+    }
+
+    /// <summary>
+    /// What a province shows on any of these modes, in words for the status
+    /// line. Example: "Robert and Hugh" on "Rulers", "Republic (Runios)" on
+    /// "Political system", "no value" or "nobody" when grey.
+    /// </summary>
+    /// <param name="states">The States attribute.</param>
+    /// <param name="ownStateId">The province's own state, or null.</param>
+    /// <param name="book">The characters, functions and state values.</param>
+    /// <param name="key">The mode's key.</param>
+    /// <param name="at">The number looked at.</param>
+    /// <returns>A short text.</returns>
+    public static string ShownInWords(AttributeDefinition states, string? ownStateId, CharacterBook book, string key, double at)
+    {
+        ArgumentNullException.ThrowIfNull(states);
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(key);
+        if (IsStateValueKey(key))
+        {
+            return StateValueInWords(states, ownStateId, book, key, at);
+        }
+
+        return InWords(HoldersShown(states, ownStateId, book, key, at), book, key, at);
+    }
+
     /// <summary>
     /// The holders in words, for the status line. Example: "Robert and Hugh",
     /// "nobody", "Robert (House Capet)" on "Rulers' lineages", "Robert
@@ -47,9 +99,10 @@ public static partial class FunctionMapModes
     }
 
     /// <summary>
-    /// The legend of a mode at a number: one line per holder (or lineage),
-    /// counting the provinces of each; a striped province counts in each of
-    /// its lines. Provinces showing nobody count in "(no value)".
+    /// The legend of a mode at a number: one line per holder (or lineage, or
+    /// value on a rulers' or state attribute's mode), counting the provinces
+    /// of each; a striped province counts in each of its lines. Provinces
+    /// showing nobody count in "(no value)".
     /// </summary>
     /// <param name="attributes">The attribute book at the date shown.</param>
     /// <param name="statesId">The States attribute's ID.</param>
@@ -75,7 +128,7 @@ public static partial class FunctionMapModes
         {
             AttributeValue? value = attributes.ValueOf(statesId, provinceId);
             string? own = value == null || !value.Fits(states) ? null : value.ChoiceId;
-            List<(string Key, MapColour Colour, string Label)> meaning = MeaningOf(HoldersShown(states, own, book, key, at), book, key, at);
+            List<(string Key, MapColour Colour, string Label)> meaning = ItemsShown(states, own, book, key, at);
             if (meaning.Count == 0)
             {
                 nobody++;

@@ -76,7 +76,7 @@ public sealed partial class CharacterBook
     {
         ArgumentNullException.ThrowIfNull(attribute);
         List<AttributeDefinition> list = new List<AttributeDefinition>(characterAttributes) { attribute };
-        return new CharacterBook(characters, marriages, lineages, functions, holdings, list);
+        return new CharacterBook(characters, marriages, lineages, functions, holdings, list, stateAttributes, stateValues);
     }
 
     /// <summary>
@@ -99,7 +99,7 @@ public sealed partial class CharacterBook
         List<AttributeDefinition> list = new List<AttributeDefinition>(characterAttributes);
         list[index] = attribute;
         List<Character> people = PeopleKeeping(value => value.AttributeId != attribute.Id || value.Value.Fits(attribute));
-        return new CharacterBook(people, marriages, lineages, functions, holdings, list);
+        return new CharacterBook(people, marriages, lineages, functions, holdings, list, stateAttributes, stateValues);
     }
 
     /// <summary>A copy without one character attribute and without every value of it.</summary>
@@ -114,7 +114,7 @@ public sealed partial class CharacterBook
 
         List<AttributeDefinition> list = characterAttributes.FindAll(attribute => attribute.Id != attributeId);
         List<Character> people = PeopleKeeping(value => value.AttributeId != attributeId);
-        return new CharacterBook(people, marriages, lineages, functions, holdings, list);
+        return new CharacterBook(people, marriages, lineages, functions, holdings, list, stateAttributes, stateValues);
     }
 
     /// <summary>
@@ -177,12 +177,13 @@ public sealed partial class CharacterBook
         return people;
     }
 
-    // A new book with other lists and THIS book's character attributes:
-    // every change of characters, marriages, lineages or functions goes
-    // through here, so none of them loses the attributes.
+    // A new book with other lists and THIS book's character attributes and
+    // state attributes and values (format 1.18): every change of
+    // characters, marriages, lineages or functions goes through here, so
+    // none of them loses the attributes.
     private CharacterBook Copy(IEnumerable<Character> people, IEnumerable<Marriage> marriageList, IEnumerable<Lineage> lineageList,
         IEnumerable<StateFunction> functionList, IEnumerable<Holding> holdingList)
     {
-        return new CharacterBook(people, marriageList, lineageList, functionList, holdingList, characterAttributes);
+        return new CharacterBook(people, marriageList, lineageList, functionList, holdingList, characterAttributes, stateAttributes, stateValues);
     }
 }

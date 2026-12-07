@@ -128,9 +128,10 @@ public static partial class FunctionMapModes
     /// <summary>
     /// The words of a value's item key, for the names on the map. Example:
     /// "v:cf-sun" on "Rulers' Faith" gives "Sun Church"; "v:12" gives "12".
+    /// Works for the state attributes' modes too (format 1.18).
     /// </summary>
     /// <param name="itemKey">An item key starting with "v:".</param>
-    /// <param name="modeKey">The mode's key ("ruler-value:...").</param>
+    /// <param name="modeKey">The mode's key ("ruler-value:..." or "state-value:...").</param>
     /// <param name="book">The characters and their attributes.</param>
     /// <returns>The words.</returns>
     public static string ItemLabel(string itemKey, string modeKey, CharacterBook book)
@@ -138,7 +139,7 @@ public static partial class FunctionMapModes
         ArgumentNullException.ThrowIfNull(itemKey);
         ArgumentNullException.ThrowIfNull(book);
         string text = itemKey.StartsWith(ValueItemPrefix, StringComparison.Ordinal) ? itemKey.Substring(ValueItemPrefix.Length) : itemKey;
-        AttributeDefinition? attribute = CharacterAttributeOf(modeKey, book);
+        AttributeDefinition? attribute = CharacterAttributeOf(modeKey, book) ?? StateAttributeOf(modeKey, book);
         if (attribute == null || attribute.Kind != AttributeKind.Category)
         {
             return text;

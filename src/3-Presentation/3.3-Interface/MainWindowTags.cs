@@ -114,11 +114,12 @@ public sealed partial class MainWindow
         return result;
     }
 
-    // The tags of the province attributes and groups and of the character attributes, once each, sorted.
+    // The tags of the province attributes and groups and of the character and state attributes, once each, sorted.
     private static List<string> AllTagsOf(MapEditor editor)
     {
         List<string> all = editor.Attributes.AllTags();
         all.AddRange(editor.Characters.CharacterAttributeTags());
+        all.AddRange(editor.Characters.StateAttributeTags());  // format 1.18
         List<string> tags = new List<string>(TagList.Clean(all));
         tags.Sort(System.StringComparer.OrdinalIgnoreCase);
         return tags;
