@@ -6,7 +6,7 @@
 
 **Why it is built this way.** Tools only translate input into commands; the commands live in the model, so they can be tested without a mouse, and undo works for every tool without the tool doing anything. Each tool plugs into `MapView` through `IMapTool` (3.1) and draws its marks on the view's top sheet, so drawing a stroke never redraws the map.
 
-**Whole groups (step 7 part B).** `SelectTool.GroupOf`: when the window shows a group level's map mode, one click selects every province of the clicked group; the tool only calls the function it is given, so it knows nothing about attributes.
+**Whole groups and states (0.34.0).** `SelectTool.GroupOf`: when the window shows a group level's or a state level's map mode, a RIGHT click selects every province of the clicked group or state (a left click always selects one province); Ctrl+click and Ctrl+right click ask the window for the next or previous map mode (`SelectToolClicks.cs`). The tool only calls the function it is given and raises an event, so it knows nothing about attributes or map modes.
 
 **Cities (step 10c).** The Select tool also selects cities (`SelectToolCities.cs`: click on the square, rectangle, lasso, Ctrl+A), kept apart in `SelectedCities` so moving, merging and copying stay province-only; the Paint tool paints a city it sweeps over.
 

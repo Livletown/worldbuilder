@@ -10,10 +10,11 @@
 //   - The legend (step 8): a box floating in the map's lower-left corner
 //     (LegendBox.cs), made again after every change of the map; the L key
 //     hides or shows it.
-//   - While a group level is shown, a click with the Select tool selects the
-//     whole group (SelectTool.GroupOf).
+//   - While a group level (or a state level) is shown, a RIGHT click with
+//     the Select tool selects the whole group or state (SelectTool.GroupOf,
+//     MainWindowLevelClicks.cs; a left click selects one province since 0.34.0).
 //
-// WHY: Alban's rule (5 December 2026): each attribute the user creates
+// WHY: the project owner's rule (5 December 2026): each attribute the user creates
 // becomes its own map mode automatically. His choice for step 8 (decision
 // card, 5 December 2026): keep the list, add keys, and a floating legend
 // that L hides, so the map keeps as much room as possible.
@@ -274,7 +275,7 @@ public sealed partial class MainWindow
                 ? FunctionColouringOf(shown)  // rulers and holders (format 1.15), MainWindowFunctionModes.cs
                 : new AttributeColouring(() => shown.Editor.Attributes, ShownAttributeId, ShownLevelId);
 
-            session.Selection.GroupOf = ShownGroupLevelId == null ? null : GroupSelector(shown, ShownAttributeId, ShownGroupLevelId);
+            session.Selection.GroupOf = WholeSelector(shown);  // MainWindowLevelClicks.cs
         }
 
         MapArea.RedrawMap();
@@ -332,7 +333,7 @@ public sealed partial class MainWindow
             : MapLegend.For(session.Editor.Attributes, ShownAttributeId, ShownLevelId, ids));
     }
 
-    // For the Select tool: every province (and city, step 10c) of the clicked province's group on the shown level.
+    // For the Select tool's right click: every province (and city, step 10c) of the clicked province's group on the shown level.
     private static Func<string, IReadOnlyList<string>> GroupSelector(EditingSession shown, string familyId, string levelId)
     {
         return provinceId =>
