@@ -48,8 +48,8 @@ public sealed class ParliamentCanvas : Control
     {
         ClipToBounds = true;
         MinHeight = 160;
-        PointerMoved += (sender, e) => Point(SeatAt(e.GetPosition(this)));
-        PointerExited += (sender, e) => Point(-1);
+        PointerMoved += (sender, e) => SetPointedSeat(SeatAt(e.GetPosition(this)));
+        PointerExited += (sender, e) => SetPointedSeat(-1);
         PointerPressed += (sender, e) =>
         {
             int index = SeatAt(e.GetPosition(this));
@@ -106,7 +106,10 @@ public sealed class ParliamentCanvas : Control
         {
             double dx = point.X - (left + (plan.Seats[i].X * scale));
             double dy = point.Y - (top + (plan.Seats[i].Y * scale));
-            if ((dx * dx) + (dy * dy) <= radius * radius)
+            bool inside = square
+                ? Math.Abs(dx) <= radius && Math.Abs(dy) <= radius  // a square seat: its corners count too
+                : (dx * dx) + (dy * dy) <= radius * radius;
+            if (inside)
             {
                 return i;
             }
@@ -159,7 +162,7 @@ public sealed class ParliamentCanvas : Control
     }
 
     // Rings the seat under the mouse and tells the window.
-    private void Point(int index)
+    private void SetPointedSeat(int index)
     {
         if (index == pointed)
         {

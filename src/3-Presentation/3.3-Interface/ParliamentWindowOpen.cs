@@ -49,4 +49,18 @@ public sealed partial class ParliamentWindow
         _ = closed;  // nothing to read when it closes
         return window;
     }
+
+    /// <summary>A "Parliament view..." button opening the view of a function (the Functions window shows it).</summary>
+    /// <param name="owner">The window holding the button.</param>
+    /// <param name="session">The open map's editing session.</param>
+    /// <param name="functionId">The function to show.</param>
+    /// <param name="status">Shows a message in the main window's status line.</param>
+    /// <returns>The button.</returns>
+    public static Button MakeOpenButton(Window owner, EditingSession session, string functionId, Action<string> status)
+    {
+        Button button = new Button { Content = "Parliament view..." };
+        ToolTip.SetTip(button, "Show its seats as a parliament, coloured by party, faith or house, with a legend");
+        button.Click += (sender, e) => Open(owner, session, functionId, status);
+        return button;
+    }
 }

@@ -153,6 +153,39 @@ public sealed class ParliamentWindowTests
         }
     }
 
+    [AvaloniaFact]
+    public void Changing_the_layout_keeps_the_saved_colouring_even_one_from_a_newer_app()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            MapEditor editor = window.Session!.Editor;
+            FillWorld(editor);
+            ParliamentWindow parliament = ParliamentWindow.Open(window, window.Session!, "fn-senate", message => { });
+
+            // Nothing chosen yet (""): shown as Faith, and still "" after a change of layout.
+            Assert.True(parliament.Choose("Layout", ParliamentLook.Circle));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(ParliamentLook.Circle, editor.Characters.FindFunction("fn-senate")!.Parliament.Layout);
+            Assert.Equal("", editor.Characters.FindFunction("fn-senate")!.Parliament.ColourBy);
+
+            // A colouring of a newer app is kept too.
+            StateFunction senate = editor.Characters.FindFunction("fn-senate")!;
+            Assert.True(editor.Execute(new ChangeFunctionCommand(senate with { Parliament = senate.Parliament with { ColourBy = "relation:st-x" } })).WasDone);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(parliament.Choose("Rows", "2"));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(2, editor.Characters.FindFunction("fn-senate")!.Parliament.Rows);
+            Assert.Equal("relation:st-x", editor.Characters.FindFunction("fn-senate")!.Parliament.ColourBy);
+            Assert.Throws<System.ArgumentException>(() => parliament.Choose("Seat", "round"));
+            parliament.Close();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static void Click(Control root, string text)
     {
         foreach (ILogical item in root.GetLogicalDescendants())

@@ -162,11 +162,12 @@ public sealed partial class ParliamentWindow : Window
         CharacterBook book = session.Editor.Characters;
         StateFunction? function = book.FindFunction(functionId);
         FillChoices(book, function);  // ParliamentWindowChoices.cs
+        pointedText.Text = "";        // the seats are painted again: no seat is under the mouse any more
         if (function == null)
         {
             Title = "Parliament";
             summary.Text = "This function no longer exists.";
-            canvas.Show(ParliamentPicture.Make(book, new StateFunction("fn-none", "st-none", "") { Seats = 1 }, 0), ParliamentLook.Default);
+            canvas.Show(ParliamentPicture.Empty, ParliamentLook.Default);
             legend.Children.Clear();
             return;
         }

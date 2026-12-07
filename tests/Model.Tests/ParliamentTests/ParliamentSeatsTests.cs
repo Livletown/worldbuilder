@@ -65,6 +65,7 @@ public sealed class ParliamentSeatsTests
         Assert.True(large > small, small + " rows for 20 seats, " + large + " for 600");
         Assert.Equal(5, ParliamentSeats.Make(600, ParliamentLook.Hemicycle, 5).RowCount);
         Assert.Equal(3, ParliamentSeats.Make(30, ParliamentLook.RowsLayout, 3).RowCount);
+        Assert.Equal(3, ParliamentSeats.Make(3, ParliamentLook.Hemicycle, 50).RowCount);  // never more rows than seats
     }
 
     [Fact]

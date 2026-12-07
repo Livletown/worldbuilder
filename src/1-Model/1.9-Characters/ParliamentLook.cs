@@ -36,7 +36,7 @@ namespace Worldbuilder.Model.Characters;
 
 /// <summary>
 /// How the parliament view of one function looks (see the file header).
-/// Example: <c>ParliamentLook.Default with { Layout = ParliamentLook.Rows, Rows = 3 }</c>.
+/// Example: <c>ParliamentLook.Default with { Layout = ParliamentLook.RowsLayout, Rows = 3 }</c>.
 /// </summary>
 public sealed record ParliamentLook
 {

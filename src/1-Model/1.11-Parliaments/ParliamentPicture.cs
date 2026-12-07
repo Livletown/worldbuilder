@@ -65,6 +65,9 @@ public sealed class ParliamentPicture
     /// <summary>The light grey of empty seats.</summary>
     public static readonly MapColour EmptyColour = new MapColour(0xE3, 0xE6, 0xEA);
 
+    /// <summary>A picture without seats (shown when the function no longer exists).</summary>
+    public static readonly ParliamentPicture Empty = new ParliamentPicture(ParliamentLook.ByPerson, "", new List<SeatGroup>(), new List<FilledSeat>(), 0);
+
     private ParliamentPicture(string modeKey, string modeName, List<SeatGroup> groups, List<FilledSeat> seats, int emptySeats)
     {
         ModeKey = modeKey;

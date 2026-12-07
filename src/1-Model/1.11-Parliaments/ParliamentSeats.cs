@@ -104,7 +104,8 @@ public static class ParliamentSeats
     // The curved layouts (steps 1 to 4 of the file header).
     private static SeatPlan MakeArcs(int seatCount, int askedRows, double span, double start, double inner)
     {
-        int rowCount = askedRows > 0 ? askedRows : RowsThatFit(seatCount, span, inner);
+        // More rows than seats would leave rows empty and shrink the seats: never more rows than seats.
+        int rowCount = askedRows > 0 ? Math.Min(askedRows, seatCount) : RowsThatFit(seatCount, span, inner);
         double rowWidth = (1 - inner) / rowCount;
         double[] radii = new double[rowCount];
         double radiusSum = 0;

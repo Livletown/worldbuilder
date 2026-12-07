@@ -56,6 +56,7 @@ public sealed partial class ParliamentWindow
     /// <param name="list">"Function", "Colour by", "Layout", "Rows" or "Seats".</param>
     /// <param name="key">The item's key: a function ID, a mode key, a layout or shape name, or a number of rows ("0" for automatic).</param>
     /// <returns>True when the item was found and chosen.</returns>
+    /// <exception cref="ArgumentException">When there is no list of that name.</exception>
     public bool Choose(string list, string key)
     {
         ComboBox box = list switch
@@ -64,7 +65,8 @@ public sealed partial class ParliamentWindow
             "Colour by" => modeBox,
             "Layout" => layoutBox,
             "Rows" => rowsBox,
-            _ => shapeBox,
+            "Seats" => shapeBox,
+            _ => throw new ArgumentException("No list named '" + list + "'.", nameof(list)),
         };
         foreach (object? item in box.Items)
         {
@@ -194,8 +196,16 @@ public sealed partial class ParliamentWindow
         return items;
     }
 
+    // Fills a list, or only selects in it when its items are already these
+    // (so an open drop-down is not closed by a change elsewhere in the map).
     private static void Fill(ComboBox box, List<(string Key, string Words)> items, string selected)
     {
+        if (box.ItemsSource is List<ComboBoxItem> shown && SameItems(shown, items))
+        {
+            box.SelectedItem = shown.Find(entry => (string)entry.Tag! == selected);
+            return;
+        }
+
         List<ComboBoxItem> entries = new List<ComboBoxItem>();
         foreach ((string key, string words) in items)
         {
@@ -204,6 +214,24 @@ public sealed partial class ParliamentWindow
 
         box.ItemsSource = entries;
         box.SelectedItem = entries.Find(entry => (string)entry.Tag! == selected);
+    }
+
+    private static bool SameItems(List<ComboBoxItem> shown, List<(string Key, string Words)> items)
+    {
+        if (shown.Count != items.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            if (shown[i].Tag as string != items[i].Key || shown[i].Content as string != items[i].Words)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     // Saves the four choices in the function, in one undo step.
@@ -215,9 +243,16 @@ public sealed partial class ParliamentWindow
             return;
         }
 
+        // "Colour by" shows the mode really used (ParliamentModes.Resolve). When
+        // it still shows that one, the SAVED key is kept as it is: "" (the app's
+        // choice) stays "", and a mode of a newer app is never lost because
+        // only the layout was changed (the owner's file rules, CLAUDE.md).
+        string savedMode = function.Parliament.ColourBy;
+        string? shownMode = TagOf(modeBox);
+        bool modeChanged = shownMode != null && shownMode != ParliamentModes.Resolve(session.Editor.Characters, savedMode);
         ParliamentLook look = function.Parliament with
         {
-            ColourBy = TagOf(modeBox) ?? function.Parliament.ColourBy,
+            ColourBy = modeChanged ? shownMode! : savedMode,
             Layout = TagOf(layoutBox) ?? function.Parliament.Layout,
             Rows = int.Parse(TagOf(rowsBox) ?? "0", System.Globalization.CultureInfo.InvariantCulture),
             SeatShape = TagOf(shapeBox) ?? function.Parliament.SeatShape,
@@ -229,7 +264,7 @@ public sealed partial class ParliamentWindow
 
         CommandResult result = session.Editor.Execute(new ChangeFunctionCommand(function with { Parliament = look }, "Change parliament view"));
         status(result.WasDone ? "Parliament view changed (Ctrl+Z undoes it)." : "Change parliament view: " + result.RefusalReason);
-        Refresh();
+        Refresh();  // at once; FollowChanges refreshes once more a moment later, which is harmless (ToolWindows.cs)
     }
 
     private static string? TagOf(ComboBox box)
@@ -250,6 +285,6 @@ public sealed partial class ParliamentWindow
         bool redo = e.Key == Key.Y || (e.KeyModifiers & KeyModifiers.Shift) != 0;
         string? name = redo ? session.Editor.Redo() : session.Editor.Undo();
         status(name == null ? (redo ? "Nothing to redo." : "Nothing to undo.") : (redo ? "Redone: " : "Undone: ") + name);
-        Refresh();
+        Refresh();  // at once, as in SaveLook
     }
 }
