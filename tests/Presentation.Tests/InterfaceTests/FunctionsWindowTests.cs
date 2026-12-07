@@ -1,0 +1,132 @@
+// FunctionsWindowTests.cs
+//
+// WHAT: the Functions window with a long list (100 kings): it opens beside
+// the main window without blocking it, the table counts the holders, the
+// name search and the years narrow it, the "Holder" title sorts it by
+// name, "Generate all dates" with "until death" dates every reign in one
+// undo step, and the window follows an undo made outside it. A picture
+// of it is saved for people (artifacts/visual-tests/functions-window.png).
+
+using System.Collections.Generic;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Interface;
+using Xunit;
+
+namespace Worldbuilder.Presentation.Tests.InterfaceTests;
+
+public sealed class FunctionsWindowTests
+{
+    // 100 kings of Arles: "Ruler 1" to "Ruler 100"; ruler i reigns from 1000 + 10i and dies in 1005 + 10i.
+    private static void HundredKings(MapEditor editor)
+    {
+        Assert.True(editor.Execute(new CreateAttributeCommand(AttributeDefinition.MakeStates("at-s", "States", new LinkKind[0],
+            new[] { new PoliticalState("st-a", "Arles", new MapColour(1, 2, 3), null, null) }))).WasDone);
+        Assert.True(editor.Execute(new AddFunctionCommand(new StateFunction("fn-king", "st-a", "King") { IsHeadOfState = true })).WasDone);
+        for (int i = 1; i <= 100; i++)
+        {
+            string id = "ch-" + i;
+            Assert.True(editor.Execute(new AddCharacterCommand(new Character(id, "Ruler " + i) { Death = new CharacterDate(1005 + (10 * i), "") })).WasDone);
+            Assert.True(editor.Execute(new AddHoldingCommand(new Holding("hd-" + i, id, "fn-king") { Start = 1000 + (10 * i) })).WasDone);
+        }
+    }
+
+    private static void Type(Window target, string placeholder, string text)
+    {
+        TextBox box = CharactersWindowTests.FindBox(target, placeholder);
+        box.Text = text;
+        box.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    // The holders' names in the order of the table's lines.
+    private static List<string> Lines(Window target)
+    {
+        return StatesPanelTestsAccess.Texts(target).FindAll(text => text.StartsWith("Ruler "));
+    }
+
+    [AvaloniaFact]
+    public void A_hundred_kings_can_be_found_sorted_and_dated_in_one_step()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            MapEditor editor = window.Session!.Editor;
+            HundredKings(editor);
+            FunctionsWindow functions = FunctionsWindow.Open(window, window.Session!, "st-a", "Arles", null, message => { });
+            Dispatcher.UIThread.RunJobs();
+            Assert.Contains(functions, window.OwnedWindows);
+            Assert.True(window.IsEnabled);  // not a dialog: the map stays usable
+            Assert.Equal("fn-king", functions.ShownFunctionId);
+            Assert.Contains("100 holders", StatesPanelTestsAccess.Texts(functions));
+            Assert.Equal(100, Lines(functions).Count);
+
+            // "Ruler 9" finds 9 and 90 to 99; the years 1300 to 1320 keep the three who reign then (29 died in 1295).
+            Type(functions, "Find a holder (part of a name)", "Ruler 9");
+            Assert.Contains("Showing 11 of 100 holders", StatesPanelTestsAccess.Texts(functions));
+            Type(functions, "Find a holder (part of a name)", "");
+            Type(functions, "first year", "1300");
+            Type(functions, "last year", "1320");
+            Assert.Equal(new[] { "Ruler 30", "Ruler 31", "Ruler 32" }, Lines(functions).ConvertAll(text => text.Split("  ")[0]));
+            Type(functions, "first year", "");
+            Type(functions, "last year", "");
+
+            // The "Holder" title sorts by name; a second click reverses.
+            CharactersWindowTests.Press(functions, "Holder");
+            Assert.StartsWith("Ruler 1  ", Lines(functions)[0]);
+            Assert.StartsWith("Ruler 10  ", Lines(functions)[1]);
+            CharactersWindowTests.Press(functions, "Holder ▲");
+            Assert.StartsWith("Ruler 99  ", Lines(functions)[0]);
+
+            // "Generate all dates", until death: each reign ends at the death, the next starts there.
+            foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(functions))
+            {
+                if (item is CheckBox box && box.Content as string == "until death")
+                {
+                    box.IsChecked = true;
+                }
+            }
+
+            CharactersWindowTests.Press(functions, "Generate all dates");
+            Assert.Equal(1015, editor.Characters.FindHolding("hd-1")!.End);
+            Assert.Equal(1015, editor.Characters.FindHolding("hd-2")!.Start);
+            Assert.Equal(2005, editor.Characters.FindHolding("hd-100")!.End);
+
+            // One Ctrl+Z (here: the editor's undo, as the main window does) takes it all back; the window follows.
+            editor.Undo();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(editor.Characters.FindHolding("hd-1")!.End);
+            Assert.Equal(1020, editor.Characters.FindHolding("hd-2")!.Start);
+            Assert.Contains(StatesPanelTestsAccess.Texts(functions), text => text == "100 holders");
+
+            // Without the tick: random ends, still a chain.
+            foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(functions))
+            {
+                if (item is CheckBox box && box.Content as string == "until death")
+                {
+                    box.IsChecked = false;
+                }
+            }
+
+            CharactersWindowTests.Press(functions, "Generate all dates");
+            Holding first = editor.Characters.FindHolding("hd-1")!;
+            Assert.InRange(first.End!.Value, 1011, 1015);
+            Assert.Equal(first.End, editor.Characters.FindHolding("hd-2")!.Start);
+
+            // A picture for people (artifacts/visual-tests/functions-window.png).
+            Dispatcher.UIThread.RunJobs();
+            RenderingTests.MapImages.Save(functions.CaptureRenderedFrame()!, "functions-window.png");
+            functions.Close();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+}

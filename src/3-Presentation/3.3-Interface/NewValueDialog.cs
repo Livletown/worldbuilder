@@ -32,7 +32,7 @@ public sealed class NewValueDialog : Window
     private readonly Func<Window, GroupLevel, Task<GroupChoice?>>? findLarger;
     private readonly TextBox nameBox = new TextBox();
     private readonly ComboBox largerBox = new ComboBox { MinWidth = 220 };
-    private readonly TextBlock problemText = new TextBlock { Foreground = Brushes.DarkRed, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
     private List<string?> largerIds = new List<string?>();
 
     private NewValueDialog(NewValueDraft draft, Func<Window, GroupLevel, Task<GroupChoice?>>? findLarger)
