@@ -49,8 +49,10 @@
 // provinces the user did not touch. If nothing of the province remains
 // (dropped entirely on other provinces), the move is refused.
 //
-// Not supported yet: provinces with holes (a lake, or a province inside):
-// what should happen to what is inside is a question for Alban. The
+// Provinces with holes (a lake, or an island province inside): the holes
+// move with the province (fix after 0.41.0). What lies in a hole moves
+// only if it is selected too; otherwise it stays where it is, and keeps
+// its land as any other neighbour does. The
 // recipes of the moved borders are not moved with them (the borders are
 // new); the moved coast keeps its shape, only not its recipe.
 
@@ -99,22 +101,19 @@ internal static partial class ProvinceMover
         }
 
         Province province = store.Get(provinceId);
-        if (province.Rings.Count > 1)
-        {
-            return ProvinceChanges.Refused("Provinces with a hole (a lake or a province inside) cannot be moved yet.");
-        }
-
         // Step 1. The outline, shifted. Steps 2 to 5 are those of a group
         // with one province (ProvinceGroupMover.cs). Fitting in place with
         // no border near enough is refused: rebuilding the borders would
         // only give them new IDs (and lose their recipes).
-        List<Position> shifted = new List<Position>();
-        foreach (Position p in FaceCycle.OutlineOf(graph, province.Rings[0].Steps))
+        // Its holes (a lake, an island inside) move with it.
+        List<Position> shifted = Shifted(FaceCycle.OutlineOf(graph, province.Rings[0].Steps), offset);
+        List<List<Position>> holes = new List<List<Position>>();
+        for (int r = 1; r < province.Rings.Count; r++)
         {
-            shifted.Add(new Position(p.X + offset.X, p.Y + offset.Y));
+            holes.Add(Shifted(FaceCycle.OutlineOf(graph, province.Rings[r].Steps), offset));
         }
 
-        ShapeToPlace shape = new ShapeToPlace(provinceId, shifted, province.Name, province.Extras);
+        ShapeToPlace shape = new ShapeToPlace(provinceId, shifted, province.Name, province.Extras, holes);
         bool inPlace = offset.X == 0 && offset.Y == 0;
         return Place(graph, store, new[] { shape }, fitDistance, snapDistance, inPlace, new Dictionary<string, string>(StringComparer.Ordinal));
     }
@@ -217,9 +216,9 @@ internal static partial class ProvinceMover
         return null;
     }
 
-    // Problems found before anything is changed: an ID used twice, or a
-    // province with a hole (what should happen to what is inside is still
-    // an open question, as for a single move).
+    // Problems found before anything is changed: no shape, or an ID used
+    // twice. (A province with a hole used to be refused here; since the
+    // fix after 0.41.0 its holes move with it, see ShapeToPlace.cs.)
     private static string? CheckShapes(ProvinceStore store, IReadOnlyList<ShapeToPlace> shapes)
     {
         if (shapes.Count == 0)
@@ -234,13 +233,20 @@ internal static partial class ProvinceMover
             {
                 return "The same province was given twice.";
             }
-
-            if (store.Has(shape.ProvinceId) && store.Get(shape.ProvinceId).Rings.Count > 1)
-            {
-                return "Provinces with a hole (a lake or a province inside) cannot be moved yet.";
-            }
         }
 
         return null;
+    }
+
+    // The positions moved by the offset, in a new list.
+    private static List<Position> Shifted(IEnumerable<Position> positions, Position offset)
+    {
+        List<Position> moved = new List<Position>();
+        foreach (Position p in positions)
+        {
+            moved.Add(new Position(p.X + offset.X, p.Y + offset.Y));
+        }
+
+        return moved;
     }
 }

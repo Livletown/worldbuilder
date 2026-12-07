@@ -59,16 +59,38 @@ internal static class OutlineFitter
         {
             Position a = outline[i - 1];
             Position b = outline[i];
-            int pieces = (int)Math.Ceiling(SegmentMath.Distance(a, b) / step);
-            for (int k = 1; k < pieces; k++)
-            {
-                result.Add(SegmentMath.PointAt(a, b, (double)k / pieces));
-            }
-
+            result.AddRange(PointsBetween(a, b, step));
             result.Add(b);
         }
 
         return result;
+    }
+
+    // The positions Densify adds between a and b, in order from a to b.
+    // They are always worked out from the same end of the segment (the
+    // "smaller" one: lower X, then lower Y), so the segment b-a gets
+    // exactly the same positions, only in the other order. Why (fix after
+    // 0.41.0): two moved provinces share a border, walked one way in one
+    // outline and the other way in the other; both copies must be fitted
+    // to the very same positions, or thin empty slivers appear between them.
+    private static List<Position> PointsBetween(Position a, Position b, double step)
+    {
+        bool aFirst = a.X < b.X || (a.X == b.X && a.Y <= b.Y);
+        Position from = aFirst ? a : b;
+        Position to = aFirst ? b : a;
+        List<Position> points = new List<Position>();
+        int pieces = (int)Math.Ceiling(SegmentMath.Distance(from, to) / step);
+        for (int k = 1; k < pieces; k++)
+        {
+            points.Add(SegmentMath.PointAt(from, to, (double)k / pieces));
+        }
+
+        if (!aFirst)
+        {
+            points.Reverse();
+        }
+
+        return points;
     }
 
     /// <summary>
@@ -96,7 +118,26 @@ internal static class OutlineFitter
     /// <returns>A new closed outline.</returns>
     public static List<Position> FitToBorders(BorderGraph graph, IReadOnlyList<Position> outline, double fitDistance, out bool movedAny)
     {
-        List<Position> dense = Densify(outline, fitDistance / 2);
+        return FitToBorders(graph, outline, fitDistance, fitDistance / 2, out movedAny);
+    }
+
+    /// <summary>
+    /// As the other FitToBorders, with a chosen Densify step. Fitting
+    /// several outlines that share borders uses one step for all of them
+    /// (fix after 0.41.0): Densify makes its step larger for a very long
+    /// outline, and two copies of a shared border densified with different
+    /// steps would be fitted differently, leaving slivers between them.
+    /// </summary>
+    /// <param name="graph">The borders to fit to.</param>
+    /// <param name="outline">A closed outline (first position repeated at the end).</param>
+    /// <param name="fitDistance">How far a position may be pulled, greater than 0.</param>
+    /// <param name="densifyStep">The Densify step, greater than 0 (normally half the fit distance).</param>
+    /// <param name="movedAny">Set to true when at least one position was pulled.</param>
+    /// <returns>A new closed outline.</returns>
+    public static List<Position> FitToBorders(BorderGraph graph, IReadOnlyList<Position> outline, double fitDistance,
+        double densifyStep, out bool movedAny)
+    {
+        List<Position> dense = Densify(outline, densifyStep);
         List<bool> added = AddedByDensify(outline, dense);
         NearbyElements nearby = new NearbyElements(graph, BoundingBox.Around(dense), fitDistance);
         List<Position> pulled = new List<Position>();
