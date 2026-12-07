@@ -27,6 +27,16 @@ the order is kept in the map file, and any mode can go anywhere.
   attribute at the end, usual order), `LookFileTests` (saved and read
   back; an empty order writes no look), `OldFileTests` (1.21), `MapLook.SameAs`.
 
+## Select tool keys on a Mac
+The project owner's answer (7 December 2026) to the Mac question of
+0.35.0: on a Mac, **Cmd+click** shows the next map mode (Cmd+right click
+the previous one), and **Ctrl+click**, the Mac's usual right click,
+selects the whole group or state like a right click. Only Shift adds to
+the selection with the Select tool there. Windows keeps Ctrl+click.
+(`SelectTool.MacKeys`, set from the computer the app runs on; the map
+view now passes the keys held to the tool, `IRightClickTool`.) Tested
+with both sets of keys on every computer.
+
 ## Review (separate session, without the writer's context)
 Applied: moving a mode while a tag filter or "Show hidden" was active sent
 the modes not shown to the end (now they keep their places); "Default

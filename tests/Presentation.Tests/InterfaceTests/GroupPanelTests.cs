@@ -14,6 +14,7 @@ using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Worldbuilder.Model.Attributes;
@@ -115,7 +116,7 @@ public sealed class GroupPanelTests
             AttributeDefinition family = DemoFamily(session, view);
             window.ShowMapMode(family.Id, family.Levels[1].Id);
             session.UseTool(ToolChoice.Select);
-            session.Selection.RightClicked(new Position(view.Bounds.Width / 2, view.Bounds.Height / 2), false, false);
+            session.Selection.RightClicked(new Position(view.Bounds.Width / 2, view.Bounds.Height / 2), KeyModifiers.None);
             Dispatcher.UIThread.RunJobs();
             Assert.True(session.Selection.Selected.Count > 1);
             MapImages.Save(window.CaptureRenderedFrame()!, "group-map-mode.png");
@@ -235,7 +236,7 @@ public sealed class GroupPanelTests
 
     private static void RightClick(EditingSession session, MapView view, Position mapPoint, bool shift)
     {
-        session.Selection.RightClicked(view.Viewport.ToScreen(mapPoint), shift, false);
+        session.Selection.RightClicked(view.Viewport.ToScreen(mapPoint), shift ? KeyModifiers.Shift : KeyModifiers.None);
         Dispatcher.UIThread.RunJobs();
     }
 
