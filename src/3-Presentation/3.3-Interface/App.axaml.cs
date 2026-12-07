@@ -1,7 +1,8 @@
 // App.axaml.cs (subset 3.3 Interface)
 //
 // WHAT: the Avalonia "application" object. Avalonia creates it once at start-up,
-// then calls OnFrameworkInitializationCompleted, where we open the main window.
+// then calls OnFrameworkInitializationCompleted, where we open the splash
+// window, then the main window (0.34.0: StartupSplash.cs).
 //
 // WHY HERE: the application object belongs to the interface (it decides which
 // window appears). Starting the program itself (the Main method) is the job of
@@ -54,7 +55,8 @@ public sealed class App : Application
     }
 
     /// <summary>
-    /// Called by Avalonia when it is ready. On a desktop computer, opens the main window.
+    /// Called by Avalonia when it is ready. On a desktop computer, shows the
+    /// splash window for 3 seconds, then the main window.
     /// </summary>
     public override void OnFrameworkInitializationCompleted()
     {
@@ -62,7 +64,14 @@ public sealed class App : Application
         // (as opposed to a phone or a browser, which we do not target).
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow(files, startupFile, exporter, nameLists, lineagePresets);
+            // The splash comes first; the main window is built behind it and
+            // becomes the app's main window when the splash closes.
+            StartupSplash startup = new StartupSplash(
+                new SplashWindow(),
+                () => new MainWindow(files, startupFile, exporter, nameLists, lineagePresets),
+                window => desktop.MainWindow = window,
+                StartupSplash.ShowTime);
+            startup.Start();
         }
 
         base.OnFrameworkInitializationCompleted();
