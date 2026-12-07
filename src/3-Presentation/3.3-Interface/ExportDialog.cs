@@ -104,7 +104,7 @@ public sealed class ExportDialog : Window
     public static async Task<ExportChoices?> AskAsync(Window owner, ExportChoices start, string whatIsShown)
     {
         ExportDialog dialog = new ExportDialog(start, whatIsShown);
-        return await dialog.ShowDialog<ExportChoices?>(owner);
+        return await ToolWindows.AskAsync<ExportChoices?>(dialog, owner);
     }
 
     /// <summary>The choices as the boxes show them now.</summary>

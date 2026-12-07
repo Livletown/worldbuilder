@@ -18,7 +18,6 @@
 // show what is being worked on, without deleting the rest.
 
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -30,6 +29,9 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>Tags and hidden items in the main window (see the file header).</summary>
 public sealed partial class MainWindow
 {
+    // The "Hide or show by tag" window while it is open, else null.
+    private Window? tagsWindow;
+
     private const string AllTagsLabel = "(all tags)";
 
     private bool fillingTags;
@@ -125,15 +127,22 @@ public sealed partial class MainWindow
         return tags;
     }
 
-    private async void OnTagsClick(object? sender, RoutedEventArgs e)
+    private void OnTagsClick(object? sender, RoutedEventArgs e)
     {
-        await AskTagsAsync();
+        OpenTagsWindow();
     }
 
-    // A small window: one row per tag, with "Hide" and "Show" buttons.
-    private async Task AskTagsAsync()
+    // A small window: one row per tag, with "Hide" and "Show" buttons. It
+    // does not block the main window (ToolWindows.cs); asking again brings
+    // it to the front, and its rows follow the tags given meanwhile.
+    private void OpenTagsWindow()
     {
-        List<string> tags = session == null ? new List<string>() : AllTagsOf(session.Editor);
+        if (tagsWindow != null)
+        {
+            tagsWindow.Activate();
+            return;
+        }
+
         Window window = new Window
         {
             Title = "Hide or show by tag",
@@ -141,6 +150,21 @@ public sealed partial class MainWindow
             CanResize = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
         };
+        window.Content = MakeTagRows(window);
+        if (session != null)
+        {
+            ToolWindows.FollowChanges(window, session.Editor, () => window.Content = MakeTagRows(window));
+        }
+
+        tagsWindow = window;
+        window.Closed += (s, a) => tagsWindow = null;
+        _ = ToolWindows.ShowBeside(window, this);
+    }
+
+    // The rows of the tags window, for the tags there are now.
+    private StackPanel MakeTagRows(Window window)
+    {
+        List<string> tags = session == null ? new List<string>() : AllTagsOf(session.Editor);
         StackPanel rows = new StackPanel { Margin = new Avalonia.Thickness(14), Spacing = 6 };
         rows.Children.Add(new TextBlock
         {
@@ -166,7 +190,6 @@ public sealed partial class MainWindow
         Button close = new Button { Content = "Close", HorizontalAlignment = HorizontalAlignment.Right };
         close.Click += (s, a) => window.Close();
         rows.Children.Add(close);
-        window.Content = rows;
-        await window.ShowDialog(this);
+        return rows;
     }
 }

@@ -119,6 +119,8 @@ public sealed partial class MainWindow
             return false;
         }
 
+        ToolWindows.SaveTypedText(this);  // typing in the Characters or Lineages window goes into the file
+
         if (saving)
         {
             // Two saves at once could finish in the wrong order.

@@ -89,7 +89,7 @@ public sealed class StatesPanelTests
 
             // The States window opens on Burgundy, with its links through history;
             // "Remove state" there removes it (one undo step).
-            _ = StatesWindow.ShowAsync(window, session, draft.Id, new List<string>(session.Selection.Selected), burgundy, message => { });
+            _ = StatesWindow.ShowAsync(window, session, draft.Id, burgundy, message => { });
             Dispatcher.UIThread.RunJobs();
             Window statesWindow = Assert.Single(window.OwnedWindows);
             Assert.Contains("At the start: vassal of France", PanelTexts(statesWindow));

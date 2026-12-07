@@ -281,7 +281,7 @@ public sealed class NameGeneratorTests
             Assert.True(panel.CreateAttribute(draft)!.WasDone);
             Assert.True(panel.PlaceSelectionInNewState(draft.Id, "Old name")!.WasDone);
             string state = editor.Attributes.Find(draft.Id)!.States[0].Id;
-            _ = StatesWindow.ShowAsync(window, session, draft.Id, new List<string>(), state, message => { });
+            _ = StatesWindow.ShowAsync(window, session, draft.Id, state, message => { });
             Dispatcher.UIThread.RunJobs();
             Window states = Assert.Single(window.OwnedWindows);
             CharactersWindowTests.Press(states, "Generate");

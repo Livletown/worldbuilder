@@ -48,6 +48,7 @@ public sealed partial class MainWindow
     // and "no unsaved changes, no file yet" (the caller sets the file).
     private void StartSession(MapEditor editor, byte[]? imageBytes, IReadOnlyList<byte[]?>? otherImageBytes = null)
     {
+        ToolWindows.CloseMapWindows(this);  // the open Characters, States... windows show the map that goes
         session?.Close();
         session = new EditingSession(MapArea, editor) { Names = names, Presets = presets };  // the app's name lists and presets (MainWindowNames.cs)
         session.StatusMessage += (sender, message) => MessageText.Text = message;

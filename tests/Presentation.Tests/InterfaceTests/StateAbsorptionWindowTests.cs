@@ -34,7 +34,7 @@ public sealed class StateAbsorptionWindowTests
 
     private static Window Open(MainWindow window, string stateId)
     {
-        _ = StatesWindow.ShowAsync(window, window.Session!, "at-s", new List<string>(), stateId, message => { });
+        _ = StatesWindow.ShowAsync(window, window.Session!, "at-s", stateId, message => { });
         Dispatcher.UIThread.RunJobs();
         return Assert.Single(window.OwnedWindows);
     }

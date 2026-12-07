@@ -178,7 +178,7 @@ public sealed class PasteNamesWindow : Window
     {
         ArgumentNullException.ThrowIfNull(owner);
         PasteNamesWindow window = new PasteNamesWindow(listName);
-        await window.ShowDialog(owner);
+        await ToolWindows.AskAsync(window, owner);
         if (!window.accepted)
         {
             return null;

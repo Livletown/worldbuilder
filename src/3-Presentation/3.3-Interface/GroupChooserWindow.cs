@@ -120,7 +120,7 @@ public sealed class GroupChooserWindow : Window
         ArgumentNullException.ThrowIfNull(family);
         ArgumentNullException.ThrowIfNull(level);
         GroupChooserWindow window = new GroupChooserWindow(family, level, countOf, setFavourite, showOnMap, showHidden);
-        await window.ShowDialog(owner);
+        await ToolWindows.AskAsync(window, owner);
         return window.choice;
     }
 

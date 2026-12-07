@@ -70,7 +70,7 @@ public sealed class PickOneDialog : Window
     public static async Task<int> AskAsync(Window owner, string title, string question, IReadOnlyList<string> entries, string okText)
     {
         PickOneDialog dialog = new PickOneDialog(title, question, entries, okText);
-        int? picked = await dialog.ShowDialog<int?>(owner);
+        int? picked = await ToolWindows.AskAsync<int?>(dialog, owner);
         return picked ?? -1;
     }
 }

@@ -37,18 +37,36 @@ public sealed partial class FamilyTreeWindow
     /// <summary>The house view drawn last (for the tests).</summary>
     public LineageTree HouseTree { get; private set; } = LineageTree.Empty;
 
-    /// <summary>Opens the window on the house view and waits until it is closed.</summary>
-    /// <param name="owner">The window it belongs to.</param>
+    /// <summary>
+    /// Opens the window on the house view without blocking the main window
+    /// (ToolWindows.cs), or brings the open one to the front, on the house
+    /// view of the lineage asked for.
+    /// </summary>
+    /// <param name="owner">The window it is opened from (it then belongs to the main window).</param>
     /// <param name="session">The open map's editing session.</param>
     /// <param name="lineageId">The lineage shown first.</param>
-    /// <returns>A task that ends when the window is closed; its result is the lineage the view was last drawn around.</returns>
+    /// <returns>
+    /// A task that ends when the window is closed; its result is the lineage
+    /// the view was last drawn around. When the window was already open, the
+    /// task ends at once with null.
+    /// </returns>
     public static async Task<string?> ShowHousesAsync(Window owner, EditingSession session, string lineageId)
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(session);
         ArgumentException.ThrowIfNullOrEmpty(lineageId);
+        Window main = ToolWindows.MainOf(owner);
+        FamilyTreeWindow? open = FindOpen(main, session);
+        if (open != null)
+        {
+            open.ShowHouse(lineageId);  // FamilyTreeWindowOpen.cs
+            open.Activate();
+            return null;
+        }
+
         FamilyTreeWindow window = new FamilyTreeWindow(session, null, lineageId);
-        await window.ShowDialog(owner);
+        window.FollowDateShown();
+        await ToolWindows.ShowBeside(window, main);
         return session.Editor.Characters.FindLineage(window.HouseFocusId) == null ? null : window.HouseFocusId;
     }
 

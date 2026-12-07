@@ -15,10 +15,14 @@
 // (every button is one undo step, typed fields are never lost, Ctrl+Z
 // works inside), so learning one teaches the other.
 //
+// WHY IT DOES NOT BLOCK THE MAIN WINDOW (ToolWindows.cs): the map and the
+// other windows stay usable while it is open; it follows every change made
+// elsewhere (RefreshAfterChange). Asking for it again brings it to the
+// front on the lineage asked for.
+//
 // WHY BUILT IN CODE (no .axaml file): a list and a few boxes, like CharactersWindow.cs.
 
 using System;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -32,7 +36,7 @@ using Worldbuilder.Model.MapDocument;
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The Lineages window (see the file header).</summary>
-public sealed partial class LineagesWindow : Window
+public sealed partial class LineagesWindow : Window, IHoldsTypedText
 {
     private readonly EditingSession session;
     private readonly Action<string> status;
@@ -72,24 +76,6 @@ public sealed partial class LineagesWindow : Window
     public string? SelectedId
     {
         get { return browser.SelectedRow?.Id; }
-    }
-
-    /// <summary>Opens the window and waits until it is closed.</summary>
-    /// <param name="owner">The window it belongs to.</param>
-    /// <param name="session">The open map's editing session.</param>
-    /// <param name="startId">The lineage selected at first, or null.</param>
-    /// <param name="status">Shows a message in the main window's status line.</param>
-    /// <returns>A task that ends when the window is closed; its result is the lineage selected last, or null.</returns>
-    public static async Task<string?> ShowAsync(Window owner, EditingSession session, string? startId, Action<string> status)
-    {
-        ArgumentNullException.ThrowIfNull(owner);
-        ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(status);
-        LineagesWindow window = new LineagesWindow(session, status);
-        window.browser.Reload(startId);
-        window.ShowDetails();
-        await window.ShowDialog(owner);
-        return window.SelectedId;
     }
 
     /// <summary>A colour for a new lineage: the palette of new choices, taken in turn.</summary>
@@ -201,6 +187,7 @@ public sealed partial class LineagesWindow : Window
     {
         details.Children.Clear();
         typedFields = null;  // the boxes are made again (MakeFieldsArea)
+        fieldsChanged = null;
         Lineage? lineage = session.Editor.Characters.FindLineage(browser.SelectedRow?.Id);
         if (lineage == null)
         {
@@ -234,11 +221,12 @@ public sealed partial class LineagesWindow : Window
             Dispatcher.UIThread.Post(() => Refresh(show));
         };
         Button houses = new Button { Content = "House view...", Margin = new Thickness(0, 0, 8, 4) };
-        houses.Click += async (sender, e) =>
+        houses.Click += (sender, e) =>
         {
+            // Not awaited: the house view stays open beside this window,
+            // which follows any change by itself (ToolWindows.FollowChanges).
             SaveTypedFields();
-            string? last = await FamilyTreeWindow.ShowHousesAsync(this, session, lineage.Id);
-            Select(last ?? lineage.Id);
+            _ = FamilyTreeWindow.ShowHousesAsync(this, session, lineage.Id);
         };
         Button remove = new Button { Content = "Remove lineage", Margin = new Thickness(0, 0, 8, 4) };
         ToolTip.SetTip(remove, "Its members then belong to no lineage, and younger lineages forget it. Ctrl+Z brings all back.");

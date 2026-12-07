@@ -75,7 +75,7 @@ public sealed class NewValueDialog : Window
     {
         ArgumentNullException.ThrowIfNull(draft);
         NewValueDialog dialog = new NewValueDialog(draft, findLarger);
-        return await dialog.ShowDialog<bool>(owner);
+        return await ToolWindows.AskAsync<bool>(dialog, owner);
     }
 
     private static Control MakeRow(string label, Control control)

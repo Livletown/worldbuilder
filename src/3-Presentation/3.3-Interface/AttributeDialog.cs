@@ -100,7 +100,7 @@ public sealed partial class AttributeDialog : Window
         }
 
         AttributeDialog dialog = new AttributeDialog(draft, existing, forCharacters, forStates, nameLists ?? new List<string>());
-        bool? ok = await dialog.ShowDialog<bool?>(owner);
+        bool? ok = await ToolWindows.AskAsync<bool?>(dialog, owner);
         return ok == true ? draft : null;
     }
 
