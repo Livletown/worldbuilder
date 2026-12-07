@@ -7,7 +7,7 @@
 //   - on the left, the state's functions, each with its number of
 //     holders; one is shown at a time; under the list, a box to add one;
 //   - on the right, the chosen function: its name, seats and "Head of
-//     state", then a TABLE of its holders, one line each, that can be
+//     state" (and "Parliament view..." for several seats, 0.42.0), then a TABLE of its holders, one line each, that can be
 //     searched by name, narrowed to the years between two numbers, and
 //     sorted by clicking a column title (FunctionsWindowHolders.cs);
 //   - under the table: "Add holder...", and the date generator, "Generate
@@ -288,9 +288,17 @@ public sealed partial class FunctionsWindow : Window
         Button remove = new Button { Content = "Remove function" };
         ToolTip.SetTip(remove, "Removes the function and its holders' dates. Ctrl+Z brings them back.");
         remove.Click += (sender, e) => Run(new RemoveFunctionCommand(function.Id));
+        List<Control> parts = new List<Control> { name, seats, new TextBlock { Text = "seats", VerticalAlignment = VerticalAlignment.Center }, head, save, remove };
+        if (function.Seats > 1)
+        {
+            // 0.42.0: the seats drawn as a parliament (ParliamentWindow.cs).
+            Button parliament = new Button { Content = "Parliament view..." };
+            parliament.Click += (sender, e) => ParliamentWindow.Open(this, session, function.Id, status);
+            parts.Add(parliament);
+        }
 
         WrapPanel fields = new WrapPanel { Orientation = Orientation.Horizontal };
-        foreach (Control part in new Control[] { name, seats, new TextBlock { Text = "seats", VerticalAlignment = VerticalAlignment.Center }, head, save, remove })
+        foreach (Control part in parts)
         {
             part.Margin = new Thickness(0, 0, 8, 4);
             fields.Children.Add(part);

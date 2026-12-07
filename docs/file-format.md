@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.22
+# Worldbuilder map file format, version 1.23
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -486,6 +486,18 @@ other field is written only when it differs from the usual value.
   function naming a state that does not exist, are kept and ignored (an
   older app may have removed the person or the state).
 - Unknown fields inside a function or a holding are kept.
+- `parliament` (since 1.23, optional object): how the function's
+  PARLIAMENT VIEW looks (0.42.0), for example
+  `"parliament": { "layout": "rows", "rows": 3, "seatShape": "square", "colourBy": "value:at-faith" }`.
+  `layout`: `"hemicycle"` (default, a half circle), `"horseshoe"`,
+  `"circle"` or `"rows"`; `rows`: 0 (default, chosen by the app) to 50;
+  `seatShape`: `"round"` (default) or `"square"`; `colourBy`: what colours
+  the seats, `"person"`, `"lineage"` or `"value:"` followed by a character
+  attribute's `id` (default empty: the app's choice). Each field is left
+  out when it has its default, and the whole object when all do. A layout,
+  shape or colouring this app does not know is kept as it is (drawn as a
+  half circle with round seats); unknown fields inside it are kept. Rows
+  outside 0 to 50 and empty texts are refused.
 
 ### 2.16 Character attributes and their dated values (since 1.16)
 
@@ -618,7 +630,7 @@ part 2.6): a state can have a new flag from a number on.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.22`), even after opening
+- An app always saves in its own version (today `1.23`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -687,11 +699,14 @@ part 2.6): a state can have a new flag from a number on.
   1.22 (0.39.0) adds the optional `look` fields `statePanel` and
   `statePanelAttributes`; a 1.21 app keeps both as unknown fields of the
   look, unchanged (it has no state panel).
+  1.23 (0.42.0) adds the optional function `parliament`; a 1.22 app keeps
+  it as an unknown field of the function, unchanged (it has no
+  parliament view).
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.22) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.23) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists
