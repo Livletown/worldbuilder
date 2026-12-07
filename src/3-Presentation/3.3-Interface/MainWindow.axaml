@@ -20,7 +20,8 @@
       (keys 1-9, 0 and Page Up / Page Down still work), the last message
       from a tool, and the province under the cursor;
     - the map (MapView, subset 3.1) fills the rest, with the legend of the
-      shown map mode floating in its lower-left corner (step 8; L hides it).
+      shown map mode floating in its lower-left corner (step 8; L hides it),
+      and the state panel in its top-right corner (0.37.0, StatePanel.cs).
   The control names (x:Name) are the ones the code and the tests use; most
   are unchanged from before step 13, only their place moved.
 -->
@@ -166,6 +167,12 @@
           <MenuItem x:Name="LegendMenuItem" Header="Show the _legend" InputGesture="L" Click="OnLegendMenuClick">
             <MenuItem.Icon>
               <CheckBox x:Name="LegendMenuCheck" IsChecked="True" IsHitTestVisible="False" />
+            </MenuItem.Icon>
+          </MenuItem>
+          <MenuItem x:Name="StatePanelMenuItem" Header="Show the _state panel" Click="OnStatePanelMenuClick"
+                    ToolTip.Tip="The card in the map's top-right corner: the selected province's state, its flag and its ruler (saved with the map)">
+            <MenuItem.Icon>
+              <CheckBox x:Name="StatePanelMenuCheck" IsChecked="True" IsHitTestVisible="False" />
             </MenuItem.Icon>
           </MenuItem>
           <MenuItem x:Name="ShowImageMenuItem" Header="Show the _background image" Click="OnShowImageMenuClick">
@@ -494,6 +501,8 @@
     <Panel>
       <rendering:MapView x:Name="MapArea" />
       <interface:LegendBox x:Name="Legend" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" />
+      <!-- The state panel (0.37.0): the selected province's state, its flag and ruler (StatePanel.cs). -->
+      <interface:StatePanel x:Name="MapStatePanel" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" />
     </Panel>
   </DockPanel>
 </Window>

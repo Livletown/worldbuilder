@@ -5,6 +5,7 @@
 // default look is saved without the field, missing fields take the default,
 // numbers out of range are brought within it, unknown fields and a newer
 // app's unknown words are kept, and wrong kinds of values are refused.
+// Format 1.21: the state panel's "statePanel" and "statePanelAttributes".
 
 using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
@@ -56,6 +57,31 @@ public sealed class LookFileTests
 
         Map again = MapJsonReader.Read(MapJsonWriter.Write(map));
         Assert.True(again.Look.SameAs(look));
+    }
+
+    [Fact]
+    public void The_state_panel_settings_are_read_and_saved_back()
+    {
+        Map map = MapJsonReader.Read(Triangle("""{ "statePanel": false, "statePanelAttributes": ["at-faith", "at-system"] }"""));
+        Assert.False(map.Look.ShowStatePanel);
+        Assert.Equal(new[] { "at-faith", "at-system" }, map.Look.StatePanelAttributes);
+        Assert.Empty(map.Look.Extras.All);  // both fields are known
+
+        string saved = MapJsonWriter.Write(map);
+        Assert.Contains("\"statePanel\": false", saved);
+        Assert.True(MapJsonReader.Read(saved).Look.SameAs(map.Look));
+
+        // Only the panel's list changed: the look is still written, and the panel stays shown.
+        Map listed = MapJsonReader.Read(Triangle("""{ "statePanelAttributes": ["at-levy"] }"""));
+        Assert.True(listed.Look.ShowStatePanel);
+        Assert.Contains("at-levy", MapJsonWriter.Write(listed));
+
+        // A list holding something other than text is a problem, as for hiddenModes.
+        MapFileException error = Assert.Throws<MapFileException>(() =>
+            MapJsonReader.Read(Triangle("""{ "statePanel": "no", "statePanelAttributes": [3] }""")));
+        string all = string.Join("\n", error.Problems);
+        Assert.Contains("look.statePanel", all);
+        Assert.Contains("look.statePanelAttributes[0]", all);
     }
 
     [Fact]

@@ -72,6 +72,7 @@ public sealed partial class MainWindow
         ConnectRelations(session);  // before ConnectAttributes, which draws the first map mode (MainWindowRelations.cs)
         ConnectAttributes(editor);
         ConnectLook(editor);
+        ConnectStatePanel(session);  // MainWindowStatePanel.cs
         ConnectDates(editor);
         ConnectFeatures();
         ConnectCustomStyles(editor);

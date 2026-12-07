@@ -53,7 +53,7 @@ public sealed class AttributeFileTests
         Assert.False(book.ValueOf("at-coast", "pv-1")!.Yes);
 
         string saved = MapJsonWriter.Write(map);
-        Assert.Contains("\"formatVersion\": \"1.20\"", saved);
+        Assert.Contains("\"formatVersion\": \"1.21\"", saved);
         Assert.Contains("\"colour\": \"#d5533a\"", saved); // colours are written in lower case
         Assert.Equal(saved, MapJsonWriter.Write(MapJsonReader.Read(saved)));
         Assert.True(saved.IndexOf("\"attributes\"", StringComparison.Ordinal) < saved.IndexOf("\"points\"", StringComparison.Ordinal));

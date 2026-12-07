@@ -57,10 +57,17 @@ public sealed partial class LookWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         Button reset = new Button { Content = "Default look" };
-        ToolTip.SetTip(reset, "Puts every setting back as for a new map (names stay shown or hidden as they are; settings of newer app versions are kept)");
+        ToolTip.SetTip(reset, "Puts every setting back as for a new map (names stay shown or hidden as they are; the state panel's settings and settings of newer app versions are kept)");
         reset.Click += (sender, e) =>
         {
-            Change(MapLook.Default with { ShowNames = look.ShowNames, Extras = look.Extras });
+            // The state panel's settings are not shown in this window, so they are kept (format 1.21).
+            Change(MapLook.Default with
+            {
+                ShowNames = look.ShowNames,
+                ShowStatePanel = look.ShowStatePanel,
+                StatePanelAttributes = look.StatePanelAttributes,
+                Extras = look.Extras,
+            });
             Build();
         };
         Button close = new Button { Content = "Close", IsCancel = true, IsDefault = true };
