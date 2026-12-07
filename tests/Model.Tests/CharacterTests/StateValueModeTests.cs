@@ -49,6 +49,9 @@ public sealed class StateValueModeTests
 
         Assert.True(FunctionMapModes.IsFunctionMode("state-value:1:at-system"));
         Assert.False(FunctionMapModes.IsStateValueKey("rulers"));
+        Assert.True(FunctionMapModes.IsStateValueKey(SystemMode));
+        Assert.Equal("state-value:2:at-system", FunctionMapModes.StateValueKeyOf("at-system", 2));
+        Assert.Equal(SystemMode, FunctionMapModes.StateValueKeyOf("at-system", 0));
         Assert.True(FunctionMapModes.TryReadStateValueKey("state-value:2:at-system", out string id, out int level));
         Assert.Equal(("at-system", 2), (id, level));
         Assert.True(FunctionMapModes.TryReadStateValueKey(SystemMode, out id, out level));
@@ -59,6 +62,20 @@ public sealed class StateValueModeTests
         Assert.Equal("at-system", FunctionMapModes.StateAttributeOf("state-value:1:at-system", book)!.Id);
         Assert.Null(FunctionMapModes.StateAttributeOf(FunctionMapModes.RulersKey, book));
         Assert.Null(FunctionMapModes.FunctionShown(Realms, "st-paris", book, SystemMode));
+    }
+
+    [Theory]
+    [InlineData("state-value:-1:at-1", "-1:at-1", 0)]
+    [InlineData("state-value:99999999999:at-1", "99999999999:at-1", 0)]
+    [InlineData("state-value:01:at-1", "at-1", 1)]
+    [InlineData("state-value::at-1", ":at-1", 0)]
+    [InlineData("state-value:2:x", "2:x", 0)]  // an ID typed by hand, not made by the app: never a level
+    [InlineData("state-value:3:at-1", "at-1", 3)]
+    public void Keys_are_read_safely(string key, string attributeId, int level)
+    {
+        Assert.True(FunctionMapModes.TryReadStateValueKey(key, out string readId, out int readLevel));
+        Assert.Equal((attributeId, level), (readId, readLevel));
+        Assert.False(FunctionMapModes.TryReadStateValueKey(null, out _, out _));
     }
 
     [Fact]

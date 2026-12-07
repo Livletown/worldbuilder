@@ -16,7 +16,7 @@
 //  11  States: Political system (top states)  (format 1.18: one per state
 //  12  States: Political system (1 level down)  attribute and level, after
 //                                 all of these, for the same reason)
-//  12  States: relations (click a state)  (format 1.19: once the map has a
+//  13  States: relations (click a state)  (format 1.19: once the map has a
 //                                 relation or a league; the window adds the
 //                                 chosen state, MainWindowRelations.cs)
 //   ...
@@ -196,7 +196,9 @@ public static class MapModeList
     /// <summary>
     /// The position of a mode in the list. When a group family's level is
     /// not found (it was deleted), the family's first mode (its largest
-    /// level) is used; when the attribute is not found, plain provinces (0).
+    /// level) is used; a state attribute's level that is gone (the states
+    /// became shallower) falls back to that state attribute's top-level
+    /// mode; when the attribute is not found, plain provinces (0).
     /// </summary>
     /// <param name="modes">The list from Build.</param>
     /// <param name="attributeId">The attribute, or null for plain provinces.</param>
@@ -205,6 +207,19 @@ public static class MapModeList
     public static int PositionOf(IReadOnlyList<MapModeEntry> modes, string? attributeId, string? levelId)
     {
         ArgumentNullException.ThrowIfNull(modes);
+        if (levelId != null && FunctionMapModes.TryReadStateValueKey(levelId, out string stateAttributeId, out int level) && level > 0)
+        {
+            int found = PositionOf(modes, attributeId, levelId, exactOnly: true);
+            return found >= 0 ? found : PositionOf(modes, attributeId, FunctionMapModes.StateValueKeyOf(stateAttributeId, 0));
+        }
+
+        return PositionOf(modes, attributeId, levelId, exactOnly: false);
+    }
+
+    // The position of a mode; when not found, the attribute's first mode
+    // (or plain provinces, 0), or -1 when only an exact match is wanted.
+    private static int PositionOf(IReadOnlyList<MapModeEntry> modes, string? attributeId, string? levelId, bool exactOnly)
+    {
         int familyFirst = -1;
         for (int i = 0; i < modes.Count; i++)
         {
@@ -222,6 +237,11 @@ public static class MapModeList
             {
                 familyFirst = i;
             }
+        }
+
+        if (exactOnly)
+        {
+            return -1;
         }
 
         return familyFirst >= 0 ? familyFirst : 0;

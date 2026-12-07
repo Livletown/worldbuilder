@@ -148,6 +148,29 @@ public sealed class StateAttributesTests
     }
 
     [Fact]
+    public void Nested_states_give_one_mode_per_level_and_a_lost_level_falls_back_to_the_top()
+    {
+        AttributeDefinition nested = AttributeDefinition.MakeStates("at-s", "Realms", new[] { new LinkKind("lk-sub", "Substate", true) },
+            new[]
+            {
+                new PoliticalState("st-a", "Runios", new MapColour(1, 2, 3), null, null),
+                new PoliticalState("st-b", "Duchy", new MapColour(4, 5, 6), "st-a", "lk-sub"),
+            });
+        AttributeBook book = AttributeBook.Empty.WithNewAttribute(nested);
+        CharacterBook people = CharacterBook.Empty.WithStateAttribute(PoliticalSystem());
+        List<MapModeEntry> modes = MapModeList.Build(book, true, null, null, people);
+        Assert.Equal(new[] { "Provinces", "Realms: top states", "Realms: 1 level down", "Realms: Political system (top states)",
+            "Realms: Political system (1 level down)" }, modes.ConvertAll(mode => mode.Name));
+        Assert.Equal(new[] { "Provinces", "Realms: Political system (top states)", "Realms: Political system (2 levels down)" },
+            MapModeList.Build(book, true, "laws", id => 2, people).ConvertAll(mode => mode.Name).FindAll(name => name != "Realms: Political system (1 level down)"));
+
+        // A saved level that is gone (here level 3) falls back to the attribute's top-level mode.
+        Assert.Equal(4, MapModeList.PositionOf(modes, "at-s", "state-value:1:at-system"));
+        Assert.Equal(3, MapModeList.PositionOf(modes, "at-s", "state-value:3:at-system"));
+        Assert.Equal(1, MapModeList.PositionOf(modes, "at-s", "depth-7"));
+    }
+
+    [Fact]
     public void Regions_and_the_export_name_the_value()
     {
         MapEditor editor = new MapEditor();

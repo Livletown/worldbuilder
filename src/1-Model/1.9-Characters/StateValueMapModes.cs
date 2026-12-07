@@ -21,8 +21,9 @@
 // attribute's ID ("state-value:1:at-7"), so a renamed attribute keeps its
 // saved map mode. The top level is written without its number
 // ("state-value:at-7"), which is also the key 0.29.0 to 0.33.0 saved for
-// their single mode, so a saved look keeps working. Attribute IDs start
-// with letters ("at-"), so a leading number always means a level.
+// their single mode, so a saved look keeps working. A level is read only
+// when what follows its colon is an attribute ID made by the app ("at-"),
+// so an ID typed by hand such as "2:x" is never taken for a level.
 // The meaning items' keys are the same
 // as on "Rulers' <attribute>" (FunctionMapModesValues.cs): "v:" followed
 // by the choice's ID for a category, else by the value in words.
@@ -36,6 +37,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Model.Characters;
 
@@ -75,7 +77,7 @@ public static partial class FunctionMapModes
     public static AttributeDefinition? StateAttributeOf(string? key, CharacterBook book)
     {
         ArgumentNullException.ThrowIfNull(book);
-        return TryReadStateValueKey(key, out string attributeId, out int level) ? book.FindStateAttribute(attributeId) : null;
+        return TryReadStateValueKey(key, out string attributeId, out _) ? book.FindStateAttribute(attributeId) : null;
     }
 
     /// <summary>
@@ -97,7 +99,8 @@ public static partial class FunctionMapModes
 
         string rest = key!.Substring(StateValuePrefix.Length);
         int colon = rest.IndexOf(':', StringComparison.Ordinal);
-        if (colon > 0 && int.TryParse(rest.Substring(0, colon), NumberStyles.None, CultureInfo.InvariantCulture, out int read))
+        bool appId = rest.Substring(colon + 1).StartsWith(StableIds.AttributePrefix, StringComparison.Ordinal);
+        if (colon > 0 && appId && int.TryParse(rest.Substring(0, colon), NumberStyles.None, CultureInfo.InvariantCulture, out int read))
         {
             level = read;
             rest = rest.Substring(colon + 1);
@@ -171,8 +174,8 @@ public static partial class FunctionMapModes
     private static (PoliticalState State, AttributeValue Value)? ShownFor(AttributeDefinition states, string? ownStateId, CharacterBook book,
         string key, double at, out AttributeDefinition? attribute)
     {
-        attribute = StateAttributeOf(key, book);
         TryReadStateValueKey(key, out string attributeId, out int level);
+        attribute = book.FindStateAttribute(attributeId);
         return attribute == null ? null : StateValueShown(states, ownStateId, book, attribute, level, at);
     }
 

@@ -21,6 +21,16 @@ states, like the States attribute's own modes. No file format change.
 - Tests: `StateValueModeTests` (keys, names, which state is shown on
   each level), `StateAttributesTests` (window list, names, legend).
 
+## Review (separate session, without the writer's context)
+Applied: a level is read from a key only when an app-made attribute ID
+("at-") follows, so a hand-typed ID with a colon is never misread; a
+saved level that no longer exists falls back to that attribute's
+top-level mode (not the States attribute's first mode); the key is parsed
+once; more tests (key edge cases, nested states in the mode list, the
+fallback). Written down: on a map without nested states every state
+attribute mode still says "(top states)", like the States modes do; the
+owner may want that suffix dropped when there is only one level.
+
 ## Not done
 - Nothing else changes: the States window, the file and the side panel
   are as in 0.29.0.
