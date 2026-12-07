@@ -2,7 +2,7 @@
 
 The project owner reported that moving several provinces including
 islands often did not work, and that turning them failed in the same way.
-App version 0.42.1. No file format change.
+App version 0.43.1. No file format change.
 
 ## Causes (established: each reproduced by a test that failed before the fix)
 1. **A province with a hole could not be moved, turned, resized or

@@ -100,9 +100,20 @@ public sealed class TransformProvincesCommand : IMapCommand, ICopiesValues, IMak
                 return "Fit " + what;
             }
 
-            if (transform.Scale != 1)
+            // Both factors -1 is a half turn round the centre, not a mirror.
+            if (!transform.ChangesSize && transform.ScaleX < 0 && transform.ScaleY < 0)
             {
-                return "Resize " + what;
+                return "Rotate " + what;
+            }
+
+            if (transform.Mirrors && !transform.ChangesSize && transform.AngleDegrees == 0)
+            {
+                return "Mirror " + what;
+            }
+
+            if (transform.ChangesSize)
+            {
+                return transform.ScaleX == transform.ScaleY ? "Resize " + what : "Stretch " + what;
             }
 
             return transform.AngleDegrees != 0 ? "Rotate " + what : "Move " + what;
@@ -260,7 +271,7 @@ public sealed class TransformProvincesCommand : IMapCommand, ICopiesValues, IMak
     private Func<string, List<Position>?> NewLineFinder(ProvinceMap map,
         Dictionary<string, (List<Position> Line, BorderRecipe Recipe)> styled, HashSet<string> keepShape)
     {
-        bool regenerate = regenerateStyles && transform.Scale != 1;
+        bool regenerate = regenerateStyles && transform.ChangesSize;
         double gap = 2 * FineSnap.From(snapDistance);
         return borderId =>
         {

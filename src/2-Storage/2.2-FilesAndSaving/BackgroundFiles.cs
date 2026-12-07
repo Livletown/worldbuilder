@@ -128,7 +128,7 @@ public static class BackgroundFiles
         string imageName = NameBeside(mapFilePath, Path.GetExtension(image.FileName), tag);
         string folder = Path.GetDirectoryName(Path.GetFullPath(mapFilePath)) ?? "";
         SafeFileWriter.Write(Path.Combine(folder, imageName), stream => stream.Write(bytes, 0, bytes.Length));
-        return new BackgroundImage(imageName, image.Area);
+        return new BackgroundImage(imageName, image.Area, image.AngleDegrees);
     }
 
     // 12 lowercase letters and digits from the SHA-256 fingerprint of the

@@ -60,7 +60,7 @@ public sealed class FlagFileTests : IDisposable
         Assert.Equal(-20, book.FlagAt("st-gone", 0)!.From);
 
         string saved = MapJsonWriter.Write(map);
-        Assert.Contains("\"formatVersion\": \"1.22\"", saved);
+        Assert.Contains("\"formatVersion\": \"1.23\"", saved);
         Assert.Contains("\"motto\": \"Ever onward\"", saved);  // a newer app's field is kept
         Assert.Contains("\"st-gone\"", saved);                 // a flag of a missing state is kept
         Assert.Equal(saved, MapJsonWriter.Write(MapJsonReader.Read(saved)));
