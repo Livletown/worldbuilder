@@ -321,7 +321,10 @@
           </WrapPanel>
           <!-- River: the effects of new rivers. -->
           <WrapPanel x:Name="RiverControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
-            <CheckBox x:Name="RiverMagnetCheck" Content="Magnet" Click="OnRiverChoiceClick" />
+            <CheckBox x:Name="RiverStickCheck" Content="Stick to borders" IsChecked="True" Click="OnRiverChoiceClick"
+                      ToolTip.Tip="Parts of the river drawn along province borders or other rivers follow them exactly, node by node" />
+            <CheckBox x:Name="RiverMagnetCheck" Content="Magnet" Click="OnRiverChoiceClick"
+                      ToolTip.Tip="Borders drawn later with the pen along this river follow it exactly" />
             <CheckBox x:Name="RiverSplitCheck" Content="Split provinces" Click="OnRiverChoiceClick" />
             <CheckBox x:Name="RiverChannelCheck" Content="Water channel" Click="OnRiverChoiceClick" />
             <TextBlock Text="Channel width" />
