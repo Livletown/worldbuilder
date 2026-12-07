@@ -4,10 +4,12 @@
 // the main window without blocking it, the table counts the holders, the
 // name search and the years narrow it, the "Holder" title sorts it by
 // name, "Generate all dates" with "until death" dates every reign in one
-// undo step, and the window follows an undo made outside it.
+// undo step, and the window follows an undo made outside it. A picture
+// of it is saved for people (artifacts/visual-tests/functions-window.png).
 
 using System.Collections.Generic;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -116,6 +118,10 @@ public sealed class FunctionsWindowTests
             Holding first = editor.Characters.FindHolding("hd-1")!;
             Assert.InRange(first.End!.Value, 1011, 1015);
             Assert.Equal(first.End, editor.Characters.FindHolding("hd-2")!.Start);
+
+            // A picture for people (artifacts/visual-tests/functions-window.png).
+            Dispatcher.UIThread.RunJobs();
+            RenderingTests.MapImages.Save(functions.CaptureRenderedFrame()!, "functions-window.png");
             functions.Close();
         }
         finally

@@ -11,7 +11,8 @@
 //     itself (the king rules until he dies).
 // Details (inferred, written down so they can be changed):
 //   - "the previous holder" is the holding just before this one when the
-//     function's holdings are sorted by their start (InOrder below);
+//     function's holdings are sorted by their start (InOrder below); only
+//     a one-seat function has one (with co-rulers, nobody "comes before");
 //     its "last year" is its end, or else its holder's death;
 //   - a holding with no start gets the previous holder's last year as its
 //     start; a typed start is kept, and then it is the lower limit;
@@ -21,10 +22,17 @@
 //     the death (a reign of 0 years, which holds nothing);
 //   - a holder with no known death gets no date: there is no upper limit.
 //
-// "GENERATE ALL" (GenerateAll): goes through the function's holdings in
-// order and builds a chain: each holding after the first starts at the end
-// just made for the one before it. A holding that cannot get an end (no
-// death known) keeps its numbers, and the chain goes on from its own end.
+// "GENERATE ALL" (GenerateAll): for a function with ONE seat (a king), it
+// goes through the holdings in order and builds a chain: each holding
+// after the first starts at the end just made for the one before it (the
+// owner's rule: a reign runs from the previous holder's last year). Its
+// typed start is replaced (inferred: keeping a later typed start would
+// leave gaps that grow at each new click, as the random ends move).
+// A holding that cannot get an end (no death known) keeps its numbers,
+// and the chain goes on from its own last year.
+// For a function with several seats (co-rulers, a council) there is no
+// single "previous holder": each holding is dated on its own, from its
+// own start, and no start is moved.
 //
 // Random numbers come from SeededRandom (plain integer arithmetic), so a
 // test with a fixed seed gives the same years on every computer.
@@ -59,15 +67,28 @@ public static class HoldingDates
     {
         ArgumentNullException.ThrowIfNull(book);
         List<Holding> made = book.HoldingsOf(functionId);
-        List<Holding> sorted = new List<Holding>(made);
 
-        // List.Sort is not "stable" (equal items may swap), so ties are
-        // broken by the order of making, written out in the comparison.
+        // Where each holding stands in the order of making, to break ties.
+        Dictionary<string, int> placeOf = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (int place = 0; place < made.Count; place++)
+        {
+            placeOf[made[place].Id] = place;
+        }
+
+        // A holding with no start holds the function "from the beginning"
+        // (Holding.cs), so it comes first. List.Sort is not "stable" (equal
+        // items may swap), so equal starts are ordered by the order of making.
+        List<Holding> sorted = new List<Holding>(made);
         sorted.Sort((a, b) =>
         {
             double first = a.Start ?? double.NegativeInfinity;
             double second = b.Start ?? double.NegativeInfinity;
-            return first != second ? first.CompareTo(second) : made.IndexOf(a).CompareTo(made.IndexOf(b));
+            if (first != second)
+            {
+                return first.CompareTo(second);
+            }
+
+            return placeOf[a.Id].CompareTo(placeOf[b.Id]);
         });
         return sorted;
     }
@@ -89,13 +110,14 @@ public static class HoldingDates
         ArgumentNullException.ThrowIfNull(random);
         List<Holding> ordered = InOrder(book, holding.FunctionId);
         int index = ordered.FindIndex(other => other.Id == holding.Id);
-        double? previousLast = index > 0 ? LastYearOf(book, ordered[index - 1]) : null;
+        bool oneSeat = book.FindFunction(holding.FunctionId)?.Seats == 1;
+        double? previousLast = oneSeat && index > 0 ? LastYearOf(book, ordered[index - 1]) : null;
         return WithEnd(book, holding, holding.Start ?? previousLast, untilDeath, random);
     }
 
     /// <summary>
-    /// Dates every holding of a function as one chain (see "GENERATE ALL"
-    /// in the file header).
+    /// Dates every holding of a function: as one chain for a one-seat
+    /// function, each on its own otherwise (see "GENERATE ALL" in the file header).
     /// </summary>
     /// <param name="book">The book.</param>
     /// <param name="functionId">The function's ID.</param>
@@ -111,13 +133,17 @@ public static class HoldingDates
         ArgumentNullException.ThrowIfNull(random);
         List<Holding> changed = new List<Holding>();
         List<string> problems = new List<string>();
+        bool chain = book.FindFunction(functionId)?.Seats == 1;
         double? previousLast = null;
-        bool first = true;
         foreach (Holding holding in InOrder(book, functionId))
         {
-            // The first holding keeps its start; each later one starts where the one before ended.
-            double? start = first ? holding.Start : previousLast ?? holding.Start;
-            first = false;
+            // In a chain, a holding starts where the one before ended.
+            double? start = holding.Start;
+            if (chain && previousLast != null)
+            {
+                start = previousLast;
+            }
+
             GeneratedHolding made = WithEnd(book, holding, start, untilDeath, random);
             if (made.Holding == null)
             {
@@ -140,8 +166,9 @@ public static class HoldingDates
     /// <summary>
     /// Where a new holder's holding starts (inferred, so a list of kings
     /// can be typed one after another): for a function with one seat
-    /// whose latest holding has an end, at that end (the successor takes
-    /// over then); otherwise at the date shown on the map.
+    /// whose latest holder has a last year (the holding's end, else the
+    /// holder's death), there (the successor takes over then); otherwise
+    /// at the date shown on the map.
     /// </summary>
     /// <param name="book">The book.</param>
     /// <param name="functionId">The function's ID.</param>
@@ -157,7 +184,7 @@ public static class HoldingDates
             return shown;
         }
 
-        return ordered[ordered.Count - 1].End ?? shown;
+        return LastYearOf(book, ordered[ordered.Count - 1]) ?? shown;
     }
 
     // The holding with the given start and a made-up end, or why not.

@@ -21,7 +21,10 @@
 // usable while it is open. It therefore follows every change of the
 // characters, wherever it comes from (Ctrl+Z in the main window, a death
 // typed in the Characters window), through MapEditor.CharactersChanged,
-// and lets go of that event when it closes.
+// and lets go of that event when it closes. Each refresh redraws the table
+// from the map: a number typed in a line but not saved is lost when
+// something else changes (inferred acceptable: "Save" is on the same line).
+// Ctrl+Z and Ctrl+Y work in it as in the main window.
 //
 // WHY A WINDOW OF ITS OWN: the States window's right side is narrow and
 // holds many other parts (flags, links, relations...); a table of 100
@@ -77,6 +80,7 @@ public sealed partial class FunctionsWindow : Window
         EventHandler follow = (sender, e) => Dispatcher.UIThread.Post(() => Refresh());
         session.Editor.CharactersChanged += follow;
         Closed += (sender, e) => session.Editor.CharactersChanged -= follow;
+        KeyDown += OnUndoKeys;
     }
 
     /// <summary>Opens the window beside the others (it does not block them) and returns at once.</summary>
@@ -97,6 +101,12 @@ public sealed partial class FunctionsWindow : Window
         window.Refresh();
         window.Show(owner);
         return window;
+    }
+
+    /// <summary>The ID of the state whose functions are shown.</summary>
+    public string StateId
+    {
+        get { return stateId; }
     }
 
     /// <summary>The ID of the function shown on the right, or null when the state has none.</summary>
@@ -184,8 +194,8 @@ public sealed partial class FunctionsWindow : Window
         ShowFunction(problem);
     }
 
-    // Runs a command and says how it went.
-    private void Run(ICharacterCommand command)
+    // Runs a command and says how it went; true when it was done.
+    private bool Run(ICharacterCommand command)
     {
         CommandResult result = session.Editor.Execute(command);
         status(result.WasDone ? command.Name + ": done (Ctrl+Z to undo)." : command.Name + ": " + result.RefusalReason);
@@ -196,6 +206,26 @@ public sealed partial class FunctionsWindow : Window
         {
             ShowProblem(result.RefusalReason ?? "");
         }
+
+        return result.WasDone;
+    }
+
+    // Ctrl+Z undoes and Ctrl+Y (or Ctrl+Shift+Z) redoes the last step of the
+    // map, as in the main window (CharactersWindowFields.cs does the same);
+    // the window follows through CharactersChanged.
+    private void OnUndoKeys(object? sender, Avalonia.Input.KeyEventArgs e)
+    {
+        bool command = (e.KeyModifiers & (Avalonia.Input.KeyModifiers.Control | Avalonia.Input.KeyModifiers.Meta)) != 0;
+        bool shift = (e.KeyModifiers & Avalonia.Input.KeyModifiers.Shift) != 0;
+        if (!command || (e.Key != Avalonia.Input.Key.Z && e.Key != Avalonia.Input.Key.Y))
+        {
+            return;
+        }
+
+        e.Handled = true;
+        bool redo = e.Key == Avalonia.Input.Key.Y || shift;
+        string? name = redo ? session.Editor.Redo() : session.Editor.Undo();
+        status(name == null ? (redo ? "Nothing to redo." : "Nothing to undo.") : (redo ? "Redone: " : "Undone: ") + name);
     }
 
     // Says what is wrong above the table (a refused command, a wrong number).

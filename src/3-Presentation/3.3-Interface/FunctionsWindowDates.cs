@@ -5,8 +5,9 @@
 //   - "Add holder...": choose a person; for a one-seat function the
 //     holding starts where the last holder's ended, else at the date
 //     shown on the map (HoldingDates.StartForNewHolder);
-//   - "Generate all dates": dates every holder of the function as a chain
-//     of reigns, in one undo step (ChangeHoldingsCommand);
+//   - "Generate all dates": dates every holder of the function (all of
+//     them, whatever the table shows), as a chain of reigns for a
+//     one-seat function, in one undo step (ChangeHoldingsCommand);
 //   - "until death": ticked, each generated end is the holder's death
 //     instead of a random year; it also applies to the "⚄" button of each
 //     line, and stays ticked while the window is open;
@@ -42,8 +43,8 @@ public sealed partial class FunctionsWindow
         add.Click += async (sender, e) => await AddHolderAsync(function);
 
         Button generateAll = new Button { Content = "Generate all dates" };
-        ToolTip.SetTip(generateAll, "Gives every holder, in time order, an end year between the previous holder's end and their own death; "
-            + "each starts where the one before ended. One Ctrl+Z takes it all back.");
+        ToolTip.SetTip(generateAll, "Gives every holder (all of them, not only those shown), in time order, an end year between the previous holder's "
+            + "end and their own death; for a one-seat function each starts where the one before ended. One Ctrl+Z takes it all back.");
         generateAll.Click += (sender, e) => GenerateAll(function);
 
         CheckBox death = new CheckBox { Content = "until death", IsChecked = untilDeath };
@@ -99,17 +100,25 @@ public sealed partial class FunctionsWindow
     private void GenerateAll(StateFunction function)
     {
         (List<Holding> changed, List<string> problems) = HoldingDates.GenerateAll(session.Editor.Characters, function.Id, untilDeath, NewRandom());
-        if (changed.Count > 0)
+        if (problems.Count == 0)
         {
-            Run(new ChangeHoldingsCommand(changed));
+            if (changed.Count > 0)
+            {
+                Run(new ChangeHoldingsCommand(changed));
+            }
+
+            return;
         }
 
-        // Shown after the refresh that the command causes, which clears the problem line.
-        if (problems.Count > 0)
+        string notDated = (problems.Count == 1 ? "Not dated: " : problems.Count + " holders not dated: ") + string.Join(" ", problems);
+        if (changed.Count > 0 && !Run(new ChangeHoldingsCommand(changed)))
         {
-            string text = (problems.Count == 1 ? "Not dated: " : problems.Count + " holders not dated: ") + string.Join(" ", problems);
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowProblem(text));
+            ShowProblem(problemText.Text + " " + notDated);  // the refusal first, then who could not be dated
+            return;
         }
+
+        // Shown after the refresh that the change causes, which clears the problem line.
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowProblem(notDated));
     }
 
     // A new seed at each click: only the seed comes from .NET's Random (it may be any number).

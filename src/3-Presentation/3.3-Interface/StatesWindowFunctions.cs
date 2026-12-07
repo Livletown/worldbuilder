@@ -30,6 +30,10 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>The functions part of the States window (see the file header).</summary>
 public sealed partial class StatesWindow
 {
+    // The Functions window opened from here, if still open: a second click
+    // brings it to the front instead of opening another one.
+    private FunctionsWindow? functionsWindow;
+
     private Control MakeFunctionsArea(PoliticalState state)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
@@ -54,7 +58,7 @@ public sealed partial class StatesWindow
 
         Button open = new Button { Content = "Functions..." };
         ToolTip.SetTip(open, "Opens the Functions window: every function of this state, its holders in a table, and the date generator.");
-        open.Click += (sender, e) => FunctionsWindow.Open(this, session, state.Id, state.Name, null, status);
+        open.Click += (sender, e) => OpenFunctions(state, null);
         area.Children.Add(open);
 
         TextBox newFunction = new TextBox { PlaceholderText = "New function: type a name, Enter" };
@@ -93,7 +97,33 @@ public sealed partial class StatesWindow
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
         ToolTip.SetTip(line, "Open the Functions window on this function");
-        line.Click += (sender, e) => FunctionsWindow.Open(this, session, state.Id, state.Name, function.Id, status);
+        line.Click += (sender, e) => OpenFunctions(state, function.Id);
         return line;
+    }
+
+    // Opens the Functions window, or brings the open one to the front (for the state now selected).
+    private void OpenFunctions(PoliticalState state, string? functionId)
+    {
+        if (functionsWindow != null && functionsWindow.StateId == state.Id)
+        {
+            if (functionId != null)
+            {
+                functionsWindow.ShowFunctionOf(functionId);
+            }
+
+            functionsWindow.Activate();
+            return;
+        }
+
+        functionsWindow?.Close();  // it shows another state
+        FunctionsWindow opened = FunctionsWindow.Open(this, session, state.Id, state.Name, functionId, status);
+        opened.Closed += (sender, e) =>
+        {
+            if (functionsWindow == opened)
+            {
+                functionsWindow = null;
+            }
+        };
+        functionsWindow = opened;
     }
 }

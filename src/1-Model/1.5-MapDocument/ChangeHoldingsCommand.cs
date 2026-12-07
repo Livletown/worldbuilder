@@ -1,7 +1,7 @@
 // ChangeHoldingsCommand.cs
 //
 // WHAT: changes the numbers of SEVERAL holdings of one function in one
-// undo step. The functions part of the States window uses it for
+// undo step. The Functions window (subset 3.3) uses it for
 // "Generate all" (HoldingDates.cs, subset 1.10): dating 100 kings at once
 // must be undone with one Ctrl+Z, not 100.
 //

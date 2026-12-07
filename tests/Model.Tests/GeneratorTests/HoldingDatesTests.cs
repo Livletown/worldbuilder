@@ -140,10 +140,38 @@ public sealed class HoldingDatesTests
     public void A_new_holder_of_a_one_seat_function_starts_where_the_last_one_ended()
     {
         CharacterBook book = Kings();
-        Assert.Equal(1500, HoldingDates.StartForNewHolder(book, "fn-king", 1500));  // Odo has no end yet: the date shown
+        Assert.Equal(1100, HoldingDates.StartForNewHolder(book, "fn-king", 1500));  // Odo has no end: his death
         book = book.WithHoldingChanged(new Holding("hd-odo", "ch-odo", "fn-king") { Start = 1080, End = 1095 });
         Assert.Equal(1095, HoldingDates.StartForNewHolder(book, "fn-king", 1500));
         Assert.Equal(1500, HoldingDates.StartForNewHolder(book, "fn-council", 1500));  // several seats: the date shown
         Assert.Null(HoldingDates.StartForNewHolder(book, "fn-council", null));
+    }
+
+    [Fact]
+    public void Generate_all_moves_every_later_start_to_the_previous_end()
+    {
+        // Odo typed to start in 1090; with until death, Hugh's reign ends at his death in 1080, and Odo starts there.
+        CharacterBook book = Kings().WithHoldingChanged(new Holding("hd-odo", "ch-odo", "fn-king") { Start = 1090 });
+        (List<Holding> changed, _) = HoldingDates.GenerateAll(book, "fn-king", true, new SeededRandom(3));
+        Assert.Equal(1080, changed.Find(holding => holding.Id == "hd-odo")!.Start);
+    }
+
+    [Fact]
+    public void Holders_of_a_function_with_several_seats_are_dated_each_on_their_own()
+    {
+        CharacterBook book = Kings()
+            .WithHolding(new Holding("hd-c1", "ch-robert", "fn-council") { Start = 1000 })
+            .WithHolding(new Holding("hd-c2", "ch-hugh", "fn-council") { Start = 1010 });
+        (List<Holding> changed, List<string> problems) = HoldingDates.GenerateAll(book, "fn-council", true, new SeededRandom(3));
+        Assert.Empty(problems);
+        Assert.Equal(1010, changed.Find(holding => holding.Id == "hd-c2")!.Start);  // not moved to Robert's death
+        Assert.Equal(1080, changed.Find(holding => holding.Id == "hd-c2")!.End);
+    }
+
+    [Fact]
+    public void A_new_king_starts_at_the_death_of_the_last_one_when_his_holding_has_no_end()
+    {
+        CharacterBook book = Kings();  // Odo, the last, has no end and dies in 1100
+        Assert.Equal(1100, HoldingDates.StartForNewHolder(book, "fn-king", null));
     }
 }
