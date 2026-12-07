@@ -5,7 +5,8 @@
 //   1. every kind ID, relation ID and league ID is unique;
 //   2. a relation and a league name a kind that exists in the book;
 //   3. a relation joins two DIFFERENT states;
-//   4. a relation, or a stay in a league, does not end before it starts;
+//   4. a relation, or a stay in a league, ends after it starts (when both
+//      numbers are known; ending at its start would cover no number at all);
 //   5. a state's stays in one league do not overlap (it cannot join a
 //      league it is already in).
 // Called by the book's constructor (every change) and by the file reader
@@ -79,9 +80,9 @@ public static class RelationRules
                 problems.Add("The relation '" + relation.Id + "' joins a state to itself; a relation joins two different states.");
             }
 
-            if (relation.Span.EndsBeforeItStarts)
+            if (relation.Span.CoversNothing)
             {
-                problems.Add("The relation '" + relation.Id + "' ends (" + CharacterDate.NumberText(relation.Span.End!.Value) + ") before it starts ("
+                problems.Add("The relation '" + relation.Id + "' ends (" + CharacterDate.NumberText(relation.Span.End!.Value) + ") before or when it starts ("
                     + CharacterDate.NumberText(relation.Span.Start!.Value) + ").");
             }
         }
@@ -119,10 +120,10 @@ public static class RelationRules
         for (int i = 0; i < league.Members.Count; i++)
         {
             LeagueMember member = league.Members[i];
-            if (member.Span.EndsBeforeItStarts)
+            if (member.Span.CoversNothing)
             {
                 problems.Add("In the league '" + league.ShownName + "', a member leaves (" + CharacterDate.NumberText(member.Span.End!.Value)
-                    + ") before it joins (" + CharacterDate.NumberText(member.Span.Start!.Value) + ").");
+                    + ") before or when it joins (" + CharacterDate.NumberText(member.Span.Start!.Value) + ").");
                 continue;
             }
 
@@ -130,7 +131,7 @@ public static class RelationRules
             for (int j = i + 1; j < league.Members.Count; j++)
             {
                 LeagueMember other = league.Members[j];
-                if (other.StateId == member.StateId && !other.Span.EndsBeforeItStarts && member.Span.Overlaps(other.Span))
+                if (other.StateId == member.StateId && !other.Span.CoversNothing && member.Span.Overlaps(other.Span))
                 {
                     problems.Add("In the league '" + league.ShownName + "', the state '" + member.StateId + "' is a member twice at once ("
                         + member.Span.InWords + " and " + other.Span.InWords + ").");

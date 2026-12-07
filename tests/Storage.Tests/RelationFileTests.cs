@@ -97,7 +97,7 @@ public sealed class RelationFileTests
     [InlineData("""
         "relationKinds": [ { "id": "rk-1", "name": "A", "colour": "#000000" } ],
         "relations": [ { "id": "rl-1", "kind": "rk-1", "first": "st-a", "second": "st-b", "start": 10, "end": 5 } ],
-        """, "ends (5) before it starts (10)")]
+        """, "ends (5) before or when it starts (10)")]
     [InlineData("""
         "relationKinds": [ { "id": "rk-1", "name": "A", "colour": "#000000" } ],
         "relations": [ { "id": "rl-1", "kind": "rk-1", "first": "st-a" } ],

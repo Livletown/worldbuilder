@@ -548,7 +548,7 @@ spec, part 2.5):
   and `end`). A state that leaves and joins again has two stays.
 - Rules checked on opening: unique IDs in each list; a relation or league
   of a kind not in `relationKinds`; a relation joining a state to itself;
-  numbers that end before they start; two stays of one state in one
+  numbers that end before or when they start (such a span covers nothing); two stays of one state in one
   league at the same time. A relation or stay naming a state that does
   not exist is kept and ignored (an older app may have removed the state).
 - Unknown fields inside a kind, a relation, a league or a member are kept.

@@ -81,12 +81,21 @@ public sealed class RelationsWindowTests
             League league = Assert.Single(editor.Characters.Leagues);
             Assert.Equal("Rhone", league.Name);
             Assert.Equal("st-a", Assert.Single(league.Members).StateId);
-            FindCombo(states, "Rhone").SelectedIndex = 0;
-            CharactersWindowTests.Press(states, "Join");
-            Assert.Contains(CharactersWindowTests.Texts(states), text => text.Contains("is a member twice at once"));
+            Assert.DoesNotContain("Join", StatesPanelTestsAccess.ButtonTexts(states));  // still a member: nothing to join
             CharactersWindowTests.FindBox(states, "leaves at").Text = "1300";
             CharactersWindowTests.Press(states, "Leave");
             Assert.Equal(1300, Assert.Single(editor.Characters.Leagues[0].Members).Span.End);
+
+            // Joining again from 1250 overlaps the first stay: refused; from 1300 it is a second stay.
+            FindCombo(states, "(choose a league)").SelectedIndex = 0;
+            CharactersWindowTests.FindBox(states, "joins at (empty: unknown)").Text = "1250";
+            CharactersWindowTests.Press(states, "Join");
+            Assert.Contains(CharactersWindowTests.Texts(states), text => text.Contains("is a member twice at once"));
+            FindCombo(states, "(choose a league)").SelectedIndex = 0;
+            CharactersWindowTests.FindBox(states, "joins at (empty: unknown)").Text = "1300";
+            CharactersWindowTests.Press(states, "Join");
+            Assert.Equal(2, editor.Characters.Leagues[0].Members.Count);
+            Assert.Equal("Join league", editor.Undo());
             Assert.Equal("Leave league", editor.Undo());
             Assert.Null(editor.Characters.Leagues[0].Members[0].Span.End);
             states.Close();
@@ -132,6 +141,12 @@ public sealed class RelationsWindowTests
             Assert.Equal("st-b", window.RelationsFocusStateId);
             Assert.True(MapImages.Near(Color.FromRgb(focus.Red, focus.Green, focus.Blue), GroupPanelTests.PixelAt(window, view, West)));
             Assert.True(MapImages.Near(Color.FromRgb(Blue.Red, Blue.Green, Blue.Blue), GroupPanelTests.PixelAt(window, view, East)));
+
+            // A chosen state that no longer exists counts as nobody chosen.
+            session.ShowRelationsOf("at-s", "st-gone");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("relations", window.ShownModeKey);
+            Assert.True(MapImages.Near(AttributeColouring.NoValueColour, GroupPanelTests.PixelAt(window, view, East)));
 
             // Removing the only relation: the mode goes, another is shown.
             Assert.True(editor.Execute(new RemoveStateRelationCommand("rl-1")).WasDone);

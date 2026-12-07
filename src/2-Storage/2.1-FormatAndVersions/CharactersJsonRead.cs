@@ -132,42 +132,11 @@ internal static partial class CharactersJson
             problems.Add(FieldNames.StateValues + ": " + problem);
         }
 
-        AddRelationProblems(relationKinds, relations, leagues, problems);
+        RelationsJson.AddRuleProblems(relationKinds, relations, leagues, problems);
         return problems.Count > before
             ? CharacterBook.Empty
             : new CharacterBook(characters, marriages, lineages, functions, holdings, attributes, stateAttributes, stateValues,
                 relationKinds, relations, leagues);
-    }
-
-    // The relations' rules (format 1.19), each problem named after its own list.
-    private static void AddRelationProblems(List<RelationKind> kinds, List<StateRelation> relations, List<League> leagues, List<string> problems)
-    {
-        List<string> kindProblems = new List<string>();
-        RelationRules.AddProblems(kinds, new List<StateRelation>(), new List<League>(), kindProblems);
-        foreach (string problem in kindProblems)
-        {
-            problems.Add(FieldNames.RelationKinds + ": " + problem);
-        }
-
-        HashSet<string> kindIds = new HashSet<string>(StringComparer.Ordinal);
-        foreach (RelationKind kind in kinds)
-        {
-            kindIds.Add(kind.Id);
-        }
-
-        List<string> relationProblems = new List<string>();
-        RelationRules.AddRelationProblems(kindIds, relations, relationProblems);
-        foreach (string problem in relationProblems)
-        {
-            problems.Add(FieldNames.Relations + ": " + problem);
-        }
-
-        List<string> leagueProblems = new List<string>();
-        RelationRules.AddLeagueProblems(kindIds, leagues, leagueProblems);
-        foreach (string problem in leagueProblems)
-        {
-            problems.Add(FieldNames.Leagues + ": " + problem);
-        }
     }
 
     private static Character ReadCharacter(JsonFieldReader item, Dictionary<string, AttributeDefinition> attributes, List<string> problems)

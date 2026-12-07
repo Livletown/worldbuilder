@@ -7,7 +7,8 @@
 //     members at the date shown, with "Remove league"; then one line per
 //     stay of this state: "member 1210 to 1230" with "Remove", and for a
 //     stay still going, a box and "Leave" to give it an end;
-//   - a "Join" row: a league it is not in now, the number it joins at;
+//   - a "Join" row: a league it has no stay still going in, the number it
+//     joins at (a stay that overlaps an older one is refused by the book);
 //   - a "New league" row: a name, a kind, the number this state joins at,
 //     "Create league" (the state is its first member).
 // Each button is one undo step (LeagueCommands.cs, subset 1.5); the book
@@ -131,7 +132,13 @@ public sealed partial class StatesWindow
     private Control MakeJoinRow(PoliticalState state, CharacterBook book)
     {
         WrapPanel row = new WrapPanel { Orientation = Orientation.Horizontal };
-        List<League> leagues = new List<League>(book.Leagues);
+        // Leagues it has no stay still going in: it cannot join one it is still in.
+        List<League> leagues = book.Leagues.Count == 0 ? new List<League>() : new List<League>(book.Leagues).FindAll(league => !IsStillIn(league, state.Id));
+        if (leagues.Count == 0)
+        {
+            return row;
+        }
+
         ComboBox leagueBox = new ComboBox
         {
             ItemsSource = leagues.ConvertAll(league => league.ShownName),
@@ -139,7 +146,7 @@ public sealed partial class StatesWindow
             PlaceholderText = "(choose a league)",
             Margin = new Thickness(0, 0, 6, 4),
         };
-        TextBox fromBox = new TextBox { PlaceholderText = "from (empty: unknown)", Width = 130, Margin = new Thickness(0, 0, 6, 4) };
+        TextBox fromBox = new TextBox { PlaceholderText = "joins at (empty: unknown)", Width = 130, Margin = new Thickness(0, 0, 6, 4) };
         Button join = new Button { Content = "Join", Margin = new Thickness(0, 0, 0, 4) };
         join.Click += (sender, e) =>
         {
@@ -156,7 +163,7 @@ public sealed partial class StatesWindow
                 return;
             }
 
-            if (TryReadOptionalNumber(fromBox.Text, "from", out double? from))
+            if (TryReadOptionalNumber(fromBox.Text, "joins at", out double? from))
             {
                 Run(new ChangeLeagueCommand(league.WithMember(new LeagueMember(state.Id) { Span = new DatedSpan(from, null) }), "Join league"));
             }
@@ -166,6 +173,20 @@ public sealed partial class StatesWindow
         row.Children.Add(fromBox);
         row.Children.Add(join);
         return row;
+    }
+
+    // True when the state has a stay in the league with no end (it is still a member).
+    private static bool IsStillIn(League league, string stateId)
+    {
+        foreach (LeagueMember member in league.Members)
+        {
+            if (member.StateId == stateId && member.Span.End == null)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // New league: [name] [Alliance v] joined from [    ] [Create league]

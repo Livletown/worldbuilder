@@ -40,11 +40,23 @@ public sealed partial class MainWindow
     /// <summary>
     /// The level key the shown map mode is drawn with: ShownLevelId, except
     /// on the relations mode, where the chosen state is added to it.
-    /// Example: "relations:st-runios".
+    /// Example: "relations:st-runios". A chosen state that is not in the
+    /// shown States attribute (removed by an undo, or chosen under another
+    /// States attribute) counts as nobody chosen: "relations".
     /// </summary>
     public string? ShownModeKey
     {
-        get { return FunctionMapModes.IsRelationsKey(ShownLevelId) ? FunctionMapModes.RelationsKeyOf(relationsFocus) : ShownLevelId; }
+        get
+        {
+            if (!FunctionMapModes.IsRelationsKey(ShownLevelId))
+            {
+                return ShownLevelId;
+            }
+
+            AttributeDefinition? states = ShownAttributeId == null || session == null ? null : session.Editor.Attributes.Find(ShownAttributeId);
+            bool known = relationsFocus != null && states != null && states.FindState(relationsFocus) != null;
+            return FunctionMapModes.RelationsKeyOf(known ? relationsFocus : null);
+        }
     }
 
     // Called when a map is opened: a new map starts with nobody chosen.
@@ -93,6 +105,7 @@ public sealed partial class MainWindow
 
         relationsFocus = chosen;
         ApplyMapMode();
-        MessageText.Text = "Relations of " + (states.FindState(chosen)?.Name ?? "") + " are shown.";
+        string name = states.FindState(chosen)?.Name ?? "";
+        MessageText.Text = "Relations of " + (name.Length > 0 ? name : "(no name)") + " are shown.";
     }
 }

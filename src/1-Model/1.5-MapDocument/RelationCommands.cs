@@ -182,9 +182,9 @@ public sealed class AddStateRelationCommand : ICharacterCommand
             return "A state cannot have a relation with itself: pick another state.";
         }
 
-        if (relation.Span.EndsBeforeItStarts)
+        if (relation.Span.CoversNothing)
         {
-            return "The end (" + CharacterDate.NumberText(relation.Span.End!.Value) + ") comes before the start ("
+            return "The end (" + CharacterDate.NumberText(relation.Span.End!.Value) + ") must come after the start ("
                 + CharacterDate.NumberText(relation.Span.Start!.Value) + ").";
         }
 

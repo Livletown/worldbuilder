@@ -168,11 +168,20 @@ public sealed class FunctionColouring : IProvinceColouring, ICityColouring, IReg
             // A value's item ("v:cf-sun", format 1.16) is named by the model;
             // on the relations mode (format 1.19), each region is named after
             // its state (a partner tied in two ways is named once).
-            string? name = FunctionMapModes.IsRelationsKey(Key) && states != null
-                ? FunctionMapModes.RelationItemStateName(id, states)
-                : id.StartsWith(FunctionMapModes.ValueItemPrefix, StringComparison.Ordinal)
-                    ? FunctionMapModes.ItemLabel(id, Key, people)
-                    : people.Find(id)?.ShownName ?? people.FindLineage(id)?.FullName;
+            string? name;
+            if (FunctionMapModes.IsRelationsKey(Key) && states != null)
+            {
+                name = FunctionMapModes.RelationItemStateName(id, states);
+            }
+            else if (id.StartsWith(FunctionMapModes.ValueItemPrefix, StringComparison.Ordinal))
+            {
+                name = FunctionMapModes.ItemLabel(id, Key, people);
+            }
+            else
+            {
+                name = people.Find(id)?.ShownName ?? people.FindLineage(id)?.FullName;
+            }
+
             if (name != null && !names.Contains(name))
             {
                 names.Add(name);

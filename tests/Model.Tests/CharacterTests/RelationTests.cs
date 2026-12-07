@@ -61,7 +61,9 @@ public sealed class RelationTests
         Assert.Equal("from 1200", new DatedSpan(1200, null).InWords);
         Assert.Equal("until -5.5", new DatedSpan(null, -5.5).InWords);
         Assert.Equal("always", DatedSpan.Always.InWords);
-        Assert.True(new DatedSpan(10, 5).EndsBeforeItStarts);
+        Assert.True(new DatedSpan(10, 5).CoversNothing);
+        Assert.True(new DatedSpan(10, 10).CoversNothing);  // the end is excluded: nothing is covered
+        Assert.False(new DatedSpan(10, null).CoversNothing);
         Assert.Throws<ArgumentException>(() => new StateRelation("rl-1", "rk-1", "st-a", "st-b") { Span = new DatedSpan(double.NaN, null) });
     }
 
@@ -110,6 +112,12 @@ public sealed class RelationTests
             book.WithLeagueChanged(rhone.WithMember(new LeagueMember("st-paris") { Span = new DatedSpan(1300, null) })));
         Assert.Contains("is a member twice at once", twice.Message);
 
+        // Leaving at the very number it joined at covers nothing: refused.
+        ArgumentException empty = Assert.Throws<ArgumentException>(() =>
+            book.WithLeagueChanged(rhone.WithMemberAt(2, new LeagueMember("st-paris") { Span = new DatedSpan(1220, 1220) })));
+        Assert.Contains("before or when it joins", empty.Message);
+        Assert.Throws<ArgumentException>(() => book.WithRelation(new StateRelation("rl-y", "rk-ally", "st-a", "st-b") { Span = new DatedSpan(7, 7) }));
+
         // A state that is gone is kept and ignored, not refused.
         Assert.Single(book.WithRelation(new StateRelation("rl-x", "rk-ally", "st-gone", "st-france")).TiesAt("st-gone", 0));
     }
@@ -131,7 +139,7 @@ public sealed class RelationTests
         Assert.True(editor.Execute(new ChangeStateRelationCommand(pact with { Span = new DatedSpan(1200, 1250) })).WasDone);
         Assert.Equal(1250, editor.Characters.FindRelation("rl-1")!.Span.End);
         CommandResult backwards = editor.Execute(new ChangeStateRelationCommand(pact with { Span = new DatedSpan(1200, 1100) }));
-        Assert.Contains("The end (1100) comes before the start (1200)", backwards.RefusalReason);
+        Assert.Contains("The end (1100) must come after the start (1200)", backwards.RefusalReason);
 
         League league = new League("lg-1", "Rhone", "rk-ally", new[] { new LeagueMember("st-france") });
         Assert.True(editor.Execute(new AddLeagueCommand(league)).WasDone);

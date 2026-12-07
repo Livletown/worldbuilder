@@ -5,7 +5,8 @@
 // 1.15): what a province shows on any mode (ItemsShown, ShownInWords;
 // format 1.18 adds the state attributes' modes, which show values, not
 // holders; format 1.19 the relations mode, which shows partners), the
-// holders in words for the status line ("Robert and Hugh"), and the legend, one line per holder (or lineage, or value) with the
+// holders in words for the status line ("Robert and Hugh"), and the
+// legend, one line per holder (or lineage, or value) with the
 // number of provinces of each. Kept apart so each file stays short.
 
 using System;

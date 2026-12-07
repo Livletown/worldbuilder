@@ -75,7 +75,7 @@ public static partial class FunctionMapModes
     /// The keys of a States attribute's function map modes, in the order to
     /// list them: the rulers' and holders' modes when a state of it has a
     /// function, then one per state attribute when it has states, then
-    /// "relations" when it has states and the map has a relation or a league.
+    /// "relations" when a relation or a league names one of its states.
     /// Example: ["rulers", "rulers-lineage", "holders:Chancellor", "ruler-value:at-1", "state-value:at-2", "relations"].
     /// </summary>
     /// <param name="states">A States attribute.</param>

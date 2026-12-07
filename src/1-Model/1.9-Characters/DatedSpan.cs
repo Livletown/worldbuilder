@@ -40,10 +40,14 @@ public readonly record struct DatedSpan(double? Start, double? End)
         return started && notEnded;
     }
 
-    /// <summary>True when both numbers are known and the end comes before the start (a mistake).</summary>
-    public bool EndsBeforeItStarts
+    /// <summary>
+    /// True when both numbers are known and the end is not after the start:
+    /// the span then covers no number at all (1200 to 1200 is empty, since
+    /// the end is excluded), which is always a typing mistake.
+    /// </summary>
+    public bool CoversNothing
     {
-        get { return Start != null && End != null && End.Value < Start.Value; }
+        get { return Start != null && End != null && End.Value <= Start.Value; }
     }
 
     /// <summary>True when both numbers are finite or missing (a span must never hold infinity or "not a number").</summary>

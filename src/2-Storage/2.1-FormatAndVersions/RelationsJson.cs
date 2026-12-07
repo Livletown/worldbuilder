@@ -21,8 +21,8 @@
 //     and ignored, not refused: an older app (1.18) keeps these lists
 //     unchanged while its user removes states;
 //   - a missing ID, a relation or league of a kind not in "relationKinds",
-//     a relation joining a state to itself, numbers that end before they
-//     start, a state in one league twice at once: the file is refused
+//     a relation joining a state to itself, numbers that end before or
+//     when they start, a state in one league twice at once: the file is refused
 //     with the reason (RelationRules.cs).
 //
 // OLDER APPS: an app of format 1.18 keeps the three lists as unknown
@@ -173,6 +173,41 @@ internal static class RelationsJson
         }
 
         return leagues;
+    }
+
+    /// <summary>Adds the problems of the relations' rules (RelationRules.cs), each named after its own list.</summary>
+    /// <param name="kinds">The kinds read.</param>
+    /// <param name="relations">The relations read.</param>
+    /// <param name="leagues">The leagues read.</param>
+    /// <param name="problems">Where problems are added.</param>
+    public static void AddRuleProblems(List<RelationKind> kinds, List<StateRelation> relations, List<League> leagues, List<string> problems)
+    {
+        List<string> kindProblems = new List<string>();
+        RelationRules.AddProblems(kinds, new List<StateRelation>(), new List<League>(), kindProblems);
+        foreach (string problem in kindProblems)
+        {
+            problems.Add(FieldNames.RelationKinds + ": " + problem);
+        }
+
+        HashSet<string> kindIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (RelationKind kind in kinds)
+        {
+            kindIds.Add(kind.Id);
+        }
+
+        List<string> relationProblems = new List<string>();
+        RelationRules.AddRelationProblems(kindIds, relations, relationProblems);
+        foreach (string problem in relationProblems)
+        {
+            problems.Add(FieldNames.Relations + ": " + problem);
+        }
+
+        List<string> leagueProblems = new List<string>();
+        RelationRules.AddLeagueProblems(kindIds, leagues, leagueProblems);
+        foreach (string problem in leagueProblems)
+        {
+            problems.Add(FieldNames.Leagues + ": " + problem);
+        }
     }
 
     private static void WriteLeague(Utf8JsonWriter writer, League league)

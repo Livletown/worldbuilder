@@ -11,7 +11,8 @@
 //     kind)"), type a name, pick a colour, "Save kind"; "Remove kind"
 //     removes it with all its relations and leagues (Ctrl+Z brings all
 //     back);
-//   - "Show its relations on the map": the relations map mode, with this
+//   - "Show its relations on the map" (once the map has a relation or a
+//     league, when the relations map mode exists): that mode, with this
 //     state chosen (EditingSession.ShowRelationsOf).
 // Each button is one undo step (RelationCommands.cs, subset 1.5).
 //
@@ -67,6 +68,11 @@ public sealed partial class StatesWindow
 
         area.Children.Add(MakeLeaguesArea(state));  // StatesWindowLeagues.cs
         area.Children.Add(MakeRelationKindsRow(book));
+        if (book.Relations.Count == 0 && book.Leagues.Count == 0)
+        {
+            return area;  // the relations map mode is listed only once there is a relation or a league
+        }
+
         Button show = new Button { Content = "Show its relations on the map" };
         ToolTip.SetTip(show, "Shows the map mode \"relations\": this state's partners in the colour of each kind of relation, at the date shown.");
         show.Click += (sender, e) =>

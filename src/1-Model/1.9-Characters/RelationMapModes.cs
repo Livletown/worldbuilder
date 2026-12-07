@@ -3,7 +3,7 @@
 // WHAT: another part of the FunctionMapModes class ("partial class"): the
 // RELATIONS map mode (format 1.19, spec 2.5: "select a state, its
 // partners are coloured by relation kind"). One mode per States attribute,
-// listed last, once the map has a relation or a league:
+// listed last, once a relation or a league names one of its states:
 //   - the chosen state ("focus") is drawn in FocusColour;
 //   - each partner at the number looked at is drawn in the colour of the
 //     kind of the tie (alliance blue, war red...); a partner tied in two
@@ -139,10 +139,31 @@ public static partial class FunctionMapModes
         return stateId == null ? null : StateNameOf(states, stateId);
     }
 
-    // The relations mode is listed once the map has a relation or a league, and states.
+    // The relations mode is listed under a States attribute once a relation
+    // or a league member names one of ITS states (a map can have several
+    // States attributes; the others would show only grey).
     private static bool HasRelationsMode(AttributeDefinition states, CharacterBook book)
     {
-        return states.States.Count > 0 && (book.Relations.Count > 0 || book.Leagues.Count > 0);
+        foreach (StateRelation relation in book.Relations)
+        {
+            if (states.FindState(relation.FirstStateId) != null || states.FindState(relation.SecondStateId) != null)
+            {
+                return true;
+            }
+        }
+
+        foreach (League league in book.Leagues)
+        {
+            foreach (LeagueMember member in league.Members)
+            {
+                if (states.FindState(member.StateId) != null)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     // "relations of Runios", or "relations (click a state)" when nobody is chosen.

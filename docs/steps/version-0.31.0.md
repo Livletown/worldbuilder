@@ -17,11 +17,11 @@ File format 1.19.
     kind, with a span;
   - `League` and `LeagueMember`: a named league of one kind, with one
     entry per stay of a state (a state that leaves and joins again has two);
-  - `CharacterBookRelations.cs`: the book holds the kinds, relations and
+  - `CharacterBookRelations.cs` and `CharacterBookRelationChanges.cs`: the book holds the kinds, relations and
     leagues; `TiesAt` gives a state's partners at a number (relations
     first, then every other member of each league it is in then);
   - `RelationRules`: unique IDs, a kind that exists, two different
-    states, no end before the start, no state twice in one league at once;
+    states, an end after the start, no state twice in one league at once;
   - `RelationMapModes.cs`: the "relations" map mode.
 - **Commands** (subset 1.5, `RelationCommands.cs`, `LeagueCommands.cs`):
   add, change, remove a kind (its relations and leagues go with it), a
@@ -57,7 +57,7 @@ File format 1.19.
 - **Tests**: `RelationTests`, `RelationModeTests` (model),
   `RelationFileTests` and the 1.19 old file (storage),
   `RelationsWindowTests` (window, map mode pixels, a click choosing a
-  state, region names, export). Whole suite green locally.
+  state, region names, export). Whole suite green locally (1,394 tests).
 
 ## Decisions (inferred, easy to change; the spec left them open)
 - **Relations go both ways.** A one-way tie (tributary, vassal) is
@@ -78,7 +78,23 @@ File format 1.19.
   adds a date to the date list.
 
 ## Review (separate session, without the writer's context)
-(To be filled in after the review.)
+Ten findings. Applied: a chosen state that no longer exists (undone, or
+chosen under another States attribute) now counts as nobody chosen, so
+the mode says "click a state" instead of showing a grey map; "Show its
+relations on the map" appears only once the map has a relation or a
+league (the mode does not exist before); a span that ends at its start
+(it covers nothing) is refused, for relations and stays; a state without
+a name is called "(no name)" in the status line; the "Join" list offers
+only leagues the state is not still in; the relations mode is listed only
+under a States attribute whose states have a relation or a league; a
+nested conditional was written out; the book's relations part was split
+(questions / changes) and the file rules moved into `RelationsJson.cs`
+so files stay near 300 lines; more tests (an empty span, a missing chosen
+state, joining again after leaving).
+Written down, not changed: `CharacterBook.cs` (346 lines) and
+`StatesWindow.cs` (314) are a little over the ~300 lines guideline, as
+they grow with every part; splitting the constructors out is left for a
+tidy-up.
 
 ## Not done
 - A league cannot be renamed or change kind in the window yet (the
