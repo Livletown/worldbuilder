@@ -129,6 +129,7 @@ public sealed partial class MainWindow
             MapModeBox.SelectionChanged += (sender, e) => OnMapModePicked();
             AttributeSidePanel.StatusMessage += (sender, message) => MessageText.Text = message;
             AttributeSidePanel.AttributeCreated += (sender, attributeId) => ShowMapMode(attributeId);
+            ConnectReferenceControls();  // the "Also show" line (MainWindowReferenceMode.cs)
         }
 
         // Stop following the previous map's editor, then follow this one.
@@ -144,6 +145,7 @@ public sealed partial class MainWindow
         editor.Changed += OnMapEdited;
         editor.CharactersChanged += OnCharactersChanged;
         ShownAttributeId = null;
+        HasReferenceMode = false;  // a new map starts with no second map mode (MainWindowReferenceMode.cs)
         AttributeSidePanel.Attach(session);
         ShowHiddenMenuCheck.IsChecked = false;  // a new session lists hidden items only when asked again
         FillTagBox();
@@ -214,6 +216,7 @@ public sealed partial class MainWindow
         fillingModes = false;
         modeOrderWindow?.Refresh();  // MainWindowModeOrder.cs
         ApplyMapMode();
+        FillReferenceModes();  // the "Also show" list follows the same changes (MainWindowReferenceMode.cs)
     }
 
     // A mode picked in the list (not while the list is being filled).

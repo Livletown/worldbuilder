@@ -41,6 +41,7 @@ internal sealed class MapLayer : Control
         owner.Painter.PaintMap(context, owner.Shapes, owner.Viewport, Bounds.Size);
         owner.Painter.PaintLoneLines(context, owner.Lone, owner.Viewport, Bounds.Size);
         FeaturePainter.Paint(context, owner.Features, owner.Viewport, Bounds.Size, owner.Painter.Colouring as ICityColouring);
+        owner.Painter.PaintReferenceNames(context, owner.Shapes, owner.Viewport, Bounds.Size);  // under the shown mode's names
         owner.Painter.PaintNames(context, owner.Shapes, owner.Viewport, Bounds.Size);
     }
 }

@@ -130,7 +130,8 @@ public sealed partial class MainWindow : Window
         string name = MapArea.Map.GetProvince(provinceId).Name;
         StatusText.Text = (name.Length > 0
             ? "Under the cursor: " + name
-            : "Under the cursor: a province without a name (" + provinceId + ")") + DescribeShownValue(provinceId);
+            : "Under the cursor: a province without a name (" + provinceId + ")") + DescribeShownValue(provinceId)
+            + DescribeReferenceValue(provinceId);  // the second map mode, MainWindowReferenceMode.cs
     }
 
     /// <summary>
