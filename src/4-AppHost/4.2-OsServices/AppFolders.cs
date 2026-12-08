@@ -18,7 +18,7 @@ namespace Worldbuilder.AppHost.OsServices;
 public static class AppFolders
 {
     /// <summary>The app's own folder (created when first used, by whoever writes in it).</summary>
-    /// <returns>For example "C:\Users\Alban\AppData\Local\Worldbuilder".</returns>
+    /// <returns>For example "C:\Users\YourName\AppData\Local\Worldbuilder".</returns>
     public static string AppData()
     {
         string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
