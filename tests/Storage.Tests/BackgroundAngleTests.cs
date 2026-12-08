@@ -84,7 +84,7 @@ public sealed class BackgroundAngleTests : IDisposable
     public void A_wrong_angle_is_refused_with_its_place()
     {
         string text = MinimalFiles.Triangle.Replace("\"formatVersion\": \"1.0\",",
-            "\"formatVersion\": \"1.23\", \"background\": { \"file\": \"a.png\", \"x\": 0, \"y\": 0, \"width\": 10, \"height\": 10 },"
+            "\"formatVersion\": \"1.24\", \"background\": { \"file\": \"a.png\", \"x\": 0, \"y\": 0, \"width\": 10, \"height\": 10 },"
             + " \"backgroundAngles\": { \"a.png\": \"twelve\" },");
         MapFileException error = Assert.Throws<MapFileException>(() => MapJsonReader.Read(text));
         Assert.Contains("backgroundAngles.a.png", error.Message);

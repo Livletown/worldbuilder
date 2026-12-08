@@ -1,0 +1,176 @@
+// ParliamentCanvas.cs (subset 3.3 Interface)
+//
+// WHAT: draws the seats of a parliament view (format 1.24) on a white
+// card: one dot per seat, at the place ParliamentSeats gives (subset 1.11),
+// in the colour ParliamentPicture gives (the member's group, or light grey
+// for an empty seat). The drawing is made as large as the control allows,
+// keeping its shape. Under the mouse, a seat gets a dark ring and the
+// window is told who sits there (SeatPointed); a click on a seat with
+// someone in it raises MemberClicked.
+//
+// WHY ONE CONTROL THAT PAINTS (Render) AND NOT ONE SHAPE PER SEAT: a
+// parliament may have hundreds of seats (650 for some real ones); painting
+// them in one pass is quick, and finding the seat under the mouse is a
+// simple distance test over the list.
+//
+// WHY A WHITE CARD WHATEVER THE THEME: the seat colours come from the
+// map's values and were chosen to be seen on a light ground, as on the
+// map; the legend beside it is white too (LegendBox.cs).
+
+using System;
+using System.Collections.Generic;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
+using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Parliaments;
+
+namespace Worldbuilder.Presentation.Interface;
+
+/// <summary>Paints the seats of a parliament view (see the file header).</summary>
+public sealed class ParliamentCanvas : Control
+{
+    private const double Padding = 18;
+
+    private static readonly IBrush CardBrush = Brushes.White;
+    private static readonly IPen CardPen = new Pen(new SolidColorBrush(Color.FromRgb(0xC8, 0xCD, 0xD2)), 1);
+    private static readonly IPen SeatPen = new Pen(new SolidColorBrush(Color.FromArgb(0x55, 0, 0, 0)), 0.8);
+    private static readonly IPen PointedPen = new Pen(new SolidColorBrush(Color.FromRgb(0x20, 0x24, 0x28)), 2.2);
+
+    private SeatPlan plan = ParliamentSeats.Make(0, ParliamentLook.Hemicycle, 0);
+    private IReadOnlyList<FilledSeat> seats = new List<FilledSeat>();
+    private bool square;
+    private int pointed = -1;
+
+    /// <summary>Creates an empty canvas.</summary>
+    public ParliamentCanvas()
+    {
+        ClipToBounds = true;
+        MinHeight = 160;
+        PointerMoved += (sender, e) => SetPointedSeat(SeatAt(e.GetPosition(this)));
+        PointerExited += (sender, e) => SetPointedSeat(-1);
+        PointerPressed += (sender, e) =>
+        {
+            int index = SeatAt(e.GetPosition(this));
+            if (index >= 0 && seats[index].Member is Character member)
+            {
+                MemberClicked?.Invoke(this, member);
+            }
+        };
+    }
+
+    /// <summary>Raised with the seat under the mouse, or null when the mouse leaves the seats.</summary>
+    public event EventHandler<FilledSeat?>? SeatPointed;
+
+    /// <summary>Raised with the member of a clicked seat.</summary>
+    public event EventHandler<Character>? MemberClicked;
+
+    /// <summary>The seats shown, in the order they were filled.</summary>
+    public IReadOnlyList<FilledSeat> Seats
+    {
+        get { return seats; }
+    }
+
+    /// <summary>Where the seats are drawn.</summary>
+    public SeatPlan Plan
+    {
+        get { return plan; }
+    }
+
+    /// <summary>Shows a picture with a seat plan.</summary>
+    /// <param name="picture">Who sits where (subset 1.11).</param>
+    /// <param name="look">The function's look: layout, rows, seat shape.</param>
+    public void Show(ParliamentPicture picture, ParliamentLook look)
+    {
+        ArgumentNullException.ThrowIfNull(picture);
+        ArgumentNullException.ThrowIfNull(look);
+        seats = picture.Seats;
+        plan = ParliamentSeats.Make(seats.Count, look.Layout, look.Rows);
+        square = look.SeatShape == ParliamentLook.SquareSeats;
+        pointed = -1;
+        InvalidateVisual();
+    }
+
+    /// <summary>
+    /// The seat at a point of the control, or -1. Example: the centre of a
+    /// seat gives that seat's index in <see cref="Seats"/>.
+    /// </summary>
+    /// <param name="point">A point in the control's pixels.</param>
+    /// <returns>The seat's index, or -1 when no seat is there.</returns>
+    public int SeatAt(Point point)
+    {
+        (double scale, double left, double top) = Fit();
+        double radius = plan.SeatSize * scale / 2;
+        for (int i = 0; i < plan.Seats.Count; i++)
+        {
+            double dx = point.X - (left + (plan.Seats[i].X * scale));
+            double dy = point.Y - (top + (plan.Seats[i].Y * scale));
+            bool inside = square
+                ? Math.Abs(dx) <= radius && Math.Abs(dy) <= radius  // a square seat: its corners count too
+                : (dx * dx) + (dy * dy) <= radius * radius;
+            if (inside)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>The centre of a seat in the control's pixels (tests use it to "click" a seat).</summary>
+    /// <param name="index">The seat's index in <see cref="Seats"/>.</param>
+    /// <returns>The point.</returns>
+    public Point CentreOf(int index)
+    {
+        (double scale, double left, double top) = Fit();
+        return new Point(left + (plan.Seats[index].X * scale), top + (plan.Seats[index].Y * scale));
+    }
+
+    /// <inheritdoc />
+    public override void Render(DrawingContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        context.DrawRectangle(CardBrush, CardPen, new Rect(Bounds.Size).Deflate(0.5), 8, 8);
+        (double scale, double left, double top) = Fit();
+        double size = plan.SeatSize * scale;
+        for (int i = 0; i < plan.Seats.Count && i < seats.Count; i++)
+        {
+            Point centre = new Point(left + (plan.Seats[i].X * scale), top + (plan.Seats[i].Y * scale));
+            IBrush fill = new SolidColorBrush(Color.FromRgb(seats[i].Colour.Red, seats[i].Colour.Green, seats[i].Colour.Blue));
+            IPen pen = i == pointed ? PointedPen : SeatPen;
+            if (square)
+            {
+                context.DrawRectangle(fill, pen, new Rect(centre.X - (size / 2), centre.Y - (size / 2), size, size), size * 0.12, size * 0.12);
+            }
+            else
+            {
+                context.DrawEllipse(fill, pen, centre, size / 2, size / 2);
+            }
+        }
+    }
+
+    // The scale and the top-left corner that fit the plan in the control, centred.
+    private (double Scale, double Left, double Top) Fit()
+    {
+        double width = Math.Max(1, Bounds.Width - (2 * Padding));
+        double height = Math.Max(1, Bounds.Height - (2 * Padding));
+        double scale = Math.Min(width / plan.Width, height / plan.Height);
+        double left = Padding + ((width - (plan.Width * scale)) / 2);
+        double top = Padding + ((height - (plan.Height * scale)) / 2);
+        return (scale, left, top);
+    }
+
+    // Rings the seat under the mouse and tells the window.
+    private void SetPointedSeat(int index)
+    {
+        if (index == pointed)
+        {
+            return;
+        }
+
+        pointed = index;
+        InvalidateVisual();
+        SeatPointed?.Invoke(this, index >= 0 && index < seats.Count ? seats[index] : null);
+    }
+}

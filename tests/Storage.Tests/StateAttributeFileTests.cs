@@ -54,7 +54,7 @@ public sealed class StateAttributeFileTests
         Assert.Equal(new[] { "laws" }, book.FindStateAttribute("at-system")!.Tags);
 
         string saved = MapJsonWriter.Write(map);
-        Assert.Contains("\"formatVersion\": \"1.23\"", saved);
+        Assert.Contains("\"formatVersion\": \"1.24\"", saved);
         Assert.Contains("\"icon\": \"crown\"", saved);         // a newer app's field on an attribute is kept
         Assert.Contains("\"source\": \"chronicle\"", saved);   // ... and on a value
         Assert.Contains("\"tinctures\":7", saved);             // an attribute of a newer kind is kept whole

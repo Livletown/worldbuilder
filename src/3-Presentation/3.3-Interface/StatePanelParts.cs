@@ -2,7 +2,9 @@
 //
 // WHAT: another part of the StatePanel class ("partial class"): the small
 // pieces the card is built from: a heading in capitals ("RULER"), the
-// "name   ■ value" lines of the chosen attributes, a row of buttons, a
+// "name   ■ value" lines of the chosen attributes, the lines of the
+// assemblies (functions of several seats, each with a "Parliament"
+// button, 0.44.0), a row of buttons, a
 // name drawn as a link, and a brush of a map colour.
 //
 // WHY A SEPARATE FILE: StatePanel.cs says what the card shows and in which
@@ -58,6 +60,41 @@ public sealed partial class StatePanel
             Grid.SetRow(value, i);
             Grid.SetColumn(value, 1);
             grid.Children.Add(value);
+        }
+
+        return grid;
+    }
+
+    // One line per function of several seats: "Council of Ten   8 of 10 seats   [Parliament]".
+    private Grid MakeAssemblies(IReadOnlyList<AssemblySummary> assemblies)
+    {
+        Grid grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto") };
+        for (int i = 0; i < assemblies.Count; i++)
+        {
+            AssemblySummary assembly = assemblies[i];
+            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            TextBlock name = new TextBlock { Text = assembly.Name, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetRow(name, i);
+            grid.Children.Add(name);
+            TextBlock seats = new TextBlock
+            {
+                Text = assembly.Filled + " of " + assembly.Seats,
+                Foreground = SoftText,
+                FontSize = 12,
+                Margin = new Thickness(8, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            ToolTip.SetTip(seats, "Seats held at the date shown, of all its seats");
+            Grid.SetRow(seats, i);
+            Grid.SetColumn(seats, 1);
+            grid.Children.Add(seats);
+            Button open = new Button { Content = "Parliament", FontSize = 12, Padding = new Thickness(8, 2), Margin = new Thickness(0, 2) };
+            ToolTip.SetTip(open, "Show its seats as a parliament, coloured by party, faith or house, with a legend");
+            string functionId = assembly.FunctionId;
+            open.Click += (sender, e) => ParliamentRequested?.Invoke(this, functionId);
+            Grid.SetRow(open, i);
+            Grid.SetColumn(open, 2);
+            grid.Children.Add(open);
         }
 
         return grid;

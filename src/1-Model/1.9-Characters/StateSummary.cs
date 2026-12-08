@@ -10,6 +10,8 @@
 //       married to Margaret
 //       Faith: Catholic                (a ruler attribute the user chose)
 //     Political system: Monarchy       (a state attribute the user chose)
+//     Council of Ten: 8 of 10 seats    (functions of several seats, 0.44.0:
+//                                       each opens its parliament view)
 // The attributes shown are those whose IDs the map's look lists
 // (MapLook.StatePanelAttributes, subset 1.8): state attributes and
 // character attributes in one list, since their IDs never collide.
@@ -54,6 +56,13 @@ public sealed record SummaryLine(string AttributeId, string Name, string Value, 
 public sealed record RulerSummary(string CharacterId, string Name, MapColour Colour, string LifeInWords, double? Since,
     string? LineageId, string? LineageName, MapColour? LineageColour, IReadOnlyList<string> Spouses, IReadOnlyList<SummaryLine> Lines);
 
+/// <summary>One function of several seats of a state, as the state panel lists it (0.44.0: it opens the parliament view).</summary>
+/// <param name="FunctionId">The function's ID.</param>
+/// <param name="Name">The name to show, such as "Council of Ten".</param>
+/// <param name="Seats">Its number of seats.</param>
+/// <param name="Filled">How many are held at the number.</param>
+public sealed record AssemblySummary(string FunctionId, string Name, int Seats, int Filled);
+
 /// <summary>What the state panel says about one state (see the file header).</summary>
 public sealed class StateSummary
 {
@@ -85,6 +94,13 @@ public sealed class StateSummary
 
     /// <summary>The state attributes the user chose, in the order of the book.</summary>
     public IReadOnlyList<SummaryLine> Lines { get; private set; } = new List<SummaryLine>();
+
+    /// <summary>
+    /// The state's functions of several seats (a council, a senate), in the
+    /// order of the book, each opening its parliament view (0.44.0). The
+    /// head-of-state function is listed too when it has several seats.
+    /// </summary>
+    public IReadOnlyList<AssemblySummary> Assemblies { get; private set; } = new List<AssemblySummary>();
 
     /// <summary>
     /// The state the panel shows for a province (see the file header).
@@ -157,6 +173,7 @@ public sealed class StateSummary
         summary.SubstateCount = states.StatesDirectlyUnder(stateId).Count;
         summary.Leagues = LeagueNames(book, stateId, at);
         summary.Lines = StateLines(book, stateId, at, chosen);
+        summary.Assemblies = AssembliesOf(book, stateId, at);
         StateFunction? head = book.HeadOf(stateId);
         if (head != null)
         {
@@ -173,6 +190,21 @@ public sealed class StateSummary
         }
 
         return summary;
+    }
+
+    // The functions of several seats, with how many seats are held at the number.
+    private static List<AssemblySummary> AssembliesOf(CharacterBook book, string stateId, double at)
+    {
+        List<AssemblySummary> assemblies = new List<AssemblySummary>();
+        foreach (StateFunction function in book.FunctionsOf(stateId))
+        {
+            if (function.Seats > 1)
+            {
+                assemblies.Add(new AssemblySummary(function.Id, function.ShownName, function.Seats, book.HoldersAt(function.Id, at).Count));
+            }
+        }
+
+        return assemblies;
     }
 
     // The names of the leagues the state belongs to at the number.

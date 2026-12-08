@@ -31,7 +31,7 @@ public sealed record Subset(string Folder, string Namespace, IReadOnlyList<strin
 /// <summary>The whole tree, as a list of subsets.</summary>
 public static class ArchitectureTree
 {
-    // Namespaces of the 20 subsets, named once so the table below stays readable.
+    // Namespaces of the 21 subsets, named once so the table below stays readable.
 #pragma warning disable CS1591 // the names explain themselves
     public const string Geometry = "Worldbuilder.Model.Geometry";
     public const string TerrainStyles = "Worldbuilder.Model.TerrainStyles";
@@ -43,6 +43,7 @@ public static class ArchitectureTree
     public const string Labels = "Worldbuilder.Model.Labels";
     public const string Characters = "Worldbuilder.Model.Characters";
     public const string Generators = "Worldbuilder.Model.Generators";
+    public const string Parliaments = "Worldbuilder.Model.Parliaments";
     public const string FormatAndVersions = "Worldbuilder.Storage.FormatAndVersions";
     public const string FilesAndSaving = "Worldbuilder.Storage.FilesAndSaving";
     public const string OldFileUpgrades = "Worldbuilder.Storage.OldFileUpgrades";
@@ -55,7 +56,7 @@ public static class ArchitectureTree
     public const string Settings = "Worldbuilder.AppHost.Settings";
 #pragma warning restore CS1591
 
-    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators };
+    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments };
     private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving, OldFileUpgrades };
     private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export };
 
@@ -96,6 +97,12 @@ public static class ArchitectureTree
         // never use it. The lineage generator (spec 5.2) also takes new IDs
         // for the people it makes from 1.1 (StableIds).
         new("1-Model/1.10-Generators", Generators, new[] { Geometry, Attributes, Characters }),
+        // 1.11 (parliament view, format 1.24) places the seats of a function
+        // and colours them by its holders' lineages or values: it reads the
+        // characters (1.9) and the colours of values (1.3), and ExtraFields
+        // (1.1). It changes nothing, so it needs no 1.5; 1.3 and 1.9 must
+        // never use it.
+        new("1-Model/1.11-Parliaments", Parliaments, new[] { Geometry, Attributes, Characters }),
 
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),
