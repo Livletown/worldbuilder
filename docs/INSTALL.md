@@ -7,7 +7,12 @@ and macOS show one warning the first time. This is expected.
 1. Download `Worldbuilder-<version>-Windows-Setup.exe` from the Releases page.
 2. Open it. If Windows shows "Windows protected your PC", click
    **More info**, then **Run anyway**.
-3. Follow the installer. No administrator password is needed.
+3. Follow the installer. No administrator password is needed. The app goes
+   in a **Worldbuilder** folder (normally
+   `C:\Users\<you>\AppData\Local\Programs\Worldbuilder`). Since 0.44.1, an
+   update of an older copy kept in a "Fantasy Map" folder (the app's first
+   name) moves it to "Worldbuilder" and deletes the old folder, unless saved
+   maps are in it.
 
 No installer allowed? Download `Worldbuilder-<version>-Windows-Portable.zip`,
 unzip it anywhere, and open `Worldbuilder.exe`.
@@ -21,6 +26,8 @@ unzip it anywhere, and open `Worldbuilder.exe`.
 5. Open **System Settings > Privacy & Security**, scroll down, and click
    **Open Anyway** next to "Worldbuilder". Confirm with your password.
    From then on it opens normally.
+6. Had the very first version, called "Fantasy Map"? Drag that old app from
+   Applications to the Bin; a zip cannot remove it for you.
 
 ## Saving, opening and sharing maps (since 0.1.0)
 - **Save** (Ctrl+S, Cmd+S on Mac) keeps your map in one file ending in
