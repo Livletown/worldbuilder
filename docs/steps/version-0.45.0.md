@@ -15,11 +15,19 @@ borders and names on top, and a see-through blend. No file format change.
     on a light edge, on top of everything else; coasts are left out.
   - The names of the second mode's regions, smaller (60 %), in italics and
     purple, drawn under the shown mode's names.
-  - The blend: the second mode's colour laid over each province's fill
-    (and stripes) at the slider's strength, under the province borders.
+  - The blend: the second mode's colour mixed into each province's fill
+    at the slider's strength (plain arithmetic, `MapPainter.Mix`); striped
+    provinces get it laid over their stripes, under the border.
 - `src/3-Presentation/3.3-Interface/MainWindowReferenceMode.cs`: the
   controls; the hovered province's value in the second mode is added to the
   status line ("also: Terrain: Hills").
+- Review (a separate session): 8 findings; fixed: the slider no longer
+  remakes the second mode (its names were placed again at every step),
+  brushes are forgotten when the strength changes, the blend is mixed in
+  code so seam outlines match the mixed colour, names get a white outline,
+  controls wired in one place, a long line split. Written down: no "also:"
+  value for function modes. `MapPainter.cs` stays slightly over 300 lines
+  (it was 317 before).
 - Tests: `RenderingTests/ReferenceModeDrawingTests.cs` (borders only between
   different values, blend strength, names placed; picture
   `artifacts/visual-tests/second-map-mode.png`) and
@@ -37,6 +45,8 @@ borders and names on top, and a see-through blend. No file format change.
 - No key to switch the second mode; only the list.
 - Names of both modes can overlap when both are written in the same area.
 - The relations map mode as a second mode is drawn with no state chosen.
+- The status line gives no "also:" value for the rulers, holders and
+  relations modes.
 
 ## What to try
 Paint cultures with the Paint tool while "Also show" is set to a terrain

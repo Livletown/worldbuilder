@@ -129,6 +129,7 @@ public sealed partial class MainWindow
             MapModeBox.SelectionChanged += (sender, e) => OnMapModePicked();
             AttributeSidePanel.StatusMessage += (sender, message) => MessageText.Text = message;
             AttributeSidePanel.AttributeCreated += (sender, attributeId) => ShowMapMode(attributeId);
+            ConnectReferenceControls();  // the "Also show" line (MainWindowReferenceMode.cs)
         }
 
         // Stop following the previous map's editor, then follow this one.

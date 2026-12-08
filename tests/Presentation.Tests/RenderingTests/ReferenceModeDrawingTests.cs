@@ -107,6 +107,7 @@ public sealed class ReferenceModeDrawingTests
         MapPainter painter = new MapPainter { Reference = Terrain(map), ReferenceBorders = false, ReferenceOpacity = 0.5 };
         Province first = map.GetProvince(map.FindProvinceAt(new Position(50, 50))!);
         Color own = painter.Colouring.ColourOf(first);
+        Assert.Equal(Color.FromRgb(150, 0, 50), MapPainter.Mix(Color.FromRgb(200, 0, 0), Color.FromRgb(0, 0, 200), 0.25));
 
         using (RenderTargetBitmap image = MapImages.Paint(painter, shapes, viewport, 600, 200))
         {

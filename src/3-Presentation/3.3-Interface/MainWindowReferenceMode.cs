@@ -16,6 +16,9 @@
 // working, not part of the map; the file format does not change. A new map
 // starts with nothing chosen.
 //
+// The hovered province's value is not written for the rulers', holders'
+// and relations modes (their words depend on the shown mode's state).
+//
 // The list holds every map mode, whatever tag is chosen for the "Map mode"
 // list, so a reference never vanishes because of a tag filter. A chosen
 // mode whose attribute (or level) is deleted falls back to "(nothing)".
@@ -38,7 +41,12 @@ public sealed partial class MainWindow
     // The modes of the "Also show" list, after its first line "(nothing)".
     private List<MapModeEntry> referenceModes = new List<MapModeEntry>();
     private bool fillingReference;
-    private bool referenceConnected;
+
+    // What the painter's second mode was made for (the session, then the
+    // mode): it is made again only when one of them changes, so its names
+    // are not placed again after every edit or slider move (NameLabels.cs
+    // compares the colouring by reference).
+    private (EditingSession? Session, bool Has, string? AttributeId, string? LevelId) referenceMadeFor;
 
     /// <summary>True while a second map mode is chosen in "Also show".</summary>
     public bool HasReferenceMode { get; private set; }
@@ -61,27 +69,22 @@ public sealed partial class MainWindow
         FillReferenceModes();
     }
 
-    // Connects the controls once (called when the mode list is filled).
+    // Connects the three controls (called once, with the Map mode list, by ConnectAttributes).
     private void ConnectReferenceControls()
     {
-        if (referenceConnected)
-        {
-            return;
-        }
-
-        referenceConnected = true;
         ReferenceModeBox.SelectionChanged += (sender, e) => OnReferenceModePicked();
-        ReferenceBordersCheck.IsCheckedChanged += (sender, e) => ApplyReferenceMode();
-        ReferenceBlendSlider.ValueChanged += (sender, e) => ApplyReferenceMode();
+        ReferenceBordersCheck.IsCheckedChanged += (sender, e) => ApplyReferenceLook();
+        ReferenceBlendSlider.ValueChanged += (sender, e) => ApplyReferenceLook();
     }
 
     // Rebuilds the "Also show" list (names may have changed) and applies the choice.
     private void FillReferenceModes()
     {
-        ConnectReferenceControls();
+        AttributeBook book = session == null ? AttributeBook.Empty : session.Editor.Attributes;
+        bool showHidden = session != null && session.ShowHidden;
         Func<string, int>? deepest = session == null ? null : DeepestLevel;
-        referenceModes = InUserOrder(MapModeList.Build(session?.Editor.Attributes ?? AttributeBook.Empty, session != null && session.ShowHidden, null, deepest,
-            session?.Editor.Characters));
+        CharacterBook? people = session == null ? null : session.Editor.Characters;
+        referenceModes = InUserOrder(MapModeList.Build(book, showHidden, null, deepest, people));  // no tag: every mode
         int chosen = HasReferenceMode ? ExactPositionOf(referenceModes, ReferenceAttributeId, ReferenceLevelId) : -1;
         if (chosen < 0)
         {
@@ -135,13 +138,25 @@ public sealed partial class MainWindow
         ApplyReferenceMode();
     }
 
-    // Gives the painter the second mode and how it is shown, and redraws.
+    // Gives the painter the second mode (made again only when the choice or
+    // the map changed), then how it is shown, and redraws.
     private void ApplyReferenceMode()
     {
-        MapPainter painter = MapArea.Painter;
-        painter.Reference = HasReferenceMode && session != null ? ReferenceColouringOf(session) : null;
-        painter.ReferenceBorders = ReferenceBordersCheck.IsChecked == true;
-        painter.ReferenceOpacity = ReferenceBlendSlider.Value / 100.0;
+        (EditingSession? Session, bool Has, string? AttributeId, string? LevelId) wanted = (session, HasReferenceMode, ReferenceAttributeId, ReferenceLevelId);
+        if (wanted != referenceMadeFor)
+        {
+            referenceMadeFor = wanted;
+            MapArea.Painter.Reference = HasReferenceMode && session != null ? ReferenceColouringOf(session) : null;
+        }
+
+        ApplyReferenceLook();
+    }
+
+    // Gives the painter the check box and the slider, and redraws.
+    private void ApplyReferenceLook()
+    {
+        MapArea.Painter.ReferenceBorders = ReferenceBordersCheck.IsChecked == true;
+        MapArea.Painter.ReferenceOpacity = ReferenceBlendSlider.Value / 100.0;
         MapArea.RedrawMap();
     }
 

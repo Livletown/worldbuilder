@@ -72,6 +72,7 @@ public sealed class ReferenceModeTests
             Dispatcher.UIThread.RunJobs();
             Assert.False(view.Painter.ReferenceBorders);
             Assert.Equal(0.4, view.Painter.ReferenceOpacity, 6);
+            Assert.Same(reference, view.Painter.Reference);  // not made again, so its names are not placed again
 
             // Another edit keeps the choice.
             window.ShowMapMode(terrain.Id);

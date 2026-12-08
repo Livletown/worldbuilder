@@ -193,24 +193,18 @@ public sealed partial class MapPainter
                 IBrush fill = BrushOf(colour);
                 Pen? pen = borderPen ?? SeamPen(colour, viewport);
                 IReadOnlyList<Color>? stripes = (Colouring as IStripedColouring)?.StripesOf(province);
-                if (stripes == null && !blending)
+                if (blending)
+                {
+                    PaintBlendedProvince(context, province, outline, colour, borderPen, stripes, visible, viewport);  // MapPainterReference.cs
+                }
+                else if (stripes == null)
                 {
                     context.DrawGeometry(fill, pen, outline);
                 }
                 else
                 {
-                    // Fill, stripes, the second mode's colour (MapPainterReference.cs), then the border on top.
                     context.DrawGeometry(fill, null, outline);
-                    if (stripes != null)
-                    {
-                        PaintStripes(context, outline, visible, stripes, StripePixels / viewport.Scale);
-                    }
-
-                    if (blending)
-                    {
-                        PaintReferenceFill(context, province, outline);
-                    }
-
+                    PaintStripes(context, outline, visible, stripes, StripePixels / viewport.Scale);
                     context.DrawGeometry(null, pen, outline);
                 }
 
