@@ -29,7 +29,8 @@
 // written (PaintNames, NameLabels.cs).
 //
 // Striped provinces (format 1.11, overlapping groups) are drawn by
-// MapPainterStripes.cs.
+// MapPainterStripes.cs. A second map mode, looked at while painting
+// (0.45.0), is drawn by MapPainterReference.cs.
 
 using System;
 using System.Collections.Generic;
@@ -180,6 +181,7 @@ public sealed partial class MapPainter
         // The look may ask for faint or hidden province borders (MapPainterBorders.cs).
         BorderDisplay display = Colouring is IRegionNaming ? Look.Borders : BorderDisplay.AllProvinces;
         Pen? borderPen = ProvincePen(display, viewport);
+        bool blending = ReferenceBlends;
         using (context.PushClip(new Rect(size)))
         using (context.PushTransform(MapToScreen(viewport)))
         {
@@ -191,14 +193,24 @@ public sealed partial class MapPainter
                 IBrush fill = BrushOf(colour);
                 Pen? pen = borderPen ?? SeamPen(colour, viewport);
                 IReadOnlyList<Color>? stripes = (Colouring as IStripedColouring)?.StripesOf(province);
-                if (stripes == null)
+                if (stripes == null && !blending)
                 {
                     context.DrawGeometry(fill, pen, outline);
                 }
                 else
                 {
+                    // Fill, stripes, the second mode's colour (MapPainterReference.cs), then the border on top.
                     context.DrawGeometry(fill, null, outline);
-                    PaintStripes(context, outline, visible, stripes, StripePixels / viewport.Scale);
+                    if (stripes != null)
+                    {
+                        PaintStripes(context, outline, visible, stripes, StripePixels / viewport.Scale);
+                    }
+
+                    if (blending)
+                    {
+                        PaintReferenceFill(context, province, outline);
+                    }
+
                     context.DrawGeometry(null, pen, outline);
                 }
 
@@ -214,6 +226,8 @@ public sealed partial class MapPainter
             {
                 PaintLargerGroupBorders(context, shapes, naming, visible, level, viewport);
             }
+
+            PaintReferenceBorders(context, shapes, visible, level, viewport);  // a second map mode (MapPainterReference.cs)
         }
     }
 

@@ -37,7 +37,7 @@ public sealed class NameLabelsTests
     };
 
     // An island cut into provinces, each given the religion of the nearest seed.
-    private static MapEditor ReligionIsland()
+    internal static MapEditor ReligionIsland()
     {
         MapEditor editor = new MapEditor();
         IslandSettings settings = new IslandSettings { Radius = 1400, Provinces = 160, Seed = 4, Elongation = 0.3 };
@@ -84,7 +84,7 @@ public sealed class NameLabelsTests
         return editor;
     }
 
-    private static Position CentreOf(ProvinceMap map, Province province)
+    internal static Position CentreOf(ProvinceMap map, Province province)
     {
         List<Position> outline = map.FullLine(map.GetBorder(province.Rings[0].Steps[0].BorderId));
         foreach (BorderStep step in province.Rings[0].Steps)

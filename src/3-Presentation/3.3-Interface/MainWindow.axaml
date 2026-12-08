@@ -430,6 +430,21 @@
       </Grid>
     </Border>
 
+    <!-- 3b. Also show (0.45.0): a second map mode to look at while painting (MainWindowReferenceMode.cs),
+         on its own line above the status bar: the status bar has no room left at 1280 pixels. -->
+    <Border DockPanel.Dock="Bottom" BorderBrush="#80808080" BorderThickness="0,1,0,0" Padding="8,3">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock Text="Also show" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <ComboBox x:Name="ReferenceModeBox" Width="170"
+                  ToolTip.Tip="A second map mode to look at while you paint the shown one, for example the terrain while you paint cultures" />
+        <CheckBox x:Name="ReferenceBordersCheck" Content="Borders and names" IsChecked="True" Margin="6,0,0,0"
+                  ToolTip.Tip="Draw the borders between the second map mode's values (purple, dashed) and write the names of its regions" />
+        <TextBlock Text="See-through" VerticalAlignment="Center" Margin="8,0,4,0" />
+        <Slider x:Name="ReferenceBlendSlider" Width="140" Minimum="0" Maximum="100" Value="0" VerticalAlignment="Center"
+                ToolTip.Tip="How strongly the second map mode's colours are laid over the shown ones (0: not at all)" />
+      </StackPanel>
+    </Border>
+
     <!-- 4. The toolbox. -->
     <Border DockPanel.Dock="Left" BorderBrush="#80808080" BorderThickness="0,0,1,0" Padding="4,6">
       <StackPanel x:Name="Toolbox">
