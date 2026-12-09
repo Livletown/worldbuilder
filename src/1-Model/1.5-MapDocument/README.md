@@ -2,7 +2,7 @@
 
 **What it does.** One open map, and the ONLY way to change it: the document (geometry, styles, attributes, history together), commands (named, undoable actions), undo/redo history, and change notices for the other sets.
 
-**What it may use / must not do.** May use: 1.1 to 1.4, 1.9 (the characters it keeps), and 1.8 only for `MapLook` (how names and borders look, kept with the map since format 1.10; changed by `MapEditor.SetLook`, not an undo step, like the background image). Nothing outside the model.
+**What it may use / must not do.** May use: 1.1 to 1.4, 1.9 (the characters it keeps), 1.12 (the history texts it keeps, format 1.25), and 1.8 only for `MapLook` (how names and borders look, kept with the map since format 1.10; changed by `MapEditor.SetLook`, not an undo step, like the background image). Nothing outside the model.
 
 **Why it is built this way.** If every change goes through a command, every change can be undone and traced; there is no hidden way to modify a map.
 
@@ -48,3 +48,5 @@ Format 1.20 (flags of states): `SetStateFlagCommand` (`FlagCommands.cs`) gives o
 0.33.0 (make states, share characters and states, no format change): `MakeStatesCommand` (a time command) turns a category such as "Owner" into one state per choice with the same provinces and cities at the start and every date, in a new or an existing States attribute; the category stays. `SharedParts` takes a map's characters and States attributes (with the dates their links need) as a map with no provinces, for "Export characters and states"; `ImportSharedPartsCommand` adds such parts (with new IDs, given by the storage set) to the map, adding missing dates, in ONE undo step: it is the first command of the fifth kind, `IStatesAndCharactersCommand`, which changes the history and the characters together (`MapEditorImport.cs`).
 
 0.42.0: `RiverMagnet` now uses the general `LineMagnet` (subset 1.1); `RiverSticking` puts a new river's stroke exactly on the borders and rivers it is drawn along, styles only its free parts, and then keeps no recipe.
+
+Format 1.25 (history texts): `MapEditor.Notes` (`MapEditorNotes.cs`) holds one text per date (subset 1.12), changed only by note commands (`INoteCommand`; `SetHistoryNoteCommand` gives one date its text), each one undo step that keeps only the texts before and after (`HistoryEntry.NotesBefore/After`), like the characters. `MapDocument.Notes` carries them to the file.

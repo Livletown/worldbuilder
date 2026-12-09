@@ -41,8 +41,8 @@ be understandable by a beginner with a C# book at hand.
   format version, so older apps refuse the converted files; or (b) keep the
   old data in the file, unchanged, but ignore it in the app (not drawn, not
   used): stop reading and checking the field, so it becomes an unknown field
-  kept as it is. Limit: inside ring steps, number lists, `background` and
-  `borderStyles` unknown fields are not kept, so (b) is impossible there
+  kept as it is. Limit: inside ring steps, number lists, `background`,
+  `borderStyles` and the styled parts of history texts unknown fields are not kept, so (b) is impossible there
   without a major version. Never delete old data from the file silently.
 - Code that exists ONLY to open older file versions goes in subset 2.3 and
   nowhere else, so it can be removed for a lighter app (its README says how).

@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -242,6 +242,18 @@ public sealed class OldFileTests
         Assert.Equal(AtLeast(version, 24) ? "square" : "round", council.SeatShape);
         Assert.Equal(AtLeast(version, 24) ? "value:at-faith" : "", council.ColourBy);
         Assert.Equal(AtLeast(version, 24) ? 1 : 0, council.Extras.Count);
+        // 1.25: the history texts: one of a date (styled, with bullets and a newer field), the text
+        // before the first date, and one of a date that no longer exists (kept).
+        Model.Chronicle.HistoryNotes notes = map.Notes;
+        Assert.Equal(AtLeast(version, 25) ? 3 : 0, notes.Count);
+        Model.Chronicle.RichText crossing = notes.Find("dt-1066");
+        Assert.Equal(AtLeast(version, 25) ? "The fleet crossed the strait.\n• Westhold burned\n    • The bishop fled" : "", crossing.Text);
+        Assert.Equal(AtLeast(version, 25) ? Model.Chronicle.TextStyle.Bold : Model.Chronicle.TextStyle.None, crossing.StyleAt(4));
+        Assert.Equal(AtLeast(version, 25) ? Model.Chronicle.TextStyle.Italic | Model.Chronicle.TextStyle.Underline : Model.Chronicle.TextStyle.None,
+            crossing.StyleAt(16));
+        Assert.Equal(AtLeast(version, 25) ? 1 : 0, crossing.Extras.Count);
+        Assert.Equal(AtLeast(version, 25) ? "Before anything, the two kingdoms." : "", notes.Find(Model.Chronicle.HistoryNotes.BeforeFirstDate).Text);
+        Assert.Equal(AtLeast(version, 25), !notes.Find("dt-deleted-long-ago").IsEmpty);
         Assert.Equal(AtLeast(version, 16), people.Find("ch-edwin")?.ValueAt("at-crowned", double.NegativeInfinity)?.Yes == true);
         if (version.Major == 1 && version.Minor == 7)
         {

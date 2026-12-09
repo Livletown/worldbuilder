@@ -120,7 +120,7 @@ public sealed partial class MainWindow
             return false;
         }
 
-        ToolWindows.SaveTypedText(this);  // typing in the Characters or Lineages window goes into the file
+        SaveAllTypedText();  // typing in the history panel, the Characters or Lineages window goes into the file
 
         if (saving)
         {
@@ -172,6 +172,8 @@ public sealed partial class MainWindow
     /// <summary>Copies the map to the recovery folder now, if it has unsaved changes not yet autosaved.</summary>
     public void AutosaveNow()
     {
+        HistoryPane.SaveTypedText();  // a long piece of history typing is protected by autosave too
+
         if (files == null || session == null || !HasUnsavedChanges || session.Editor.ChangeCount == autosavedChangeCount)
         {
             return;

@@ -31,7 +31,7 @@ public sealed record Subset(string Folder, string Namespace, IReadOnlyList<strin
 /// <summary>The whole tree, as a list of subsets.</summary>
 public static class ArchitectureTree
 {
-    // Namespaces of the 21 subsets, named once so the table below stays readable.
+    // Namespaces of the 22 subsets, named once so the table below stays readable.
 #pragma warning disable CS1591 // the names explain themselves
     public const string Geometry = "Worldbuilder.Model.Geometry";
     public const string TerrainStyles = "Worldbuilder.Model.TerrainStyles";
@@ -44,6 +44,7 @@ public static class ArchitectureTree
     public const string Characters = "Worldbuilder.Model.Characters";
     public const string Generators = "Worldbuilder.Model.Generators";
     public const string Parliaments = "Worldbuilder.Model.Parliaments";
+    public const string Chronicle = "Worldbuilder.Model.Chronicle";
     public const string FormatAndVersions = "Worldbuilder.Storage.FormatAndVersions";
     public const string FilesAndSaving = "Worldbuilder.Storage.FilesAndSaving";
     public const string OldFileUpgrades = "Worldbuilder.Storage.OldFileUpgrades";
@@ -56,7 +57,7 @@ public static class ArchitectureTree
     public const string Settings = "Worldbuilder.AppHost.Settings";
 #pragma warning restore CS1591
 
-    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments };
+    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle };
     private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving, OldFileUpgrades };
     private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export };
 
@@ -74,7 +75,8 @@ public static class ArchitectureTree
         new("1-Model/1.4-Time", Time, new[] { Geometry, Attributes }),
         // 1.5 uses 1.8 only for MapLook (how names and borders look, saved with the map: format 1.10),
         // and 1.9 for the characters it keeps and changes through commands (format 1.13).
-        new("1-Model/1.5-MapDocument", MapDocument, new[] { Geometry, TerrainStyles, Attributes, Time, Labels, Characters }),
+        // and 1.12 for the history texts it keeps and changes through commands (format 1.25).
+        new("1-Model/1.5-MapDocument", MapDocument, new[] { Geometry, TerrainStyles, Attributes, Time, Labels, Characters, Chronicle }),
         // 1.6 (step 10d) splits a province; its command implements IMapCommand of 1.5.
         new("1-Model/1.6-Splitting", Splitting, new[] { Geometry, TerrainStyles, Attributes, Time, MapDocument }),
         // 1.7 (step 13) draws coasts with 1.5's DrawLineCommand and cuts
@@ -103,6 +105,10 @@ public static class ArchitectureTree
         // (1.1). It changes nothing, so it needs no 1.5; 1.3 and 1.9 must
         // never use it.
         new("1-Model/1.11-Parliaments", Parliaments, new[] { Geometry, Attributes, Characters }),
+        // 1.12 (history texts, format 1.25) stores one text per date's ID,
+        // with ExtraFields from 1.1 only: it needs neither the dates (1.4)
+        // nor the map; 1.5 holds the texts, so it must not use 1.5.
+        new("1-Model/1.12-Chronicle", Chronicle, new[] { Geometry }),
 
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),

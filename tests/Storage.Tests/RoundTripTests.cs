@@ -57,7 +57,7 @@ public sealed class RoundTripTests
         string text = MapJsonWriter.Write(TestMaps.Triangle());
         Assert.DoesNotContain("\r", text);
         Assert.Contains("Île-de-Brume", text);
-        Assert.Contains("\"formatVersion\": \"1.24\"", text);
+        Assert.Contains("\"formatVersion\": \"1.25\"", text);
         Assert.EndsWith("}\n", text);
     }
 

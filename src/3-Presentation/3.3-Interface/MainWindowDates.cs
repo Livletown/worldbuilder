@@ -172,7 +172,7 @@ public sealed partial class MainWindow
     // MainWindowToolbar.cs). Not while typing in a box, nor with other keys held.
     private bool TryDateKey(KeyEventArgs e)
     {
-        if (e.Source is Avalonia.Controls.TextBox || e.KeyModifiers != KeyModifiers.None)
+        if (IsWritingIn(e.Source) || e.KeyModifiers != KeyModifiers.None)
         {
             return false;
         }

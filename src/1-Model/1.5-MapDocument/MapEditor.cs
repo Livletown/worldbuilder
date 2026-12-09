@@ -19,7 +19,8 @@
 // autosave) are in another part of this class, MapEditorBackground.cs; the
 // attributes (step 7) in MapEditorAttributes.cs; the rivers and cities
 // (step 7b) in MapEditorFeatures.cs; the characters (format 1.13) in
-// MapEditorCharacters.cs. Map commands and feature commands are
+// MapEditorCharacters.cs; the history texts (format 1.25) in
+// MapEditorNotes.cs. Map commands and feature commands are
 // both run by Run (below), so they are recorded in exactly the same way.
 //
 // Speed: an undo step only holds the elements the command touched, so
@@ -69,6 +70,7 @@ public sealed partial class MapEditor
         Timed = document.Time;
         Features = document.Features;
         Characters = document.Characters;
+        Notes = document.Notes;
     }
 
     /// <summary>Creates an editor around a map built elsewhere (for example the demo map).</summary>
@@ -203,6 +205,20 @@ public sealed partial class MapEditor
     /// <returns>The name of the step undone, or null when there was nothing to undo.</returns>
     public string? Undo()
     {
+        StartUndoOrRedo();  // MapEditorNotes.cs: typing still in the history panel goes in first
+        try
+        {
+            return UndoStep();
+        }
+        finally
+        {
+            EndUndoOrRedo();
+        }
+    }
+
+    // The undo itself (see Undo).
+    private string? UndoStep()
+    {
         HistoryEntry? entry = History.TakeForUndo();
         if (entry == null)
         {
@@ -238,12 +254,27 @@ public sealed partial class MapEditor
             CharactersChanged?.Invoke(this, EventArgs.Empty);  // a step that changed the characters
         }
 
+        PutBackNotes(entry.NotesBefore);  // only for a step that changed the history texts
         return entry.Name;
     }
 
     /// <summary>Redoes the most recently undone step, if any, and raises Changed.</summary>
     /// <returns>The name of the step redone, or null when there was nothing to redo.</returns>
     public string? Redo()
+    {
+        StartUndoOrRedo();  // MapEditorNotes.cs: typing still in the history panel goes in first
+        try
+        {
+            return RedoStep();
+        }
+        finally
+        {
+            EndUndoOrRedo();
+        }
+    }
+
+    // The redo itself (see Redo).
+    private string? RedoStep()
     {
         HistoryEntry? entry = History.TakeForRedo();
         if (entry == null)
@@ -280,6 +311,7 @@ public sealed partial class MapEditor
             CharactersChanged?.Invoke(this, EventArgs.Empty);  // a step that changed the characters
         }
 
+        PutBackNotes(entry.NotesAfter);  // only for a step that changed the history texts
         return entry.Name;
     }
 
@@ -297,7 +329,7 @@ public sealed partial class MapEditor
         TimedAttributes attributes = Timed.OnlyProvinces(id => Map.HasProvince(id) || features.FindCity(id) != null);
         // Channel records are kept in memory only (ShapeRecord.cs).
         return new MapDocument(Map.Points, Map.Borders, recipeList, Map.Provinces, extras, Background, attributes.Starting,
-            Features.WithoutRecords(), attributes.Timeline, attributes.Log, OtherBackgrounds, Look, Characters);
+            Features.WithoutRecords(), attributes.Timeline, attributes.Log, OtherBackgrounds, Look, Characters, Notes);
     }
 
     // Puts back what a failed command touched. If even that fails, the

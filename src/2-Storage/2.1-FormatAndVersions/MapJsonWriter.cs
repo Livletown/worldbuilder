@@ -104,6 +104,7 @@ public static class MapJsonWriter
             FeaturesJson.Write(writer, map.Features, map.Time);
             LookJson.Write(writer, map.Look);
             CharactersJson.Write(writer, map.Characters);
+            NotesJson.Write(writer, map.Notes);  // format 1.25
             WriteExtras(writer, map.Extras);
             writer.WriteEndObject();
         }

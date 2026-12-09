@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.24
+# Worldbuilder map file format, version 1.25
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -35,6 +35,7 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `relations` | list | Optional, since 1.19: dated relations between two states (2.18). Written only when there is one. |
 | `leagues` | list | Optional, since 1.19: leagues of states, with members joining and leaving (2.18). Written only when there is one. |
 | `flags` | list | Optional, since 1.20: the flags of states, each from a number on; the pictures are files beside the map file (2.19). Written only when there is one. |
+| `historyNotes` | object | Optional, since 1.25: the history texts, one per date (2.20). Written only when there is one. |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -636,6 +637,45 @@ part 2.6): a state can have a new flag from a number on.
   that does not exist is kept and ignored (an older app may have removed
   the state). Unknown fields inside a flag are kept.
 
+### 2.20 History texts (since 1.25)
+
+The texts written in the history panel under the map: one per date, plus
+one for the time before the first date. An object whose field names are
+date IDs, or `start` for the text before the first date:
+
+```json
+"historyNotes": {
+  "dt-1066": {
+    "text": "The fleet crossed the strait.\n• Westhold burned",
+    "styles": [ { "from": 4, "length": 5, "bold": true } ]
+  },
+  "start": { "text": "Before anything, the two kingdoms." }
+}
+```
+
+- `text` (text): the plain text. `\n` ends a line (the app never writes
+  `\r`). A bullet line is some spaces (four per level), `• ` (a bullet and
+  a space), then the words: bullets are plain characters.
+- `styles` (list, optional): the styled parts of the text, in order, not
+  overlapping. `from` (whole number, from 0) is the first character and
+  `length` (at least 1) how many; positions count C# characters (UTF-16
+  code units: a letter outside the basic range, such as an emoji, counts
+  two). `bold`, `italic`, `underline` (true, or left out for false). A
+  part with no style is allowed and means nothing. Left out when the
+  text has no style.
+- Entries are written sorted by field name. A text with no letters is not
+  written, unless it holds fields of a newer app (those are kept).
+- `start` is never a date's ID (the app makes date IDs starting with
+  `dt-`); in a file edited by hand, a date with the ID `start` would share
+  its text with the time before the first date.
+- Rules checked on opening: a part must fit inside its text. A text whose
+  date does not exist is kept (an older app may have deleted the date; the
+  app lists such texts under "Texts of deleted dates" in the panel's "All
+  dates" view, where they can be removed by hand). Unknown fields inside
+  an entry are kept; unknown fields inside a styled part are ignored and
+  NOT kept (a part is cut and joined when the text is edited), so a new
+  kind of style must be a field of the entry.
+
 ## 3. Versions and compatibility
 
 - **Minor** version (1.0 to 1.1): only adds optional fields. Older apps open
@@ -643,7 +683,7 @@ part 2.6): a state can have a new flag from a number on.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.24`), even after opening
+- An app always saves in its own version (today `1.25`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -717,11 +757,13 @@ part 2.6): a state can have a new flag from a number on.
   1.24 (0.44.0) adds the optional function `parliament`; a 1.23 app keeps
   it as an unknown field of the function, unchanged (it has no
   parliament view).
+  1.25 (0.46.0) adds the optional `historyNotes`; a 1.24 app keeps it as
+  an unknown field, unchanged (it has no history panel).
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.24) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.25) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists
@@ -730,7 +772,7 @@ feature is removed or changed, the project owner chooses each time:
 - or KEEP the old data in the file unchanged while the app ignores it (not
   drawn, not used): the field is no longer read or checked, so it is kept
   as an unknown field. Not possible inside ring steps, number lists,
-  `background` or `borderStyles` entries, where unknown fields are refused
+  `background` or `borderStyles` entries, or the styled parts of history texts, where unknown fields are refused
   or dropped (see below), without a major version.
 
 Opening a file made by a NEWER app is not promised: a newer major version

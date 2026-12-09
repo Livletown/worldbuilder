@@ -64,6 +64,9 @@ public static class FieldNames
     /// <summary>Top-level list of the flags of states (format 1.20, optional): "flags".</summary>
     public const string Flags = "flags";
 
+    /// <summary>Top-level object of the history texts, one per date (format 1.25, optional): "historyNotes".</summary>
+    public const string HistoryNotes = "historyNotes";
+
     // A custom border style (format 1.6, step 6c).
     public const string Version = "version";
     public const string DisplayName = "displayName";
@@ -192,7 +195,7 @@ public static class FieldNames
 
     /// <summary>Fields known at the top of the file.</summary>
     public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, OtherBackgrounds, BackgroundAngles, Attributes, Rivers, Cities, Dates, BorderStyles, Look, Characters, Marriages, Lineages, Functions, Holdings, CharacterAttributes, StateAttributes, StateValues,
-        RelationKinds, Relations, Leagues, Flags };
+        RelationKinds, Relations, Leagues, Flags, HistoryNotes };
 
     /// <summary>Fields known in a point.</summary>
     public static readonly IReadOnlyList<string> KnownInPoint = new[] { Id, X, Y };
