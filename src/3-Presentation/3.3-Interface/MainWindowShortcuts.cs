@@ -13,6 +13,7 @@
 //   - Ctrl+O, Ctrl+S, Ctrl+Shift+S: open, save, save as;
 //   - 1 to 9 and 0: map modes (MainWindowMapModes.cs); L: the legend; K: the names of regions (MainWindowLook.cs);
 //   - Page Up / Page Down: previous / next date (MainWindowDates.cs);
+//   - F4: show or hide the history text under the map (MainWindowHistoryPanel.cs);
 //   - one letter picks a tool (step 10c): H pan, D draw, N draw straight,
 //     S select / move, E erase, B paint (brush), T scale and rotate,
 //     R river, C city, P split, O edit shape (step 10e), I island, G move image (step 13);
@@ -43,9 +44,15 @@ public sealed partial class MainWindow
         bool command = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
         bool shift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
         // A text box, or a list (letters jump to an entry in it), keeps its keys.
-        bool typing = e.Source is TextBox || e.Source is ComboBox || e.Source is ComboBoxItem;
+        bool typing = IsTypingIn(e.Source);  // the history text too (MainWindowHistoryPanel.cs)
         if (!command)
         {
+            if (TryHistoryPanelKey(e))
+            {
+                e.Handled = true;
+                return;
+            }
+
             if (!typing && (TryDeleteKey(e) || TryInsertKey(e) || TryMapModeKey(e) || TryNamesKey(e) || TryDateKey(e) || TryToolKey(e)))
             {
                 e.Handled = true;

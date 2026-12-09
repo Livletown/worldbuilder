@@ -76,6 +76,7 @@ public sealed partial class MainWindow
         ConnectLook(editor);
         ConnectStatePanel(session);  // MainWindowStatePanel.cs
         ConnectDates(editor);
+        HistoryPane.Connect(editor);  // the history panel under the map (0.46.0)
         ConnectFeatures();
         ConnectCustomStyles(editor);
         ConnectSplit();

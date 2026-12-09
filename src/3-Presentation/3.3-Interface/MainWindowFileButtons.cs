@@ -30,7 +30,7 @@ public sealed partial class MainWindow
     /// <returns>True when the current map may be dropped (saved, or the user said "Don't save").</returns>
     public async Task<bool> ConfirmDropChangesAsync()
     {
-        ToolWindows.SaveTypedText(this);  // typing in the Characters or Lineages window counts as a change
+        SaveAllTypedText();  // typing in the history panel, the Characters or Lineages window counts as a change
 
         // Without file services (tests), nothing could be saved anyway.
         if (!HasUnsavedChanges || files == null)
@@ -120,6 +120,8 @@ public sealed partial class MainWindow
     // put on hold (Cancel), the question asked, then the window closed again.
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
+        SaveAllTypedText();  // typing still in a box counts as an unsaved change, so the app asks before closing
+
         if (closeConfirmed || files == null)
         {
             autosaveTimer.Stop();

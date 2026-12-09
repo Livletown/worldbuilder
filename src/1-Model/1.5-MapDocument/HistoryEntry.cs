@@ -20,11 +20,15 @@
 // CHARACTERS (format 1.13): a step may also hold the book of characters
 // before and after it (CharactersBefore/After); null for steps that did
 // not change them.
+//
+// HISTORY TEXTS (format 1.25): likewise NotesBefore/NotesAfter, null for
+// steps that did not change the texts written for the dates.
 
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Chronicle;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.TerrainStyles;
 using Worldbuilder.Model.Time;
@@ -105,4 +109,10 @@ public sealed class HistoryEntry
 
     /// <summary>The characters and marriages after the step (put back by redo), or null when the step did not change them.</summary>
     public CharacterBook? CharactersAfter { get; init; }
+
+    /// <summary>The history texts before the step (put back by undo), or null when the step did not change them.</summary>
+    public HistoryNotes? NotesBefore { get; init; }
+
+    /// <summary>The history texts after the step (put back by redo), or null when the step did not change them.</summary>
+    public HistoryNotes? NotesAfter { get; init; }
 }

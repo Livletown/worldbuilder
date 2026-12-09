@@ -236,7 +236,7 @@ public sealed partial class MainWindow
     // a slider has the focus; that is wanted (the same key, everywhere).
     private bool TryMapModeKey(KeyEventArgs e)
     {
-        if (e.Source is TextBox || (e.KeyModifiers & ~KeyModifiers.Shift) != KeyModifiers.None)
+        if (IsWritingIn(e.Source) || (e.KeyModifiers & ~KeyModifiers.Shift) != KeyModifiers.None)
         {
             return false;
         }

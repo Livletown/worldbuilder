@@ -35,6 +35,7 @@ using System.Text.Json.Nodes;
 
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Chronicle;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.Labels;
 using Worldbuilder.Model.MapDocument;
@@ -123,6 +124,7 @@ public static class MapJsonReader
         (background, otherBackgrounds) = BackgroundAnglesJson.Read(top, background, otherBackgrounds, problems);  // format 1.23
         MapLook look = LookJson.Read(top, problems);
         CharacterBook characters = CharactersJson.Read(top, problems);  // format 1.13
+        HistoryNotes notes = NotesJson.Read(top, problems);  // format 1.25
         ExtraFields mapExtras = top.Extras(FieldNames.KnownAtTop);
 
         if (problems.Count > 0)
@@ -134,7 +136,7 @@ public static class MapJsonReader
         try
         {
             map = new MapDocument(points, borders, recipes, provinces, mapExtras, background, attributes, features,
-                timeline, changes, otherBackgrounds, look, characters);
+                timeline, changes, otherBackgrounds, look, characters, notes);
         }
         catch (ArgumentException broken)
         {

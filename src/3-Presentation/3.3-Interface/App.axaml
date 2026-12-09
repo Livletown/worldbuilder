@@ -16,6 +16,8 @@
   <Application.Styles>
     <!-- Compact: smaller controls and spacing, closer to Inkscape and other drawing programs (step 13). -->
     <FluentTheme DensityStyle="Compact" />
+    <!-- The look of the history panel's text editor (AvaloniaEdit, 0.46.0), to match Fluent. -->
+    <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
     <Style Selector="TextBlock.problem">
       <Setter Property="Foreground" Value="{DynamicResource ProblemTextBrush}" />
     </Style>

@@ -6,7 +6,8 @@
 // cities, (since step 9) its history: dates and dated values, (since
 // format 1.8) its other background images, kept but not shown, and (since
 // format 1.10) how names and borders look on it (MapLook, subset 1.8),
-// and (since format 1.13) its characters and marriages (subset 1.9).
+// and (since format 1.13) its characters and marriages (subset 1.9),
+// and (since format 1.25) its history texts, one per date (subset 1.12).
 //
 // WHY ONE CLASS: everything else in the app (drawing, saving, editing) needs
 // "the map" as one thing it can be handed.
@@ -28,6 +29,7 @@ using System.Collections.Generic;
 
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Chronicle;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.Labels;
 using Worldbuilder.Model.TerrainStyles;
@@ -57,6 +59,7 @@ public sealed class MapDocument
     /// <param name="otherBackgrounds">The other background images (format 1.8), not shown; null for none. Only allowed with a background.</param>
     /// <param name="look">How names and borders look (format 1.10), or null for the default look.</param>
     /// <param name="characters">The characters and marriages (format 1.13), or null for none.</param>
+    /// <param name="notes">The history texts (format 1.25), or null for none.</param>
     /// <exception cref="ArgumentException">
     /// Other background images without a shown one,
     /// A recipe names a border that does not exist, two recipes name the same border,
@@ -66,7 +69,8 @@ public sealed class MapDocument
     public MapDocument(IEnumerable<MapPoint> points, IEnumerable<Border> borders, IEnumerable<BorderRecipe> recipes,
         IEnumerable<Province> provinces, ExtraFields? extras = null, BackgroundImage? background = null,
         AttributeBook? attributes = null, MapFeatures? features = null, Timeline? timeline = null, ChangeLog? changes = null,
-        IEnumerable<BackgroundImage>? otherBackgrounds = null, MapLook? look = null, CharacterBook? characters = null)
+        IEnumerable<BackgroundImage>? otherBackgrounds = null, MapLook? look = null, CharacterBook? characters = null,
+        HistoryNotes? notes = null)
     {
         ArgumentNullException.ThrowIfNull(points);
         ArgumentNullException.ThrowIfNull(borders);
@@ -89,6 +93,7 @@ public sealed class MapDocument
 
         Look = look ?? MapLook.Default;
         Characters = characters ?? CharacterBook.Empty;
+        Notes = notes ?? HistoryNotes.Empty;
         Attributes = attributes ?? AttributeBook.Empty;
         Features = features ?? MapFeatures.Empty;
         Time = new TimedAttributes(Attributes, timeline ?? Timeline.Empty, changes ?? ChangeLog.Empty);
@@ -156,6 +161,9 @@ public sealed class MapDocument
     /// <summary>The characters and marriages (format 1.13); empty for older files.</summary>
     public CharacterBook Characters { get; }
 
+    /// <summary>The history texts, one per date (format 1.25); empty for older files.</summary>
+    public HistoryNotes Notes { get; }
+
     /// <summary>The rivers and cities (step 7b).</summary>
     public MapFeatures Features { get; }
 
@@ -169,7 +177,7 @@ public sealed class MapDocument
     public MapDocument WithBackground(BackgroundImage? background, IEnumerable<BackgroundImage>? otherBackgrounds = null)
     {
         return new MapDocument(Points, Borders, Recipes, Provinces, Extras, background, Attributes, Features, Time.Timeline, Time.Log,
-            otherBackgrounds ?? OtherBackgrounds, Look, Characters);
+            otherBackgrounds ?? OtherBackgrounds, Look, Characters, Notes);
     }
 
     /// <summary>Creates a map with nothing on it.</summary>

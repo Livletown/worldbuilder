@@ -1,6 +1,6 @@
 {
   "format": "worldbuilder-map",
-  "formatVersion": "1.24",
+  "formatVersion": "1.25",
   "attributes": [
     {
       "id": "at-culture",
@@ -312,5 +312,20 @@
       "x": 150,
       "y": 80
     }
-  ]
+  ],
+  "historyNotes": {
+    "dt-1066": {
+      "text": "The Crossing: the fleet of Eastmarch crosses the strait.\n• Westhold burns\n• The old king flees north",
+      "styles": [
+        {
+          "from": 4,
+          "length": 8,
+          "bold": true
+        }
+      ]
+    },
+    "start": {
+      "text": "Two kingdoms share the island in peace."
+    }
+  }
 }
