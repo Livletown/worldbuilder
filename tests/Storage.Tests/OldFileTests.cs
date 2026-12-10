@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -254,6 +254,16 @@ public sealed class OldFileTests
         Assert.Equal(AtLeast(version, 25) ? 1 : 0, crossing.Extras.Count);
         Assert.Equal(AtLeast(version, 25) ? "Before anything, the two kingdoms." : "", notes.Find(Model.Chronicle.HistoryNotes.BeforeFirstDate).Text);
         Assert.Equal(AtLeast(version, 25), !notes.Find("dt-deleted-long-ago").IsEmpty);
+        // 1.26: the timeline: two periods (one on a second row), an event at a day and an event
+        // over a span, and the rulers row of the High Kingdom.
+        Model.Chronicle.TimelineBook timeline = map.TimelineBook;
+        Assert.Equal(AtLeast(version, 26) ? 2 : 0, timeline.Periods.Count);
+        Assert.Equal(AtLeast(version, 26) ? 2 : 0, timeline.Events.Count);
+        Assert.Equal(AtLeast(version, 26) ? "st-high-kingdom" : null, timeline.RulersStateId);
+        Assert.Equal(AtLeast(version, 26) ? 1 : 0, timeline.FindPeriod("tp-river-war")?.Row ?? 0);
+        Assert.Equal(AtLeast(version, 26) ? 1 : 0, timeline.FindPeriod("tp-old-kingdoms")?.Extras.Count ?? 0);
+        Assert.Equal(AtLeast(version, 26) ? "14/10/1066" : "", timeline.FindEvent("te-crossing")?.At.ToString() ?? "");
+        Assert.Equal(AtLeast(version, 26), timeline.FindEvent("te-siege")?.IsSpan == true);
         Assert.Equal(AtLeast(version, 16), people.Find("ch-edwin")?.ValueAt("at-crowned", double.NegativeInfinity)?.Yes == true);
         if (version.Major == 1 && version.Minor == 7)
         {

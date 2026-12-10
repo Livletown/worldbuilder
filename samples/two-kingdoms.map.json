@@ -1,6 +1,6 @@
 {
   "format": "worldbuilder-map",
-  "formatVersion": "1.25",
+  "formatVersion": "1.26",
   "attributes": [
     {
       "id": "at-culture",
@@ -327,5 +327,56 @@
     "start": {
       "text": "Two kingdoms share the island in peace."
     }
+  },
+  "timeline": {
+    "periods": [
+      {
+        "id": "tp-two-kingdoms",
+        "name": "The two kingdoms",
+        "from": {
+          "year": 1000
+        },
+        "to": {
+          "year": 1066
+        },
+        "colour": "#78c8e6",
+        "text": "Westmarch and Estval share the island."
+      },
+      {
+        "id": "tp-eastmarch",
+        "name": "Eastmarch rule",
+        "from": {
+          "year": 1066
+        },
+        "to": {
+          "year": 1204
+        },
+        "colour": "#e6a078"
+      }
+    ],
+    "events": [
+      {
+        "id": "te-crossing",
+        "title": "The Crossing",
+        "at": {
+          "year": 1066,
+          "month": 10,
+          "day": 14
+        },
+        "colour": "#e65a3c"
+      },
+      {
+        "id": "te-revolt",
+        "title": "Revolt in the north",
+        "at": {
+          "year": 1120
+        },
+        "until": {
+          "year": 1124,
+          "month": 6
+        },
+        "colour": "#e65a3c"
+      }
+    ]
   }
 }

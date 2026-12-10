@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.25
+# Worldbuilder map file format, version 1.26
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -36,6 +36,7 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `leagues` | list | Optional, since 1.19: leagues of states, with members joining and leaving (2.18). Written only when there is one. |
 | `flags` | list | Optional, since 1.20: the flags of states, each from a number on; the pictures are files beside the map file (2.19). Written only when there is one. |
 | `historyNotes` | object | Optional, since 1.25: the history texts, one per date (2.20). Written only when there is one. |
+| `timeline` | object | Optional, since 1.26: the timeline's periods, events and rulers row (2.21). Written only when there is one. |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -676,6 +677,47 @@ date IDs, or `start` for the text before the first date:
   NOT kept (a part is cut and joined when the text is edited), so a new
   kind of style must be a field of the entry.
 
+### 2.21 Timeline (since 1.26)
+
+The timeline panel under the map (like a school history frieze): periods
+drawn as coloured bands, events at a date or over a span, and an optional
+row of a state's rulers.
+
+```json
+"timeline": {
+  "rulersOf": "st-high-kingdom",
+  "periods": [
+    { "id": "tp-1a2b3c", "name": "The old kingdoms", "from": { "year": 1000 },
+      "to": { "year": 1204 }, "colour": "#78c8e6", "row": 1, "text": "Two crowns." }
+  ],
+  "events": [
+    { "id": "te-4d5e6f", "title": "The crossing", "at": { "year": 1066, "month": 10, "day": 14 },
+      "colour": "#e65a3c" },
+    { "id": "te-7a8b9c", "title": "Siege", "at": { "year": 1101 }, "until": { "year": 1103, "month": 6 },
+      "colour": "#e65a3c", "text": "Two long winters." }
+  ]
+}
+```
+
+- A date is an object: `year` (whole number, may be negative), `month`
+  (1 to 12, optional) and `day` (1 to 31, optional, only with a month). A
+  date without a month means the whole year. On the axis a month is 1/12
+  of a year and a day 1/372 (every month counts 31 days: the app knows no
+  calendar, since a fantasy world has its own).
+- `rulersOf` (state ID, optional): the state whose rulers (holders of its
+  head-of-state function, 2.15) are drawn as a row under the periods. A
+  state that does not exist is kept; the row is then empty.
+- A period: `id` (`tp-...`), `name` (not empty), `from` and `to` (dates,
+  `to` not before `from`), `colour` (`#rrggbb`), `row` (0 to 4, left out
+  when 0: row 0 is the main band, rows 1 to 4 the sub-periods under it),
+  `text` (optional, written inside the band).
+- An event: `id` (`te-...`), `title` (not empty), `at` (date), `until`
+  (date, only for an event over a span, not before `at`), `colour`,
+  `text` (optional).
+- Two entries with the same ID refuse the file. Unknown fields of the
+  `timeline` object, of a period and of an event are kept; unknown fields
+  inside a date are ignored and NOT kept.
+
 ## 3. Versions and compatibility
 
 - **Minor** version (1.0 to 1.1): only adds optional fields. Older apps open
@@ -683,7 +725,7 @@ date IDs, or `start` for the text before the first date:
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.25`), even after opening
+- An app always saves in its own version (today `1.26`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -759,11 +801,13 @@ date IDs, or `start` for the text before the first date:
   parliament view).
   1.25 (0.46.0) adds the optional `historyNotes`; a 1.24 app keeps it as
   an unknown field, unchanged (it has no history panel).
+  1.26 (0.47.0) adds the optional `timeline`; a 1.25 app keeps it as an
+  unknown field, unchanged (it has no timeline panel).
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.25) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.26) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

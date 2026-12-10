@@ -283,7 +283,7 @@
           "Avalonia.AvaloniaEdit": "[12.0.0, )",
           "Avalonia.Fonts.Inter": "[12.2.1, )",
           "Avalonia.Themes.Fluent": "[12.2.1, )",
-          "Worldbuilder.Model": "[0.46.0, )"
+          "Worldbuilder.Model": "[0.47.0, )"
         }
       },
       "Avalonia": {
