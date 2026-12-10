@@ -49,6 +49,8 @@ public sealed partial class TimelinePanel
             Save(draft, id, ExtraFields.None, kind == TimelineFormKind.Period ? "New period" : "New event");
             canvas.Select(id);
         }
+
+        canvas.Focus();  // so Delete now removes the selected item, never the map's provinces
     }
 
     /// <summary>Opens the form of an existing period or event; saves or deletes it after OK or Delete.</summary>
@@ -79,6 +81,8 @@ public sealed partial class TimelinePanel
         {
             Save(draft, id, extras, period != null ? "Change period" : "Change event");
         }
+
+        canvas.Focus();
     }
 
     private static string? Check(TimelineDraft draft, string id, ExtraFields extras)

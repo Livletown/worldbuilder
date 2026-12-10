@@ -70,7 +70,7 @@ public sealed record TimelineEvent
     /// <summary>The colour of its box's frame and link.</summary>
     public MapColour Colour { get; init; } = DefaultColour;
 
-    /// <summary>A short text in the box under the title (lines end with "\n"; "" for none).</summary>
+    /// <summary>A short text about the event, shown when the mouse rests on its box and in its form (lines end with "\n"; "" for none).</summary>
     public string Text { get; init; } = "";
 
     /// <summary>Fields written by a newer app version, kept unchanged.</summary>

@@ -108,7 +108,7 @@ public sealed class TimelineDraft
             return problem;
         }
 
-        period = new TimelinePeriod(id, Name.Trim(), start!, end!) { Colour = colour, Row = Math.Clamp(Row, 0, TimelinePeriod.MaxRow), Text = Text.Trim(), Extras = extras };
+        period = new TimelinePeriod(id, Name.Trim(), start!, end!) { Colour = colour, Row = Math.Clamp(Row, 0, TimelinePeriod.MaxRow), Text = CleanText(), Extras = extras };
         return null;
     }
 
@@ -126,8 +126,15 @@ public sealed class TimelineDraft
             return problem;
         }
 
-        item = new TimelineEvent(id, Name.Trim(), start!, end) { Colour = colour, Text = Text.Trim(), Extras = extras };
+        item = new TimelineEvent(id, Name.Trim(), start!, end) { Colour = colour, Text = CleanText(), Extras = extras };
         return null;
+    }
+
+    // The text without spaces around it, lines ending with "\n" only (a text box on Windows
+    // writes "\r\n"; the same map saved on Windows and macOS must give the same file).
+    private string CleanText()
+    {
+        return Text.Replace("\r\n", "\n").Replace("\r", "\n").Trim();
     }
 
     // The checks every form shares: a name, the dates, the colour.

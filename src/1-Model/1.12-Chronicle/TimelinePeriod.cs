@@ -8,8 +8,9 @@
 // WHY ROWS: periods inside periods (the kings of the "Restoration") go on
 // a row under the main band, as in the picture. Row 0 is the main band,
 // row 1 the one under it, and so on (at most MaxRow). The author picks the
-// row; two periods of one row may overlap (the panel then draws them
-// side by side in that row: inferred, it keeps the rows the author chose).
+// row; two periods of one row may overlap: the panel then draws the later
+// one in the list over the other (it keeps the rows the author chose), so
+// overlapping periods are best put on different rows.
 //
 // Never changed in place: "with" expressions make changed copies.
 

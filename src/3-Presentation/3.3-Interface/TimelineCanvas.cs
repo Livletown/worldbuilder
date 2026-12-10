@@ -188,12 +188,12 @@ public sealed partial class TimelineCanvas : Control
 
     private void DrawBand(DrawingContext context, TimelineBox box)
     {
-        Color colour = ColourOf(box.Colour);
+        Color colour = TimelineColours.Of(box.Colour);
         IBrush fill = new SolidColorBrush(colour, box.Kind == TimelinePart.Reign ? 0.75 : 1);
         bool selected = box.Id == SelectedId;
-        IPen outline = selected ? new Pen(SelectedBrush, 2.5) : new Pen(new SolidColorBrush(Darker(colour)), 1);
+        IPen outline = selected ? new Pen(SelectedBrush, 2.5) : new Pen(new SolidColorBrush(TimelineColours.Darker(colour)), 1);
         context.DrawRectangle(fill, outline, box.Area, 3, 3);
-        IBrush textBrush = IsLight(colour) ? Brushes.Black : Brushes.White;
+        IBrush textBrush = TimelineColours.IsLight(colour) ? Brushes.Black : Brushes.White;
         using (context.PushClip(box.Area.Deflate(2)))
         {
             bool tall = box.Area.Height >= TimelineLayout.MainRowHeight;
@@ -211,7 +211,7 @@ public sealed partial class TimelineCanvas : Control
 
     private void DrawEvent(DrawingContext context, TimelineBox box, IBrush ink)
     {
-        Color colour = ColourOf(box.Colour);
+        Color colour = TimelineColours.Of(box.Colour);
         IPen link = new Pen(new SolidColorBrush(colour), 1.5);
         if (box.AxisTo != null)
         {
@@ -223,7 +223,7 @@ public sealed partial class TimelineCanvas : Control
         context.DrawEllipse(new SolidColorBrush(colour), null, new Point(box.AxisFrom, layout.AxisY), 3.5, 3.5);
         bool selected = box.Id == SelectedId;
         IPen outline = selected ? new Pen(SelectedBrush, 2.5) : new Pen(new SolidColorBrush(colour), 1.5);
-        context.DrawRectangle(new SolidColorBrush(Lighter(colour)), outline, box.Area, 3, 3);
+        context.DrawRectangle(new SolidColorBrush(TimelineColours.Lighter(colour)), outline, box.Area, 3, 3);
         using (context.PushClip(box.Area.Deflate(1)))
         {
             context.DrawText(Words(box.Title, FontSize, FontWeight.Normal, Brushes.Black), new Point(box.Area.Left + 6, box.Area.Top + 3));
@@ -251,9 +251,10 @@ public sealed partial class TimelineCanvas : Control
         if (View.ShowsMonths)
         {
             IPen thin = new Pen(ink, 0.7);
-            for (double month = Math.Floor(firstShown * 12) / 12; View.X(month) <= width; month += 1.0 / 12)
+            // Counted in whole months (not by adding 1/12 again and again, which drifts).
+            for (long month = (long)Math.Floor(firstShown * 12); View.X(month / 12.0) <= width; month++)
             {
-                double x = View.X(month);
+                double x = View.X(month / 12.0);
                 context.DrawLine(thin, new Point(x, y - 2), new Point(x, y + 2));
             }
         }
@@ -293,27 +294,5 @@ public sealed partial class TimelineCanvas : Control
     {
         Typeface face = new Typeface(FontFamily.Default, FontStyle.Normal, weight);
         return new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, face, size, brush);
-    }
-
-    private static Color ColourOf(MapColour colour)
-    {
-        return Color.FromRgb(colour.Red, colour.Green, colour.Blue);
-    }
-
-    // Light colours get black writing, dark ones white (the usual luminance weights of ITU-R BT.601).
-    private static bool IsLight(Color colour)
-    {
-        return 0.299 * colour.R + 0.587 * colour.G + 0.114 * colour.B > 140;
-    }
-
-    private static Color Darker(Color colour)
-    {
-        return Color.FromRgb((byte)(colour.R * 0.6), (byte)(colour.G * 0.6), (byte)(colour.B * 0.6));
-    }
-
-    // An event box is a pale shade of its colour, so its black title stays readable.
-    private static Color Lighter(Color colour)
-    {
-        return Color.FromRgb((byte)(colour.R + (255 - colour.R) * 0.7), (byte)(colour.G + (255 - colour.G) * 0.7), (byte)(colour.B + (255 - colour.B) * 0.7));
     }
 }

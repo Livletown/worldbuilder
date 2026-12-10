@@ -55,7 +55,7 @@ public sealed record TimelineView(double FirstYear, double PixelsPerYear)
     {
         double kept = PositionAt(x);
         double pixels = Math.Clamp(PixelsPerYear * factor, MinPixelsPerYear, MaxPixelsPerYear);
-        return new TimelineView(kept - x / pixels, pixels);
+        return new TimelineView(Limited(kept - x / pixels), pixels);
     }
 
     /// <summary>The view moved sideways by some pixels (dragging the background).</summary>
@@ -63,7 +63,14 @@ public sealed record TimelineView(double FirstYear, double PixelsPerYear)
     /// <returns>The new view.</returns>
     public TimelineView Panned(double pixels)
     {
-        return this with { FirstYear = FirstYear - pixels / PixelsPerYear };
+        return this with { FirstYear = Limited(FirstYear - pixels / PixelsPerYear) };
+    }
+
+    // The left edge stays within the years a date may have (TimelineDate.MaxYear), so the
+    // axis arithmetic never reaches numbers too large for whole numbers or exact fractions.
+    private static double Limited(double firstYear)
+    {
+        return Math.Clamp(firstYear, -2.0 * Worldbuilder.Model.Chronicle.TimelineDate.MaxYear, 2.0 * Worldbuilder.Model.Chronicle.TimelineDate.MaxYear);
     }
 
     /// <summary>A view showing every given place, with a margin on both sides.</summary>

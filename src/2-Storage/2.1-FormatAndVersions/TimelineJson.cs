@@ -8,7 +8,8 @@
 //                    "to": { "year": 1815 }, "colour": "#E04040", "row": 0, "text": "Wars" } ],
 //     "events": [ { "id": "te-1", "title": "Waterloo", "at": { "year": 1815, "month": 6, "day": 18 },
 //                   "colour": "#C03030" },
-//                 { "id": "te-2", "title": "World War", "at": { "year": 1914 }, "until": { "year": 1918 } } ] }
+//                 { "id": "te-2", "title": "World War", "at": { "year": 1914 }, "until": { "year": 1918 },
+//                   "colour": "#806040" } ] }
 // A date is { "year" } with an optional "month" (1 to 12) and "day" (1 to
 // 31, only with a month). "row" is left out for 0 and "text" for none;
 // "until" only for an event over a span. Nothing is written for a map

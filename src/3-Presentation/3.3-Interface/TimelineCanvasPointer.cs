@@ -99,13 +99,22 @@ public sealed partial class TimelineCanvas
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            return;  // only the left button selects, drags and opens
+        }
+
         Focus();
         Point point = e.GetPosition(this);
         TimelineBox? box = layout?.HitTest(point);
         bool editable = box != null && box.Kind != TimelinePart.Reign;
         if (e.ClickCount == 2)
         {
-            OnDoubleClick(editable ? box : null, point);
+            if (box == null || editable)
+            {
+                OnDoubleClick(box, point);  // a reign is not changed here (it comes from the functions)
+            }
+
             e.Handled = true;
             return;
         }
@@ -139,6 +148,7 @@ public sealed partial class TimelineCanvas
         base.OnPointerMoved(e);
         if (dragKind == DragKind.None)
         {
+            ShowTextUnderMouse(e.GetPosition(this));
             return;
         }
 
@@ -183,6 +193,19 @@ public sealed partial class TimelineCanvas
         }
 
         Redraw();
+    }
+
+    /// <inheritdoc />
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        if (dragKind != DragKind.None)
+        {
+            // The mouse was taken away (another window came up): the drag is given up, nothing is sent.
+            dragKind = DragKind.None;
+            dragged = null;
+            Redraw();
+        }
     }
 
     /// <inheritdoc />
@@ -237,64 +260,5 @@ public sealed partial class TimelineCanvas
         }
 
         return DragKind.Move;
-    }
-
-    // The pressed item with its dates moved by some years (as precise as the zoom allows).
-    private object? MovedBy(double years)
-    {
-        if (original is TimelinePeriod period)
-        {
-            TimelineDate start = period.Start;
-            TimelineDate end = period.End;
-            if (dragKind != DragKind.EndEdge)
-            {
-                start = Snap(period.Start.Position + years);
-            }
-
-            if (dragKind != DragKind.StartEdge)
-            {
-                end = Snap(period.End.Position + years);
-            }
-
-            if (end.Position < start.Position)
-            {
-                // An edge dragged past the other: the period shrinks to one instant instead.
-                if (dragKind == DragKind.StartEdge)
-                {
-                    start = end;
-                }
-                else
-                {
-                    end = start;
-                }
-            }
-
-            return period.WithDates(start, end);
-        }
-
-        if (original is TimelineEvent item)
-        {
-            TimelineDate at = Snap(item.At.Position + years);
-            TimelineDate? until = item.Until == null ? null : Snap(item.Until.Position + years);
-            if (until != null && until.Position < at.Position)
-            {
-                until = at;
-            }
-
-            return item.WithDates(at, until);
-        }
-
-        return null;
-    }
-
-    // The timeline with the dragged item at its new place.
-    private TimelineBook WithDragged(TimelineBook book)
-    {
-        if (dragged is TimelinePeriod period)
-        {
-            return book.WithPeriod(period);
-        }
-
-        return dragged is TimelineEvent item ? book.WithEvent(item) : book;
     }
 }

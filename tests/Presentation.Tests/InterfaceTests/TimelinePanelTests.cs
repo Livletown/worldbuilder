@@ -110,6 +110,14 @@ public sealed class TimelinePanelTests
             Assert.Equal("Remove event", editor.Undo());
             Assert.Equal("Move event", editor.Undo());
             Assert.Equal(new TimelineDate(1020), editor.TimelineBook.FindEvent("te-1")!.At);
+
+            // A date with a day keeps its day when moved by whole years (the panel shows years only).
+            editor.Execute(new PutEventCommand(new TimelineEvent("te-2", "Crossing", new TimelineDate(1050, 10, 14))));
+            Dispatcher.UIThread.RunJobs();
+            window.CaptureRenderedFrame();
+            TimelineBox crossing = panel.Canvas.Layout!.Boxes.Single(found => found.Id == "te-2");
+            Drag(window, panel, crossing.Area.Center, crossing.Area.Center + new Point(-50, 0));  // 5 years earlier
+            Assert.Equal(new TimelineDate(1045, 10, 14), editor.TimelineBook.FindEvent("te-2")!.At);
         }
         finally
         {

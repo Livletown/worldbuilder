@@ -30,13 +30,25 @@ public sealed record TimelineDate
     /// <summary>How many days every month is given on the axis (see the file header).</summary>
     public const int DaysPerMonth = 31;
 
+    /// <summary>
+    /// The largest year allowed, before or after year 0 (one billion): far
+    /// beyond any world's history, and small enough that a date dragged or
+    /// counted in days never leaves the range of whole numbers.
+    /// </summary>
+    public const int MaxYear = 1_000_000_000;
+
     /// <summary>Creates a date.</summary>
     /// <param name="year">The year (may be negative).</param>
     /// <param name="month">The month, 1 to 12, or null for a whole year.</param>
     /// <param name="day">The day, 1 to 31, or null; a day needs a month.</param>
-    /// <exception cref="ArgumentException">A month or day out of range, or a day without a month.</exception>
+    /// <exception cref="ArgumentException">A year beyond <see cref="MaxYear"/>, a month or day out of range, or a day without a month.</exception>
     public TimelineDate(int year, int? month = null, int? day = null)
     {
+        if (year < -MaxYear || year > MaxYear)
+        {
+            throw new ArgumentException("A year is from -1,000,000,000 to 1,000,000,000.", nameof(year));
+        }
+
         if (month != null && (month < 1 || month > 12))
         {
             throw new ArgumentException("A month is from 1 to 12.", nameof(month));
@@ -127,7 +139,7 @@ public sealed record TimelineDate
         int year = numbers[parts.Length - 1];
         int? month = parts.Length >= 2 ? numbers[parts.Length - 2] : null;
         int? day = parts.Length == 3 ? numbers[0] : null;
-        if ((month != null && (month < 1 || month > 12)) || (day != null && (day < 1 || day > DaysPerMonth)))
+        if ((month != null && (month < 1 || month > 12)) || (day != null && (day < 1 || day > DaysPerMonth)) || Math.Abs((long)year) > MaxYear)
         {
             return false;
         }
@@ -146,6 +158,7 @@ public sealed record TimelineDate
     /// <returns>The nearest date of that precision.</returns>
     public static TimelineDate Nearest(double position, bool withMonth, bool withDay)
     {
+        position = Math.Clamp(position, -MaxYear, MaxYear);  // a drag never goes past the years allowed
         if (!withMonth)
         {
             return new TimelineDate((int)Math.Round(position, MidpointRounding.AwayFromZero));

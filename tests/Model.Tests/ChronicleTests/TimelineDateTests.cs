@@ -37,6 +37,7 @@ public sealed class TimelineDateTests
     [InlineData(1804, 0, null)]
     [InlineData(1804, 5, 32)]
     [InlineData(1804, null, 3)]
+    [InlineData(TimelineDate.MaxYear + 1, null, null)]
     public void Impossible_dates_are_refused(int year, int? month, int? day)
     {
         Assert.Throws<ArgumentException>(() => new TimelineDate(year, month, day));
@@ -63,6 +64,7 @@ public sealed class TimelineDateTests
     [InlineData("13/1804")]
     [InlineData("1/2/3/4")]
     [InlineData("-1/1804")]
+    [InlineData("2000000000")]
     public void Wrong_typed_dates_are_refused(string? typed)
     {
         Assert.False(TimelineDate.TryParse(typed, out TimelineDate? date));
@@ -76,6 +78,7 @@ public sealed class TimelineDateTests
         Assert.Equal(new TimelineDate(1804, 7), TimelineDate.Nearest(1804.5, true, false));
         Assert.Equal(new TimelineDate(1804, 1, 1), TimelineDate.Nearest(1804.0001, true, true));
         Assert.Equal(new TimelineDate(-1, 12), TimelineDate.Nearest(-0.06, true, false));
+        Assert.Equal(new TimelineDate(TimelineDate.MaxYear, 1), TimelineDate.Nearest(5e9, true, false));  // never past the years allowed
         TimelineDate day = new TimelineDate(1804, 5, 18);
         Assert.Equal(day, TimelineDate.Nearest(day.Position, true, true));
     }
