@@ -106,9 +106,11 @@ public static class ArchitectureTree
         // never use it.
         new("1-Model/1.11-Parliaments", Parliaments, new[] { Geometry, Attributes, Characters }),
         // 1.12 (history texts, format 1.25) stores one text per date's ID,
-        // with ExtraFields from 1.1 only: it needs neither the dates (1.4)
-        // nor the map; 1.5 holds the texts, so it must not use 1.5.
-        new("1-Model/1.12-Chronicle", Chronicle, new[] { Geometry }),
+        // with ExtraFields from 1.1: it needs neither the dates (1.4) nor
+        // the map; 1.5 holds the texts, so it must not use 1.5. The
+        // timeline (format 1.26) also takes colours (MapColour) from 1.3
+        // and new IDs from 1.1 (StableIds); 1.3 must never use 1.12.
+        new("1-Model/1.12-Chronicle", Chronicle, new[] { Geometry, Attributes }),
 
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),
