@@ -23,7 +23,8 @@
       shown map mode floating in its lower-left corner (step 8; L hides it),
       and the state panel in its top-right corner (0.39.0, StatePanel.cs);
     - under the map, when shown: the history panel (0.46.0, HistoryPanel.cs),
-      where the text of each date is written.
+      where the text of each date is written, and under it the timeline panel (0.47.0,
+      TimelinePanel.cs): periods, events and a rulers row on a year axis.
   The control names (x:Name) are the ones the code and the tests use; most
   are unchanged from before step 13, only their place moved.
 -->
@@ -209,6 +210,12 @@
                     ToolTip.Tip="A panel under the map to write what happens at each date (bold, italic, underline, bullets)">
             <MenuItem.Icon>
               <CheckBox x:Name="HistoryPanelMenuCheck" IsChecked="False" IsHitTestVisible="False" />
+            </MenuItem.Icon>
+          </MenuItem>
+          <MenuItem x:Name="TimelinePanelMenuItem" Header="Show the _timeline" InputGesture="F5" Click="OnTimelinePanelMenuClick"
+                    ToolTip.Tip="A panel under the map with periods, events and a rulers row on a year axis, like a history frieze">
+            <MenuItem.Icon>
+              <CheckBox x:Name="TimelinePanelMenuCheck" IsChecked="False" IsHitTestVisible="False" />
             </MenuItem.Icon>
           </MenuItem>
           <MenuItem x:Name="LookMenuItem" Header="Names and borders _look..." Click="OnLookMenuClick" />
@@ -433,6 +440,8 @@
           <Button x:Name="NextDateButton" Content="▶" ToolTip.Tip="Next date (Page Down)" />
           <ToggleButton x:Name="HistoryPanelButton" Content="History text" Margin="6,0,0,0" Click="OnHistoryPanelButtonClick"
                         ToolTip.Tip="Show or hide the panel under the map where you write what happens at each date (F4)" />
+          <ToggleButton x:Name="TimelinePanelButton" Content="Timeline" Margin="4,0,0,0" Click="OnTimelinePanelButtonClick"
+                        ToolTip.Tip="Show or hide the timeline under the map: periods, events and a rulers row (F5)" />
           <Border Classes="separator" />
         </StackPanel>
         <TextBlock x:Name="MessageText" Grid.Column="2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Opacity="0.85" />
@@ -531,16 +540,23 @@
 
     <!-- 6. The map, and under it the history panel (0.46.0, MainWindowHistoryPanel.cs): hidden until
          View > "Show the history text" (F4); then half of the height, the line between them can be dragged. -->
-    <Grid x:Name="MapAndHistory" RowDefinitions="*,Auto,Auto">
-      <Panel Grid.Row="0">
-        <rendering:MapView x:Name="MapArea" />
-        <interface:LegendBox x:Name="Legend" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" />
-        <!-- The state panel (0.39.0): the selected province's state, its flag and ruler (StatePanel.cs). -->
-        <interface:StatePanel x:Name="MapStatePanel" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" />
-      </Panel>
-      <GridSplitter x:Name="HistorySplitter" Grid.Row="1" Height="5" ResizeDirection="Rows" IsVisible="False"
+    <!-- 7. Under both, the timeline panel (0.47.0, MainWindowTimelinePanel.cs): hidden until
+         View > "Show the timeline" (F5); its own grid row, so it works with or without the history panel. -->
+    <Grid x:Name="MapHistoryAndTimeline" RowDefinitions="*,Auto,Auto">
+      <Grid x:Name="MapAndHistory" Grid.Row="0" RowDefinitions="*,Auto,Auto">
+        <Panel Grid.Row="0">
+          <rendering:MapView x:Name="MapArea" />
+          <interface:LegendBox x:Name="Legend" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" />
+          <!-- The state panel (0.39.0): the selected province's state, its flag and ruler (StatePanel.cs). -->
+          <interface:StatePanel x:Name="MapStatePanel" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" />
+        </Panel>
+        <GridSplitter x:Name="HistorySplitter" Grid.Row="1" Height="5" ResizeDirection="Rows" IsVisible="False"
+                      Background="#80808080" />
+        <interface:HistoryPanel x:Name="HistoryPane" Grid.Row="2" IsVisible="False" MinHeight="80" />
+      </Grid>
+      <GridSplitter x:Name="TimelineSplitter" Grid.Row="1" Height="5" ResizeDirection="Rows" IsVisible="False"
                     Background="#80808080" />
-      <interface:HistoryPanel x:Name="HistoryPane" Grid.Row="2" IsVisible="False" MinHeight="80" />
+      <interface:TimelinePanel x:Name="TimelinePane" Grid.Row="2" IsVisible="False" MinHeight="120" />
     </Grid>
   </DockPanel>
 </Window>

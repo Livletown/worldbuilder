@@ -22,7 +22,8 @@
 // not change them.
 //
 // HISTORY TEXTS (format 1.25): likewise NotesBefore/NotesAfter, null for
-// steps that did not change the texts written for the dates.
+// steps that did not change the texts written for the dates; and
+// TimelineBefore/TimelineAfter (format 1.26) for the timeline.
 
 using System;
 using System.Collections.Generic;
@@ -115,4 +116,10 @@ public sealed class HistoryEntry
 
     /// <summary>The history texts after the step (put back by redo), or null when the step did not change them.</summary>
     public HistoryNotes? NotesAfter { get; init; }
+
+    /// <summary>The timeline before the step (put back by undo), or null when the step did not change it.</summary>
+    public TimelineBook? TimelineBefore { get; init; }
+
+    /// <summary>The timeline after the step (put back by redo), or null when the step did not change it.</summary>
+    public TimelineBook? TimelineAfter { get; init; }
 }

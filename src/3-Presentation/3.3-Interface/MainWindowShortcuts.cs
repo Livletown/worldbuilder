@@ -47,7 +47,7 @@ public sealed partial class MainWindow
         bool typing = IsTypingIn(e.Source);  // the history text too (MainWindowHistoryPanel.cs)
         if (!command)
         {
-            if (TryHistoryPanelKey(e))
+            if (TryHistoryPanelKey(e) || TryTimelinePanelKey(e))
             {
                 e.Handled = true;
                 return;

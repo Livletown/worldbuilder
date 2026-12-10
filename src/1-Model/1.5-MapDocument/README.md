@@ -50,3 +50,5 @@ Format 1.20 (flags of states): `SetStateFlagCommand` (`FlagCommands.cs`) gives o
 0.42.0: `RiverMagnet` now uses the general `LineMagnet` (subset 1.1); `RiverSticking` puts a new river's stroke exactly on the borders and rivers it is drawn along, styles only its free parts, and then keeps no recipe.
 
 Format 1.25 (history texts): `MapEditor.Notes` (`MapEditorNotes.cs`) holds one text per date (subset 1.12), changed only by note commands (`INoteCommand`; `SetHistoryNoteCommand` gives one date its text), each one undo step that keeps only the texts before and after (`HistoryEntry.NotesBefore/After`), like the characters. `MapDocument.Notes` carries them to the file.
+
+Format 1.26 (timeline): `MapEditor.TimelineBook` (`MapEditorTimeline.cs`) holds the timeline's periods and events (subset 1.12), changed only by timeline commands (`ITimelineCommand`: `PutPeriodCommand`, `PutEventCommand`, `RemoveFromTimelineCommand`, `SetRulersRowCommand`), each one undo step that keeps only the timeline before and after (`HistoryEntry.TimelineBefore/After`). The property is not called `Timeline` because subset 1.4 already has a `Timeline` type (the map's history dates).

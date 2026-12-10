@@ -20,7 +20,7 @@
 // attributes (step 7) in MapEditorAttributes.cs; the rivers and cities
 // (step 7b) in MapEditorFeatures.cs; the characters (format 1.13) in
 // MapEditorCharacters.cs; the history texts (format 1.25) in
-// MapEditorNotes.cs. Map commands and feature commands are
+// MapEditorNotes.cs; the timeline (format 1.26) in MapEditorTimeline.cs. Map commands and feature commands are
 // both run by Run (below), so they are recorded in exactly the same way.
 //
 // Speed: an undo step only holds the elements the command touched, so
@@ -71,6 +71,7 @@ public sealed partial class MapEditor
         Features = document.Features;
         Characters = document.Characters;
         Notes = document.Notes;
+        TimelineBook = document.TimelineBook;
     }
 
     /// <summary>Creates an editor around a map built elsewhere (for example the demo map).</summary>
@@ -255,6 +256,7 @@ public sealed partial class MapEditor
         }
 
         PutBackNotes(entry.NotesBefore);  // only for a step that changed the history texts
+        PutBackTimeline(entry.TimelineBefore);  // only for a step that changed the timeline
         return entry.Name;
     }
 
@@ -312,6 +314,7 @@ public sealed partial class MapEditor
         }
 
         PutBackNotes(entry.NotesAfter);  // only for a step that changed the history texts
+        PutBackTimeline(entry.TimelineAfter);  // only for a step that changed the timeline
         return entry.Name;
     }
 
@@ -329,7 +332,8 @@ public sealed partial class MapEditor
         TimedAttributes attributes = Timed.OnlyProvinces(id => Map.HasProvince(id) || features.FindCity(id) != null);
         // Channel records are kept in memory only (ShapeRecord.cs).
         return new MapDocument(Map.Points, Map.Borders, recipeList, Map.Provinces, extras, Background, attributes.Starting,
-            Features.WithoutRecords(), attributes.Timeline, attributes.Log, OtherBackgrounds, Look, Characters, Notes);
+            Features.WithoutRecords(), attributes.Timeline, attributes.Log, OtherBackgrounds, Look, Characters, Notes,
+            TimelineBook);
     }
 
     // Puts back what a failed command touched. If even that fails, the
