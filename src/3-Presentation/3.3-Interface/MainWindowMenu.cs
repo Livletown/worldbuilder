@@ -34,6 +34,9 @@ public sealed partial class MainWindow
         + "History text (F4 shows or hides it under the map): Ctrl+B bold, Ctrl+I italic, Ctrl+U underline; "
         + "\"- \" at the start of a line makes a bullet, Enter continues the list (Enter on an empty bullet ends it), "
         + "Tab and Shift+Tab move a bullet right or left; Ctrl+Z and Ctrl+Y undo and redo the typing.\n\n"
+        + "Timeline (F5 shows or hides it under the map): the wheel zooms, dragging the background moves the years, "
+        + "dragging a period or an event moves it (a period's edges change its start or end), a double-click changes it "
+        + "(on an empty place: a new event there), Delete removes the selected one, a click on the axis shows the map at the nearest date.\n\n"
         + "On a Mac, Ctrl is the Cmd key.";
 
     private void OnQuitClick(object? sender, RoutedEventArgs e)

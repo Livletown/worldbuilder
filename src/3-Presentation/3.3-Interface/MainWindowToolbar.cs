@@ -77,6 +77,7 @@ public sealed partial class MainWindow
         ConnectStatePanel(session);  // MainWindowStatePanel.cs
         ConnectDates(editor);
         HistoryPane.Connect(editor);  // the history panel under the map (0.46.0)
+        TimelinePane.Connect(editor);  // the timeline panel under it (0.47.0)
         ConnectFeatures();
         ConnectCustomStyles(editor);
         ConnectSplit();
