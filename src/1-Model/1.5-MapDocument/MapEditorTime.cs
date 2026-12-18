@@ -58,6 +58,11 @@ public sealed partial class MapEditor
     public CommandResult Execute(ITimeCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
+        if (ViewMode)
+        {
+            return RefusedInViewMode(command.Name);
+        }
+
         TimeEdit edit = command.Apply(Timed);
         if (edit.History == null)
         {

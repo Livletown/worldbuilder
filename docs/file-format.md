@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.26
+# Worldbuilder map file format, version 1.27
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -37,6 +37,7 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `flags` | list | Optional, since 1.20: the flags of states, each from a number on; the pictures are files beside the map file (2.19). Written only when there is one. |
 | `historyNotes` | object | Optional, since 1.25: the history texts, one per date (2.20). Written only when there is one. |
 | `timeline` | object | Optional, since 1.26: the timeline's periods, events and rulers row (2.21). Written only when there is one. |
+| `viewMode` | true/false | Optional, since 1.27: `true` when the map was saved in view mode: it opens unchangeable (every map mode, date and window can still be looked at) until File > View mode is unticked. Written only when `true`; missing means `false`. Anything but `true` or `false` is a file problem. |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -725,7 +726,7 @@ row of a state's rulers.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.26`), even after opening
+- An app always saves in its own version (today `1.27`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -803,11 +804,15 @@ row of a state's rulers.
   an unknown field, unchanged (it has no history panel).
   1.26 (0.47.0) adds the optional `timeline`; a 1.25 app keeps it as an
   unknown field, unchanged (it has no timeline panel).
+  1.27 (0.48.0) adds the optional `viewMode`; a 1.26 app keeps it as an
+  unknown field, unchanged, but opens the map ready to change (it has no
+  view mode). Saved again there, the map still opens in view mode in a
+  newer app.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.26) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.27) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

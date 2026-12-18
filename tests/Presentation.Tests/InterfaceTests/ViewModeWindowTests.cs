@@ -1,0 +1,130 @@
+// ViewModeWindowTests.cs
+//
+// WHAT: view mode in the real main window (0.48.0, format 1.27): File >
+// View mode ticks it on; the "View mode" label shows and the title says
+// so; only the Select and Pan tools can be picked (a key or menu asking
+// for another tool gets Select); the menu items and buttons that change
+// the map are greyed out; the history text is read-only; the map saved in view mode opens in view mode;
+// a click on the label unticks it and everything works again.
+// WHY: these are the things a friend opening a map in view mode sees.
+
+using System.Diagnostics;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Interface;
+using Xunit;
+
+namespace Worldbuilder.Presentation.Tests.InterfaceTests;
+
+public sealed class ViewModeWindowTests
+{
+    private static readonly Position[] Square =
+    {
+        new Position(400, 300), new Position(1200, 300), new Position(1200, 700), new Position(400, 700), new Position(400, 300),
+    };
+
+    [AvaloniaFact]
+    public void View_mode_locks_the_editing_tools_and_is_saved_with_the_map()
+    {
+        PretendFiles files = new PretendFiles();
+        MainWindow window = OpenWindow(files);
+        try
+        {
+            Assert.True(window.Session!.Editor.Execute(new DrawLineCommand(Square, 1)).WasDone);
+            Click(window.FindControl<MenuItem>("ViewModeMenuItem")!);
+
+            Assert.True(window.InViewMode);
+            Assert.True(window.FindControl<CheckBox>("ViewModeMenuCheck")!.IsChecked);
+            Assert.True(window.FindControl<Button>("ViewModeBadge")!.IsVisible);
+            Assert.Contains("(view mode)", window.Title);
+            Assert.False(window.FindControl<RadioButton>("DrawToolButton")!.IsEnabled);
+            Assert.True(window.FindControl<RadioButton>("SelectToolButton")!.IsEnabled);
+            Assert.True(window.FindControl<RadioButton>("PanToolButton")!.IsEnabled);
+            Assert.False(window.FindControl<MenuItem>("UndoButton")!.IsEnabled);
+            Assert.False(window.FindControl<MenuItem>("NewDateMenuItem")!.IsEnabled);
+            Assert.False(window.FindControl<Button>("NewDateButton")!.IsEnabled);
+            Assert.True(window.FindControl<MenuItem>("CharactersMenuItem")!.IsEnabled);  // looking is allowed
+            Assert.True(window.FindControl<HistoryPanel>("HistoryPane")!.Box.Editor.IsReadOnly);  // read, not typed in
+
+            // A key or the Tools menu asking for Draw gets the Select tool.
+            window.PickTool(ToolChoice.Draw);
+            Assert.True(window.FindControl<RadioButton>("SelectToolButton")!.IsChecked);
+            Assert.False(window.FindControl<RadioButton>("DrawToolButton")!.IsChecked);
+
+            // Ctrl+Z says why nothing happens; the square stays.
+            window.Session.Undo();
+            Assert.Contains("view mode", window.FindControl<TextBlock>("MessageText")!.Text);
+            Assert.Equal(1, window.Session.Editor.Map.ProvinceCount);
+
+            // Saved and opened again: still in view mode.
+            Assert.True(Wait(window.SaveToFileAsync("/maps/Seen.map.json")));
+            Assert.True(files.Saved["/maps/Seen.map.json"].Map.ViewMode);
+            window.StartEmptyMap();
+            Assert.False(window.InViewMode);
+            Assert.True(window.FindControl<RadioButton>("DrawToolButton")!.IsEnabled);
+            Assert.True(Wait(window.OpenFileAsync("/maps/Seen.map.json")));
+            Assert.True(window.InViewMode);
+            Assert.False(window.FindControl<RadioButton>("DrawToolButton")!.IsEnabled);
+            Assert.False(window.HasUnsavedChanges);
+
+            // A click on the label unticks it: changes are allowed again.
+            Click(window.FindControl<Button>("ViewModeBadge")!);
+            Assert.False(window.InViewMode);
+            Assert.True(window.HasUnsavedChanges);
+            Assert.False(window.FindControl<Button>("ViewModeBadge")!.IsVisible);
+            Assert.True(window.FindControl<RadioButton>("DrawToolButton")!.IsEnabled);
+            Assert.True(window.FindControl<Button>("NewDateButton")!.IsEnabled);
+            Assert.False(window.FindControl<HistoryPanel>("HistoryPane")!.Box.Editor.IsReadOnly);
+            foreach (string name in new[] { "CutMenuItem", "MakeStatesMenuItem", "ImportSharedMenuItem", "NamesMenuItem", "LookMenuItem" })
+            {
+                Assert.True(window.FindControl<MenuItem>(name)!.IsEnabled, name + " stayed grey after view mode");
+            }
+            window.PickTool(ToolChoice.Draw);
+            Assert.True(window.FindControl<RadioButton>("DrawToolButton")!.IsChecked);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static void Click(Control control)
+    {
+        RoutedEvent clickEvent = control is MenuItem ? MenuItem.ClickEvent : Button.ClickEvent;
+        control.RaiseEvent(new RoutedEventArgs(clickEvent));
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static MainWindow OpenWindow(PretendFiles files)
+    {
+        MainWindow window = new MainWindow(files, null);
+        window.AskToSaveChanges = name => Task.FromResult(UnsavedChoice.DontSave);  // closing at the end
+        window.Show();
+        Wait(window.DemoMapShown);
+        window.StartEmptyMap();
+        return window;
+    }
+
+    private static void Wait(Task task)
+    {
+        Stopwatch watch = Stopwatch.StartNew();
+        while (!task.IsCompleted && watch.Elapsed.TotalSeconds < 60)
+        {
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        task.GetAwaiter().GetResult();
+    }
+
+    private static bool Wait(Task<bool> task)
+    {
+        Wait((Task)task);
+        return task.Result;
+    }
+}

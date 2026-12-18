@@ -85,6 +85,7 @@ public sealed partial class TimelinePanel : UserControl
             editor.CharactersChanged -= OnMapChanged;
             editor.AttributesChanged -= OnMapChanged;
             editor.ShownDateChanged -= OnMapChanged;
+            editor.EditRefused -= OnMapChanged;
         }
 
         editor = opened;
@@ -92,6 +93,7 @@ public sealed partial class TimelinePanel : UserControl
         opened.CharactersChanged += OnMapChanged;
         opened.AttributesChanged += OnMapChanged;
         opened.ShownDateChanged += OnMapChanged;
+        opened.EditRefused += OnMapChanged;  // view mode (0.48.0): a drag refused goes back to its place
         canvas.Select(null);
         Refresh();
         fitPending = true;

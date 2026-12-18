@@ -72,6 +72,7 @@ public sealed partial class MapEditor
         Characters = document.Characters;
         Notes = document.Notes;
         TimelineBook = document.TimelineBook;
+        ViewMode = document.ViewMode;  // MapEditorViewMode.cs
     }
 
     /// <summary>Creates an editor around a map built elsewhere (for example the demo map).</summary>
@@ -104,6 +105,11 @@ public sealed partial class MapEditor
     public CommandResult Execute(IMapCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
+        if (ViewMode)
+        {
+            return RefusedInViewMode(command.Name);
+        }
+
         return Run(command.Name, command, null);
     }
 
@@ -206,6 +212,11 @@ public sealed partial class MapEditor
     /// <returns>The name of the step undone, or null when there was nothing to undo.</returns>
     public string? Undo()
     {
+        if (StopsInViewMode())
+        {
+            return null;  // view mode: nothing is undone or redone (MapEditorViewMode.cs)
+        }
+
         StartUndoOrRedo();  // MapEditorNotes.cs: typing still in the history panel goes in first
         try
         {
@@ -264,6 +275,11 @@ public sealed partial class MapEditor
     /// <returns>The name of the step redone, or null when there was nothing to redo.</returns>
     public string? Redo()
     {
+        if (StopsInViewMode())
+        {
+            return null;  // view mode: nothing is undone or redone (MapEditorViewMode.cs)
+        }
+
         StartUndoOrRedo();  // MapEditorNotes.cs: typing still in the history panel goes in first
         try
         {
@@ -333,7 +349,7 @@ public sealed partial class MapEditor
         // Channel records are kept in memory only (ShapeRecord.cs).
         return new MapDocument(Map.Points, Map.Borders, recipeList, Map.Provinces, extras, Background, attributes.Starting,
             Features.WithoutRecords(), attributes.Timeline, attributes.Log, OtherBackgrounds, Look, Characters, Notes,
-            TimelineBook);
+            TimelineBook, ViewMode);
     }
 
     // Puts back what a failed command touched. If even that fails, the

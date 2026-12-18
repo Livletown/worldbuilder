@@ -35,6 +35,11 @@ public sealed partial class MapEditor
     public CommandResult Execute(ITimelineCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
+        if (ViewMode)
+        {
+            return RefusedInViewMode(command.Name);
+        }
+
         TimelineBook after = command.Apply(TimelineBook);
         if (ReferenceEquals(after, TimelineBook))
         {

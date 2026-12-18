@@ -57,6 +57,12 @@ public sealed partial class MainWindow
     {
         ArgumentNullException.ThrowIfNull(fileName);
         ArgumentNullException.ThrowIfNull(bytes);
+        if (InViewMode)
+        {
+            MessageText.Text = "Image not added: " + MapEditor.ViewModeRefusal;
+            return false;
+        }
+
         MapEditor? editor = session?.Editor;
         if (editor?.Background == null)
         {
