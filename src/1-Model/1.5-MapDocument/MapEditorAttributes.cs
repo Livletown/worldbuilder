@@ -97,6 +97,11 @@ public sealed partial class MapEditor
     public CommandResult Execute(IAttributeCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
+        if (ViewMode)
+        {
+            return RefusedInViewMode(command.Name);
+        }
+
         AttributeBook state = Attributes;
         AttributeEdit edit = command.Apply(state, Map);
         if (edit.Book == null)

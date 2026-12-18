@@ -32,6 +32,11 @@ public sealed partial class MapEditor
     public void SetLook(MapLook look)
     {
         ArgumentNullException.ThrowIfNull(look);
+        if (StopsInViewMode())
+        {
+            return;
+        }
+
         MapLook safe = look.Checked();
         if (safe.SameAs(Look))
         {

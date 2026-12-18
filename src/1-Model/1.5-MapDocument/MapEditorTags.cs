@@ -30,6 +30,11 @@ public sealed partial class MapEditor
     public CommandResult HideOrShowTag(string tag, bool hidden)
     {
         ArgumentNullException.ThrowIfNull(tag);
+        if (ViewMode)
+        {
+            return RefusedInViewMode(hidden ? "Hide by tag" : "Show by tag");
+        }
+
         HideByTagCommand onAttributes = new HideByTagCommand(tag, hidden);
         AttributeEdit attributeEdit = onAttributes.Apply(Attributes, Map);
         CharacterEdit characterEdit = new HideCharacterAttributesByTagCommand(tag, hidden).Apply(Characters);

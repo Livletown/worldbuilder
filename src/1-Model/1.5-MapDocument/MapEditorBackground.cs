@@ -75,6 +75,11 @@ public sealed partial class MapEditor
     /// <param name="stepName">The undo step's name, for example "Move image".</param>
     public void SetBackground(BackgroundImage? background, string stepName = "Change background image")
     {
+        if (StopsInViewMode())
+        {
+            return;
+        }
+
         if (Equals(Background, background) && (background != null || OtherBackgrounds.Count == 0))
         {
             return;
@@ -96,6 +101,11 @@ public sealed partial class MapEditor
     {
         ArgumentNullException.ThrowIfNull(otherBackgrounds);
         ArgumentNullException.ThrowIfNull(stepName);
+        if (StopsInViewMode())
+        {
+            return;
+        }
+
         List<BackgroundImage> list = new List<BackgroundImage>(otherBackgrounds);
         if (background == null && list.Count > 0)
         {

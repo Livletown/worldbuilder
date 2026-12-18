@@ -126,6 +126,7 @@ public static class MapJsonReader
         CharacterBook characters = CharactersJson.Read(top, problems);  // format 1.13
         HistoryNotes notes = NotesJson.Read(top, problems);  // format 1.25
         TimelineBook timelineBook = TimelineJson.Read(top, problems);  // format 1.26
+        bool viewMode = top.Has(FieldNames.ViewMode) && top.TrueOrFalse(FieldNames.ViewMode);  // format 1.27, missing = false
         ExtraFields mapExtras = top.Extras(FieldNames.KnownAtTop);
 
         if (problems.Count > 0)
@@ -137,7 +138,7 @@ public static class MapJsonReader
         try
         {
             map = new MapDocument(points, borders, recipes, provinces, mapExtras, background, attributes, features,
-                timeline, changes, otherBackgrounds, look, characters, notes, timelineBook);
+                timeline, changes, otherBackgrounds, look, characters, notes, timelineBook, viewMode);
         }
         catch (ArgumentException broken)
         {
