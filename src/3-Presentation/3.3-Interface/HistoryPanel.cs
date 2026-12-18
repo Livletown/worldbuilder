@@ -192,8 +192,6 @@ public sealed partial class HistoryPanel : UserControl
         Refresh();
     }
 
-    // The texts changed (a command, undo or redo on the map): shown again
-    // unless the box already holds exactly that text (keeps the cursor).
     // View mode (0.48.0): the text can be read and scrolled, not typed in.
     private void OnViewModeChanged(object? sender, EventArgs e)
     {
@@ -204,9 +202,10 @@ public sealed partial class HistoryPanel : UserControl
     {
         bool on = editor != null && editor.ViewMode;
         box.Editor.IsReadOnly = on;
+        // The style buttons are off in view mode and in the "All dates" view.
         foreach (Control button in new Control[] { boldButton, italicButton, underlineButton, bulletButton })
         {
-            button.IsEnabled = !on;
+            button.IsEnabled = !on && !ShowsAllDates;
         }
     }
 
@@ -220,6 +219,8 @@ public sealed partial class HistoryPanel : UserControl
         }
     }
 
+    // The texts changed (a command, undo or redo on the map): shown again
+    // unless the box already holds exactly that text (keeps the cursor).
     private void OnNotesChanged(object? sender, EventArgs e)
     {
         if (editor == null)

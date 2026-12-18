@@ -73,6 +73,7 @@ public sealed partial class MainWindow
         editor.CharactersChanged += (sender, e) => UpdateStatePanelOf(opened);
         editor.ShownDateChanged += (sender, e) => UpdateStatePanelOf(opened);
         editor.LookChanged += (sender, e) => UpdateStatePanelOf(opened);
+        editor.EditRefused += (sender, e) => UpdateStatePanelOf(opened);  // view mode (0.48.0)
         UpdateStatePanel();
     }
 

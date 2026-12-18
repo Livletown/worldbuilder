@@ -7,6 +7,8 @@
 // WHY: the editor is the one door for changes, so these tests are the
 // guarantee that a map in view mode cannot be changed by any window.
 
+using System.Collections.Generic;
+using System.Reflection;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Chronicle;
 using Worldbuilder.Model.Geometry;
@@ -58,6 +60,9 @@ public sealed class ViewModeTests
             editor.Execute(new AddCharacterCommand(new Character("ch-1", "Robert"))),
             editor.Execute(new SetHistoryNoteCommand(HistoryNotes.BeforeFirstDate, new RichText("Before."))),
             editor.HideOrShowTag("draft", true),
+            editor.Execute(new DeleteAttributeCommand("at-any")),
+            editor.Execute(new RemoveFromTimelineCommand("te-any")),
+            editor.Execute(new ImportSharedPartsCommand(MapDocument.MapDocument.CreateEmpty(), null)),
         };
         foreach (CommandResult result in results)
         {
@@ -67,14 +72,33 @@ public sealed class ViewModeTests
 
         editor.SetLook(editor.Look with { ShowNames = !editor.Look.ShowNames });
         editor.SetBackground(new BackgroundImage("europe.png", new BoundingBox(0, 0, 200, 100)));
+        editor.SetBackgrounds(new BackgroundImage("asia.png", new BoundingBox(0, 0, 200, 100)), new List<BackgroundImage>());
         Assert.Null(editor.Undo());
         Assert.Null(editor.Redo());
 
-        Assert.Equal(results.Length + 4, refusals);
+        Assert.Equal(results.Length + 5, refusals);
         Assert.Equal(countBefore, editor.ChangeCount);
         Assert.Single(editor.Map.Provinces);
         Assert.Null(editor.Background);
         Assert.True(editor.History.CanUndo);  // the square is still there to undo later
+    }
+
+    // The test above tries one command of each kind of Execute. A new kind
+    // added later must be added there too (and guarded in its Execute):
+    // this count then fails as a reminder.
+    [Fact]
+    public void Every_kind_of_command_is_tried_above()
+    {
+        int executeMethods = 0;
+        foreach (MethodInfo method in typeof(MapEditor).GetMethods(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (method.Name == nameof(MapEditor.Execute))
+            {
+                executeMethods++;
+            }
+        }
+
+        Assert.Equal(8, executeMethods);
     }
 
     [Fact]

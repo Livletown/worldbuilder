@@ -67,6 +67,12 @@ public sealed partial class MainWindow
     {
         ArgumentNullException.ThrowIfNull(fileName);
         ArgumentNullException.ThrowIfNull(bytes);
+        if (InViewMode)
+        {
+            MessageText.Text = "Image not changed: " + MapEditor.ViewModeRefusal;
+            return false;
+        }
+
         MapEditor? editor = session?.Editor;
         (BackgroundImage Image, Bitmap Picture)? placed = editor == null ? null : PlaceNewImage(fileName, bytes);
         if (placed == null)

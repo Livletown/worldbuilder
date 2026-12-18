@@ -81,6 +81,10 @@ public sealed class ViewModeWindowTests
             Assert.True(window.FindControl<RadioButton>("DrawToolButton")!.IsEnabled);
             Assert.True(window.FindControl<Button>("NewDateButton")!.IsEnabled);
             Assert.False(window.FindControl<HistoryPanel>("HistoryPane")!.Box.Editor.IsReadOnly);
+            foreach (string name in new[] { "CutMenuItem", "MakeStatesMenuItem", "ImportSharedMenuItem", "NamesMenuItem", "LookMenuItem" })
+            {
+                Assert.True(window.FindControl<MenuItem>(name)!.IsEnabled, name + " stayed grey after view mode");
+            }
             window.PickTool(ToolChoice.Draw);
             Assert.True(window.FindControl<RadioButton>("DrawToolButton")!.IsChecked);
         }

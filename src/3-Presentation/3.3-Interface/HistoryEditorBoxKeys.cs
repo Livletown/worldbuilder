@@ -47,6 +47,11 @@ public sealed partial class HistoryEditorBox
     /// <summary>The bullet button: bullets on the selected lines (or the cursor's line), or none when they all have one.</summary>
     public void ToggleBullets()
     {
+        if (editor.IsReadOnly)
+        {
+            return;  // view mode (0.48.0)
+        }
+
         int start = editor.SelectionLength > 0 ? editor.SelectionStart : editor.CaretOffset;
         int end = start + editor.SelectionLength;
         List<TextChange> changes = BulletEditing.ToggleBullets(current.Text, start, end);
@@ -77,6 +82,16 @@ public sealed partial class HistoryEditorBox
     /// <returns>True when the key was used (nobody else should act on it).</returns>
     public bool HandleKey(Key key, KeyModifiers modifiers)
     {
+        if (editor.IsReadOnly)
+        {
+            // View mode (0.48.0): these keys write through the document,
+            // which does not look at IsReadOnly, so they stop here.
+            // Ctrl+B/I/U are swallowed; other keys go on (arrows still move).
+            bool styleKey = (modifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0
+                && (key == Key.B || key == Key.I || key == Key.U);
+            return styleKey;
+        }
+
         // Ctrl+Alt is AltGr on Windows (it types letters such as "ż"): never a command here.
         bool alt = (modifiers & KeyModifiers.Alt) != 0;
         bool command = (modifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0 && !alt;
@@ -118,7 +133,7 @@ public sealed partial class HistoryEditorBox
         editor.TextArea.TextEntered += (sender, e) =>
         {
             // Typed letters usually come one by one; a typing aid may send several at once.
-            if (e.Text != null && e.Text.EndsWith(' '))
+            if (e.Text != null && e.Text.EndsWith(' ') && !editor.IsReadOnly)
             {
                 Make(BulletEditing.AfterSpaceTyped(current.Text, editor.CaretOffset));
             }

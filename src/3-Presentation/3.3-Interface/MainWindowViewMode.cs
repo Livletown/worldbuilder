@@ -66,9 +66,14 @@ public sealed partial class MainWindow
         // Typing still in the history panel and in the windows beside the
         // map goes in first, while the map can still take it (ticking view
         // mode on would refuse it).
-        HistoryPane.SaveTypedText();
-        ToolWindows.SaveTypedText(this);
-        session.Editor.SetViewMode(!session.Editor.ViewMode);
+        bool turningOn = !session.Editor.ViewMode;
+        if (turningOn)
+        {
+            HistoryPane.SaveTypedText();
+            ToolWindows.SaveTypedText(this);
+        }
+
+        session.Editor.SetViewMode(turningOn);
         MessageText.Text = session.Editor.ViewMode
             ? "View mode: the map can be looked at but not changed. Save to keep it so for whoever opens the file."
             : "View mode is off: the map can be changed again.";
@@ -76,6 +81,14 @@ public sealed partial class MainWindow
 
     private void OnViewModeChanged(object? sender, EventArgs e)
     {
+        if (InViewMode)
+        {
+            // These two windows change the look at every click, so they
+            // close rather than show changes that would all be refused.
+            lookWindow?.Close();
+            CloseModeOrderWindow();
+        }
+
         ShowViewMode();
         UpdateButtons();  // the title shows the unsaved change; buttons greyed or not
         FillDates();      // the date buttons (MainWindowDates.cs)
@@ -127,6 +140,9 @@ public sealed partial class MainWindow
 
     // Greys out every menu item and button that changes the map, while the
     // map is in view mode. Called last by UpdateButtons and FillDates.
+    // RULE for a control added to "alsoGreyedElsewhere": UpdateButtons or
+    // FillDates must set its IsEnabled every time, or it stays grey after
+    // view mode ends (the window test checks a few of them).
     // Two lists: those that nothing else greys out are turned back on here
     // when view mode ends; the others are set as usual by UpdateButtons and
     // FillDates (a date button stays grey with no date shown, for example),
