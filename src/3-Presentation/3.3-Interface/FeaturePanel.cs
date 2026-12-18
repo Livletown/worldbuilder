@@ -23,6 +23,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Worldbuilder.Model.MapDocument;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -60,6 +61,7 @@ public sealed class FeaturePanel : UserControl
         {
             session.Features.Changed -= OnChanged;
             session.Editor.FeaturesChanged -= OnChanged;
+            session.Editor.EditRefused -= OnEditRefused;
         }
 
         session = newSession;
@@ -67,6 +69,7 @@ public sealed class FeaturePanel : UserControl
         {
             session.Features.Changed += OnChanged;
             session.Editor.FeaturesChanged += OnChanged;
+            session.Editor.EditRefused += OnEditRefused;
         }
 
         Rebuild();
@@ -87,6 +90,13 @@ public sealed class FeaturePanel : UserControl
         }
 
         return Run(new ChangeRiverEffectsCommand(river.Id, effects, session.SnapDistance));
+    }
+
+    // View mode (0.48.0) refused a change typed or ticked here: show the
+    // river or city as it is again (posted, after the click is handled).
+    private void OnEditRefused(object? sender, EventArgs e)
+    {
+        Dispatcher.UIThread.Post(Rebuild);
     }
 
     private void OnChanged(object? sender, EventArgs e)

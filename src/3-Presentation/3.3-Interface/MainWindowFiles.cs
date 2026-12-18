@@ -306,6 +306,7 @@ public sealed partial class MainWindow
     private void UpdateTitle()
     {
         string name = currentPath == null ? "Untitled map" : System.IO.Path.GetFileName(currentPath);
-        Title = (HasUnsavedChanges ? "* " : "") + name + " - Worldbuilder";
+        string viewMode = InViewMode ? " (view mode)" : "";  // MainWindowViewMode.cs
+        Title = (HasUnsavedChanges ? "* " : "") + name + viewMode + " - Worldbuilder";
     }
 }

@@ -20,6 +20,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
@@ -77,6 +78,7 @@ public sealed partial class AttributePanel : UserControl
             session.Editor.Changed -= OnMapChanged;
             session.Editor.FeaturesChanged -= OnMapOrSelectionChanged;
             session.Selection.SelectionChanged -= OnMapOrSelectionChanged;
+            session.Editor.EditRefused -= OnEditRefused;
         }
 
         session = newSession;
@@ -88,6 +90,7 @@ public sealed partial class AttributePanel : UserControl
             // A city renamed (or its renaming undone) shows its new name.
             session.Editor.FeaturesChanged += OnMapOrSelectionChanged;
             session.Selection.SelectionChanged += OnMapOrSelectionChanged;
+            session.Editor.EditRefused += OnEditRefused;
         }
 
         Refresh();
@@ -211,6 +214,14 @@ public sealed partial class AttributePanel : UserControl
     private void OnMapChanged(object? sender, ProvinceChanges changes)
     {
         OnMapOrSelectionChanged(sender, EventArgs.Empty);
+    }
+
+    // View mode (0.48.0) refused a value just chosen in the panel: show the
+    // map's true values again. Posted, so the list being clicked is not
+    // replaced while it still handles its click.
+    private void OnEditRefused(object? sender, EventArgs e)
+    {
+        Dispatcher.UIThread.Post(Refresh);
     }
 
     private void OnMapOrSelectionChanged(object? sender, EventArgs e)

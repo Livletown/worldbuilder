@@ -153,6 +153,7 @@ public sealed partial class MainWindow
         DateHint.Text = shownDate == null
             ? "Values set now are starting values."
             : "Values set now hold from " + shownDate.Label + " on.";
+        LockForViewMode();  // greys the date buttons again in view mode (MainWindowViewMode.cs)
     }
 
     // A date picked in the list (not while the list is being filled).

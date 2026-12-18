@@ -121,6 +121,8 @@ public sealed partial class HistoryPanel : UserControl
             editor.NotesChanged -= OnNotesChanged;
             editor.AttributesChanged -= OnDatesMayHaveChanged;
             editor.UndoOrRedoStarting -= OnUndoOrRedoStarting;
+            editor.ViewModeChanged -= OnViewModeChanged;
+            editor.EditRefused -= OnEditRefused;
         }
 
         editor = opened;
@@ -128,8 +130,11 @@ public sealed partial class HistoryPanel : UserControl
         opened.NotesChanged += OnNotesChanged;
         opened.AttributesChanged += OnDatesMayHaveChanged;
         opened.UndoOrRedoStarting += OnUndoOrRedoStarting;
+        opened.ViewModeChanged += OnViewModeChanged;
+        opened.EditRefused += OnEditRefused;
         shownKey = HistoryNotes.KeyOf(opened.ShownDateId);
         box.Load(opened.Notes.Find(shownKey));
+        ShowViewMode();
         Refresh();
     }
 
@@ -189,6 +194,32 @@ public sealed partial class HistoryPanel : UserControl
 
     // The texts changed (a command, undo or redo on the map): shown again
     // unless the box already holds exactly that text (keeps the cursor).
+    // View mode (0.48.0): the text can be read and scrolled, not typed in.
+    private void OnViewModeChanged(object? sender, EventArgs e)
+    {
+        ShowViewMode();
+    }
+
+    private void ShowViewMode()
+    {
+        bool on = editor != null && editor.ViewMode;
+        box.Editor.IsReadOnly = on;
+        foreach (Control button in new Control[] { boldButton, italicButton, underlineButton, bulletButton })
+        {
+            button.IsEnabled = !on;
+        }
+    }
+
+    // A change refused in view mode (for example "Remove" in the All dates
+    // view): show the map's text again in place of what was in the box.
+    private void OnEditRefused(object? sender, EventArgs e)
+    {
+        if (editor != null && !box.Current.SameAs(editor.Notes.Find(shownKey)))
+        {
+            box.Load(editor.Notes.Find(shownKey));
+        }
+    }
+
     private void OnNotesChanged(object? sender, EventArgs e)
     {
         if (editor == null)
