@@ -252,7 +252,7 @@ public sealed partial class EditingSession
         Selection.Detach();
         Features.Detach();
         ShapeEditor.Detach();
-        view.Painter.Names.FlagOfState = null;  // the next session connects its own flags
+        view.Painter.FlagOfState = null;  // the next session connects its own flags
     }
 
     /// <summary>The pen's snap distance at the current zoom, in map units (river commands need it).</summary>

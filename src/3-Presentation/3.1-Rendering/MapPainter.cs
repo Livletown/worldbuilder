@@ -30,7 +30,8 @@
 //
 // Striped provinces (format 1.11, overlapping groups) are drawn by
 // MapPainterStripes.cs. A second map mode, looked at while painting
-// (0.45.0), is drawn by MapPainterReference.cs.
+// (0.45.0), is drawn by MapPainterReference.cs. Flags that fill the
+// provinces of states (0.49.0) are drawn by MapPainterFlags.cs.
 
 using System;
 using System.Collections.Generic;
@@ -185,10 +186,18 @@ public sealed partial class MapPainter
         using (context.PushClip(new Rect(size)))
         using (context.PushTransform(MapToScreen(viewport)))
         {
+            PaintFlags(context, shapes, visible, level);  // MapPainterFlags.cs
             foreach (string provinceId in shapes.Index.FindTouching(visible))
             {
                 Province province = shapes.ProvinceOf(provinceId);
                 Geometry outline = shapes.GeometryAt(provinceId, level);
+                LastDrawnCount++;
+                if (HasFlagFill(provinceId))
+                {
+                    PaintOverFlag(context, province, outline, borderPen);
+                    continue;
+                }
+
                 Color colour = WithOpacity(Colouring.ColourOf(province));
                 IBrush fill = BrushOf(colour);
                 Pen? pen = borderPen ?? SeamPen(colour, viewport);
@@ -207,8 +216,6 @@ public sealed partial class MapPainter
                     PaintStripes(context, outline, visible, stripes, StripePixels / viewport.Scale);
                     context.DrawGeometry(null, pen, outline);
                 }
-
-                LastDrawnCount++;
             }
 
             if (display != BorderDisplay.AllProvinces)

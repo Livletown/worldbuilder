@@ -47,7 +47,7 @@ public interface IRegionNaming
 
     /// <summary>
     /// The state a region is, when the map mode shows states (format 1.20:
-    /// its flag is drawn beside its name, NameLabelFlags.cs); null otherwise.
+    /// its flag fills its provinces, MapPainterFlags.cs); null otherwise.
     /// </summary>
     /// <param name="key">A key given by <see cref="RegionKeyOf"/>.</param>
     /// <returns>The state's ID, or null.</returns>

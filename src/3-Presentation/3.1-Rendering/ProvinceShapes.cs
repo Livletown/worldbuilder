@@ -255,29 +255,35 @@ public sealed partial class ProvinceShapes
         using (StreamGeometryContext context = geometry.Open())
         {
             context.SetFillRule(FillRule.EvenOdd);
-            foreach (ProvinceRing ring in province.Rings)
-            {
-                List<Position> outline = BorderLines.RingOutline(ring, borderId => lines.LineAt(borderId, level));
-
-                // Fewer than 3 positions encloses nothing. This happens when a
-                // ring of two borders is simplified, far out, into the same
-                // straight segment twice. Both neighbours then skip it alike.
-                if (outline.Count < 3)
-                {
-                    continue;
-                }
-
-                context.BeginFigure(new Point(outline[0].X, outline[0].Y), true);
-                for (int i = 1; i < outline.Count; i++)
-                {
-                    context.LineTo(new Point(outline[i].X, outline[i].Y));
-                }
-
-                context.EndFigure(true);
-            }
+            AddRings(context, province, level);
         }
 
         return geometry;
+    }
+
+    // Adds every ring of a province to a shape being made.
+    private void AddRings(StreamGeometryContext context, Province province, int level)
+    {
+        foreach (ProvinceRing ring in province.Rings)
+        {
+            List<Position> outline = BorderLines.RingOutline(ring, borderId => lines.LineAt(borderId, level));
+
+            // Fewer than 3 positions encloses nothing. This happens when a
+            // ring of two borders is simplified, far out, into the same
+            // straight segment twice. Both neighbours then skip it alike.
+            if (outline.Count < 3)
+            {
+                continue;
+            }
+
+            context.BeginFigure(new Point(outline[0].X, outline[0].Y), true);
+            for (int i = 1; i < outline.Count; i++)
+            {
+                context.LineTo(new Point(outline[i].X, outline[i].Y));
+            }
+
+            context.EndFigure(true);
+        }
     }
 
     // A cell about twice the size of an average province box: most

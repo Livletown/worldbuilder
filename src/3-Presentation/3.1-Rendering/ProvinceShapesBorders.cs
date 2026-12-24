@@ -2,7 +2,8 @@
 //
 // WHAT: another part of the ProvinceShapes class ("partial class"): access
 // to single borders, for the drawing of borders between different values
-// (MapPainterBorders.cs) and for the names on the map (NameLabels.cs).
+// (MapPainterBorders.cs) and for the names on the map (NameLabels.cs);
+// and several provinces joined in one shape, for flags (StateAreas.cs).
 //
 // WHY: both need a border's line and the provinces on its two sides. The
 // shapes already keep both (BorderLines and the list of users of each
@@ -10,6 +11,8 @@
 
 using System;
 using System.Collections.Generic;
+using Avalonia;
+using Avalonia.Media;
 using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Presentation.Rendering;
@@ -38,6 +41,38 @@ public sealed partial class ProvinceShapes
     public IReadOnlyList<Position> BorderLineAt(string borderId, int level)
     {
         return lines.LineAt(borderId, level);
+    }
+
+    /// <summary>The box around one province, in map units.</summary>
+    /// <param name="provinceId">A prepared province's ID.</param>
+    /// <returns>The box.</returns>
+    public BoundingBox BoxOf(string provinceId)
+    {
+        return entries[provinceId].Box;
+    }
+
+    /// <summary>
+    /// Several provinces as one drawable shape (not kept here). The even-odd
+    /// rule still gives the right area: a province lying in the hole of
+    /// another one is inside three outlines, an odd number, so it is filled.
+    /// </summary>
+    /// <param name="provinceIds">Prepared provinces' IDs, each one once.</param>
+    /// <param name="level">The level of detail (see <see cref="DetailLevels"/>).</param>
+    /// <returns>The shape, in map units.</returns>
+    public Geometry JoinedGeometry(IEnumerable<string> provinceIds, int level)
+    {
+        ArgumentNullException.ThrowIfNull(provinceIds);
+        StreamGeometry geometry = new StreamGeometry();
+        using (StreamGeometryContext context = geometry.Open())
+        {
+            context.SetFillRule(FillRule.EvenOdd);
+            foreach (string provinceId in provinceIds)
+            {
+                AddRings(context, entries[provinceId].Province, level);
+            }
+        }
+
+        return geometry;
     }
 
     /// <summary>The prepared provinces that use a border: two for a border between provinces, one for a coast.</summary>
