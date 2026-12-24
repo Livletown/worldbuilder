@@ -4,17 +4,22 @@
 // View mode ticks it on; the "View mode" label shows and the title says
 // so; only the Select and Pan tools can be picked (a key or menu asking
 // for another tool gets Select); the menu items and buttons that change
-// the map are greyed out; the history text is read-only; the map saved in view mode opens in view mode;
+// the map are greyed out and hidden (0.48.1) with the toolbox, tool bar,
+// Edit and Tools menus and editing tabs; the history text is read-only; the map saved in view mode opens in view mode;
 // a click on the label unticks it and everything works again.
 // WHY: these are the things a friend opening a map in view mode sees.
 
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Interface;
@@ -45,12 +50,22 @@ public sealed class ViewModeWindowTests
             Assert.Contains("(view mode)", window.Title);
             Assert.False(window.FindControl<RadioButton>("DrawToolButton")!.IsEnabled);
             Assert.True(window.FindControl<RadioButton>("SelectToolButton")!.IsEnabled);
-            Assert.True(window.FindControl<RadioButton>("PanToolButton")!.IsEnabled);
+            Assert.False(window.FindControl<RadioButton>("PanToolButton")!.IsEnabled);  // 0.48.1: Select only
             Assert.False(window.FindControl<MenuItem>("UndoButton")!.IsEnabled);
             Assert.False(window.FindControl<MenuItem>("NewDateMenuItem")!.IsEnabled);
             Assert.False(window.FindControl<Button>("NewDateButton")!.IsEnabled);
             Assert.True(window.FindControl<MenuItem>("CharactersMenuItem")!.IsEnabled);  // looking is allowed
             Assert.True(window.FindControl<HistoryPanel>("HistoryPane")!.Box.Editor.IsReadOnly);  // read, not typed in
+            // 0.48.1: the editing interface is hidden, the reading part stays.
+            foreach (string name in new[] { "ToolboxBar", "ToolControlsBar", "EditMenu", "ToolsMenu", "HistoryTab", "BackgroundTab", "NewDateMenuItem", "LookMenuItem" })
+            {
+                Assert.False(window.FindControl<Control>(name)!.IsVisible, name + " is still shown in view mode");
+            }
+
+            Assert.True(window.FindControl<MenuItem>("CharactersMenuItem")!.IsVisible);
+            Assert.True(window.FindControl<ComboBox>("MapModeBox")!.IsVisible);
+            Assert.True(window.FindControl<ComboBox>("DateBox")!.IsVisible);
+            Assert.True(window.FindControl<AttributePanel>("AttributeSidePanel")!.ShowsValuesToRead);
 
             // A key or the Tools menu asking for Draw gets the Select tool.
             window.PickTool(ToolChoice.Draw);
@@ -81,12 +96,57 @@ public sealed class ViewModeWindowTests
             Assert.True(window.FindControl<RadioButton>("DrawToolButton")!.IsEnabled);
             Assert.True(window.FindControl<Button>("NewDateButton")!.IsEnabled);
             Assert.False(window.FindControl<HistoryPanel>("HistoryPane")!.Box.Editor.IsReadOnly);
+            Assert.True(window.FindControl<Control>("ToolboxBar")!.IsVisible);
+            Assert.True(window.FindControl<Control>("EditMenu")!.IsVisible);
+            Assert.False(window.FindControl<AttributePanel>("AttributeSidePanel")!.ShowsValuesToRead);
             foreach (string name in new[] { "CutMenuItem", "MakeStatesMenuItem", "ImportSharedMenuItem", "NamesMenuItem", "LookMenuItem" })
             {
                 Assert.True(window.FindControl<MenuItem>(name)!.IsEnabled, name + " stayed grey after view mode");
             }
             window.PickTool(ToolChoice.Draw);
             Assert.True(window.FindControl<RadioButton>("DrawToolButton")!.IsChecked);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // 0.48.1: in view mode the side panel shows the selection's values as
+    // lines to read, with no list or box to change them.
+    [AvaloniaFact]
+    public void The_side_panel_shows_values_to_read_in_view_mode()
+    {
+        MainWindow window = AttributePanelTests.OpenWithOneSelectedProvince();
+        try
+        {
+            AttributePanel panel = window.FindControl<AttributePanel>("AttributeSidePanel")!;
+            AttributeDraft draft = new AttributeDraft { Name = "Culture" };
+            ChoiceDraft breton = draft.AddChoice();
+            breton.Name = "Breton";
+            Assert.True(panel.CreateAttribute(draft)!.WasDone);
+            Assert.True(panel.SetValueForSelection(draft.Id, AttributeValue.FromChoice(breton.Id))!.WasDone);
+
+            window.Session!.Editor.SetViewMode(true);
+            Dispatcher.UIThread.RunJobs();
+            List<string> texts = new List<string>();
+            foreach (ILogical item in panel.GetLogicalDescendants())
+            {
+                Assert.False(item is ComboBox || item is TextBox || (item is Control control && control.IsVisible && item is ListBox),
+                    item.GetType().Name + " shown in view mode");
+                if (item is TextBlock block && block.Text != null)
+                {
+                    texts.Add(block.Text);
+                }
+            }
+
+            Assert.Contains("Culture: Breton", texts);
+
+            // A picture for people (artifacts/visual-tests/view-mode.png).
+            window.Width = 1280;
+            window.Height = 800;
+            Dispatcher.UIThread.RunJobs();
+            RenderingTests.MapImages.Save(window.CaptureRenderedFrame()!, "view-mode.png");
         }
         finally
         {

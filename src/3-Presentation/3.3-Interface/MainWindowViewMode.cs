@@ -2,13 +2,17 @@
 //
 // WHAT: another part of the MainWindow class ("partial class"): view mode
 // on the screen (0.48.0, format 1.27). File > "View mode (no changes)"
-// ticks it on or off; while it is on, a "View mode" label shows in the
-// status bar (a click on it unticks view mode), the window's title says
-// so, only the Select and Pan tools can be picked, and every menu item
-// and button that changes the map is greyed out. Map modes, dates, the
-// legend, the history text, the timeline and every window (characters,
-// states, lineages, family tree...) still open, so everything can be
-// looked at.
+// ticks it on or off; while it is on, a "View mode" label shows at the
+// top right, beside the app's name (a click on it unticks view mode), the window's title says
+// so, and (0.48.1, the project owner's wish: "I shouldn't see the
+// different tools and the usual UI in view mode") the editing interface is
+// HIDDEN: the toolbox, the tool controls bar, the Edit and Tools menus,
+// the menu items that change the map, the History and Background tabs,
+// and the attribute list (the side panel shows the selection's values as
+// lines to read, AttributePanelReading.cs). The Select tool is used, so a
+// click on a province shows its values. Map modes, dates, the legend, the
+// history text, the timeline and every window (characters, states,
+// lineages, family tree...) still open, so everything can be looked at.
 //
 // WHY THE MAP EDITOR ALSO REFUSES: greying buttons out is for comfort
 // only. The real guarantee is in the map editor (MapEditorViewMode.cs,
@@ -55,7 +59,7 @@ public sealed partial class MainWindow
         ShowViewMode();
     }
 
-    // File > View mode, and the "View mode" label of the status bar.
+    // File > View mode, and the "View mode" label at the top right.
     private void OnViewModeMenuClick(object? sender, RoutedEventArgs e)
     {
         if (session == null)
@@ -108,34 +112,66 @@ public sealed partial class MainWindow
         bool on = InViewMode;
         ViewModeMenuCheck.IsChecked = on;
         ViewModeBadge.IsVisible = on;
+        HideEditingParts(on);
         foreach (ToggleButton tool in EditingToolButtons())
         {
             tool.IsEnabled = !on;
         }
 
-        if (on && !ToolAllowedInViewMode(SelectedTool()))
+        if (on && SelectedTool() != ToolChoice.Select)
         {
+            // With the toolbox hidden, Select is the tool: a click on a
+            // province shows its values (the right button still moves the view).
             PickTool(ToolChoice.Select);
         }
 
         LockForViewMode();
     }
 
-    // The tools that change the map (all but Select and Pan).
+    // Hides (in view mode) or shows again the parts of the window used only
+    // to change the map. They are also greyed out (LockForViewMode). The
+    // keyboard shortcuts (Ctrl+Z, Ctrl+V, Delete...) do not look at either:
+    // what stops them is the map editor, which refuses every change.
+    private void HideEditingParts(bool on)
+    {
+        Control[] editingParts =
+        {
+            ToolboxBar, ToolControlsBar, EditMenu, ToolsMenu, HistoryTab, BackgroundTab,
+            ImportSharedMenuItem,                                                        // File menu
+            NamesMenuItem, BordersMenu, LookMenuItem, ModeOrderMenuItem, TagsMenuItem,  // View menu: the saved look
+            NewDateMenuItem, ChangeDateMenuItem, DeleteDateMenuItem, MapDatesSeparator,  // Map menu
+            NewStyleMenuItem, MapStyleSeparator, MakeStatesMenuItem, NameListsMenuItem, MapImageSeparator, ImageMenuItem,
+        };
+        foreach (Control part in editingParts)
+        {
+            part.IsVisible = !on;
+        }
+
+        if (on)
+        {
+            DockTabs.SelectedIndex = 0;  // the Attributes tab, the only one left
+        }
+    }
+
+    // The tools other than Select (0.48.1: Pan too, see ToolAllowedInViewMode).
     private ToggleButton[] EditingToolButtons()
     {
         return new ToggleButton[]
         {
             ShapeToolButton, TransformToolButton, DrawToolButton, StraightToolButton, EraseToolButton, SplitToolButton,
             PaintToolButton, RiverToolButton, CityToolButton, IslandToolButton, BackgroundToolButton,
+            PanToolButton,
         };
     }
 
-    // True for the tools that only look: Select (to see a province's
-    // values in the side panel) and Pan.
+    // True for the one tool of view mode: Select (a click shows a
+    // province's values in the side panel). Pan is not needed (the right
+    // button and the wheel move the view with any tool) and, with the
+    // toolbox hidden, a reader could not see why clicks stopped selecting.
+    // Used by OnToolClick (MainWindowToolbar.cs) for keys and the Tools menu.
     private static bool ToolAllowedInViewMode(ToolChoice tool)
     {
-        return tool == ToolChoice.Select || tool == ToolChoice.Pan;
+        return tool == ToolChoice.Select;
     }
 
     // Greys out every menu item and button that changes the map, while the

@@ -32,7 +32,9 @@ public sealed partial class AttributePanel
         {
             area.Children.Add(new TextBlock
             {
-                Text = "No dated change. Pick a date in the Date list and set a value: it then holds from that date on.",
+                Text = ShowsValuesToRead
+                    ? "No dated change."  // view mode (AttributePanelReading.cs): nothing can be set
+                    : "No dated change. Pick a date in the Date list and set a value: it then holds from that date on.",
                 TextWrapping = TextWrapping.Wrap,
                 Opacity = 0.7,
             });
