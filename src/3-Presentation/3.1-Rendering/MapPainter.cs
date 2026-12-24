@@ -182,40 +182,14 @@ public sealed partial class MapPainter
         // The look may ask for faint or hidden province borders (MapPainterBorders.cs).
         BorderDisplay display = Colouring is IRegionNaming ? Look.Borders : BorderDisplay.AllProvinces;
         Pen? borderPen = ProvincePen(display, viewport);
-        bool blending = ReferenceBlends;
         using (context.PushClip(new Rect(size)))
         using (context.PushTransform(MapToScreen(viewport)))
         {
             PaintFlags(context, shapes, visible, level);  // MapPainterFlags.cs
             foreach (string provinceId in shapes.Index.FindTouching(visible))
             {
-                Province province = shapes.ProvinceOf(provinceId);
-                Geometry outline = shapes.GeometryAt(provinceId, level);
+                PaintProvince(context, shapes, provinceId, borderPen, visible, level, viewport);
                 LastDrawnCount++;
-                if (HasFlagFill(provinceId))
-                {
-                    PaintOverFlag(context, province, outline, borderPen);
-                    continue;
-                }
-
-                Color colour = WithOpacity(Colouring.ColourOf(province));
-                IBrush fill = BrushOf(colour);
-                Pen? pen = borderPen ?? SeamPen(colour, viewport);
-                IReadOnlyList<Color>? stripes = (Colouring as IStripedColouring)?.StripesOf(province);
-                if (blending)
-                {
-                    PaintBlendedProvince(context, province, outline, colour, borderPen, stripes, visible, viewport);  // MapPainterReference.cs
-                }
-                else if (stripes == null)
-                {
-                    context.DrawGeometry(fill, pen, outline);
-                }
-                else
-                {
-                    context.DrawGeometry(fill, null, outline);
-                    PaintStripes(context, outline, visible, stripes, StripePixels / viewport.Scale);
-                    context.DrawGeometry(null, pen, outline);
-                }
             }
 
             if (display != BorderDisplay.AllProvinces)
@@ -229,6 +203,43 @@ public sealed partial class MapPainter
             }
 
             PaintReferenceBorders(context, shapes, visible, level, viewport);  // a second map mode (MapPainterReference.cs)
+        }
+    }
+
+    // Draws one province: its fill (colour, stripes, second map mode's
+    // colour) and its border. A flag, if any, is already there (PaintFlags).
+    private void PaintProvince(DrawingContext context, ProvinceShapes shapes, string provinceId, Pen? borderPen,
+        BoundingBox visible, int level, Viewport viewport)
+    {
+        Province province = shapes.ProvinceOf(provinceId);
+        Geometry outline = shapes.GeometryAt(provinceId, level);
+        if (HasFlagFill(provinceId))
+        {
+            if (borderPen != null)
+            {
+                context.DrawGeometry(null, borderPen, outline);
+            }
+
+            return;
+        }
+
+        Color colour = WithOpacity(Colouring.ColourOf(province));
+        IBrush fill = BrushOf(colour);
+        Pen? pen = borderPen ?? SeamPen(colour, viewport);
+        IReadOnlyList<Color>? stripes = (Colouring as IStripedColouring)?.StripesOf(province);
+        if (ReferenceBlends)
+        {
+            PaintBlendedProvince(context, province, outline, colour, borderPen, stripes, visible, viewport);  // MapPainterReference.cs
+        }
+        else if (stripes == null)
+        {
+            context.DrawGeometry(fill, pen, outline);
+        }
+        else
+        {
+            context.DrawGeometry(fill, null, outline);
+            PaintStripes(context, outline, visible, stripes, StripePixels / viewport.Scale);
+            context.DrawGeometry(null, pen, outline);
         }
     }
 

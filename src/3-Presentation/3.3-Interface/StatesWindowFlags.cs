@@ -61,7 +61,7 @@ public sealed partial class StatesWindow
         {
             area.Children.Add(new TextBlock
             {
-                Text = "No flag yet. A flag is shown beside the state's name on the map, in the legend and in the side panel.",
+                Text = "No flag yet. A flag fills the state's provinces on the map, and is shown in the legend and in the side panel.",
                 TextWrapping = TextWrapping.Wrap,
                 Opacity = 0.75,
             });

@@ -71,35 +71,64 @@ public sealed partial class MapPainter
                 continue;
             }
 
-            Color colour = Colouring.ColourOf(shapes.ProvinceOf(area.AnyProvinceId));
-            PaintFlag(context, flag, area.Box, area.ShapeAt(shapes, level), colour);
+            PaintFlag(context, flag, area, shapes, visible, level);
             flaggedStates.Add(state.Key);
         }
     }
 
-    // Draws one flag over a box, cut to a shape. The state's colour goes
-    // under it, for flags with see-through parts.
-    private void PaintFlag(DrawingContext context, IImage flag, BoundingBox box, Geometry shape, Color colour)
+    // Draws one state's fill, cut to its shape: its colour (for flags with
+    // see-through parts), its flag, then the second map mode's colours.
+    // The cut comes first: see-through fills need a separate sheet, which
+    // is then only as large as the state, not as the window (much faster).
+    private void PaintFlag(DrawingContext context, IImage flag, StateArea area, ProvinceShapes shapes, BoundingBox visible, int level)
     {
-        // The picture is drawn at its own size, scaled and moved by a
-        // transform: Avalonia's vector pictures (DrawingImage) are placed
-        // wrongly when asked to fill a far-away, resized rectangle directly
-        // (their move is scaled too, and their clip then hides them).
-        Rect place = CoveringPlace(flag, box);
-        Matrix move = Matrix.CreateScale(place.Width / flag.Size.Width, place.Height / flag.Size.Height)
-            * Matrix.CreateTranslation(place.X, place.Y);
+        Color colour = Colouring.ColourOf(shapes.ProvinceOf(area.ProvinceIds[0]));  // the same for all of them
+        double opacity = Math.Clamp(FillOpacity, 0.0, 1.0);
 
-        // "Full opacity handling": the colour and the flag are first put
-        // together, then made see-through as ONE picture. Otherwise each
-        // part of the flag would show the parts below it.
-        using (context.PushRenderOptions(new RenderOptions { RequiresFullOpacityHandling = true }))
-        using (context.PushOpacity(Math.Clamp(FillOpacity, 0.0, 1.0)))
-        using (context.PushGeometryClip(shape))
+        // "Full opacity handling": the layers are first put together, then
+        // made see-through as ONE picture. Otherwise each part of the flag
+        // would show the parts below it. Not needed (and slow) when solid.
+        using (context.PushGeometryClip(area.ShapeAt(shapes, level)))
+        using (context.PushRenderOptions(new RenderOptions { RequiresFullOpacityHandling = opacity < 1 }))
+        using (context.PushOpacity(opacity))
         {
+            BoundingBox box = area.Box;
             context.DrawRectangle(BrushOf(colour), null, new Rect(box.MinX, box.MinY, box.MaxX - box.MinX, box.MaxY - box.MinY));
+
+            // The picture is drawn at its own size, scaled and moved by a
+            // transform: Avalonia's vector pictures (DrawingImage) are placed
+            // wrongly when asked to fill a far-away, resized rectangle directly
+            // (their move is scaled too, and their clip then hides them).
+            Rect place = CoveringPlace(flag.Size, box);
+            Matrix move = Matrix.CreateScale(place.Width / flag.Size.Width, place.Height / flag.Size.Height)
+                * Matrix.CreateTranslation(place.X, place.Y);
             using (context.PushTransform(move))
             {
                 context.DrawImage(flag, new Rect(flag.Size));
+            }
+
+            if (ReferenceBlends)
+            {
+                PaintReferenceOverFlag(context, area, shapes, visible, level);
+            }
+        }
+    }
+
+    // Lays the second map mode's colours (0.45.0) over a flag, province by
+    // province. Edges are not smoothed here ("Aliased"): two smoothed edges
+    // side by side let a thin line of the flag through, which would show
+    // every province inside one value.
+    private void PaintReferenceOverFlag(DrawingContext context, StateArea area, ProvinceShapes shapes, BoundingBox visible, int level)
+    {
+        using (context.PushRenderOptions(new RenderOptions { EdgeMode = EdgeMode.Aliased }))
+        {
+            foreach (string provinceId in area.ProvinceIds)
+            {
+                if (shapes.BoxOf(provinceId).Touches(visible))
+                {
+                    Color other = Reference!.ColourOf(shapes.ProvinceOf(provinceId));
+                    context.DrawGeometry(BrushOf(LaidColour(other)), null, shapes.GeometryAt(provinceId, level));
+                }
             }
         }
     }
@@ -110,19 +139,15 @@ public sealed partial class MapPainter
     /// Example: a 3:2 flag over a box 100 wide and 100 high becomes 150
     /// wide and 100 high, and sticks out 25 on the left and on the right.
     /// </summary>
-    /// <param name="flag">The flag picture.</param>
+    /// <param name="flag">The flag picture's own size (not empty).</param>
     /// <param name="box">The box to cover, in map units.</param>
     /// <returns>The flag's rectangle, in map units.</returns>
-    internal static Rect CoveringPlace(IImage flag, BoundingBox box)
+    internal static Rect CoveringPlace(Size flag, BoundingBox box)
     {
         double boxWidth = box.MaxX - box.MinX;
         double boxHeight = box.MaxY - box.MinY;
-        Size size = FlagPictures.SizeAtHeight(flag, boxHeight);
-        if (size.Width < boxWidth)
-        {
-            size = size * (boxWidth / size.Width);
-        }
-
+        double scale = Math.Max(boxWidth / flag.Width, boxHeight / flag.Height);
+        Size size = flag * scale;
         return new Rect(
             box.MinX + ((boxWidth - size.Width) / 2), box.MinY + ((boxHeight - size.Height) / 2),
             size.Width, size.Height);
@@ -139,21 +164,5 @@ public sealed partial class MapPainter
         string? key = naming.RegionKeyOf(provinceId);
         string? stateId = key == null ? null : naming.StateIdOfRegion(key);
         return stateId != null && flaggedStates.Contains(stateId);
-    }
-
-    // What is drawn over a flag for one province: the second map mode's
-    // colour when it is laid over the fills (0.45.0), and the border.
-    private void PaintOverFlag(DrawingContext context, Province province, Geometry outline, Pen? borderPen)
-    {
-        IBrush? laid = null;
-        if (ReferenceBlends)
-        {
-            laid = BrushOf(LaidColour(WithOpacity(Reference!.ColourOf(province))));
-        }
-
-        if (laid != null || borderPen != null)
-        {
-            context.DrawGeometry(laid, borderPen, outline);
-        }
     }
 }

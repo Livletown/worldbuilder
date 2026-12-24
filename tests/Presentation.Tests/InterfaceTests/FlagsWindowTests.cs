@@ -24,6 +24,7 @@ using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Presentation.Rendering;
 using Worldbuilder.Presentation.Tests.RenderingTests;
@@ -159,6 +160,15 @@ public sealed class FlagsWindowTests
             Dispatcher.UIThread.RunJobs();
             AttributePanel panel = window.FindControl<AttributePanel>("AttributeSidePanel")!;
             Assert.Single(FlagImages(panel));
+
+            // Another flag from 1300 on: the map shows it at that date only.
+            string blue = session.ImportFlag(BlueFlag, ".svg")!;
+            Assert.True(editor.Execute(new SetStateFlagCommand("st-a", 1300, blue)).WasDone);
+            Assert.True(editor.Execute(new AddDateCommand(new HistoryDate("dt-late", "Year 1400", 1400))).WasDone);
+            editor.ShowDate("dt-late");
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(MapImages.Near(Color.FromRgb(0x1e, 0x3f, 0x9a), ColourAt(window, window.CaptureRenderedFrame()!, view, corner)), "the later flag");
+            Assert.True(editor.Execute(new SetStateFlagCommand("st-a", 1300, null)).WasDone);
 
             // Removed: gone everywhere.
             Assert.True(editor.Execute(new SetStateFlagCommand("st-a", null, null)).WasDone);

@@ -36,7 +36,7 @@ public sealed partial class MainWindow
         }
     }
 
-    // Connects the "Flags" box (called once, by ConnectReferenceControls).
+    // Connects the "Flags" box (called once, by ConnectAttributes).
     private void ConnectFlagsCheck()
     {
         FlagsCheck.IsCheckedChanged += (sender, e) => ShowFlags = FlagsCheck.IsChecked == true;

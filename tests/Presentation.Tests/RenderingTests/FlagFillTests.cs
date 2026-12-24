@@ -178,18 +178,78 @@ public sealed class FlagFillTests
         scene.Painter.ReferenceBorders = false;
         scene.Painter.ReferenceOpacity = 0.5;
         AssertColours(new[] { MapPainter.Mix(Blue, StateA, 0.5) }, scene.ColoursAt(175));
+
+        // Both together: first mixed, then see-through. At full strength
+        // nothing of the flag is left, not even a line between two provinces.
+        scene.Painter.FillOpacity = 0.5;
+        scene.Painter.ReferenceOpacity = 1;
+        scene.Painter.Look = MapLook.Default with { Borders = BorderDisplay.ValuesOnly };
+        Color faintGreen = MapPainter.Mix(MapPainter.BackgroundColour, StateA, 0.5);
+        double[] acrossTheBorder = new double[41];
+        for (int i = 0; i < acrossTheBorder.Length; i++)
+        {
+            acrossTheBorder[i] = 95 + (i * 0.25);
+        }
+
+        foreach (Color seen in scene.ColoursAt(acrossTheBorder))
+        {
+            AssertColours(new[] { faintGreen }, new[] { seen });
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_flag_follows_an_edit_and_a_change_of_zoom()
+    {
+        Scene scene = new Scene();
+        AssertColours(new[] { Red, Blue }, scene.ColoursAt(25, 175));
+
+        // A new province of state A, far below and as wide as the whole map:
+        // the flag's middle moves from x = 100 to x = 200.
+        ProvinceChanges added = scene.Map.AddLine(new[]
+        {
+            new Position(0, 300), new Position(400, 300), new Position(400, 400), new Position(0, 400), new Position(0, 300),
+        }, 1);
+        string island = Assert.Single(added.AddedProvinceIds);
+        scene.Book = scene.Book.WithValue("at-s", island, AttributeValue.FromState("st-a"));
+        scene.Shapes.Update(added);
+        AssertColours(new[] { Red, Red, StateB }, scene.ColoursAt(25, 175, 250));
+
+        // Zoomed out and in again: the same picture.
+        scene.Viewport.FitTo(new BoundingBox(-3000, -1000, 3000, 1000), 600, 200, 0);
+        AssertColours(new[] { Red, StateB }, scene.ColoursAt(50, 250));
+        scene.Viewport.FitTo(new BoundingBox(0, 0, 300, 100), 600, 200, 0);
+        AssertColours(new[] { Red, Red, StateB }, scene.ColoursAt(25, 175, 250));
+    }
+
+    [AvaloniaFact]
+    public void An_enclave_is_cut_out_of_the_flag_unless_it_belongs_to_the_state()
+    {
+        Scene scene = new Scene();
+        ProvinceChanges added = scene.Map.AddLine(new[]
+        {
+            new Position(30, 30), new Position(70, 30), new Position(70, 70), new Position(30, 70), new Position(30, 30),
+        }, 1);
+        string enclave = Assert.Single(added.AddedProvinceIds);
+        scene.Shapes.Update(added);
+        scene.Book = scene.Book.WithValue("at-s", enclave, AttributeValue.FromState("st-b"));
+        AssertColours(new[] { Red, StateB, Red }, scene.ColoursAt(15, 50, 85));
+        scene.Book = scene.Book.WithValue("at-s", enclave, AttributeValue.FromState("st-a"));
+        AssertColours(new[] { Red, Red, Red }, scene.ColoursAt(15, 50, 85));
     }
 
     [AvaloniaFact]
     public void The_flag_covers_the_box_and_keeps_its_proportions()
     {
         // A 2:1 flag over a square: twice as wide, sticking out on both sides.
-        Rect tall = MapPainter.CoveringPlace(TwoHalves, new BoundingBox(100, 200, 200, 300));
+        Rect tall = MapPainter.CoveringPlace(new Size(40, 20), new BoundingBox(100, 200, 200, 300));
         Assert.Equal(new Rect(50, 200, 200, 100), tall);
 
         // Over a 4:1 strip: twice as high, sticking out above and below.
-        Rect wide = MapPainter.CoveringPlace(TwoHalves, new BoundingBox(0, 0, 400, 100));
+        Rect wide = MapPainter.CoveringPlace(new Size(40, 20), new BoundingBox(0, 0, 400, 100));
         Assert.Equal(new Rect(0, -50, 400, 200), wide);
+
+        // A very long banner (6:1) is not squeezed either.
+        Assert.Equal(new Rect(-250, 0, 600, 100), MapPainter.CoveringPlace(new Size(60, 10), new BoundingBox(0, 0, 100, 100)));
     }
 
     [AvaloniaFact]
@@ -230,6 +290,16 @@ public sealed class FlagFillTests
             // Generous limits: CI computers are slower and busier than a desk computer.
             Assert.True(first < 5000 && again < 2000, report);
 
+            // The slowest case: a large window and see-through fills.
+            painter.ShowFlags = true;
+            painter.FillOpacity = 0.6;
+            viewport.FitTo(shapes.MapBox()!.Value, 1920, 1080, 0);
+            Time(painter, shapes, viewport, 1920, 1080);
+            long seeThrough = Time(painter, shapes, viewport, 1920, 1080);
+            TestContext.Current.TestOutputHelper?.WriteLine("large and see-through " + seeThrough + " ms");
+            Assert.True(seeThrough < 3000, "large and see-through " + seeThrough + " ms");
+            painter.FillOpacity = 1;
+
             // A picture to look at: two kinds of flags, some states without one, only borders between states.
             IImage cross = SvgFlagReader.Read(FlagsWindowTests.CrossFlag)!;
             painter.ShowFlags = true;
@@ -241,10 +311,10 @@ public sealed class FlagFillTests
         }
     }
 
-    private static long Time(MapPainter painter, ProvinceShapes shapes, Viewport viewport)
+    private static long Time(MapPainter painter, ProvinceShapes shapes, Viewport viewport, int width = 1000, int height = 600)
     {
         Stopwatch watch = Stopwatch.StartNew();
-        using RenderTargetBitmap picture = MapImages.Paint(painter, shapes, viewport, 1000, 600);
+        using RenderTargetBitmap picture = MapImages.Paint(painter, shapes, viewport, width, height);
         MapImages.PixelAt(picture, 0, 0);  // reading a pixel waits until the drawing is done
         return watch.ElapsedMilliseconds;
     }

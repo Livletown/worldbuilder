@@ -109,7 +109,7 @@ public sealed partial class MapPainter
     }
 
     // A colour of the second mode, made see-through by the chosen strength,
-    // to lay over stripes or a flag.
+    // to lay over stripes or a flag (MapPainterFlags.cs).
     private Color LaidColour(Color other)
     {
         double strength = Math.Clamp(ReferenceOpacity, 0.0, 1.0);

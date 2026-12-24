@@ -2,7 +2,7 @@
 //
 // WHAT: the whole territory of each state shown by a map mode of states:
 // which provinces it has, the box around them all, and one drawable shape
-// made of all their outlines. A flag is stretched over the box and cut to
+// made of all their outlines. A flag is laid over the box and cut to
 // the shape (MapPainterFlags.cs).
 //
 // WHY ONE SHAPE PER STATE, NOT ONE PER PROVINCE: cutting a picture to a
@@ -12,8 +12,11 @@
 // WHY KEPT, AND WHEN MADE AGAIN: finding every state's provinces reads the
 // whole map, too slow to repeat for each pan or zoom. It is done again only
 // when the provinces, the values or the map mode changed (the same test as
-// NameLabels.cs). A state's shape is made the first time it is drawn, and
-// again when the level of detail changes.
+// NameLabels.cs). A state's shape is made the first time it is drawn at a
+// level of detail, and a few levels are kept (as for provinces).
+//
+// KNOWN LIMIT: any edit or painted value makes every visible state's shape
+// again, not only the changed state's (about 0.1 s on 5,000 provinces).
 
 using System;
 using System.Collections.Generic;
@@ -84,8 +87,7 @@ internal sealed class StateAreas
 internal sealed class StateArea
 {
     private readonly List<string> provinceIds = new List<string>();
-    private Geometry? shape;
-    private int shapeLevel;
+    private readonly Dictionary<int, Geometry> shapeByLevel = new Dictionary<int, Geometry>();
 
     /// <summary>Starts an area with the box of its first province.</summary>
     /// <param name="firstBox">That province's box.</param>
@@ -97,10 +99,10 @@ internal sealed class StateArea
     /// <summary>The box around all the state's provinces, in map units.</summary>
     public BoundingBox Box { get; private set; }
 
-    /// <summary>One of the state's provinces (they all have the state's colour).</summary>
-    public string AnyProvinceId
+    /// <summary>The state's provinces (at least one).</summary>
+    public IReadOnlyList<string> ProvinceIds
     {
-        get { return provinceIds[0]; }
+        get { return provinceIds; }
     }
 
     /// <summary>Adds a province to the territory.</summary>
@@ -114,16 +116,21 @@ internal sealed class StateArea
             Math.Max(Box.MaxX, box.MaxX), Math.Max(Box.MaxY, box.MaxY));
     }
 
-    /// <summary>The territory as one drawable shape at a level of detail (the last one made is kept).</summary>
+    /// <summary>The territory as one drawable shape at a level of detail (made on first use, then kept).</summary>
     /// <param name="shapes">The prepared provinces.</param>
     /// <param name="level">The level of detail (see <see cref="DetailLevels"/>).</param>
     /// <returns>The shape, in map units.</returns>
     public Geometry ShapeAt(ProvinceShapes shapes, int level)
     {
-        if (shape == null || shapeLevel != level)
+        if (!shapeByLevel.TryGetValue(level, out Geometry? shape))
         {
+            if (shapeByLevel.Count >= DetailLevels.KeptPerShape)
+            {
+                shapeByLevel.Remove(DetailLevels.FarthestFrom(shapeByLevel.Keys, level));
+            }
+
             shape = shapes.JoinedGeometry(provinceIds, level);
-            shapeLevel = level;
+            shapeByLevel.Add(level, shape);
         }
 
         return shape;

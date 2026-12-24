@@ -72,7 +72,6 @@ public sealed partial class MainWindow
     // Connects the three controls (called once, with the Map mode list, by ConnectAttributes).
     private void ConnectReferenceControls()
     {
-        ConnectFlagsCheck();  // the "Flags" box on the same line (MainWindowFlags.cs)
         ReferenceModeBox.SelectionChanged += (sender, e) => OnReferenceModePicked();
         ReferenceBordersCheck.IsCheckedChanged += (sender, e) => ApplyReferenceLook();
         ReferenceBlendSlider.ValueChanged += (sender, e) => ApplyReferenceLook();
