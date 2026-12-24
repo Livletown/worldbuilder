@@ -50,6 +50,8 @@ mode even though keeping the colour of the top state". File format 1.28.
   lines (place, size, overlaps). Storage: read, saved back, a newer app's
   word kept; `format-1.28.map.json` added.
 - Window and pictures: menu, key, view mode, colours unchanged, PNG and SVG.
+- A test of background images failed now and then (also before this
+  change): it now waits for the demo map first.
 - A separate review session gave 10 findings; all 10 were fixed (among
   them: "Default look" erased these choices, names became paler with no
   substate to name, and blocks were made smaller than needed).
