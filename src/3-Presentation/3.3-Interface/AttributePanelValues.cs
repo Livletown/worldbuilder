@@ -90,10 +90,18 @@ public sealed partial class AttributePanel
         {
             selectionArea.Children.Add(new TextBlock
             {
-                Text = "Pick the Select tool and click a province or a city (Shift-click for more) to see and set its values.",
+                Text = ShowsValuesToRead
+                    ? "Click a province or a city (Shift-click for more) to see its values."
+                    : "Pick the Select tool and click a province or a city (Shift-click for more) to see and set its values.",
                 TextWrapping = TextWrapping.Wrap,
                 Opacity = 0.7,
             });
+            return;
+        }
+
+        if (ShowsValuesToRead)
+        {
+            ShowSelectionToRead(selected);  // view mode: lines to read (AttributePanelReading.cs)
             return;
         }
 
