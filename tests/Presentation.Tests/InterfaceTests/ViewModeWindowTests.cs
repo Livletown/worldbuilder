@@ -50,7 +50,7 @@ public sealed class ViewModeWindowTests
             Assert.Contains("(view mode)", window.Title);
             Assert.False(window.FindControl<RadioButton>("DrawToolButton")!.IsEnabled);
             Assert.True(window.FindControl<RadioButton>("SelectToolButton")!.IsEnabled);
-            Assert.True(window.FindControl<RadioButton>("PanToolButton")!.IsEnabled);
+            Assert.False(window.FindControl<RadioButton>("PanToolButton")!.IsEnabled);  // 0.48.1: Select only
             Assert.False(window.FindControl<MenuItem>("UndoButton")!.IsEnabled);
             Assert.False(window.FindControl<MenuItem>("NewDateMenuItem")!.IsEnabled);
             Assert.False(window.FindControl<Button>("NewDateButton")!.IsEnabled);

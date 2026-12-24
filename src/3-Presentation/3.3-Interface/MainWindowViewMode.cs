@@ -129,8 +129,9 @@ public sealed partial class MainWindow
     }
 
     // Hides (in view mode) or shows again the parts of the window used only
-    // to change the map. They are also greyed out (LockForViewMode), in
-    // case one is reached another way, such as a keyboard shortcut.
+    // to change the map. They are also greyed out (LockForViewMode). The
+    // keyboard shortcuts (Ctrl+Z, Ctrl+V, Delete...) do not look at either:
+    // what stops them is the map editor, which refuses every change.
     private void HideEditingParts(bool on)
     {
         Control[] editingParts =
@@ -152,21 +153,25 @@ public sealed partial class MainWindow
         }
     }
 
-    // The tools that change the map (all but Select and Pan).
+    // The tools other than Select (0.48.1: Pan too, see ToolAllowedInViewMode).
     private ToggleButton[] EditingToolButtons()
     {
         return new ToggleButton[]
         {
             ShapeToolButton, TransformToolButton, DrawToolButton, StraightToolButton, EraseToolButton, SplitToolButton,
             PaintToolButton, RiverToolButton, CityToolButton, IslandToolButton, BackgroundToolButton,
+            PanToolButton,
         };
     }
 
-    // True for the tools that only look: Select (to see a province's
-    // values in the side panel) and Pan.
+    // True for the one tool of view mode: Select (a click shows a
+    // province's values in the side panel). Pan is not needed (the right
+    // button and the wheel move the view with any tool) and, with the
+    // toolbox hidden, a reader could not see why clicks stopped selecting.
+    // Used by OnToolClick (MainWindowToolbar.cs) for keys and the Tools menu.
     private static bool ToolAllowedInViewMode(ToolChoice tool)
     {
-        return tool == ToolChoice.Select || tool == ToolChoice.Pan;
+        return tool == ToolChoice.Select;
     }
 
     // Greys out every menu item and button that changes the map, while the

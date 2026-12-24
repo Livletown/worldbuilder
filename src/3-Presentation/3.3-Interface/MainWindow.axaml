@@ -455,7 +455,6 @@
                         ToolTip.Tip="Show or hide the timeline under the map: periods, events and a rulers row (F5)" />
           <Border Classes="separator" />
         </StackPanel>
-        <!-- 0.48.0: a label that says the map is in view mode, clicked to leave it. -->
         <TextBlock x:Name="MessageText" Grid.Column="2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Opacity="0.85" />
         <TextBlock x:Name="StatusText" Grid.Column="3" VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="420" TextTrimming="CharacterEllipsis" Text="Preparing the demo map..." />
       </Grid>

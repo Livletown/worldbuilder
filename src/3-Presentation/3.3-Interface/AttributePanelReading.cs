@@ -1,13 +1,13 @@
 // AttributePanelReading.cs (subset 3.3 Interface)
 //
 // WHAT: another part of the attribute panel ("partial class"): how the
-// panel looks while the map is in view mode (0.49.0). The list of
+// panel looks while the map is in view mode (0.48.1). The list of
 // attributes and its New / Edit / Delete buttons are hidden, and the
 // selected provinces and cities are shown as plain lines to read:
 // "Culture: Breton", one line per level of a group family, the state with
 // its place ("Dijon, a substate of Burgundy"), its flag and the holders of
-// its functions (a click on a holder still opens the Characters window),
-// and the province's dated changes.
+// its functions (a click on a holder still opens the family tree), and
+// the province's dated changes. "Set a value over dates..." is left out.
 //
 // WHY PLAIN LINES: in view mode nothing can be changed, so lists and boxes
 // to pick values would only invite clicks that are refused. The project

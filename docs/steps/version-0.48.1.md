@@ -14,10 +14,12 @@ tools and the usual UI in view mode." No file format change.
   read** (`AttributePanelReading.cs`): the name, "Culture: Breton", one
   line per level of a group family, the state with its place, flag and
   the holders of its functions (a click on a holder still opens the
-  Characters window), and the dated changes. The attribute list and its
+  family tree), and the dated changes. "Set a value over dates..." is
+  left out. The attribute list and its
   New / Edit / Delete buttons are hidden.
-- The Select tool is always the tool in view mode (a click on a province
-  shows its values; the right button moves the view, the wheel zooms).
+- The Select tool is the only tool in view mode, also through the tool
+  keys (a click on a province shows its values; the right button moves the
+  view, the wheel zooms).
 - The "View mode" label moved to the top right, beside the app's name, and
   says "View mode: click to make changes"; a click leaves view mode.
 - What stays: File (open, save, export, view mode), View (legend, state
@@ -29,14 +31,17 @@ tools and the usual UI in view mode." No file format change.
   Picture: artifacts/visual-tests/view-mode.png (made by the tests).
 
 ## Why it is built this way
-- The parts are hidden AND greyed out: hiding is what the reader sees;
-  greying out still stops a keyboard shortcut; the map editor still
-  refuses every change (0.48.0), whatever the screen shows.
+- Hiding is what the reader sees. The keyboard shortcuts (Ctrl+Z,
+  Ctrl+V, Delete...) are stopped by the map editor, which still refuses
+  every change (0.48.0), whatever the screen shows.
 
 ## Inferred, not asked (say if you want otherwise)
 - The File, View, Map and Help menus stay, with only their reading items,
   so a reader can still open another map, export a picture and leave view
   mode.
+- "Show names on the map" (K) stays off-limits in view mode, because the
+  names setting is saved with the map. If readers should switch names on
+  themselves, it can become a setting that is not saved.
 - The status bar's "Also show" row (a second map mode seen through the
   first) stays: it changes only what is shown, nothing in the file.
 
