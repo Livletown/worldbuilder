@@ -35,6 +35,11 @@ public sealed partial class MapEditor
     public CommandResult Execute(IFeatureCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
+        if (ViewMode)
+        {
+            return RefusedInViewMode(command.Name);
+        }
+
         return Run(command.Name, null, command);
     }
 }

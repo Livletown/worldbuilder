@@ -46,6 +46,11 @@ public sealed partial class MapEditor
     public CommandResult Execute(INoteCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
+        if (ViewMode)
+        {
+            return RefusedInViewMode(command.Name);
+        }
+
         HistoryNotes after = command.Apply(Notes);
         if (ReferenceEquals(after, Notes))
         {

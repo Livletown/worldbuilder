@@ -41,6 +41,11 @@ public sealed partial class MapEditor
     public CommandResult Execute(ICharacterCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
+        if (ViewMode)
+        {
+            return RefusedInViewMode(command.Name);
+        }
+
         CharacterEdit edit = command.Apply(Characters);
         if (edit.Book == null)
         {

@@ -25,6 +25,11 @@ public sealed partial class MapEditor
     public CommandResult Execute(IStatesAndCharactersCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
+        if (ViewMode)
+        {
+            return RefusedInViewMode(command.Name);
+        }
+
         StatesAndCharactersEdit edit = command.Apply(Timed, Characters);
         if (edit.History == null || edit.Characters == null)
         {

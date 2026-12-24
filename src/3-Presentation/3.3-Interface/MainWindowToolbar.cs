@@ -74,6 +74,7 @@ public sealed partial class MainWindow
         ConnectLevelClicks(session);  // MainWindowLevelClicks.cs
         ConnectAttributes(editor);
         ConnectLook(editor);
+        ConnectViewMode(editor);  // MainWindowViewMode.cs
         ConnectStatePanel(session);  // MainWindowStatePanel.cs
         ConnectDates(editor);
         HistoryPane.Connect(editor);  // the history panel under the map (0.46.0)
@@ -181,6 +182,7 @@ public sealed partial class MainWindow
         ImportSharedMenuItem.IsEnabled = files != null && session != null;
         MakeStatesMenuItem.IsEnabled = session != null;
         OpenButton.IsEnabled = files != null;
+        LockForViewMode();  // MainWindowViewMode.cs: last, so it wins in view mode
         UpdateTitle();
     }
 
@@ -210,6 +212,14 @@ public sealed partial class MainWindow
     private void OnToolClick(object? sender, RoutedEventArgs e)
     {
         ToolChoice choice = SelectedTool();
+        if (InViewMode && !ToolAllowedInViewMode(choice))
+        {
+            // A key or the Tools menu asked for a tool that changes the map:
+            // in view mode the Select tool is used instead (MainWindowViewMode.cs).
+            choice = ToolChoice.Select;
+            SelectToolButton.IsChecked = true;
+        }
+
         session?.UseTool(choice);
         ShowToolControls(choice);
         MessageText.Text = ToolHelp.Describe(choice);

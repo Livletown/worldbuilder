@@ -106,6 +106,13 @@ public static class MapJsonWriter
             CharactersJson.Write(writer, map.Characters);
             NotesJson.Write(writer, map.Notes);  // format 1.25
             TimelineJson.Write(writer, map.TimelineBook);  // format 1.26
+            if (map.ViewMode)
+            {
+                // Format 1.27, written only when on, so a map not in view
+                // mode is written exactly as before.
+                writer.WriteBoolean(FieldNames.ViewMode, true);
+            }
+
             WriteExtras(writer, map.Extras);
             writer.WriteEndObject();
         }

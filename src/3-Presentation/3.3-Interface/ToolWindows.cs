@@ -222,13 +222,16 @@ public static class ToolWindows
 
         EventHandler<ProvinceChanges> changed = (sender, e) => OnChange();
         EventHandler dateShown = (sender, e) => OnChange();
+        EventHandler refused = (sender, e) => OnChange();  // view mode (0.48.0): show the true values again
         editor.Changed += changed;
         editor.ShownDateChanged += dateShown;
+        editor.EditRefused += refused;
         window.Closed += (sender, e) =>
         {
             closed = true;
             editor.Changed -= changed;
             editor.ShownDateChanged -= dateShown;
+            editor.EditRefused -= refused;
         };
     }
 

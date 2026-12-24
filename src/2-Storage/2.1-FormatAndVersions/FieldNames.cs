@@ -70,6 +70,9 @@ public static class FieldNames
     /// <summary>Top-level object of the timeline: periods and events (format 1.26, optional): "timeline".</summary>
     public const string Timeline = "timeline";
 
+    /// <summary>Top-level true/false: the map is in view mode, it can be looked at but not changed (format 1.27, optional, written only when true): "viewMode".</summary>
+    public const string ViewMode = "viewMode";
+
     // A custom border style (format 1.6, step 6c).
     public const string Version = "version";
     public const string DisplayName = "displayName";
@@ -198,7 +201,7 @@ public static class FieldNames
 
     /// <summary>Fields known at the top of the file.</summary>
     public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, OtherBackgrounds, BackgroundAngles, Attributes, Rivers, Cities, Dates, BorderStyles, Look, Characters, Marriages, Lineages, Functions, Holdings, CharacterAttributes, StateAttributes, StateValues,
-        RelationKinds, Relations, Leagues, Flags, HistoryNotes, Timeline };
+        RelationKinds, Relations, Leagues, Flags, HistoryNotes, Timeline, ViewMode };
 
     /// <summary>Fields known in a point.</summary>
     public static readonly IReadOnlyList<string> KnownInPoint = new[] { Id, X, Y };

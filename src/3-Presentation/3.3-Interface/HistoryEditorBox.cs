@@ -129,6 +129,11 @@ public sealed partial class HistoryEditorBox : UserControl
     /// <param name="style">One style, such as <see cref="TextStyle.Bold"/>.</param>
     public void ToggleStyle(TextStyle style)
     {
+        if (editor.IsReadOnly)
+        {
+            return;  // view mode (0.48.0)
+        }
+
         (int start, int length) = SelectedPart();
         if (length > 0)
         {

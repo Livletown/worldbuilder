@@ -116,10 +116,7 @@ public sealed partial class HistoryPanel
 
         box.IsVisible = !all;
         chronicle.IsVisible = all;
-        boldButton.IsEnabled = !all;
-        italicButton.IsEnabled = !all;
-        underlineButton.IsEnabled = !all;
-        bulletButton.IsEnabled = !all;
+        ShowViewMode();  // the style buttons: off in "All dates" and in view mode (HistoryPanel.cs)
         Refresh();
     }
 

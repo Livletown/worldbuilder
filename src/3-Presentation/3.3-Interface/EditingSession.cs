@@ -196,6 +196,13 @@ public sealed partial class EditingSession
     /// <summary>Undoes the last change and says so in the status line.</summary>
     public void Undo()
     {
+        if (Editor.ViewMode)
+        {
+            // The editor would refuse it too; this says why (MapEditorViewMode.cs).
+            StatusMessage?.Invoke(this, "Nothing undone: " + MapEditor.ViewModeRefusal);
+            return;
+        }
+
         // The tool in use first takes back its own unfinished steps (a node
         // of Draw straight, a drag still going on, a move of the image).
         IUndoesOwnSteps? tool = view.Tool as IUndoesOwnSteps;
@@ -217,6 +224,13 @@ public sealed partial class EditingSession
     /// <summary>Redoes the last undone change and says so in the status line.</summary>
     public void Redo()
     {
+        if (Editor.ViewMode)
+        {
+            // The editor would refuse it too; this says why (MapEditorViewMode.cs).
+            StatusMessage?.Invoke(this, "Nothing redone: " + MapEditor.ViewModeRefusal);
+            return;
+        }
+
         string? own = (view.Tool as IUndoesOwnSteps)?.RedoOwnStep();
         if (own != null)
         {

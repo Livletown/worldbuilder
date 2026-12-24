@@ -80,7 +80,12 @@ public sealed partial class FunctionsWindow : Window
         // Follow every change of the characters while open (see the file header).
         EventHandler follow = (sender, e) => Dispatcher.UIThread.Post(() => Refresh());
         session.Editor.CharactersChanged += follow;
-        Closed += (sender, e) => session.Editor.CharactersChanged -= follow;
+        session.Editor.EditRefused += follow;  // view mode (0.48.0): show the true values again
+        Closed += (sender, e) =>
+        {
+            session.Editor.CharactersChanged -= follow;
+            session.Editor.EditRefused -= follow;
+        };
         KeyDown += OnUndoKeys;
     }
 
