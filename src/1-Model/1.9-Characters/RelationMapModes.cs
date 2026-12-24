@@ -222,6 +222,37 @@ public static partial class FunctionMapModes
         return items;
     }
 
+    /// <summary>
+    /// The state the relations mode colours a province by: the nearest state,
+    /// from the province's own up, that is the chosen state or tied to it.
+    /// </summary>
+    /// <param name="chain">The province's own state and those above it (UpperChain).</param>
+    /// <param name="book">The relations and leagues.</param>
+    /// <param name="key">The mode's key, naming the chosen state.</param>
+    /// <param name="at">The number looked at.</param>
+    /// <returns>The state, or null when the province is grey or no state is chosen.</returns>
+    public static PoliticalState? RelationStateShown(IReadOnlyList<PoliticalState> chain, CharacterBook book, string key, double at)
+    {
+        ArgumentNullException.ThrowIfNull(chain);
+        ArgumentNullException.ThrowIfNull(book);
+        string? focus = FocusOf(key);
+        if (focus == null)
+        {
+            return null;
+        }
+
+        List<RelationTie> ties = book.TiesAt(focus, at);
+        foreach (PoliticalState state in chain)
+        {
+            if (state.Id == focus || ties.Exists(tie => tie.PartnerStateId == state.Id))
+            {
+                return state;
+            }
+        }
+
+        return null;
+    }
+
     // The status line: "Westmarch: Alliance", "Runios (the chosen state)", "no relation".
     private static string RelationInWords(AttributeDefinition states, string? ownStateId, CharacterBook book, string key, double at)
     {

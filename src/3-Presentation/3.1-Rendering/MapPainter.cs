@@ -232,7 +232,7 @@ public sealed partial class MapPainter
     /// <param name="size">The size of the drawing area in pixels.</param>
     public void PaintNames(DrawingContext context, ProvinceShapes? shapes, Viewport viewport, Size size)
     {
-        Names.Paint(context, shapes, Colouring, Look, viewport, size);
+        PaintNamesAndSubstates(context, shapes, viewport, size);  // MapPainterSubstates.cs
     }
 
     /// <summary>Draws the lone lines and their loose ends on top of the map (see the file header).</summary>

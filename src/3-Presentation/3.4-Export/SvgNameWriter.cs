@@ -92,15 +92,15 @@ internal static class SvgNameWriter
 
     /// <summary>Writes the names of the layer's regions (in map units, inside the map's transform).</summary>
     /// <param name="svg">Where to write.</param>
-    /// <param name="scene">What the picture is made from.</param>
-    /// <param name="naming">The layer's map mode (at the layer's date).</param>
+    /// <param name="labels">The placed names (NameLabels.Place).</param>
+    /// <param name="look">How the names look (the map's look, or one made from it for the substates).</param>
     /// <param name="layout">The picture's layout (names too small for it are left out, as on screen).</param>
+    /// <param name="idStart">The start of the paths' IDs, different for each set of names in a layer.</param>
     /// <param name="layerIndex">The layer's number (gives the paths unique IDs).</param>
     /// <param name="decimals">How many decimals positions need.</param>
-    public static void WriteNames(StringBuilder svg, ExportScene scene, IRegionNaming naming, ExportLayout layout, int layerIndex, int decimals)
+    public static void WriteNames(StringBuilder svg, IReadOnlyList<PlacedLabel> labels, MapLook look, ExportLayout layout,
+        string idStart, int layerIndex, int decimals)
     {
-        MapLook look = scene.Look;
-        List<PlacedLabel> labels = NameLabels.Place(scene.Shapes, naming, look);
         if (labels.Count == 0)
         {
             return;
@@ -125,7 +125,7 @@ internal static class SvgNameWriter
                 continue;
             }
 
-            string id = "wb-name-" + layerIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + "-"
+            string id = idStart + layerIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + "-"
                 + number.ToString(System.Globalization.CultureInfo.InvariantCulture);
             number++;
             svg.Append("<path id=\"").Append(id).Append("\" fill=\"none\" stroke=\"none\" d=\"");

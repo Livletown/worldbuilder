@@ -72,7 +72,7 @@ public sealed partial class MainWindow
             lookWindow.ShowLook(look);
         }
 
-        MapArea.RedrawMap();
+        ApplySubstates();  // their choices are part of the look; this redraws the map (MainWindowSubstates.cs)
     }
 
     // K shows or hides the names (called by OnKeyDown, MainWindowShortcuts.cs; not with Ctrl, Alt or Shift).

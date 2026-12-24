@@ -33,12 +33,12 @@ public static class MapLabeller
     /// <summary>Places the names of every region.</summary>
     /// <param name="map">The map.</param>
     /// <param name="keyOf">A province's value as a key, or null when it has none (by province ID).</param>
-    /// <param name="nameOf">The text to write for a key; an empty (or blank) text means "no name" (by key).</param>
+    /// <param name="nameOf">The text to write for a key; an empty (or blank) text means "no name", and line breaks separate lines written under each other (by key).</param>
     /// <param name="lineOf">A border's line, junctions included (by border ID).</param>
-    /// <param name="widthPerSize">A text's written width divided by its font size (by text).</param>
+    /// <param name="widthPerSize">A line's written width divided by its font size (by text).</param>
     /// <param name="shape">Curved, straight or level.</param>
     /// <param name="sizeFactor">The look's size factor: each name's size is the size that fits times this (1 = as large as fits).</param>
-    /// <returns>The names, largest first, none overlapping (at their final size).</returns>
+    /// <returns>The names (one per line of text), largest first, none overlapping (at their final size).</returns>
     public static List<PlacedLabel> Label(ProvinceMap map, Func<string, string?> keyOf, Func<string, string> nameOf,
         Func<string, IReadOnlyList<Position>> lineOf, Func<string, double> widthPerSize, LabelShape shape, double sizeFactor = 1)
     {
@@ -63,7 +63,7 @@ public static class MapLabeller
             }
 
             RegionGrid grid = new RegionGrid(edges, CellsAcross(region.ProvinceIds.Count));
-            LabelPlacement? placement = LabelPlacer.Place(grid, widthPerSize(text), shape);
+            LabelPlacement? placement = LabelPlacer.Place(grid, LabelLines.WidthPerSize(text, widthPerSize), shape, LabelLines.HeightRatio(text));
             if (placement != null)
             {
                 // The final size BEFORE overlaps are checked, so names
@@ -72,7 +72,15 @@ public static class MapLabeller
             }
         }
 
-        return LabelSpacing.KeepClear(placed);
+        // A name of several lines (a substate and its attributes, 0.50.0) is
+        // kept or dropped whole, then becomes one name per line.
+        List<PlacedLabel> lines = new List<PlacedLabel>();
+        foreach (PlacedLabel label in LabelSpacing.KeepClear(placed))
+        {
+            lines.AddRange(LabelLines.Split(label));
+        }
+
+        return lines;
     }
 
     /// <summary>

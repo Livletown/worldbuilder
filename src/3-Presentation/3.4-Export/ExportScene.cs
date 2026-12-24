@@ -121,6 +121,22 @@ public sealed class ExportScene
         return new AttributeColouring(() => book, AttributeId, LevelId);
     }
 
+    /// <summary>The names of substates at a date, as on screen (0.50.0).</summary>
+    /// <param name="dateId">A date's ID, or null for the starting values.</param>
+    /// <returns>What to name, or null when the look writes none or this map mode has none.</returns>
+    public IRegionNaming? SubstatesAt(string? dateId)
+    {
+        AttributeBook book = BookAt(dateId);
+        if (!Look.Substates.Shown || AttributeId == null || LevelId == null || book.Find(AttributeId)?.Kind != AttributeKind.States)
+        {
+            return null;
+        }
+
+        CharacterBook people = Characters;
+        double? number = NumberOf(dateId);
+        return new SubstateNaming(() => book, () => people, () => number, AttributeId, LevelId, Look.Substates);
+    }
+
     /// <summary>The legend of the map mode at a date, counting provinces and cities like the window does.</summary>
     /// <param name="dateId">A date's ID, or null for the starting values.</param>
     /// <returns>The legend.</returns>

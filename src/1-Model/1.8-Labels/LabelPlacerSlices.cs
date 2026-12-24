@@ -54,7 +54,7 @@ public static partial class LabelPlacer
     }
 
     // Step 3 of the file header. Returns the run's first and last slice and the font size.
-    private static (int First, int Last, double Size) BestRun(List<Slice> slices, double cellSize, double widthPerSize)
+    private static (int First, int Last, double Size) BestRun(List<Slice> slices, double cellSize, double widthPerSize, double heightRatio)
     {
         double thickest = 0;
         foreach (Slice slice in slices)
@@ -77,7 +77,7 @@ public static partial class LabelPlacer
                 else if (!thickEnough && start >= 0)
                 {
                     double runLength = (i - start) * cellSize;
-                    double size = Math.Min(limit * SizePerThickness, runLength / widthPerSize);
+                    double size = Math.Min(limit * SizePerThickness / heightRatio, runLength / widthPerSize);
                     if (size > best.Size)
                     {
                         best = (start, i - 1, size);

@@ -126,7 +126,15 @@ public static class SvgLayerWriter
         svg.Append("<use xlink:href=\"#wb-rivers\"/>\n");
         if (naming != null)
         {
-            SvgNameWriter.WriteNames(svg, scene, naming, layout, index, decimals);
+            // As on screen (MapPainterSubstates.cs): the map mode's names, paler when substates are named over them.
+            MapLook substateLook = MapPainter.SubstateLookOf(scene.Look);
+            IRegionNaming? substates = scene.SubstatesAt(dateId);
+            List<PlacedLabel> substateNames = substates == null
+                ? new List<PlacedLabel>()
+                : NameLabels.Place(scene.Shapes, substates, substateLook);
+            MapLook upperLook = substateNames.Count > 0 ? MapPainter.UpperLookOf(scene.Look) : scene.Look;
+            SvgNameWriter.WriteNames(svg, NameLabels.Place(scene.Shapes, naming, upperLook), upperLook, layout, "wb-name-", index, decimals);
+            SvgNameWriter.WriteNames(svg, substateNames, substateLook, layout, "wb-substate-", index, decimals);
         }
 
         svg.Append("</g>\n");

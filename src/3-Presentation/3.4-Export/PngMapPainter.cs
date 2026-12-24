@@ -74,7 +74,7 @@ public static class PngMapPainter
         using (DrawingContext context = picture.CreateDrawingContext())
         using (context.PushTransform(Matrix.CreateScale(layout.Zoom, layout.Zoom)))
         {
-            MapPainter painter = new MapPainter { Colouring = colouring, PixelRatio = layout.Zoom, Look = scene.Look };
+            MapPainter painter = new MapPainter { Colouring = colouring, PixelRatio = layout.Zoom, Look = scene.Look, Substates = scene.SubstatesAt(dateId) };
             painter.PaintMap(context, scene.Shapes, layout.Viewport, screen);
             FeaturePainter.Paint(context, ShownFeatures(scene.Features, settings), layout.Viewport, screen,
                 colouring as ICityColouring, settings.ShowCityNames);
