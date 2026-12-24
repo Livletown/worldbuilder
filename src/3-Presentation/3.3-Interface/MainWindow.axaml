@@ -158,7 +158,7 @@
           <Separator />
           <MenuItem x:Name="CloseMenuItem" Header="_Quit" Click="OnQuitClick" />
         </MenuItem>
-        <MenuItem Header="_Edit">
+        <MenuItem x:Name="EditMenu" Header="_Edit">
           <MenuItem x:Name="UndoButton" Header="_Undo" InputGesture="Ctrl+Z" Click="OnUndoClick" />
           <MenuItem x:Name="RedoButton" Header="_Redo" InputGesture="Ctrl+Y" Click="OnRedoClick" />
           <Separator />
@@ -196,7 +196,7 @@
               <CheckBox x:Name="NamesMenuCheck" IsChecked="False" IsHitTestVisible="False" />
             </MenuItem.Icon>
           </MenuItem>
-          <MenuItem Header="_Borders">
+          <MenuItem x:Name="BordersMenu" Header="_Borders">
             <MenuItem x:Name="AllBordersMenuItem" Header="_Every province border" Click="OnBordersMenuClick">
               <MenuItem.Icon>
                 <CheckBox x:Name="AllBordersMenuCheck" IsChecked="True" IsHitTestVisible="False" />
@@ -242,15 +242,15 @@
           <MenuItem x:Name="NewDateMenuItem" Header="_New history date..." />
           <MenuItem x:Name="ChangeDateMenuItem" Header="_Change this date..." />
           <MenuItem x:Name="DeleteDateMenuItem" Header="_Delete this date" />
-          <Separator />
+          <Separator x:Name="MapDatesSeparator" />
           <MenuItem x:Name="NewStyleMenuItem" Header="New _line style..." Click="OnNewStyleClick" />
-          <Separator />
+          <Separator x:Name="MapStyleSeparator" />
           <MenuItem x:Name="CharactersMenuItem" Header="C_haracters..." Click="OnCharactersClick" ToolTip.Tip="The people of the world: names, dates, parents, marriages" />
           <MenuItem x:Name="FamilyTreeMenuItem" Header="_Family tree..." Click="OnFamilyTreeClick" ToolTip.Tip="The family tree around one person" />
           <MenuItem x:Name="LineagesMenuItem" Header="Li_neages..." Click="OnLineagesClick" ToolTip.Tip="Dynasties and houses: where they come from, their colours, their members, the house view" />
           <MenuItem x:Name="MakeStatesMenuItem" Header="_Make states from a category..." Click="OnMakeStatesClick" ToolTip.Tip="Each value of a category such as Owner becomes a state with the same provinces at every date" />
           <MenuItem x:Name="NameListsMenuItem" Header="Name lists..." Click="OnNameListsClick" ToolTip.Tip="Your lists of names for the Generate buttons, kept on this computer for every map" />
-          <Separator />
+          <Separator x:Name="MapImageSeparator" />
           <MenuItem x:Name="ImageMenuItem" Header="_Background image..." Click="OnImageClick" />
         </MenuItem>
         <MenuItem x:Name="ToolsMenu" Header="_Tools" />
@@ -260,13 +260,17 @@
         </MenuItem>
       </Menu>
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0" Spacing="6">
+        <!-- 0.48.0: says the map is in view mode; a click leaves view mode (0.48.1: here, always in sight). -->
+        <Button x:Name="ViewModeBadge" VerticalAlignment="Center" Padding="8,1" IsVisible="False"
+                Content="View mode: click to make changes" FontWeight="SemiBold" Click="OnViewModeMenuClick"
+                ToolTip.Tip="This map can be looked at but not changed. Click (or untick File > View mode) to change it" />
         <TextBlock x:Name="WelcomeText" Text="Worldbuilder" FontWeight="SemiBold" />
         <TextBlock x:Name="VersionText" Opacity="0.6" />
       </StackPanel>
     </Grid>
 
     <!-- 2. The tool controls bar: one group per tool, only the group of the tool in use is shown. -->
-    <Border DockPanel.Dock="Top" BorderBrush="#80808080" BorderThickness="0,1,0,1" Padding="8,4" MinHeight="44">
+    <Border x:Name="ToolControlsBar" DockPanel.Dock="Top" BorderBrush="#80808080" BorderThickness="0,1,0,1" Padding="8,4" MinHeight="44">
       <DockPanel VerticalAlignment="Center">
         <TextBlock x:Name="ToolNameText" DockPanel.Dock="Left" Text="Pan" FontWeight="SemiBold" VerticalAlignment="Center" MinWidth="110" />
         <Border Classes="separator" DockPanel.Dock="Left" />
@@ -452,12 +456,7 @@
           <Border Classes="separator" />
         </StackPanel>
         <!-- 0.48.0: a label that says the map is in view mode, clicked to leave it. -->
-        <DockPanel Grid.Column="2">
-          <Button x:Name="ViewModeBadge" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,8,0" IsVisible="False"
-                  Content="View mode" FontWeight="SemiBold" Click="OnViewModeMenuClick"
-                  ToolTip.Tip="This map can be looked at but not changed. Click (or untick File > View mode) to change it" />
-          <TextBlock x:Name="MessageText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Opacity="0.85" />
-        </DockPanel>
+        <TextBlock x:Name="MessageText" Grid.Column="2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Opacity="0.85" />
         <TextBlock x:Name="StatusText" Grid.Column="3" VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="420" TextTrimming="CharacterEllipsis" Text="Preparing the demo map..." />
       </Grid>
     </Border>
@@ -478,7 +477,7 @@
     </Border>
 
     <!-- 4. The toolbox. -->
-    <Border DockPanel.Dock="Left" BorderBrush="#80808080" BorderThickness="0,0,1,0" Padding="4,6">
+    <Border x:Name="ToolboxBar" DockPanel.Dock="Left" BorderBrush="#80808080" BorderThickness="0,0,1,0" Padding="4,6">
       <StackPanel x:Name="Toolbox">
         <RadioButton x:Name="SelectToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="Select / move (S): click or drag round provinces; drag selected ones to move them"><Path Data="{StaticResource SelectIcon}" /></RadioButton>
         <RadioButton x:Name="ShapeToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="Edit shape (O): move, add and delete the nodes of a province's borders"><Path Data="{StaticResource ShapeIcon}" /></RadioButton>
@@ -509,7 +508,7 @@
             <interface:AttributePanel x:Name="AttributeSidePanel" />
           </DockPanel>
         </TabItem>
-        <TabItem Header="History" FontSize="14">
+        <TabItem x:Name="HistoryTab" Header="History" FontSize="14">
           <StackPanel Margin="10" Spacing="8">
             <TextBlock Text="History dates" FontWeight="SemiBold" />
             <TextBlock TextWrapping="Wrap" Opacity="0.8"
@@ -522,7 +521,7 @@
             <TextBlock x:Name="DateHint" TextWrapping="Wrap" Opacity="0.7" />
           </StackPanel>
         </TabItem>
-        <TabItem Header="Background" FontSize="14">
+        <TabItem x:Name="BackgroundTab" Header="Background" FontSize="14">
           <StackPanel Margin="10" Spacing="8">
             <TextBlock Text="Tracing image" FontWeight="SemiBold" />
             <TextBlock TextWrapping="Wrap" Opacity="0.8"

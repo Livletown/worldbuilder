@@ -32,6 +32,10 @@ public sealed partial class AttributePanel : UserControl
 {
     private readonly ListBox attributeList = new ListBox { MaxHeight = 220 };
     private readonly List<AttributeDefinition> listed = new List<AttributeDefinition>();
+
+    // The part hidden in view mode (AttributePanelReading.cs): the text
+    // above the list, the list, its buttons and the line under them.
+    private readonly List<Control> editingPart = new List<Control>();
     private EditingSession? session;
 
     // True while this panel runs a command: the change notices it causes
@@ -43,15 +47,20 @@ public sealed partial class AttributePanel : UserControl
     {
         StackPanel content = new StackPanel { Margin = new Thickness(8), Spacing = 6 };
         content.Children.Add(new TextBlock { Text = "Attributes", FontWeight = FontWeight.Bold });
-        content.Children.Add(new TextBlock
+        editingPart.Add(new TextBlock
         {
             Text = "Create your own (culture, population...). Each one is a map mode.",
             TextWrapping = TextWrapping.Wrap,
             Opacity = 0.7,
         });
-        content.Children.Add(attributeList);
-        content.Children.Add(MakeListButtons());
-        content.Children.Add(new Separator { Margin = new Thickness(0, 6) });
+        editingPart.Add(attributeList);
+        editingPart.Add(MakeListButtons());
+        editingPart.Add(new Separator { Margin = new Thickness(0, 6) });
+        foreach (Control control in editingPart)
+        {
+            content.Children.Add(control);
+        }
+
         content.Children.Add(selectionArea);
         Content = new ScrollViewer { Content = content };
     }
@@ -79,6 +88,7 @@ public sealed partial class AttributePanel : UserControl
             session.Editor.FeaturesChanged -= OnMapOrSelectionChanged;
             session.Selection.SelectionChanged -= OnMapOrSelectionChanged;
             session.Editor.EditRefused -= OnEditRefused;
+            session.Editor.ViewModeChanged -= OnMapOrSelectionChanged;
         }
 
         session = newSession;
@@ -91,6 +101,7 @@ public sealed partial class AttributePanel : UserControl
             session.Editor.FeaturesChanged += OnMapOrSelectionChanged;
             session.Selection.SelectionChanged += OnMapOrSelectionChanged;
             session.Editor.EditRefused += OnEditRefused;
+            session.Editor.ViewModeChanged += OnMapOrSelectionChanged;  // values to read or to set (AttributePanelReading.cs)
         }
 
         Refresh();
@@ -249,6 +260,7 @@ public sealed partial class AttributePanel : UserControl
 
         attributeList.ItemsSource = lines;
         attributeList.SelectedIndex = listed.FindIndex(attribute => attribute.Id == chosenId);
+        ShowEditingPart();  // AttributePanelReading.cs
         RefreshSelection();
     }
 
