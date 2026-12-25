@@ -38,7 +38,7 @@ public sealed partial class CharactersWindow
         CharactersWindow? open = ToolWindows.FindOpen<CharactersWindow>(main, w => w.session == session);
         if (open != null)
         {
-            if (startId != null && startId != open.SelectedId)
+            if (startId != null && (startId != open.SelectedId || open.browser.SelectedIds.Count > 1))
             {
                 open.SaveTypedFields();  // the person shown before keeps what was typed
                 open.Select(startId);

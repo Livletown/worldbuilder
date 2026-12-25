@@ -5,8 +5,16 @@
 // (format 1.14) uses it too, for lineages (a row is any named item): a search box, a
 // count, and one row per character (CharacterListing.cs decides which
 // rows and in which order). It tells its owner:
-//   - SelectionChanged: another row is selected;
+//   - SelectionChanged: other rows are selected;
 //   - Picked: a row was double-clicked, or Enter was pressed.
+//
+// WITH A FILTER (the Characters window only): the filter panel
+// (CharacterFilterPanel.cs) stands under the search box, and several rows
+// can be selected: Ctrl+click (Cmd on a Mac) adds or takes out one,
+// Shift+click a range, "Select all shown" everyone the search and the
+// filter leave.
+//
+// The selection is in another part of this class, CharacterBrowserSelection.cs.
 //
 // WHY A VIRTUALISING LIST: a map may hold a few thousand characters (spec
 // E2); Avalonia's ListBox builds only the rows on screen, as long as it
@@ -15,6 +23,7 @@
 
 using System;
 using System.Collections.Generic;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
@@ -24,7 +33,7 @@ using Avalonia.Media;
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The searchable list of characters (see the file header).</summary>
-public sealed class CharacterBrowser : UserControl
+public sealed partial class CharacterBrowser : UserControl
 {
     private readonly Func<List<CharacterRow>> rowsSource;
     private readonly string noun;
@@ -33,18 +42,22 @@ public sealed class CharacterBrowser : UserControl
     private readonly TextBlock countText = new TextBlock { Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
     private List<CharacterRow> allRows = new List<CharacterRow>();
     private List<CharacterRow> shown = new List<CharacterRow>();
-    private bool showing;          // true while Show swaps the list
-    private string? reportedId;    // the selected character last told to the owner
+    private readonly CharacterFilterPanel? filter;
+    private HashSet<string>? filteredIds;  // the rows the filter keeps, or null for all
+    private bool showing;          // true while the list or its selection is being set
+    private List<string> reportedIds = new List<string>();  // the selected rows last told to the owner
 
     /// <summary>Creates the list.</summary>
     /// <param name="rowsSource">Returns every row (called by <see cref="Reload"/>).</param>
     /// <param name="noun">What a row is, for the count under the list: "character" unless given (for example "lineage").</param>
-    public CharacterBrowser(Func<List<CharacterRow>> rowsSource, string noun = "character")
+    /// <param name="filter">A filter to show under the search box; several rows can then be selected. Null for neither.</param>
+    public CharacterBrowser(Func<List<CharacterRow>> rowsSource, string noun = "character", CharacterFilterPanel? filter = null)
     {
         ArgumentNullException.ThrowIfNull(rowsSource);
         ArgumentNullException.ThrowIfNull(noun);
         this.rowsSource = rowsSource;
         this.noun = noun;
+        this.filter = filter;
         list.ItemTemplate = new FuncDataTemplate<CharacterRow>((row, scope) =>
             new TextBlock { Text = row?.Shown ?? "", TextTrimming = TextTrimming.CharacterEllipsis });
         list.SelectionChanged += (sender, e) =>
@@ -65,29 +78,58 @@ public sealed class CharacterBrowser : UserControl
         };
         searchBox.TextChanged += (sender, e) => Show();
         searchBox.KeyDown += OnSearchKey;
+        Content = MakeLayout();
+    }
 
+    // The search box, the filter (if any), the list, and the count under it.
+    private DockPanel MakeLayout()
+    {
         DockPanel layout = new DockPanel();
         DockPanel.SetDock(searchBox, Dock.Top);
-        DockPanel.SetDock(countText, Dock.Bottom);
         layout.Children.Add(searchBox);
-        layout.Children.Add(countText);
+        DockPanel bottom = new DockPanel();
+        DockPanel.SetDock(bottom, Dock.Bottom);
+        if (filter != null)
+        {
+            list.SelectionMode = SelectionMode.Multiple;
+            filter.Changed += (sender, e) =>
+            {
+                filteredIds = filter.KeptIds();
+                Show();
+            };
+            DockPanel.SetDock(filter, Dock.Top);
+            layout.Children.Add(filter);
+
+            Button selectAll = new Button { Content = "Select all shown", Margin = new Thickness(0, 4, 0, 0) };
+            ToolTip.SetTip(selectAll, "Selects everyone the search and the filter leave. Ctrl+click adds or takes out one person, Shift+click selects a range.");
+            selectAll.Click += (sender, e) =>
+            {
+                Show();  // a row kept listed by Reload although it no longer matches goes first
+                list.Selection.SelectAll();
+            };
+            DockPanel.SetDock(selectAll, Dock.Right);
+            bottom.Children.Add(selectAll);
+        }
+
+        bottom.Children.Add(countText);
+        layout.Children.Add(bottom);
         layout.Children.Add(list);
-        Content = layout;
+        return layout;
     }
 
     /// <summary>Raised when a row was double-clicked or Enter was pressed.</summary>
     public event EventHandler<CharacterRow>? Picked;
 
-    /// <summary>Raised when another row (or none) is selected.</summary>
+    /// <summary>Raised when other rows (or none) are selected.</summary>
     public event EventHandler? SelectionChanged;
 
-    /// <summary>The selected row, or null.</summary>
+    /// <summary>The selected row (the highest one in the list when there are several), or null.</summary>
     public CharacterRow? SelectedRow
     {
-        get { return list.SelectedItem as CharacterRow; }
+        get { return list.Selection.SelectedItems.Count > 0 ? list.Selection.SelectedItems[0] as CharacterRow : null; }
     }
 
-    /// <summary>The rows shown now (after the search), in order.</summary>
+    /// <summary>The rows shown now (after the search and the filter), in order.</summary>
     public IReadOnlyList<CharacterRow> ShownRows
     {
         get { return shown; }
@@ -106,63 +148,52 @@ public sealed class CharacterBrowser : UserControl
         searchBox.Focus();
     }
 
-    /// <summary>Reads the rows again (after a change), keeping or choosing the selected character.</summary>
-    /// <param name="selectId">The character to select afterwards, or null to keep the selected one.</param>
+    /// <summary>
+    /// Reads the rows again after a change. The selected rows stay selected;
+    /// a single one stays listed even when it no longer matches the search or
+    /// the filter (CharacterBrowserSelection.cs says why).
+    /// </summary>
+    /// <param name="selectId">The row to select afterwards, or null to keep the selected ones.</param>
     public void Reload(string? selectId = null)
     {
-        selectId ??= SelectedRow?.Id;
         allRows = rowsSource();
-        Show();
+        filteredIds = filter?.KeptIds();
+        IReadOnlyList<string> selected = SelectedIds;
+        Show(selected.Count == 1 ? selected[0] : null);
         if (selectId != null)
         {
-            CharacterRow? again = shown.Find(row => row.Id == selectId);
-            if (again == null && SearchText.Length > 0 && allRows.Exists(row => row.Id == selectId))
-            {
-                // The person asked for is hidden by the search: clear it.
-                searchBox.Text = "";
-                again = shown.Find(row => row.Id == selectId);
-            }
-
-            if (again != null)
-            {
-                list.SelectedItem = again;
-                list.ScrollIntoView(again);
-            }
+            SelectRows(new HashSet<string>(StringComparer.Ordinal) { selectId });
         }
     }
 
-    // Shows the rows matching the search. Swapping the list clears and sets
-    // the selection; the owner hears of it once, and only if another
-    // character is now selected.
-    private void Show()
+    // Shows the rows matching the search and the filter, plus the one
+    // with the ID "alwaysListed". Swapping the list clears and sets the selection; the
+    // owner hears of it once, and only if other rows are now selected.
+    private void Show(string? alwaysListed = null)
     {
-        string? selectedId = SelectedRow?.Id;
+        HashSet<string> selected = new HashSet<string>(SelectedIds, StringComparer.Ordinal);
+        string? anchorId = AnchorId;
+        HashSet<string> matching = new HashSet<string>(StringComparer.Ordinal);
+        foreach (CharacterRow row in CharacterListing.Matching(allRows, SearchText))
+        {
+            matching.Add(row.Id);
+        }
+
         showing = true;
         try
         {
-            shown = CharacterListing.Matching(allRows, SearchText);
+            shown = allRows.FindAll(row => row.Id == alwaysListed
+                || (matching.Contains(row.Id) && (filteredIds == null || filteredIds.Contains(row.Id))));
+            list.Selection.Clear();  // else Avalonia searches the new list for each row selected: slow for thousands
             list.ItemsSource = shown;
-            list.SelectedItem = selectedId == null ? null : shown.Find(row => row.Id == selectedId);
+            SelectInList(selected, anchorId);
         }
         finally
         {
             showing = false;
         }
 
-        countText.Text = shown.Count == allRows.Count
-            ? allRows.Count + " " + noun + "(s)"
-            : shown.Count + " of " + allRows.Count + " " + noun + "(s)";
         ReportSelection();
-    }
-
-    private void ReportSelection()
-    {
-        string? id = SelectedRow?.Id;
-        if (id != reportedId)
-        {
-            reportedId = id;
-            SelectionChanged?.Invoke(this, EventArgs.Empty);
-        }
     }
 
     // Enter: picks the selected row, or the first one shown. Down: goes to the list.

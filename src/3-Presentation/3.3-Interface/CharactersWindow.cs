@@ -1,8 +1,10 @@
 // CharactersWindow.cs (subset 3.3 Interface)
 //
 // WHAT: the "Characters" window (format 1.13), opened by Map > Characters...
-// On the left, every character, with search (CharacterBrowser.cs), and a
-// box to add a new one. On the right, the selected character:
+// On the left, every character, with search (CharacterBrowser.cs), a filter
+// by family and attributes (CharacterFilterPanel.cs), and a box to add a
+// new one. Several people can be selected at once: the right side then says
+// who, and removes them all (CharactersWindowSelection.cs). On the right, the selected character:
 //   - name, sex, birth and death (a number on the history's scale, plus
 //     an optional text such as "c. 1032"), "born out of wedlock", notes,
 //     saved together by "Save changes" (one undo step), and also when
@@ -14,7 +16,8 @@
 //   - the attributes (CharactersWindowAttributes.cs, format 1.16): dated
 //     values such as "Religion: Catholic from 1080";
 //   - "Family tree...", "Generate family..." (the lineage generator,
-//     LineageGeneratorWindow.cs) and "Remove character".
+//     LineageGeneratorWindow.cs), "Select family" and "Remove character"
+//     (CharactersWindowSelection.cs).
 // "Generate families..." under the list makes several families at once
 // (CharactersWindowGenerate.cs).
 // At the top of the details, how the character is at the date shown
@@ -70,7 +73,10 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
         Width = 960;
         Height = 680;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        browser = new CharacterBrowser(() => CharacterListing.RowsOf(session.Editor.Characters, ShownNumber(session.Editor)));
+        browser = new CharacterBrowser(
+            () => CharacterListing.RowsOf(session.Editor.Characters, ShownNumber(session.Editor)),
+            "character",
+            new CharacterFilterPanel(session));
         browser.SelectionChanged += (sender, e) =>
         {
             // Typed but unsaved fields of the person left are kept (CharactersWindowFields.cs).
@@ -87,7 +93,7 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
         KeyDown += OnUndoKeys;  // CharactersWindowFields.cs
     }
 
-    /// <summary>The character whose details are shown, or null.</summary>
+    /// <summary>The selected character (the highest in the list when several are), or null.</summary>
     public string? SelectedId
     {
         get { return browser.SelectedRow?.Id; }
@@ -166,8 +172,7 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
         Execute(command);
 
         // After the click: the clicked control must not be removed while it handles it.
-        string? keep = selectAfter ?? browser.SelectedRow?.Id;
-        Dispatcher.UIThread.Post(() => Refresh(keep));
+        Dispatcher.UIThread.Post(() => Refresh(selectAfter));
     }
 
     // Like Run, for a change of one character worked out from the character
@@ -212,10 +217,20 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
         details.Children.Clear();
         typedFields = null;  // the boxes are made again (MakeFieldsArea)
         fieldsChanged = null;
+        problemText.Text = problem ?? "";
+        IReadOnlyList<string> selected = browser.SelectedIds;
+        if (selected.Count > 1)
+        {
+            ShowSelectionDetails(selected);  // CharactersWindowSelection.cs
+            details.Children.Add(problemText);
+            return;
+        }
+
+        alsoRemoveLineages = false;
         Character? person = session.Editor.Characters.Find(browser.SelectedRow?.Id);
         if (person == null)
         {
-            details.Children.Add(new TextBlock { Text = "Pick a character in the list, or type a new character's name under it.", TextWrapping = TextWrapping.Wrap });
+            details.Children.Add(new TextBlock { Text = "Pick a character in the list, or type a new character's name under it. Ctrl+click or Shift+click picks several.", TextWrapping = TextWrapping.Wrap });
             return;
         }
 
@@ -230,7 +245,6 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
         details.Children.Add(MakeFamilyArea(person));  // CharactersWindowFamily.cs
         details.Children.Add(MakeAttributesArea(person));  // CharactersWindowAttributes.cs
         details.Children.Add(MakeLastButtons(person));
-        problemText.Text = problem ?? "";
         details.Children.Add(problemText);
     }
 
@@ -245,45 +259,6 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
 
         string words = LifeSpan.InWords(person, date.Order);
         return char.ToUpperInvariant(words[0]) + words.Substring(1) + " in " + date.Label + " (the date shown).";
-    }
-
-    // "Family tree...", "Generate family..." and "Remove character".
-    private Control MakeLastButtons(Character person)
-    {
-        WrapPanel buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };  // wraps when the three buttons do not fit
-        Button tree = new Button { Content = "Family tree..." };
-        tree.Click += (sender, e) =>
-        {
-            // Not awaited: the tree stays open beside this window, which
-            // follows any change by itself (ToolWindows.FollowChanges).
-            SaveTypedFields();
-            _ = FamilyTreeWindow.ShowAsync(this, session, person.Id);
-        };
-        Button remove = new Button { Content = "Remove character" };
-        ToolTip.SetTip(remove, "Their children lose them as a parent and their marriages go. Ctrl+Z brings all back.");
-        remove.Click += (sender, e) =>
-        {
-            typedFields = null;  // the person goes: what was typed for them goes too
-            Run(new RemoveCharacterCommand(person.Id));
-        };
-        Button generate = new Button { Content = "Generate family..." };
-        ToolTip.SetTip(generate, "Make descendants of this person (and their spouse) over several generations, with a preview before anything is added.");
-        generate.Click += async (sender, e) =>
-        {
-            SaveTypedFields();
-            bool added = await LineageGeneratorWindow.ShowAsync(this, session, person.Id, status);
-            if (added)
-            {
-                Refresh(person.Id);
-            }
-        };
-        foreach (Button button in new[] { tree, generate, remove })
-        {
-            button.Margin = new Thickness(0, 0, 8, 6);
-            buttons.Children.Add(button);
-        }
-
-        return buttons;
     }
 
     // A label in front of a control, on one line.
