@@ -26,6 +26,7 @@
 using System;
 using System.Collections.Generic;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -121,6 +122,22 @@ public sealed partial class TimelinePanel : UserControl
         return dates;
     }
 
+    /// <summary>
+    /// Delete pressed while the keyboard is on the "i" of the bar, not on the
+    /// timeline: it still means the selected event, never the provinces of the map.
+    /// </summary>
+    /// <param name="e">The key.</param>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        base.OnKeyDown(e);
+        if (!e.Handled && (e.Key == Key.Delete || e.Key == Key.Back))
+        {
+            canvas.RequestDelete();
+            e.Handled = true;
+        }
+    }
+
     private Control BuildLayout()
     {
         WrapPanel bar = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Avalonia.Thickness(6, 4) };
@@ -131,11 +148,7 @@ public sealed partial class TimelinePanel : UserControl
         bar.Children.Add(new TextBlock { Text = "Rulers row:", VerticalAlignment = VerticalAlignment.Center, Margin = new Avalonia.Thickness(12, 0, 4, 0) });
         bar.Children.Add(rulersBox);
         bar.Children.Add(BarButton("Fit", "Show every period, event and map date", FitAll));
-        bar.Children.Add(new TextBlock
-        {
-            Text = "Wheel: zoom · drag: move · double-click: change · Delete: remove",
-            Opacity = 0.65, VerticalAlignment = VerticalAlignment.Center, Margin = new Avalonia.Thickness(12, 0, 0, 0),
-        });
+        bar.Children.Add(new InfoButton("Wheel: zoom.\nDrag: move.\nDouble-click: change; on an empty place, a new event.\nDelete: remove.") { Margin = new Avalonia.Thickness(12, 0, 0, 0) });
 
         DockPanel top = new DockPanel();
         DockPanel.SetDock(closeButton, Dock.Right);

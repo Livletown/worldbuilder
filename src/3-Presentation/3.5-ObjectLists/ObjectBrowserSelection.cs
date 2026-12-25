@@ -32,6 +32,12 @@ public sealed partial class ObjectBrowser
     private string? droppedId;                              // the selected object last hidden (see the file header)
     private IReadOnlyList<string> reportedIds = Array.Empty<string>();  // the selected objects last told to the owner
 
+    /// <summary>True when any line is selected, also the heading of an empty folder.</summary>
+    public bool HasSelection
+    {
+        get { return list.Selection.Count > 0; }
+    }
+
     /// <summary>The selected object (the highest one in the list when there are several), or null.</summary>
     public ObjectRow? SelectedRow
     {

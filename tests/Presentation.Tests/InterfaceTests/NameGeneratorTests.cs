@@ -24,6 +24,7 @@ using Worldbuilder.Model.Generators;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.ObjectLists;
 using Xunit;
 
 namespace Worldbuilder.Presentation.Tests.InterfaceTests;
@@ -127,8 +128,7 @@ public sealed class NameGeneratorTests
             NameListsWindow lists = Assert.IsType<NameListsWindow>(Assert.Single(window.OwnedWindows));
             CharactersWindowTests.FindBox(lists, "List name").Text = "Plain names";  // the first list, shown
             CharactersWindowTests.FindBox(lists, "State names").Text = "Runios\nEstval";
-            ListBox listBox = FindListBox(lists);
-            listBox.SelectedItem = "Runian names";  // a click, before the name box loses the focus
+            FindBrowser(lists).SelectRows(new HashSet<string> { "Runian names" });  // a click, before the name box loses the focus
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(new[] { "Plain names", "Runian names" }, lists.Working.ListNames());
             Assert.Equal(new[] { "Runios", "Estval" }, lists.Working.Find("Plain names")!.Names(NameKind.StateName));
@@ -314,17 +314,17 @@ public sealed class NameGeneratorTests
         Assert.Equal("", NameListChoices.ListOf(null));
     }
 
-    private static ListBox FindListBox(Control root)
+    private static ObjectBrowser FindBrowser(Control root)
     {
         foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(root))
         {
-            if (item is ListBox box)
+            if (item is ObjectBrowser browser)
             {
-                return box;
+                return browser;
             }
         }
 
-        throw new Xunit.Sdk.XunitException("No list box.");
+        throw new Xunit.Sdk.XunitException("No list.");
     }
 
     private static ComboBox FindNameListBox(Control root)

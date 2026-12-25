@@ -5,14 +5,17 @@
 // friends or another computer (the same layout). Example:
 //   {
 //     "format": "worldbuilder-names",
-//     "formatVersion": "1.1",
+//     "formatVersion": "1.2",
 //     "defaultList": "Runian names",
 //     "ancestorShare": 30, "parentShare": 10, "grandparentShare": 20,
 //     "lists": [
 //       { "name": "Runian names",
 //         "maleFirstNames": ["Aldric", "Edwin"], "femaleFirstNames": ["Matilda"],
 //         "lineageNames": ["Edwinings"], "stateNames": ["Westmarch"],
-//         "provinceNames": ["Lakeland"] } ]
+//         "provinceNames": ["Lakeland"] } ],
+//     "folders": [
+//       { "id": "fd-1", "name": "North", "parent": "fd-2", "hidden": true,
+//         "lists": ["Runian names"] } ]
 //   }
 //
 // WHY NOT IN THE MAP FILE: the project owner wants the lists in every map
@@ -24,6 +27,10 @@
 // reads only that one. A 1.0 file has only "ancestorShare": it is split so
 // that the shares stay as before when a child's grandparents are known
 // (NameLibrary.SplitOldShare).
+//
+// LAYOUT 1.2 (0.59.0) adds the optional "folders" of the Name lists window
+// (NameLibrary.Folders). When they do not hold together (edited by hand),
+// they are left out: a folder only arranges the lists, which are all kept.
 //
 // WHY THESE RULES: a list file is small and only holds names, so reading
 // is lenient: a field this app does not know is ignored (a newer app may
@@ -42,6 +49,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Worldbuilder.Model.Generators;
+using Worldbuilder.Model.ListFolders;
 
 namespace Worldbuilder.Storage.FilesAndSaving;
 
@@ -52,10 +60,10 @@ public static class NameListsFile
     public const string FormatMarker = "worldbuilder-names";
 
     /// <summary>The layout version this app writes ("major.minor"; a newer major is refused).</summary>
-    public const string CurrentVersion = "1.1";
+    public const string CurrentVersion = "1.2";
 
     private const int CurrentMajor = 1;
-    private const int CurrentMinor = 1;
+    private const int CurrentMinor = 2;
 
     // Each part of a list and the name of its field in the file.
     private static readonly (NameKind Kind, string Field)[] Parts =
@@ -109,6 +117,7 @@ public static class NameListsFile
             }
 
             writer.WriteEndArray();
+            WriteFolders(writer, library.Folders);
             writer.WriteEndObject();
         }
 
@@ -146,7 +155,7 @@ public static class NameListsFile
         (int parentStart, int grandparentStart) = NameLibrary.SplitOldShare(oldShare);
         int parent = NumberOf(root["parentShare"], parentStart);
         int grandparent = NumberOf(root["grandparentShare"], grandparentStart);
-        return NameLibrary.From(lists, TextOf(root["defaultList"]) ?? "", parent, grandparent);
+        return NameLibrary.From(lists, TextOf(root["defaultList"]) ?? "", parent, grandparent).WithFolders(ReadFolders(root["folders"] as JsonArray));
     }
 
     /// <summary>Reads a file of name lists; a missing file gives an empty library.</summary>
@@ -182,7 +191,7 @@ public static class NameListsFile
 
     /// <summary>True when the text is a file of name lists of a NEWER layout than this app writes (its unknown fields would be lost by saving).</summary>
     /// <param name="text">The file's text.</param>
-    /// <returns>True for a newer version such as "1.2"; false otherwise, also for text that is not such a file.</returns>
+    /// <returns>True for a newer version such as "1.3"; false otherwise, also for text that is not such a file.</returns>
     public static bool IsNewerThanThisApp(string text)
     {
         try
@@ -199,6 +208,77 @@ public static class NameListsFile
         {
             return false;
         }
+    }
+
+    // The "folders" list, left out when there is no folder.
+    private static void WriteFolders(Utf8JsonWriter writer, FolderBook book)
+    {
+        if (book.Folders.Count == 0)
+        {
+            return;
+        }
+
+        writer.WriteStartArray("folders");
+        foreach (ListFolder folder in book.Folders)
+        {
+            writer.WriteStartObject();
+            writer.WriteString("id", folder.Id);
+            writer.WriteString("name", folder.Name);
+            if (folder.ParentId != null)
+            {
+                writer.WriteString("parent", folder.ParentId);
+            }
+
+            if (folder.Hidden)
+            {
+                writer.WriteBoolean("hidden", true);
+            }
+
+            writer.WriteStartArray("lists");
+            foreach (KeyValuePair<string, string> place in book.Places)
+            {
+                if (place.Value == folder.Id)
+                {
+                    writer.WriteStringValue(place.Key);
+                }
+            }
+
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+        }
+
+        writer.WriteEndArray();
+    }
+
+    // The folders; none when they do not hold together (see the file header).
+    private static FolderBook ReadFolders(JsonArray? items)
+    {
+        List<ListFolder> folders = new List<ListFolder>();
+        Dictionary<string, string> places = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (JsonNode? node in items ?? new JsonArray())
+        {
+            string id = TextOf((node as JsonObject)?["id"]) ?? "";
+            if (node is not JsonObject item || id.Length == 0)
+            {
+                continue;
+            }
+
+            folders.Add(new ListFolder(id, FolderLists.NameLists, TextOf(item["name"]) ?? "")
+            {
+                ParentId = TextOf(item["parent"]),
+                Hidden = item["hidden"]?.GetValueKind() == JsonValueKind.True,
+            });
+            foreach (JsonNode? entry in item["lists"] as JsonArray ?? new JsonArray())
+            {
+                string? name = TextOf(entry);
+                if (name != null)
+                {
+                    places.TryAdd(name, id);  // the first folder counts
+                }
+            }
+        }
+
+        return FolderBook.FindProblems(folders).Count > 0 ? FolderBook.Empty : new FolderBook(folders, places);
     }
 
     private static JsonObject ParseRoot(string text)

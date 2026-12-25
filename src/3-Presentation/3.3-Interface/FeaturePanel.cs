@@ -130,19 +130,14 @@ public sealed class FeaturePanel : UserControl
         if (river != null)
         {
             AddRiverSettings(river);
-            Button shape = new Button { Content = "Edit shape (move its nodes)" };
+            Button shape = new Button { Content = "Edit shape" };
             ToolTip.SetTip(shape, "Shows the river's nodes in the Edit shape tool. To move the whole river, drag its square handle on the map.");
             shape.Click += (sender, e) => EditShapeAsked?.Invoke(this, id);
             content.Children.Add(shape);
         }
         else
         {
-            content.Children.Add(new TextBlock
-            {
-                Text = "Its values and groups are under \"Selected provinces and cities\" in the attribute panel.",
-                TextWrapping = TextWrapping.Wrap,
-                Opacity = 0.7,
-            });
+            content.Children.Add(InfoButton.Line("Values and groups: below", "They are under \"Selected provinces and cities\" in the attribute panel.", 0.7));
         }
 
         Button delete = new Button { Content = river != null ? "Delete river" : "Delete city" };
@@ -154,25 +149,18 @@ public sealed class FeaturePanel : UserControl
     private void AddRiverSettings(River river)
     {
         RiverEffects effects = river.Effects;
-        content.Children.Add(MakeCheck("Magnet: pen lines near it follow it", effects.Magnet, (now, on) => now with { Magnet = on }));
-        content.Children.Add(MakeCheck("Split: it cuts the provinces it crosses", effects.Split, (now, on) => now with { Split = on }));
-        content.Children.Add(MakeCheck("Water channel (fjord)", effects.Channel, (now, on) => now with { Channel = on }));
+        content.Children.Add(MakeCheck("Magnet", "Lines drawn with the pen near the river follow it.", effects.Magnet, (now, on) => now with { Magnet = on }));
+        content.Children.Add(MakeCheck("Split provinces", "The river cuts the provinces it crosses.", effects.Split, (now, on) => now with { Split = on }));
+        content.Children.Add(MakeCheck("Water channel", "The river becomes a fjord of water. Split then adds nothing, since the river runs through water. A channel end on land is pointed; an end at sea stays open.", effects.Channel, (now, on) => now with { Channel = on }));
         content.Children.Add(new TextBlock { Text = "Channel width (map units):", Opacity = 0.8 });
         widthBox = new TypedValueBox(effects.ChannelWidth.ToString("0.###", CultureInfo.InvariantCulture), "Width", SetWidth, UndoOrRedo);
         content.Children.Add(widthBox.Box);
-        content.Children.Add(new TextBlock
-        {
-            Text = "With the water channel on, Split adds nothing: the river runs through water. "
-                + "A channel end on land is pointed; an end at sea stays open.",
-            TextWrapping = TextWrapping.Wrap,
-            Opacity = 0.7,
-        });
     }
 
     // A check box for one effect. "change" makes the new effects from the
     // river's effects AT THE TIME OF THE CLICK (another box may have changed
     // them since the panel was built) and the box's new state.
-    private CheckBox MakeCheck(string text, bool isOn, Func<RiverEffects, bool, RiverEffects> change)
+    private Control MakeCheck(string text, string info, bool isOn, Func<RiverEffects, bool, RiverEffects> change)
     {
         CheckBox box = new CheckBox { Content = text, IsChecked = isOn };
         box.Click += (sender, e) =>
@@ -185,7 +173,7 @@ public sealed class FeaturePanel : UserControl
                 Rebuild();
             }
         };
-        return box;
+        return InfoButton.Beside(box, info);
     }
 
     private string? SetWidth(string text)

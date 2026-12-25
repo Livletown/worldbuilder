@@ -39,16 +39,11 @@ public sealed partial class LineageGeneratorWindow
     private Control MakePreviewArea()
     {
         DockPanel area = new DockPanel();
-        TextBlock help = new TextBlock
-        {
-            Text = "Tick 'Lock' beside the people you like: 'Try again' keeps them (with their parents) and draws the others again.",
-            Opacity = 0.75,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 2, 0, 6),
-        };
         StackPanel top = new StackPanel();
         top.Children.Add(summaryText);
-        top.Children.Add(help);
+        Control locks = InfoButton.Line("Lock: keep someone", "Tick 'Lock' beside the people you like: 'Try again' keeps them (with their parents) and draws the others again.", 0.75);
+        locks.Margin = new Thickness(0, 2, 0, 6);
+        top.Children.Add(locks);
         DockPanel.SetDock(top, Dock.Top);
         area.Children.Add(top);
         area.Children.Add(new ScrollViewer { Content = previewLines });

@@ -59,11 +59,11 @@ public sealed partial class NameListsWindow
         };
 
         StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        ToolTip.SetTip(row, "How often Generate gives a child the first name of a parent, or of a grandparent, of the same sex. The other children get a name from a list.");
-        row.Children.Add(new TextBlock { Text = "Children named after a parent (%):", VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = "Named after a parent (%):", VerticalAlignment = VerticalAlignment.Center });
         row.Children.Add(parentShareBox);
         row.Children.Add(new TextBlock { Text = "after a grandparent (%):", VerticalAlignment = VerticalAlignment.Center });
         row.Children.Add(grandparentShareBox);
+        row.Children.Add(new InfoButton("How often Generate gives a child the first name of a parent, or of a grandparent, of the same sex. The other children get a name from a list."));
         return row;
     }
 

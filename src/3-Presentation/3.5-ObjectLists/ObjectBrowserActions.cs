@@ -54,7 +54,11 @@ public sealed partial class ObjectBrowser
 
             if (ids.Count > 0)
             {
-                AddTagActions(actions, ids);
+                if (kind.HasTags)
+                {
+                    AddTagActions(actions, ids);
+                }
+
                 actions.Add(new ListAction(RemoveWords(ids.Count), () => kind.Actions.Remove(ids))
                 {
                     Key = SelectedFolder == null ? "Delete" : "",  // on a folder, the key removes only the folder

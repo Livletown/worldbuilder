@@ -46,16 +46,11 @@ public sealed partial class LookWindow
         return row;
     }
 
-    private CheckBox Check(string text, bool value, Func<bool, MapLook> changed, string? tip)
+    private Control Check(string text, bool value, Func<bool, MapLook> changed, string? tip)
     {
         CheckBox box = new CheckBox { Content = text, IsChecked = value, Margin = new Thickness(0, 0, 12, 0) };
-        if (tip != null)
-        {
-            ToolTip.SetTip(box, tip);
-        }
-
         box.IsCheckedChanged += (sender, e) => Change(changed(box.IsChecked == true));
-        return box;
+        return tip == null ? box : InfoButton.Beside(box, tip);
     }
 
     // A slider and its value, written with two decimals at most.
@@ -64,11 +59,6 @@ public sealed partial class LookWindow
         StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         Slider slider = new Slider { Minimum = low, Maximum = high, Value = value, Width = 240 };
         TextBlock shown = new TextBlock { Text = Written(value), VerticalAlignment = VerticalAlignment.Center, MinWidth = 40 };
-        if (tip != null)
-        {
-            ToolTip.SetTip(slider, tip);
-        }
-
         slider.ValueChanged += (sender, e) =>
         {
             shown.Text = Written(slider.Value);
@@ -76,6 +66,7 @@ public sealed partial class LookWindow
         };
         row.Children.Add(slider);
         row.Children.Add(shown);
+        row.Children.Add(new InfoButton(tip ?? ""));  // hidden without explanation
         return row;
     }
 

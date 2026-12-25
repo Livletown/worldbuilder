@@ -29,10 +29,15 @@
 // WHY THE TWO SHARES TOGETHER NEVER PASS 100 %: each child gets one name, so
 // "80 % after a parent and 50 % after a grandparent" cannot both be true.
 //
+// FOLDERS (0.59.0): the user's folders in the Name lists window, a FolderBook
+// (subset 1.13) as for the lists of a map. A list has no ID, so its NAME
+// says which folder it lies in: renaming moves the place, removing drops it.
+//
 // A library is never changed: "With..." methods return a changed copy.
 
 using System;
 using System.Collections.Generic;
+using Worldbuilder.Model.ListFolders;
 
 namespace Worldbuilder.Model.Generators;
 
@@ -48,16 +53,17 @@ public sealed class NameLibrary
     /// <summary>The share of children named after a grandparent before the user sets one.</summary>
     public const int DefaultGrandparentShare = 20;
 
-    private NameLibrary(IReadOnlyList<NameList> lists, string defaultListName, int parentShare, int grandparentShare)
+    private NameLibrary(IReadOnlyList<NameList> lists, string defaultListName, int parentShare, int grandparentShare, FolderBook folders)
     {
         Lists = lists;
         DefaultListName = defaultListName;
         ParentSharePercent = parentShare;
         GrandparentSharePercent = grandparentShare;
+        Folders = folders;
     }
 
     /// <summary>A library without lists (what a new computer starts with).</summary>
-    public static NameLibrary Empty { get; } = new NameLibrary(new List<NameList>(), "", DefaultParentShare, DefaultGrandparentShare);
+    public static NameLibrary Empty { get; } = new NameLibrary(new List<NameList>(), "", DefaultParentShare, DefaultGrandparentShare, FolderBook.Empty);
 
     /// <summary>The lists, in the order the user sees them.</summary>
     public IReadOnlyList<NameList> Lists { get; }
@@ -70,6 +76,9 @@ public sealed class NameLibrary
 
     /// <summary>How often (0 to 100 %) a child is named after a grandparent; with ParentSharePercent, 100 % at most.</summary>
     public int GrandparentSharePercent { get; }
+
+    /// <summary>The user's folders of lists (see the file header).</summary>
+    public FolderBook Folders { get; }
 
     /// <summary>Finds a list by its name.</summary>
     /// <param name="name">The name, for example "Runian names" (null or "" finds nothing).</param>
@@ -131,7 +140,7 @@ public sealed class NameLibrary
             copy.Add(list);
         }
 
-        return new NameLibrary(copy, DefaultListName, ParentSharePercent, GrandparentSharePercent);
+        return new NameLibrary(copy, DefaultListName, ParentSharePercent, GrandparentSharePercent, Folders);
     }
 
     /// <summary>A copy without one list (the default goes back to "the first list" if it was this one).</summary>
@@ -142,7 +151,7 @@ public sealed class NameLibrary
         List<NameList> copy = new List<NameList>(Lists);
         copy.RemoveAll(list => string.Equals(list.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
         bool wasDefault = string.Equals(DefaultListName, name.Trim(), StringComparison.OrdinalIgnoreCase);
-        return new NameLibrary(copy, wasDefault ? "" : DefaultListName, ParentSharePercent, GrandparentSharePercent);
+        return new NameLibrary(copy, wasDefault ? "" : DefaultListName, ParentSharePercent, GrandparentSharePercent, Moved(name, null));
     }
 
     /// <summary>A copy where one list has a new name (the default follows it).</summary>
@@ -161,7 +170,7 @@ public sealed class NameLibrary
         List<NameList> copy = new List<NameList>(Lists);
         copy[copy.IndexOf(list)] = list.Renamed(newName);
         bool wasDefault = string.Equals(DefaultListName, list.Name, StringComparison.OrdinalIgnoreCase);
-        return new NameLibrary(copy, wasDefault ? newName.Trim() : DefaultListName, ParentSharePercent, GrandparentSharePercent);
+        return new NameLibrary(copy, wasDefault ? newName.Trim() : DefaultListName, ParentSharePercent, GrandparentSharePercent, Moved(list.Name, newName));
     }
 
     /// <summary>A copy with another default list.</summary>
@@ -169,7 +178,7 @@ public sealed class NameLibrary
     /// <returns>The changed copy.</returns>
     public NameLibrary WithDefaultList(string name)
     {
-        return new NameLibrary(Lists, (name ?? "").Trim(), ParentSharePercent, GrandparentSharePercent);
+        return new NameLibrary(Lists, (name ?? "").Trim(), ParentSharePercent, GrandparentSharePercent, Folders);
     }
 
     /// <summary>A copy with other shares of children named after a parent and after a grandparent.</summary>
@@ -180,7 +189,42 @@ public sealed class NameLibrary
     {
         int parent = Math.Clamp(parentPercent, 0, 100);
         int grandparent = Math.Clamp(grandparentPercent, 0, 100 - parent);
-        return new NameLibrary(Lists, DefaultListName, parent, grandparent);
+        return new NameLibrary(Lists, DefaultListName, parent, grandparent, Folders);
+    }
+
+    /// <summary>A copy with other folders.</summary>
+    /// <param name="folders">The folders; the places in them are list names.</param>
+    /// <returns>The changed copy.</returns>
+    public NameLibrary WithFolders(FolderBook folders)
+    {
+        ArgumentNullException.ThrowIfNull(folders);
+        return new NameLibrary(Lists, DefaultListName, ParentSharePercent, GrandparentSharePercent, folders);
+    }
+
+    /// <summary>A copy with a list put back at a place in the order ("undo" of a removal).</summary>
+    /// <param name="list">The list; its name must be free.</param>
+    /// <param name="index">Its place, from 0; past the end, it comes last.</param>
+    /// <returns>The changed copy (this one when the name is used again).</returns>
+    public NameLibrary WithListAt(NameList list, int index)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        if (Find(list.Name) != null)
+        {
+            return this;
+        }
+
+        List<NameList> copy = new List<NameList>(Lists);
+        copy.Insert(Math.Clamp(index, 0, copy.Count), list);
+        return new NameLibrary(copy, DefaultListName, ParentSharePercent, GrandparentSharePercent, Folders);
+    }
+
+    // The folders with a list's place given to its new name, or dropped (null).
+    private FolderBook Moved(string oldName, string? newName)
+    {
+        string old = Find(oldName)?.Name ?? oldName;
+        string? folderId = Folders.PlaceOf(old);
+        FolderBook without = Folders.WithPlaced(new[] { old }, null);
+        return newName == null ? without : without.WithPlaced(new[] { newName.Trim() }, folderId);
     }
 
     /// <summary>Splits the single share of versions before 0.52.0 into two (one third parent, the rest grandparent; see the file header).</summary>

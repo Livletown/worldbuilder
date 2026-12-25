@@ -18,6 +18,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Worldbuilder.Model.Chronicle;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Interface;
@@ -27,13 +28,17 @@ namespace Worldbuilder.Presentation.Tests.InterfaceTests;
 
 public sealed class TimelinePanelTests
 {
-    private static MainWindow OpenWindow()
+    private static MainWindow OpenWindow(bool emptyMap = true)
     {
         MainWindow window = new MainWindow(new PretendFiles(), null);
         window.AskToSaveChanges = name => Task.FromResult(UnsavedChoice.DontSave);  // closing at the end
         window.Show();
         GroupPanelTests.WaitForDemoMap(window);
-        window.StartEmptyMap();
+        if (emptyMap)
+        {
+            window.StartEmptyMap();
+        }
+
         Dispatcher.UIThread.RunJobs();
         return window;
     }
@@ -79,6 +84,41 @@ public sealed class TimelinePanelTests
             window.ShowTimelinePanel(false);
             Assert.False(window.TimelinePanelShown);
             Assert.False(window.FindControl<ToggleButton>("TimelinePanelButton")!.IsChecked);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Delete_after_reading_the_i_removes_the_event_and_no_province()
+    {
+        MainWindow window = OpenWindow(emptyMap: false);
+        try
+        {
+            MapEditor editor = window.Session!.Editor;
+            editor.Execute(new PutEventCommand(new TimelineEvent("te-1", "Battle", new TimelineDate(1020))));
+            TimelinePanel panel = ShowPanel(window);
+            window.Session.Selection.SelectAll();
+            int provinces = editor.ToDocument().Provinces.Count;
+            Assert.True(provinces > 0);
+            TimelineBox box = panel.Canvas.Layout!.Boxes.Single(found => found.Id == "te-1");
+            Drag(window, panel, box.Area.Center, box.Area.Center);  // a click selects it
+            Assert.Equal("te-1", panel.Canvas.SelectedId);
+            InfoButton info = panel.GetVisualDescendants().OfType<InfoButton>().Single();
+            Point middle = info.TranslatePoint(new Point(9, 9), window)!.Value;
+            window.MouseDown(middle, MouseButton.Left);
+            window.MouseUp(middle, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(info.IsOpen);
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(info.IsOpen);
+            window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(editor.TimelineBook.FindEvent("te-1"));
+            Assert.Equal(provinces, editor.ToDocument().Provinces.Count);
         }
         finally
         {

@@ -79,7 +79,7 @@ public sealed partial class NameListsWindow
         }
 
         working = working.WithList(list);
-        ShowList(list.Name);
+        FillLists(null);  // its count, and its boxes
         statusText.Text = "Names added: " + string.Join(", ", done) + " (names already there are not added twice).";
         return statusText.Text;
     }

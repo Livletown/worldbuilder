@@ -18,7 +18,11 @@ namespace Worldbuilder.Presentation.ObjectLists;
 /// <summary>One heading on the way to a row. Example: the lineage "Capet", then the lineage "Valois".</summary>
 /// <param name="Key">What makes the heading unique under the one above, for example the lineage's ID.</param>
 /// <param name="Name">The heading's text.</param>
-public sealed record ListStep(string Key, string Name);
+public sealed record ListStep(string Key, string Name)
+{
+    /// <summary>The number the heading is sorted by, for headings about numbers ("-100 to -1"); null to sort by name.</summary>
+    public double? SortNumber { get; init; }
+}
 
 /// <summary>
 /// One way to group a list automatically ("Lineage", "Tag"...). "PathsOf"
@@ -75,7 +79,7 @@ public interface IObjectActions
     /// <param name="ids">Their IDs.</param>
     void Remove(IReadOnlyList<string> ids);
 
-    /// <summary>Gives a tag to objects, or takes it away.</summary>
+    /// <summary>Gives a tag to objects, or takes it away (never asked when the kind has no tags).</summary>
     /// <param name="ids">Their IDs.</param>
     /// <param name="tag">The tag.</param>
     /// <param name="has">True to give it.</param>
@@ -162,6 +166,9 @@ public sealed class ObjectListKind
 
     /// <summary>True when each row has a star to click.</summary>
     public bool HasStars { get; init; }
+
+    /// <summary>True when the objects can have tags (functions, leagues, dates and name lists have none): the menu then offers them.</summary>
+    public bool HasTags { get; init; } = true;
 
     /// <summary>True for a narrow place: grouping, sorting and the filter are then folded away under one line.</summary>
     public bool Compact { get; init; }

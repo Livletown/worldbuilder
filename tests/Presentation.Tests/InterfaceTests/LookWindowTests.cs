@@ -161,7 +161,7 @@ public sealed class LookWindowTests
             Button reset = null!;
             foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(look))
             {
-                if (item is Button button && (string?)button.Content == "Default look")
+                if (item is Button button && button.Content as string == "Default look")
                 {
                     reset = button;
                 }

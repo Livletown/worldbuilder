@@ -12,7 +12,7 @@
 //     by lineage");
 //   - a row lying in several groups (two tags) is shown in each, but
 //     counted once in the headings above;
-//   - headings are sorted by name and come before the rows of the same place;
+//   - headings are sorted by their number (ListStep.SortNumber) or by name, and come before the rows of the same place;
 //   - the user's own folders are shown even when empty (not while a search
 //     or a filter is on), so that objects can be put in them.
 //
@@ -197,7 +197,7 @@ public sealed class ObjectTree
             if (!at.Below.TryGetValue(step.Key, out Heading? next))
             {
                 string key = at.Entry.Key + "/" + step.Key;
-                next = new Heading(new ListEntry(key, at.Entry.Depth + 1, null, step.Name, book.Find(step.Key)));
+                next = new Heading(new ListEntry(key, at.Entry.Depth + 1, null, step.Name, book.Find(step.Key))) { SortNumber = step.SortNumber };
                 at.Below.Add(step.Key, next);
             }
 
@@ -217,6 +217,12 @@ public sealed class ObjectTree
         List<Heading> below = new List<Heading>(heading.Below.Values);
         below.Sort((a, b) =>
         {
+            int byNumber = Nullable.Compare(a.SortNumber, b.SortNumber);
+            if (byNumber != 0)
+            {
+                return byNumber;
+            }
+
             int byName = ObjectListing.CompareNames(a.Entry.Name, b.Entry.Name);
             return byName != 0 ? byName : string.CompareOrdinal(a.Entry.Key, b.Entry.Key);
         });
@@ -245,6 +251,8 @@ public sealed class ObjectTree
         }
 
         public ListEntry Entry { get; }
+
+        public double? SortNumber { get; init; }
 
         public Dictionary<string, Heading> Below { get; } = new Dictionary<string, Heading>(StringComparer.Ordinal);
 

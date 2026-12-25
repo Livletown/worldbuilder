@@ -1,6 +1,6 @@
 // ObjectRow.cs (subset 3.5 Object lists)
 //
-// WHAT: one object (a character, a lineage, a state, a group, an attribute)
+// WHAT: one object (a character, a state, a date...)
 // as a list shows it: its name and a few words, plus what the list needs
 // to search, sort and group it.
 //

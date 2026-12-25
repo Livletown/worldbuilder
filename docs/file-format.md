@@ -751,8 +751,9 @@ owner's request). They only arrange the lists: the map does not change.
 - `id`: `"fd-..."`, unique among folders. `name`: free text. Both `id` and
   `list` are required.
 - `list`: which list it belongs to: `characters`, `lineages`,
-  `attributes`, `states/<attribute id>` or
-  `groups/<attribute id>/<level id>`. A folder of a list this app does not
+  `attributes`, `states/<attribute id>`,
+  `groups/<attribute id>/<level id>` or, since 0.59.0 (the format did not
+  change), `functions/<state id>`, `leagues` or `dates`. A folder of a list this app does not
   know is kept, and not shown.
 - `parent`: the folder it lies in, of the same list; left out for none. No
   folder lies in itself, even through others (this refuses the file).

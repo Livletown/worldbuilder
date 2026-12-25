@@ -59,7 +59,7 @@ public sealed class PasteNamesWindow : Window
     private readonly ComboBox targetBox = new ComboBox { MinWidth = 260 };
     private readonly ComboBox columnBox = new ComboBox { MinWidth = 260 };
     private readonly StackPanel columnRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-    private readonly CheckBox headingBox = new CheckBox { Content = "The first line is a heading, not names (skip it)" };
+    private readonly CheckBox headingBox = new CheckBox { Content = "Skip the first line" };
     private readonly TextBlock previewText = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.8 };
 
     private List<List<string>> rows = new List<List<string>>();
@@ -191,7 +191,7 @@ public sealed class PasteNamesWindow : Window
     private Control MakeLayout()
     {
         StackPanel form = new StackPanel { Spacing = 8 };
-        form.Children.Add(new TextBlock { Text = "Names separated by commas, semicolons, tabs or line breaks:", TextWrapping = TextWrapping.Wrap });
+        form.Children.Add(InfoButton.Line("Names:", "Separated by commas, semicolons, tabs or line breaks."));
         form.Children.Add(pasteBox);
         StackPanel targetRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         targetRow.Children.Add(new TextBlock { Text = "These names are:", Width = 120, VerticalAlignment = VerticalAlignment.Center });
@@ -200,7 +200,7 @@ public sealed class PasteNamesWindow : Window
         columnRow.Children.Add(new TextBlock { Text = "Take the column:", Width = 120, VerticalAlignment = VerticalAlignment.Center });
         columnRow.Children.Add(columnBox);
         form.Children.Add(columnRow);
-        form.Children.Add(headingBox);
+        form.Children.Add(InfoButton.Beside(headingBox, "For a first line that is a heading, not names."));
         form.Children.Add(previewText);
 
         addButton.Click += (sender, e) =>

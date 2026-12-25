@@ -1,6 +1,6 @@
 // SeveralSelected.cs (subset 3.3 Interface)
 //
-// WHAT: the right side of the Lineages and States windows while SEVERAL
+// WHAT: the right side of the windows with a list (Lineages, States, Functions...) while SEVERAL
 // objects are selected in the list: how many, the first names, what
 // removing them would also change, and one button that removes them all.
 // (The Characters window has its own, with one more choice:
@@ -34,8 +34,8 @@ public static class SeveralSelected
         ArgumentNullException.ThrowIfNull(details);
         ArgumentNullException.ThrowIfNull(names);
         ArgumentNullException.ThrowIfNull(effects);
-        details.Children.Add(new TextBlock { Text = names.Count + " " + plural + " selected", FontWeight = FontWeight.SemiBold, FontSize = 16 });
-        details.Children.Add(Wrapped("Ctrl+click in the list adds or takes out one. \"Actions\" under the list (or a right-click) copies them, tags them or puts them in a folder.", 0.75));
+        details.Children.Add(InfoButton.Beside(new TextBlock { Text = names.Count + " " + plural + " selected", FontWeight = FontWeight.SemiBold, FontSize = 16 },
+            "Ctrl+click in the list adds or takes out one. \"Actions\" under the list (or a right-click) copies them, puts them in a folder..."));
         List<string> lines = new List<string>();
         for (int i = 0; i < names.Count && i < NamesListed; i++)
         {

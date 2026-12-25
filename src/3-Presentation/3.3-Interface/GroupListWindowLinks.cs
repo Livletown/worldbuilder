@@ -18,6 +18,7 @@
 using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Worldbuilder.Model.Attributes;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -116,13 +117,19 @@ public sealed partial class GroupListWindow
             }
         };
         line.Children.Add(add);
-        line.Children.Add(new TextBlock
+        if (mainId == null)
         {
-            Text = "(kept only beside a main larger group, set on the map)",
-            Opacity = 0.7,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Avalonia.Thickness(6, 0, 0, 0),
-        });
+            // Said in full: what is added now would be lost.
+            line.Children.Add(new TextBlock
+            {
+                Text = "Not kept: set its main larger group on the map first.",
+                TextWrapping = TextWrapping.Wrap,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Avalonia.Thickness(6, 0, 0, 0),
+            });
+        }
+
+        line.Children.Add(new InfoButton("Kept only beside a main larger group, set on the map.") { Margin = new Avalonia.Thickness(6, 0, 0, 0) });
         return line;
     }
 

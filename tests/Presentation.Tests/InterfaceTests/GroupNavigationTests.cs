@@ -251,7 +251,7 @@ public sealed class GroupNavigationTests
                 .FirstOrDefault(box => box.ItemsSource is IList<string> items && items.Count > 0 && items[0] == "(none)" && items.Contains("County 300"));
             Assert.NotNull(groupList);
             Assert.InRange(((IList<string>)groupList!.ItemsSource!).Count, 2, 1 + 1 + GroupListing.RecentCount + 1);
-            Assert.Contains(panel.GetVisualDescendants().OfType<Button>(), button => (string?)button.Content == "Find...");
+            Assert.Contains(panel.GetVisualDescendants().OfType<Button>(), button => button.Content as string == "Find...");
         }
         finally
         {

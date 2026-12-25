@@ -208,17 +208,22 @@ public sealed partial class TimelineCanvas
         }
     }
 
+    /// <summary>Asks to remove the selected period or event (the Delete key); nothing without a selection.</summary>
+    internal void RequestDelete()
+    {
+        if (SelectedId != null)
+        {
+            DeleteRequested?.Invoke(this, SelectedId);
+        }
+    }
+
     /// <inheritdoc />
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
         if (e.Key == Key.Delete || e.Key == Key.Back)
         {
-            if (SelectedId != null)
-            {
-                DeleteRequested?.Invoke(this, SelectedId);
-            }
-
+            RequestDelete();
             e.Handled = true;  // even with nothing selected: Delete here must never erase provinces of the map
         }
         else if (e.Key == Key.Escape && dragKind != DragKind.None)

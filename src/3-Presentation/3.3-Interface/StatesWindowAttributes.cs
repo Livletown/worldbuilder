@@ -49,7 +49,7 @@ public sealed partial class StatesWindow
     private Control MakeStateAttributesArea(PoliticalState state)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
-        area.Children.Add(new TextBlock { Text = "Attributes (laws, political system...):", FontWeight = FontWeight.SemiBold });
+        area.Children.Add(InfoButton.Beside(new TextBlock { Text = "Attributes:", FontWeight = FontWeight.SemiBold }, "Laws, political system... Each one is shared by every state of this map and shown as a map mode."));
         CharacterBook book = session.Editor.Characters;
         double? shown = CharactersWindow.ShownNumber(session.Editor);
         foreach (AttributeDefinition attribute in book.StateAttributes)
@@ -66,11 +66,9 @@ public sealed partial class StatesWindow
         if (offered.Count == 0)
         {
             // None at all, or all hidden (or of a newer app's kind): say which (the review's advice).
-            string text = book.StateAttributes.Count == 0
-                ? "No state attribute yet. \"New state attribute...\" makes one (for example Political system), shared by every state of this map"
-                    + " and shown as a map mode."
-                : "Every state attribute is hidden (View > Show hidden lists them here).";
-            area.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Opacity = 0.75 });
+            area.Children.Add(book.StateAttributes.Count == 0
+                ? InfoButton.Line("No state attribute yet: make one below.", "For example Political system.", 0.75)
+                : InfoButton.Line("All are hidden: tick View > Show hidden.", "Then they are listed here again.", 0.75));
         }
         else
         {

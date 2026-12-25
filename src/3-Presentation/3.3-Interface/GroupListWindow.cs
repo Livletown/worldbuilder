@@ -159,7 +159,7 @@ public sealed partial class GroupListWindow : Window
         if (browser.SelectedIds.Count > 1)
         {
             // Removing, copying and tagging several: the list's "Actions" menu.
-            editor.Children.Add(new TextBlock { Text = browser.SelectedIds.Count + " groups selected. \"Actions\" (or a right-click) copies, tags or removes them.", Opacity = 0.7 });
+            editor.Children.Add(InfoButton.Line(browser.SelectedIds.Count + " groups selected.", "\"Actions\" (or a right-click) copies, tags or removes them.", 0.7));
             return;
         }
 
@@ -167,7 +167,7 @@ public sealed partial class GroupListWindow : Window
         GroupDraft? group = row == null ? null : Find(row.Id);
         if (group == null)
         {
-            editor.Children.Add(new TextBlock { Text = "Select a group to rename it, change its colour or remove it.", Opacity = 0.7 });
+            editor.Children.Add(InfoButton.Line("Select a group.", "Then rename it, change its colour or remove it here.", 0.7));
             return;
         }
 

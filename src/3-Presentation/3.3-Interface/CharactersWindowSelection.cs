@@ -81,8 +81,8 @@ public sealed partial class CharactersWindow
     {
         CharacterBook book = session.Editor.Characters;
         HashSet<string> ids = new HashSet<string>(selectedIds, StringComparer.Ordinal);
-        details.Children.Add(new TextBlock { Text = ids.Count + " characters selected", FontWeight = FontWeight.SemiBold, FontSize = 16 });
-        details.Children.Add(Wrapped("Ctrl+click in the list adds or takes out one person.", 0.75));
+        details.Children.Add(InfoButton.Beside(new TextBlock { Text = ids.Count + " characters selected", FontWeight = FontWeight.SemiBold, FontSize = 16 },
+            "Ctrl+click in the list adds or takes out one person."));
         details.Children.Add(Wrapped(NamesOf(book, selectedIds), 1));
 
         RemovalEffects effects = RemovalEffects.Of(book, ids);

@@ -64,13 +64,14 @@ public sealed partial class AttributeDialog : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         StackPanel content = new StackPanel { Margin = new Thickness(16), Spacing = 10 };
-        content.Children.Add(new TextBlock
+        content.Children.Add(new TextBlock { Text = "Name:" });
+        TextBox nameBox = new TextBox
         {
-            Text = forCharacters ? "Name (for example Religion, Culture, Prestige):"
-                : forStates ? "Name (for example Political system, Serfdom, Capital):"
-                : "Name (for example Culture, Population, Coastal):",
-        });
-        TextBox nameBox = new TextBox { Text = draft.Name };
+            Text = draft.Name,
+            PlaceholderText = forCharacters ? "For example Religion, Culture, Prestige"
+                : forStates ? "For example Political system, Serfdom, Capital"
+                : "For example Culture, Population, Coastal",
+        };
         nameBox.TextChanged += (sender, e) => draft.Name = nameBox.Text ?? "";
         content.Children.Add(nameBox);
         content.Children.Add(MakeLabelsRow());
@@ -158,12 +159,8 @@ public sealed partial class AttributeDialog : Window
         kindArea.Children.Clear();
         if (draft.Kind == AttributeKind.Category)
         {
-            kindArea.Children.Add(new TextBlock
-            {
-                Text = "Choices (name and colour). Removing a choice also clears it from the " + (forCharacters ? "people" : forStates ? "states" : "provinces")
-                    + " that have it (Ctrl+Z brings it back).",
-                TextWrapping = TextWrapping.Wrap,
-            });
+            kindArea.Children.Add(InfoButton.Line("Choices (name and colour):", "Removing a choice also clears it from the "
+                + (forCharacters ? "people" : forStates ? "states" : "provinces") + " that have it (Ctrl+Z brings it back)."));
             foreach (ChoiceDraft choice in draft.Choices)
             {
                 kindArea.Children.Add(MakeChoiceRow(choice));
@@ -179,7 +176,7 @@ public sealed partial class AttributeDialog : Window
         }
         else if (draft.Kind == AttributeKind.Number)
         {
-            kindArea.Children.Add(new TextBlock { Text = "Values at or below the low end get the low colour; at or above the high end, the high colour.", TextWrapping = TextWrapping.Wrap });
+            kindArea.Children.Add(InfoButton.Line("Colours from low to high:", "Values at or below the low end get the low colour; at or above the high end, the high colour; between them, a mix."));
             kindArea.Children.Add(MakeTextRow("Low end:", draft.LowText, text => draft.LowText = text));
             kindArea.Children.Add(MakeColourRow("Low colour:", draft.LowColourText, text => draft.LowColourText = text));
             kindArea.Children.Add(MakeTextRow("High end:", draft.HighText, text => draft.HighText = text));
@@ -200,7 +197,7 @@ public sealed partial class AttributeDialog : Window
         }
         else
         {
-            kindArea.Children.Add(new TextBlock { Text = "Text is shown in the side panel. On the map, provinces with a text get one colour.", TextWrapping = TextWrapping.Wrap });
+            kindArea.Children.Add(InfoButton.Line("Free text", "Text is shown in the side panel. On the map, provinces with a text get one colour."));
         }
     }
 
@@ -223,6 +220,7 @@ public sealed partial class AttributeDialog : Window
         }
 
         Button remove = new Button { Content = "Remove" };
+        ToolTip.SetTip(remove, "Also clears it from the " + (forCharacters ? "people" : forStates ? "states" : "provinces") + " that have it (Ctrl+Z after OK brings it back).");
         remove.Click += (sender, e) =>
         {
             draft.Choices.Remove(choice);

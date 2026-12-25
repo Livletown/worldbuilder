@@ -18,6 +18,7 @@
 
 using System;
 using Worldbuilder.Model.Generators;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -38,6 +39,9 @@ public sealed class NameListKeeper
 
     /// <summary>The lists and settings now.</summary>
     public NameLibrary Library { get; private set; }
+
+    /// <summary>How the user left the list of the Name lists window (grouping, order...), kept until the app closes.</summary>
+    public ListMemory ListMemory { get; } = new ListMemory();
 
     /// <summary>The list picked by hand for the Generate buttons, or null for the automatic choice (NameListChoice).</summary>
     public NameList? PickedList

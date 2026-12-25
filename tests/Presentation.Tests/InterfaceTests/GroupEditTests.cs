@@ -143,7 +143,7 @@ public sealed class GroupEditTests
             string westId = session.Editor.Map.FindProvinceAt(West)!;
 
             // The panel shows the buttons for the group shown.
-            Assert.Contains(AllButtons(panel), button => (string?)button.Content == "Remove group");
+            Assert.Contains(AllButtons(panel), button => button.Content as string == "Remove group");
 
             Assert.True(panel.RenameGroup(draft.Id, leon, "  Léon ")!.WasDone);
             Assert.Equal("Léon", session.Editor.Attributes.Find(draft.Id)!.FindGroup(leon)!.Name);

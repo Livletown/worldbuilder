@@ -67,12 +67,7 @@ public sealed partial class CharactersWindow
         List<AttributeDefinition> offered = OfferedAttributes(book);
         if (offered.Count == 0)
         {
-            area.Children.Add(new TextBlock
-            {
-                Text = "No character attribute yet. \"New attribute...\" makes one (for example Religion), shared by every person of this map.",
-                TextWrapping = TextWrapping.Wrap,
-                Opacity = 0.75,
-            });
+            area.Children.Add(InfoButton.Line("No character attribute yet: make one below.", "For example Religion. It is shared by every person of this map.", 0.75));
         }
         else
         {

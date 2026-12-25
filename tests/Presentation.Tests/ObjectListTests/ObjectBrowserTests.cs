@@ -327,6 +327,8 @@ public sealed class ObjectBrowserTests
     {
         window.CaptureRenderedFrame()?.Dispose();  // lays the lines out
         ListBoxItem item = browser.GetVisualDescendants().OfType<ListBoxItem>().Single(line => line.DataContext is ListEntry entry && (entry.Row?.Name ?? entry.Name) == name);
+        item.BringIntoView();  // a click only reaches what is on screen (the fonts of Windows push the list lower)
+        window.CaptureRenderedFrame()?.Dispose();
         return item.TranslatePoint(new Point(60, item.Bounds.Height / 2), window)!.Value;
     }
 }

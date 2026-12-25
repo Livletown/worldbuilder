@@ -70,33 +70,33 @@ public sealed class CustomStyleDialog : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         StackPanel content = new StackPanel { Margin = new Thickness(16), Spacing = 6 };
-        content.Children.Add(new TextBlock { Text = "Name of the style (for example Desert border):" });
-        TextBox nameBox = new TextBox { Text = draft.DisplayName };
+        content.Children.Add(new TextBlock { Text = "Name of the style:" });
+        TextBox nameBox = new TextBox { Text = draft.DisplayName, PlaceholderText = "For example Desert border" };
         nameBox.TextChanged += (sender, e) => draft.DisplayName = nameBox.Text ?? "";
         content.Children.Add(nameBox);
-        content.Children.Add(new TextBlock { Text = "Preview (red: a rough stroke; black: the border made from it; 100 km = the bar):", Margin = new Thickness(0, 6, 0, 0) });
+        content.Children.Add(InfoButton.Line("Preview:", "Red: a rough stroke. Black: the border made from it. The bar is 100 km long."));
         content.Children.Add(new Avalonia.Controls.Border { BorderBrush = Brushes.LightGray, BorderThickness = new Thickness(1), Child = preview, HorizontalAlignment = HorizontalAlignment.Left });
 
-        AddHeading(content, "Big layer: the large bends, which follow your stroke");
+        AddHeading(content, "Big layer", "The large bends, which follow your stroke.");
         AddShapeChoice(content, BigShapeNames, BigShapes, draft.Big.Shape, shape => draft.Big = draft.Big with { Shape = shape });
         AddLayerSliders(content, true);
 
-        AddHeading(content, "Small layer: the fine detail, which follows the big layer");
+        AddHeading(content, "Small layer", "The fine detail, which follows the big layer.");
         AddShapeChoice(content, SmallShapeNames, SmallShapes, draft.Small.Shape, shape => draft.Small = draft.Small with { Shape = shape });
         AddLayerSliders(content, false);
 
-        AddHeading(content, "Extras");
-        AddSwitch(content, "Round every corner into a curve (like a river)", draft.RoundCorners, on => draft.RoundCorners = on);
-        AddSwitch(content, "River twist (needs a Square big layer)", draft.UseTwist, on => draft.UseTwist = on);
-        AddSlider(content, "Twist: 0 = straight river, 1 = very winding (meanders)", 0, 1, draft.Twist.Twist, v => draft.Twist = draft.Twist with { Twist = v });
-        AddSlider(content, "How much the twist changes along one river (0 = never)", 0, 1, draft.Twist.ChangeAlongRiver, v => draft.Twist = draft.Twist with { ChangeAlongRiver = v });
-        AddSlider(content, "How much the twist differs from one river to another (0 = never)", 0, 1, draft.Twist.ChangeBetweenRivers, v => draft.Twist = draft.Twist with { ChangeBetweenRivers = v });
-        AddSwitch(content, "Fjords: cut into the land on the RIGHT of your stroke (needs a Square big layer)", draft.UseFjords, on => draft.UseFjords = on);
-        AddSlider(content, "How often a fjord starts, where the coast is far enough out (0 = never, 1 = always)", 0, 1, draft.Fjords.Chance, v => draft.Fjords = draft.Fjords with { Chance = v });
-        AddSlider(content, "How far out to sea the coast must be first (share of the big layer's farthest distance)", 0, 1, draft.Fjords.StartsFrom, v => draft.Fjords = draft.Fjords with { StartsFrom = v });
-        AddSlider(content, "Fjord length (times the big layer's farthest distance)", 0.2, 6, draft.Fjords.Length, v => draft.Fjords = draft.Fjords with { Length = v });
-        AddSlider(content, "Width of a fjord's mouth (km)", 3, 60, draft.Fjords.MouthWidth, v => draft.Fjords = draft.Fjords with { MouthWidth = v });
-        AddSlider(content, "How much a fjord bends at each turn (degrees)", 0, 70, draft.Fjords.Bend, v => draft.Fjords = draft.Fjords with { Bend = v });
+        AddHeading(content, "Extras", "");
+        AddSwitch(content, "Round corners", "Rounds every corner into a curve, like a river.", draft.RoundCorners, on => draft.RoundCorners = on);
+        AddSwitch(content, "River twist (with Square)", "Needs a Square big layer.", draft.UseTwist, on => draft.UseTwist = on);
+        AddSlider(content, "Twist", "0 = straight river, 1 = very winding (meanders).", 0, 1, draft.Twist.Twist, v => draft.Twist = draft.Twist with { Twist = v });
+        AddSlider(content, "Twist change along one river", "0 = the same twist from the source to the sea.", 0, 1, draft.Twist.ChangeAlongRiver, v => draft.Twist = draft.Twist with { ChangeAlongRiver = v });
+        AddSlider(content, "Twist change between rivers", "0 = every river has the same twist.", 0, 1, draft.Twist.ChangeBetweenRivers, v => draft.Twist = draft.Twist with { ChangeBetweenRivers = v });
+        AddSwitch(content, "Fjords (with Square)", "They cut into the land on the RIGHT of your stroke. Needs a Square big layer.", draft.UseFjords, on => draft.UseFjords = on);
+        AddSlider(content, "How often a fjord starts", "Where the coast is far enough out: 0 = never, 1 = always.", 0, 1, draft.Fjords.Chance, v => draft.Fjords = draft.Fjords with { Chance = v });
+        AddSlider(content, "How far out it starts", "How far out to sea the coast must be before a fjord starts, as a share of the big layer's farthest distance.", 0, 1, draft.Fjords.StartsFrom, v => draft.Fjords = draft.Fjords with { StartsFrom = v });
+        AddSlider(content, "Fjord length", "In times the big layer's farthest distance.", 0.2, 6, draft.Fjords.Length, v => draft.Fjords = draft.Fjords with { Length = v });
+        AddSlider(content, "Fjord mouth width (km)", "", 3, 60, draft.Fjords.MouthWidth, v => draft.Fjords = draft.Fjords with { MouthWidth = v });
+        AddSlider(content, "Fjord bends (degrees)", "How much a fjord bends at each turn.", 0, 70, draft.Fjords.Bend, v => draft.Fjords = draft.Fjords with { Bend = v });
 
         content.Children.Add(problemText);
         content.Children.Add(MakeButtons());
@@ -152,15 +152,15 @@ public sealed class CustomStyleDialog : Window
     {
         LayerSettings layer = big ? draft.Big : draft.Small;
         string follows = big ? "your stroke" : "the big layer";
-        AddSlider(content, "Length of one straight piece, or (few turns) distance between turns (km)", big ? 1 : 0.5, big ? 1000 : 100, layer.PieceLength,
+        AddSlider(content, "Piece length (km)", "The length of one straight piece; with a shape of few turns, the distance between two turns.", big ? 1 : 0.5, big ? 1000 : 100, layer.PieceLength,
             v => SetLayer(big, l => l with { PieceLength = v }));
-        AddSlider(content, "Farthest the line may stray from " + follows + " (km)", 0, big ? 200 : 30, layer.MaxDistance,
+        AddSlider(content, "Farthest distance (km)", "How far the line may stray from " + follows + ".", 0, big ? 200 : 30, layer.MaxDistance,
             v => SetLayer(big, l => l with { MaxDistance = v }));
-        AddSlider(content, "Square: how much corners may differ from 90°; smooth: how much each piece may turn (degrees)", 0, 80, layer.CornerVariety,
+        AddSlider(content, "Corner variety (degrees)", "Square: how much corners may differ from 90°. Smooth: how much each piece may turn.", 0, 80, layer.CornerVariety,
             v => SetLayer(big, l => l with { CornerVariety = v }));
-        AddSlider(content, "Square only: share of sharp corners (below 90°), 0 to 1", 0, 1, layer.AcuteShare,
+        AddSlider(content, "Sharp corners (Square only)", "Their share, from 0 (none) to 1 (all of them) below 90°.", 0, 1, layer.AcuteShare,
             v => SetLayer(big, l => l with { AcuteShare = v }));
-        AddSlider(content, "Smooth only: widest turn from one piece to the next (degrees)", 0, 80, layer.WidestTurn,
+        AddSlider(content, "Widest turn (Smooth only)", "The widest turn from one piece to the next, in degrees.", 0, 80, layer.WidestTurn,
             v => SetLayer(big, l => l with { WidestTurn = v }));
     }
 
@@ -176,9 +176,11 @@ public sealed class CustomStyleDialog : Window
         }
     }
 
-    private static void AddHeading(StackPanel content, string text)
+    private static void AddHeading(StackPanel content, string text, string info)
     {
-        content.Children.Add(new TextBlock { Text = text, FontWeight = FontWeight.Bold, Margin = new Thickness(0, 10, 0, 0) });
+        Control heading = InfoButton.Beside(new TextBlock { Text = text, FontWeight = FontWeight.Bold }, info);
+        heading.Margin = new Thickness(0, 10, 0, 0);
+        content.Children.Add(heading);
     }
 
     private void AddShapeChoice(StackPanel content, string[] names, LayerShape[] shapes, LayerShape current, Action<LayerShape> set)
@@ -192,7 +194,7 @@ public sealed class CustomStyleDialog : Window
         content.Children.Add(box);
     }
 
-    private void AddSwitch(StackPanel content, string text, bool current, Action<bool> set)
+    private void AddSwitch(StackPanel content, string text, string info, bool current, Action<bool> set)
     {
         CheckBox box = new CheckBox { Content = text, IsChecked = current };
         box.IsCheckedChanged += (sender, e) =>
@@ -200,11 +202,11 @@ public sealed class CustomStyleDialog : Window
             set(box.IsChecked == true);
             RefreshPreview();
         };
-        content.Children.Add(box);
+        content.Children.Add(InfoButton.Beside(box, info));
     }
 
-    // One row: the plain-words label, the slider, and its value.
-    private void AddSlider(StackPanel content, string label, double minimum, double maximum, double value, Action<double> set)
+    // One row: the label with its "i" (none for ""), the slider, and its value.
+    private void AddSlider(StackPanel content, string label, string info, double minimum, double maximum, double value, Action<double> set)
     {
         TextBlock valueText = new TextBlock { Text = Show(value), Width = 50, VerticalAlignment = VerticalAlignment.Center };
         Slider slider = new Slider { Minimum = minimum, Maximum = maximum, Value = Math.Clamp(value, minimum, maximum), Width = 200 };
@@ -220,7 +222,9 @@ public sealed class CustomStyleDialog : Window
             }
         };
         StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        row.Children.Add(new TextBlock { Text = label, Width = 320, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+        Control labelled = InfoButton.Line(label, info);
+        labelled.Width = 240;
+        row.Children.Add(labelled);
         row.Children.Add(slider);
         row.Children.Add(valueText);
         content.Children.Add(row);

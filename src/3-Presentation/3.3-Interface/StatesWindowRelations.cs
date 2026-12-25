@@ -54,12 +54,7 @@ public sealed partial class StatesWindow
 
         if (book.RelationKinds.Count == 0)
         {
-            area.Children.Add(new TextBlock
-            {
-                Text = "No kind of relation yet. Make one below (for example Alliance or War), shared by every state of this map.",
-                TextWrapping = TextWrapping.Wrap,
-                Opacity = 0.75,
-            });
+            area.Children.Add(InfoButton.Line("No kind of relation yet: make one below.", "For example Alliance or War.", 0.75));
         }
         else
         {
@@ -166,7 +161,7 @@ public sealed partial class StatesWindow
     private Control MakeRelationKindsRow(CharacterBook book)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
-        area.Children.Add(new TextBlock { Text = "Kinds of relation (shared by every state of the map):", Opacity = 0.8 });
+        area.Children.Add(InfoButton.Line("Kinds of relation:", "Shared by every state of the map.", 0.8));
         WrapPanel row = new WrapPanel { Orientation = Orientation.Horizontal };
         List<RelationKind> kinds = new List<RelationKind>(book.RelationKinds);
         List<string> names = new List<string> { "(new kind)" };

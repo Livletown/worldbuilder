@@ -50,17 +50,12 @@ public sealed partial class StatesWindow
     private Control MakeAbsorbRow(AttributeDefinition attribute, PoliticalState state)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
-        area.Children.Add(new TextBlock
-        {
-            Text = "Absorb another state: the states under it come under " + Named(state) + ".",
-            Opacity = 0.8,
-            TextWrapping = TextWrapping.Wrap,
-        });
+        area.Children.Add(InfoButton.Line("Absorb another state:", "The states under it come under " + Named(state) + ".", 0.8));
 
         Timeline timeline = session.Editor.Timed.Timeline;
         if (timeline.Dates.Count == 0)
         {
-            area.Children.Add(new TextBlock { Text = "Add dates to the history first: an absorption happens at a date.", TextWrapping = TextWrapping.Wrap, Opacity = 0.8 });
+            area.Children.Add(InfoButton.Line("Add dates to the history first.", "An absorption happens at a date.", 0.8));
             return area;
         }
 
@@ -115,14 +110,14 @@ public sealed partial class StatesWindow
         Timeline timeline = session.Editor.Timed.Timeline;
         if (timeline.Dates.Count == 0)
         {
-            area.Children.Add(new TextBlock { Text = "Release: add dates to the history first (a release comes after an absorption).", TextWrapping = TextWrapping.Wrap, Opacity = 0.8 });
+            area.Children.Add(InfoButton.Line("Release: add dates first.", "A release comes after an absorption, at a later date.", 0.8));
             return area;
         }
 
         (ComboBox releaseBox, List<string> dateIds) = MakeDatesOnlyBox(timeline);
         StackPanel offer = new StackPanel { Spacing = 4 };
         releaseBox.SelectionChanged += (sender, e) => FillReleaseOffer(offer, attribute, state, dateIds[releaseBox.SelectedIndex]);
-        area.Children.Add(new TextBlock { Text = "Release " + Named(state) + ": it becomes independent and gets back what it lost.", Opacity = 0.8, TextWrapping = TextWrapping.Wrap });
+        area.Children.Add(InfoButton.Line("Release " + Named(state) + ":", "It becomes independent and gets back what it lost.", 0.8));
         area.Children.Add(Pair("at", releaseBox));
         area.Children.Add(offer);
         FillReleaseOffer(offer, attribute, state, dateIds[releaseBox.SelectedIndex]);
@@ -137,7 +132,7 @@ public sealed partial class StatesWindow
         List<HistoryDate> lossDates = StateLosses.LossDates(history, attributeId, state.Id, releaseDateId);
         if (lossDates.Count == 0)
         {
-            offer.Children.Add(new TextBlock { Text = "It lost no state or province before that date: releasing only makes it independent.", TextWrapping = TextWrapping.Wrap, Opacity = 0.8 });
+            offer.Children.Add(InfoButton.Line("Nothing to give back.", "It lost no state or province before that date: releasing only makes it independent.", 0.8));
             offer.Children.Add(MakeReleaseButton(state.Id, releaseDateId, null, new List<CheckBox>(), new List<string>(), null));
             return;
         }
@@ -197,7 +192,7 @@ public sealed partial class StatesWindow
 
         if (ticks.Count == 0 && items == null)
         {
-            lost.Children.Add(new TextBlock { Text = "What it lost then has moved on since: releasing only makes it independent.", TextWrapping = TextWrapping.Wrap, Opacity = 0.8 });
+            lost.Children.Add(InfoButton.Line("Nothing to give back.", "What it lost then has moved on since: releasing only makes it independent.", 0.8));
         }
 
         lost.Children.Add(MakeReleaseButton(stateId, releaseDateId, lossDateId, ticks, tickIds, items));

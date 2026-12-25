@@ -5,7 +5,8 @@
 //   - The bar under the menu shows the name of the tool in use and only
 //     ITS settings (the line style for the pens, the selection options for
 //     Select / move, the value for Paint...), like Inkscape's "tool
-//     controls bar". Tools without settings show a short reminder instead.
+//     controls bar". The "i" beside the name
+//     explains how the tool works.
 //   - The Tools menu lists every tool with its key; picking one there is
 //     the same as clicking its toolbox button.
 //
@@ -41,11 +42,7 @@ public sealed partial class MainWindow
         SplitRow.IsVisible = tool == ToolChoice.Split;
         IslandControls.IsVisible = tool == ToolChoice.Island;
 
-        // Tools with nothing to set: a short reminder in the bar.
-        bool hasControls = pen || selecting || UsesRoughness(tool) || tool == ToolChoice.Shape || tool == ToolChoice.Paint
-            || tool == ToolChoice.Erase;
-        ToolHintText.IsVisible = !hasControls;
-        ToolHintText.Text = hasControls ? string.Empty : ToolHelp.Describe(tool);
+        ToolInfo.Info = ToolHelp.Describe(tool);
 
         // The roughness slider is greyed out for "Exact" lines, except for the tools with their own styles.
         ApplyStyleChoice();

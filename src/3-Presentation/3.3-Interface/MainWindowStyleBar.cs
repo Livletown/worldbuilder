@@ -168,15 +168,15 @@ public sealed partial class MainWindow
         RoughnessSlider.IsEnabled = style != null || tool == ToolChoice.Split || tool == ToolChoice.Island;
         if (style == null)
         {
-            StyleHint.Text = "Lines are kept exactly as drawn.";
+            StyleHint.Info = "Lines are kept exactly as drawn.";
         }
         else if (style.Name == "fjord-coast" || (style is WalkStyle walk && walk.Settings.Fjords != null))
         {
-            StyleHint.Text = "Fjords cut into the land on the RIGHT of your stroke's direction.";
+            StyleHint.Info = "Fjords cut into the land on the RIGHT of your stroke's direction.";
         }
         else
         {
-            StyleHint.Text = "Draw roughly; the border is generated when you release the button.";
+            StyleHint.Info = "Draw roughly; the border is generated when you release the button.";
         }
     }
 

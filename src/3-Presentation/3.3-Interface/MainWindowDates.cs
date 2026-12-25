@@ -7,6 +7,8 @@
 //   - "Previous" and "Next" (keys Page Up and Page Down) step through the dates;
 //   - "New date...", "Change date..." and "Delete date" change the dates
 //     themselves (DateDialog.cs); each is one undo step;
+//   - "All dates..." opens the Dates window (DatesWindow.cs, 0.59.0), to
+//     search, group, copy or delete several;
 //   - a hint says where values set now go: "from Year 1066 on", or into the
 //     starting values.
 //
@@ -100,6 +102,8 @@ public sealed partial class MainWindow
             NewDateButton.Click += async (sender, e) => await AskNewDate();
             ChangeDateButton.Click += async (sender, e) => await AskChangeDate();
             DeleteDateButton.Click += async (sender, e) => await AskDeleteDate();
+            AllDatesButton.Click += async (sender, e) => await ShowAllDates();
+            AllDatesMenuItem.Click += async (sender, e) => await ShowAllDates();
             NewDateMenuItem.Click += async (sender, e) => await AskNewDate();
             ChangeDateMenuItem.Click += async (sender, e) => await AskChangeDate();
             DeleteDateMenuItem.Click += async (sender, e) => await AskDeleteDate();
@@ -193,6 +197,15 @@ public sealed partial class MainWindow
         return false;
     }
 
+    // "All dates...": the Dates window (DatesWindow.cs), beside the map.
+    private async System.Threading.Tasks.Task ShowAllDates()
+    {
+        if (session != null)
+        {
+            await DatesWindow.ShowAsync(this, session, message => StatusText.Text = message);
+        }
+    }
+
     private async System.Threading.Tasks.Task AskNewDate()
     {
         if (session == null)
@@ -200,10 +213,7 @@ public sealed partial class MainWindow
             return;
         }
 
-        // Offer the number after the last date, so a new date usually goes at the end.
-        IReadOnlyList<HistoryDate> dates = session.Editor.Timed.Timeline.Dates;
-        double suggested = dates.Count == 0 ? 0 : Math.Floor(dates[dates.Count - 1].Order) + 1;
-        DateDialogResult? typed = await DateDialog.AskAsync(this, null, suggested);
+        DateDialogResult? typed = await DateDialog.AskAsync(this, null, DateDraft.NextNumber(session.Editor.Timed.Timeline));
         if (typed != null)
         {
             CommandResult result = AddDate(typed.Label, typed.Order);

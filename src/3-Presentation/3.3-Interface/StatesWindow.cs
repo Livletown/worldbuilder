@@ -196,6 +196,7 @@ public sealed partial class StatesWindow : Window
     // The right side for the selected state (see the file header).
     private void ShowDetails(string? problem = null)
     {
+        bool leaguesHadKeyboard = leagueBrowser?.ListHasKeyboard == true;  // lost when the list is taken out below
         details.Children.Clear();
         AttributeDefinition? attribute = Current();
         if (attribute != null && browser.SelectedIds.Count > 1)
@@ -208,7 +209,7 @@ public sealed partial class StatesWindow : Window
         PoliticalState? state = browser.SelectedRow == null || attribute == null ? null : attribute.FindState(browser.SelectedRow.Id);
         if (attribute == null || state == null)
         {
-            details.Children.Add(new TextBlock { Text = "Pick a state in the list, or type a new state's name under it. Ctrl+click or Shift+click picks several.", TextWrapping = TextWrapping.Wrap });
+            details.Children.Add(InfoButton.Line("Pick a state in the list.", "Or type a new state's name under the list. Ctrl+click or Shift+click picks several."));
             return;
         }
 
@@ -222,6 +223,11 @@ public sealed partial class StatesWindow : Window
         details.Children.Add(MakeFunctionsArea(state));  // StatesWindowFunctions.cs
         details.Children.Add(MakeStateAttributesArea(state));  // StatesWindowAttributes.cs
         details.Children.Add(MakeRelationsArea(attribute, state));  // StatesWindowRelations.cs
+        if (leaguesHadKeyboard)
+        {
+            leagueBrowser?.FocusList();  // so that Delete after Ctrl+V reaches the pasted leagues
+        }
+
         Button remove = new Button { Content = "Remove state" };
         ToolTip.SetTip(remove, "Its provinces go to the state it lies under (or to none); states under it lie under no state. Ctrl+Z brings all back.");
         remove.Click += (sender, e) => Run(new RemoveStateCommand(attributeId, state.Id));
@@ -238,9 +244,9 @@ public sealed partial class StatesWindow : Window
         StackPanel area = new StackPanel { Spacing = 4 };
         TextBox name = new TextBox { Text = state.Name, PlaceholderText = "Name" };
         string colourText = state.Colour.ToHex();
-        CheckBox star = new CheckBox { Content = "Favourite (shown first in the lists)", IsChecked = state.Favourite };
+        CheckBox star = new CheckBox { Content = "Favourite", IsChecked = state.Favourite };
         TextBox tags = new TextBox { Text = TagList.ToText(state.Tags), PlaceholderText = "Tags, for example draft, north" };
-        CheckBox hidden = new CheckBox { Content = "Hidden (left out of the lists, still drawn)", IsChecked = state.Hidden };
+        CheckBox hidden = new CheckBox { Content = "Hidden", IsChecked = state.Hidden };
         Button save = new Button { Content = "Save changes" };
         save.Click += (sender, e) =>
         {
@@ -260,9 +266,9 @@ public sealed partial class StatesWindow : Window
         area.Children.Add(NameGeneration.BoxWithButton(session.Names, name, avoid => NameGeneration.ForState(session, avoid), message => nameNote.Text = message));
         area.Children.Add(nameNote);
         area.Children.Add(AttributeDialog.MakeColourEditor(colourText, text => colourText = text));
-        area.Children.Add(star);
+        area.Children.Add(InfoButton.Beside(star, "Shown first in the lists."));
         area.Children.Add(tags);
-        area.Children.Add(hidden);
+        area.Children.Add(InfoButton.Beside(hidden, "Left out of the lists, still drawn on the map."));
         area.Children.Add(save);
         return area;
     }

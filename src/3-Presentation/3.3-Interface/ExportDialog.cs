@@ -31,8 +31,8 @@ namespace Worldbuilder.Presentation.Interface;
 /// </summary>
 public sealed class ExportDialog : Window
 {
-    private readonly RadioButton pngButton = new RadioButton { Content = "PNG: one picture (pixels), readable everywhere", GroupName = "Format" };
-    private readonly RadioButton svgButton = new RadioButton { Content = "SVG: vector picture for Inkscape, with layers", GroupName = "Format" };
+    private readonly RadioButton pngButton = new RadioButton { Content = "PNG", GroupName = "Format" };
+    private readonly RadioButton svgButton = new RadioButton { Content = "SVG", GroupName = "Format" };
     private readonly NumericUpDown widthBox = new NumericUpDown
     {
         Minimum = ExportChoices.SmallestWidth,
@@ -48,8 +48,8 @@ public sealed class ExportDialog : Window
     private readonly CheckBox riversCheck = new CheckBox { Content = "Rivers" };
     private readonly CheckBox citiesCheck = new CheckBox { Content = "Cities" };
     private readonly CheckBox namesCheck = new CheckBox { Content = "City names" };
-    private readonly CheckBox allDatesCheck = new CheckBox { Content = "Every date as its own layer (off: only the date shown)" };
-    private readonly CheckBox valuesCheck = new CheckBox { Content = "Store the attribute values of each province and city in the file" };
+    private readonly CheckBox allDatesCheck = new CheckBox { Content = "Every date as its own layer" };
+    private readonly CheckBox valuesCheck = new CheckBox { Content = "Store the attribute values" };
     private readonly StackPanel svgPanel = new StackPanel { Spacing = 4, Margin = new Thickness(20, 0, 0, 0) };
 
     /// <summary>Creates the window with some choices already made (used by AskAsync and by tests).</summary>
@@ -69,10 +69,10 @@ public sealed class ExportDialog : Window
         StackPanel content = new StackPanel { Margin = new Thickness(16), Spacing = 6 };
         content.Children.Add(new TextBlock { Text = whatIsShown + " To export another, close this window and pick it in the main window.", TextWrapping = Avalonia.Media.TextWrapping.Wrap });
         content.Children.Add(Heading("Format"));
-        content.Children.Add(pngButton);
-        content.Children.Add(svgButton);
-        svgPanel.Children.Add(allDatesCheck);
-        svgPanel.Children.Add(valuesCheck);
+        content.Children.Add(InfoButton.Beside(pngButton, "One picture made of pixels, readable everywhere."));
+        content.Children.Add(InfoButton.Beside(svgButton, "A vector picture for Inkscape, with layers."));
+        svgPanel.Children.Add(InfoButton.Beside(allDatesCheck, "Unticked: only the date shown."));
+        svgPanel.Children.Add(InfoButton.Beside(valuesCheck, "Writes the attribute values of each province and city in the file."));
         content.Children.Add(svgPanel);
         content.Children.Add(Heading("Size and area"));
         StackPanel widthRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -145,7 +145,9 @@ public sealed class ExportDialog : Window
 
     private void UpdateEnabled()
     {
-        svgPanel.IsEnabled = svgButton.IsChecked == true;
+        // The boxes, not their panel: their "i" can still be read before choosing SVG.
+        allDatesCheck.IsEnabled = svgButton.IsChecked == true;
+        valuesCheck.IsEnabled = svgButton.IsChecked == true;
         namesCheck.IsEnabled = citiesCheck.IsChecked == true;
     }
 

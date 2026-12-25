@@ -265,6 +265,7 @@
           <MenuItem x:Name="TagsMenuItem" Header="Hide or show by _tag..." Click="OnTagsClick" />
         </MenuItem>
         <MenuItem Header="_Map">
+          <MenuItem x:Name="AllDatesMenuItem" Header="_All history dates..." ToolTip.Tip="Every date in a list: search, folders, copy or delete several" />
           <MenuItem x:Name="NewDateMenuItem" Header="_New history date..." />
           <MenuItem x:Name="ChangeDateMenuItem" Header="_Change this date..." />
           <MenuItem x:Name="DeleteDateMenuItem" Header="_Delete this date" />
@@ -298,7 +299,11 @@
     <!-- 2. The tool controls bar: one group per tool, only the group of the tool in use is shown. -->
     <Border x:Name="ToolControlsBar" DockPanel.Dock="Top" BorderBrush="#80808080" BorderThickness="0,1,0,1" Padding="8,4" MinHeight="44">
       <DockPanel VerticalAlignment="Center">
-        <TextBlock x:Name="ToolNameText" DockPanel.Dock="Left" Text="Pan" FontWeight="SemiBold" VerticalAlignment="Center" MinWidth="110" />
+        <!-- A fixed least width, so that the settings do not move when another tool is picked. -->
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6" MinWidth="134">
+          <TextBlock x:Name="ToolNameText" Text="Pan" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <interface:InfoButton x:Name="ToolInfo" />
+        </StackPanel>
         <Border Classes="separator" DockPanel.Dock="Left" />
         <!-- The groups of the tool in use, side by side; they wrap onto more lines when the window is too narrow. -->
         <WrapPanel Orientation="Horizontal">
@@ -309,7 +314,7 @@
             <Button x:Name="NewStyleButton" Content="New..." Click="OnNewStyleClick" ToolTip.Tip="Make a line style of your own" />
             <Button x:Name="EditStyleButton" Content="Edit..." Click="OnEditStyleClick" />
             <Button x:Name="DeleteStyleButton" Content="Delete" Click="OnDeleteStyleClick" />
-            <TextBlock x:Name="StyleHint" Opacity="0.7" />
+            <interface:InfoButton x:Name="StyleHint" />
           </WrapPanel>
           <!-- The roughness of styled lines: the pens, River, Split and Island use it. -->
           <WrapPanel x:Name="RoughnessControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
@@ -384,7 +389,7 @@
             <CheckBox x:Name="RiverChannelCheck" Content="Water channel" Click="OnRiverChoiceClick" />
             <TextBlock Text="Channel width" />
             <Slider x:Name="RiverWidthSlider" Minimum="2" Maximum="60" Value="12" Width="120" />
-            <TextBlock x:Name="RiverHint" Opacity="0.7" />
+            <interface:InfoButton x:Name="RiverHint" />
           </WrapPanel>
           <!-- Split (step 10d). -->
           <WrapPanel x:Name="SplitRow" Orientation="Horizontal" IsVisible="False" Margin="0,0,8,0">
@@ -454,8 +459,6 @@
             <Button x:Name="IslandApplyButton" Content="Apply" Click="OnIslandApplyClick" />
             <TextBlock x:Name="IslandHint" Opacity="0.7" />
           </WrapPanel>
-          <!-- Tools without settings: a short reminder of how they work. -->
-          <TextBlock x:Name="ToolHintText" Opacity="0.75" VerticalAlignment="Center" TextWrapping="Wrap" />
         </WrapPanel>
       </DockPanel>
     </Border>
@@ -475,6 +478,7 @@
           <ComboBox x:Name="DateBox" Width="240" Margin="0,0,4,0" />
           <Button x:Name="PreviousDateButton" Content="◀" Margin="0,0,2,0" ToolTip.Tip="Previous date (Page Up)" />
           <Button x:Name="NextDateButton" Content="▶" ToolTip.Tip="Next date (Page Down)" />
+          <Button x:Name="AllDatesButton" Content="All dates..." Margin="4,0,0,0" ToolTip.Tip="Every date in a list: search, folders, copy or delete several" />
           <ToggleButton x:Name="HistoryPanelButton" Content="History text" Margin="6,0,0,0" Click="OnHistoryPanelButtonClick"
                         ToolTip.Tip="Show or hide the panel under the map where you write what happens at each date (F4)" />
           <ToggleButton x:Name="TimelinePanelButton" Content="Timeline" Margin="4,0,0,0" Click="OnTimelinePanelButtonClick"
@@ -537,9 +541,10 @@
         </TabItem>
         <TabItem x:Name="HistoryTab" Header="History" FontSize="14">
           <StackPanel Margin="10" Spacing="8">
-            <TextBlock Text="History dates" FontWeight="SemiBold" />
-            <TextBlock TextWrapping="Wrap" Opacity="0.8"
-                       Text="Pick the date shown in the bottom bar (or Page Up / Page Down). Values set while a date is shown are valid from that date on." />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock Text="History dates" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <interface:InfoButton Info="Pick the date shown in the bottom bar (or Page Up / Page Down). Values set while a date is shown are valid from that date on." />
+            </StackPanel>
             <WrapPanel>
               <Button x:Name="NewDateButton" Content="New date..." Margin="0,0,6,6" />
               <Button x:Name="ChangeDateButton" Content="Change..." Margin="0,0,6,6" />
@@ -550,9 +555,10 @@
         </TabItem>
         <TabItem x:Name="BackgroundTab" Header="Background" FontSize="14">
           <StackPanel Margin="10" Spacing="8">
-            <TextBlock Text="Tracing image" FontWeight="SemiBold" />
-            <TextBlock TextWrapping="Wrap" Opacity="0.8"
-                       Text="A picture shown under the map, to trace borders over it. A copy is saved beside the map file." />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock Text="Tracing image" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <interface:InfoButton Info="A picture shown under the map, to trace borders over it. A copy is saved beside the map file." />
+            </StackPanel>
             <WrapPanel>
               <Button x:Name="ImageButton" Content="Choose image..." Margin="0,0,6,6" Click="OnImageClick"
                       ToolTip.Tip="Shows a picture in place of the image shown now (kept images stay)" />

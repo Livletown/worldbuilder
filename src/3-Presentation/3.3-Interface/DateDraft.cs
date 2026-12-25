@@ -62,6 +62,15 @@ public static class DateDraft
         return order.ToString("R", CultureInfo.InvariantCulture);
     }
 
+    /// <summary>The number offered for a new date: the whole number after the last date, so that it usually goes at the end.</summary>
+    /// <param name="timeline">The dates.</param>
+    /// <returns>For example 1067 after 1066.5; 0 when there is no date.</returns>
+    public static double NextNumber(Timeline timeline)
+    {
+        ArgumentNullException.ThrowIfNull(timeline);
+        return timeline.Dates.Count == 0 ? 0 : Math.Floor(timeline.Dates[timeline.Dates.Count - 1].Order) + 1;
+    }
+
     /// <summary>A date as shown in the date list. Example: "Year 1066  (1066)".</summary>
     /// <param name="date">The date.</param>
     /// <returns>The text.</returns>

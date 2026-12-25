@@ -42,12 +42,7 @@ public sealed partial class StatesWindow
         List<StateFunction> functions = book.FunctionsOf(state.Id);
         if (functions.Count == 0)
         {
-            area.Children.Add(new TextBlock
-            {
-                Text = "None yet. The first function you add is the head of state (the ruler), for example \"King of " + state.Name + "\".",
-                TextWrapping = TextWrapping.Wrap,
-                Opacity = 0.75,
-            });
+            area.Children.Add(InfoButton.Line("None yet: type one below.", "The first function you add is the head of state (the ruler), for example \"King of " + state.Name + "\".", 0.75));
         }
 
         double? shown = CharactersWindow.ShownNumber(session.Editor);

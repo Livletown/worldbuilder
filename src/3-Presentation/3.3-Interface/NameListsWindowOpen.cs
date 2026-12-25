@@ -74,6 +74,10 @@ public sealed partial class NameListsWindow
         {
             FillLists(shownList);
         }
+        else
+        {
+            browser.Reload();  // the counts follow the names typed
+        }
 
         if (problem != null && problem != toldProblem)
         {
