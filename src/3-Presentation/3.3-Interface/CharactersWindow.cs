@@ -76,7 +76,7 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
         Height = 680;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ObjectFilterPanel filter = new ObjectFilterPanel(session, new CharacterFilterSubject(session));
-        browser = CharacterList.Make(session, filter, Tell, () => SaveTypedFields());
+        browser = CharacterList.Make(session, filter, Tell, () => SaveTypedFields(), () => Dispatcher.UIThread.Post(() => Refresh(null)));
         browser.SelectionChanged += (sender, e) =>
         {
             // Typed but unsaved fields of the person left are kept (CharactersWindowFields.cs).

@@ -38,6 +38,18 @@ public sealed class MapFolders : IListFolders
     }
 
     /// <inheritdoc />
+    public string DoneNote
+    {
+        get { return "done (Ctrl+Z to undo)."; }
+    }
+
+    /// <inheritdoc />
+    public ListMemory MemoryOf(string listKey)
+    {
+        return session.ListMemoryOf(listKey);
+    }
+
+    /// <inheritdoc />
     public string? Run(IFolderCommand command)
     {
         CommandResult result = session.Editor.Execute(command);
@@ -51,13 +63,15 @@ public abstract class MapListActions : IObjectActions
     private readonly string folderKey;
     private readonly Action<string> report;
     private readonly Action beforeChange;
+    private readonly Action afterChange;
 
     /// <summary>Creates the common part.</summary>
     /// <param name="session">The open map's editing session.</param>
     /// <param name="folderKey">The list's key (FolderLists).</param>
     /// <param name="report">Shows a message to the user.</param>
     /// <param name="beforeChange">Called before each change: a window saves there what was typed and not saved yet.</param>
-    protected MapListActions(EditingSession session, string folderKey, Action<string> report, Action? beforeChange)
+    /// <param name="afterChange">Called after each change, done or refused: the window shows its details again.</param>
+    protected MapListActions(EditingSession session, string folderKey, Action<string> report, Action? beforeChange, Action? afterChange)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(folderKey);
@@ -66,6 +80,7 @@ public abstract class MapListActions : IObjectActions
         this.folderKey = folderKey;
         this.report = report;
         this.beforeChange = beforeChange ?? (() => { });
+        this.afterChange = afterChange ?? (() => { });
     }
 
     /// <inheritdoc />
@@ -126,13 +141,21 @@ public abstract class MapListActions : IObjectActions
 
     private FolderBook Placed(FolderBook folders, IReadOnlyDictionary<string, string> newIds, string? folderId)
     {
+        // Gathered by folder first: each change of the folders copies them all.
+        Dictionary<string, List<string>> copiesOf = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         foreach (KeyValuePair<string, string> pair in newIds)
         {
             ListFolder? target = folders.Find(folderId ?? folders.PlaceOf(pair.Key));
             if (target != null && target.ListKey == folderKey)
             {
-                folders = folders.WithPlaced(new[] { pair.Value }, target.Id);
+                copiesOf.TryAdd(target.Id, new List<string>());
+                copiesOf[target.Id].Add(pair.Value);
             }
+        }
+
+        foreach (KeyValuePair<string, List<string>> copies in copiesOf)
+        {
+            folders = folders.WithPlaced(copies.Value, copies.Key);
         }
 
         return folders;
@@ -141,5 +164,6 @@ public abstract class MapListActions : IObjectActions
     private void Tell(CommandResult result)
     {
         report(result.CommandName + ": " + (result.WasDone ? "done (Ctrl+Z to undo)." : result.RefusalReason));
+        afterChange();
     }
 }

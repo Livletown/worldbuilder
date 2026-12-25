@@ -243,6 +243,18 @@ public sealed partial class CharacterBook
         return WithStateLists(stateAttributes, entries);
     }
 
+    /// <summary>A copy with the values of new states (pasted ones), all at once.</summary>
+    /// <param name="added">The values.</param>
+    /// <returns>The new book (this book for an empty list).</returns>
+    /// <exception cref="ArgumentException">When the result would break a rule.</exception>
+    public CharacterBook WithStateValuesAdded(IReadOnlyCollection<StateValue> added)
+    {
+        ArgumentNullException.ThrowIfNull(added);
+        List<StateValue> all = new List<StateValue>(stateValues);
+        all.AddRange(added);
+        return added.Count == 0 ? this : WithStateLists(stateAttributes, all);
+    }
+
     /// <summary>
     /// A copy without the values of the given states (they were removed, in
     /// the same undo step). Values of states that were already missing

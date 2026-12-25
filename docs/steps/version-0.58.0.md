@@ -45,9 +45,12 @@ in 3.3 (`CharacterList`, `LineageList`, `StateList`, `GroupList`,
 - Pasting makes full copies. Two people copied together keep their links with
   each other; one person alone keeps their parents. A copied state has no
   provinces, flag, relations or office holders; a copied attribute has no
-  values on the provinces; a copied lineage has no members.
+  values on the provinces, and not the folders of its groups or states; a
+  copied lineage has no members; a copied group has no larger group.
 - Cut, then paste in the same list, moves the objects to the folder selected.
   In another map it pastes copies, and the originals stay.
+- Objects are dragged only while the list is grouped by "My folders". One
+  folder is dragged at a time.
 - Removing a folder keeps what is in it. An object lies in one folder at most.
 - Hiding a folder hides it in the lists only, never on the map.
 - Groups and attributes have no filter by date: nothing about them has one.
@@ -68,6 +71,18 @@ read, saved, refused when wrong; `format-1.30.map.json` added. Windows:
 folders made, nested, hidden, removed; folding; copy, cut and paste, also to
 another map; tags; dragging with the mouse; each of the five lists; 5,000
 objects in two groupings.
+
+## Review (separate session, without the writer's context)
+18 findings. Fixed: a click on a star or on a folding triangle did nothing;
+Delete or Backspace in the side panel could delete the provinces selected on
+the map; looking at someone who has tags could write old tags back; words
+typed after an action of the list could be lost; the side panel did not
+follow the undo of a folder; two meanings of "Delete" on a folder; an object
+could leave its folder by accident; tags typed with commas; a refused paste
+forgot what was cut; the groups window promised a Ctrl+Z it does not have and
+forgot its order; slow pastes and removals of thousands of objects; long files
+split. Written down only: what copied groups and attributes do not keep (above).
+Each serious finding has a test with the real mouse and keys (`RealInputTests`).
 
 ## What to try in the app
 1. Map > Characters...: select two people, "Actions", "New folder...".

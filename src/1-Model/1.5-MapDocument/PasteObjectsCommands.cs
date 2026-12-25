@@ -169,11 +169,12 @@ public sealed class PasteStatesCommand : IStatesAndCharactersCommand
 
     private CharacterBook WithFunctionsAndValues(CharacterBook book)
     {
+        List<StateFunction> functions = new List<StateFunction>();
         foreach (StateFunction function in sourceBook.Functions)
         {
             if (newIds.TryGetValue(function.StateId, out string? stateId))
             {
-                book = book.WithFunction(new StateFunction(StableIds.NewFunctionId(), stateId, function.Name)
+                functions.Add(new StateFunction(StableIds.NewFunctionId(), stateId, function.Name)
                 {
                     Seats = function.Seats,
                     IsHeadOfState = function.IsHeadOfState,
@@ -183,16 +184,17 @@ public sealed class PasteStatesCommand : IStatesAndCharactersCommand
             }
         }
 
+        List<StateValue> values = new List<StateValue>();
         foreach (StateValue value in sourceBook.StateValues)
         {
             AttributeDefinition? attribute = book.FindStateAttribute(value.AttributeId);
             if (newIds.TryGetValue(value.StateId, out string? stateId) && attribute != null && value.Value.Fits(attribute))
             {
-                book = book.WithStateValue(stateId, value.AttributeId, value.From, value.Value);
+                values.Add(new StateValue(stateId, value.AttributeId, value.From, value.Value) { Extras = value.Extras });
             }
         }
 
-        return book;
+        return book.WithFunctionsAdded(functions).WithStateValuesAdded(values);
     }
 }
 

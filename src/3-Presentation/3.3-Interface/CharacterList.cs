@@ -28,8 +28,9 @@ public static class CharacterList
     /// <param name="filter">The filter shown with it: ages are told at its date.</param>
     /// <param name="report">Shows a message to the user.</param>
     /// <param name="beforeChange">Called before each change (saves what was typed).</param>
+    /// <param name="afterChange">Called after each change, done or refused: the window shows its details again.</param>
     /// <returns>The list.</returns>
-    public static ObjectBrowser Make(EditingSession session, ObjectFilterPanel filter, Action<string> report, Action beforeChange)
+    public static ObjectBrowser Make(EditingSession session, ObjectFilterPanel filter, Action<string> report, Action beforeChange, Action afterChange)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(filter);
@@ -43,7 +44,7 @@ public static class CharacterList
             Groupings = () => Groupings(session),
             Folders = new MapFolders(session),
             FolderKey = FolderLists.Characters,
-            Actions = new CharacterActions(session, report, beforeChange),
+            Actions = new CharacterActions(session, report, beforeChange, afterChange),
             Memory = session.ListMemoryOf(FolderLists.Characters),
             Report = report,
         };
@@ -87,8 +88,8 @@ public static class CharacterList
 
     private sealed class CharacterActions : MapListActions
     {
-        public CharacterActions(EditingSession session, Action<string> report, Action beforeChange)
-            : base(session, FolderLists.Characters, report, beforeChange)
+        public CharacterActions(EditingSession session, Action<string> report, Action beforeChange, Action afterChange)
+            : base(session, FolderLists.Characters, report, beforeChange, afterChange)
         {
         }
 

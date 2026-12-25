@@ -21,8 +21,9 @@ public static class StateList
     /// <param name="session">The open map's editing session.</param>
     /// <param name="attributeId">The States attribute.</param>
     /// <param name="report">Shows a message to the user.</param>
+    /// <param name="afterChange">Called after each change, done or refused: the window shows its details again.</param>
     /// <returns>The list.</returns>
-    public static ObjectBrowser Make(EditingSession session, string attributeId, Action<string> report)
+    public static ObjectBrowser Make(EditingSession session, string attributeId, Action<string> report, Action afterChange)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(attributeId);
@@ -38,7 +39,7 @@ public static class StateList
             Groupings = () => Groupings(session, attributeId),
             Folders = new MapFolders(session),
             FolderKey = key,
-            Actions = new StateActions(session, attributeId, key, report),
+            Actions = new StateActions(session, attributeId, key, report, afterChange),
             Memory = session.ListMemoryOf(key),
             Report = report,
         };
@@ -81,8 +82,8 @@ public static class StateList
     {
         private readonly string attributeId;
 
-        public StateActions(EditingSession session, string attributeId, string folderKey, Action<string> report)
-            : base(session, folderKey, report, null)
+        public StateActions(EditingSession session, string attributeId, string folderKey, Action<string> report, Action afterChange)
+            : base(session, folderKey, report, null, afterChange)
         {
             this.attributeId = attributeId;
         }

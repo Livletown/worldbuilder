@@ -11,8 +11,8 @@
 //
 // THE PARTS of this class: this file (what is shown), ObjectBrowserLayout.cs
 // (the controls), ObjectBrowserSelection.cs (what is selected),
-// ObjectBrowserActions.cs (the menu and the keys), ObjectBrowserFolders.cs
-// (folders), ObjectBrowserDrag.cs (dragging onto a folder).
+// ObjectBrowserActions.cs (the menu), ObjectBrowserKeys.cs (the keys),
+// ObjectBrowserFolders.cs (folders), ObjectBrowserDrag.cs (dragging onto a folder).
 //
 // WHY A VIRTUALISING LIST: a map may hold thousands of objects; Avalonia's
 // ListBox builds only the lines on screen, as long as it has a limited
@@ -145,6 +145,7 @@ public sealed partial class ObjectBrowser : UserControl
     // the selection; the owner hears of it once, and only if it changed.
     private void Show(string? alwaysListed = null)
     {
+        bool hadKeyboard = list.IsKeyboardFocusWithin;
         SelectedLines before = RememberSelection();
         List<ObjectRow> rows = RowsToShow(alwaysListed);
         matchingCount = rows.Count;
@@ -169,6 +170,11 @@ public sealed partial class ObjectBrowser : UserControl
         finally
         {
             showing = false;
+        }
+
+        if (hadKeyboard)
+        {
+            FocusLineAgain();  // ObjectBrowserKeys.cs
         }
 
         ShowWhatApplies();

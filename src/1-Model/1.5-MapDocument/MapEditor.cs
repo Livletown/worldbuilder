@@ -256,6 +256,8 @@ public sealed partial class MapEditor
             Characters = entry.CharactersBefore;
         }
 
+        Folders = entry.FoldersBefore ?? Folders;  // for the same reason
+
         PutBackAndTell(entry.AttributesBefore, entry.FeaturesBefore, changes);
         if (entry.BackgroundsBefore != null)
         {
@@ -269,7 +271,7 @@ public sealed partial class MapEditor
 
         PutBackNotes(entry.NotesBefore);  // only for a step that changed the history texts
         PutBackTimeline(entry.TimelineBefore);  // only for a step that changed the timeline
-        PutBackFolders(entry.FoldersBefore);  // only for a step that changed the folders of the lists
+        TellFoldersIfChanged(entry.FoldersBefore);  // only for a step that changed the folders of the lists
         return entry.Name;
     }
 
@@ -320,6 +322,8 @@ public sealed partial class MapEditor
             Characters = entry.CharactersAfter;
         }
 
+        Folders = entry.FoldersAfter ?? Folders;  // for the same reason
+
         PutBackAndTell(entry.AttributesAfter, entry.FeaturesAfter, changes);
         if (entry.BackgroundsAfter != null)
         {
@@ -333,7 +337,7 @@ public sealed partial class MapEditor
 
         PutBackNotes(entry.NotesAfter);  // only for a step that changed the history texts
         PutBackTimeline(entry.TimelineAfter);  // only for a step that changed the timeline
-        PutBackFolders(entry.FoldersAfter);  // only for a step that changed the folders of the lists
+        TellFoldersIfChanged(entry.FoldersAfter);  // only for a step that changed the folders of the lists
         return entry.Name;
     }
 

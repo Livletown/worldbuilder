@@ -35,6 +35,14 @@ public interface IListFolders
     /// <summary>The folders as they are now.</summary>
     FolderBook Folders { get; }
 
+    /// <summary>Said after a folder command was done, for example "done (Ctrl+Z to undo).".</summary>
+    string DoneNote { get; }
+
+    /// <summary>What the user chose for a list (grouping, order, folded headings), kept while the map is open.</summary>
+    /// <param name="listKey">The list (<see cref="FolderLists"/>).</param>
+    /// <returns>The same object each time.</returns>
+    ListMemory MemoryOf(string listKey);
+
     /// <summary>Runs a folder command.</summary>
     /// <param name="command">The command.</param>
     /// <returns>Null when done, else why not, in plain words.</returns>

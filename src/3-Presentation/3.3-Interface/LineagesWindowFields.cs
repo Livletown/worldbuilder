@@ -174,7 +174,7 @@ public sealed partial class LineagesWindow
             string notes = (Notes.Text ?? "").Trim();
             string nameList = ReadNameList();
             IReadOnlyList<string> tags = CharactersWindow.TypedTags(Tags, shown.Tags);
-            return now with
+            Lineage changed = now with
             {
                 Name = name != shown.Name ? name : now.Name,
                 Label = label != shown.Label ? label : now.Label,
@@ -182,9 +182,13 @@ public sealed partial class LineagesWindow
                 Founded = date != shown.Founded ? date : now.Founded,
                 Rule = rule != shown.Rule ? rule : now.Rule,
                 Notes = notes != shown.Notes.Trim() ? notes : now.Notes,
-                Tags = ReferenceEquals(tags, shown.Tags) ? now.Tags : tags,
                 NameList = nameList != shown.NameList ? nameList : now.NameList,
             };
+
+            // Set only when typed: setting them makes a new list, and two
+            // lineages with two lists never count as equal.
+            bool tagsTyped = !ReferenceEquals(tags, shown.Tags) && !TagList.Same(tags, now.Tags);
+            return tagsTyped ? changed with { Tags = tags } : changed;
         }
     }
 

@@ -133,14 +133,14 @@ public sealed class TagInAttributeBookCommand : IAttributeCommand
 /// <summary>Removes several lineages; their members belong to none any more. Example: <c>new RemoveLineagesCommand(ids)</c>.</summary>
 public sealed class RemoveLineagesCommand : ICharacterCommand
 {
-    private readonly List<string> lineageIds;
+    private readonly HashSet<string> lineageIds;
 
     /// <summary>Creates the command.</summary>
     /// <param name="lineageIds">The lineages' IDs (copied). Those already gone are passed over.</param>
     public RemoveLineagesCommand(IEnumerable<string> lineageIds)
     {
         ArgumentNullException.ThrowIfNull(lineageIds);
-        this.lineageIds = new List<string>(lineageIds);
+        this.lineageIds = new HashSet<string>(lineageIds, StringComparer.Ordinal);
     }
 
     /// <inheritdoc />
@@ -150,16 +150,7 @@ public sealed class RemoveLineagesCommand : ICharacterCommand
     public CharacterEdit Apply(CharacterBook book)
     {
         ArgumentNullException.ThrowIfNull(book);
-        return CharacterEdit.Try(() =>
-        {
-            CharacterBook changed = book;
-            foreach (string lineageId in lineageIds)
-            {
-                changed = changed.WithoutLineage(lineageId);
-            }
-
-            return changed;
-        });
+        return CharacterEdit.Try(() => book.WithoutLineages(lineageIds));
     }
 }
 

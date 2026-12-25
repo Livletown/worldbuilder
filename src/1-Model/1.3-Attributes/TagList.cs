@@ -82,33 +82,31 @@ public static class TagList
         return false;
     }
 
-    /// <summary>A list with one tag added at its end, or taken away (capitals ignored).</summary>
+    /// <summary>
+    /// A list with one tag added at its end, or taken away (capitals
+    /// ignored). Several can be added at once, separated by commas, as in
+    /// the boxes for tags: "exiled, noble".
+    /// </summary>
     /// <param name="tags">The list.</param>
-    /// <param name="tag">The tag.</param>
+    /// <param name="tag">The tag, or the tags to add.</param>
     /// <param name="has">True to add it, false to take it away.</param>
     /// <returns>A new list, or the same one when nothing changes.</returns>
     public static IReadOnlyList<string> WithTag(IReadOnlyList<string> tags, string tag, bool has)
     {
-        if (tag.Trim().Length == 0 || Has(tags, tag) == has)
-        {
-            return tags;
-        }
-
-        List<string> changed = new List<string>();
-        foreach (string one in tags)
-        {
-            if (has || !string.Equals(one, tag.Trim(), StringComparison.OrdinalIgnoreCase))
-            {
-                changed.Add(one);
-            }
-        }
-
+        ArgumentNullException.ThrowIfNull(tags);
+        ArgumentNullException.ThrowIfNull(tag);
+        List<string> changed = new List<string>(tags);
         if (has)
         {
-            changed.Add(tag);
+            changed.AddRange(FromText(tag));
+        }
+        else
+        {
+            changed.RemoveAll(one => string.Equals(one, tag.Trim(), StringComparison.OrdinalIgnoreCase));
         }
 
-        return Clean(changed);
+        IReadOnlyList<string> clean = Clean(changed);  // a tag that was already there counts once
+        return clean.Count == tags.Count ? tags : clean;
     }
 
     /// <summary>True when two lists hold the same tags in the same order.</summary>

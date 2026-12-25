@@ -86,16 +86,20 @@ public sealed partial class CharactersWindow
                 return null;
             }
 
-            return person with
+            Character boxes = person with
             {
                 Name = name.Text ?? "",
                 Sex = (Sex)Math.Max(0, sex.SelectedIndex),
                 Birth = born,
                 Death = died,
                 OutOfWedlock = outOfWedlock.IsChecked == true,
-                Tags = TypedTags(tags, person.Tags),
                 Notes = (notes.Text ?? "").Trim(),
             };
+
+            // Set only when typed: setting them makes a new list, and two
+            // characters with two lists never count as equal.
+            IReadOnlyList<string> typedTags = TypedTags(tags, person.Tags);
+            return ReferenceEquals(typedTags, person.Tags) ? boxes : boxes with { Tags = typedTags };
         };
         Character filled = person with { Notes = person.Notes.Trim() };  // as inBoxes reads it when nothing was typed
         fieldsChanged = () => inBoxes() != filled;
@@ -160,23 +164,24 @@ public sealed partial class CharactersWindow
     internal static IReadOnlyList<string> TypedTags(TextBox box, IReadOnlyList<string> filled)
     {
         IReadOnlyList<string> typed = TagList.FromText(box.Text ?? "");
-        return TagList.Same(typed, filled) ? filled : typed;
+        return box.Text == TagList.ToText(filled) || TagList.Same(typed, filled) ? filled : typed;
     }
 
     // The person as they are now, with only the fields that the boxes
     // changed from the person as the boxes were filled ("shown").
     private static Character OnlyEdited(Character shown, Character boxes, Character now)
     {
-        return now with
+        Character changed = now with
         {
             Name = boxes.Name != shown.Name ? boxes.Name : now.Name,
             Sex = boxes.Sex != shown.Sex ? boxes.Sex : now.Sex,
             Birth = boxes.Birth != shown.Birth ? boxes.Birth : now.Birth,
             Death = boxes.Death != shown.Death ? boxes.Death : now.Death,
             OutOfWedlock = boxes.OutOfWedlock != shown.OutOfWedlock ? boxes.OutOfWedlock : now.OutOfWedlock,
-            Tags = ReferenceEquals(boxes.Tags, shown.Tags) ? now.Tags : boxes.Tags,
             Notes = boxes.Notes != shown.Notes.Trim() ? boxes.Notes : now.Notes,
         };
+        bool tagsTyped = !ReferenceEquals(boxes.Tags, shown.Tags) && !TagList.Same(boxes.Tags, now.Tags);
+        return tagsTyped ? changed with { Tags = boxes.Tags } : changed;
     }
 
     // Ctrl+Z undoes and Ctrl+Y (or Ctrl+Shift+Z) redoes the last step of the

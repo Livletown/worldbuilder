@@ -36,6 +36,18 @@ public sealed partial class ObjectBrowser
     private bool selectOnRelease;     // the press was kept from the list (see the file header)
     private bool dragging;
 
+    // True when the list is grouped by "My folders": else an object dropped by
+    // accident would change folder without anything to be seen.
+    private bool ShowsFolders
+    {
+        get
+        {
+            ListMemory memory = kind.Memory;
+            return kind.Folders != null && (memory.FirstGrouping == ObjectListKind.MyFolders
+                || (memory.SecondGrouping == ObjectListKind.MyFolders && memory.FirstGrouping != ObjectListKind.NoGrouping));
+        }
+    }
+
     private void ConnectDrag()
     {
         list.AddHandler(PointerPressedEvent, OnPressed, RoutingStrategies.Tunnel);
@@ -54,7 +66,7 @@ public sealed partial class ObjectBrowser
             list.SelectedIndex = shown.IndexOf(entry);  // the menu is about the line under the mouse
         }
 
-        if (entry == null || !buttons.IsLeftButtonPressed || kind.Folders == null || kind.Actions == null || e.KeyModifiers != KeyModifiers.None
+        if (entry == null || !buttons.IsLeftButtonPressed || !ShowsFolders || kind.Actions == null || e.KeyModifiers != KeyModifiers.None
             || (e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) != null)
         {
             return;
@@ -100,7 +112,11 @@ public sealed partial class ObjectBrowser
         bool wasDragging = dragging;
         bool selectIt = selectOnRelease;
         EndDrag();
-        e.Pointer.Capture(null);
+        if (wasDragging || selectIt)
+        {
+            e.Pointer.Capture(null);  // only when taken here: a button of the line (star, folding sign) needs its own to be clicked
+        }
+
         if (wasDragging)
         {
             e.Handled = true;
@@ -134,8 +150,14 @@ public sealed partial class ObjectBrowser
             return;  // outside the lines, or on an automatic group: nothing moves
         }
 
+        if (SelectedEntries().Count > 1 && SelectedEntries().Exists(entry => entry.Folder != null))
+        {
+            kind.Report("Drag one folder at a time, or only objects.");
+            return;
+        }
+
         string? folderId = target.Folder?.Id ?? kind.Folders!.Folders.PlaceOf(target.Row!.Id);
-        if (dragged.Folder != null && SelectedEntries().Count <= 1)
+        if (dragged.Folder != null)
         {
             if (folderId != dragged.Folder.Id)
             {

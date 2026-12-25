@@ -92,16 +92,13 @@ public sealed partial class MapEditor
         return result;
     }
 
-    // Puts back the folders kept in an undo step (undo and redo); nothing
-    // for a step that did not change them (null).
-    private void PutBackFolders(FolderBook? folders)
+    // Tells that undo or redo put other folders back (UndoStep did it before
+    // telling anyone of the change); nothing for a step that did not change them (null).
+    private void TellFoldersIfChanged(FolderBook? folders)
     {
-        if (folders == null)
+        if (folders != null)
         {
-            return;
+            FoldersChanged?.Invoke(this, EventArgs.Empty);
         }
-
-        Folders = folders;
-        FoldersChanged?.Invoke(this, EventArgs.Empty);
     }
 }

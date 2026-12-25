@@ -125,9 +125,10 @@ public sealed partial class ObjectBrowser
         });
     }
 
-    private void PutInFolder(IReadOnlyList<string> ids, string? folderId)
+    // Returns true when done.
+    private bool PutInFolder(IReadOnlyList<string> ids, string? folderId)
     {
-        RunFolderCommand(new PlaceInFolderCommand(ids, folderId));
+        return RunFolderCommand(new PlaceInFolderCommand(ids, folderId));
     }
 
     private void RemoveFolder(ListFolder folder)
@@ -135,13 +136,14 @@ public sealed partial class ObjectBrowser
         RunFolderCommand(new RemoveFolderCommand(folder.Id));
     }
 
-    // Runs a folder command, tells the result and shows the list again.
-    private void RunFolderCommand(IFolderCommand command)
+    // Runs a folder command, tells the result and shows the list again. Returns true when done.
+    private bool RunFolderCommand(IFolderCommand command)
     {
         string? problem = kind.Folders!.Run(command);
-        kind.Report(command.Name + ": " + (problem ?? "done (Ctrl+Z to undo)."));
+        kind.Report(command.Name + ": " + (problem ?? kind.Folders.DoneNote));
         ReadRows();
         Show();
+        return problem == null;
     }
 
     // Shows the line under the list where a name is typed: Enter or "OK"

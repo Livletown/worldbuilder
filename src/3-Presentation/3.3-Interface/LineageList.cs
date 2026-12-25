@@ -25,8 +25,9 @@ public static class LineageList
     /// <param name="session">The open map's editing session.</param>
     /// <param name="report">Shows a message to the user.</param>
     /// <param name="beforeChange">Called before each change (saves what was typed).</param>
+    /// <param name="afterChange">Called after each change, done or refused: the window shows its details again.</param>
     /// <returns>The list.</returns>
-    public static ObjectBrowser Make(EditingSession session, Action<string> report, Action beforeChange)
+    public static ObjectBrowser Make(EditingSession session, Action<string> report, Action beforeChange, Action afterChange)
     {
         ArgumentNullException.ThrowIfNull(session);
         ObjectListKind kind = new ObjectListKind("lineage", () => LineageListing.RowsOf(session.Editor.Characters))
@@ -37,7 +38,7 @@ public static class LineageList
             Groupings = () => ListGroupings.OfLineages(session.Editor.Characters),
             Folders = new MapFolders(session),
             FolderKey = FolderLists.Lineages,
-            Actions = new LineageActions(session, report, beforeChange),
+            Actions = new LineageActions(session, report, beforeChange, afterChange),
             Memory = session.ListMemoryOf(FolderLists.Lineages),
             Report = report,
         };
@@ -68,8 +69,8 @@ public static class LineageList
 
     private sealed class LineageActions : MapListActions
     {
-        public LineageActions(EditingSession session, Action<string> report, Action beforeChange)
-            : base(session, FolderLists.Lineages, report, beforeChange)
+        public LineageActions(EditingSession session, Action<string> report, Action beforeChange, Action afterChange)
+            : base(session, FolderLists.Lineages, report, beforeChange, afterChange)
         {
         }
 

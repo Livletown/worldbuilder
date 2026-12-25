@@ -68,7 +68,11 @@ public sealed partial class StatesWindow : Window
         Height = 680;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        browser = StateList.Make(session, attributeId, status);
+        browser = StateList.Make(session, attributeId, status, () => Dispatcher.UIThread.Post(() =>
+        {
+            browser!.Reload();
+            ShowDetails();
+        }));
         browser.SelectionChanged += (sender, e) =>
         {
             releaseUnticked.Clear();  // unticks belong to one state's release (StatesWindowAbsorb.cs)

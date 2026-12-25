@@ -88,13 +88,13 @@ public sealed partial class AttributeDialog : Window
     /// <param name="forCharacters">True for a character attribute (format 1.16): only category, number, text and yes/no are offered.</param>
     /// <param name="nameLists">The name lists of this computer, offered for each choice (format 1.17); null for none.</param>
     /// <param name="forStates">True for a state attribute (format 1.18): only category, number, text and yes/no are offered.</param>
-    /// <param name="folders">The map's folders, for the lists of groups (format 1.30); null for none.</param>
+    /// <param name="folders">A draft of the map's folders, for the lists of groups (format 1.30); null for none.</param>
     /// <returns>The checked draft after OK, or null after Cancel.</returns>
     public static async Task<AttributeDraft?> AskAsync(Window owner, AttributeDefinition? existing, bool forCharacters = false, IReadOnlyList<string>? nameLists = null,
-        bool forStates = false, FolderBook? folders = null)
+        bool forStates = false, DraftFolders? folders = null)
     {
         AttributeDraft draft = existing == null ? new AttributeDraft() : AttributeDraft.From(existing);
-        draft.Folders = new DraftFolders(folders ?? FolderBook.Empty);
+        draft.Folders = folders ?? new DraftFolders(FolderBook.Empty);
         if (existing == null)
         {
             draft.AddChoice();

@@ -26,22 +26,31 @@ namespace Worldbuilder.Presentation.Interface;
 public sealed class DraftFolders : IListFolders
 {
     private readonly List<IFolderCommand> done = new List<IFolderCommand>();
+    private readonly Func<string, ListMemory> memoryOf;
 
     /// <summary>Starts from the map's folders.</summary>
     /// <param name="folders">The folders of the map now.</param>
-    public DraftFolders(FolderBook folders)
+    /// <param name="memoryOf">Gives what the user chose for a list (EditingSession.ListMemoryOf); null: nothing is remembered.</param>
+    public DraftFolders(FolderBook folders, Func<string, ListMemory>? memoryOf = null)
     {
         ArgumentNullException.ThrowIfNull(folders);
         Folders = folders;
+        this.memoryOf = memoryOf ?? (listKey => new ListMemory());
     }
 
     /// <inheritdoc />
     public FolderBook Folders { get; private set; }
 
-    /// <summary>True when a folder was changed.</summary>
-    public bool HasChanges
+    /// <inheritdoc />
+    public string DoneNote
     {
-        get { return done.Count > 0; }
+        get { return "done. The map changes when you press OK in the attribute window."; }
+    }
+
+    /// <inheritdoc />
+    public ListMemory MemoryOf(string listKey)
+    {
+        return memoryOf(listKey);
     }
 
     /// <inheritdoc />
@@ -104,6 +113,7 @@ public static class GroupList
     {
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(level);
+        string key = FolderLists.Groups(draft.Id, level.Id);
         ObjectListKind kind = new ObjectListKind("group", () => rows().ConvertAll(row => GroupListing.ToObjectRow(row, null)))
         {
             SearchHint = Hint,
@@ -112,7 +122,8 @@ public static class GroupList
             Orders = Orders,
             Groupings = ListGroupings.OfGroups,
             Folders = draft.Folders,
-            FolderKey = FolderLists.Groups(draft.Id, level.Id),
+            FolderKey = key,
+            Memory = draft.Folders.MemoryOf(key),
             Actions = new DraftActions(draft, level, report, changed),
             Report = report,
         };
@@ -129,6 +140,7 @@ public static class GroupList
     /// <returns>The list.</returns>
     public static ObjectBrowser MakeChooser(string familyId, string levelId, Func<List<GroupRow>> rows, Func<string, int>? countOf, IListFolders? folders, bool showHidden)
     {
+        string key = FolderLists.Groups(familyId, levelId);
         ObjectListKind kind = new ObjectListKind("group", () => rows().ConvertAll(row => GroupListing.ToObjectRow(row, countOf?.Invoke(row.Id))))
         {
             SearchHint = Hint,
@@ -138,7 +150,8 @@ public static class GroupList
             Orders = Orders,
             Groupings = ListGroupings.OfGroups,
             Folders = folders,
-            FolderKey = FolderLists.Groups(familyId, levelId),
+            FolderKey = key,
+            Memory = folders?.MemoryOf(key + "/choose") ?? new ListMemory(),
         };
         return new ObjectBrowser(kind, Filter(rows));
     }
@@ -200,6 +213,7 @@ public static class GroupList
             }
 
             List<string> newIds = new List<string>();
+            Dictionary<string, List<string>> copiesOf = new Dictionary<string, List<string>>(StringComparer.Ordinal);  // by folder
             foreach (GroupDraft group in ((Copied)copied).Groups)
             {
                 GroupDraft copy = CopyOf(group, new GroupDraft().Id, CharacterCopies.CopyName(group.Name, taken));
@@ -215,8 +229,14 @@ public static class GroupList
                 string? target = folderId ?? draft.Folders.Folders.PlaceOf(group.Id);
                 if (draft.Folders.Folders.Find(target)?.ListKey == FolderLists.Groups(draft.Id, level.Id))
                 {
-                    draft.Folders.Run(new PlaceInFolderCommand(new[] { copy.Id }, target));
+                    copiesOf.TryAdd(target!, new List<string>());
+                    copiesOf[target!].Add(copy.Id);
                 }
+            }
+
+            foreach (KeyValuePair<string, List<string>> copies in copiesOf)
+            {
+                draft.Folders.Run(new PlaceInFolderCommand(copies.Value, copies.Key));
             }
 
             Tell("Pasted " + newIds.Count + " group(s)");

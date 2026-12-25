@@ -46,7 +46,12 @@ public sealed partial class GroupListWindow : Window
         Height = 640;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        browser = GroupList.Make(draft, level, Rows, message => statusText.Text = message, ReloadLater);
+        browser = GroupList.Make(draft, level, Rows, message => statusText.Text = message, () => Dispatcher.UIThread.Post(() =>
+        {
+            // After an action of the list: the boxes too (a tag given there must show in the Tags box).
+            browser!.Reload();
+            FillEditor();
+        }));
         // The browser reports only a change of group: a reload that selects
         // the same group again leaves the editor as it is.
         browser.SelectionChanged += (sender, e) => FillEditor();

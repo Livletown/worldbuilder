@@ -57,7 +57,7 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
         Width = 960;
         Height = 680;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        browser = LineageList.Make(session, Tell, () => SaveTypedFields());
+        browser = LineageList.Make(session, Tell, () => SaveTypedFields(), () => Dispatcher.UIThread.Post(() => Refresh(null)));
         browser.SelectionChanged += (sender, e) =>
         {
             // Typed but unsaved fields of the lineage left are kept (LineagesWindowFields.cs).

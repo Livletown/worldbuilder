@@ -58,7 +58,8 @@ public sealed partial class ObjectBrowser
             e.Handled = true;
             OpenMenu(list);  // ObjectBrowserActions.cs
         };
-        list.AddHandler(KeyDownEvent, OnListKey, RoutingStrategies.Tunnel);  // ObjectBrowserActions.cs; before the list's own keys
+        list.Focusable = true;
+        AddHandler(KeyDownEvent, OnListKey, RoutingStrategies.Tunnel);  // ObjectBrowserKeys.cs; before the list's own keys
         ConnectDrag();  // ObjectBrowserDrag.cs
 
         List<string> orders = new List<string>();
@@ -146,7 +147,11 @@ public sealed partial class ObjectBrowser
         {
             Button selectAll = new Button { Content = kind.Compact ? "Select all" : "Select all shown" };
             ToolTip.SetTip(selectAll, "Selects everything the search and the filter leave. Ctrl+click adds or takes out one line, Shift+click selects a range.");
-            selectAll.Click += (sender, e) => SelectAllShown();
+            selectAll.Click += (sender, e) =>
+            {
+                SelectAllShown();
+                list.Focus();  // Delete or Ctrl+C is then about the list
+            };
             buttons.Children.Add(selectAll);
         }
 

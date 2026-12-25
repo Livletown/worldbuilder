@@ -179,6 +179,18 @@ public sealed partial class CharacterBook
         return Copy(characters, marriages, lineages, list, holdings);
     }
 
+    /// <summary>A copy with several functions added at the end, all at once.</summary>
+    /// <param name="added">The functions; their IDs must be new.</param>
+    /// <returns>The new book (this book for an empty list).</returns>
+    /// <exception cref="ArgumentException">When the result would break a rule.</exception>
+    public CharacterBook WithFunctionsAdded(IReadOnlyCollection<StateFunction> added)
+    {
+        ArgumentNullException.ThrowIfNull(added);
+        List<StateFunction> all = new List<StateFunction>(functions);
+        all.AddRange(added);
+        return added.Count == 0 ? this : Copy(characters, marriages, lineages, all, holdings);
+    }
+
     /// <summary>A copy where one function is replaced by a changed version (same ID).</summary>
     /// <param name="function">The changed function.</param>
     /// <returns>The new book.</returns>

@@ -104,4 +104,27 @@ public sealed class ManyObjectsTests
         Assert.Equal(2, editor.Timed.Starting.Attributes.Count);
         Assert.False(editor.Execute(new DeleteAttributesCommand(new[] { "at-gone" })).WasDone);
     }
+
+    [Fact]
+    public void Several_tags_are_added_at_once_with_commas()
+    {
+        Assert.Equal(new[] { "noble", "exiled", "poor" }, TagList.WithTag(new[] { "noble" }, "exiled, Noble, poor", true));
+        string[] tags = { "noble", "exiled" };
+        Assert.Same(tags, TagList.WithTag(tags, "NOBLE, exiled", true));  // nothing new
+        Assert.Equal(new[] { "exiled" }, TagList.WithTag(tags, "Noble", false));
+    }
+
+    [Fact]
+    public void Removing_both_older_lineages_at_once_leaves_a_founding_one()
+    {
+        CharacterBook book = CharacterBook.Empty.WithMany(new[] { new Character("ch-1", "Hugh") { LineageId = "ln-a" } }, new Marriage[0], new[]
+        {
+            new Lineage("ln-a", "A", new MapColour(1, 2, 3)), new Lineage("ln-b", "B", new MapColour(1, 2, 3)),
+            new Lineage("ln-c", "C", new MapColour(1, 2, 3)) { FirstParentId = "ln-a", SecondParentId = "ln-b" },
+        });
+        CharacterBook after = book.WithoutLineages(new HashSet<string> { "ln-a", "ln-b", "ln-gone" });
+        Assert.Empty(Assert.Single(after.Lineages).ParentIds());
+        Assert.Null(after.Find("ch-1")!.LineageId);
+        Assert.Same(after, after.WithoutLineages(new HashSet<string> { "ln-gone" }));
+    }
 }

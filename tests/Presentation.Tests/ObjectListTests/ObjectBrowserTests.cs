@@ -244,7 +244,7 @@ public sealed class ObjectBrowserTests
             },
             new[] { new Marriage("mg-1", "odo", "berta") }));
         ObjectFilterPanel filter = new ObjectFilterPanel(session, new CharacterFilterSubject(session));
-        ObjectBrowser browser = CharacterList.Make(session, filter, message => { }, () => { });
+        ObjectBrowser browser = CharacterList.Make(session, filter, message => { }, () => { }, () => { });
         Window window = new Window { Content = browser, Width = 700, Height = 600 };
         try
         {
@@ -305,6 +305,7 @@ public sealed class ObjectBrowserTests
     internal static void Press(ObjectBrowser browser, Key key, KeyModifiers modifiers = KeyModifiers.None)
     {
         ListBox list = browser.GetLogicalDescendants().OfType<ListBox>().Single();
+        list.Focus();
         list.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, KeyModifiers = modifiers, Source = list });
         Dispatcher.UIThread.RunJobs();
     }
@@ -322,7 +323,7 @@ public sealed class ObjectBrowserTests
     }
 
     // The middle of the line showing a name.
-    private static Point PointOf(Window window, ObjectBrowser browser, string name)
+    internal static Point PointOf(Window window, ObjectBrowser browser, string name)
     {
         window.CaptureRenderedFrame()?.Dispose();  // lays the lines out
         ListBoxItem item = browser.GetVisualDescendants().OfType<ListBoxItem>().Single(line => line.DataContext is ListEntry entry && (entry.Row?.Name ?? entry.Name) == name);

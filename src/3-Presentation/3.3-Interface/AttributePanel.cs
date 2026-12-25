@@ -181,18 +181,7 @@ public sealed partial class AttributePanel : UserControl
         Button edit = new Button { Content = "Edit..." };
         edit.Click += async (sender, e) => await AskAndChangeAsync();
         Button delete = new Button { Content = "Delete" };
-        delete.Click += (sender, e) =>
-        {
-            IReadOnlyList<string> chosen = attributeList?.SelectedIds ?? Array.Empty<string>();
-            if (chosen.Count == 1)
-            {
-                DeleteAttribute(chosen[0]);
-            }
-            else if (chosen.Count > 1)
-            {
-                Run(new DeleteAttributesCommand(chosen));
-            }
-        };
+        delete.Click += (sender, e) => attributeList?.DeleteSelected();  // the same as the Delete key in the list
         row.Children.Add(create);
         row.Children.Add(edit);
         row.Children.Add(delete);
@@ -206,7 +195,7 @@ public sealed partial class AttributePanel : UserControl
             return;
         }
 
-        AttributeDraft? draft = await AttributeDialog.AskAsync(owner, null, false, session?.Names.Library.ListNames(), folders: session?.Editor.Folders);
+        AttributeDraft? draft = await AttributeDialog.AskAsync(owner, null, false, session?.Names.Library.ListNames(), folders: session == null ? null : new DraftFolders(session.Editor.Folders, session.ListMemoryOf));
         if (draft != null)
         {
             CreateAttribute(draft);
@@ -228,7 +217,7 @@ public sealed partial class AttributePanel : UserControl
             return;
         }
 
-        AttributeDraft? draft = await AttributeDialog.AskAsync(owner, chosen, false, session?.Names.Library.ListNames(), folders: session?.Editor.Folders);
+        AttributeDraft? draft = await AttributeDialog.AskAsync(owner, chosen, false, session?.Names.Library.ListNames(), folders: session == null ? null : new DraftFolders(session.Editor.Folders, session.ListMemoryOf));
         if (draft != null)
         {
             ChangeAttribute(draft);

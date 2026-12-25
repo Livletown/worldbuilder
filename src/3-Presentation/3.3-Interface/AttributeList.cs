@@ -84,7 +84,7 @@ public static class AttributeList
     private sealed class AttributeActions : MapListActions
     {
         public AttributeActions(EditingSession session, Action<string> report)
-            : base(session, FolderLists.ProvinceAttributes, report, null)
+            : base(session, FolderLists.ProvinceAttributes, report, null, null)
         {
         }
 
