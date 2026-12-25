@@ -111,7 +111,7 @@ public sealed class SharedPartsFileTests : IDisposable
         Assert.Equal(book.Functions[0].Id, book.Holdings[0].FunctionId);
         Assert.Equal(book.Characters[0].Id, book.Holdings[0].CharacterId);
         Assert.Equal(france.Id, book.Flags[0].StateId);
-        Assert.Equal(Svg, shared.PictureBytes["flag-aaaaaaaaaaaa.svg"]);
+        Assert.Equal(Svg, shared.PictureBytes[Model.Characters.StateFlag.NameFor(Svg, ".svg")]);  // renamed after its content
 
         // Fields from a newer app are kept.
         string saved = MapJsonWriter.Write(map);

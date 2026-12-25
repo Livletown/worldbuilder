@@ -457,7 +457,8 @@ only when set.
   picture after its content: `portrait-`, 12 letters of the SHA-256
   fingerprint of the file's bytes, and its ending. **To share a map with its
   portraits, send the `portrait-...` files with it.** A missing picture does
-  not stop the map from opening (the name is kept, without a picture).
+  not stop the map from opening (the name is kept, without a picture). A
+  picture edited outside the app stays as edited: a save does not replace it.
 
 ### 2.14 Lineages: dynasties and houses (since 1.14)
 ```json

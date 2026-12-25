@@ -145,6 +145,22 @@ public sealed class PortraitWindowTests
         Assert.False(portraits.Bytes.ContainsKey("secret.png"));
     }
 
+    [Fact]
+    public void The_size_is_read_from_the_start_of_the_file()
+    {
+        // A JPEG's first blocks: a comment of 2 bytes, then the size, 300 x 200.
+        byte[] jpeg = { 0xFF, 0xD8, 0xFF, 0xFE, 0, 4, 1, 2, 0xFF, 0xC0, 0, 17, 8, 0, 200, 1, 44, 3 };
+        Assert.Equal(new PixelSize(300, 200), PictureSize.Read(jpeg));
+        Assert.Null(PictureSize.Read(jpeg.AsSpan(0, 10).ToArray()));
+        Assert.Null(PictureSize.Read(new byte[] { 0xFF, 0xD8, 0xFF, 0xFE, 0, 0, 0, 0, 0, 0, 0, 0 }));
+        Assert.Null(PictureSize.Read(new byte[0]));
+
+        // A PNG that says 20000 x 20000: refused before it is read.
+        byte[] huge = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0x4E, 0x20, 0, 0, 0x4E, 0x20 };
+        Assert.Equal(new PixelSize(20000, 20000), PictureSize.Read(huge));
+        Assert.False(new PortraitPictures().TryAdd("huge.png", huge));
+    }
+
     [AvaloniaFact]
     public void A_saved_map_gives_its_portraits_back_and_says_when_one_is_missing()
     {

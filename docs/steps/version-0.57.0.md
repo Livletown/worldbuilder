@@ -22,8 +22,10 @@ The project owner's request: "add the possibility to add portraits
 ## Why it is built this way
 - Same rules as the flags of states: the map file stays small text, and the
   name made from the content means a save never replaces another picture.
-- A map can have hundreds of portraits, so each is read only when first
-  shown, and kept in memory at 512 pixels at most. The file is unchanged.
+- A map can have hundreds of portraits, so each is turned into a
+  picture only when first shown, at 512 pixels at most. The file is unchanged.
+- A picture edited outside the app (cropped in Paint, say) is never replaced
+  by a save; it is shown when the map is opened again.
 
 ## Inferred, not asked (say if you want otherwise)
 - One portrait per person, the same at every date.
@@ -34,6 +36,8 @@ The project owner's request: "add the possibility to add portraits
 - Cropping or turning a picture in the app. A phone photo that only says
   "turn me" in its file may be shown on its side.
 - Portraits in the list of characters, the house view and the parliament.
+- Large files are kept as they are: 300 portraits of 5 MB take 1.5 GB of
+  memory while the map is open. Pictures under 1 MB are advised.
 - A removed portrait's file stays in the map's folder.
 
 ## Tests
@@ -43,6 +47,14 @@ The project owner's request: "add the possibility to add portraits
   `format-1.29.map.json` added.
 - Windows: choose, refuse, change, remove, undo; family tree; state panel;
   save and open.
+
+## Review (separate session, without the writer's context)
+12 findings. Fixed: a picture edited outside the app blocked every save, and
+could stop autosave (flags too, since 0.32.0); a tiny file holding a huge
+picture filled the memory; large photos were slow to show; an import could
+show the wrong picture for a file named by hand; refusals were written out
+of sight; view mode; unclear comments. Written down only: the memory taken by
+large files (above).
 
 ## What to try in the app
 1. Map > Characters..., pick someone, "Choose portrait...".

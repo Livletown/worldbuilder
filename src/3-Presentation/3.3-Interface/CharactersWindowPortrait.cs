@@ -35,6 +35,9 @@ public sealed partial class CharactersWindow
         Patterns = new[] { "*.png", "*.jpg", "*.jpeg" },
     };
 
+    // A file the user picked: its name and its content.
+    private sealed record PickedPicture(string Name, byte[] Bytes);
+
     // The picture (when there is one), with its buttons beside it.
     private Control MakePortraitArea(Character person)
     {
@@ -57,18 +60,26 @@ public sealed partial class CharactersWindow
         StackPanel side = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
         if (has && picture == null)
         {
-            // Its file was not found beside the map file when it was opened.
-            side.Children.Add(new TextBlock { Text = "(picture not found: " + person.PortraitFileName + ")", TextWrapping = TextWrapping.Wrap, MaxWidth = 340, Opacity = 0.75 });
+            // Its file was not beside the map file when it was opened, or it is damaged.
+            bool known = session.Portraits.Bytes.ContainsKey(person.PortraitFileName!);
+            string reason = known ? "(picture damaged: " : "(picture not found or not usable: ";
+            side.Children.Add(new TextBlock { Text = reason + person.PortraitFileName + ")", TextWrapping = TextWrapping.Wrap, MaxWidth = 340, Opacity = 0.75 });
         }
 
         Button choose = new Button { Content = has ? "Change portrait..." : "Choose portrait..." };
         ToolTip.SetTip(choose, "A PNG or JPEG picture. It is saved as a file beside the map file: send it along when you share the map.");
         choose.Click += async (sender, e) =>
         {
-            (string Name, byte[] Bytes)? picked = await PickPortraitFileAsync();
+            if (session.Editor.ViewMode)
+            {
+                TellPortraitProblem("The map is in view mode: untick File > View mode to change it.");
+                return;
+            }
+
+            PickedPicture? picked = await PickPortraitFileAsync();
             if (picked != null)
             {
-                SetPortrait(person.Id, picked.Value.Name, picked.Value.Bytes);
+                SetPortrait(person.Id, picked.Name, picked.Bytes);
             }
         };
         side.Children.Add(choose);
@@ -96,28 +107,36 @@ public sealed partial class CharactersWindow
         // The person may be gone (undone in the main window while the file window was open).
         if (session.Editor.Characters.Find(characterId) == null)
         {
-            problemText.Text = "This character no longer exists.";
+            TellPortraitProblem("This character no longer exists.");
             return;
         }
 
         if (bytes.Length > CharacterPortrait.MostBytes)
         {
-            problemText.Text = "'" + pickedName + "' is larger than 10 MB: choose a smaller picture.";
+            TellPortraitProblem("'" + pickedName + "' is larger than 10 MB: choose a smaller picture.");
             return;
         }
 
         string? fileName = session.ImportPortrait(bytes, Path.GetExtension(pickedName));
         if (fileName == null)
         {
-            problemText.Text = "'" + pickedName + "' could not be read as a portrait: choose a PNG or JPEG picture.";
+            TellPortraitProblem("'" + pickedName + "' could not be read as a portrait: choose a PNG or JPEG picture (at most 50 million pixels).");
             return;
         }
 
         RunOnCurrent(characterId, now => new ChangeCharacterCommand(now with { PortraitFileName = fileName }, "Set portrait"));
     }
 
+    // Says why nothing changed: under the details, and at the bottom of the
+    // window, which is always in view (the details may be scrolled).
+    private void TellPortraitProblem(string problem)
+    {
+        problemText.Text = problem;
+        statusText.Text = problem;
+    }
+
     // The file window; null when nothing was chosen or the file could not be read.
-    private async Task<(string Name, byte[] Bytes)?> PickPortraitFileAsync()
+    private async Task<PickedPicture?> PickPortraitFileAsync()
     {
         FilePickerOpenOptions options = new FilePickerOpenOptions
         {
@@ -136,16 +155,16 @@ public sealed partial class CharactersWindow
             await using Stream stream = await picked[0].OpenReadAsync();
             using MemoryStream copy = new MemoryStream();
             await stream.CopyToAsync(copy);
-            return (picked[0].Name, copy.ToArray());
+            return new PickedPicture(picked[0].Name, copy.ToArray());
         }
         catch (IOException problem)
         {
-            problemText.Text = "'" + picked[0].Name + "' could not be opened. " + problem.Message;
+            TellPortraitProblem("'" + picked[0].Name + "' could not be opened. " + problem.Message);
             return null;
         }
         catch (System.UnauthorizedAccessException problem)
         {
-            problemText.Text = "'" + picked[0].Name + "' could not be opened. " + problem.Message;
+            TellPortraitProblem("'" + picked[0].Name + "' could not be opened. " + problem.Message);
             return null;
         }
     }

@@ -30,10 +30,12 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 
+using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
@@ -47,7 +49,7 @@ namespace Worldbuilder.Storage.FilesAndSaving;
 /// </summary>
 public static class SharedPartsFile
 {
-    /// <summary>Opens a map file and gives its shared parts with new IDs, and its flag pictures.</summary>
+    /// <summary>Opens a map file and gives its shared parts with new IDs, and its pictures (flags and portraits), named after their content.</summary>
     /// <param name="filePath">The file: a map, or a file made by "Export characters and states".</param>
     /// <param name="target">The open map's dates: a date with the same number takes its ID.</param>
     /// <param name="upgrades">How to upgrade files of older major versions, or null for none.</param>
@@ -58,20 +60,49 @@ public static class SharedPartsFile
         ArgumentNullException.ThrowIfNull(filePath);
         ArgumentNullException.ThrowIfNull(target);
         MapWithImage whole = await MapFileStore.LoadWithImageAsync(filePath, upgrades);
-        return await Task.Run(() => new MapWithImage(WithNewIds(SharedParts.Of(whole.Map), target), null, null, whole.PictureBytes));
+        return await Task.Run(() =>
+        {
+            Dictionary<string, string> newNames = PictureNames(whole);
+            Dictionary<string, byte[]> pictures = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, byte[]> picture in whole.PictureBytes)
+            {
+                pictures[newNames[picture.Key]] = picture.Value;
+            }
+
+            return new MapWithImage(WithNewIds(SharedParts.Of(whole.Map), target, newNames), null, null, pictures);
+        });
+    }
+
+    // The name each picture gets in the open map: the one made from its
+    // content. Usually it has it already; a file renamed or changed by hand
+    // ("king.png") has not, and the open map may hold another "king.png".
+    private static Dictionary<string, string> PictureNames(MapWithImage whole)
+    {
+        List<string> flags = whole.Map.Characters.FlagFileNames();
+        Dictionary<string, string> names = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (KeyValuePair<string, byte[]> picture in whole.PictureBytes)
+        {
+            string ending = Path.GetExtension(picture.Key);
+            names[picture.Key] = flags.Contains(picture.Key)
+                ? StateFlag.NameFor(picture.Value, ending)
+                : CharacterPortrait.NameFor(picture.Value, ending);
+        }
+
+        return names;
     }
 
     /// <summary>The shared parts of a map with new IDs (see the file header).</summary>
     /// <param name="shared">The shared parts (from <see cref="SharedParts.Of"/>).</param>
     /// <param name="target">The open map's dates: a date with the same number takes its ID.</param>
+    /// <param name="pictureNames">Old to new names of the picture files, or null to keep them.</param>
     /// <returns>The same parts, every ID changed (dates: as described in the file header).</returns>
-    public static MapDocument WithNewIds(MapDocument shared, Timeline target)
+    public static MapDocument WithNewIds(MapDocument shared, Timeline target, IReadOnlyDictionary<string, string>? pictureNames = null)
     {
         ArgumentNullException.ThrowIfNull(shared);
         ArgumentNullException.ThrowIfNull(target);
         JsonDocumentOptions parseOptions = new JsonDocumentOptions { AllowDuplicateProperties = false };
         JsonNode root = JsonNode.Parse(MapJsonWriter.Write(shared), null, parseOptions)!;
-        Dictionary<string, string> newIds = new Dictionary<string, string>(StringComparer.Ordinal);
+        Dictionary<string, string> newIds = new Dictionary<string, string>(pictureNames ?? new Dictionary<string, string>(), StringComparer.Ordinal);
         foreach (HistoryDate date in shared.Time.Timeline.Dates)
         {
             newIds[date.Id] = target.FindByOrder(date.Order)?.Id ?? StableIds.NewIdLike(date.Id);

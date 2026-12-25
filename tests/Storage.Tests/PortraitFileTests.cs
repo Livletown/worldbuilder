@@ -112,6 +112,40 @@ public sealed class PortraitFileTests : IDisposable
     }
 
     [Fact]
+    public async Task A_picture_edited_outside_the_app_stays_and_does_not_block_saving()
+    {
+        (MapWithImage content, string portrait, string _) = MapWithPictures();
+        string path = Path.Combine(folder, "a.map.json");
+        await MapFileStore.SaveWithImageAsync(content, path);
+        File.WriteAllBytes(Path.Combine(folder, portrait), new byte[] { 7, 7 });
+        await MapFileStore.SaveWithImageAsync(content, path);
+        Assert.Equal(new byte[] { 7, 7 }, File.ReadAllBytes(Path.Combine(folder, portrait)));
+
+        // The app's own autosave folder holds what the app shows: replaced there.
+        string recovery = Path.Combine(folder, "recovery");
+        Directory.CreateDirectory(recovery);
+        File.WriteAllBytes(Path.Combine(recovery, portrait), new byte[] { 7, 7 });
+        using AutosaveStore store = new AutosaveStore(recovery);
+        await store.SaveAsync(content, null);
+        Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(Path.Combine(recovery, portrait)));
+    }
+
+    [Fact]
+    public async Task An_import_names_pictures_after_their_content()
+    {
+        MapEditor editor = new MapEditor(TestMaps.Triangle());
+        Assert.True(editor.Execute(new AddCharacterCommand(new Character("ch-1", "Robert") { PortraitFileName = "king.png" })).WasDone);
+        byte[] face = { 1, 2, 3 };
+        string path = Path.Combine(folder, "a.map.json");
+        await MapFileStore.SaveWithImageAsync(
+            new MapWithImage(editor.ToDocument(), null, null, new Dictionary<string, byte[]> { ["king.png"] = face }), path);
+        MapWithImage shared = await SharedPartsFile.LoadForImportAsync(path, Timeline.Empty);
+        string name = CharacterPortrait.NameFor(face, ".png");
+        Assert.Equal(name, Assert.Single(shared.Map.Characters.Characters).PortraitFileName);
+        Assert.Equal(face, shared.PictureBytes[name]);
+    }
+
+    [Fact]
     public async Task The_autosave_folder_deletes_old_portraits_no_copy_uses()
     {
         (MapWithImage content, string portrait, string _) = MapWithPictures();

@@ -10,8 +10,9 @@
 // picture. So a portrait is
 //   - turned into a picture only the first time it is shown;
 //   - then kept no larger than LargestSide pixels: a 4000 x 3000 picture
-//     would take 48 MB of memory, 512 x 384 takes under 1 MB. The file
-//     itself is never changed.
+//     would take 48 MB of memory, 512 x 384 takes under 1 MB.
+// The file's own bytes are not changed; they stay in memory while the map
+// is open (a known limit: 300 portraits of 5 MB each take 1.5 GB).
 //
 // WHY THE BYTES ARE KEPT EVEN WHEN NOBODY USES THEM ANY MORE: undo can bring
 // a removed portrait back. Saving writes only those the map still names
@@ -19,9 +20,10 @@
 //
 // WHY THE FIRST BYTES ARE CHECKED: a map file can come from a friend and
 // name any file of its folder; a file that is not a picture must not be
-// copied beside the map at the next save. Every PNG and every JPEG file
-// starts with fixed bytes (established: the PNG and JPEG standards), and
-// looking at them is instant, while reading hundreds of pictures is not.
+// copied beside the map at the next save. The size written at the start of
+// every PNG and JPEG file (PictureSize.cs) says so at once, while reading
+// hundreds of whole pictures would be slow. It also lets the app refuse a
+// small file holding a huge picture (MostPixels).
 
 using System;
 using System.Collections.Generic;
@@ -38,8 +40,8 @@ public sealed class PortraitPictures
     /// <summary>The longest side of a portrait kept in memory, in pixels.</summary>
     public const int LargestSide = 512;
 
-    private static readonly byte[] PngStart = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
-    private static readonly byte[] JpegStart = { 0xFF, 0xD8, 0xFF };
+    /// <summary>The most pixels (width times height) a portrait may have: 50 million, more than most cameras give.</summary>
+    public const long MostPixels = 50_000_000;
 
     private readonly Dictionary<string, byte[]> bytesByName = new Dictionary<string, byte[]>(StringComparer.Ordinal);
 
@@ -52,7 +54,7 @@ public sealed class PortraitPictures
         get { return bytesByName; }
     }
 
-    /// <summary>Keeps a portrait under its file name, when its bytes start like a PNG or a JPEG picture.</summary>
+    /// <summary>Keeps a portrait under its file name, when its bytes start like a PNG or a JPEG picture of a reasonable size.</summary>
     /// <param name="fileName">The portrait's file name, for example "portrait-3f9a0c1d2e4b.png".</param>
     /// <param name="bytes">The file's bytes.</param>
     /// <returns>True when kept (or already kept); false when it is not a portrait's name, not such a picture, or too large.</returns>
@@ -65,8 +67,8 @@ public sealed class PortraitPictures
             return true;
         }
 
-        bool startsRight = bytes.AsSpan().StartsWith(PngStart) || bytes.AsSpan().StartsWith(JpegStart);
-        if (!startsRight || bytes.Length > CharacterPortrait.MostBytes || !CharacterPortrait.IsPortraitFileName(fileName))
+        PixelSize? size = PictureSize.Read(bytes);
+        if (size == null || (long)size.Value.Width * size.Value.Height > MostPixels || bytes.Length > CharacterPortrait.MostBytes || !CharacterPortrait.IsPortraitFileName(fileName))
         {
             return false;
         }
@@ -87,7 +89,7 @@ public sealed class PortraitPictures
 
         if (!picturesByName.TryGetValue(fileName, out Bitmap? picture))
         {
-            picture = Decode(bytes);
+            picture = Decode(bytes, PictureSize.Read(bytes)!.Value);  // TryAdd kept only bytes with a size
             picturesByName[fileName] = picture;
         }
 
@@ -95,25 +97,20 @@ public sealed class PortraitPictures
     }
 
     // The picture made from the bytes, made smaller when it is large; null when they are not a picture.
-    private static Bitmap? Decode(byte[] bytes)
+    private static Bitmap? Decode(byte[] bytes, PixelSize size)
     {
         try
         {
             using MemoryStream stream = new MemoryStream(bytes);
-            Bitmap whole = new Bitmap(stream);
-            int longest = Math.Max(whole.PixelSize.Width, whole.PixelSize.Height);
-            if (longest <= LargestSide)
+            if (Math.Max(size.Width, size.Height) <= LargestSide)
             {
-                return whole;
+                return new Bitmap(stream);
             }
 
-            double scale = (double)LargestSide / longest;
-            PixelSize smaller = new PixelSize(
-                Math.Max(1, (int)Math.Round(whole.PixelSize.Width * scale)),
-                Math.Max(1, (int)Math.Round(whole.PixelSize.Height * scale)));
-            Bitmap reduced = whole.CreateScaledBitmap(smaller, BitmapInterpolationMode.HighQuality);
-            whole.Dispose();
-            return reduced;
+            // Read directly at the smaller size (the other side follows, keeping the shape).
+            return size.Width >= size.Height
+                ? Bitmap.DecodeToWidth(stream, LargestSide, BitmapInterpolationMode.HighQuality)
+                : Bitmap.DecodeToHeight(stream, LargestSide, BitmapInterpolationMode.HighQuality);
         }
         catch (Exception)
         {

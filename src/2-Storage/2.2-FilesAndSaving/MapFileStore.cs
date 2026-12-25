@@ -78,15 +78,16 @@ public static class MapFileStore
     /// </summary>
     /// <param name="content">The map (a read-only snapshot) and its image's bytes.</param>
     /// <param name="filePath">The map file to create or replace.</param>
+    /// <param name="privateFolder">True for the app's own autosave folder, where pictures of the same name may be replaced.</param>
     /// <returns>A task that ends when both files are fully written.</returns>
     /// <exception cref="MapFileException">The map is not consistent; nothing is written.</exception>
-    public static Task SaveWithImageAsync(MapWithImage content, string filePath)
+    public static Task SaveWithImageAsync(MapWithImage content, string filePath, bool privateFolder = false)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(filePath);
         return Task.Run(() =>
         {
-            PictureFiles.WriteBeside(content, filePath);  // flags and portraits keep their names
+            PictureFiles.WriteBeside(content, filePath, replaceOthers: privateFolder);  // flags and portraits keep their names
             MapDocument map = BackgroundFiles.WriteBeside(content, filePath);
             Save(map, filePath);
         });

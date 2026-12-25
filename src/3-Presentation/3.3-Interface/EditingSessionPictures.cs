@@ -96,7 +96,7 @@ public sealed partial class EditingSession
         }
     }
 
-    /// <summary>How many different pictures the map names that this session does not know (file missing, or not a picture).</summary>
+    /// <summary>How many different pictures the map names that this session does not know (file missing, or not a picture). A portrait damaged further on is not counted: that shows only when it is drawn.</summary>
     /// <returns>The count.</returns>
     public int CountMissingPictures()
     {

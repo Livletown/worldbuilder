@@ -78,7 +78,7 @@ public sealed class AutosaveStore : IDisposable
             SafeFileWriter.Write(PathOf(sessionId, OriginalEnding), stream => stream.Write(bytes, 0, bytes.Length));
 
             // The image goes beside the copy, named after it, like any save.
-            await MapFileStore.SaveWithImageAsync(content, mapPath);
+            await MapFileStore.SaveWithImageAsync(content, mapPath, privateFolder: true);
         });
     }
 

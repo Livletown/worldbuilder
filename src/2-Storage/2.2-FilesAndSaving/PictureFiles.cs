@@ -19,9 +19,15 @@
 // saving again only rewrites identical files. Two maps in one folder may
 // share a picture file; that is harmless, because the same name always means
 // the same picture. A file already there with the same bytes is not written
-// again. A file already there with OTHER bytes (only possible with a name
-// not made by the app, in a map edited by hand) is never replaced: the save
-// is refused. Known limit: files of pictures the map no longer uses stay in
+// again. A file already there with OTHER bytes is never replaced:
+//   - under a name made by the app, the user changed the picture outside
+//     the app (cropped a portrait, say): their file stays, the map is saved,
+//     and the changed picture is shown when the map is opened again;
+//   - under any other name (a map edited by hand), it may be a picture that
+//     has nothing to do with the map: the save is refused.
+// Only the app's own autosave folder is different (replaceOthers): it must
+// hold what the app shows, and nothing there belongs to the user.
+// Known limit: files of pictures the map no longer uses stay in
 // the user's folder; they do no harm (the autosave folder is cleaned up,
 // DeleteUnused).
 //
@@ -54,8 +60,9 @@ public static class PictureFiles
     /// </summary>
     /// <param name="content">The map and its pictures' bytes.</param>
     /// <param name="mapFilePath">Where the map file will be saved.</param>
+    /// <param name="replaceOthers">True only for the app's own private folder (autosaves): a different picture there is replaced.</param>
     /// <exception cref="IOException">A picture could not be written; the map is then not saved either.</exception>
-    public static void WriteBeside(MapWithImage content, string mapFilePath)
+    public static void WriteBeside(MapWithImage content, string mapFilePath, bool replaceOthers = false)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(mapFilePath);
@@ -67,11 +74,16 @@ public static class PictureFiles
             // inside the map file's own folder.
             string path = Path.Combine(folder, picture.Key);
             byte[] bytes = picture.Value;
-            if (File.Exists(path))
+            if (File.Exists(path) && !replaceOthers)
             {
                 if (SameBytes(path, bytes))
                 {
                     continue;  // already there: saving again writes nothing
+                }
+
+                if (IsAppMade(picture.Key))
+                {
+                    continue;  // the user changed this picture outside the app: their file stays (see the file header)
                 }
 
                 // Only possible with a name not made by the app (a map edited
@@ -116,8 +128,7 @@ public static class PictureFiles
         foreach (string path in pictures)
         {
             string name = Path.GetFileName(path);
-            bool appMade = AppMadeName.Match(name).Value == name;
-            if (appMade && !used.Contains(name) && DateTime.UtcNow - File.GetLastWriteTimeUtc(path) > olderThan)
+            if (IsAppMade(name) && !used.Contains(name) && DateTime.UtcNow - File.GetLastWriteTimeUtc(path) > olderThan)
             {
                 try
                 {
@@ -133,6 +144,12 @@ public static class PictureFiles
                 }
             }
         }
+    }
+
+    // True for a whole name as the app makes it, such as "flag-3f9a0c1d2e4b.svg".
+    private static bool IsAppMade(string name)
+    {
+        return AppMadeName.Match(name).Value == name;
     }
 
     // True when the file holds exactly these bytes.
