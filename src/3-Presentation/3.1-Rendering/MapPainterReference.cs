@@ -105,8 +105,15 @@ public sealed partial class MapPainter
 
         context.DrawGeometry(BrushOf(colour), null, outline);
         PaintStripes(context, outline, visible, stripes, StripePixels / viewport.Scale);
-        Color laid = Color.FromArgb((byte)Math.Round(other.A * strength), other.R, other.G, other.B);
-        context.DrawGeometry(BrushOf(laid), borderPen, outline);
+        context.DrawGeometry(BrushOf(LaidColour(other)), borderPen, outline);
+    }
+
+    // A colour of the second mode, made see-through by the chosen strength,
+    // to lay over stripes or a flag (MapPainterFlags.cs).
+    private Color LaidColour(Color other)
+    {
+        double strength = Math.Clamp(ReferenceOpacity, 0.0, 1.0);
+        return Color.FromArgb((byte)Math.Round(other.A * strength), other.R, other.G, other.B);
     }
 
     /// <summary>

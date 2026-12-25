@@ -3,9 +3,10 @@
 // WHAT: flags of states in the real windows (format 1.20): the States
 // window gives a state a flag from the start and another from 1300 (each
 // one undo step), refuses a file that is not a picture and a start that is
-// not a number; the flag in use at the date shown is drawn on the map
-// beside the state's name, in the legend's line and in the side panel; a
-// state without a flag shows none; an opened map's pictures that are not
+// not a number; the flag in use at the date shown fills the state's
+// provinces on the map (0.51.0; the "Flags" switch brings the colour
+// back), and is in the legend's line and in the side panel; a state
+// without a flag shows none; an opened map's pictures that are not
 // real pictures are not kept.
 
 using System.Collections.Generic;
@@ -14,6 +15,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -22,6 +24,7 @@ using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Presentation.Rendering;
 using Worldbuilder.Presentation.Tests.RenderingTests;
@@ -104,7 +107,7 @@ public sealed class FlagsWindowTests
     }
 
     [AvaloniaFact]
-    public void The_flag_is_shown_beside_the_name_in_the_legend_and_in_the_side_panel()
+    public void The_flag_fills_the_province_and_is_in_the_legend_and_in_the_side_panel()
     {
         MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
         try
@@ -129,13 +132,25 @@ public sealed class FlagsWindowTests
             view.FitWholeMap();
             Dispatcher.UIThread.RunJobs();
             Avalonia.Media.Imaging.WriteableBitmap frame = window.CaptureRenderedFrame()!;
-            MapImages.Save(frame, "flags-on-the-map-0.32.0.png");
+            MapImages.Save(frame, "flags-on-the-map.png");
             Assert.Equal(2, view.Painter.Names.LastDrawnCount);
-            Assert.Equal(1, view.Painter.Names.LastFlagCount);  // Westmarch has no flag
+            Assert.Equal(1, view.Painter.LastFlagCount);  // Westmarch has no flag
+            Color gold = Color.FromRgb(0xf2, 0xc2, 0x00);
+            Color green = Color.FromRgb(120, 170, 120);
+            Position corner = new Position(750, 350);  // in Runios, away from its name and from the flag's cross
+            Assert.True(MapImages.Near(gold, ColourAt(window, frame, view, corner)), "the flag fills Runios");
+            Assert.True(MapImages.Near(Color.FromRgb(170, 140, 200), ColourAt(window, frame, view, new Position(150, 350))), "Westmarch keeps its colour");
 
-            // The cross's red is drawn just left of Runios's name, and nowhere in Westmarch.
-            Assert.True(HasRedBetween(window, frame, view, new Position(600, 500), new Position(900, 500)), "the flag is drawn before the name");
-            Assert.False(HasRedBetween(window, frame, view, new Position(105, 500), new Position(495, 500)), "Westmarch has no flag");
+            // The "Flags" box and the View menu's line switch it off and on together.
+            window.FindControl<CheckBox>("FlagsCheck")!.IsChecked = false;
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(window.ShowFlags);
+            Assert.False(window.FindControl<CheckBox>("FlagsMenuCheck")!.IsChecked);
+            Assert.True(MapImages.Near(green, ColourAt(window, window.CaptureRenderedFrame()!, view, corner)), "without flags, Runios has its colour");
+            window.FindControl<MenuItem>("FlagsMenuItem")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(window.ShowFlags);
+            Assert.True(window.FindControl<CheckBox>("FlagsCheck")!.IsChecked);
 
             LegendBox legend = window.FindControl<LegendBox>("Legend")!;
             Assert.Single(FlagImages(legend));
@@ -146,11 +161,20 @@ public sealed class FlagsWindowTests
             AttributePanel panel = window.FindControl<AttributePanel>("AttributeSidePanel")!;
             Assert.Single(FlagImages(panel));
 
+            // Another flag from 1300 on: the map shows it at that date only.
+            string blue = session.ImportFlag(BlueFlag, ".svg")!;
+            Assert.True(editor.Execute(new SetStateFlagCommand("st-a", 1300, blue)).WasDone);
+            Assert.True(editor.Execute(new AddDateCommand(new HistoryDate("dt-late", "Year 1400", 1400))).WasDone);
+            editor.ShowDate("dt-late");
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(MapImages.Near(Color.FromRgb(0x1e, 0x3f, 0x9a), ColourAt(window, window.CaptureRenderedFrame()!, view, corner)), "the later flag");
+            Assert.True(editor.Execute(new SetStateFlagCommand("st-a", 1300, null)).WasDone);
+
             // Removed: gone everywhere.
             Assert.True(editor.Execute(new SetStateFlagCommand("st-a", null, null)).WasDone);
             Dispatcher.UIThread.RunJobs();
             window.CaptureRenderedFrame();
-            Assert.Equal(0, view.Painter.Names.LastFlagCount);
+            Assert.Equal(0, view.Painter.LastFlagCount);
             Assert.Empty(FlagImages(legend));
         }
         finally
@@ -159,21 +183,12 @@ public sealed class FlagsWindowTests
         }
     }
 
-    // True when a pixel of the cross's red lies on the line between two map points.
-    private static bool HasRedBetween(Window window, Avalonia.Media.Imaging.Bitmap frame, MapView view, Position from, Position to)
+    // The colour of the window's picture at a map position.
+    private static Color ColourAt(Window window, Avalonia.Media.Imaging.Bitmap frame, MapView view, Position at)
     {
-        for (int step = 0; step <= 200; step++)
-        {
-            Position at = new Position(from.X + ((to.X - from.X) * step / 200), from.Y + ((to.Y - from.Y) * step / 200));
-            Position screen = view.Viewport.ToScreen(at);
-            Avalonia.Point inWindow = view.TranslatePoint(new Avalonia.Point(screen.X, screen.Y), window)!.Value;
-            if (MapImages.Near(Color.FromRgb(0xc8, 0x10, 0x2e), MapImages.PixelAt(frame, (int)inWindow.X, (int)inWindow.Y)))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        Position screen = view.Viewport.ToScreen(at);
+        Avalonia.Point inWindow = view.TranslatePoint(new Avalonia.Point(screen.X, screen.Y), window)!.Value;
+        return MapImages.PixelAt(frame, (int)inWindow.X, (int)inWindow.Y);
     }
 
     // Every picture control showing an SVG flag inside a control.

@@ -70,6 +70,7 @@ public sealed partial class MainWindow
         ApplyNumberMode();
         ApplyStyleChoice();
         Legend.FlagOfState = session.FlagOfState;  // flags beside the states' lines (format 1.20)
+        ShowFlags = true;  // a map always opens with its flags shown (MainWindowFlags.cs)
         ConnectRelations(session);  // before ConnectAttributes, which draws the first map mode (MainWindowRelations.cs)
         ConnectLevelClicks(session);  // MainWindowLevelClicks.cs
         ConnectAttributes(editor);

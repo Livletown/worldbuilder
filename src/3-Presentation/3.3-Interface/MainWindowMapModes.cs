@@ -130,6 +130,7 @@ public sealed partial class MainWindow
             AttributeSidePanel.StatusMessage += (sender, message) => MessageText.Text = message;
             AttributeSidePanel.AttributeCreated += (sender, attributeId) => ShowMapMode(attributeId);
             ConnectReferenceControls();  // the "Also show" line (MainWindowReferenceMode.cs)
+            ConnectFlagsCheck();  // the "Flags" box on that line (MainWindowFlags.cs)
         }
 
         // Stop following the previous map's editor, then follow this one.

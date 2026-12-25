@@ -56,9 +56,9 @@ public sealed partial class EditingSession
         return Flags.TryAdd(name, bytes) ? name : null;
     }
 
-    // The map draws each state's flag beside its name (NameLabelFlags.cs).
+    // The map fills each state's provinces with its flag (MapPainterFlags.cs).
     private void ConnectFlags()
     {
-        view.Painter.Names.FlagOfState = FlagOfState;
+        view.Painter.FlagOfState = FlagOfState;
     }
 }

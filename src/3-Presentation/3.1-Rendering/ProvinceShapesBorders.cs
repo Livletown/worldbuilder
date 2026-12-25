@@ -40,6 +40,14 @@ public sealed partial class ProvinceShapes
         return lines.LineAt(borderId, level);
     }
 
+    /// <summary>The box around one province, in map units.</summary>
+    /// <param name="provinceId">A prepared province's ID.</param>
+    /// <returns>The box.</returns>
+    public BoundingBox BoxOf(string provinceId)
+    {
+        return entries[provinceId].Box;
+    }
+
     /// <summary>The prepared provinces that use a border: two for a border between provinces, one for a coast.</summary>
     /// <param name="borderId">The border's ID.</param>
     /// <returns>The provinces' IDs (empty for a border no province uses); the caller must not change it.</returns>

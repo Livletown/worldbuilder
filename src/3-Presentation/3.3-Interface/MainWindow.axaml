@@ -190,6 +190,12 @@
               <CheckBox x:Name="ShowImageMenuCheck" IsChecked="True" IsHitTestVisible="False" />
             </MenuItem.Icon>
           </MenuItem>
+          <MenuItem x:Name="FlagsMenuItem" Header="Fill states with their fla_gs" Click="OnFlagsMenuClick"
+                    ToolTip.Tip="In the map modes of states, each state's flag covers its provinces; untick to see the states' colours">
+            <MenuItem.Icon>
+              <CheckBox x:Name="FlagsMenuCheck" IsChecked="True" IsHitTestVisible="False" />
+            </MenuItem.Icon>
+          </MenuItem>
           <MenuItem x:Name="NamesMenuItem" Header="Show _names on the map" InputGesture="K" Click="OnNamesMenuClick"
                     ToolTip.Tip="Writes the name of each area of touching provinces with the same value, in the shown map mode">
             <MenuItem.Icon>
@@ -492,6 +498,8 @@
         <TextBlock Text="See-through" VerticalAlignment="Center" Margin="8,0,4,0" />
         <Slider x:Name="ReferenceBlendSlider" Width="140" Minimum="0" Maximum="100" Value="0" VerticalAlignment="Center"
                 ToolTip.Tip="How strongly the second map mode's colours are laid over the shown ones (0: not at all)" />
+        <CheckBox x:Name="FlagsCheck" Content="Flags" IsChecked="True" Margin="16,0,0,0"
+                  ToolTip.Tip="In the map modes of states, fill each state's provinces with its flag; untick to see the states' colours" />
       </StackPanel>
     </Border>
 
