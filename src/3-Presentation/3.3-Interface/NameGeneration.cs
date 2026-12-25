@@ -12,6 +12,9 @@
 // side panel a province's name is saved as soon as it is typed, so there
 // the generated name is saved at once (one undo step, Ctrl+Z undoes it).
 //
+// WHICH LIST: the one picked in "Names from" under the name box
+// (NameListChooser.cs); on "Automatic", subset 1.10 decides (NameListChoice).
+//
 // RANDOM NUMBERS: a button press needs no repeatability, so each press
 // starts the repeatable generator (SeededRandom) at a new seed taken from
 // .NET's own random numbers.
@@ -29,12 +32,13 @@ internal static class NameGeneration
 {
     private const string Tip = "Pick a name from your name lists (Map > Name lists...)";
 
-    /// <summary>A name box with a Generate button on its right; the name goes into the box.</summary>
+    /// <summary>A name box with a Generate button on its right and "Names from" under it; the name goes into the box.</summary>
+    /// <param name="names">The name lists of this computer.</param>
     /// <param name="box">The name box.</param>
     /// <param name="generate">Makes a name; its input is the text now in the box (to give another one).</param>
     /// <param name="report">Shows where the name came from, or why there is none.</param>
-    /// <returns>The box and the button, side by side.</returns>
-    public static Control BoxWithButton(TextBox box, Func<string, GeneratedName> generate, Action<string> report)
+    /// <returns>The box, the button and the list chooser.</returns>
+    public static Control BoxWithButton(NameListKeeper names, TextBox box, Func<string, GeneratedName> generate, Action<string> report)
     {
         Button button = MakeButton(() => box.Text ?? "", generate, name =>
         {
@@ -46,7 +50,19 @@ internal static class NameGeneration
         button.Margin = new Avalonia.Thickness(4, 0, 0, 0);
         row.Children.Add(button);
         row.Children.Add(box);
-        return row;
+        return WithChooser(names, row);
+    }
+
+    /// <summary>Puts the "Names from" drop-down list under a row that has a Generate button.</summary>
+    /// <param name="names">The name lists of this computer.</param>
+    /// <param name="row">The name box and its button.</param>
+    /// <returns>The row with the drop-down list under it.</returns>
+    public static Control WithChooser(NameListKeeper names, Control row)
+    {
+        StackPanel both = new StackPanel { Spacing = 4 };
+        both.Children.Add(row);
+        both.Children.Add(new NameListChooser(names));
+        return both;
     }
 
     /// <summary>A Generate button.</summary>
@@ -86,7 +102,7 @@ internal static class NameGeneration
     public static GeneratedName ForCharacter(EditingSession session, Character person, string avoid)
     {
         double shown = CharactersWindow.ShownNumber(session.Editor) ?? double.NegativeInfinity;
-        return NamePicker.FirstName(session.Names.Library, session.Editor.Characters, person, shown, NewRandom(), avoid);
+        return NamePicker.FirstName(session.Names.Library, session.Editor.Characters, person, shown, NewRandom(), avoid, session.Names.PickedList);
     }
 
     /// <summary>A name for a lineage.</summary>
@@ -96,7 +112,10 @@ internal static class NameGeneration
     /// <returns>The name and why.</returns>
     public static GeneratedName ForLineage(EditingSession session, Lineage lineage, string avoid)
     {
-        NameListPick pick = NameListChoice.ForLineage(session.Names.Library, session.Editor.Characters, lineage);
+        NameList? picked = session.Names.PickedList;
+        NameListPick pick = picked != null
+            ? NameListChoice.PickedByHand(picked)
+            : NameListChoice.ForLineage(session.Names.Library, session.Editor.Characters, lineage);
         return NamePicker.Name(pick, NameKind.LineageName, NewRandom(), avoid);
     }
 
@@ -106,7 +125,9 @@ internal static class NameGeneration
     /// <returns>The name and why.</returns>
     public static GeneratedName ForState(EditingSession session, string avoid)
     {
-        return NamePicker.Name(NameListChoice.ForState(session.Names.Library), NameKind.StateName, NewRandom(), avoid);
+        NameList? picked = session.Names.PickedList;
+        NameListPick pick = picked != null ? NameListChoice.PickedByHand(picked) : NameListChoice.ForState(session.Names.Library);
+        return NamePicker.Name(pick, NameKind.StateName, NewRandom(), avoid);
     }
 
     /// <summary>A name for a province or a city (from its values at the date shown).</summary>
@@ -116,7 +137,10 @@ internal static class NameGeneration
     /// <returns>The name and why.</returns>
     public static GeneratedName ForProvince(EditingSession session, string ownerId, string avoid)
     {
-        NameListPick pick = NameListChoice.ForProvince(session.Names.Library, session.Editor.Attributes, ownerId);
+        NameList? picked = session.Names.PickedList;
+        NameListPick pick = picked != null
+            ? NameListChoice.PickedByHand(picked)
+            : NameListChoice.ForProvince(session.Names.Library, session.Editor.Attributes, ownerId);
         return NamePicker.Name(pick, NameKind.ProvinceName, NewRandom(), avoid);
     }
 

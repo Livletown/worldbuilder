@@ -1,14 +1,17 @@
 // NamePicker.cs
 //
 // WHAT: picks a name at random from a name list (spec 5.1), and, for a
-// child, sometimes gives a parent's or grandparent's first name instead
-// ("naming after ancestors", at the share the user set, e.g. 30 %).
+// child, sometimes gives a parent's or a grandparent's first name instead
+// (at the two shares the user set, e.g. 10 % and 20 %).
 //
 // WHICH ANCESTORS (inferred): the father, the mother and the four
 // grandparents, of the SAME SEX as the child (a son is named after his
 // father or a grandfather), as was usual in many European dynasties. A
 // child whose sex is unknown may get any of them. The whole name of the
-// ancestor is taken (characters have one name box).
+// ancestor is taken (characters have one name box). When a parent's name is
+// drawn but no parent can give one (unknown, or only of the other sex), the
+// name comes from the list, NOT from a grandparent: each share then keeps
+// the size the user typed.
 //
 // "AVOID": pressing Generate again should give ANOTHER name, so the name
 // in the box is avoided while the list has a different one.
@@ -70,14 +73,16 @@ public static class NamePicker
     }
 
     /// <summary>A first name for a character: sometimes an ancestor's, else one from the chosen list.</summary>
-    /// <param name="library">The lists and the share of children named after an ancestor.</param>
+    /// <param name="library">The lists and the shares of children named after a parent or a grandparent.</param>
     /// <param name="book">The map's characters.</param>
     /// <param name="person">The character to name.</param>
     /// <param name="shownNumber">The number of the date shown (see NameListChoice.ForCharacter).</param>
     /// <param name="random">The random numbers to use.</param>
     /// <param name="avoid">The name now in the box, or "".</param>
+    /// <param name="pickedList">The list the user picked by hand, or null to let NameListChoice decide.</param>
     /// <returns>The name and where it comes from (Name null with the reason when there is none).</returns>
-    public static GeneratedName FirstName(NameLibrary library, CharacterBook book, Character person, double shownNumber, SeededRandom random, string avoid = "")
+    public static GeneratedName FirstName(NameLibrary library, CharacterBook book, Character person, double shownNumber, SeededRandom random,
+        string avoid = "", NameList? pickedList = null)
     {
         ArgumentNullException.ThrowIfNull(library);
         ArgumentNullException.ThrowIfNull(book);
@@ -86,17 +91,30 @@ public static class NamePicker
 
         // The draw for "named after an ancestor" is made even when there is
         // no ancestor, so that the numbers drawn afterwards do not depend
-        // on the family: the lineage generator planned next (spec 5.2)
+        // on the family: the lineage generator (LineageGenerator.cs)
         // must remake the same family from the same seed.
-        bool afterAncestor = random.Chance(library.AncestorSharePercent);
-        List<Namesake> namesakes = Namesakes(book, person, avoid);
-        if (afterAncestor && namesakes.Count > 0)
+        //
+        // One draw decides: with shares of 10 and 20, the numbers 0 to 9 mean
+        // a parent, 10 to 29 a grandparent, 30 to 99 the list.
+        int draw = random.NextBelow(100);
+        bool afterParent = draw < library.ParentSharePercent;
+        bool afterGrandparent = !afterParent && draw < library.ParentSharePercent + library.GrandparentSharePercent;
+        List<Namesake> namesakes = new List<Namesake>();
+        if (afterParent || afterGrandparent)
+        {
+            namesakes = Namesakes(book, person, avoid);
+            namesakes.RemoveAll(namesake => namesake.IsParent != afterParent);  // keep only the generation drawn
+        }
+
+        if (namesakes.Count > 0)
         {
             Namesake chosen = namesakes[random.NextBelow(namesakes.Count)];
             return new GeneratedName(chosen.Person.Name, "after " + chosen.Relation + " " + chosen.Person.Name);
         }
 
-        NameListPick pick = NameListChoice.ForCharacter(library, book, person, shownNumber);
+        NameListPick pick = pickedList != null
+            ? NameListChoice.PickedByHand(pickedList)
+            : NameListChoice.ForCharacter(library, book, person, shownNumber);
         if (pick.List == null)
         {
             return new GeneratedName(null, pick.Reason);
@@ -124,14 +142,14 @@ public static class NamePicker
         List<Namesake> found = new List<Namesake>();
         Character? father = book.Find(person.FatherId);
         Character? mother = book.Find(person.MotherId);
-        AddNamesake(found, person, father, "father", avoid);
-        AddNamesake(found, person, mother, "mother", avoid);
+        AddNamesake(found, person, father, "father", isParent: true, avoid);
+        AddNamesake(found, person, mother, "mother", isParent: true, avoid);
         foreach (Character? parent in new[] { father, mother })
         {
             if (parent != null)
             {
-                AddNamesake(found, person, book.Find(parent.FatherId), "grandfather", avoid);
-                AddNamesake(found, person, book.Find(parent.MotherId), "grandmother", avoid);
+                AddNamesake(found, person, book.Find(parent.FatherId), "grandfather", isParent: false, avoid);
+                AddNamesake(found, person, book.Find(parent.MotherId), "grandmother", isParent: false, avoid);
             }
         }
 
@@ -155,7 +173,7 @@ public static class NamePicker
         return names;
     }
 
-    private static void AddNamesake(List<Namesake> found, Character child, Character? ancestor, string relation, string avoid)
+    private static void AddNamesake(List<Namesake> found, Character child, Character? ancestor, string relation, bool isParent, string avoid)
     {
         if (ancestor == null || ancestor.Name.Length == 0 || ancestor.Name == avoid.Trim())
         {
@@ -169,7 +187,7 @@ public static class NamePicker
         }
 
         string whose = child.Sex == Sex.Male ? "his " : child.Sex == Sex.Female ? "her " : "their ";
-        found.Add(new Namesake(ancestor, whose + relation));
+        found.Add(new Namesake(ancestor, whose + relation, isParent));
     }
 
     private static string? PickFrom(IReadOnlyList<string> names, SeededRandom random, string avoid)
@@ -216,4 +234,5 @@ public static class NamePicker
 /// <summary>An ancestor whose name a child may be given.</summary>
 /// <param name="Person">The ancestor.</param>
 /// <param name="Relation">How they are related, for example "his grandfather".</param>
-public sealed record Namesake(Character Person, string Relation);
+/// <param name="IsParent">True for a father or a mother, false for a grandparent.</param>
+public sealed record Namesake(Character Person, string Relation, bool IsParent);

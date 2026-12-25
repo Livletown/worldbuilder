@@ -7,7 +7,8 @@
 // boxes of names, one name per line (male first names, female first names,
 // lineage, state and province names), and "Paste a list..." to add names
 // from a CSV text (NameListsWindowPaste.cs). At the bottom, the default
-// list and the share of children named after a parent or grandparent.
+// list and the shares of children named after a parent and after a
+// grandparent (NameListsWindowShares.cs).
 //
 // WHY THE CHANGES ARE SAVED WHEN THE WINDOW CLOSES OR IS LEFT: the lists
 // are app settings, not part of the map, so they are not undone with
@@ -53,7 +54,6 @@ public sealed partial class NameListsWindow : Window
     private readonly ListBox listBox = new ListBox { MinHeight = 200 };
     private readonly StackPanel details = new StackPanel { Spacing = 6 };
     private readonly ComboBox defaultBox = new ComboBox { MinWidth = 200 };
-    private readonly NumericUpDown shareBox = new NumericUpDown { Minimum = 0, Maximum = 100, Increment = 5, FormatString = "0", Width = 130 };
     private readonly TextBlock statusText = new TextBlock { Opacity = 0.75, TextWrapping = TextWrapping.Wrap };
     private readonly Dictionary<NameKind, TextBox> boxes = new Dictionary<NameKind, TextBox>();
 
@@ -150,18 +150,16 @@ public sealed partial class NameListsWindow : Window
         return all;
     }
 
-    // "Default list" and "Children named after a parent or grandparent".
+    // "Default list", and under it the two shares (NameListsWindowShares.cs).
     private Control MakeSettingsRow()
     {
-        shareBox.Value = working.AncestorSharePercent;
         StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         row.Children.Add(new TextBlock { Text = "Default list:", VerticalAlignment = VerticalAlignment.Center });
         row.Children.Add(defaultBox);
-        TextBlock share = new TextBlock { Text = "Children named after a parent or grandparent (%):", VerticalAlignment = VerticalAlignment.Center };
-        ToolTip.SetTip(share, "How often Generate gives a child the first name of a parent or grandparent of the same sex.");
-        row.Children.Add(share);
-        row.Children.Add(shareBox);
-        return row;
+        StackPanel rows = new StackPanel { Spacing = 6 };
+        rows.Children.Add(row);
+        rows.Children.Add(MakeSharesRow());
+        return rows;
     }
 
     private void AddList(string name)
@@ -247,6 +245,6 @@ public sealed partial class NameListsWindow : Window
 
         string chosenDefault = defaultBox.SelectedItem as string ?? FirstListWords;
         working = working.WithDefaultList(chosenDefault == FirstListWords ? "" : chosenDefault);
-        working = working.WithAncestorShare((int)Math.Round(shareBox.Value ?? NameLibrary.DefaultAncestorShare));
+        working = ReadShares(working);  // NameListsWindowShares.cs
     }
 }

@@ -31,10 +31,11 @@ public static class NameListChoices
     /// <summary>The items: no list, the lists of this computer, and the current one if missing.</summary>
     /// <param name="listNames">The lists of this computer, in order.</param>
     /// <param name="current">The list named now ("" for none).</param>
-    /// <returns>The items, "(no list)" first.</returns>
-    public static List<Item> Items(IEnumerable<string> listNames, string current)
+    /// <param name="noListWords">The words of the first item, which names no list.</param>
+    /// <returns>The items, the one that names no list first.</returns>
+    public static List<Item> Items(IEnumerable<string> listNames, string current, string noListWords = "(no list)")
     {
-        List<Item> items = new List<Item> { new Item("", "(no list)") };
+        List<Item> items = new List<Item> { new Item("", noListWords) };
         bool found = current.Length == 0;
         foreach (string name in listNames)
         {

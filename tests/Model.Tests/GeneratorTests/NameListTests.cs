@@ -67,11 +67,28 @@ public sealed class NameListTests
     }
 
     [Fact]
-    public void The_share_of_names_after_ancestors_stays_between_0_and_100()
+    public void The_shares_of_names_after_parents_and_grandparents_stay_within_100_together()
     {
-        Assert.Equal(30, NameLibrary.Empty.AncestorSharePercent);
-        Assert.Equal(0, NameLibrary.Empty.WithAncestorShare(-5).AncestorSharePercent);
-        Assert.Equal(100, NameLibrary.Empty.WithAncestorShare(250).AncestorSharePercent);
-        Assert.Equal(45, NameLibrary.From(new NameList[0], "", 45).AncestorSharePercent);
+        Assert.Equal((10, 20), Shares(NameLibrary.Empty));
+        Assert.Equal((0, 0), Shares(NameLibrary.Empty.WithNameShares(-5, -5)));
+        Assert.Equal((100, 0), Shares(NameLibrary.Empty.WithNameShares(250, 30)));
+        Assert.Equal((80, 20), Shares(NameLibrary.Empty.WithNameShares(80, 50)));
+        Assert.Equal((5, 40), Shares(NameLibrary.From(new NameList[0], "", 5, 40).WithDefaultList("x").WithList(NameList.Empty("x"))));
+    }
+
+    [Theory]
+    [InlineData(30, 10, 20)]
+    [InlineData(100, 33, 67)]
+    [InlineData(0, 0, 0)]
+    [InlineData(1, 0, 1)]
+    [InlineData(250, 33, 67)]
+    public void The_single_share_of_older_versions_is_split(int old, int parent, int grandparent)
+    {
+        Assert.Equal((parent, grandparent), NameLibrary.SplitOldShare(old));
+    }
+
+    private static (int Parent, int Grandparent) Shares(NameLibrary library)
+    {
+        return (library.ParentSharePercent, library.GrandparentSharePercent);
     }
 }

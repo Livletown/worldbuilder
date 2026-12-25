@@ -150,7 +150,7 @@ public sealed partial class EditingSession
     public NameListKeeper Names { get; set; } = new NameListKeeper();
 
     /// <summary>
-    /// The lineage generator's presets of this computer ("Medieval", "Elves"...).
+    /// The lineage generator's presets of this computer ("Medieval", "Elves", "Modern"...).
     /// Like the name lists, they belong to the app; by default, in memory only.
     /// </summary>
     public LineagePresetKeeper Presets { get; set; } = new LineagePresetKeeper();

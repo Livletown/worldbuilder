@@ -2,7 +2,8 @@
 //
 // WHAT: the file of lineage generator presets (LineagePresetsFile, the
 // app's settings and the Export files): saved and read back the same; a
-// missing file gives null (the app then starts with Medieval and Elves);
+// missing file gives null (the app then starts with LineagePresets.Starting);
+// this computer's presets saved before "Modern" existed get it once;
 // a missing or wrong number takes the Medieval value; a preset without a
 // name is skipped; a file of another kind, of a newer major version or
 // not JSON is refused with the reason; a newer minor version is noticed.
@@ -64,6 +65,37 @@ public sealed class LineagePresetFileTests
         Assert.Equal(LineageSettings.Medieval.LifespanMax, first.LifespanMax);  // not a number: the Medieval value
         Assert.True(LineagePresetsFile.IsNewerThanThisApp(text));
         Assert.False(LineagePresetsFile.IsNewerThanThisApp(LineagePresetsFile.ToText(read)));
+    }
+
+    [Fact]
+    public void Modern_is_added_once_to_presets_saved_before_it_existed()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "wb-presets-" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(folder, "lineage-presets.json");
+        try
+        {
+            Assert.Equal(new[] { "Medieval", "Elves", "Modern" }, LineagePresetsFile.LoadSettings(path).Names());  // no file yet
+            Directory.CreateDirectory(folder);
+            string old = "{ \"format\": \"worldbuilder-lineage-presets\", \"formatVersion\": \"1.0\", \"presets\": [ { \"name\": \"Dwarves\" } ] }";
+            File.WriteAllText(path, old);
+            LineagePresets upgraded = LineagePresetsFile.LoadSettings(path);
+            Assert.Equal(new[] { "Dwarves", "Modern" }, upgraded.Names());
+            Assert.Equal(LineageSettings.Modern, upgraded.Find("Modern")!.Settings);
+            Assert.Equal(new[] { "Dwarves" }, LineagePresetsFile.Load(path)!.Names());  // an import takes the file as it is
+
+            LineagePresetsFile.Save(path, upgraded.Without("Modern"));
+            Assert.Equal(new[] { "Dwarves" }, LineagePresetsFile.LoadSettings(path).Names());  // removed: it stays away
+
+            File.WriteAllText(path, old.Replace("Dwarves", "modern"));
+            Assert.Equal(new[] { "modern" }, LineagePresetsFile.LoadSettings(path).Names());  // the user's own one is kept
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, true);
+            }
+        }
     }
 
     [Theory]

@@ -54,6 +54,31 @@ public sealed record LineageSettings
         LastChildAge = 500,
     };
 
+    /// <summary>
+    /// People of today in a rich country (inferred numbers): long lives, late
+    /// marriages, few children, almost no child deaths. "Out of wedlock" stays
+    /// far below today's real share of births outside marriage (above 40 % in
+    /// the European Union, Eurostat), because here it means that the other
+    /// parent is unknown.
+    /// </summary>
+    public static LineageSettings Modern { get; } = new LineageSettings
+    {
+        Generations = 4,
+        ChildrenMin = 1,
+        ChildrenMax = 3,
+        LifespanMin = 60,
+        LifespanMax = 95,
+        MarriageAgeMin = 22,
+        MarriageAgeMax = 38,
+        MarryPercent = 70,
+        ChildDeathPercent = 1,
+        OutOfWedlockPercent = 10,
+        AdoptionPercent = 2,
+        YearsBetweenChildrenMin = 2,
+        YearsBetweenChildrenMax = 5,
+        LastChildAge = 42,
+    };
+
     /// <summary>How many generations of descendants (1 = the couple's children and their spouses).</summary>
     public int Generations { get; init; } = 4;
 

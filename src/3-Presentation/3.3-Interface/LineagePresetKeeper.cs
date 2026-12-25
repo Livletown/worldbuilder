@@ -22,7 +22,7 @@ public interface ILineagePresetStore
 {
     /// <summary>Reads the presets of this computer.</summary>
     /// <param name="problem">Set to the reason in words when they could not be read (the starting presets are returned then); null otherwise.</param>
-    /// <returns>The presets ("Medieval" and "Elves" on a new computer).</returns>
+    /// <returns>The presets ("Medieval", "Elves" and "Modern" on a new computer).</returns>
     LineagePresets Load(out string? problem);
 
     /// <summary>Saves the presets of this computer.</summary>
@@ -49,7 +49,7 @@ public sealed class LineagePresetsInMemory : ILineagePresetStore
     private LineagePresets saved;
 
     /// <summary>Starts with some presets.</summary>
-    /// <param name="start">The presets at first, or null for "Medieval" and "Elves".</param>
+    /// <param name="start">The presets at first, or null for LineagePresets.Starting.</param>
     public LineagePresetsInMemory(LineagePresets? start = null)
     {
         saved = start ?? LineagePresets.Starting;

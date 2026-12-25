@@ -1,13 +1,15 @@
 // LineagePresets.cs
 //
 // WHAT: the presets of the lineage generator (spec 5.2): named sets of its
-// numbers ("Medieval", "Elves"), saved in the app's settings so they are
+// numbers ("Medieval", "Elves", "Modern"), saved in the app's settings so they are
 // there in every map on this computer, and given to friends by export and
 // import (spec 5.3, as for name lists).
 //
-// WHY TWO PRESETS AT FIRST (inferred): the spec names "Medieval" and
-// "Elves" as examples, so a computer without saved presets starts with
-// these two; the user may change or remove them like any other.
+// THE PRESETS AT FIRST: the spec names "Medieval" and "Elves" as examples,
+// and the project owner asked for "Modern" (0.52.0), so a computer without
+// saved presets starts with these three; the user may change or remove them
+// like any other. A computer that saved its presets before "Modern" existed
+// is given it once (LineagePresetsFile.LoadSettings, subset 2.2).
 //
 // WHY NAMES ARE UNIQUE: "Save preset" under a name already used replaces
 // that preset (the user typed its name on purpose), while an IMPORT keeps
@@ -32,16 +34,20 @@ public sealed record LineagePreset(string Name, LineageSettings Settings);
 /// </summary>
 public sealed class LineagePresets
 {
+    /// <summary>The name of the "Modern" preset.</summary>
+    public const string ModernName = "Modern";
+
     private LineagePresets(IReadOnlyList<LineagePreset> presets)
     {
         Presets = presets;
     }
 
-    /// <summary>What a computer without saved presets starts with: "Medieval" and "Elves".</summary>
+    /// <summary>What a computer without saved presets starts with: "Medieval", "Elves" and "Modern".</summary>
     public static LineagePresets Starting { get; } = new LineagePresets(new List<LineagePreset>
     {
         new LineagePreset("Medieval", LineageSettings.Medieval),
         new LineagePreset("Elves", LineageSettings.Elves),
+        new LineagePreset(ModernName, LineageSettings.Modern),
     });
 
     /// <summary>No presets at all (for example a file that holds none).</summary>

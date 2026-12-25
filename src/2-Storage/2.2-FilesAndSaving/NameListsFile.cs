@@ -5,9 +5,9 @@
 // friends or another computer (the same layout). Example:
 //   {
 //     "format": "worldbuilder-names",
-//     "formatVersion": "1.0",
+//     "formatVersion": "1.1",
 //     "defaultList": "Runian names",
-//     "ancestorShare": 30,
+//     "ancestorShare": 30, "parentShare": 10, "grandparentShare": 20,
 //     "lists": [
 //       { "name": "Runian names",
 //         "maleFirstNames": ["Aldric", "Edwin"], "femaleFirstNames": ["Matilda"],
@@ -18,6 +18,12 @@
 // WHY NOT IN THE MAP FILE: the project owner wants the lists in every map
 // of this computer (his correction of 6 December 2026, 19:38Z); the map
 // only names a list (format 1.17).
+//
+// LAYOUT 1.1 (0.52.0) has two shares, "parentShare" and "grandparentShare".
+// "ancestorShare", their sum, is still written because an app of layout 1.0
+// reads only that one. A 1.0 file has only "ancestorShare": it is split so
+// that the shares stay as before when a child's grandparents are known
+// (NameLibrary.SplitOldShare).
 //
 // WHY THESE RULES: a list file is small and only holds names, so reading
 // is lenient: a field this app does not know is ignored (a newer app may
@@ -46,10 +52,10 @@ public static class NameListsFile
     public const string FormatMarker = "worldbuilder-names";
 
     /// <summary>The layout version this app writes ("major.minor"; a newer major is refused).</summary>
-    public const string CurrentVersion = "1.0";
+    public const string CurrentVersion = "1.1";
 
     private const int CurrentMajor = 1;
-    private const int CurrentMinor = 0;
+    private const int CurrentMinor = 1;
 
     // Each part of a list and the name of its field in the file.
     private static readonly (NameKind Kind, string Field)[] Parts =
@@ -80,7 +86,9 @@ public static class NameListsFile
             writer.WriteString("format", FormatMarker);
             writer.WriteString("formatVersion", CurrentVersion);
             writer.WriteString("defaultList", library.DefaultListName);
-            writer.WriteNumber("ancestorShare", library.AncestorSharePercent);
+            writer.WriteNumber("ancestorShare", library.ParentSharePercent + library.GrandparentSharePercent);
+            writer.WriteNumber("parentShare", library.ParentSharePercent);
+            writer.WriteNumber("grandparentShare", library.GrandparentSharePercent);
             writer.WriteStartArray("lists");
             foreach (NameList list in library.Lists)
             {
@@ -134,14 +142,11 @@ public static class NameListsFile
             }
         }
 
-        int share = NameLibrary.DefaultAncestorShare;
-        JsonNode? shareNode = root["ancestorShare"];
-        if (shareNode != null && shareNode.GetValueKind() == JsonValueKind.Number && shareNode.AsValue().TryGetValue(out int read))
-        {
-            share = read;
-        }
-
-        return NameLibrary.From(lists, TextOf(root["defaultList"]) ?? "", share);
+        int oldShare = NumberOf(root["ancestorShare"], NameLibrary.DefaultParentShare + NameLibrary.DefaultGrandparentShare);
+        (int parentStart, int grandparentStart) = NameLibrary.SplitOldShare(oldShare);
+        int parent = NumberOf(root["parentShare"], parentStart);
+        int grandparent = NumberOf(root["grandparentShare"], grandparentStart);
+        return NameLibrary.From(lists, TextOf(root["defaultList"]) ?? "", parent, grandparent);
     }
 
     /// <summary>Reads a file of name lists; a missing file gives an empty library.</summary>
@@ -177,7 +182,7 @@ public static class NameListsFile
 
     /// <summary>True when the text is a file of name lists of a NEWER layout than this app writes (its unknown fields would be lost by saving).</summary>
     /// <param name="text">The file's text.</param>
-    /// <returns>True for a newer version such as "1.1"; false otherwise, also for text that is not such a file.</returns>
+    /// <returns>True for a newer version such as "1.2"; false otherwise, also for text that is not such a file.</returns>
     public static bool IsNewerThanThisApp(string text)
     {
         try
@@ -260,6 +265,17 @@ public static class NameListsFile
         }
 
         return list;
+    }
+
+    // The whole number of a JSON value, or the fallback when missing or not a whole number.
+    private static int NumberOf(JsonNode? node, int fallback)
+    {
+        if (node != null && node.GetValueKind() == JsonValueKind.Number && node.AsValue().TryGetValue(out int read))
+        {
+            return read;
+        }
+
+        return fallback;
     }
 
     // The text of a JSON string, or null for anything else (a number, a list, nothing).

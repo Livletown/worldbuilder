@@ -7,8 +7,8 @@
 // ILineagePresetStore description; the file layout is in subset 2.2
 // (LineagePresetsFile.cs).
 //
-// A COMPUTER WITHOUT THE FILE starts with the presets "Medieval" and
-// "Elves" (LineagePresets.Starting). A file that cannot be read, or that
+// A COMPUTER WITHOUT THE FILE starts with the presets "Medieval",
+// "Elves" and "Modern" (LineagePresets.Starting). A file that cannot be read, or that
 // a newer app wrote, is copied aside before anything could replace it
 // (SettingsFileGuard.cs), as for the name lists.
 
@@ -39,7 +39,7 @@ public sealed class LineagePresetSettings : ILineagePresetStore
     /// <inheritdoc/>
     public LineagePresets Load(out string? problem)
     {
-        return guard.Load(path => LineagePresetsFile.Load(path) ?? LineagePresets.Starting, LineagePresetsFile.IsNewerThanThisApp,
+        return guard.Load(LineagePresetsFile.LoadSettings, LineagePresetsFile.IsNewerThanThisApp,
             LineagePresets.Starting, "lineage presets", out problem);
     }
 
