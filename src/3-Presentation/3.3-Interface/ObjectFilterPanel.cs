@@ -190,6 +190,12 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
             firstLine.Children.Add(addCondition);
         }
 
+        bool oneLine = date != null && !subject.HasFamilies && subject.Attributes == null;  // only a date: one short line
+        if (oneLine)
+        {
+            firstLine.Children.Add(date!);
+        }
+
         firstLine.Children.Add(clear);
         foreach (Control control in firstLine.Children)
         {
@@ -198,7 +204,7 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
 
         StackPanel layout = new StackPanel { Margin = new Thickness(0, 2, 0, 2) };
         layout.Children.Add(firstLine);
-        if (date != null)
+        if (date != null && !oneLine)
         {
             layout.Children.Add(date);
         }

@@ -156,7 +156,7 @@ public sealed partial class ObjectBrowser
         }
 
         Button actions = new Button { Content = "Actions ▾" };
-        ToolTip.SetTip(actions, "Folders, copy, paste, tags, remove... Also with a right-click on the list.");
+        ToolTip.SetTip(actions, "Folders, copy, paste, remove... Also with a right-click on the list.");
         actions.Click += (sender, e) => OpenMenu(actions);  // ObjectBrowserActions.cs
         buttons.Children.Add(actions);
         line.Children.Add(buttons);

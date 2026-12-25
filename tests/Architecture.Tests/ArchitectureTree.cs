@@ -100,8 +100,9 @@ public static class ArchitectureTree
         // category value's list (1.3) and a person's family and lineage
         // (1.9). It changes nothing, so it needs no 1.5; 1.3 and 1.9 must
         // never use it. The lineage generator (spec 5.2) also takes new IDs
-        // for the people it makes from 1.1 (StableIds).
-        new("1-Model/1.10-Generators", Generators, new[] { Geometry, Attributes, Characters }),
+        // for the people it makes from 1.1 (StableIds), and the library of
+        // name lists keeps the user's folders of lists (1.13, 0.59.0).
+        new("1-Model/1.10-Generators", Generators, new[] { Geometry, Attributes, Characters, ListFolders }),
         // 1.11 (parliament view, format 1.24) places the seats of a function
         // and colours them by its holders' lineages or values: it reads the
         // characters (1.9) and the colours of values (1.3), and ExtraFields

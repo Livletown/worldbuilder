@@ -1,8 +1,9 @@
 // NameListsWindow.cs (subset 3.3 Interface)
 //
 // WHAT: the "Name lists" window (spec 5.1 and 5.3), opened by Map > Name
-// lists... On the left, the lists of this computer, a box to make a new
-// one, Remove, Export... and Import... (NameListsWindowFiles.cs). On the
+// lists... On the left, the lists of this computer in the common list
+// (NameListsWindowList.cs, 0.59.0: search, folders, several at once), a box
+// to make a new one, Export... and Import... (NameListsWindowFiles.cs). On the
 // right, the selected list: its name (NameListsWindowRename.cs), five
 // boxes of names, one name per line (male first names, female first names,
 // lineage, state and province names), and "Paste a list..." to add names
@@ -11,8 +12,8 @@
 // grandparent (NameListsWindowShares.cs).
 //
 // WHY THE CHANGES ARE SAVED WHEN THE WINDOW CLOSES OR IS LEFT: the lists
-// are app settings, not part of the map, so they are not undone with
-// Ctrl+Z; the window works on a copy (working) and saves it on Close (or
+// are app settings, not part of the map, so the map's Ctrl+Z does not undo
+// them (the window has a small one of its own); the window works on a copy (working) and saves it on Close (or
 // the window's own close button), and also whenever another window is
 // clicked: the window does not block the main window (ToolWindows.cs), so
 // a Generate button there must already use the lists as typed. A list's
@@ -33,6 +34,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Model.Generators;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -51,7 +53,7 @@ public sealed partial class NameListsWindow : Window
 
     private readonly NameListKeeper keeper;
     private readonly Action<string> status;
-    private readonly ListBox listBox = new ListBox { MinHeight = 200 };
+    private readonly ObjectBrowser browser;
     private readonly StackPanel details = new StackPanel { Spacing = 6 };
     private readonly ComboBox defaultBox = new ComboBox { MinWidth = 200 };
     private readonly TextBlock statusText = new TextBlock { Opacity = 0.75, TextWrapping = TextWrapping.Wrap };
@@ -70,28 +72,12 @@ public sealed partial class NameListsWindow : Window
         this.status = status;
         working = keeper.Library;
         Title = "Name lists";
-        Width = 860;
+        Width = 1000;
         Height = 680;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        listBox.SelectionChanged += (sender, e) =>
-        {
-            if (!filling)
-            {
-                // The list left is read back first (its typed name too: a
-                // rename typed then a click on another list is not lost).
-                string? target = listBox.SelectedItem as string;
-                string? before = shownList;
-                ReadBoxes();
-                if (shownList != before)
-                {
-                    FillLists(target);  // renamed: the list of lists shows the new name
-                }
-                else
-                {
-                    ShowList(target);
-                }
-            }
-        };
+        browser = NameListBrowser.Make(this, Parts, message => statusText.Text = message);
+        browser.SelectionChanged += (sender, e) => OnListsSelected();  // NameListsWindowList.cs
+        KeyDown += OnUndoKey;
         Content = MakeLayout();
         // Closed, not Closing: when the main window is closed, this window
         // hears "closing" first, and the main window may still be kept open
@@ -126,14 +112,20 @@ public sealed partial class NameListsWindow : Window
             }
         };
 
-        StackPanel left = new StackPanel { Spacing = 6, Width = 240 };
-        left.Children.Add(new TextBlock { Text = "Lists", FontWeight = FontWeight.Bold });
-        left.Children.Add(listBox);
+        DockPanel left = new DockPanel { Width = 360 };
+        TextBlock title = new TextBlock { Text = "Lists", FontWeight = FontWeight.Bold, Margin = new Thickness(0, 0, 0, 6) };
+        DockPanel.SetDock(title, Dock.Top);
+        left.Children.Add(title);
+        Control files = MakeFileButtons();  // NameListsWindowFiles.cs
+        files.Margin = new Thickness(0, 6, 0, 0);
+        DockPanel.SetDock(files, Dock.Bottom);
+        left.Children.Add(files);
+        DockPanel.SetDock(newList, Dock.Bottom);
         left.Children.Add(newList);
-        left.Children.Add(MakeFileButtons());  // NameListsWindowFiles.cs
+        left.Children.Add(browser);
 
         DockPanel bottom = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
-        Button close = new Button { Content = "Close", IsDefault = true };
+        Button close = new Button { Content = "Close" };
         close.Click += (sender, e) => Close();
         DockPanel.SetDock(close, Dock.Right);
         bottom.Children.Add(close);
@@ -171,20 +163,25 @@ public sealed partial class NameListsWindow : Window
         statusText.Text = free == name ? "List '" + free + "' made: type names in its boxes, one per line." : "A list is already called '" + name + "': the new one is '" + free + "'.";
     }
 
-    // Refills the list of lists and the default box, then shows one list.
+    // Refills the list of lists and the default box, then shows what is
+    // selected: "select", or for null what was selected before.
     private void FillLists(string? select)
     {
         filling = true;
-        List<string> names = working.ListNames();
-        listBox.ItemsSource = names;
-        listBox.SelectedItem = select != null && names.Contains(select) ? select : null;
+        browser.Reload(select);
+        filling = false;
+        FillDefaults();
+        ShowSelected();  // NameListsWindowList.cs
+    }
+
+    // Fills the "Default list" box.
+    private void FillDefaults()
+    {
         List<string> defaults = new List<string> { FirstListWords };
-        defaults.AddRange(names);
+        defaults.AddRange(working.ListNames());
         defaultBox.ItemsSource = defaults;
         NameList? chosen = working.Find(working.DefaultListName);
         defaultBox.SelectedItem = chosen != null ? chosen.Name : FirstListWords;
-        filling = false;
-        ShowList(listBox.SelectedItem as string);
     }
 
     private const string FirstListWords = "(the first list)";
@@ -199,7 +196,7 @@ public sealed partial class NameListsWindow : Window
         shownList = list?.Name;
         if (list == null)
         {
-            details.Children.Add(new TextBlock { Text = "Make a list on the left (type its name, then Enter), or import one.", TextWrapping = TextWrapping.Wrap });
+            details.Children.Add(new TextBlock { Text = (working.Lists.Count > 0 ? "Pick a list on the left, or make one" : "Make a list on the left") + " (type its name, then Enter), or import one.", TextWrapping = TextWrapping.Wrap });
             return;
         }
 
@@ -214,14 +211,7 @@ public sealed partial class NameListsWindow : Window
 
         Button remove = new Button { Content = "Remove list" };
         ToolTip.SetTip(remove, "Maps that name this list keep its name; Generate then uses another list.");
-        remove.Click += (sender, e) =>
-        {
-            ReadBoxes();  // keeps a default list or a share just chosen
-            working = working.WithoutList(shownList ?? list.Name);
-            shownList = null;
-            FillLists(working.Lists.Count > 0 ? working.Lists[0].Name : null);
-            statusText.Text = "List '" + list.Name + "' removed (it is gone once the window closes).";
-        };
+        remove.Click += (sender, e) => ((IObjectActions)this).Remove(new[] { shownList ?? list.Name });
         StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         buttons.Children.Add(MakePasteButton());  // NameListsWindowPaste.cs
         buttons.Children.Add(remove);

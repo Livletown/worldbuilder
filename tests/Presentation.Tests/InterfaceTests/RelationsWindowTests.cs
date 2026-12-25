@@ -87,11 +87,9 @@ public sealed class RelationsWindowTests
             Assert.Equal(1300, Assert.Single(editor.Characters.Leagues[0].Members).Span.End);
 
             // Joining again from 1250 overlaps the first stay: refused; from 1300 it is a second stay.
-            FindCombo(states, "(choose a league)").SelectedIndex = 0;
             CharactersWindowTests.FindBox(states, "joins at (empty: unknown)").Text = "1250";
             CharactersWindowTests.Press(states, "Join");
             Assert.Contains(CharactersWindowTests.Texts(states), text => text.Contains("is a member twice at once"));
-            FindCombo(states, "(choose a league)").SelectedIndex = 0;
             CharactersWindowTests.FindBox(states, "joins at (empty: unknown)").Text = "1300";
             CharactersWindowTests.Press(states, "Join");
             Assert.Equal(2, editor.Characters.Leagues[0].Members.Count);

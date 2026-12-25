@@ -2,7 +2,7 @@
 //
 // WHAT: what the lists of objects of the open map have in common when they
 // change something (the kinds themselves: CharacterList.cs, LineageList.cs,
-// StateList.cs, AttributeList.cs):
+// StateList.cs, AttributeList.cs, FunctionList.cs, LeagueList.cs, DateList.cs):
 //   - MapFolders: the lists' folders, changed by folder commands;
 //   - MapListActions: runs a command and tells the result; pastes objects
 //     and puts each copy in its folder, as one undo step.
@@ -104,8 +104,13 @@ public abstract class MapListActions : IObjectActions
     /// <inheritdoc />
     public abstract void Remove(IReadOnlyList<string> ids);
 
-    /// <inheritdoc />
-    public abstract void SetTag(IReadOnlyList<string> ids, string tag, bool has);
+    /// <summary>Gives or takes a tag; nothing for a kind of object without tags.</summary>
+    /// <param name="ids">The objects' IDs.</param>
+    /// <param name="tag">The tag.</param>
+    /// <param name="has">True to give it.</param>
+    public virtual void SetTag(IReadOnlyList<string> ids, string tag, bool has)
+    {
+    }
 
     /// <summary>Runs a character command and tells the result.</summary>
     /// <param name="command">The command.</param>
@@ -119,6 +124,15 @@ public abstract class MapListActions : IObjectActions
     /// <summary>Runs an attribute command and tells the result.</summary>
     /// <param name="command">The command.</param>
     protected void Run(IAttributeCommand command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        beforeChange();
+        Tell(Session.Editor.Execute(command));
+    }
+
+    /// <summary>Runs a command on the history's dates and tells the result.</summary>
+    /// <param name="command">The command.</param>
+    protected void Run(ITimeCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
         beforeChange();

@@ -14,6 +14,7 @@ using System.IO;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Generators;
+using Worldbuilder.Model.ListFolders;
 using Worldbuilder.Storage.FilesAndSaving;
 using Worldbuilder.Storage.FormatAndVersions;
 using Xunit;
@@ -102,6 +103,25 @@ public sealed class NameListFileTests
     }
 
     [Fact]
+    public void The_folders_of_lists_are_saved_and_broken_ones_left_out()
+    {
+        FolderBook folders = FolderBook.Empty
+            .WithFolder(new ListFolder("fd-1", FolderLists.NameLists, "North"))
+            .WithFolder(new ListFolder("fd-2", FolderLists.NameLists, "Old") { ParentId = "fd-1", Hidden = true })
+            .WithPlaced(new[] { "Runian names" }, "fd-2");
+        NameLibrary library = NameLibrary.Empty.WithList(NameList.Empty("Runian names")).WithFolders(folders);
+        string text = NameListsFile.ToText(library);
+        FolderBook read = NameListsFile.FromText(text).Folders;
+        Assert.Equal(folders.Folders, read.Folders);
+        Assert.Equal("fd-2", read.PlaceOf("Runian names"));
+        Assert.DoesNotContain("folders", NameListsFile.ToText(library.WithFolders(FolderBook.Empty)));
+
+        NameLibrary broken = NameListsFile.FromText(text.Replace("\"parent\": \"fd-1\"", "\"parent\": \"fd-gone\""));
+        Assert.Empty(broken.Folders.Folders);
+        Assert.Single(broken.Lists);
+    }
+
+    [Fact]
     public void Reading_is_lenient_with_unknown_fields_and_strange_names()
     {
         const string Text = """
@@ -133,7 +153,7 @@ public sealed class NameListFileTests
     [Fact]
     public void A_file_of_a_newer_layout_is_recognised_so_it_can_be_copied_before_saving()
     {
-        Assert.True(NameListsFile.IsNewerThanThisApp("{ \"format\": \"worldbuilder-names\", \"formatVersion\": \"1.2\" }"));
+        Assert.True(NameListsFile.IsNewerThanThisApp("{ \"format\": \"worldbuilder-names\", \"formatVersion\": \"1.3\" }"));
         Assert.True(NameListsFile.IsNewerThanThisApp("{ \"formatVersion\": \"2.0\" }"));
         Assert.False(NameListsFile.IsNewerThanThisApp(NameListsFile.ToText(NameLibrary.Empty)));
         Assert.False(NameListsFile.IsNewerThanThisApp("not JSON"));

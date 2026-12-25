@@ -8,6 +8,8 @@
 //   states       by state above, by tag, by each state attribute
 //   groups       by larger group, by tag
 //   attributes   by kind, by tag
+// (functions, leagues, dates and name lists: in FunctionList.cs, LeagueList.cs,
+// DateList.cs and NameListBrowser.cs, since only their own list uses them)
 // Grouping by the user's own folders is common to all (ObjectTree.ByFolder).
 //
 // AN OBJECT WITH OTHERS UNDER IT (a state with substates, a lineage with
@@ -181,8 +183,10 @@ public static class ListGroupings
         return path.Count == 0 ? InNoGroup : new[] { path };
     }
 
-    // One heading of this name; none for "".
-    private static IReadOnlyList<IReadOnlyList<ListStep>> OneStep(string name)
+    /// <summary>The path of a row that lies under one heading of this name; under none for "".</summary>
+    /// <param name="name">The heading's text.</param>
+    /// <returns>The paths, for <see cref="ListGrouping"/>.</returns>
+    internal static IReadOnlyList<IReadOnlyList<ListStep>> OneStep(string name)
     {
         return name.Length == 0 ? InNoGroup : new[] { new[] { new ListStep(name.ToLowerInvariant(), name) } };
     }

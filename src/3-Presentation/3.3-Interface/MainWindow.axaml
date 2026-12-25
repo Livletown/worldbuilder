@@ -265,6 +265,7 @@
           <MenuItem x:Name="TagsMenuItem" Header="Hide or show by _tag..." Click="OnTagsClick" />
         </MenuItem>
         <MenuItem Header="_Map">
+          <MenuItem x:Name="AllDatesMenuItem" Header="_All history dates..." ToolTip.Tip="Every date in a list: search, folders, copy or delete several" />
           <MenuItem x:Name="NewDateMenuItem" Header="_New history date..." />
           <MenuItem x:Name="ChangeDateMenuItem" Header="_Change this date..." />
           <MenuItem x:Name="DeleteDateMenuItem" Header="_Delete this date" />
@@ -475,6 +476,7 @@
           <ComboBox x:Name="DateBox" Width="240" Margin="0,0,4,0" />
           <Button x:Name="PreviousDateButton" Content="◀" Margin="0,0,2,0" ToolTip.Tip="Previous date (Page Up)" />
           <Button x:Name="NextDateButton" Content="▶" ToolTip.Tip="Next date (Page Down)" />
+          <Button x:Name="AllDatesButton" Content="All dates..." Margin="4,0,0,0" ToolTip.Tip="Every date in a list: search, folders, copy or delete several" />
           <ToggleButton x:Name="HistoryPanelButton" Content="History text" Margin="6,0,0,0" Click="OnHistoryPanelButtonClick"
                         ToolTip.Tip="Show or hide the panel under the map where you write what happens at each date (F4)" />
           <ToggleButton x:Name="TimelinePanelButton" Content="Timeline" Margin="4,0,0,0" Click="OnTimelinePanelButtonClick"

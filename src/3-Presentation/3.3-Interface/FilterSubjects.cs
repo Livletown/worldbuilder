@@ -7,6 +7,9 @@
 //   lineages     yes   (they have none)  founded by the date
 //   states       yes   theirs            with provinces at the date
 //   groups, attributes: the tag only (nothing about them has a date)
+//   functions    no    (they have none)  held at the date (FunctionList.cs)
+//   leagues      no    (they have none)  with members at the date (LeagueList.cs)
+// Dates and name lists have filters of their own (SmallFilters.cs).
 //
 // WHY ONE INTERFACE: the panel then looks and works the same in every list.
 //

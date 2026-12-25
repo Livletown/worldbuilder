@@ -138,5 +138,9 @@ public sealed partial class StatesWindow
         {
             ShowDetails();
         }
+        else
+        {
+            leagueBrowser?.Reload();  // the leagues' list holds no typing: it always follows
+        }
     }
 }

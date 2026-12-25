@@ -4,8 +4,9 @@
 // "Functions..." in the States window. It is built for long lists: a
 // kingdom may have 100 kings (the project owner chose this layout on
 // 2026-12-07, among four).
-//   - on the left, the state's functions, each with its number of
-//     holders; one is shown at a time; under the list, a box to add one;
+//   - on the left, the state's functions in the common list (FunctionList.cs,
+//     0.59.0: search, folders, several at once), each with its number of
+//     holders; under the list, a box to add one;
 //   - on the right, the chosen function: its name, seats and "Head of
 //     state" ("Parliament view..." too for several seats), then a
 //     TABLE of its holders, one line each, that can be searched by name,
@@ -13,6 +14,8 @@
 //     a column title (FunctionsWindowHolders.cs);
 //   - under the table: "Add holder...", and the date generator, "Generate
 //     all dates" with its "until death" tick (FunctionsWindowDates.cs).
+//
+// While several functions are selected, the right side sums them up instead.
 //
 // Every button runs its command at once, one undo step each, like the
 // States window; the map behind shows the result straight away.
@@ -42,6 +45,7 @@ using Avalonia.Threading;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -51,11 +55,11 @@ public sealed partial class FunctionsWindow : Window
     private readonly EditingSession session;
     private readonly string stateId;
     private readonly Action<string> status;
-    private readonly ListBox functionList = new ListBox();
+    private readonly ObjectBrowser browser;
     private readonly DockPanel right = new DockPanel { Margin = new Thickness(12, 0, 0, 0) };
     private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
     private string? shownFunctionId;
-    private bool fillingList;  // true while the list is refilled: its selection events are not the user's
+    private string? toSelect;  // the function to select at the next refresh, or null
 
     private FunctionsWindow(EditingSession session, string stateId, string stateName, Action<string> status)
     {
@@ -63,27 +67,34 @@ public sealed partial class FunctionsWindow : Window
         this.stateId = stateId;
         this.status = status;
         Title = "Functions: " + stateName;
-        Width = 980;
+        Width = 1120;
         Height = 700;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        functionList.SelectionChanged += (sender, e) =>
+        browser = FunctionList.Make(session, stateId, status);
+        browser.SelectionChanged += (sender, e) =>
         {
-            if (!fillingList && functionList.SelectedItem is ListBoxItem item && item.Tag is string id && id != shownFunctionId)
+            IReadOnlyList<string> ids = browser.SelectedIds;
+            if (ids.Count == 1 && ids[0] != shownFunctionId)
             {
-                shownFunctionId = id;
+                shownFunctionId = ids[0];
                 ResetTableChoices();  // FunctionsWindowHolders.cs: a new function starts with no search
-                ShowFunction();
             }
+
+            ShowFunction();
         };
         Content = MakeLayout(stateName);
 
         // Follow every change of the characters while open (see the file header).
         EventHandler follow = (sender, e) => Dispatcher.UIThread.Post(() => Refresh());
         session.Editor.CharactersChanged += follow;
+        session.Editor.FoldersChanged += follow;
+        session.Editor.ShownDateChanged += follow;  // the filter and the groups "at the date shown"
         session.Editor.EditRefused += follow;  // view mode (0.48.0): show the true values again
         Closed += (sender, e) =>
         {
             session.Editor.CharactersChanged -= follow;
+            session.Editor.FoldersChanged -= follow;
+            session.Editor.ShownDateChanged -= follow;
             session.Editor.EditRefused -= follow;
         };
         KeyDown += OnUndoKeys;
@@ -104,6 +115,7 @@ public sealed partial class FunctionsWindow : Window
         ArgumentNullException.ThrowIfNull(session);
         FunctionsWindow window = new FunctionsWindow(session, stateId, stateName, status);
         window.shownFunctionId = functionId;
+        window.toSelect = functionId;
         window.Refresh();
         window.Show(owner);
         return window;
@@ -126,6 +138,7 @@ public sealed partial class FunctionsWindow : Window
     public void ShowFunctionOf(string functionId)
     {
         shownFunctionId = functionId;
+        toSelect = functionId;
         ResetTableChoices();
         Refresh();
     }
@@ -136,14 +149,14 @@ public sealed partial class FunctionsWindow : Window
         Button close = new Button { Content = "Close", IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
         close.Click += (sender, e) => Close();
 
-        DockPanel left = new DockPanel { Width = 250 };
+        DockPanel left = new DockPanel { Width = 390 };
         TextBlock title = new TextBlock { Text = "Functions of " + stateName + ":", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
         DockPanel.SetDock(title, Dock.Top);
         left.Children.Add(title);
         TextBox newFunction = MakeNewFunctionBox();
         DockPanel.SetDock(newFunction, Dock.Bottom);
         left.Children.Add(newFunction);
-        left.Children.Add(functionList);
+        left.Children.Add(browser);
 
         DockPanel content = new DockPanel { Margin = new Thickness(12) };
         DockPanel.SetDock(close, Dock.Bottom);
@@ -166,38 +179,14 @@ public sealed partial class FunctionsWindow : Window
                 e.Handled = true;
                 bool head = session.Editor.Characters.HeadOf(stateId) == null;
                 StateFunction function = new StateFunction(StableIds.NewFunctionId(), stateId, name) { IsHeadOfState = head };
-                shownFunctionId = function.Id;
-                ResetTableChoices();
-                Run(new AddFunctionCommand(function));
-                box.Text = "";
+                if (Run(new AddFunctionCommand(function)))
+                {
+                    toSelect = function.Id;  // selected by the refresh that follows the change
+                    box.Text = "";
+                }
             }
         };
         return box;
-    }
-
-    // Refills the list and the right side from the map as it is now.
-    private void Refresh(string? problem = null)
-    {
-        CharacterBook book = session.Editor.Characters;
-        List<StateFunction> functions = book.FunctionsOf(stateId);
-        if (shownFunctionId == null || book.FindFunction(shownFunctionId) == null)
-        {
-            shownFunctionId = functions.Count > 0 ? functions[0].Id : null;
-        }
-
-        fillingList = true;
-        List<ListBoxItem> items = new List<ListBoxItem>();
-        foreach (StateFunction function in functions)
-        {
-            int count = book.HoldingsOf(function.Id).Count;
-            string text = (function.IsHeadOfState ? "♛ " : "") + function.ShownName + "  (" + count + (count == 1 ? " holder)" : " holders)");
-            items.Add(new ListBoxItem { Content = text, Tag = function.Id });
-        }
-
-        functionList.ItemsSource = items;
-        functionList.SelectedItem = items.Find(item => (string)item.Tag! == shownFunctionId);
-        fillingList = false;
-        ShowFunction(problem);
     }
 
     // Runs a command and says how it went; true when it was done.
@@ -241,16 +230,22 @@ public sealed partial class FunctionsWindow : Window
     }
 
     // The right side: the function's fields, then its holders (FunctionsWindowHolders.cs).
-    private void ShowFunction(string? problem = null)
+    private void ShowFunction()
     {
         right.Children.Clear();
-        problemText.Text = problem ?? "";
+        problemText.Text = "";
+        if (browser.SelectedIds.Count > 1)
+        {
+            ShowSeveral(browser.SelectedIds);
+            return;
+        }
+
         StateFunction? function = shownFunctionId == null ? null : session.Editor.Characters.FindFunction(shownFunctionId);
         if (function == null)
         {
             right.Children.Add(new TextBlock
             {
-                Text = "This state has no function yet. Type one under the list: the first is the head of state (the ruler), for example \"King\".",
+                Text = session.Editor.Characters.FunctionsOf(stateId).Count > 0 ? "Pick a function in the list." : "This state has no function yet. Type one under the list: the first is the head of state (the ruler), for example \"King\".",
                 TextWrapping = TextWrapping.Wrap,
             });
             return;

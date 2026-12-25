@@ -22,6 +22,24 @@ public static class FolderLists
     /// <summary>The list of the attributes of provinces and cities.</summary>
     public const string ProvinceAttributes = "attributes";
 
+    /// <summary>The list of the leagues of states (0.59.0).</summary>
+    public const string Leagues = "leagues";
+
+    /// <summary>The list of the history's dates (0.59.0).</summary>
+    public const string Dates = "dates";
+
+    /// <summary>The name lists of this computer (0.59.0). Their folders are in the app's settings, not in the map file.</summary>
+    public const string NameLists = "name-lists";
+
+    /// <summary>The list of the functions of one state (0.59.0).</summary>
+    /// <param name="stateId">The state's ID.</param>
+    /// <returns>The key, for example "functions/st-1".</returns>
+    public static string Functions(string stateId)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(stateId);
+        return "functions/" + stateId;
+    }
+
     /// <summary>The list of the states of one States attribute.</summary>
     /// <param name="attributeId">The attribute's ID.</param>
     /// <returns>The key, for example "states/at-1".</returns>
