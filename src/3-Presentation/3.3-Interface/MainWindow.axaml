@@ -202,6 +202,26 @@
               <CheckBox x:Name="NamesMenuCheck" IsChecked="False" IsHitTestVisible="False" />
             </MenuItem.Icon>
           </MenuItem>
+          <!-- 0.50.0, format 1.28: one line per state attribute is added after these four (MainWindowSubstates.cs, SubstatesFixedItems). -->
+          <MenuItem x:Name="SubstatesMenuItem" Header="S_ubstates"
+                    ToolTip.Tip="Names vassals and other substates on the map while provinces keep the colour of the state above them (map modes of states)">
+            <MenuItem x:Name="SubstatesShownItem" Header="_Show substate names" InputGesture="Shift+K" Click="OnSubstatesShownClick">
+              <MenuItem.Icon>
+                <CheckBox x:Name="SubstatesShownCheck" IsChecked="False" IsHitTestVisible="False" />
+              </MenuItem.Icon>
+            </MenuItem>
+            <Separator />
+            <MenuItem x:Name="SubstatesNextItem" Header="_Next level down" Click="OnSubstatesNextClick" ToolTip.Tip="The states directly under the state whose colour is shown">
+              <MenuItem.Icon>
+                <CheckBox x:Name="SubstatesNextCheck" IsChecked="True" IsHitTestVisible="False" />
+              </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem x:Name="SubstatesLowestItem" Header="_Lowest states" Click="OnSubstatesLowestClick" ToolTip.Tip="Each province's own state">
+              <MenuItem.Icon>
+                <CheckBox x:Name="SubstatesLowestCheck" IsChecked="False" IsHitTestVisible="False" />
+              </MenuItem.Icon>
+            </MenuItem>
+          </MenuItem>
           <MenuItem x:Name="BordersMenu" Header="_Borders">
             <MenuItem x:Name="AllBordersMenuItem" Header="_Every province border" Click="OnBordersMenuClick">
               <MenuItem.Icon>

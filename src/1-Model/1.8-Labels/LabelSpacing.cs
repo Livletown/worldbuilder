@@ -11,7 +11,8 @@
 // HOW: each name is seen as a row of discs, one per half font size along
 // its path, each as wide as the letters are tall. Two names overlap when
 // any of their discs overlap. Boxes are compared first, so most pairs are
-// dismissed at once.
+// dismissed at once. A name of several lines (LabelLines.cs) has a row of
+// discs per line, and is kept or dropped whole.
 
 using System;
 using System.Collections.Generic;
@@ -47,28 +48,40 @@ public static class LabelSpacing
         });
 
         List<PlacedLabel> kept = new List<PlacedLabel>();
-        List<Discs> keptDiscs = new List<Discs>();
+        List<Discs> keptDiscs = new List<Discs>();  // one per line of each kept name
         foreach (int i in order)
         {
-            Discs discs = DiscsOf(bySize[i].Placement);
-            bool clear = true;
-            foreach (Discs other in keptDiscs)
+            List<Discs> lines = new List<Discs>();
+            foreach (PlacedLabel line in LabelLines.Split(bySize[i]))
             {
-                if (Overlap(discs, other))
-                {
-                    clear = false;
-                    break;
-                }
+                lines.Add(DiscsOf(line.Placement));
             }
 
-            if (clear)
+            if (AllClear(lines, keptDiscs))
             {
                 kept.Add(bySize[i]);
-                keptDiscs.Add(discs);
+                keptDiscs.AddRange(lines);
             }
         }
 
         return kept;
+    }
+
+    // True when no line of a name overlaps a kept one.
+    private static bool AllClear(List<Discs> lines, List<Discs> keptDiscs)
+    {
+        foreach (Discs line in lines)
+        {
+            foreach (Discs other in keptDiscs)
+            {
+                if (Overlap(line, other))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     // The discs along a name's path (see the file header).

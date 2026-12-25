@@ -4,7 +4,7 @@
 // window gives a state a flag from the start and another from 1300 (each
 // one undo step), refuses a file that is not a picture and a start that is
 // not a number; the flag in use at the date shown fills the state's
-// provinces on the map (0.49.0; the "Flags" switch brings the colour
+// provinces on the map (0.51.0; the "Flags" switch brings the colour
 // back), and is in the legend's line and in the side panel; a state
 // without a flag shows none; an opened map's pictures that are not
 // real pictures are not kept.

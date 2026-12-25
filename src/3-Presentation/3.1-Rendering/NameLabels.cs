@@ -56,17 +56,17 @@ public sealed partial class NameLabels
     /// <summary>Draws the names of the shown map mode (making them again first if needed).</summary>
     /// <param name="context">Where to draw.</param>
     /// <param name="shapes">The prepared provinces, or null.</param>
-    /// <param name="colouring">The shown map mode; names come only from one that is also an IRegionNaming.</param>
+    /// <param name="naming">What to name: the shown map mode, or the substates over it (MapPainterSubstates.cs); null for nothing.</param>
     /// <param name="look">How names look, and whether they are shown in this map mode.</param>
     /// <param name="viewport">The current pan and zoom.</param>
     /// <param name="size">The size of the drawing area in pixels.</param>
-    public void Paint(DrawingContext context, ProvinceShapes? shapes, IProvinceColouring colouring, MapLook look, Viewport viewport, Size size)
+    public void Paint(DrawingContext context, ProvinceShapes? shapes, IRegionNaming? naming, MapLook look, Viewport viewport, Size size)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(look);
         ArgumentNullException.ThrowIfNull(viewport);
         LastDrawnCount = 0;
-        if (shapes == null || colouring is not IRegionNaming naming || !look.ShowsNamesIn(naming.ModeKey))
+        if (shapes == null || naming == null || !look.ShowsNamesIn(naming.ModeKey))
         {
             return;
         }
@@ -116,8 +116,11 @@ public sealed partial class NameLabels
         }
     }
 
-    // Makes the names again when anything they depend on changed (see the file header).
-    private void MakeIfOutdated(ProvinceShapes shapes, IRegionNaming naming, MapLook look)
+    /// <summary>Makes the names again when anything they depend on changed (see the file header), without drawing them.</summary>
+    /// <param name="shapes">The prepared provinces.</param>
+    /// <param name="naming">What to name.</param>
+    /// <param name="look">How names look.</param>
+    public void MakeIfOutdated(ProvinceShapes shapes, IRegionNaming naming, MapLook look)
     {
         object? values = naming.ValuesVersion;
         bool upToDate = ReferenceEquals(shapes, madeFromShapes) && shapes.Version == madeFromVersion
@@ -183,11 +186,24 @@ public sealed partial class NameLabels
         return MapLabeller.Label(
             map,
             naming.RegionKeyOf,
-            key => look.Capitals ? naming.NameOfRegion(key, map).ToUpperInvariant() : naming.NameOfRegion(key, map),
+            key => TextOf(naming, key, map, look),
             shapes.FullBorderLine,
-            text => letters.WidthPerSize(text, look.LetterSpacing),
+            line => letters.WidthPerSize(line, look.LetterSpacing),
             look.Shape,
             look.SizeFactor);
+    }
+
+    // The text to write for a region. Only the substates' names (0.50.0) have
+    // several lines; a line break inside any other name is written as a space.
+    private static string TextOf(IRegionNaming naming, string key, ProvinceMap map, MapLook look)
+    {
+        string text = naming.NameOfRegion(key, map);
+        if (naming is not SubstateNaming)
+        {
+            text = text.Replace('\n', ' ');
+        }
+
+        return look.Capitals ? text.ToUpperInvariant() : text;
     }
 
     // True when two looks place names alike: colours, opacity, outline and

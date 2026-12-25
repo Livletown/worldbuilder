@@ -31,7 +31,7 @@
 // Striped provinces (format 1.11, overlapping groups) are drawn by
 // MapPainterStripes.cs. A second map mode, looked at while painting
 // (0.45.0), is drawn by MapPainterReference.cs. Flags that fill the
-// provinces of states (0.49.0) are drawn by MapPainterFlags.cs.
+// provinces of states (0.51.0) are drawn by MapPainterFlags.cs.
 
 using System;
 using System.Collections.Generic;
@@ -250,7 +250,7 @@ public sealed partial class MapPainter
     /// <param name="size">The size of the drawing area in pixels.</param>
     public void PaintNames(DrawingContext context, ProvinceShapes? shapes, Viewport viewport, Size size)
     {
-        Names.Paint(context, shapes, Colouring, Look, viewport, size);
+        PaintNamesAndSubstates(context, shapes, viewport, size);  // MapPainterSubstates.cs
     }
 
     /// <summary>Draws the lone lines and their loose ends on top of the map (see the file header).</summary>

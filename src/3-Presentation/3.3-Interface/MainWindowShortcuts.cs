@@ -12,6 +12,7 @@
 //   - Ctrl+Z: undo; Ctrl+Y or Ctrl+Shift+Z: redo;
 //   - Ctrl+O, Ctrl+S, Ctrl+Shift+S: open, save, save as;
 //   - 1 to 9 and 0: map modes (MainWindowMapModes.cs); L: the legend; K: the names of regions (MainWindowLook.cs);
+//     Shift+K: the names of substates (MainWindowSubstates.cs);
 //   - Page Up / Page Down: previous / next date (MainWindowDates.cs);
 //   - F4: show or hide the history text under the map (MainWindowHistoryPanel.cs);
 //   - one letter picks a tool (step 10c): H pan, D draw, N draw straight,
@@ -53,7 +54,7 @@ public sealed partial class MainWindow
                 return;
             }
 
-            if (!typing && (TryDeleteKey(e) || TryInsertKey(e) || TryMapModeKey(e) || TryNamesKey(e) || TryDateKey(e) || TryToolKey(e)))
+            if (!typing && (TryDeleteKey(e) || TryInsertKey(e) || TryMapModeKey(e) || TryNamesKey(e) || TrySubstatesKey(e) || TryDateKey(e) || TryToolKey(e)))
             {
                 e.Handled = true;
             }

@@ -1,7 +1,8 @@
-# Report: version 0.49.0, flags fill the provinces of states (24 December 2026)
+# Report: version 0.51.0, flags fill the provinces of states (24 December 2026)
 
 The project owner's request: "Flags shouldn't appear as titles either but
 as the 'fill' of provinces instead." No change of the file format.
+(Made as 0.49.0, but 0.50.0 was merged first, so 0.49.0 does not exist.)
 
 ## What was built
 - In the map modes of states, a state's flag (the one in use at the date

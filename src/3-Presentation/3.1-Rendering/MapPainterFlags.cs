@@ -1,7 +1,7 @@
 // MapPainterFlags.cs
 //
 // WHAT: another part of the MapPainter class ("partial class"): the FLAG of
-// a state as the fill of its provinces (0.49.0, the project owner's request
+// a state as the fill of its provinces (0.51.0, the project owner's request
 // of 24 December 2026: flags "shouldn't appear as titles either but as the
 // fill of provinces instead"). In a map mode of states, one flag covers the
 // state's whole territory: it is made just large enough to cover the box

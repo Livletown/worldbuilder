@@ -1,6 +1,6 @@
 // FlagFillTests.cs
 //
-// WHAT: tests of flags as the fill of provinces (0.49.0, MapPainterFlags.cs):
+// WHAT: tests of flags as the fill of provinces (0.51.0, MapPainterFlags.cs):
 // one flag covers a state's whole territory (not one flag per province),
 // cut to the state's shape; a state without a flag keeps its colour; the
 // flag keeps its proportions; borders stay on top; see-through fills and

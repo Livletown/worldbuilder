@@ -28,7 +28,7 @@ public sealed class BackgroundUndoTests
         window.Show();
         try
         {
-            // Otherwise the demo map, still being built, could replace the empty map during the test.
+            // Without this wait, the demo map sometimes arrived in the middle of the test and replaced the map.
             GroupPanelTests.WaitForDemoMap(window);
             window.StartEmptyMap();
             MapView view = window.FindControl<MapView>("MapArea")!;

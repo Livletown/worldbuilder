@@ -138,7 +138,7 @@ public sealed partial class MainWindow
         {
             ToolboxBar, ToolControlsBar, EditMenu, ToolsMenu, HistoryTab, BackgroundTab,
             ImportSharedMenuItem,                                                        // File menu
-            NamesMenuItem, BordersMenu, LookMenuItem, ModeOrderMenuItem, TagsMenuItem,  // View menu: the saved look
+            NamesMenuItem, SubstatesMenuItem, BordersMenu, LookMenuItem, ModeOrderMenuItem, TagsMenuItem,  // View menu: the saved look
             NewDateMenuItem, ChangeDateMenuItem, DeleteDateMenuItem, MapDatesSeparator,  // Map menu
             NewStyleMenuItem, MapStyleSeparator, MakeStatesMenuItem, NameListsMenuItem, MapImageSeparator, ImageMenuItem,
         };
@@ -188,7 +188,7 @@ public sealed partial class MainWindow
         bool on = InViewMode;
         Control[] onlyGreyedHere =
         {
-            FreezeMenuItem, NamesMenuItem, AllBordersMenuItem, FaintBordersMenuItem, ValueBordersMenuItem,
+            FreezeMenuItem, NamesMenuItem, SubstatesMenuItem, AllBordersMenuItem, FaintBordersMenuItem, ValueBordersMenuItem,
             LookMenuItem, ModeOrderMenuItem, TagsMenuItem,  // View menu: the look is saved with the map
             NewDateButton, MirrorLeftRightButton, MirrorUpDownButton,
         };

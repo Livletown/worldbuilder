@@ -1,7 +1,7 @@
 // MainWindowFlags.cs (subset 3.3 Interface)
 //
 // WHAT: another part of the MainWindow class ("partial class"): the switch
-// that fills states with their flags or with their plain colours (0.49.0).
+// that fills states with their flags or with their plain colours (0.51.0).
 // It is in two places that always agree: the "Flags" box on the "Also show"
 // line, and View > "Fill states with their flags".
 //
