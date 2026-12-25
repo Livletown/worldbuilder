@@ -373,6 +373,32 @@ public sealed class CharacterSelectionTests
     }
 
     [AvaloniaFact]
+    public void The_person_selected_comes_back_while_a_year_is_typed_digit_by_digit()
+    {
+        WithWindow("odo", (editor, characters) =>
+        {
+            Choose(AliveBox(characters), 2);
+            TextBox number = CharactersWindowTests.FindBox(characters, "a year, such as 1066");
+            foreach (string typed in new[] { "1", "10", "105", "1050" })
+            {
+                number.Text = typed;
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            Assert.Equal(new[] { "odo" }, Browser(characters).SelectedIds);  // born in 1010: hidden until "1050"
+            Assert.Equal("Odo", CharactersWindowTests.FindBox(characters, "Name").Text);
+
+            // Someone else chosen meanwhile: Odo does not come back.
+            number.Text = "900";
+            Dispatcher.UIThread.RunJobs();
+            Click(characters, "karl", RawInputModifiers.None);
+            number.Text = "1050";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "karl" }, Browser(characters).SelectedIds);
+        });
+    }
+
+    [AvaloniaFact]
     public void The_chosen_date_is_followed_and_attribute_values_can_be_read_at_it()
     {
         WithWindow(null, (editor, characters) =>

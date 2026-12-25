@@ -21,6 +21,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Worldbuilder.Model.Characters;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -31,7 +32,7 @@ public sealed class CharacterChooserWindow : Window
     private readonly CharacterBrowser browser;
     private string? chosenId;
 
-    private CharacterChooserWindow(string title, CharacterBrowser browser)
+    private CharacterChooserWindow(string title, CharacterBrowser browser, string note = "")
     {
         this.browser = browser;
         Title = title;
@@ -57,6 +58,13 @@ public sealed class CharacterChooserWindow : Window
         DockPanel content = new DockPanel { Margin = new Thickness(12) };
         DockPanel.SetDock(buttons, Dock.Bottom);
         content.Children.Add(buttons);
+        if (note.Length > 0)
+        {
+            TextBlock noteText = new TextBlock { Text = note, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+            DockPanel.SetDock(noteText, Dock.Bottom);
+            content.Children.Add(noteText);
+        }
+
         content.Children.Add(browser);
         Content = content;
         Opened += (sender, e) => browser.FocusSearch();
@@ -90,17 +98,20 @@ public sealed class CharacterChooserWindow : Window
         ArgumentNullException.ThrowIfNull(session);
         CharacterFilterPanel filter = new CharacterFilterPanel(session);
         string title = "Who holds " + functionName + "?";
+        string note = "";
         if (start != null)
         {
             filter.StartWithAliveAt(start.Value);
             title = "Who holds " + functionName + " from " + CharacterDate.NumberText(start.Value) + "?";
+            note = "The new holder starts in " + CharacterDate.NumberText(start.Value) + ", whatever year is typed above. You can change it afterwards in the table.";
         }
 
         CharacterBrowser browser = new CharacterBrowser(
-            () => CharacterListing.RowsOf(session.Editor.Characters, filter.AliveAt ?? CharactersWindow.ShownNumber(session.Editor)),
+            // Without a date in the filter, "alive, 34" is told when the new holder starts, else at the date shown.
+            () => CharacterListing.RowsOf(session.Editor.Characters, filter.AliveAt ?? start ?? CharactersWindow.ShownNumber(session.Editor)),
             "character",
             filter);
-        CharacterChooserWindow window = new CharacterChooserWindow(title, browser);
+        CharacterChooserWindow window = new CharacterChooserWindow(title, browser, note);
         await ToolWindows.AskAsync(window, owner);
         return window.chosenId;
     }

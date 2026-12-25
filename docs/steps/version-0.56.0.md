@@ -39,6 +39,9 @@ types (any year), or at one of the map's dates, by its name.
 8 findings, all fixed. The main ones: moving the date could drop the person
 being edited with their typing; ages stayed at the old date after the filter
 was cleared; a missing sentence while no number is typed; more tests.
+A second review, after "Add holder..." was added: 5 findings, all fixed (ages
+in that window after "Clear"; a sentence saying when the holder starts; the
+selected person comes back while a year is typed digit by digit).
 
 `PaintNewValueTests` failed once at random, for a reason older than this
 version: it did not wait for the demo map to be ready. It now does.

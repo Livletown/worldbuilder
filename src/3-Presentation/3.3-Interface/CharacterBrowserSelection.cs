@@ -8,10 +8,14 @@
 // longer selected, so an action never touches people who are not on
 // screen. After a CHANGE OF THE MAP (Reload), a single selected row stays
 // listed even when it no longer matches: someone given a lineage while the
-// list shows "No lineage" must not vanish while being edited (but when only
-// the date asked for in the filter moved, and no typing waits to be saved, they go). Several
+// list shows "No lineage" must not vanish while being edited (but when a
+// date used by the filter moved, and no typing waits to be saved, they go). Several
 // selected rows get no such favour: those that no longer match are dropped,
 // so "Remove these 50 characters" always means 50 people who match.
+//
+// A SINGLE ROW THAT COMES BACK is selected again: while "1050" is typed as
+// a year, the list goes through the years 1, 10 and 105, when the person
+// selected was not born. Choosing any row forgets the one that was hidden.
 
 using System;
 using System.Collections.Generic;
@@ -75,6 +79,30 @@ public sealed partial class CharacterBrowser
         }
 
         ReportSelection();
+    }
+
+    // The rows to select after the list changed: those selected before or, when
+    // none is, the single one hidden earlier, if it is back (see the file header).
+    private IReadOnlySet<string> WithDroppedRow(HashSet<string> selected)
+    {
+        if (selected.Count == 0 && droppedId != null && shown.Exists(row => row.Id == droppedId))
+        {
+            return new HashSet<string>(StringComparer.Ordinal) { droppedId };
+        }
+
+        if (selected.Count == 1)
+        {
+            foreach (string id in selected)
+            {
+                droppedId = shown.Exists(row => row.Id == id) ? null : id;
+            }
+        }
+        else if (selected.Count > 1)
+        {
+            droppedId = null;
+        }
+
+        return selected;
     }
 
     // The row from which Shift+click selects a range (the last one clicked), or null.

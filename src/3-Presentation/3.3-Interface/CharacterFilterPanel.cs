@@ -100,6 +100,12 @@ public sealed class CharacterFilterPanel : UserControl
         get { return alive.Number; }
     }
 
+    /// <summary>The number at which attribute values are read, or null when no condition asks for a date.</summary>
+    public double? ValuesAt
+    {
+        get { return lines.Count > 0 ? Filter.At : null; }
+    }
+
     /// <summary>Starts with only the people alive at a number (the user can change it). Call it before the list is first shown.</summary>
     /// <param name="number">The number, for example 1066.</param>
     public void StartWithAliveAt(double number)

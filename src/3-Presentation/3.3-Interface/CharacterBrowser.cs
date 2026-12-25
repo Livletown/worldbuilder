@@ -47,6 +47,8 @@ public sealed partial class CharacterBrowser : UserControl
     private readonly CharacterFilterPanel? filter;
     private HashSet<string>? filteredIds;  // the rows the filter keeps, or null for all
     private double? filteredAliveAt;       // the date of that filter ("alive at"), or null for none
+    private double? filteredValuesAt;      // the date at which its attribute values are read, or null for none
+    private string? droppedId;             // the selected row last hidden by the search or the filter (CharacterBrowserSelection.cs)
     private bool showing;          // true while the list or its selection is being set
     private List<string> reportedIds = new List<string>();  // the selected rows last told to the owner
 
@@ -68,6 +70,7 @@ public sealed partial class CharacterBrowser : UserControl
         {
             if (!showing)
             {
+                droppedId = null;  // the user chose: nobody hidden comes back any more
                 ReportSelection();
             }
         };
@@ -158,16 +161,17 @@ public sealed partial class CharacterBrowser : UserControl
     /// <summary>
     /// Reads the rows again after a change. The selected rows stay selected;
     /// a single one stays listed even when it no longer matches the search or
-    /// the filter, unless only the filter's date moved
+    /// the filter, unless a date used by the filter moved
     /// (CharacterBrowserSelection.cs says why).
     /// </summary>
     /// <param name="selectId">The row to select afterwards, or null to keep the selected ones.</param>
     /// <param name="selectedIsEdited">True while the selected row's details hold typing not saved yet: the row then stays listed whatever changed.</param>
     public void Reload(string? selectId = null, bool selectedIsEdited = false)
     {
-        double? dateBefore = filteredAliveAt;
+        double? aliveBefore = filteredAliveAt;
+        double? valuesBefore = filteredValuesAt;
         ReadRows();
-        bool dateMoved = filteredAliveAt != dateBefore;  // "alive at the date shown", and another date is shown now
+        bool dateMoved = filteredAliveAt != aliveBefore || filteredValuesAt != valuesBefore;  // the filter follows the date shown, and another one is shown now
         IReadOnlyList<string> selected = SelectedIds;
         Show(selected.Count == 1 && (!dateMoved || selectedIsEdited) ? selected[0] : null);
         if (selectId != null)
@@ -181,6 +185,7 @@ public sealed partial class CharacterBrowser : UserControl
     {
         filteredIds = filter?.KeptIds();
         filteredAliveAt = filter?.AliveAt;
+        filteredValuesAt = filter?.ValuesAt;
         allRows = rowsSource();
     }
 
@@ -204,7 +209,7 @@ public sealed partial class CharacterBrowser : UserControl
                 || (matching.Contains(row.Id) && (filteredIds == null || filteredIds.Contains(row.Id))));
             list.Selection.Clear();  // else Avalonia searches the new list for each row selected: slow for thousands
             list.ItemsSource = shown;
-            SelectInList(selected, anchorId);
+            SelectInList(WithDroppedRow(selected), anchorId);
         }
         finally
         {
