@@ -7,8 +7,8 @@
 //   - how many marriages with people who stay disappear;
 //   - how many functions held (King of..., from... to...) disappear;
 //   - which lineages lose their last member. Only those with no younger
-//     lineage are listed: a lineage that others come from still has a place
-//     in the house view, even without members.
+//     lineage that stays are listed: a lineage that others come from still
+//     has a place in the house view, even without members.
 //
 // WHY: a removal of hundreds of people cannot be checked by eye. It can be
 // undone, but only if its effects are noticed in time.
@@ -22,7 +22,7 @@ namespace Worldbuilder.Model.Characters;
 /// <param name="ChildrenLosingParent">How many people who stay lose a father, a mother or an adoptive parent.</param>
 /// <param name="MarriagesLost">How many marriages between a removed person and one who stays go.</param>
 /// <param name="HoldingsLost">How many functions held by the removed people go.</param>
-/// <param name="EmptiedLineages">The lineages left without any member, and from which no other lineage comes.</param>
+/// <param name="EmptiedLineages">The lineages left without any member, and from which no lineage that stays comes.</param>
 public sealed record RemovalEffects(int ChildrenLosingParent, int MarriagesLost, int HoldingsLost, IReadOnlyList<Lineage> EmptiedLineages)
 {
     /// <summary>Works out the effects of removing some characters.</summary>
@@ -68,15 +68,31 @@ public sealed record RemovalEffects(int ChildrenLosingParent, int MarriagesLost,
             }
         }
 
+        lineagesTouched.ExceptWith(lineagesStaying);
+        return new RemovalEffects(children, marriages, holdings, EmptiedAmong(book, lineagesTouched));
+    }
+
+    // Of the lineages left without members, those from which no lineage that
+    // stays comes. Taking one off can free its older lineage (a cadet house
+    // emptied together with its parent house), so the walk is repeated until
+    // it finds nothing more.
+    private static List<Lineage> EmptiedAmong(CharacterBook book, HashSet<string> withoutMembers)
+    {
         List<Lineage> emptied = new List<Lineage>();
-        foreach (Lineage lineage in book.Lineages)
+        bool foundOne = true;
+        while (foundOne)
         {
-            if (lineagesTouched.Contains(lineage.Id) && !lineagesStaying.Contains(lineage.Id) && book.BranchesOf(lineage.Id).Count == 0)
+            foundOne = false;
+            foreach (Lineage lineage in book.Lineages)
             {
-                emptied.Add(lineage);
+                if (withoutMembers.Contains(lineage.Id) && !emptied.Contains(lineage) && book.BranchesOf(lineage.Id).TrueForAll(emptied.Contains))
+                {
+                    emptied.Add(lineage);
+                    foundOne = true;
+                }
             }
         }
 
-        return new RemovalEffects(children, marriages, holdings, emptied);
+        return emptied;
     }
 }

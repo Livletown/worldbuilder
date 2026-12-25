@@ -2,8 +2,8 @@
 //
 // WHAT: which characters a list keeps, by family and by attributes:
 //   - the family: everyone, the people of one lineage, or the people without
-//     a lineage; with WithSpouses, also their husbands and wives who have no
-//     relatives elsewhere (FamilyMembers.cs);
+//     a lineage; for one lineage, WithSpouses also keeps the husbands and
+//     wives who have no relatives elsewhere (FamilyMembers.cs);
 //   - the attributes: any number of conditions (AttributeCondition), such as
 //     "Religion is Catholic"; a person must meet ALL of them.
 //
@@ -34,7 +34,7 @@ public sealed record CharacterFilter
     /// <summary>True to keep only the people without a lineage (then <see cref="LineageId"/> is not used).</summary>
     public bool NoLineage { get; init; }
 
-    /// <summary>True to also keep the spouses, without relatives elsewhere, of the family's people.</summary>
+    /// <summary>True to also keep the spouses, without relatives elsewhere, of the lineage's people (used only with <see cref="LineageId"/>).</summary>
     public bool WithSpouses { get; init; }
 
     /// <summary>The conditions on attributes; all must be met.</summary>
@@ -65,8 +65,7 @@ public sealed record CharacterFilter
             }
         }
 
-        bool everyone = !NoLineage && LineageId == null;
-        if (WithSpouses && !everyone)
+        if (WithSpouses && LineageId != null && !NoLineage)
         {
             family = FamilyMembers.WithOwnSpouses(book, family);
         }

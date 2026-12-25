@@ -30,6 +30,10 @@ public sealed partial class CharactersWindow
     // How many names are written before "and 230 more".
     private const int NamesListed = 15;
 
+    // The tick of "Also remove the lineages...", kept while the details are
+    // rebuilt (a Ctrl+click, a change of the map); a new selection starts without it.
+    private bool alsoRemoveLineages;
+
     // "Family tree...", "Generate family...", "Select family" and "Remove character".
     private Control MakeLastButtons(Character person)
     {
@@ -61,7 +65,7 @@ public sealed partial class CharactersWindow
             }
         };
         Button family = new Button { Content = "Select family" };
-        ToolTip.SetTip(family, "Selects this person, all their descendants, and the husbands and wives who have no parents or other children on the map. Nothing is changed.");
+        ToolTip.SetTip(family, "Selects this person, all their descendants, and the husbands and wives who have no parents, other marriages or other children on the map. Nothing is changed.");
         family.Click += (sender, e) => browser.SelectRows(FamilyMembers.DescendantsAndSpouses(session.Editor.Characters, person.Id));
         foreach (Button button in new[] { tree, generate, family, remove })
         {
@@ -92,7 +96,9 @@ public sealed partial class CharactersWindow
         {
             Content = Wrapped("Also remove the lineages left without members: " + LineageNames(effects.EmptiedLineages), 1),
             IsVisible = effects.EmptiedLineages.Count > 0,
+            IsChecked = alsoRemoveLineages,
         };
+        withLineages.IsCheckedChanged += (sender, e) => alsoRemoveLineages = withLineages.IsChecked == true;
         details.Children.Add(withLineages);
 
         Button remove = new Button { Content = "Remove these " + ids.Count + " characters", Margin = new Thickness(0, 8, 0, 0) };

@@ -39,6 +39,10 @@ public sealed class CharacterFilterTests
         CharacterBook more = book.WithAdded(new Character("tom", "Tom") { MotherId = "clara" })
             .WithAdded(new Character("ada", "Ada") { AdoptiveParentIds = new List<string> { "louis" } });
         Assert.Equal(new[] { "ada", "hugh", "louis" }, Sorted(FamilyMembers.DescendantsAndSpouses(more, "hugh")));
+
+        // Clara married again, outside the family: she is not only Hugh's wife.
+        CharacterBook widow = book.WithMany(new[] { new Character("ivo", "Ivo") }, new[] { new Marriage("mg-9", "ivo", "clara") });
+        Assert.DoesNotContain("clara", FamilyMembers.DescendantsAndSpouses(widow, "hugh"));
     }
 
     [Fact]
@@ -51,6 +55,12 @@ public sealed class CharacterFilterTests
         // Berta and Clara have children in the lineage only. Emil has a father of his own: he is left out.
         Assert.Equal(new[] { "anna", "berta", "clara", "hugh", "louis", "odo" }, Sorted(new CharacterFilter { LineageId = "ln-capet", WithSpouses = true }.Matching(book)));
         Assert.Equal(new[] { "berta", "clara", "emil", "eva", "karl" }, Sorted(new CharacterFilter { NoLineage = true }.Matching(book)));
+
+        // "No lineage" never brings in a spouse who has one.
+        CharacterBook couple = CharacterBook.Empty.WithLineage(Capet).WithMany(
+            new[] { new Character("odo", "Odo") { LineageId = "ln-capet" }, new Character("berta", "Berta") },
+            new[] { new Marriage("mg-1", "odo", "berta") });
+        Assert.Equal(new[] { "berta" }, Sorted(new CharacterFilter { NoLineage = true, WithSpouses = true }.Matching(couple)));
     }
 
     [Fact]
@@ -120,6 +130,23 @@ public sealed class CharacterFilterTests
         Assert.Empty(RemovalEffects.Of(book, new HashSet<string> { "odo", "hugh" }).EmptiedLineages);
         CharacterBook withBranch = book.WithLineage(new Lineage("ln-valois", "Valois", new MapColour(9, 9, 9)) { FirstParentId = "ln-capet" });
         Assert.Empty(RemovalEffects.Of(withBranch, new HashSet<string> { "odo", "hugh", "anna", "louis" }).EmptiedLineages);
+
+        // The younger house loses its only member in the same removal: both are left empty.
+        CharacterBook both = withBranch.WithAdded(new Character("jean", "Jean") { LineageId = "ln-valois" });
+        RemovalEffects all = RemovalEffects.Of(both, new HashSet<string> { "odo", "hugh", "anna", "louis", "jean" });
+        Assert.Equal(new[] { "ln-valois", "ln-capet" }, all.EmptiedLineages.Select(lineage => lineage.Id));
+    }
+
+    [Fact]
+    public void Functions_held_by_the_removed_people_go_and_are_counted()
+    {
+        CharacterBook book = Family().WithFunction(new StateFunction("fn-king", "st-1", "King"))
+            .WithHolding(new Holding("hd-1", "odo", "fn-king"))
+            .WithHolding(new Holding("hd-2", "hugh", "fn-king"))
+            .WithHolding(new Holding("hd-3", "karl", "fn-king"));
+        HashSet<string> removed = new HashSet<string> { "odo", "hugh" };
+        Assert.Equal(2, RemovalEffects.Of(book, removed).HoldingsLost);
+        Assert.Equal("hd-3", Assert.Single(book.WithRemoved(removed).Holdings).Id);
     }
 
     // The project owner's example: a family made by "Generate family..." by

@@ -7,11 +7,16 @@
 //   - WithOwnSpouses: any set of people, plus those same husbands and wives.
 //
 // WHICH SPOUSES ARE TAKEN: a spouse counts only when they have no relatives
-// elsewhere: no parent is known, and every child of theirs is already in the
-// set. WHY: the lineage generator makes spouses exactly like that, so a
+// elsewhere: no parent is known, and every child and every other husband or
+// wife of theirs is already in the set. WHY: the lineage generator makes spouses exactly like that, so a
 // family made by mistake is found whole; but a princess of another dynasty
 // who married into the family has parents (or other children) of her own,
 // and removing the family must not take her away too.
+//
+// A LIMIT: someone without known parents, children or another marriage, but
+// with a lineage of their own (the childless founder of another house), IS
+// taken: the generator can also give its spouses a lineage, so nothing tells
+// the two apart. The Characters window lists each name with its lineage.
 //
 // WHY NOT ONLY THE LINEAGE: a generated family may have no lineage at all,
 // and its spouses (or some grandchildren) may belong to another one.
@@ -85,11 +90,16 @@ public static class FamilyMembers
         return all;
     }
 
-    // True when the person has no known parent, and no child outside the given people.
+    // True when the person has no known parent, and no child, husband or wife outside the given people.
     private static bool HasNoRelativesOutside(CharacterBook book, string characterId, IReadOnlySet<string> people)
     {
         Character? person = book.Find(characterId);
         if (person == null || person.AllParentIds().Count > 0)
+        {
+            return false;
+        }
+
+        if (book.MarriagesOf(characterId).Exists(marriage => !people.Contains(marriage.OtherThan(characterId))))
         {
             return false;
         }

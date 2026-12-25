@@ -14,7 +14,8 @@
 // lineage, a condition on a removed attribute).
 //
 // HIDDEN ATTRIBUTES are left out unless View > Show hidden is ticked, as in
-// the window's "Set a value" row (CharactersWindowAttributes.cs).
+// the window's "Set a value" row (CharactersWindowAttributes.cs); a condition
+// on an attribute that becomes hidden goes too.
 
 using System;
 using System.Collections.Generic;
@@ -51,7 +52,7 @@ public sealed class CharacterFilterPanel : UserControl
     {
         ArgumentNullException.ThrowIfNull(session);
         this.session = session;
-        ToolTip.SetTip(withSpouses, "Also keeps the husbands and wives of the family who have no parents or other children on the map.");
+        ToolTip.SetTip(withSpouses, "Also keeps the husbands and wives of the family who have no parents, other marriages or other children on the map.");
         ToolTip.SetTip(atShownDate, "Ticked: the value a person has at the date shown in the main window. Not ticked: any value they have at some time.");
         familyBox.SelectionChanged += (sender, e) => Tell();
         withSpouses.IsCheckedChanged += (sender, e) => Tell();
@@ -119,6 +120,7 @@ public sealed class CharacterFilterPanel : UserControl
         conditionLines.Children.Clear();
         filling = true;
         familyBox.SelectedIndex = EveryoneIndex;
+        atShownDate.IsChecked = false;
         filling = false;
         ShowWhatApplies();
     }
@@ -172,7 +174,9 @@ public sealed class CharacterFilterPanel : UserControl
         ShowWhatApplies();
     }
 
-    private static bool SameTexts(List<string> a, List<string> b)
+    // True when both lists hold the same texts in the same order (then a
+    // drop-down list need not be filled again).
+    internal static bool SameTexts(List<string> a, List<string> b)
     {
         bool same = a.Count == b.Count;
         for (int i = 0; same && i < a.Count; i++)
@@ -186,7 +190,7 @@ public sealed class CharacterFilterPanel : UserControl
     // Greys out or hides what has no effect now.
     private void ShowWhatApplies()
     {
-        withSpouses.IsEnabled = familyBox.SelectedIndex > EveryoneIndex;
+        withSpouses.IsEnabled = familyBox.SelectedIndex > NoLineageIndex;
         clear.IsEnabled = familyBox.SelectedIndex > EveryoneIndex || lines.Count > 0;
         addCondition.IsEnabled = OfferedAttributes().Count > 0;
         atShownDate.IsVisible = lines.Count > 0 && CharactersWindow.ShownNumber(session.Editor) != null;

@@ -8,6 +8,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -21,6 +22,7 @@ using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Interface;
 using Xunit;
 
@@ -44,6 +46,9 @@ public sealed class CharacterSelectionTests
             CheckBox withLineage = characters.GetLogicalDescendants().OfType<CheckBox>()
                 .Single(box => box.Content is TextBlock words && words.Text == "Also remove the lineages left without members: Capet");
             withLineage.IsChecked = true;
+            editor.Execute(new ChangeCharacterCommand(editor.Characters.Find("karl")! with { Notes = "x" }));
+            Dispatcher.UIThread.RunJobs();  // the details are made again: the tick stays
+            before = editor.Characters;
             CharactersWindowTests.Press(characters, "Remove these 4 characters");
             Assert.Equal(new[] { "karl", "emil" }, editor.Characters.Characters.Select(person => person.Id));
             Assert.Empty(editor.Characters.Lineages);
@@ -129,6 +134,8 @@ public sealed class CharacterSelectionTests
             family.SelectedIndex = 1;  // no lineage
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(new[] { "berta", "emil", "karl" }, Shown(characters));
+            CheckBox spouses = characters.GetLogicalDescendants().OfType<CheckBox>().Single(box => box.Content as string == "With spouses");
+            Assert.False(spouses.IsEnabled);
             Click(characters, "karl", RawInputModifiers.None);
 
             // Karl gets a lineage: he stays listed while selected, and leaves with the next change once he is not.
@@ -158,6 +165,138 @@ public sealed class CharacterSelectionTests
             characters.Select("odo");
             Assert.Equal("odo", characters.SelectedId);
             Assert.Equal(6, Shown(characters).Length);
+        });
+    }
+
+    [AvaloniaFact]
+    public void People_who_no_longer_match_are_never_selected_with_the_others()
+    {
+        WithWindow(null, (editor, characters) =>
+        {
+            Boxes(characters)[0].SelectedIndex = 1;  // no lineage: Berta, Emil, Karl
+            Dispatcher.UIThread.RunJobs();
+            Click(characters, "karl", RawInputModifiers.None);
+            editor.Execute(new ChangeCharacterCommand(editor.Characters.Find("karl")! with { LineageId = "ln-capet" }));
+            Dispatcher.UIThread.RunJobs();
+            CharactersWindowTests.Press(characters, "Select all shown");
+            Assert.Equal(new[] { "berta", "emil" }, Browser(characters).SelectedIds);
+
+            // Several are selected and one stops matching: that one is dropped.
+            editor.Execute(new ChangeCharacterCommand(editor.Characters.Find("emil")! with { LineageId = "ln-capet" }));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "berta" }, Browser(characters).SelectedIds);
+        });
+    }
+
+    [AvaloniaFact]
+    public void Asking_for_one_person_while_several_are_selected_shows_that_person()
+    {
+        WithWindow("anna", (editor, characters) =>
+        {
+            Click(characters, "karl", RawInputModifiers.Control);
+            _ = CharactersWindow.ShowAsync((Window)characters.Owner!, OpenSession(characters), "anna", message => { });
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "anna" }, Browser(characters).SelectedIds);
+            Assert.Equal("Anna", CharactersWindowTests.FindBox(characters, "Name").Text);
+        });
+    }
+
+    [AvaloniaFact]
+    public void Shift_click_still_starts_from_the_row_clicked_last_after_a_change_of_the_map()
+    {
+        WithWindow(null, (editor, characters) =>
+        {
+            Click(characters, "berta", RawInputModifiers.None);
+            Click(characters, "karl", RawInputModifiers.Shift);
+            Assert.Equal(new[] { "berta", "emil", "hugh", "karl" }, Browser(characters).SelectedIds);
+            editor.Execute(new ChangeCharacterCommand(editor.Characters.Find("odo")! with { Notes = "x" }));
+            Dispatcher.UIThread.RunJobs();
+            Click(characters, "emil", RawInputModifiers.Shift);
+            Assert.Equal(new[] { "berta", "emil" }, Browser(characters).SelectedIds);
+        });
+    }
+
+    [AvaloniaFact]
+    public void Number_and_text_conditions_and_the_date_shown_work_in_the_window()
+    {
+        WithWindow(null, (editor, characters) =>
+        {
+            editor.Execute(new AddCharacterAttributeCommand(AttributeDefinition.MakeNumber("at-wealth", "Wealth",
+                new NumberScale(0, 100, new MapColour(0, 0, 0), new MapColour(9, 9, 9)))));
+            editor.Execute(new AddCharacterAttributeCommand(AttributeDefinition.MakeText("at-nick", "Nickname")));
+            editor.Execute(new SetCharacterValueCommand("odo", "at-wealth", null, AttributeValue.FromNumber(10)));
+            editor.Execute(new SetCharacterValueCommand("karl", "at-wealth", null, AttributeValue.FromNumber(50)));
+            editor.Execute(new SetCharacterValueCommand("karl", "at-nick", null, AttributeValue.FromText("The Wise")));
+            editor.Execute(new AddDateCommand(new HistoryDate("dt-1066", "Year 1066", 1066)));
+            editor.Execute(new AddDateCommand(new HistoryDate("dt-1090", "Year 1090", 1090)));
+            Dispatcher.UIThread.RunJobs();
+
+            // The first list of the line switches the attribute: Faith, Wealth, Nickname.
+            CharactersWindowTests.Press(characters, "+ Attribute");
+            Boxes(characters)[1].SelectedIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "karl", "odo" }, Shown(characters));
+            CharactersWindowTests.FindBox(characters, "from").Text = "20";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "karl" }, Shown(characters));
+            CharactersWindowTests.FindBox(characters, "from").Text = "";
+            CharactersWindowTests.FindBox(characters, "to").Text = "20";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "odo" }, Shown(characters));
+            Boxes(characters)[1].SelectedIndex = 2;
+            Dispatcher.UIThread.RunJobs();
+            CharactersWindowTests.FindBox(characters, "contains...").Text = "wise";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "karl" }, Shown(characters));
+
+            // Hugh is Catholic from 1080 only.
+            Boxes(characters)[1].SelectedIndex = 0;
+            Dispatcher.UIThread.RunJobs();
+            Boxes(characters)[2].SelectedIndex = 3;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "hugh" }, Shown(characters));
+            editor.ShowDate("dt-1066");
+            Dispatcher.UIThread.RunJobs();
+            CheckBox atDate = characters.GetLogicalDescendants().OfType<CheckBox>().Single(box => box.Content as string == "Only values at the date shown");
+            Assert.True(atDate.IsVisible);
+            atDate.IsChecked = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(Shown(characters));
+            editor.ShowDate("dt-1090");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "hugh" }, Shown(characters));
+
+            // The choice filtered on is removed: the condition becomes "any value".
+            AttributeDefinition onlyPagan = AttributeDefinition.MakeCategory("at-faith", "Faith", new[] { new CategoryChoice("cc-pagan", "Pagan", new MapColour(1, 2, 3)) });
+            Assert.True(editor.Execute(new ChangeCharacterAttributeCommand(onlyPagan)).WasDone);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(0, Boxes(characters)[2].SelectedIndex);
+            Assert.Equal(new[] { "odo" }, Shown(characters));
+        });
+    }
+
+    // Selecting and refreshing 5,000 people stays quick (each refresh once
+    // searched the whole list for each selected person).
+    [AvaloniaFact]
+    public void Five_thousand_selected_people_refresh_quickly()
+    {
+        List<CharacterRow> rows = Enumerable.Range(0, 5000)
+            .Select(i => new CharacterRow("ch-" + i, "Person " + i, "", "alive, 1", "")).ToList();
+        WithWindow(null, (editor, characters) =>
+        {
+            CharacterBrowser browser = new CharacterBrowser(() => rows, "character", new CharacterFilterPanel(OpenSession(characters)));
+            Window host = new Window { Content = browser, Width = 400, Height = 500 };
+            host.Show();
+            browser.Reload();
+            CharactersWindowTests.Press(host, "Select all shown");
+            rows = rows.ConvertAll(row => row with { AliveText = "alive, 2" });
+            Stopwatch watch = Stopwatch.StartNew();
+            browser.Reload();
+            watch.Stop();
+            Assert.Equal(5000, browser.SelectedIds.Count);
+            Assert.True(watch.ElapsedMilliseconds < 3000, "The refresh took " + watch.ElapsedMilliseconds + " ms.");
+            TestContext.Current.TestOutputHelper?.WriteLine("Refresh: " + watch.ElapsedMilliseconds + " ms");
+            host.Close();
         });
     }
 
@@ -214,6 +353,11 @@ public sealed class CharacterSelectionTests
         {
             window.Close();
         }
+    }
+
+    private static EditingSession OpenSession(CharactersWindow characters)
+    {
+        return ((MainWindow)characters.Owner!).Session!;
     }
 
     private static CharacterBrowser Browser(CharactersWindow characters)

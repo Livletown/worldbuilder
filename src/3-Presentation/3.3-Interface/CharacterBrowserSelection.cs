@@ -6,9 +6,11 @@
 //
 // WHICH ROWS STAY SELECTED: a row hidden by a new search or filter is no
 // longer selected, so an action never touches people who are not on
-// screen. But after a CHANGE OF THE MAP the selected rows stay listed even
-// when they no longer match (Reload): someone given a lineage while the
-// list shows "No lineage" must not vanish while being edited.
+// screen. After a CHANGE OF THE MAP (Reload), a single selected row stays
+// listed even when it no longer matches: someone given a lineage while the
+// list shows "No lineage" must not vanish while being edited. Several
+// selected rows get no such favour: those that no longer match are dropped,
+// so "Remove these 50 characters" always means 50 people who match.
 
 using System;
 using System.Collections.Generic;
@@ -63,7 +65,7 @@ public sealed partial class CharacterBrowser
         showing = true;
         try
         {
-            SelectInList(ids);
+            SelectInList(ids, null);
         }
         finally
         {
@@ -73,8 +75,21 @@ public sealed partial class CharacterBrowser
         ReportSelection();
     }
 
-    // Selects the shown rows with these IDs, and scrolls to the first one.
-    private void SelectInList(IReadOnlySet<string> ids)
+    // The row from which Shift+click selects a range (the last one clicked), or null.
+    private string? AnchorId
+    {
+        get
+        {
+            int index = list.Selection.AnchorIndex;
+            return index >= 0 && index < shown.Count ? shown[index].Id : null;
+        }
+    }
+
+    // Selects the shown rows with these IDs. "anchorId" is the row clicked
+    // last, kept as the start of the next Shift+click; null when the rows
+    // are chosen by code. Scrolls to the first row, except when the user is
+    // picking several: the list would jump away from where they are.
+    private void SelectInList(IReadOnlySet<string> ids, string? anchorId)
     {
         int first = -1;
         using (list.Selection.BatchUpdate())
@@ -90,7 +105,13 @@ public sealed partial class CharacterBrowser
             }
         }
 
-        if (first >= 0)
+        int anchor = anchorId == null ? -1 : shown.FindIndex(row => row.Id == anchorId);
+        if (anchor >= 0)
+        {
+            list.Selection.AnchorIndex = anchor;
+        }
+
+        if (first >= 0 && (ids.Count == 1 || anchorId == null))
         {
             list.ScrollIntoView(first);
         }

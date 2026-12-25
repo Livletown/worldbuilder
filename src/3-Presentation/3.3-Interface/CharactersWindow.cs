@@ -91,7 +91,7 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
         KeyDown += OnUndoKeys;  // CharactersWindowFields.cs
     }
 
-    /// <summary>The selected character (the first one when several are), or null.</summary>
+    /// <summary>The selected character (the highest in the list when several are), or null.</summary>
     public string? SelectedId
     {
         get { return browser.SelectedRow?.Id; }
@@ -221,6 +221,7 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
             return;
         }
 
+        alsoRemoveLineages = false;
         Character? person = session.Editor.Characters.Find(browser.SelectedRow?.Id);
         if (person == null)
         {

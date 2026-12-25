@@ -102,7 +102,11 @@ public sealed partial class CharacterBrowser : UserControl
 
             Button selectAll = new Button { Content = "Select all shown", Margin = new Thickness(0, 4, 0, 0) };
             ToolTip.SetTip(selectAll, "Selects everyone the search and the filter leave. Ctrl+click adds or takes out one person, Shift+click selects a range.");
-            selectAll.Click += (sender, e) => list.Selection.SelectAll();
+            selectAll.Click += (sender, e) =>
+            {
+                Show();  // a row kept listed by Reload although it no longer matches goes first
+                list.Selection.SelectAll();
+            };
             DockPanel.SetDock(selectAll, Dock.Right);
             bottom.Children.Add(selectAll);
         }
@@ -119,10 +123,10 @@ public sealed partial class CharacterBrowser : UserControl
     /// <summary>Raised when other rows (or none) are selected.</summary>
     public event EventHandler? SelectionChanged;
 
-    /// <summary>The selected row (the first one when there are several), or null.</summary>
+    /// <summary>The selected row (the highest one in the list when there are several), or null.</summary>
     public CharacterRow? SelectedRow
     {
-        get { return list.SelectedItem as CharacterRow; }
+        get { return list.Selection.SelectedItems.Count > 0 ? list.Selection.SelectedItems[0] as CharacterRow : null; }
     }
 
     /// <summary>The rows shown now (after the search and the filter), in order.</summary>
@@ -145,28 +149,30 @@ public sealed partial class CharacterBrowser : UserControl
     }
 
     /// <summary>
-    /// Reads the rows again after a change. The selected rows stay selected
-    /// and listed (see the file header), unless another one is asked for.
+    /// Reads the rows again after a change. The selected rows stay selected;
+    /// a single one stays listed even when it no longer matches the search or
+    /// the filter (CharacterBrowserSelection.cs says why).
     /// </summary>
     /// <param name="selectId">The row to select afterwards, or null to keep the selected ones.</param>
     public void Reload(string? selectId = null)
     {
         allRows = rowsSource();
         filteredIds = filter?.KeptIds();
-        Show(SelectedIds);
+        IReadOnlyList<string> selected = SelectedIds;
+        Show(selected.Count == 1 ? selected[0] : null);
         if (selectId != null)
         {
             SelectRows(new HashSet<string>(StringComparer.Ordinal) { selectId });
         }
     }
 
-    // Shows the rows matching the search and the filter, plus those in
-    // "alwaysListed". Swapping the list clears and sets the selection; the
+    // Shows the rows matching the search and the filter, plus the one
+    // with the ID "alwaysListed". Swapping the list clears and sets the selection; the
     // owner hears of it once, and only if other rows are now selected.
-    private void Show(IReadOnlyList<string>? alwaysListed = null)
+    private void Show(string? alwaysListed = null)
     {
         HashSet<string> selected = new HashSet<string>(SelectedIds, StringComparer.Ordinal);
-        HashSet<string> always = new HashSet<string>(alwaysListed ?? Array.Empty<string>(), StringComparer.Ordinal);
+        string? anchorId = AnchorId;
         HashSet<string> matching = new HashSet<string>(StringComparer.Ordinal);
         foreach (CharacterRow row in CharacterListing.Matching(allRows, SearchText))
         {
@@ -176,10 +182,11 @@ public sealed partial class CharacterBrowser : UserControl
         showing = true;
         try
         {
-            shown = allRows.FindAll(row => always.Contains(row.Id)
+            shown = allRows.FindAll(row => row.Id == alwaysListed
                 || (matching.Contains(row.Id) && (filteredIds == null || filteredIds.Contains(row.Id))));
+            list.Selection.Clear();  // else Avalonia searches the new list for each row selected: slow for thousands
             list.ItemsSource = shown;
-            SelectInList(selected);
+            SelectInList(selected, anchorId);
         }
         finally
         {

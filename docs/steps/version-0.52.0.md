@@ -10,7 +10,7 @@ In the Characters window (Map > Characters...):
 - **Several people at once**: Ctrl+click (Cmd on a Mac) adds or takes out one
   person, Shift+click a range, "Select all shown" everyone listed.
 - **Select family**: one person, all their descendants (adopted ones too),
-  and the spouses with no parents and no other children on the map.
+  and the spouses with no parents, other marriages or other children on the map.
 - **Remove these N characters**: one undo step. Above the button: who, how
   many people who stay lose a parent, marriages and functions lost, and a box
   to also remove the lineages left without members.
@@ -27,7 +27,7 @@ In the Characters window (Map > Characters...):
 - A generated family is not only a lineage: it may have none, and its
   spouses may belong to another one. "Select family" follows the family
   links instead, so the family is found whole (tested on generated ones).
-- A spouse with parents, or with children elsewhere, belongs to another
+- A spouse with parents, or with children or another marriage elsewhere, belongs to another
   family too, so they are not taken.
 - People hidden by a new search or filter are no longer selected: nobody is
   ever removed without being on screen.
@@ -40,7 +40,19 @@ In the Characters window (Map > Characters...):
 ## Not done
 - Changing several people at once (same lineage or same attribute value for
   all): only removing works on several.
+- "Select family" also takes a childless spouse without known parents who
+  founded another house: nothing tells them from a generated spouse. The
+  names are listed with their lineage, and Ctrl+click takes one out.
 - The filter is not in the small "choose a person" windows, and is not saved.
+
+## Review (separate session, without the writer's context)
+11 findings, all acted on. The main ones: people who no longer matched the
+filter could still be taken by "Select all shown"; "No lineage" brought in
+spouses who had one; asking for a person while several were selected did
+nothing; a remarried widow counted as family; the list jumped and Shift+click
+lost its start after a change; slow refresh with thousands selected; a house
+and its emptied branch were not both offered for removal. The founder of
+another house is written down instead (see "Not done").
 
 ## What to try in the app
 1. Select a founder, "Generate family...", Keep.

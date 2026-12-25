@@ -24,6 +24,7 @@ public sealed class CharacterFilterLine : UserControl
     private readonly ComboBox attributeBox = new ComboBox { MinWidth = 120, MaxWidth = 200 };
     private readonly StackPanel valueSlot = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
     private List<AttributeDefinition> offered = new List<AttributeDefinition>();
+    private List<string> attributeNames = new List<string>();  // as in the first drop-down list
     private AttributeDefinition attribute;
     private bool filling;  // true while the controls are set by code, not by the user
 
@@ -79,7 +80,13 @@ public sealed class CharacterFilterLine : UserControl
 
         filling = true;
         offered = nowOffered;
-        attributeBox.ItemsSource = nowOffered.ConvertAll(known => known.Name.Length > 0 ? known.Name : "(no name)");
+        List<string> names = nowOffered.ConvertAll(known => known.Name.Length > 0 ? known.Name : "(no name)");
+        if (!CharacterFilterPanel.SameTexts(names, attributeNames))
+        {
+            attributeNames = names;
+            attributeBox.ItemsSource = names;
+        }
+
         attributeBox.SelectedIndex = index;
         filling = false;
         if (!ReferenceEquals(attribute, nowOffered[index]))
