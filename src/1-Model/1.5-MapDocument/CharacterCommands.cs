@@ -99,7 +99,7 @@ public sealed class ChangeCharacterCommand : ICharacterCommand
 
         return sameAdoptive && a.Name == b.Name && a.Sex == b.Sex && a.Birth == b.Birth && a.Death == b.Death
             && a.FatherId == b.FatherId && a.MotherId == b.MotherId && a.OutOfWedlock == b.OutOfWedlock && a.Notes == b.Notes
-            && a.LineageId == b.LineageId && TagList.Same(a.Tags, b.Tags);
+            && a.LineageId == b.LineageId && a.PortraitFileName == b.PortraitFileName && TagList.Same(a.Tags, b.Tags);
     }
 }
 

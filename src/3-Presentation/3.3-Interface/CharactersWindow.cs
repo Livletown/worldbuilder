@@ -10,6 +10,7 @@
 //     saved together by "Save changes" (one undo step), and also when
 //     another button is used or another person picked, so typing is never
 //     lost (CharactersWindowFields.cs);
+//   - the portrait, a PNG or JPEG picture (CharactersWindowPortrait.cs);
 //   - the family (CharactersWindowFamily.cs): father, mother, adoptive
 //     parents, spouses with their marriage and divorce dates, children,
 //     "Add child";
@@ -245,6 +246,7 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
             details.Children.Add(new TextBlock { Text = when, Opacity = 0.75 });
         }
 
+        details.Children.Add(MakePortraitArea(person));  // CharactersWindowPortrait.cs
         details.Children.Add(MakeFieldsArea(person));
         details.Children.Add(MakeFamilyArea(person));  // CharactersWindowFamily.cs
         details.Children.Add(MakeAttributesArea(person));  // CharactersWindowAttributes.cs

@@ -7,7 +7,8 @@
 //       "died": 1080, "notes": "The Wise" },
 //     { "id": "ch-2", "name": "Adela", "sex": "female" },
 //     { "id": "ch-3", "name": "Hugh", "father": "ch-1", "mother": "ch-2", "born": 1058,
-//       "adoptiveParents": ["ch-4"], "outOfWedlock": true, "lineage": "ln-1" } ],
+//       "adoptiveParents": ["ch-4"], "outOfWedlock": true, "lineage": "ln-1",
+//       "portrait": "portrait-3f9a0c1d2e4b.png" } ],
 //   "marriages": [
 //     { "id": "mg-1", "spouses": ["ch-1", "ch-2"], "married": 1055, "divorced": 1070,
 //       "divorcedText": "around 1070" } ]
@@ -22,6 +23,10 @@
 // lists (format 1.18) in StateAttributesJson.cs, the "relationKinds",
 // "relations" and "leagues" lists (format 1.19) in RelationsJson.cs, the
 // "flags" list (format 1.20) in FlagsJson.cs.
+// "portrait" (format 1.29) is the plain file name of a picture beside the
+// map file (written and read by subset 2.2, PictureFiles.cs). A name with a
+// folder or of another kind is refused, so a map can never make the app
+// read a file outside its own folder.
 //
 // WHY THESE RULES (the project owner's file rules, CLAUDE.md, step 12):
 //   - unknown fields inside a character or a marriage are KEPT (Extras),
@@ -61,6 +66,7 @@ internal static partial class CharactersJson
     private const string OutOfWedlock = "outOfWedlock";
     private const string Notes = "notes";
     private const string LineageField = "lineage";
+    private const string Portrait = "portrait";
     private const string Spouses = "spouses";
     private const string Married = "married";
     private const string MarriedText = "marriedText";
@@ -70,7 +76,7 @@ internal static partial class CharactersJson
     private static readonly string[] KnownInCharacter =
     {
         FieldNames.Id, FieldNames.Name, SexField, Born, BornText, Died, DiedText, Father, Mother, AdoptiveParents, OutOfWedlock, Notes, LineageField,
-        CharacterAttributesJson.Values, FieldNames.Tags,
+        CharacterAttributesJson.Values, Portrait, FieldNames.Tags,
     };
 
     private static readonly string[] KnownInMarriage = { FieldNames.Id, Spouses, Married, MarriedText, Divorced, DivorcedText };
@@ -159,6 +165,7 @@ internal static partial class CharactersJson
 
         WriteOptionalText(writer, Notes, character.Notes.Length > 0 ? character.Notes : null);
         WriteOptionalText(writer, LineageField, character.LineageId);
+        WriteOptionalText(writer, Portrait, character.PortraitFileName);
         CharacterAttributesJson.WriteValues(writer, character);
         WriteTags(writer, character.Tags);
         WriteKeptFields(writer, character);

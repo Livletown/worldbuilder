@@ -16,10 +16,10 @@
 //   3f9a....map.json        the autosaved map
 //   3f9a....background.png  its background image, if any
 //   3f9a....original.txt    the path of the user's own file, if any
-//   flag-0b1c2d3e4f5a.svg   its flags' pictures (format 1.20), named after
+//   flag-0b1c2d3e4f5a.svg   its flags' pictures and portraits, named after
 //                           their content and so shared by every slot;
 //                           those no slot uses any more are deleted once
-//                           they are an hour old (FlagFiles.DeleteUnused:
+//                           they are an hour old (PictureFiles.DeleteUnused:
 //                           never one another running app has just written)
 // The lock tells two running copies of the app apart: a copy whose lock can
 // be taken belongs to an app that is no longer running, so it is left over.
@@ -78,7 +78,7 @@ public sealed class AutosaveStore : IDisposable
             SafeFileWriter.Write(PathOf(sessionId, OriginalEnding), stream => stream.Write(bytes, 0, bytes.Length));
 
             // The image goes beside the copy, named after it, like any save.
-            await MapFileStore.SaveWithImageAsync(content, mapPath);
+            await MapFileStore.SaveWithImageAsync(content, mapPath, privateFolder: true);
         });
     }
 
@@ -207,6 +207,6 @@ public sealed class AutosaveStore : IDisposable
             }
         }
 
-        FlagFiles.DeleteUnused(folder, TimeSpan.FromHours(1));
+        PictureFiles.DeleteUnused(folder, TimeSpan.FromHours(1));
     }
 }

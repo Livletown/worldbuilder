@@ -9,7 +9,7 @@
 // "passwords.txt" a private file inside it (which the next save would copy
 // beside the map). So only plain names (no folders) with an allowed ending
 // are accepted, and never a Windows device name such as "CON". Background
-// images (subset 1.5, BackgroundImage.cs) and flags of states (subset 1.9,
+// images (subset 1.5, BackgroundImage.cs) flags of states and portraits (subset 1.9,
 // StateFlag.cs, format 1.20) both use this check, each with its own endings.
 //
 // WHY IN GEOMETRY: like ExtraFields and StableIds, it is a small helper that

@@ -12,6 +12,8 @@
 //     still his parents' son;
 //   - marriages between two copied people. A marriage with someone who was
 //     not copied is not doubled: they would be married twice;
+//   - the portrait: its file NAME. The list carries the picture itself to
+//     another map (CharacterList.cs, subset 3.3);
 //   - functions held are not copied: a throne does not get a second king.
 //   - a value of an attribute the target map does not have is left out.
 
@@ -64,6 +66,7 @@ public static class CharacterCopies
                 OutOfWedlock = person.OutOfWedlock,
                 LineageId = target.FindLineage(person.LineageId)?.Id,
                 Values = FittingValues(person, target),
+                PortraitFileName = person.PortraitFileName,
                 Tags = person.Tags,
                 Notes = person.Notes,
                 Extras = person.Extras,

@@ -82,8 +82,8 @@ public static class CharacterList
         return ListGroupings.OfCharacters(session.Editor.Characters, at, session.ShowHidden);
     }
 
-    // The characters copied, with the book they were in then.
-    private sealed record Copied(IReadOnlyList<string> Ids, CharacterBook Book);
+    // The characters copied, with the book they were in then, and that map's portraits (file name to bytes).
+    private sealed record Copied(IReadOnlyList<string> Ids, CharacterBook Book, IReadOnlyDictionary<string, byte[]> Portraits);
 
     private sealed class CharacterActions : MapListActions
     {
@@ -94,7 +94,18 @@ public static class CharacterList
 
         public override object Copy(IReadOnlyList<string> ids)
         {
-            return new Copied(ids, Session.Editor.Characters);
+            CharacterBook book = Session.Editor.Characters;
+            Dictionary<string, byte[]> portraits = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+            foreach (string id in ids)
+            {
+                string? name = book.Find(id)?.PortraitFileName;
+                if (name != null && Session.Portraits.Bytes.TryGetValue(name, out byte[]? bytes))
+                {
+                    portraits[name] = bytes;
+                }
+            }
+
+            return new Copied(ids, book, portraits);
         }
 
         public override bool CanPaste(object copied)
@@ -105,6 +116,11 @@ public static class CharacterList
         public override IReadOnlyCollection<string> Paste(object copied, string? folderId)
         {
             Copied from = (Copied)copied;
+            foreach (KeyValuePair<string, byte[]> portrait in from.Portraits)
+            {
+                Session.Portraits.TryAdd(portrait.Key, portrait.Value);  // another map does not have the picture yet
+            }
+
             Dictionary<string, string> newIds = new Dictionary<string, string>();
             return PasteInFolders(
                 () =>

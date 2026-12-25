@@ -42,7 +42,7 @@ public interface IMapFiles
     /// </summary>
     /// <param name="path">The file's path.</param>
     /// <param name="target">The open map's dates.</param>
-    /// <returns>The shared parts (a map with no provinces) and the flag pictures found beside the file.</returns>
+    /// <returns>The shared parts (a map with no provinces) and the flags and portraits found beside the file.</returns>
     /// <exception cref="Exception">The file cannot be read or is not a valid map; the message says why, in plain words.</exception>
     Task<MapWithImage> OpenForImportAsync(string path, Timeline target);
 

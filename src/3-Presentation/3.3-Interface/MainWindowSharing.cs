@@ -76,7 +76,7 @@ public sealed partial class MainWindow
 
         try
         {
-            await files.SaveAsync(new MapWithImage(shared, null, null, session.Flags.Bytes), path);
+            await files.SaveAsync(new MapWithImage(shared, null, null, session.PictureBytes()), path);
         }
         catch (Exception problem)
         {
@@ -130,8 +130,8 @@ public sealed partial class MainWindow
             return false;
         }
 
-        // The flags' pictures, saved beside this map at the next save.
-        session.Flags.AddAll(shared.FlagBytes);
+        // The flags' pictures and the portraits, saved beside this map at the next save.
+        session.KeepPictures(shared.Map.Characters, shared.PictureBytes);
         MessageText.Text = "Imported " + shared.Map.Characters.Characters.Count + " characters and " + CountStates(shared.Map.Attributes)
             + " states" + (targetStatesId == null ? "" : " into the chosen States attribute (kinds of link with the same name are shared)")
             + ". They own no province here yet: paint them in. Undo takes the import back.";
