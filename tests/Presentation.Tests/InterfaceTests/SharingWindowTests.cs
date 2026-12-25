@@ -74,7 +74,7 @@ public sealed class SharingWindowTests
             Assert.Contains("Exported 1 characters and 1 states", Message(window));
             MapWithImage exported = files.Saved["/maps/people.map.json"];
             Assert.Empty(exported.Map.Provinces);
-            Assert.Single(exported.FlagBytes);
+            Assert.Single(exported.PictureBytes);
 
             // A new map imports them (the pretend files keep the IDs; the real ones give new IDs).
             window.StartEmptyMap();

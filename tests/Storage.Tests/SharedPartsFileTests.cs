@@ -111,7 +111,7 @@ public sealed class SharedPartsFileTests : IDisposable
         Assert.Equal(book.Functions[0].Id, book.Holdings[0].FunctionId);
         Assert.Equal(book.Characters[0].Id, book.Holdings[0].CharacterId);
         Assert.Equal(france.Id, book.Flags[0].StateId);
-        Assert.Equal(Svg, shared.FlagBytes["flag-aaaaaaaaaaaa.svg"]);
+        Assert.Equal(Svg, shared.PictureBytes["flag-aaaaaaaaaaaa.svg"]);
 
         // Fields from a newer app are kept.
         string saved = MapJsonWriter.Write(map);
@@ -144,13 +144,13 @@ public sealed class SharedPartsFileTests : IDisposable
         Map shared = SharedParts.Of(whole.Map);
         string exported = Path.Combine(folder, "export", "people.map.json");
         Directory.CreateDirectory(Path.GetDirectoryName(exported)!);
-        await MapFileStore.SaveWithImageAsync(new MapWithImage(shared, null, null, whole.FlagBytes), exported);
+        await MapFileStore.SaveWithImageAsync(new MapWithImage(shared, null, null, whole.PictureBytes), exported);
         Assert.True(File.Exists(Path.Combine(folder, "export", "flag-aaaaaaaaaaaa.svg")));
 
         MapWithImage again = await SharedPartsFile.LoadForImportAsync(exported, Timeline.Empty);
         Assert.Equal(2, again.Map.Characters.Characters.Count);
         Assert.Equal(2, again.Map.Attributes.Attributes[0].States.Count);
-        Assert.Single(again.FlagBytes);
+        Assert.Single(again.PictureBytes);
     }
 
     [Fact]

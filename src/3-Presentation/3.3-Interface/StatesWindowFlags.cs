@@ -12,7 +12,7 @@
 //
 // WHERE THE PICTURE GOES: the session keeps its bytes (EditingSessionFlags.cs)
 // under a name made from its content; the next save writes it as a file
-// beside the map file (subset 2.2, FlagFiles.cs). The map itself only
+// beside the map file (subset 2.2, PictureFiles.cs). The map itself only
 // stores that name.
 
 using System;

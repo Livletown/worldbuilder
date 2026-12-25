@@ -13,9 +13,11 @@
 // A state without a head-of-state function, or nobody holding it then,
 // says so in one grey line.
 //
-// WHY A BADGE AND NOT A PORTRAIT: characters have no pictures; initials on
-// the person's colour (CharacterColours, the colour of the "Rulers" map
-// mode) make each ruler recognisable at a glance and match the map.
+// A ruler with a portrait (format 1.29) has it in the round badge, larger.
+//
+// WHY INITIALS WITHOUT A PORTRAIT: letters on the person's colour
+// (CharacterColours, the colour of the "Rulers" map mode) make each ruler
+// recognisable at a glance and match the map.
 
 using System;
 using System.Collections.Generic;
@@ -24,6 +26,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Attributes;
 
@@ -34,6 +37,12 @@ public sealed partial class StatePanel
 {
     // The diameter of a ruler's round badge, in pixels.
     private const double BadgeSize = 38;
+
+    // The same with a portrait: a face needs more room than two letters.
+    private const double PortraitBadgeSize = 56;
+
+    /// <summary>Gives the portrait of a character's ID (null for none); set by the main window.</summary>
+    public Func<string, Bitmap?> PortraitOf { get; set; } = characterId => null;
 
     // The heading, then one block per ruler, or a line saying there is none.
     private Control MakeRulerPart(StateSummary summary, Func<double, string> numberText)
@@ -76,7 +85,7 @@ public sealed partial class StatePanel
     private Control MakeRulerBlock(RulerSummary ruler, Func<double, string> numberText)
     {
         DockPanel block = new DockPanel();
-        Control badge = MakeBadge(ruler.Name, ruler.Colour);
+        Control badge = MakeBadge(ruler.Name, ruler.Colour, PortraitOf(ruler.CharacterId));
         DockPanel.SetDock(badge, Dock.Left);
         block.Children.Add(badge);
 
@@ -141,11 +150,17 @@ public sealed partial class StatePanel
         return line;
     }
 
-    // A round badge with the person's initials, white or dark after the colour's lightness.
-    private static Control MakeBadge(string name, MapColour colour)
+    // A round badge with the person's portrait, or else their initials, white or dark after the colour's lightness.
+    private static Control MakeBadge(string name, MapColour colour, Bitmap? portrait)
     {
-        Grid badge = new Grid { Width = BadgeSize, Height = BadgeSize, Margin = new Thickness(0, 2, 10, 0), VerticalAlignment = VerticalAlignment.Top };
-        badge.Children.Add(new Ellipse { Fill = BrushOf(colour), Stroke = new SolidColorBrush(Color.FromArgb(0x50, 0, 0, 0)), StrokeThickness = 1 });
+        double size = portrait == null ? BadgeSize : PortraitBadgeSize;
+        Grid badge = new Grid { Width = size, Height = size, Margin = new Thickness(0, 2, 10, 0), VerticalAlignment = VerticalAlignment.Top };
+        badge.Children.Add(new Ellipse { Fill = portrait == null ? BrushOf(colour) : FamilyTreeDrawing.PortraitBrush(portrait), Stroke = new SolidColorBrush(Color.FromArgb(0x50, 0, 0, 0)), StrokeThickness = 1 });
+        if (portrait != null)
+        {
+            return badge;
+        }
+
         badge.Children.Add(new TextBlock
         {
             Text = InitialsOf(name),

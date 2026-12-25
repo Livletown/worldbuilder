@@ -74,7 +74,7 @@ public static class MapFileStore
     /// file first (named after the map, see BackgroundFiles), then the map,
     /// which names that copy. When the image bytes are missing, the map keeps
     /// its old image name and no image is written. The flags' pictures
-    /// (format 1.20) are written beside it first too (FlagFiles).
+    /// (format 1.20) and the portraits (format 1.29) are written beside it first too (PictureFiles).
     /// </summary>
     /// <param name="content">The map (a read-only snapshot) and its image's bytes.</param>
     /// <param name="filePath">The map file to create or replace.</param>
@@ -86,7 +86,7 @@ public static class MapFileStore
         ArgumentNullException.ThrowIfNull(filePath);
         return Task.Run(() =>
         {
-            FlagFiles.WriteBeside(content, filePath);  // flag pictures keep their names (format 1.20)
+            PictureFiles.WriteBeside(content, filePath);  // flags and portraits keep their names
             MapDocument map = BackgroundFiles.WriteBeside(content, filePath);
             Save(map, filePath);
         });
@@ -107,9 +107,9 @@ public static class MapFileStore
 
     /// <summary>
     /// Opens a map file and the background image beside it, and its flags'
-    /// pictures (format 1.20). A missing image does not stop the map from
+    /// pictures (format 1.20) and portraits (format 1.29). A missing image does not stop the map from
     /// opening: its bytes are then null (see MapWithImage.IsImageMissing);
-    /// a missing flag picture is left out of MapWithImage.FlagBytes.
+    /// a missing flag or portrait is left out of MapWithImage.PictureBytes.
     /// </summary>
     /// <param name="filePath">The file to open.</param>
     /// <param name="upgrades">Upgrades files of older major versions (subset 2.3), or null for none.</param>
@@ -124,7 +124,7 @@ public static class MapFileStore
         {
             MapDocument map = Load(filePath, upgrades);
             byte[]? image = BackgroundFiles.ReadBeside(map, filePath);
-            return new MapWithImage(map, image, BackgroundFiles.ReadOthersBeside(map, filePath), FlagFiles.ReadBeside(map, filePath));
+            return new MapWithImage(map, image, BackgroundFiles.ReadOthersBeside(map, filePath), PictureFiles.ReadBeside(map, filePath));
         });
     }
 

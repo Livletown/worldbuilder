@@ -172,9 +172,34 @@ internal static partial class CharactersJson
             OutOfWedlock = item.Has(OutOfWedlock) && item.TrueOrFalse(OutOfWedlock),
             Notes = OptionalText(item, Notes),
             LineageId = ReadOptionalId(item, LineageField, problems),
+            PortraitFileName = ReadPortrait(item, problems),
             Values = CharacterAttributesJson.ReadValues(item, attributes, problems),
             Extras = item.Extras(kept),
         };
+    }
+
+    // The portrait's file name, or null when there is none (or a wrong one: then a problem is added).
+    private static string? ReadPortrait(JsonFieldReader item, List<string> problems)
+    {
+        if (!item.Has(Portrait))
+        {
+            return null;
+        }
+
+        int before = problems.Count;
+        string name = item.Text(Portrait);
+        if (problems.Count > before)
+        {
+            return null;  // not a text: already a problem
+        }
+
+        if (!CharacterPortrait.IsPortraitFileName(name))
+        {
+            problems.Add(JsonFieldReader.Join(item.Path, Portrait) + ": '" + name + "' is not a plain .png or .jpg file name (no folders allowed)");
+            return null;
+        }
+
+        return name;
     }
 
     private static Marriage? ReadMarriage(JsonFieldReader item, List<string> problems)

@@ -58,7 +58,7 @@ public static class SharedPartsFile
         ArgumentNullException.ThrowIfNull(filePath);
         ArgumentNullException.ThrowIfNull(target);
         MapWithImage whole = await MapFileStore.LoadWithImageAsync(filePath, upgrades);
-        return await Task.Run(() => new MapWithImage(WithNewIds(SharedParts.Of(whole.Map), target), null, null, whole.FlagBytes));
+        return await Task.Run(() => new MapWithImage(WithNewIds(SharedParts.Of(whole.Map), target), null, null, whole.PictureBytes));
     }
 
     /// <summary>The shared parts of a map with new IDs (see the file header).</summary>

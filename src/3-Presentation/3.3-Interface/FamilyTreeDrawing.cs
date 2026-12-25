@@ -8,7 +8,8 @@
 //   - spouses: a double line between the two boxes.
 // The person in the middle has a thicker frame; people not alive at the
 // date shown are paler. A thin band at the top of a box has the colour of
-// the person's lineage (format 1.14), so houses can be told apart at a
+// the person's lineage (format 1.14), and their portrait (format 1.29) is on
+// the left of the box when they have one, so houses can be told apart at a
 // glance. A click on a box calls back with that person.
 //
 // WHY SHAPES ON A CANVAS (not one big picture): each box is a control, so
@@ -28,6 +29,7 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Worldbuilder.Model.Characters;
 
@@ -41,6 +43,9 @@ public sealed class FamilyTreeDrawing
 
     /// <summary>Height of a box, in pixels.</summary>
     public const double BoxHeight = 62;
+
+    /// <summary>Width of a portrait in a box, in pixels.</summary>
+    public const double PortraitWidth = 42;
 
     private const double SlotWidth = 180;    // box width plus the gap between boxes
     private const double RowHeight = 110;    // box height plus the room for lines
@@ -59,8 +64,10 @@ public sealed class FamilyTreeDrawing
     /// <param name="tree">The laid-out tree.</param>
     /// <param name="shownNumber">The number of the date shown (ages, paler boxes), or null for none.</param>
     /// <param name="clicked">Called with a person's ID when their box is clicked.</param>
-    public FamilyTreeDrawing(CharacterBook book, FamilyTree tree, double? shownNumber, Action<string> clicked)
+    /// <param name="portraitOf">Gives the portrait of a character's ID (null for none).</param>
+    public FamilyTreeDrawing(CharacterBook book, FamilyTree tree, double? shownNumber, Action<string> clicked, Func<string, Bitmap?> portraitOf)
     {
+        ArgumentNullException.ThrowIfNull(portraitOf);
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(tree);
         ArgumentNullException.ThrowIfNull(clicked);
@@ -75,7 +82,7 @@ public sealed class FamilyTreeDrawing
             Character? person = book.Find(box.CharacterId);
             if (person != null)
             {
-                DrawBox(box, person, book.FindLineage(person.LineageId), shownNumber, clicked);
+                DrawBox(box, person, book.FindLineage(person.LineageId), shownNumber, clicked, portraitOf(person.Id));
             }
         }
     }
@@ -117,7 +124,7 @@ public sealed class FamilyTreeDrawing
         FocusCentre = new Point(focus.X + BoxWidth / 2, focus.Y + BoxHeight / 2);
     }
 
-    private void DrawBox(TreeBox box, Character person, Lineage? lineage, double? shownNumber, Action<string> clicked)
+    private void DrawBox(TreeBox box, Character person, Lineage? lineage, double? shownNumber, Action<string> clicked, Bitmap? portrait)
     {
         StackPanel text = new StackPanel { Spacing = 1, HorizontalAlignment = HorizontalAlignment.Center };
         text.Children.Add(new TextBlock { Foreground = TextBrush, Text = person.ShownName, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center });
@@ -142,7 +149,7 @@ public sealed class FamilyTreeDrawing
             BorderThickness = new Thickness(box.Role == TreeRole.Focus ? 3 : 1),
             CornerRadius = new CornerRadius(6),
             Opacity = alive ? 1 : 0.55,
-            Child = WithLineageBand(text, lineage),
+            Child = WithLineageBand(text, lineage, portrait),
             Cursor = new Cursor(StandardCursorType.Hand),
             Tag = person.Id,
         };
@@ -156,8 +163,8 @@ public sealed class FamilyTreeDrawing
         Canvas.Children.Add(frame);
     }
 
-    // The box's text under a thin band of the lineage's colour (no band without a lineage).
-    private static Control WithLineageBand(Control text, Lineage? lineage)
+    // The box's text under a thin band of the lineage's colour (no band without a lineage), with the portrait on the left (when there is one).
+    private static Control WithLineageBand(Control text, Lineage? lineage, Bitmap? portrait)
     {
         DockPanel inside = new DockPanel { Margin = new Thickness(0) };
         Border band = new Border
@@ -170,9 +177,34 @@ public sealed class FamilyTreeDrawing
         };
         DockPanel.SetDock(band, Dock.Top);
         inside.Children.Add(band);
+        if (portrait != null)
+        {
+            Border picture = new Border
+            {
+                Width = PortraitWidth,
+                Margin = new Thickness(3, 2, 0, 3),
+                CornerRadius = new CornerRadius(3),
+                Background = PortraitBrush(portrait),
+            };
+            DockPanel.SetDock(picture, Dock.Left);
+            inside.Children.Add(picture);
+        }
+
         Border padded = new Border { Padding = new Thickness(4, 0, 4, 4), Child = text };
         inside.Children.Add(padded);
         return inside;
+    }
+
+    /// <summary>
+    /// A brush that fills a shape with a portrait: the picture covers the
+    /// whole shape and what is too much is cut, at the bottom rather than at
+    /// the top, where the head usually is.
+    /// </summary>
+    /// <param name="portrait">The portrait.</param>
+    /// <returns>The brush.</returns>
+    public static IBrush PortraitBrush(Bitmap portrait)
+    {
+        return new ImageBrush(portrait) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Center, AlignmentY = AlignmentY.Top };
     }
 
     private void DrawLine(TreeLine line)

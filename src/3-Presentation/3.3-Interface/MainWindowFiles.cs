@@ -100,7 +100,7 @@ public sealed partial class MainWindow
             UpdateTitle();
             MessageText.Text = (content.IsImageMissing
                 ? "Opened. Its background image \"" + content.Map.Background!.FileName + "\" was not found beside the map file."
-                : "Opened " + System.IO.Path.GetFileName(path) + ".") + MissingFlagsNote();
+                : "Opened " + System.IO.Path.GetFileName(path) + ".") + MissingPicturesNote();
             return true;
         }
         catch (Exception problem)
@@ -131,7 +131,7 @@ public sealed partial class MainWindow
 
         EditingSession savedSession = session;
         long changeCount = session.Editor.ChangeCount;
-        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes, otherBytes, session.Flags.Bytes);
+        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes, otherBytes, session.PictureBytes());
         MessageText.Text = "Saving...";
         saving = true;
         try
@@ -182,7 +182,7 @@ public sealed partial class MainWindow
         IMapFiles service = files;
         string? original = currentPath;
         autosavedChangeCount = session.Editor.ChangeCount;
-        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes, otherBytes, session.Flags.Bytes);
+        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes, otherBytes, session.PictureBytes());
         QueueAutosaveWork(async () =>
         {
             try
@@ -208,7 +208,7 @@ public sealed partial class MainWindow
         IMapFiles service = files;
         string? original = currentPath;
         autosavedChangeCount = session.Editor.ChangeCount;
-        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes, otherBytes, session.Flags.Bytes);
+        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes, otherBytes, session.PictureBytes());
         bool written = false;
         QueueAutosaveWork(async () =>
         {
@@ -232,8 +232,8 @@ public sealed partial class MainWindow
         MapEditor editor = new MapEditor(content.Map);
         StartSession(editor, content.ImageBytes, content.OtherImageBytes);
 
-        // The flags' pictures (format 1.20); bytes that are not a picture are not kept.
-        session!.Flags.AddAll(content.FlagBytes);
+        // The flags (format 1.20) and portraits (format 1.29); bytes that are not a picture are not kept.
+        session!.KeepPictures(content.Map.Characters, content.PictureBytes);
         if (editor.Map.ProvinceCount == 0)
         {
             // Nothing to fit the view on: show the background, or the usual area.
@@ -245,26 +245,13 @@ public sealed partial class MainWindow
         StatusText.Text = $"{editor.Map.ProvinceCount:N0} provinces.";
     }
 
-    // " 2 flag pictures were not found beside the map file or could not be shown." (or "" when every flag the map uses has its picture).
-    private string MissingFlagsNote()
+    // " 2 pictures (flags or portraits) were not found beside..." (or "" when the map has all its pictures).
+    private string MissingPicturesNote()
     {
-        if (session == null)
-        {
-            return "";
-        }
-
-        HashSet<string> missing = new HashSet<string>(StringComparer.Ordinal);
-        foreach (StateFlag flag in session.Editor.Characters.Flags)
-        {
-            if (session.Flags.Find(flag.FileName) == null)
-            {
-                missing.Add(flag.FileName);
-            }
-        }
-
-        return missing.Count == 0
+        int missing = session == null ? 0 : session.CountMissingPictures();
+        return missing == 0
             ? ""
-            : " " + missing.Count + (missing.Count == 1 ? " flag picture was" : " flag pictures were") + " not found beside the map file or could not be shown.";
+            : " " + missing + (missing == 1 ? " picture (flag or portrait) was" : " pictures (flags or portraits) were") + " not found beside the map file or could not be shown.";
     }
 
     // A new map in the window: no file yet, nothing unsaved, nothing to
