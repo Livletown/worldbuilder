@@ -8,6 +8,11 @@
 // window keeps one keeper for all the maps it opens and hands it to each
 // editing session (EditingSession.Names).
 //
+// THE LIST PICKED BY HAND (PickedList): the drop-down list "Names from"
+// beside every Generate button (NameListChooser.cs). It is one choice for the
+// whole app, kept until the app closes and not saved: at the next start the
+// choice is automatic again, so a list picked months ago never surprises.
+//
 // NOT UNDONE BY CTRL+Z: the lists are app settings, not part of the map;
 // the Name lists window saves them when it closes (Close button).
 
@@ -20,6 +25,7 @@ namespace Worldbuilder.Presentation.Interface;
 public sealed class NameListKeeper
 {
     private readonly INameListStore store;
+    private string pickedName = "";  // the list picked by hand, "" for the automatic choice
 
     /// <summary>Reads the lists from a store.</summary>
     /// <param name="store">Where the lists are kept; null keeps them in memory only.</param>
@@ -33,6 +39,34 @@ public sealed class NameListKeeper
     /// <summary>The lists and settings now.</summary>
     public NameLibrary Library { get; private set; }
 
+    /// <summary>The list picked by hand for the Generate buttons, or null for the automatic choice (NameListChoice).</summary>
+    public NameList? PickedList
+    {
+        get { return Library.Find(pickedName); }
+    }
+
+    /// <summary>Raised after the lists or the list picked by hand changed (the drop-down lists then follow).</summary>
+    public event EventHandler? Changed;
+
+    /// <summary>Picks a list by hand for the Generate buttons.</summary>
+    /// <param name="listName">The list's name, or "" for the automatic choice.</param>
+    public void Pick(string listName)
+    {
+        pickedName = listName ?? "";
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Keeps the pick on a list the user renames (called before Replace gives the library with the new name).</summary>
+    /// <param name="oldName">The list's name until now.</param>
+    /// <param name="newName">Its new name.</param>
+    public void FollowRename(string oldName, string newName)
+    {
+        if (string.Equals(pickedName, oldName, StringComparison.OrdinalIgnoreCase))
+        {
+            pickedName = newName;
+        }
+    }
+
     /// <summary>Why the saved lists could not be read at start, or null.</summary>
     public string? LoadProblem { get; }
 
@@ -43,6 +77,12 @@ public sealed class NameListKeeper
     {
         ArgumentNullException.ThrowIfNull(library);
         Library = library;
+        if (PickedList == null)
+        {
+            pickedName = "";  // the list picked was removed: automatic again
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
 
         // The saved lists could not be read at start and the user made no
         // list since: nothing is written over the file (it may still be

@@ -1,11 +1,12 @@
 // NameLibrary.cs
 //
-// WHAT: all the name lists of this computer, plus two settings (spec 5.1
+// WHAT: all the name lists of this computer, plus a few settings (spec 5.1
 // and 5.3):
 //   - DefaultListName: the list used when no culture value or lineage
 //     names one ("" = the first list);
-//   - AncestorSharePercent: how often a child is named after a parent or
-//     grandparent, for example 30 (%).
+//   - ParentSharePercent and GrandparentSharePercent: how often a child is
+//     named after a parent, and how often after a grandparent, for example
+//     10 (%) and 20 (%); the other children get a name from a list.
 // The app keeps one library in its own settings file (subset 4.3), so the
 // lists are there for every map on this computer; export and import give
 // them to friends or another computer.
@@ -19,6 +20,15 @@
 // whose name is already used comes in as "Runian names (2)", so nothing
 // the user had is replaced without asking.
 //
+// WHY 10 AND 20 AT FIRST: until 0.51.0 there was ONE share, 30 %, spread
+// evenly over the father and the two grandfathers of a boy (the mother and
+// the two grandmothers of a girl), so 10 % parent and 20 % grandparent give
+// the same shares as before when the grandparents are known. SplitOldShare
+// does this for any old share.
+//
+// WHY THE TWO SHARES TOGETHER NEVER PASS 100 %: each child gets one name, so
+// "80 % after a parent and 50 % after a grandparent" cannot both be true.
+//
 // A library is never changed: "With..." methods return a changed copy.
 
 using System;
@@ -27,23 +37,27 @@ using System.Collections.Generic;
 namespace Worldbuilder.Model.Generators;
 
 /// <summary>
-/// The name lists of this computer and the two naming settings (see the file header).
+/// The name lists of this computer and the naming settings (see the file header).
 /// Example: <c>NameLibrary.Empty.WithList(NameList.Empty("Runian names"))</c>.
 /// </summary>
 public sealed class NameLibrary
 {
-    /// <summary>The share used before the user sets one (the spec's example).</summary>
-    public const int DefaultAncestorShare = 30;
+    /// <summary>The share of children named after a parent before the user sets one (see the file header).</summary>
+    public const int DefaultParentShare = 10;
 
-    private NameLibrary(IReadOnlyList<NameList> lists, string defaultListName, int ancestorShare)
+    /// <summary>The share of children named after a grandparent before the user sets one.</summary>
+    public const int DefaultGrandparentShare = 20;
+
+    private NameLibrary(IReadOnlyList<NameList> lists, string defaultListName, int parentShare, int grandparentShare)
     {
         Lists = lists;
         DefaultListName = defaultListName;
-        AncestorSharePercent = ancestorShare;
+        ParentSharePercent = parentShare;
+        GrandparentSharePercent = grandparentShare;
     }
 
     /// <summary>A library without lists (what a new computer starts with).</summary>
-    public static NameLibrary Empty { get; } = new NameLibrary(new List<NameList>(), "", DefaultAncestorShare);
+    public static NameLibrary Empty { get; } = new NameLibrary(new List<NameList>(), "", DefaultParentShare, DefaultGrandparentShare);
 
     /// <summary>The lists, in the order the user sees them.</summary>
     public IReadOnlyList<NameList> Lists { get; }
@@ -51,8 +65,11 @@ public sealed class NameLibrary
     /// <summary>The name of the default list, or "" for "the first list".</summary>
     public string DefaultListName { get; }
 
-    /// <summary>How often (0 to 100 %) a child is named after a parent or grandparent.</summary>
-    public int AncestorSharePercent { get; }
+    /// <summary>How often (0 to 100 %) a child is named after a parent.</summary>
+    public int ParentSharePercent { get; }
+
+    /// <summary>How often (0 to 100 %) a child is named after a grandparent; with ParentSharePercent, 100 % at most.</summary>
+    public int GrandparentSharePercent { get; }
 
     /// <summary>Finds a list by its name.</summary>
     /// <param name="name">The name, for example "Runian names" (null or "" finds nothing).</param>
@@ -114,7 +131,7 @@ public sealed class NameLibrary
             copy.Add(list);
         }
 
-        return new NameLibrary(copy, DefaultListName, AncestorSharePercent);
+        return new NameLibrary(copy, DefaultListName, ParentSharePercent, GrandparentSharePercent);
     }
 
     /// <summary>A copy without one list (the default goes back to "the first list" if it was this one).</summary>
@@ -125,7 +142,7 @@ public sealed class NameLibrary
         List<NameList> copy = new List<NameList>(Lists);
         copy.RemoveAll(list => string.Equals(list.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
         bool wasDefault = string.Equals(DefaultListName, name.Trim(), StringComparison.OrdinalIgnoreCase);
-        return new NameLibrary(copy, wasDefault ? "" : DefaultListName, AncestorSharePercent);
+        return new NameLibrary(copy, wasDefault ? "" : DefaultListName, ParentSharePercent, GrandparentSharePercent);
     }
 
     /// <summary>A copy where one list has a new name (the default follows it).</summary>
@@ -144,7 +161,7 @@ public sealed class NameLibrary
         List<NameList> copy = new List<NameList>(Lists);
         copy[copy.IndexOf(list)] = list.Renamed(newName);
         bool wasDefault = string.Equals(DefaultListName, list.Name, StringComparison.OrdinalIgnoreCase);
-        return new NameLibrary(copy, wasDefault ? newName.Trim() : DefaultListName, AncestorSharePercent);
+        return new NameLibrary(copy, wasDefault ? newName.Trim() : DefaultListName, ParentSharePercent, GrandparentSharePercent);
     }
 
     /// <summary>A copy with another default list.</summary>
@@ -152,15 +169,28 @@ public sealed class NameLibrary
     /// <returns>The changed copy.</returns>
     public NameLibrary WithDefaultList(string name)
     {
-        return new NameLibrary(Lists, (name ?? "").Trim(), AncestorSharePercent);
+        return new NameLibrary(Lists, (name ?? "").Trim(), ParentSharePercent, GrandparentSharePercent);
     }
 
-    /// <summary>A copy with another share of children named after an ancestor.</summary>
-    /// <param name="percent">The share; below 0 counts as 0, above 100 as 100.</param>
-    /// <returns>The changed copy.</returns>
-    public NameLibrary WithAncestorShare(int percent)
+    /// <summary>A copy with other shares of children named after a parent and after a grandparent.</summary>
+    /// <param name="parentPercent">The parents' share; below 0 counts as 0, above 100 as 100.</param>
+    /// <param name="grandparentPercent">The grandparents' share; brought down when both together pass 100.</param>
+    /// <returns>The changed copy. Example: 80 and 50 become 80 and 20.</returns>
+    public NameLibrary WithNameShares(int parentPercent, int grandparentPercent)
     {
-        return new NameLibrary(Lists, DefaultListName, Math.Clamp(percent, 0, 100));
+        int parent = Math.Clamp(parentPercent, 0, 100);
+        int grandparent = Math.Clamp(grandparentPercent, 0, 100 - parent);
+        return new NameLibrary(Lists, DefaultListName, parent, grandparent);
+    }
+
+    /// <summary>Splits the single share of versions before 0.52.0 into two (one third parent, the rest grandparent; see the file header).</summary>
+    /// <param name="ancestorPercent">The old share, 0 to 100 (outside values are brought back in).</param>
+    /// <returns>The two shares. Example: 30 gives 10 and 20.</returns>
+    public static (int Parent, int Grandparent) SplitOldShare(int ancestorPercent)
+    {
+        int whole = Math.Clamp(ancestorPercent, 0, 100);
+        int parent = (whole + 1) / 3;  // one third, rounded to the nearest whole number
+        return (parent, whole - parent);
     }
 
     /// <summary>
@@ -201,11 +231,12 @@ public sealed class NameLibrary
     /// <summary>Builds a library from its parts (used when reading the settings file).</summary>
     /// <param name="lists">The lists; a later list whose name is taken is renamed (see FreeName).</param>
     /// <param name="defaultListName">The default list's name, or "".</param>
-    /// <param name="ancestorSharePercent">The share, 0 to 100 (outside values are brought back in).</param>
+    /// <param name="parentShare">The share of children named after a parent (see WithNameShares).</param>
+    /// <param name="grandparentShare">The share of children named after a grandparent.</param>
     /// <returns>The library.</returns>
-    public static NameLibrary From(IEnumerable<NameList> lists, string defaultListName, int ancestorSharePercent)
+    public static NameLibrary From(IEnumerable<NameList> lists, string defaultListName, int parentShare, int grandparentShare)
     {
         NameLibrary library = Empty.WithImported(lists);
-        return library.WithDefaultList(defaultListName).WithAncestorShare(ancestorSharePercent);
+        return library.WithDefaultList(defaultListName).WithNameShares(parentShare, grandparentShare);
     }
 }

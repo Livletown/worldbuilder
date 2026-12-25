@@ -71,6 +71,7 @@ public sealed partial class NameListsWindow
         }
 
         working = renamed;
+        keeper.FollowRename(list.Name, wanted);  // "Names from" stays on this list
         shownList = wanted;
         statusText.Text = "Renamed to '" + wanted + "'. Maps naming '" + list.Name + "' must be given the new name in their windows.";
     }

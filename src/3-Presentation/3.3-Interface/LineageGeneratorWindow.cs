@@ -4,9 +4,9 @@
 // opened by "Generate family..." in the Characters window for the
 // selected character (the founder):
 //   - on the left, the numbers (generations, children per couple,
-//     lifespan...), the presets ("Medieval", "Elves", saved, removed,
+//     lifespan...), the presets ("Medieval", "Elves", "Modern", saved, removed,
 //     exported, imported: LineageGeneratorWindowSettings.cs), the spouses'
-//     lineage and the seed;
+//     lineage, the name list ("Names from") and the seed;
 //   - on the right, the PREVIEW: the generated family as an indented tree,
 //     with a lock box on each person (LineageGeneratorWindowPreview.cs);
 //   - "Generate" makes the family of the seed in the box (the same seed,
@@ -175,6 +175,7 @@ public sealed partial class LineageGeneratorWindow : Window
             FounderBirthIfUnknown = birth.Value,
             ShownNumber = shown,
             SpouseLineageId = SpouseLineageId(),
+            PickedList = session.Names.PickedList,
             Previous = family,
             Locked = new List<string>(locked),
         };

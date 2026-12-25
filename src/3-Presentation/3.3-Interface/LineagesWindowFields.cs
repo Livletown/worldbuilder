@@ -101,6 +101,7 @@ public sealed partial class LineagesWindow
         StackPanel area = new StackPanel { Spacing = 4 };
         // Generate (format 1.17): a lineage name from its list, put in the name box.
         area.Children.Add(NameGeneration.BoxWithButton(
+            session.Names,
             boxes.Name,
             avoid => NameGeneration.ForLineage(session, (session.Editor.Characters.FindLineage(lineage.Id) ?? lineage) with { NameList = boxes.ReadNameList() }, avoid),
             message => statusText.Text = message));

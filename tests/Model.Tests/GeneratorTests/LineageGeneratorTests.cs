@@ -230,10 +230,10 @@ public sealed class LineageGeneratorTests
     public void Presets_are_saved_by_name_and_imports_keep_both()
     {
         LineagePresets presets = LineagePresets.Starting.WithSaved("elves", LineageSettings.Elves with { Generations = 2 });
-        Assert.Equal(new[] { "Medieval", "elves" }, presets.Names());  // replaced, under the name as typed
+        Assert.Equal(new[] { "Medieval", "elves", "Modern" }, presets.Names());  // replaced, under the name as typed
         Assert.Equal(2, presets.Find("Elves")!.Settings.Generations);
         presets = presets.WithImported(new[] { new LineagePreset("Elves", LineageSettings.Elves) });
-        Assert.Equal(new[] { "Medieval", "elves", "Elves (2)" }, presets.Names());
-        Assert.Equal(new[] { "Medieval", "Elves (2)" }, presets.Without("ELVES").Names());
+        Assert.Equal(new[] { "Medieval", "elves", "Modern", "Elves (2)" }, presets.Names());
+        Assert.Equal(new[] { "Medieval", "Modern", "Elves (2)" }, presets.Without("ELVES").Names());
     }
 }

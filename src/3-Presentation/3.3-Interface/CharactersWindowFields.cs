@@ -135,6 +135,7 @@ public sealed partial class CharactersWindow
         // Generate (format 1.17): a first name for the person as typed (sex,
         // birth), put in the name box; as saved when a typed number is wrong.
         area.Children.Add(NameGeneration.BoxWithButton(
+            session.Names,
             name,
             avoid => NameGeneration.ForCharacter(session, typed() ?? session.Editor.Characters.Find(person.Id) ?? person, avoid),
             message => statusText.Text = message));

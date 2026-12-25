@@ -167,7 +167,7 @@ public sealed partial class AttributePanel
         DockPanel.SetDock(generate, Dock.Right);
         row.Children.Add(generate);
         row.Children.Add(box.Box);
-        return Labelled("Name", row);
+        return Labelled("Name", NameGeneration.WithChooser(shown.Names, row));
     }
 
     private Control MakeValueRow(AttributeDefinition attribute, List<string> selected)

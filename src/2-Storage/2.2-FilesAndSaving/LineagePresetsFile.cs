@@ -6,7 +6,7 @@
 // layout). Example:
 //   {
 //     "format": "worldbuilder-lineage-presets",
-//     "formatVersion": "1.0",
+//     "formatVersion": "1.1",
 //     "presets": [
 //       { "name": "Medieval", "generations": 4, "childrenMin": 1, "childrenMax": 5,
 //         "lifespanMin": 40, "lifespanMax": 75, "marriageAgeMin": 16, "marriageAgeMax": 30,
@@ -18,6 +18,12 @@
 // WHY A FILE OF ITS OWN (not inside the name lists' file): the two are
 // exported and imported separately, and an older app that reads the name
 // lists' file must not lose presets it does not know when it saves.
+//
+// LAYOUT 1.1 (0.52.0) has the same fields as 1.0. The new number only says
+// that the app that saved the file already offered the preset "Modern":
+// LoadSettings adds it once to this computer's presets saved by an older
+// app, and never again, so a user who removes "Modern" does not see it come
+// back. Files given by friends (Import) are read as they are.
 //
 // WHY THESE RULES (as for name lists, NameListsFile.cs): reading is
 // lenient: an unknown field is ignored, a missing or wrong number takes
@@ -44,10 +50,10 @@ public static class LineagePresetsFile
     public const string FormatMarker = "worldbuilder-lineage-presets";
 
     /// <summary>The layout version this app writes ("major.minor"; a newer major is refused).</summary>
-    public const string CurrentVersion = "1.0";
+    public const string CurrentVersion = "1.1";
 
     private const int CurrentMajor = 1;
-    private const int CurrentMinor = 0;
+    private const int CurrentMinor = 1;
 
     /// <summary>Writes presets as text.</summary>
     /// <param name="presets">The presets.</param>
@@ -131,6 +137,29 @@ public static class LineagePresetsFile
         return FromText(File.ReadAllText(path, Encoding.UTF8));
     }
 
+    /// <summary>Reads this computer's own presets, adding "Modern" when they were saved before it existed (see the file header).</summary>
+    /// <param name="path">The settings file's path.</param>
+    /// <returns>The presets; LineagePresets.Starting when there is no file.</returns>
+    /// <exception cref="InvalidDataException">When the file is not a file of presets this app can read.</exception>
+    /// <exception cref="IOException">When the file exists but cannot be read.</exception>
+    public static LineagePresets LoadSettings(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return LineagePresets.Starting;
+        }
+
+        string text = File.ReadAllText(path, Encoding.UTF8);
+        LineagePresets presets = FromText(text);
+        bool savedBeforeModern = TextOf(ParseRoot(text)["formatVersion"]) == "1.0";
+        if (savedBeforeModern && presets.Find(LineagePresets.ModernName) == null)
+        {
+            return presets.WithSaved(LineagePresets.ModernName, LineageSettings.Modern);
+        }
+
+        return presets;
+    }
+
     /// <summary>Saves presets safely (a crash while saving leaves the old file whole).</summary>
     /// <param name="path">The file to create or replace; its folder is created when missing.</param>
     /// <param name="presets">The presets.</param>
@@ -149,7 +178,7 @@ public static class LineagePresetsFile
 
     /// <summary>True when the text is a file of presets of a NEWER layout than this app writes (its unknown fields would be lost by saving).</summary>
     /// <param name="text">The file's text.</param>
-    /// <returns>True for a newer version such as "1.1"; false otherwise, also for text that is not such a file.</returns>
+    /// <returns>True for a newer version such as "1.2"; false otherwise, also for text that is not such a file.</returns>
     public static bool IsNewerThanThisApp(string text)
     {
         try
