@@ -11,3 +11,5 @@
 **Reigns (0.47.0).** `Reigns.Of` lists the reigns of a state's rulers (holders of its head-of-state function, with a start) for the timeline's rulers row: each ends at its holding's end, else the ruler's death, else the next reign's start.
 
 **Substates on the map (0.50.0).** `SubstateNames` says which lower state is written over a province on each States map mode, starting from the state whose colour is shown, and with which words (its own value, ruler, and the state attributes the user ticked).
+
+**Several people at once (0.52.0).** `CharacterFilter` says which people a list keeps (a lineage, no lineage, conditions on attributes), `FamilyMembers` finds a whole family (descendants, and spouses without relatives elsewhere), `RemovalEffects` says what removing some people would also change.

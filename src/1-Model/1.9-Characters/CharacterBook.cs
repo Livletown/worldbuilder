@@ -241,50 +241,60 @@ public sealed partial class CharacterBook
         return Copy(list, marriages, lineages, functions, holdings);
     }
 
-    /// <summary>
-    /// A copy without one character. Every link to them goes too: they are
-    /// no longer anyone's father, mother or adoptive parent, and their
-    /// marriages and holdings (the functions they held) are removed. Undo
-    /// brings everything back.
-    /// </summary>
+    /// <summary>A copy without one character; see the version for several, below.</summary>
     /// <param name="characterId">The character's ID.</param>
     /// <returns>The new book (this book when there is no such character).</returns>
     public CharacterBook WithRemoved(string characterId)
     {
-        if (Find(characterId) == null)
+        return WithRemoved(new HashSet<string>(StringComparer.Ordinal) { characterId });
+    }
+
+    /// <summary>
+    /// A copy without some characters. Every link to them goes too: they are
+    /// no longer anyone's father, mother or adoptive parent, and their
+    /// marriages and holdings (the functions they held) are removed. Undo
+    /// brings everything back. All at once, because checking the rules after
+    /// each of a thousand people would be slow.
+    /// Example: <c>book.WithRemoved(new HashSet&lt;string&gt; { "ch-1", "ch-2" })</c>.
+    /// </summary>
+    /// <param name="characterIds">The characters' IDs (unknown ones change nothing).</param>
+    /// <returns>The new book (this book when none of them is in it).</returns>
+    public CharacterBook WithRemoved(IReadOnlySet<string> characterIds)
+    {
+        ArgumentNullException.ThrowIfNull(characterIds);
+        List<Character> list = new List<Character>();
+        foreach (Character character in characters)
+        {
+            if (!characterIds.Contains(character.Id))
+            {
+                list.Add(WithoutParents(character, characterIds));
+            }
+        }
+
+        if (list.Count == characters.Count)
         {
             return this;
         }
 
-        List<Character> list = new List<Character>();
-        foreach (Character character in characters)
-        {
-            if (character.Id != characterId)
-            {
-                list.Add(WithoutParent(character, characterId));
-            }
-        }
-
-        List<Marriage> keptMarriages = marriages.FindAll(marriage => !marriage.Joins(characterId));
-        List<Holding> keptHoldings = holdings.FindAll(holding => holding.CharacterId != characterId);
+        List<Marriage> keptMarriages = marriages.FindAll(marriage => !characterIds.Contains(marriage.FirstId) && !characterIds.Contains(marriage.SecondId));
+        List<Holding> keptHoldings = holdings.FindAll(holding => !characterIds.Contains(holding.CharacterId));
         return Copy(list, keptMarriages, lineages, functions, keptHoldings);
     }
 
-    // The same character without the given parent (as father, mother or adoptive parent).
-    private static Character WithoutParent(Character character, string parentId)
+    // The same character without the given parents (as father, mother or adoptive parent).
+    private static Character WithoutParents(Character character, IReadOnlySet<string> parentIds)
     {
-        bool linked = character.AllParentIds().Contains(parentId);
-        if (!linked)
+        if (!character.AllParentIds().Exists(parentIds.Contains))
         {
             return character;
         }
 
         List<string> adoptive = new List<string>(character.AdoptiveParentIds);
-        adoptive.Remove(parentId);
+        adoptive.RemoveAll(parentIds.Contains);
         return character with
         {
-            FatherId = character.FatherId == parentId ? null : character.FatherId,
-            MotherId = character.MotherId == parentId ? null : character.MotherId,
+            FatherId = character.FatherId != null && parentIds.Contains(character.FatherId) ? null : character.FatherId,
+            MotherId = character.MotherId != null && parentIds.Contains(character.MotherId) ? null : character.MotherId,
             AdoptiveParentIds = adoptive,
         };
     }

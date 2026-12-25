@@ -61,3 +61,5 @@ View mode (format 1.27, 0.48.0): File > "View mode (no changes)" and the "View m
 0.48.1: in view mode the editing interface is hidden (`MainWindowViewMode.cs`, `HideEditingParts`) and the side panel shows the selection as lines to read (`AttributePanelReading.cs`).
 
 Substates (format 1.28, 0.50.0): View > Substates and Shift+K (`MainWindowSubstates.cs`): names of lower states, and chosen state attributes, over the colour of the state shown; saved in the map's look, so locked in view mode.
+
+Several characters at once (0.52.0, the project owner's request): the Characters window's list has a filter by family and attributes (`CharacterFilterPanel.cs`, one `CharacterFilterLine.cs` per attribute; the rules are `CharacterFilter` in subset 1.9) and lets several people be selected (`CharacterBrowserSelection.cs`); `CharactersWindowSelection.cs` shows them, "Select family" and "Remove these N characters".

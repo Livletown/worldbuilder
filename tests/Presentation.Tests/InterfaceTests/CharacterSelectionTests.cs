@@ -1,0 +1,244 @@
+// CharacterSelectionTests.cs
+//
+// WHAT: selecting and filtering several people in the real Characters
+// window: Ctrl+click and "Select all shown", the filter by family (with
+// spouses) and by attributes, "Select family", removing everyone selected
+// as one undo step, and which rows stay selected when the filter or the
+// map changes. A picture is saved for the project owner.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.LogicalTree;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Interface;
+using Xunit;
+
+namespace Worldbuilder.Presentation.Tests.InterfaceTests;
+
+public sealed class CharacterSelectionTests
+{
+    [AvaloniaFact]
+    public void A_whole_family_is_selected_and_removed_in_one_step()
+    {
+        WithWindow("odo", (editor, characters) =>
+        {
+            CharacterBook before = editor.Characters;
+            CharactersWindowTests.Press(characters, "Select family");
+            Assert.Equal(new[] { "anna", "berta", "hugh", "odo" }, Browser(characters).SelectedIds);
+            List<string> texts = CharactersWindowTests.Texts(characters);
+            Assert.Contains("4 characters selected", texts);
+            Assert.Contains("6 character(s), 4 selected", texts);
+            Assert.Contains(texts, text => text.Contains("marriages lost with people who stay: 1"));
+
+            CheckBox withLineage = characters.GetLogicalDescendants().OfType<CheckBox>()
+                .Single(box => box.Content is TextBlock words && words.Text == "Also remove the lineages left without members: Capet");
+            withLineage.IsChecked = true;
+            CharactersWindowTests.Press(characters, "Remove these 4 characters");
+            Assert.Equal(new[] { "karl", "emil" }, editor.Characters.Characters.Select(person => person.Id));
+            Assert.Empty(editor.Characters.Lineages);
+            Assert.Empty(Browser(characters).SelectedIds);
+            Assert.Equal("Remove 4 characters", editor.Undo());
+            Assert.Same(before, editor.Characters);
+        });
+    }
+
+    [AvaloniaFact]
+    public void Ctrl_click_adds_and_takes_out_one_person_and_a_plain_click_selects_one()
+    {
+        WithWindow("anna", (editor, characters) =>
+        {
+            Click(characters, "karl", RawInputModifiers.Control);
+            Click(characters, "hugh", RawInputModifiers.Control);
+            Assert.Equal(new[] { "anna", "hugh", "karl" }, Browser(characters).SelectedIds);
+            Click(characters, "hugh", RawInputModifiers.Control);
+            Assert.Equal(new[] { "anna", "karl" }, Browser(characters).SelectedIds);
+            Click(characters, "hugh", RawInputModifiers.Shift);
+            Click(characters, "odo", RawInputModifiers.None);
+            Assert.Equal(new[] { "odo" }, Browser(characters).SelectedIds);
+            Assert.Equal("Odo", CharactersWindowTests.FindBox(characters, "Name").Text);
+        });
+    }
+
+    [AvaloniaFact]
+    public void Text_typed_for_one_person_is_saved_when_several_are_selected()
+    {
+        WithWindow("anna", (editor, characters) =>
+        {
+            CharactersWindowTests.FindBox(characters, "Name").Text = "Anna the Bold";
+            Click(characters, "karl", RawInputModifiers.Control);
+            Assert.Equal("Anna the Bold", editor.Characters.Find("anna")!.Name);
+            Assert.Equal(new[] { "anna", "karl" }, Browser(characters).SelectedIds);
+        });
+    }
+
+    [AvaloniaFact]
+    public void The_filter_by_family_and_attribute_narrows_the_list()
+    {
+        WithWindow("karl", (editor, characters) =>
+        {
+            ComboBox family = Boxes(characters)[0];
+            Assert.Equal(new[] { "Everyone", "No lineage", "Capet (3 members)" }, family.ItemsSource!.Cast<string>());
+            family.SelectedIndex = 2;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "anna", "berta", "hugh", "odo" }, Shown(characters));  // Berta: a spouse
+            Assert.Empty(Browser(characters).SelectedIds);  // Karl is hidden, so no longer selected
+
+            CheckBox spouses = characters.GetLogicalDescendants().OfType<CheckBox>().Single(box => box.Content as string == "With spouses");
+            spouses.IsChecked = false;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "anna", "hugh", "odo" }, Shown(characters));
+
+            // "+ Attribute": Faith is anything, then Catholic.
+            CharactersWindowTests.Press(characters, "+ Attribute");
+            Assert.Equal(new[] { "hugh", "odo" }, Shown(characters));
+            ComboBox value = Boxes(characters)[2];
+            Assert.Equal(new[] { "any value", "no value", "Pagan", "Catholic" }, value.ItemsSource!.Cast<string>());
+            value.SelectedIndex = 3;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "hugh" }, Shown(characters));
+            CharactersWindowTests.Press(characters, "Select all shown");
+            Assert.Equal(new[] { "hugh" }, Browser(characters).SelectedIds);
+
+            CharactersWindowTests.Press(characters, "Clear");
+            Assert.Equal(6, Shown(characters).Length);
+            CharactersWindowTests.Press(characters, "Select all shown");
+            Assert.Equal(6, Browser(characters).SelectedIds.Count);
+            CharactersWindowTests.FindBox(characters, "Search a name, a year or a word of the notes...").Text = "o";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "odo" }, Browser(characters).SelectedIds);
+        });
+    }
+
+    [AvaloniaFact]
+    public void The_filter_follows_the_map_and_keeps_the_person_being_edited_listed()
+    {
+        WithWindow(null, (editor, characters) =>
+        {
+            ComboBox family = Boxes(characters)[0];
+            family.SelectedIndex = 1;  // no lineage
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "berta", "emil", "karl" }, Shown(characters));
+            Click(characters, "karl", RawInputModifiers.None);
+
+            // Karl gets a lineage: he stays listed while selected, and leaves with the next change once he is not.
+            editor.Execute(new ChangeCharacterCommand(editor.Characters.Find("karl")! with { LineageId = "ln-capet" }));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "berta", "emil", "karl" }, Shown(characters));
+            Assert.Equal("karl", characters.SelectedId);
+            Click(characters, "emil", RawInputModifiers.None);
+            editor.Execute(new ChangeCharacterCommand(editor.Characters.Find("emil")! with { Notes = "x" }));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "berta", "emil" }, Shown(characters));
+
+            // The chosen lineage is removed: everyone is shown again. A removed attribute's condition goes.
+            family.SelectedIndex = 2;
+            CharactersWindowTests.Press(characters, "+ Attribute");
+            editor.Execute(new RemoveLineageCommand("ln-capet"));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(0, family.SelectedIndex);
+            Assert.Equal(new[] { "hugh", "odo" }, Shown(characters));
+            editor.Execute(new RemoveCharacterAttributeCommand("at-faith"));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(6, Shown(characters).Length);
+
+            // Someone hidden is asked for (a click on a parent's name, for example): the filter is cleared.
+            CharactersWindowTests.FindBox(characters, "Search a name, a year or a word of the notes...").Text = "emil";
+            Dispatcher.UIThread.RunJobs();
+            characters.Select("odo");
+            Assert.Equal("odo", characters.SelectedId);
+            Assert.Equal(6, Shown(characters).Length);
+        });
+    }
+
+    // A picture of the window for the project owner (artifacts/visual-tests).
+    [AvaloniaFact]
+    public void A_picture_of_the_selection_is_saved()
+    {
+        WithWindow("odo", (editor, characters) =>
+        {
+            Boxes(characters)[0].SelectedIndex = 2;
+            CharactersWindowTests.Press(characters, "+ Attribute");
+            CharactersWindowTests.Press(characters, "Select all shown");
+            Dispatcher.UIThread.RunJobs();
+            RenderingTests.MapImages.Save(characters.CaptureRenderedFrame()!, "character-selection.png");
+        });
+    }
+
+    // Opens the Characters window on a small map: Odo and Berta, their
+    // children Hugh and Anna, Anna's husband Emil, and his father Karl.
+    private static void WithWindow(string? startId, Action<MapEditor, CharactersWindow> test)
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            MapEditor editor = window.Session!.Editor;
+            editor.Execute(new AddLineageCommand(new Lineage("ln-capet", "Capet", new MapColour(200, 30, 30))));
+            editor.Execute(new AddCharacterAttributeCommand(AttributeDefinition.MakeCategory("at-faith", "Faith", new[]
+            {
+                new CategoryChoice("cc-pagan", "Pagan", new MapColour(1, 2, 3)),
+                new CategoryChoice("cc-catholic", "Catholic", new MapColour(4, 5, 6)),
+            })));
+            editor.Execute(new AddFamilyCommand(
+                new[]
+                {
+                    new Character("odo", "Odo") { LineageId = "ln-capet", Birth = new CharacterDate(1010, "") },
+                    new Character("berta", "Berta"),
+                    new Character("hugh", "Hugh") { FatherId = "odo", MotherId = "berta", LineageId = "ln-capet" },
+                    new Character("anna", "Anna") { FatherId = "odo", MotherId = "berta", LineageId = "ln-capet" },
+                    new Character("karl", "Karl"),
+                    new Character("emil", "Emil") { FatherId = "karl" },
+                },
+                new[] { new Marriage("mg-1", "odo", "berta"), new Marriage("mg-2", "emil", "anna") }));
+            editor.Execute(new SetCharacterValueCommand("odo", "at-faith", null, AttributeValue.FromChoice("cc-pagan")));
+            editor.Execute(new SetCharacterValueCommand("hugh", "at-faith", 1080, AttributeValue.FromChoice("cc-catholic")));
+
+            _ = CharactersWindow.ShowAsync(window, window.Session!, startId, message => { });
+            Dispatcher.UIThread.RunJobs();
+            CharactersWindow characters = Assert.IsType<CharactersWindow>(Assert.Single(window.OwnedWindows));
+            test(editor, characters);
+            characters.Close();
+            Dispatcher.UIThread.RunJobs();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static CharacterBrowser Browser(CharactersWindow characters)
+    {
+        return characters.GetLogicalDescendants().OfType<CharacterBrowser>().Single();
+    }
+
+    private static string[] Shown(CharactersWindow characters)
+    {
+        return Browser(characters).ShownRows.Select(row => row.Id).ToArray();
+    }
+
+    // The filter's drop-down lists: the family, then two per attribute line.
+    private static List<ComboBox> Boxes(CharactersWindow characters)
+    {
+        return characters.GetLogicalDescendants().OfType<CharacterFilterPanel>().Single().GetLogicalDescendants().OfType<ComboBox>().ToList();
+    }
+
+    // A real mouse click on a person's row.
+    private static void Click(CharactersWindow characters, string id, RawInputModifiers keys)
+    {
+        ListBoxItem row = characters.GetVisualDescendants().OfType<ListBoxItem>().Single(item => (item.DataContext as CharacterRow)?.Id == id);
+        Point middle = row.TranslatePoint(new Point(20, row.Bounds.Height / 2), characters)!.Value;
+        characters.MouseDown(middle, MouseButton.Left, keys);
+        characters.MouseUp(middle, MouseButton.Left, keys);
+        Dispatcher.UIThread.RunJobs();
+    }
+}
