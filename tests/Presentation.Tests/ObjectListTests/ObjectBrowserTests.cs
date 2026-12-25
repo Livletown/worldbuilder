@@ -126,6 +126,9 @@ public sealed class ObjectBrowserTests
     {
         WithList((session, browser, window) =>
         {
+            byte[] picture = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+            string portrait = session.ImportPortrait(picture, ".png")!;
+            session.Editor.Execute(new ChangeCharacterCommand(session.Editor.Characters.Find("hugh")! with { PortraitFileName = portrait }));
             Select(browser, "odo", "hugh");
             Press(browser, Key.X, KeyModifiers.Control);  // cut: on another map, a copy
             WithList((other, otherBrowser, otherWindow) =>
@@ -136,6 +139,7 @@ public sealed class ObjectBrowserTests
                 Assert.Equal(2, other.Editor.Characters.Characters.Count);
                 Character hugh = other.Editor.Characters.Characters.Single(person => person.Name == "Hugh");
                 Assert.Equal("Odo", other.Editor.Characters.Find(hugh.FatherId!)!.Name);  // their link is kept
+                Assert.NotNull(other.PortraitOf(hugh.Id));  // the picture came along
             }, false);
             Assert.Equal(4, session.Editor.Characters.Characters.Count);
         });

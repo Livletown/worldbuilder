@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -238,6 +238,15 @@ public sealed class OldFileTests
         Assert.Equal(AtLeast(version, 28) ? new[] { "at-system" } : new string[0], map.Look.Substates.Attributes);
         // 1.29: Edwin has a portrait.
         Assert.Equal(AtLeast(version, 29) ? "portrait-1a2b3c4d5e6f.jpg" : null, people.Find("ch-edwin")?.PortraitFileName);
+        // 1.30: tags of a person and a lineage; folders of the characters (one hidden inside another), one of a newer app's list.
+        Assert.Equal(AtLeast(version, 30) ? new[] { "Builder", "crowned" } : new string[0], people.Find("ch-edwin")?.Tags ?? new string[0]);
+        Assert.Equal(AtLeast(version, 30) ? new[] { "extinct" } : new string[0], people.FindLineage("ln-edwinings")?.Tags ?? new string[0]);
+        Assert.Equal(AtLeast(version, 30) ? 3 : 0, map.Folders.Folders.Count);
+        Assert.Equal(AtLeast(version, 30) ? "fd-dukes" : null, map.Folders.PlaceOf("ch-aldric"));
+        Assert.Equal(AtLeast(version, 30) ? "fd-young" : null, map.Folders.PlaceOf("ch-edwin"));
+        Assert.Equal(AtLeast(version, 30) ? "fd-dukes" : null, map.Folders.Find("fd-young")?.ParentId);
+        Assert.Equal(AtLeast(version, 30), map.Folders.Find("fd-young")?.Hidden == true);
+        Assert.Equal(AtLeast(version, 30), map.Folders.Find("fd-young")?.Extras.TryGet("fromNewerApp", out string _) == true);
         // 1.23: the background images are turned (a name that matches no image is ignored).
         Assert.Equal(AtLeast(version, 23) ? 12.5 : 0, map.Background?.AngleDegrees ?? 0);
         Assert.Equal(AtLeast(version, 23) ? -90 : 0, map.OtherBackgrounds.Count > 0 ? map.OtherBackgrounds[0].AngleDegrees : 0);
