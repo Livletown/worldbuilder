@@ -2,7 +2,7 @@
 //
 // WHAT: the window with the groups of one level of a family, opened from
 // the attribute window by its "Groups..." button (0.18.0). It shows the
-// searchable, sortable list (GroupBrowser.cs) and, under it, the selected
+// searchable, sortable list (ObjectBrowser, subset 3.5) and, under it, the selected
 // group: its name, colour and star, and "Remove". "Add a group" adds one.
 // Everything changes the attribute window's draft only: nothing reaches
 // the map until OK there (Cancel there drops it all), as before.
@@ -22,6 +22,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Threading;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -31,7 +32,8 @@ public sealed partial class GroupListWindow : Window
     private readonly AttributeDraft draft;
     private readonly LevelDraft level;
     private readonly AttributeDefinition? previous;
-    private readonly GroupBrowser browser;
+    private readonly ObjectBrowser browser;
+    private readonly TextBlock statusText = new TextBlock { Opacity = 0.75, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Thickness(8, 0) };
     private readonly StackPanel editor = new StackPanel { Spacing = 6, Margin = new Thickness(0, 8, 0, 0) };
 
     internal GroupListWindow(AttributeDraft draft, LevelDraft level, AttributeDefinition? previous)
@@ -40,11 +42,16 @@ public sealed partial class GroupListWindow : Window
         this.level = level;
         this.previous = previous;
         Title = "Groups of the level " + (level.Name.Trim().Length > 0 ? level.Name.Trim() : "(no name)");
-        Width = 620;
-        Height = 560;
+        Width = 680;
+        Height = 640;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        browser = new GroupBrowser(Rows, null);
+        browser = GroupList.Make(draft, level, Rows, message => statusText.Text = message, () => Dispatcher.UIThread.Post(() =>
+        {
+            // After an action of the list: the boxes too (a tag given there must show in the Tags box).
+            browser!.Reload();
+            FillEditor();
+        }));
         // The browser reports only a change of group: a reload that selects
         // the same group again leaves the editor as it is.
         browser.SelectionChanged += (sender, e) => FillEditor();
@@ -72,6 +79,7 @@ public sealed partial class GroupListWindow : Window
         DockPanel.SetDock(close, Dock.Right);
         buttons.Children.Add(close);
         buttons.Children.Add(add);
+        buttons.Children.Add(statusText);
 
         DockPanel content = new DockPanel { Margin = new Thickness(12) };
         DockPanel.SetDock(buttons, Dock.Bottom);
@@ -80,6 +88,7 @@ public sealed partial class GroupListWindow : Window
         content.Children.Add(editor);
         content.Children.Add(browser);
         Content = content;
+        browser.Reload();
         FillEditor();
         Opened += (sender, e) => browser.FocusSearch();
     }
@@ -98,7 +107,7 @@ public sealed partial class GroupListWindow : Window
     }
 
     /// <summary>The searchable list (for the tests).</summary>
-    internal GroupBrowser Browser
+    internal ObjectBrowser Browser
     {
         get { return browser; }
     }
@@ -147,7 +156,14 @@ public sealed partial class GroupListWindow : Window
     private void FillEditor()
     {
         editor.Children.Clear();
-        GroupRow? row = browser.SelectedRow;
+        if (browser.SelectedIds.Count > 1)
+        {
+            // Removing, copying and tagging several: the list's "Actions" menu.
+            editor.Children.Add(new TextBlock { Text = browser.SelectedIds.Count + " groups selected. \"Actions\" (or a right-click) copies, tags or removes them.", Opacity = 0.7 });
+            return;
+        }
+
+        ObjectRow? row = browser.SelectedRow;
         GroupDraft? group = row == null ? null : Find(row.Id);
         if (group == null)
         {

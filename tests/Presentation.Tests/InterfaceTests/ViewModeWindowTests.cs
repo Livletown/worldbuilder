@@ -10,6 +10,7 @@
 // WHY: these are the things a friend opening a map in view mode sees.
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -132,7 +133,8 @@ public sealed class ViewModeWindowTests
             List<string> texts = new List<string>();
             foreach (ILogical item in panel.GetLogicalDescendants())
             {
-                Assert.False(item is ComboBox || item is TextBox || (item is Control control && control.IsVisible && item is ListBox),
+                bool visible = item.GetSelfAndLogicalAncestors().OfType<Control>().All(control => control.IsVisible);
+                Assert.False(visible && (item is ComboBox || item is TextBox || item is ListBox),
                     item.GetType().Name + " shown in view mode");
                 if (item is TextBlock block && block.Text != null)
                 {

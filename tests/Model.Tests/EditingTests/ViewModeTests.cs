@@ -12,6 +12,7 @@ using System.Reflection;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Chronicle;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.ListFolders;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Tests.BorderGraphTests;
 using Worldbuilder.Model.Time;
@@ -62,6 +63,7 @@ public sealed class ViewModeTests
             editor.HideOrShowTag("draft", true),
             editor.Execute(new DeleteAttributeCommand("at-any")),
             editor.Execute(new RemoveFromTimelineCommand("te-any")),
+            editor.Execute(new AddFolderCommand(new ListFolder("fd-1", FolderLists.Characters, "Dukes"), new List<string>())),
             editor.Execute(new ImportSharedPartsCommand(MapDocument.MapDocument.CreateEmpty(), null)),
         };
         foreach (CommandResult result in results)
@@ -98,7 +100,7 @@ public sealed class ViewModeTests
             }
         }
 
-        Assert.Equal(8, executeMethods);
+        Assert.Equal(9, executeMethods);
     }
 
     [Fact]

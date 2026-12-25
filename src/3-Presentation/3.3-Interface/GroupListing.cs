@@ -3,7 +3,7 @@
 // WHAT: the groups of one level of a group family as the lists show them
 // (0.18.0): which rows match a search, in which order, and the short list
 // offered in the side panel and the Paint row. No window here: the windows
-// (GroupBrowser.cs, GroupListWindow.cs, GroupChooserWindow.cs) only show
+// (GroupListWindow.cs, GroupChooserWindow.cs) only show
 // what this file decides, so the rules can be tested without a screen.
 //
 // THE RULES:
@@ -30,6 +30,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -257,6 +258,25 @@ public static class GroupListing
         }
 
         return counts;
+    }
+
+    /// <summary>A group's (or state's) row in the shape every full list uses (0.58.0).</summary>
+    /// <param name="row">The row.</param>
+    /// <param name="provinces">How many provinces it holds, or null not to tell.</param>
+    /// <returns>The same object as an <see cref="ObjectRow"/>.</returns>
+    public static ObjectRow ToObjectRow(GroupRow row, int? provinces)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        string name = row.Name.Length > 0 ? row.Name : "(no name)";
+        return new ObjectRow(row.Id, name, "", provinces == null ? "" : provinces + " prov.", "")
+        {
+            ColourText = row.ColourText,
+            LargerName = row.LargerName,
+            Favourite = row.Favourite,
+            LastUsed = row.LastUsed,
+            Hidden = row.Hidden,
+            Tags = TagList.FromText(row.TagsText),
+        };
     }
 
     /// <summary>The label of a row in a short list: a star before a favourite.</summary>

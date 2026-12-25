@@ -1,19 +1,19 @@
-// CharacterAliveChooser.cs (subset 3.3 Interface)
+// DateFilterLine.cs (subset 3.3 Interface)
 //
-// WHAT: the "Alive" line of the Characters window's filter
-// (CharacterFilterPanel.cs): "Alive [at any time v]". The list offers:
+// WHAT: the date line of the lists' filter (ObjectFilterPanel.cs), for
+// example "Alive [at any time v]" for characters. The list offers:
 //   - at any time: no limit;
 //   - at the date shown: follows the date of the main window;
 //   - at a number...: a box appears, to type any number (a year);
 //   - then each date of the map ("Year 1066"), in order.
-// Who counts as alive is decided by LifeSpan (subset 1.9).
+// What the date means for each kind of object is in FilterSubjects.cs.
 //
 // WHY BOTH NUMBERS AND THE MAP'S DATES: births and deaths are numbers, and
 // most of them fall between the map's dates; but a date's label ("The Long
 // Winter") does not tell its number, so it can be picked by name too.
 //
 // WHEN THE NUMBER CANNOT BE USED (nothing typed yet, a typing mistake, the
-// starting values shown instead of a date), everyone is kept, and a
+// starting values shown instead of a date), everything is kept, and a
 // sentence beside the list says so.
 
 using System;
@@ -27,8 +27,8 @@ using Worldbuilder.Model.Time;
 
 namespace Worldbuilder.Presentation.Interface;
 
-/// <summary>Chooses the date at which the listed people must be alive (see the file header).</summary>
-public sealed class CharacterAliveChooser : UserControl
+/// <summary>Chooses the date the listed objects must fit (see the file header).</summary>
+public sealed class DateFilterLine : UserControl
 {
     // The first three lines of the list; the map's dates follow.
     private const int AnyTimeIndex = 0;
@@ -45,15 +45,17 @@ public sealed class CharacterAliveChooser : UserControl
 
     /// <summary>Creates the line, asking for nothing at first.</summary>
     /// <param name="editor">The open map.</param>
-    public CharacterAliveChooser(MapEditor editor)
+    /// <param name="label">The words before the list, for example "Alive".</param>
+    /// <param name="tip">What the date means, shown when the mouse rests on the list.</param>
+    public DateFilterLine(MapEditor editor, string label, string tip)
     {
         ArgumentNullException.ThrowIfNull(editor);
         this.editor = editor;
-        ToolTip.SetTip(whenBox, "Keeps the people alive at this date: born by then, and not dead yet. Someone without a birth or a death number counts as alive on that side.");
+        ToolTip.SetTip(whenBox, tip);
         whenBox.SelectionChanged += (sender, e) => Tell();
         numberBox.TextChanged += (sender, e) => Tell();
         WrapPanel line = new WrapPanel { Orientation = Orientation.Horizontal };
-        line.Children.Add(new TextBlock { Text = "Alive", VerticalAlignment = VerticalAlignment.Center });
+        line.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
         line.Children.Add(whenBox);
         line.Children.Add(numberBox);
         line.Children.Add(problem);
@@ -100,7 +102,7 @@ public sealed class CharacterAliveChooser : UserControl
         }
     }
 
-    /// <summary>Asks for the people alive at a number, as if the user had typed it. Does not raise <see cref="Changed"/>.</summary>
+    /// <summary>Asks for a number, as if the user had typed it. Does not raise <see cref="Changed"/>.</summary>
     /// <param name="number">The number, for example 1066.</param>
     public void AskFor(double number)
     {
@@ -111,7 +113,7 @@ public sealed class CharacterAliveChooser : UserControl
         ShowWhatApplies();
     }
 
-    /// <summary>Asks for nothing again. The caller shows the list of people again.</summary>
+    /// <summary>Asks for nothing again. The caller shows the list again.</summary>
     public void Clear()
     {
         filling = true;
@@ -132,7 +134,7 @@ public sealed class CharacterAliveChooser : UserControl
             newIds.Add(date.Id);
         }
 
-        if (!CharacterFilterPanel.SameTexts(newNames, names) || !CharacterFilterPanel.SameTexts(newIds, dateIds))
+        if (!ObjectFilterPanel.SameTexts(newNames, names) || !ObjectFilterPanel.SameTexts(newIds, dateIds))
         {
             int index = Math.Max(AnyTimeIndex, whenBox.SelectedIndex);
             if (index > TypedIndex)
@@ -170,11 +172,11 @@ public sealed class CharacterAliveChooser : UserControl
         problem.Text = "";
         if (index == DateShownIndex && Number == null)
         {
-            problem.Text = "No date is shown on the map: everyone is listed.";
+            problem.Text = "No date is shown on the map: nothing is left out.";
         }
         else if (index == TypedIndex && Number == null)
         {
-            problem.Text = (numberBox.Text ?? "").Trim().Length == 0 ? "Type a number: everyone is listed until then." : "Not a number: everyone is listed.";
+            problem.Text = (numberBox.Text ?? "").Trim().Length == 0 ? "Type a number: nothing is left out until then." : "Not a number: nothing is left out.";
         }
 
         problem.IsVisible = problem.Text.Length > 0;

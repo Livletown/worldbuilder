@@ -175,8 +175,7 @@ public sealed partial class FamilyTreeWindow : Window
     {
         if (ShowingHouses)
         {
-            List<CharacterRow> lineages = LineageListing.RowsOf(session.Editor.Characters);
-            string? lineage = await CharacterChooserWindow.ChooseAsync(this, "Show the house view of...", lineages, "lineage");
+            string? lineage = await CharacterChooserWindow.ChooseAsync(this, "Show the house view of...", LineageList.MakeChooser(session));
             if (lineage != null)
             {
                 CentreOnHouse(lineage);
@@ -185,8 +184,7 @@ public sealed partial class FamilyTreeWindow : Window
             return;
         }
 
-        List<CharacterRow> rows = CharacterListing.RowsOf(session.Editor.Characters, CharactersWindow.ShownNumber(session.Editor));
-        string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Show the family tree of...", rows);
+        string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Show the family tree of...", CharacterList.MakeChooser(session, null));
         if (chosen != null)
         {
             CentreOn(chosen);

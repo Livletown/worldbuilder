@@ -14,7 +14,8 @@
 //   - Values: the character attributes' dated values (format 1.16,
 //     CharacterValue.cs), such as "Religion: Catholic from 1080";
 //   - PortraitFileName: the file name of a picture of the person (format
-//     1.29, CharacterPortrait.cs), or null for none.
+//     1.29, CharacterPortrait.cs), or null for none;
+//   - Tags (format 1.30): short words, such as "exiled", as groups have.
 // Spouses are NOT here: each marriage is its own object (Marriage.cs), so
 // the two spouses can never disagree about it.
 //
@@ -40,6 +41,7 @@ public sealed record Character
     private readonly string name = "";
     private readonly IReadOnlyList<string> adoptiveParentIds = new List<string>();
     private readonly List<CharacterValue> values = new List<CharacterValue>();
+    private readonly IReadOnlyList<string> tags = TagList.None;
     private readonly string? portraitFileName;
 
     /// <summary>Creates a character with only an ID and a name; set the other fields with an initializer.</summary>
@@ -122,6 +124,20 @@ public sealed record Character
         {
             ArgumentNullException.ThrowIfNull(value);
             values = new List<CharacterValue>(value);
+        }
+    }
+
+    /// <summary>The tags (format 1.30), to find, filter and group people in the lists; cleaned by <see cref="TagList"/>.</summary>
+    public IReadOnlyList<string> Tags
+    {
+        get
+        {
+            return tags;
+        }
+
+        init
+        {
+            tags = TagList.Clean(value);
         }
     }
 

@@ -15,6 +15,7 @@
 // Every field but "id" (and "spouses") is optional and written only when set,
 // so a character with only a name takes one short line. Each list is left
 // out when it is empty, so a map without characters is saved as before.
+// "tags" (format 1.30) is a list of words: "tags": ["exiled", "north"].
 // The "lineages" list (format 1.14) is in LineagesJson.cs, the "functions"
 // and "holdings" lists (format 1.15) in FunctionsJson.cs, the
 // "characterAttributes" list and each character's "values" (format 1.16)
@@ -75,7 +76,7 @@ internal static partial class CharactersJson
     private static readonly string[] KnownInCharacter =
     {
         FieldNames.Id, FieldNames.Name, SexField, Born, BornText, Died, DiedText, Father, Mother, AdoptiveParents, OutOfWedlock, Notes, LineageField,
-        CharacterAttributesJson.Values, Portrait,
+        CharacterAttributesJson.Values, Portrait, FieldNames.Tags,
     };
 
     private static readonly string[] KnownInMarriage = { FieldNames.Id, Spouses, Married, MarriedText, Divorced, DivorcedText };
@@ -166,6 +167,7 @@ internal static partial class CharactersJson
         WriteOptionalText(writer, LineageField, character.LineageId);
         WriteOptionalText(writer, Portrait, character.PortraitFileName);
         CharacterAttributesJson.WriteValues(writer, character);
+        WriteTags(writer, character.Tags);
         WriteKeptFields(writer, character);
         writer.WriteEndObject();
     }
@@ -183,6 +185,23 @@ internal static partial class CharactersJson
             writer.WritePropertyName(field.Key);
             writer.WriteRawValue(field.Value);
         }
+    }
+
+    // The tags of a person or a lineage (format 1.30), left out when there is none.
+    internal static void WriteTags(Utf8JsonWriter writer, IReadOnlyList<string> tags)
+    {
+        if (tags.Count == 0)
+        {
+            return;
+        }
+
+        writer.WriteStartArray(FieldNames.Tags);
+        foreach (string tag in tags)
+        {
+            writer.WriteStringValue(tag);
+        }
+
+        writer.WriteEndArray();
     }
 
     internal static void WriteDate(Utf8JsonWriter writer, string numberName, string textName, CharacterDate date)

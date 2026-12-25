@@ -2,7 +2,7 @@
 //
 // WHAT: the window that finds a group among thousands (0.18.0), opened by
 // the "Find..." buttons of the side panel and of the Paint row. It shows
-// the searchable, sortable list (GroupBrowser.cs) of one level of a family,
+// the searchable, sortable list (ObjectBrowser, subset 3.5) of one level of a family,
 // with how many provinces each group holds, and:
 //   - "Choose" (or a double-click, or Enter in the search box): closes the
 //     window and hands back the group, which the side panel places the
@@ -25,6 +25,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Threading;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -38,18 +39,18 @@ public sealed record GroupChoice(string? GroupId);
 /// </summary>
 public sealed class GroupChooserWindow : Window
 {
-    private readonly GroupBrowser browser;
+    private readonly ObjectBrowser browser;
     private GroupChoice? choice;
 
     private GroupChooserWindow(Func<AttributeDefinition?> family, GroupLevel level, Func<string, int>? countOf,
-        Action<string, bool>? setFavourite, Action<string>? showOnMap, bool showHidden)
+        Action<string, bool>? setFavourite, Action<string>? showOnMap, bool showHidden, IListFolders? folders)
     {
         Title = "Find a group: " + (level.Name.Length > 0 ? level.Name : "(level without a name)");
         Width = 640;
         Height = 560;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        browser = new GroupBrowser(() => Rows(family, level.Id, showHidden), countOf);
+        browser = GroupList.MakeChooser(family()?.Id ?? "", level.Id, () => Rows(family, level.Id), countOf, folders, showHidden);
         browser.Picked += (sender, row) => Finish(new GroupChoice(row.Id));
         browser.StarClicked += (sender, row) =>
         {
@@ -62,7 +63,7 @@ public sealed class GroupChooserWindow : Window
         Button choose = new Button { Content = "Choose" };
         choose.Click += (sender, e) =>
         {
-            GroupRow? row = browser.SelectedRow;
+            ObjectRow? row = browser.SelectedRow;
             if (row != null)
             {
                 Finish(new GroupChoice(row.Id));
@@ -75,7 +76,7 @@ public sealed class GroupChooserWindow : Window
         ToolTip.SetTip(show, "Selects the group's provinces and zooms to them; this window stays open");
         show.Click += (sender, e) =>
         {
-            GroupRow? row = browser.SelectedRow;
+            ObjectRow? row = browser.SelectedRow;
             if (row != null)
             {
                 showOnMap?.Invoke(row.Id);
@@ -102,6 +103,7 @@ public sealed class GroupChooserWindow : Window
         content.Children.Add(browser);
         Content = content;
         Opened += (sender, e) => browser.FocusSearch();
+        browser.Reload();
     }
 
     /// <summary>Shows the window and waits for a choice.</summary>
@@ -112,24 +114,24 @@ public sealed class GroupChooserWindow : Window
     /// <param name="setFavourite">Stars a group (true) or not (false), or null when stars cannot change here.</param>
     /// <param name="showOnMap">Selects a group's provinces and zooms to them, or null for no such button.</param>
     /// <param name="showHidden">False to leave hidden groups out (format 1.11; View > Show hidden).</param>
+    /// <param name="folders">The folders the groups were put in, or null to show none.</param>
     /// <returns>The choice, or null after Cancel.</returns>
     public static async Task<GroupChoice?> AskAsync(Window owner, Func<AttributeDefinition?> family, GroupLevel level,
-        Func<string, int>? countOf, Action<string, bool>? setFavourite, Action<string>? showOnMap, bool showHidden = true)
+        Func<string, int>? countOf, Action<string, bool>? setFavourite, Action<string>? showOnMap, bool showHidden = true, IListFolders? folders = null)
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(family);
         ArgumentNullException.ThrowIfNull(level);
-        GroupChooserWindow window = new GroupChooserWindow(family, level, countOf, setFavourite, showOnMap, showHidden);
+        GroupChooserWindow window = new GroupChooserWindow(family, level, countOf, setFavourite, showOnMap, showHidden, folders);
         await ToolWindows.AskAsync(window, owner);
         return window.choice;
     }
 
-    // The rows of the level; hidden groups only when asked (format 1.11).
-    private static List<GroupRow> Rows(Func<AttributeDefinition?> family, string levelId, bool showHidden)
+    // The rows of the level (the list leaves out the hidden ones, format 1.11).
+    private static List<GroupRow> Rows(Func<AttributeDefinition?> family, string levelId)
     {
         AttributeDefinition? now = family();
-        List<GroupRow> rows = now == null ? new List<GroupRow>() : GroupListing.RowsOf(now, levelId);
-        return showHidden ? rows : GroupListing.WithoutHidden(rows, null);
+        return now == null ? new List<GroupRow>() : GroupListing.RowsOf(now, levelId);
     }
 
     private void Finish(GroupChoice? chosen)

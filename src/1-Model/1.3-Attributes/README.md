@@ -17,3 +17,5 @@
 **Name lists (format 1.17).** A category choice may name a list of names kept in the app's settings (`CategoryChoice.NameList`, only the name); subset 1.10 uses it to pick names. This subset never uses 1.10.
 
 **Still to come.** Links to other entities (later, after the project owner's choice).
+
+**Copies (0.58.0).** `AttributeCopies` makes a copy of an attribute for "Copy" and "Paste": the same choices, levels, groups or states under new IDs, without the values of the provinces.

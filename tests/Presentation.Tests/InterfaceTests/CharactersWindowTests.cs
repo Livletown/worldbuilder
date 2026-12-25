@@ -19,6 +19,7 @@ using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Interface;
 using Xunit;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Tests.InterfaceTests;
 
@@ -31,13 +32,13 @@ public sealed class CharactersWindowTests
             .WithAdded(new Character("ch-1", "Éloïse") { Birth = new CharacterDate(1100, "") })
             .WithAdded(new Character("ch-2", "adam") { Notes = "Lord of the Isles" })
             .WithAdded(new Character("ch-3", "Bruno") { Birth = new CharacterDate(1090, ""), Death = new CharacterDate(1150, "") });
-        List<CharacterRow> rows = CharacterListing.RowsOf(book, 1120);
+        List<ObjectRow> rows = CharacterListing.RowsOf(book, 1120);
         Assert.Equal(new[] { "adam", "Bruno", "Éloïse" }, rows.ConvertAll(row => row.Name));
         Assert.Equal("Bruno (1090 – 1150) · alive, 30", rows[1].Shown);
-        Assert.Equal(new[] { "ch-1" }, CharacterListing.Matching(rows, "ELOISE").ConvertAll(row => row.Id));
-        Assert.Equal(new[] { "ch-2" }, CharacterListing.Matching(rows, "isles").ConvertAll(row => row.Id));
-        Assert.Equal(new[] { "ch-3" }, CharacterListing.Matching(rows, "bru 1150").ConvertAll(row => row.Id));
-        Assert.Equal(3, CharacterListing.Matching(rows, "  ").Count);
+        Assert.Equal(new[] { "ch-1" }, ObjectListing.Matching(rows, "ELOISE").ConvertAll(row => row.Id));
+        Assert.Equal(new[] { "ch-2" }, ObjectListing.Matching(rows, "isles").ConvertAll(row => row.Id));
+        Assert.Equal(new[] { "ch-3" }, ObjectListing.Matching(rows, "bru 1150").ConvertAll(row => row.Id));
+        Assert.Equal(3, ObjectListing.Matching(rows, "  ").Count);
         Assert.Equal("Bruno (1090 – 1150)", CharacterListing.RowsOf(book, null)[1].Shown);
     }
 

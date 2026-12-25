@@ -174,6 +174,7 @@ internal static partial class CharactersJson
             LineageId = ReadOptionalId(item, LineageField, problems),
             PortraitFileName = ReadPortrait(item, problems),
             Values = CharacterAttributesJson.ReadValues(item, attributes, problems),
+            Tags = item.Has(FieldNames.Tags) ? AttributesJson.ReadTextList(item, FieldNames.Tags, problems) : new List<string>(),
             Extras = item.Extras(kept),
         };
     }

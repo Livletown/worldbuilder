@@ -141,6 +141,15 @@ public sealed record AttributeCondition(string AttributeId)
             values.Add(inForce);
         }
 
+        return IsMetBy(values);
+    }
+
+    /// <summary>Tells whether an object holding these values (of the condition's attribute) meets the condition.</summary>
+    /// <param name="values">The values looked at: all of them, or the one in force at a date.</param>
+    /// <returns>True when it does.</returns>
+    public bool IsMetBy(List<AttributeValue> values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
         return NoValue ? values.Count == 0 : values.Exists(Fits);
     }
 

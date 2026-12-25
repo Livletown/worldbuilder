@@ -1,8 +1,7 @@
 // LineageListing.cs (subset 3.3 Interface)
 //
 // WHAT: the rows of lineage lists (format 1.14): one row per lineage, in
-// the same shape as a character's row (CharacterRow), so the searchable
-// list and the "choose" window of the characters serve lineages too:
+// the shape every list uses (ObjectRow):
 //   - name: the label and the name ("House Valois");
 //   - second part: when it was founded ("founded c. 987"), or "";
 //   - third part: how many members it has ("12 members");
@@ -16,6 +15,7 @@
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -25,12 +25,12 @@ public static class LineageListing
     /// <summary>One row per lineage, sorted by full name.</summary>
     /// <param name="book">The characters and lineages.</param>
     /// <returns>A new list.</returns>
-    public static List<CharacterRow> RowsOf(CharacterBook book)
+    public static List<ObjectRow> RowsOf(CharacterBook book)
     {
         ArgumentNullException.ThrowIfNull(book);
         List<Lineage> lineages = new List<Lineage>(book.Lineages);
         lineages.Sort((a, b) => string.Compare(a.FullName, b.FullName, StringComparison.CurrentCultureIgnoreCase));
-        List<CharacterRow> rows = new List<CharacterRow>(lineages.Count);
+        List<ObjectRow> rows = new List<ObjectRow>(lineages.Count);
         foreach (Lineage lineage in lineages)
         {
             string founded = lineage.Founded.IsUnknown ? "" : "founded " + lineage.Founded.Shown;
@@ -42,7 +42,12 @@ public static class LineageListing
                 search += " " + book.FindLineage(parentId)?.Name;
             }
 
-            rows.Add(new CharacterRow(lineage.Id, lineage.FullName, founded, count, search));
+            rows.Add(new ObjectRow(lineage.Id, lineage.FullName, founded, count, search)
+            {
+                ColourText = lineage.Colour.ToHex(),
+                Tags = lineage.Tags,
+                Date = lineage.Founded.Number,
+            });
         }
 
         return rows;
@@ -52,9 +57,9 @@ public static class LineageListing
     /// <param name="book">The characters and lineages.</param>
     /// <param name="leftOut">The IDs to leave out.</param>
     /// <returns>A new list.</returns>
-    public static List<CharacterRow> RowsWithout(CharacterBook book, params string?[] leftOut)
+    public static List<ObjectRow> RowsWithout(CharacterBook book, params string?[] leftOut)
     {
-        List<CharacterRow> rows = RowsOf(book);
+        List<ObjectRow> rows = RowsOf(book);
         rows.RemoveAll(row => Array.IndexOf(leftOut, row.Id) >= 0);
         return rows;
     }

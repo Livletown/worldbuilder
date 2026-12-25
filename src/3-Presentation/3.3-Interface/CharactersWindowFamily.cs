@@ -27,6 +27,7 @@ using Avalonia.Media;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -251,11 +252,9 @@ public sealed partial class CharactersWindow
     }
 
     // Everyone but the given person, for the "choose a person" window.
-    private List<CharacterRow> OthersThan(string characterId)
+    private ObjectBrowser OthersThan(string characterId)
     {
-        List<CharacterRow> rows = CharacterListing.RowsOf(session.Editor.Characters, ShownNumber(session.Editor));
-        rows.RemoveAll(row => row.Id == characterId);
-        return rows;
+        return CharacterList.MakeChooser(session, id => id != characterId);
     }
 
     private static TextBlock Heading(string text)

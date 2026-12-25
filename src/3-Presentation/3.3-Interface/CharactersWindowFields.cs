@@ -21,9 +21,11 @@
 // answers Ctrl+Z and Ctrl+Y (Cmd on a Mac) itself, like the main window.
 
 using System;
+using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.MapDocument;
 
@@ -72,6 +74,7 @@ public sealed partial class CharactersWindow
         DateBoxes birth = new DateBoxes(person.Birth);
         DateBoxes death = new DateBoxes(person.Death);
         CheckBox outOfWedlock = new CheckBox { Content = "Born out of wedlock", IsChecked = person.OutOfWedlock };
+        TextBox tags = new TextBox { Text = TagList.ToText(person.Tags), PlaceholderText = "Tags, for example exiled, noble" };
         TextBox notes = new TextBox { Text = person.Notes, PlaceholderText = "Notes", AcceptsReturn = true, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MinHeight = 60 };
 
         // The person as the boxes say, built on the person as the boxes
@@ -83,7 +86,7 @@ public sealed partial class CharactersWindow
                 return null;
             }
 
-            return person with
+            Character boxes = person with
             {
                 Name = name.Text ?? "",
                 Sex = (Sex)Math.Max(0, sex.SelectedIndex),
@@ -92,6 +95,11 @@ public sealed partial class CharactersWindow
                 OutOfWedlock = outOfWedlock.IsChecked == true,
                 Notes = (notes.Text ?? "").Trim(),
             };
+
+            // Set only when typed: setting them makes a new list, and two
+            // characters with two lists never count as equal.
+            IReadOnlyList<string> typedTags = TypedTags(tags, person.Tags);
+            return ReferenceEquals(typedTags, person.Tags) ? boxes : boxes with { Tags = typedTags };
         };
         Character filled = person with { Notes = person.Notes.Trim() };  // as inBoxes reads it when nothing was typed
         fieldsChanged = () => inBoxes() != filled;
@@ -143,16 +151,27 @@ public sealed partial class CharactersWindow
         area.Children.Add(Labelled("Born", birth.Row));
         area.Children.Add(Labelled("Died", death.Row));
         area.Children.Add(outOfWedlock);
+        area.Children.Add(tags);
         area.Children.Add(notes);
         area.Children.Add(save);
         return area;
+    }
+
+    /// <summary>The tags typed in a box; the very same list when nothing was typed, so that nothing counts as changed.</summary>
+    /// <param name="box">The box.</param>
+    /// <param name="filled">The tags the box was filled with.</param>
+    /// <returns>The tags.</returns>
+    internal static IReadOnlyList<string> TypedTags(TextBox box, IReadOnlyList<string> filled)
+    {
+        IReadOnlyList<string> typed = TagList.FromText(box.Text ?? "");
+        return box.Text == TagList.ToText(filled) || TagList.Same(typed, filled) ? filled : typed;
     }
 
     // The person as they are now, with only the fields that the boxes
     // changed from the person as the boxes were filled ("shown").
     private static Character OnlyEdited(Character shown, Character boxes, Character now)
     {
-        return now with
+        Character changed = now with
         {
             Name = boxes.Name != shown.Name ? boxes.Name : now.Name,
             Sex = boxes.Sex != shown.Sex ? boxes.Sex : now.Sex,
@@ -161,6 +180,8 @@ public sealed partial class CharactersWindow
             OutOfWedlock = boxes.OutOfWedlock != shown.OutOfWedlock ? boxes.OutOfWedlock : now.OutOfWedlock,
             Notes = boxes.Notes != shown.Notes.Trim() ? boxes.Notes : now.Notes,
         };
+        bool tagsTyped = !ReferenceEquals(boxes.Tags, shown.Tags) && !TagList.Same(boxes.Tags, now.Tags);
+        return tagsTyped ? changed with { Tags = boxes.Tags } : changed;
     }
 
     // Ctrl+Z undoes and Ctrl+Y (or Ctrl+Shift+Z) redoes the last step of the

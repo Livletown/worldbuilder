@@ -82,6 +82,33 @@ public static class TagList
         return false;
     }
 
+    /// <summary>
+    /// A list with one tag added at its end, or taken away (capitals
+    /// ignored). Several can be added at once, separated by commas, as in
+    /// the boxes for tags: "exiled, noble".
+    /// </summary>
+    /// <param name="tags">The list.</param>
+    /// <param name="tag">The tag, or the tags to add.</param>
+    /// <param name="has">True to add it, false to take it away.</param>
+    /// <returns>A new list, or the same one when nothing changes.</returns>
+    public static IReadOnlyList<string> WithTag(IReadOnlyList<string> tags, string tag, bool has)
+    {
+        ArgumentNullException.ThrowIfNull(tags);
+        ArgumentNullException.ThrowIfNull(tag);
+        List<string> changed = new List<string>(tags);
+        if (has)
+        {
+            changed.AddRange(FromText(tag));
+        }
+        else
+        {
+            changed.RemoveAll(one => string.Equals(one, tag.Trim(), StringComparison.OrdinalIgnoreCase));
+        }
+
+        IReadOnlyList<string> clean = Clean(changed);  // a tag that was already there counts once
+        return clean.Count == tags.Count ? tags : clean;
+    }
+
     /// <summary>True when two lists hold the same tags in the same order.</summary>
     /// <param name="first">One list.</param>
     /// <param name="second">The other.</param>

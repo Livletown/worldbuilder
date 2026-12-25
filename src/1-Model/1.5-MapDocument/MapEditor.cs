@@ -72,6 +72,7 @@ public sealed partial class MapEditor
         Characters = document.Characters;
         Notes = document.Notes;
         TimelineBook = document.TimelineBook;
+        Folders = document.Folders;  // MapEditorFolders.cs
         ViewMode = document.ViewMode;  // MapEditorViewMode.cs
     }
 
@@ -255,6 +256,8 @@ public sealed partial class MapEditor
             Characters = entry.CharactersBefore;
         }
 
+        Folders = entry.FoldersBefore ?? Folders;  // for the same reason
+
         PutBackAndTell(entry.AttributesBefore, entry.FeaturesBefore, changes);
         if (entry.BackgroundsBefore != null)
         {
@@ -268,6 +271,7 @@ public sealed partial class MapEditor
 
         PutBackNotes(entry.NotesBefore);  // only for a step that changed the history texts
         PutBackTimeline(entry.TimelineBefore);  // only for a step that changed the timeline
+        TellFoldersIfChanged(entry.FoldersBefore);  // only for a step that changed the folders of the lists
         return entry.Name;
     }
 
@@ -318,6 +322,8 @@ public sealed partial class MapEditor
             Characters = entry.CharactersAfter;
         }
 
+        Folders = entry.FoldersAfter ?? Folders;  // for the same reason
+
         PutBackAndTell(entry.AttributesAfter, entry.FeaturesAfter, changes);
         if (entry.BackgroundsAfter != null)
         {
@@ -331,6 +337,7 @@ public sealed partial class MapEditor
 
         PutBackNotes(entry.NotesAfter);  // only for a step that changed the history texts
         PutBackTimeline(entry.TimelineAfter);  // only for a step that changed the timeline
+        TellFoldersIfChanged(entry.FoldersAfter);  // only for a step that changed the folders of the lists
         return entry.Name;
     }
 
@@ -349,7 +356,7 @@ public sealed partial class MapEditor
         // Channel records are kept in memory only (ShapeRecord.cs).
         return new MapDocument(Map.Points, Map.Borders, recipeList, Map.Provinces, extras, Background, attributes.Starting,
             Features.WithoutRecords(), attributes.Timeline, attributes.Log, OtherBackgrounds, Look, Characters, Notes,
-            TimelineBook, ViewMode);
+            TimelineBook, ViewMode, Folders);
     }
 
     // Puts back what a failed command touched. If even that fails, the

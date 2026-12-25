@@ -19,6 +19,7 @@ using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Interface;
 using Xunit;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Tests.InterfaceTests;
 
@@ -34,11 +35,11 @@ public sealed class LineagesWindowTests
             new[] { new Character("ch-1", "Hugh") { LineageId = "ln-capet" } },
             new List<Marriage>(),
             new[] { new Lineage("ln-capet", "Capet", Blue) { Label = "Dynasty", Founded = new CharacterDate(987, "c. 987") }, new Lineage("ln-anjou", "Anjou", Green) { FirstParentId = "ln-capet" } });
-        List<CharacterRow> rows = LineageListing.RowsOf(book);
+        List<ObjectRow> rows = LineageListing.RowsOf(book);
         Assert.Equal(new[] { "Anjou", "Dynasty Capet" }, rows.ConvertAll(row => row.Name));
         Assert.Equal("Dynasty Capet (founded c. 987) · 1 member", rows[1].Shown);
         Assert.Equal("Anjou · 0 members", rows[0].Shown);
-        Assert.Equal(new[] { "ln-anjou" }, CharacterListing.Matching(rows, "capet anjou").ConvertAll(row => row.Id));  // found by its older lineage's name
+        Assert.Equal(new[] { "ln-anjou" }, ObjectListing.Matching(rows, "capet anjou").ConvertAll(row => row.Id));  // found by its older lineage's name
         Assert.Single(LineageListing.RowsWithout(book, "ln-capet"));
     }
 

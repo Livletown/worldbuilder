@@ -115,7 +115,16 @@ public sealed partial class CharacterBook
     /// <returns>The new book (this book when there is no such lineage).</returns>
     public CharacterBook WithoutLineage(string lineageId)
     {
-        if (FindLineage(lineageId) == null)
+        return WithoutLineages(new HashSet<string>(StringComparer.Ordinal) { lineageId });
+    }
+
+    /// <summary>A copy without some lineages, in one pass (hundreds can be removed at once).</summary>
+    /// <param name="lineageIds">The lineages' IDs.</param>
+    /// <returns>The new book (this book when none of them exists).</returns>
+    public CharacterBook WithoutLineages(IReadOnlySet<string> lineageIds)
+    {
+        ArgumentNullException.ThrowIfNull(lineageIds);
+        if (!lineages.Exists(lineage => lineageIds.Contains(lineage.Id)))
         {
             return this;
         }
@@ -123,15 +132,16 @@ public sealed partial class CharacterBook
         List<Character> people = new List<Character>(characters.Count);
         foreach (Character character in characters)
         {
-            people.Add(character.LineageId == lineageId ? character with { LineageId = null } : character);
+            bool loses = character.LineageId != null && lineageIds.Contains(character.LineageId);
+            people.Add(loses ? character with { LineageId = null } : character);
         }
 
         List<Lineage> kept = new List<Lineage>();
         foreach (Lineage lineage in lineages)
         {
-            if (lineage.Id != lineageId)
+            if (!lineageIds.Contains(lineage.Id))
             {
-                kept.Add(WithoutParentLineage(lineage, lineageId));
+                kept.Add(WithoutParentLineages(lineage, lineageIds));
             }
         }
 
@@ -172,15 +182,14 @@ public sealed partial class CharacterBook
 
     // The same lineage without the given older lineage; a second parent
     // left alone moves up to first (LineageRules wants the first one set).
-    private static Lineage WithoutParentLineage(Lineage lineage, string parentId)
+    private static Lineage WithoutParentLineages(Lineage lineage, IReadOnlySet<string> removedIds)
     {
-        if (lineage.FirstParentId != parentId && lineage.SecondParentId != parentId)
+        List<string> parents = lineage.ParentIds();
+        if (parents.RemoveAll(removedIds.Contains) == 0)
         {
             return lineage;
         }
 
-        List<string> parents = lineage.ParentIds();
-        parents.Remove(parentId);
         return lineage with
         {
             FirstParentId = parents.Count > 0 ? parents[0] : null,

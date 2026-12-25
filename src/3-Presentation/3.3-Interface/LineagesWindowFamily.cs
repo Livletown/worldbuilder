@@ -20,6 +20,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -77,8 +78,8 @@ public sealed partial class LineagesWindow
         Button choose = new Button { Content = "Choose..." };
         choose.Click += async (sender, e) =>
         {
-            List<CharacterRow> rows = LineageListing.RowsWithout(session.Editor.Characters, NotChoosableAsOlder(lineage).ToArray());
-            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose the older lineage " + lineage.FullName + " comes from", rows, "lineage");
+            ObjectBrowser list = LineageList.MakeChooser(session, NotChoosableAsOlder(lineage).ToArray());
+            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose the older lineage " + lineage.FullName + " comes from", list);
             if (chosen != null)
             {
                 RunOnCurrent(lineage.Id, now => new ChangeLineageCommand(withParent(now, chosen), "Set older lineage"));
@@ -146,9 +147,8 @@ public sealed partial class LineagesWindow
         ToolTip.SetTip(add, "A person joins this lineage (and leaves their lineage before, if any).");
         add.Click += async (sender, e) =>
         {
-            List<CharacterRow> rows = CharacterListing.RowsOf(session.Editor.Characters, CharactersWindow.ShownNumber(session.Editor));
-            rows.RemoveAll(row => members.Exists(member => member.Id == row.Id));
-            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Who joins " + lineage.FullName + "?", rows);
+            ObjectBrowser list = CharacterList.MakeChooser(session, id => !members.Exists(member => member.Id == id));
+            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Who joins " + lineage.FullName + "?", list);
             if (chosen != null)
             {
                 RunOnCharacter(chosen, now => now with { LineageId = lineage.Id }, "Join lineage");

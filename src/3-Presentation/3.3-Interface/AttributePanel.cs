@@ -24,14 +24,15 @@ using Avalonia.Threading;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The attribute side panel (see the file header).</summary>
 public sealed partial class AttributePanel : UserControl
 {
-    private readonly ListBox attributeList = new ListBox { MaxHeight = 220 };
-    private readonly List<AttributeDefinition> listed = new List<AttributeDefinition>();
+    private readonly ContentControl attributeArea = new ContentControl();  // holds attributeList
+    private ObjectBrowser? attributeList;  // the list common to all objects (subset 3.5), or null without a map
 
     // The part hidden in view mode (AttributePanelReading.cs): the text
     // above the list, the list, its buttons and the line under them.
@@ -53,7 +54,7 @@ public sealed partial class AttributePanel : UserControl
             TextWrapping = TextWrapping.Wrap,
             Opacity = 0.7,
         });
-        editingPart.Add(attributeList);
+        editingPart.Add(attributeArea);
         editingPart.Add(MakeListButtons());
         editingPart.Add(new Separator { Margin = new Thickness(0, 6) });
         foreach (Control control in editingPart)
@@ -74,7 +75,16 @@ public sealed partial class AttributePanel : UserControl
     /// <summary>The attributes shown in the list, in order (for tests).</summary>
     public IReadOnlyList<AttributeDefinition> ListedAttributes
     {
-        get { return listed; }
+        get
+        {
+            List<AttributeDefinition> listed = new List<AttributeDefinition>();
+            foreach (ObjectRow row in attributeList?.ShownRows ?? Array.Empty<ObjectRow>())
+            {
+                listed.Add(session!.Editor.Attributes.Find(row.Id)!);
+            }
+
+            return listed;
+        }
     }
 
     /// <summary>Shows the attributes and selection of a map being edited (null: nothing).</summary>
@@ -92,6 +102,8 @@ public sealed partial class AttributePanel : UserControl
         }
 
         session = newSession;
+        attributeList = session == null ? null : AttributeList.Make(session, message => StatusMessage?.Invoke(this, message));
+        attributeArea.Content = attributeList;
         if (session != null)
         {
             session.Editor.AttributesChanged += OnMapOrSelectionChanged;
@@ -114,7 +126,7 @@ public sealed partial class AttributePanel : UserControl
     {
         ArgumentNullException.ThrowIfNull(draft);
         AttributeDefinition attribute = draft.Build(null);
-        CommandResult? result = Run(new CreateAttributeCommand(attribute));
+        CommandResult? result = Run(new CreateAttributeCommand(attribute), draft.Folders);
         if (result != null && result.WasDone)
         {
             AttributeCreated?.Invoke(this, attribute.Id);
@@ -130,7 +142,7 @@ public sealed partial class AttributePanel : UserControl
     {
         ArgumentNullException.ThrowIfNull(draft);
         AttributeDefinition? previous = session?.Editor.Attributes.Find(draft.Id);
-        return Run(new ChangeAttributeCommand(draft.Build(previous)));
+        return Run(new ChangeAttributeCommand(draft.Build(previous)), draft.Folders);
     }
 
     /// <summary>Deletes an attribute and its values, as one undoable command.</summary>
@@ -142,7 +154,9 @@ public sealed partial class AttributePanel : UserControl
     }
 
     // Runs an attribute command and reports the result in the status line.
-    private CommandResult? Run(IAttributeCommand command)
+    // "folders": the changes made to the folders of its groups in the
+    // attribute window, done in the same undo step (GroupList.cs).
+    private CommandResult? Run(IAttributeCommand command, DraftFolders? folders = null)
     {
         if (session == null)
         {
@@ -150,7 +164,9 @@ public sealed partial class AttributePanel : UserControl
         }
 
         // The editor's change notice refreshes the panel (OnMapOrSelectionChanged).
-        CommandResult result = session.Editor.Execute(command);
+        CommandResult result = session.Editor.ExecuteThenPlace(
+            () => session.Editor.Execute(command),
+            book => folders == null ? book : folders.ApplyTo(book));
         StatusMessage?.Invoke(this, result.WasDone
             ? command.Name + ": done (Ctrl+Z to undo)."
             : command.Name + ": " + result.RefusalReason);
@@ -165,14 +181,7 @@ public sealed partial class AttributePanel : UserControl
         Button edit = new Button { Content = "Edit..." };
         edit.Click += async (sender, e) => await AskAndChangeAsync();
         Button delete = new Button { Content = "Delete" };
-        delete.Click += (sender, e) =>
-        {
-            AttributeDefinition? chosen = ChosenAttribute();
-            if (chosen != null)
-            {
-                DeleteAttribute(chosen.Id);
-            }
-        };
+        delete.Click += (sender, e) => attributeList?.DeleteSelected();  // the same as the Delete key in the list
         row.Children.Add(create);
         row.Children.Add(edit);
         row.Children.Add(delete);
@@ -186,7 +195,7 @@ public sealed partial class AttributePanel : UserControl
             return;
         }
 
-        AttributeDraft? draft = await AttributeDialog.AskAsync(owner, null, false, session?.Names.Library.ListNames());
+        AttributeDraft? draft = await AttributeDialog.AskAsync(owner, null, false, session?.Names.Library.ListNames(), folders: session == null ? null : new DraftFolders(session.Editor.Folders, session.ListMemoryOf));
         if (draft != null)
         {
             CreateAttribute(draft);
@@ -198,7 +207,7 @@ public sealed partial class AttributePanel : UserControl
         AttributeDefinition? chosen = ChosenAttribute();
         if (chosen == null || TopLevel.GetTopLevel(this) is not Window owner)
         {
-            StatusMessage?.Invoke(this, "Pick an attribute in the list first.");
+            StatusMessage?.Invoke(this, "Pick one attribute in the list first.");
             return;
         }
 
@@ -208,17 +217,17 @@ public sealed partial class AttributePanel : UserControl
             return;
         }
 
-        AttributeDraft? draft = await AttributeDialog.AskAsync(owner, chosen, false, session?.Names.Library.ListNames());
+        AttributeDraft? draft = await AttributeDialog.AskAsync(owner, chosen, false, session?.Names.Library.ListNames(), folders: session == null ? null : new DraftFolders(session.Editor.Folders, session.ListMemoryOf));
         if (draft != null)
         {
             ChangeAttribute(draft);
         }
     }
 
+    // The attribute selected in the list, or null when none or several are.
     private AttributeDefinition? ChosenAttribute()
     {
-        int index = attributeList.SelectedIndex;
-        return index >= 0 && index < listed.Count ? listed[index] : null;
+        return attributeList?.SelectedIds.Count == 1 ? session?.Editor.Attributes.Find(attributeList.SelectedIds[0]) : null;
     }
 
     // A shape change can rename or remove a selected province.
@@ -246,48 +255,8 @@ public sealed partial class AttributePanel : UserControl
     /// <summary>Shows the current attributes and selection again (after any change).</summary>
     public void Refresh()
     {
-        string? chosenId = ChosenAttribute()?.Id;
-        listed.Clear();
-        List<string> lines = new List<string>();
-        if (session != null)
-        {
-            foreach (AttributeDefinition attribute in session.Editor.Attributes.Attributes)
-            {
-                listed.Add(attribute);
-                lines.Add(DescribeInList(attribute));
-            }
-        }
-
-        attributeList.ItemsSource = lines;
-        attributeList.SelectedIndex = listed.FindIndex(attribute => attribute.Id == chosenId);
+        attributeList?.Reload();
         ShowEditingPart();  // AttributePanelReading.cs
         RefreshSelection();
-    }
-
-    private static string DescribeInList(AttributeDefinition attribute)
-    {
-        string name = attribute.Name.Length > 0 ? attribute.Name : "(no name)";
-        if (attribute.Hidden)
-        {
-            name += " (hidden)";  // format 1.11: still listed here, to be edited or shown again
-        }
-
-        switch (attribute.Kind)
-        {
-            case AttributeKind.Category:
-                return name + "  (category, " + attribute.Choices.Count + " choices)";
-            case AttributeKind.Number:
-                return name + "  (number)";
-            case AttributeKind.Text:
-                return name + "  (text)";
-            case AttributeKind.YesNo:
-                return name + "  (yes / no)";
-            case AttributeKind.Groups:
-                return name + "  (groups: " + attribute.Levels.Count + " levels, " + attribute.Groups.Count + " groups)";
-            case AttributeKind.States:
-                return name + "  (states: " + attribute.States.Count + " states, " + attribute.LinkKinds.Count + " kinds of link)";
-            default:
-                return name + "  (from a newer app version)";
-        }
     }
 }

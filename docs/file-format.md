@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.29
+# Worldbuilder map file format, version 1.30
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -38,6 +38,7 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `historyNotes` | object | Optional, since 1.25: the history texts, one per date (2.20). Written only when there is one. |
 | `timeline` | object | Optional, since 1.26: the timeline's periods, events and rulers row (2.21). Written only when there is one. |
 | `viewMode` | true/false | Optional, since 1.27: `true` when the map was saved in view mode: it opens unchangeable (every map mode, date and window can still be looked at) until File > View mode is unticked. Written only when `true`; missing means `false`. Anything but `true` or `false` is a file problem. |
+| `listFolders` | list | Optional, since 1.30: the folders of the lists of objects (2.22). Written only when there is one. |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -459,6 +460,8 @@ only when set.
   portraits, send the `portrait-...` files with it.** A missing picture does
   not stop the map from opening (the name is kept, without a picture). A
   picture edited outside the app stays as edited: a save does not replace it.
+- `tags` (since 1.30): a list of short texts, as for attributes and groups
+  (2.5), to find, filter and group people in the lists; left out for none.
 
 ### 2.14 Lineages: dynasties and houses (since 1.14)
 ```json
@@ -487,6 +490,7 @@ when set.
 - Rules checked on opening: every older lineage named exists; no lineage
   comes from itself, even through others (no circle); every character's
   `lineage` exists.
+- `tags` (since 1.30): as for characters.
 - Unknown fields inside a lineage are kept.
 
 ### 2.15 Functions of states and their holders (since 1.15)
@@ -736,6 +740,29 @@ row of a state's rulers.
   `timeline` object, of a period and of an event are kept; unknown fields
   inside a date are ignored and NOT kept.
 
+### 2.22 Folders of the lists of objects (since 1.30)
+```json
+"listFolders": [
+  { "id": "fd-1", "list": "characters", "name": "France", "objects": ["ch-4"] },
+  { "id": "fd-2", "list": "characters", "name": "Exiled nobles", "parent": "fd-1", "hidden": true, "objects": ["ch-1", "ch-2"] } ]
+```
+The folders the user made in the lists of the app (0.58.0, the project
+owner's request). They only arrange the lists: the map does not change.
+- `id`: `"fd-..."`, unique among folders. `name`: free text. Both `id` and
+  `list` are required.
+- `list`: which list it belongs to: `characters`, `lineages`,
+  `attributes`, `states/<attribute id>` or
+  `groups/<attribute id>/<level id>`. A folder of a list this app does not
+  know is kept, and not shown.
+- `parent`: the folder it lies in, of the same list; left out for none. No
+  folder lies in itself, even through others (this refuses the file).
+- `hidden`: `true` when the folder and what is in it are left out of the
+  list; left out otherwise.
+- `objects`: the IDs of the objects in it, sorted. An object lies in one
+  folder at most (the first one written counts). An ID that names nothing
+  is kept and not used.
+- Unknown fields inside a folder are kept.
+
 ## 3. Versions and compatibility
 
 - **Minor** version (1.0 to 1.1): only adds optional fields. Older apps open
@@ -743,7 +770,7 @@ row of a state's rulers.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.29`), even after opening
+- An app always saves in its own version (today `1.30`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -832,11 +859,13 @@ row of a state's rulers.
   as an unknown field of the character, unchanged. Known limit: "Save as"
   into another folder in a 1.28 app does not copy the portraits, so they are
   missing there (the map still opens, without them).
+  1.30 (0.58.0) adds the optional `listFolders` and the `tags` of characters
+  and lineages; a 1.29 app keeps them as unknown fields, unchanged.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.29) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.30) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

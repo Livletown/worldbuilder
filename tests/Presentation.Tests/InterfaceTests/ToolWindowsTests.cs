@@ -21,6 +21,7 @@ using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Interface;
 using Xunit;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Tests.InterfaceTests;
 
@@ -256,7 +257,7 @@ public sealed class ToolWindowsTests
     {
         foreach (ILogical item in characters.GetLogicalDescendants())
         {
-            if (item is CharacterBrowser browser)
+            if (item is ObjectBrowser browser)
             {
                 return browser.ShownRows.Count;
             }

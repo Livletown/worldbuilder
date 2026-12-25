@@ -110,6 +110,7 @@ public sealed partial class LineagesWindow
         area.Children.Add(Labelled("Founded", boxes.Founded.Row));
         area.Children.Add(Labelled("Newborns", boxes.Rule));
         area.Children.Add(Labelled("Name list", boxes.NameList));
+        area.Children.Add(boxes.Tags);
         area.Children.Add(boxes.Notes);
         area.Children.Add(save);
         return area;
@@ -129,6 +130,7 @@ public sealed partial class LineagesWindow
             Founded = new DateBoxes(lineage.Founded);
             Rule = new ComboBox { ItemsSource = RuleNames, SelectedIndex = (int)lineage.Rule, Width = 300 };
             ToolTip.SetTip(Rule, "Which parent's lineage a newborn joins. When the two parents' lineages disagree, the higher-ranked parent's wins.");
+            Tags = new TextBox { Text = TagList.ToText(lineage.Tags), PlaceholderText = "Tags, for example extinct, north" };
             Notes = new TextBox { Text = lineage.Notes, PlaceholderText = "Notes", AcceptsReturn = true, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MinHeight = 60 };
         }
 
@@ -141,6 +143,8 @@ public sealed partial class LineagesWindow
         public DateBoxes Founded { get; }
 
         public ComboBox Rule { get; }
+
+        public TextBox Tags { get; }
 
         public TextBox Notes { get; }
 
@@ -169,7 +173,8 @@ public sealed partial class LineagesWindow
             LineageRule rule = (LineageRule)Math.Max(0, Rule.SelectedIndex);
             string notes = (Notes.Text ?? "").Trim();
             string nameList = ReadNameList();
-            return now with
+            IReadOnlyList<string> tags = CharactersWindow.TypedTags(Tags, shown.Tags);
+            Lineage changed = now with
             {
                 Name = name != shown.Name ? name : now.Name,
                 Label = label != shown.Label ? label : now.Label,
@@ -179,6 +184,11 @@ public sealed partial class LineagesWindow
                 Notes = notes != shown.Notes.Trim() ? notes : now.Notes,
                 NameList = nameList != shown.NameList ? nameList : now.NameList,
             };
+
+            // Set only when typed: setting them makes a new list, and two
+            // lineages with two lists never count as equal.
+            bool tagsTyped = !ReferenceEquals(tags, shown.Tags) && !TagList.Same(tags, now.Tags);
+            return tagsTyped ? changed with { Tags = tags } : changed;
         }
     }
 

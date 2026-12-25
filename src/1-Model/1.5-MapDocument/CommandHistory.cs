@@ -9,6 +9,7 @@
 // forgotten first, so memory stays bounded during a long session.
 
 using System.Collections.Generic;
+using Worldbuilder.Model.ListFolders;
 
 namespace Worldbuilder.Model.MapDocument;
 
@@ -68,6 +69,16 @@ public sealed class CommandHistory
         {
             undoSteps.RemoveAt(0);
         }
+    }
+
+    /// <summary>Makes the step just done also hold a change of the lists' folders, so one undo takes both back.</summary>
+    /// <param name="before">The folders before it.</param>
+    /// <param name="after">The folders after it.</param>
+    internal void AddFoldersToLast(FolderBook before, FolderBook after)
+    {
+        HistoryEntry last = undoSteps[undoSteps.Count - 1];
+        last.FoldersBefore = before;
+        last.FoldersAfter = after;
     }
 
     /// <summary>Moves the most recent step from the undo list to the redo list.</summary>

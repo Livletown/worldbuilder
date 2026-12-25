@@ -17,3 +17,5 @@
 **Several people at once (0.55.0).** `CharacterFilter` says which people a list keeps (a lineage, no lineage, alive at a number since 0.56.0, conditions on attributes), `FamilyMembers` finds a whole family (descendants, and spouses without relatives elsewhere), `RemovalEffects` says what removing some people would also change.
 
 **Portraits (format 1.29, 0.57.0).** `Character.PortraitFileName` is the plain file name of a PNG or JPEG picture beside the map file; `CharacterPortrait` says which names are allowed and names a chosen picture after its content, like a flag. `CharacterBookPictures.cs` lists every picture file the book uses (flags and portraits), so the files are saved and read together.
+
+**Tags and copies (format 1.30, 0.58.0).** People and lineages have `Tags`, as groups do. `CharacterCopies` makes copies of people (with the marriages between them) or of lineages under new IDs, for "Copy" and "Paste", and its header says what a copy keeps.
