@@ -18,7 +18,11 @@ namespace Worldbuilder.Presentation.ObjectLists;
 /// <summary>One heading on the way to a row. Example: the lineage "Capet", then the lineage "Valois".</summary>
 /// <param name="Key">What makes the heading unique under the one above, for example the lineage's ID.</param>
 /// <param name="Name">The heading's text.</param>
-public sealed record ListStep(string Key, string Name);
+public sealed record ListStep(string Key, string Name)
+{
+    /// <summary>The number the heading is sorted by, for headings about numbers ("-100 to -1"); null to sort by name.</summary>
+    public double? SortNumber { get; init; }
+}
 
 /// <summary>
 /// One way to group a list automatically ("Lineage", "Tag"...). "PathsOf"

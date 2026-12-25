@@ -87,7 +87,8 @@ public static class DateList
             new ListGrouping("Hundred numbers", row =>
             {
                 double start = Math.Floor((row.Date ?? 0) / RangeSize) * RangeSize;
-                return ListGroupings.OneStep(DateDraft.NumberText(start) + " to " + DateDraft.NumberText(start + RangeSize - 1));
+                string name = DateDraft.NumberText(start) + " to " + DateDraft.NumberText(start + RangeSize - 1);
+                return new[] { new[] { new ListStep(name, name) { SortNumber = start } } };  // else "-100" would come before "-300"
             }),
             new ListGrouping("Changes", row => ListGroupings.OneStep(editor.Timed.Log.CountAt(row.Id) > 0 ? "With value changes" : "Without value changes")),
         };

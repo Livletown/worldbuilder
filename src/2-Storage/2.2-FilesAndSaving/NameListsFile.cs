@@ -191,7 +191,7 @@ public static class NameListsFile
 
     /// <summary>True when the text is a file of name lists of a NEWER layout than this app writes (its unknown fields would be lost by saving).</summary>
     /// <param name="text">The file's text.</param>
-    /// <returns>True for a newer version such as "1.2"; false otherwise, also for text that is not such a file.</returns>
+    /// <returns>True for a newer version such as "1.3"; false otherwise, also for text that is not such a file.</returns>
     public static bool IsNewerThanThisApp(string text)
     {
         try

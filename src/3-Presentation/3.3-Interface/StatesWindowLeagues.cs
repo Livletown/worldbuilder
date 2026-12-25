@@ -60,13 +60,13 @@ public sealed partial class StatesWindow
             (leagueDetails.Parent as Panel)?.Children.Remove(leagueDetails);
             area.Children.Add(leagueArea);
             area.Children.Add(leagueDetails);
-            if (otherState && list.SelectedIds.Count == 0 && book.LeaguesOf(state.Id).Count > 0)
-            {
-                leagueToSelect ??= book.LeaguesOf(state.Id)[0].Id;
-            }
-
             list.Reload(leagueToSelect);
             leagueToSelect = null;
+            if (otherState && !list.HasSelection)
+            {
+                SelectOwnLeague(list, book.LeaguesOf(state.Id));
+            }
+
             ShowLeague();
         }
 
@@ -76,6 +76,20 @@ public sealed partial class StatesWindow
         }
 
         return area;
+    }
+
+    // Selects the state's first league that has a line on the list: one kept
+    // off it by the search or a hidden folder is left there.
+    private static void SelectOwnLeague(ObjectBrowser list, IReadOnlyList<League> own)
+    {
+        foreach (League league in own)
+        {
+            if (list.IsShown(league.Id))
+            {
+                list.Reload(league.Id);
+                return;
+            }
+        }
     }
 
     // The list, made the first time.
@@ -174,19 +188,19 @@ public sealed partial class StatesWindow
             TextBox leaveBox = new TextBox { PlaceholderText = "leaves at", Width = 90, Margin = new Thickness(0, 0, 6, 4) };
             Button leave = new Button { Content = "Leave", Padding = new Thickness(6, 1), Margin = new Thickness(0, 0, 6, 4) };
             ToolTip.SetTip(leave, "The first number at which it is no longer a member.");
-            leave.Click += (sender, e) => LeaveLeague(league, index, leaveBox.Text);
+            leave.Click += (sender, e) => LeaveLeague(league.Id, stay, leaveBox.Text);
             line.Children.Add(leaveBox);
             line.Children.Add(leave);
         }
 
         Button remove = new Button { Content = "Remove", Padding = new Thickness(6, 1), Margin = new Thickness(0, 0, 0, 4) };
         ToolTip.SetTip(remove, "Removes this stay from the league's history (not the league).");
-        remove.Click += (sender, e) => Run(new ChangeLeagueCommand(league.WithMemberAt(index, null), "Remove from league"));
+        remove.Click += (sender, e) => ChangeStay(league.Id, stay, null, "Remove from league");
         line.Children.Add(remove);
         return line;
     }
 
-    private void LeaveLeague(League league, int index, string? leaveText)
+    private void LeaveLeague(string leagueId, LeagueMember stay, string? leaveText)
     {
         if (!TryReadOptionalNumber(leaveText, "leaves at", out double? left))
         {
@@ -199,9 +213,23 @@ public sealed partial class StatesWindow
             return;
         }
 
-        LeagueMember stay = league.Members[index];
         LeagueMember ended = new LeagueMember(stay.StateId) { Span = new DatedSpan(stay.Span.Start, left), Extras = stay.Extras };
-        Run(new ChangeLeagueCommand(league.WithMemberAt(index, ended), "Leave league"));
+        ChangeStay(leagueId, stay, ended, "Leave league");
+    }
+
+    // Changes one stay (null removes it) in the league as it is NOW: the
+    // league may have changed elsewhere since the line was drawn.
+    private void ChangeStay(string leagueId, LeagueMember stay, LeagueMember? changed, string name)
+    {
+        League? league = session.Editor.Characters.FindLeague(leagueId);
+        int index = league == null ? -1 : new List<LeagueMember>(league.Members).IndexOf(stay);
+        if (league == null || index < 0)
+        {
+            ShowProblem("This stay was changed elsewhere.");
+            return;
+        }
+
+        Run(new ChangeLeagueCommand(league.WithMemberAt(index, changed), name));
     }
 
     // Joins it at [    ] [Join]
@@ -218,9 +246,16 @@ public sealed partial class StatesWindow
                 return;
             }
 
+            League? now = session.Editor.Characters.FindLeague(league.Id);  // as it is now, see ChangeStay
+            if (now == null)
+            {
+                ShowProblem("This league no longer exists.");
+                return;
+            }
+
             if (TryReadOptionalNumber(fromBox.Text, "joins at", out double? from))
             {
-                Run(new ChangeLeagueCommand(league.WithMember(new LeagueMember(stateId) { Span = new DatedSpan(from, null) }), "Join league"));
+                Run(new ChangeLeagueCommand(now.WithMember(new LeagueMember(stateId) { Span = new DatedSpan(from, null) }), "Join league"));
             }
         };
         row.Children.Add(fromBox);

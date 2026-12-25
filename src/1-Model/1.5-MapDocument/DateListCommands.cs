@@ -94,7 +94,13 @@ public sealed class PasteDatesCommand : ITimeCommand
         foreach (HistoryDate date in copied)
         {
             string label = CharacterCopies.CopyName(date.Label, taken);
-            result = result.WithDate(new HistoryDate(newIds[date.Id], label, FreeNumber(date.Order, result.Timeline), date.Extras));
+            double number = FreeNumber(date.Order, result.Timeline);
+            if (!double.IsFinite(number))
+            {
+                return TimeEdit.Refused("There is no free number after the date '" + date.Label + "'.");
+            }
+
+            result = result.WithDate(new HistoryDate(newIds[date.Id], label, number, date.Extras));
         }
 
         return TimeEdit.Done(result);

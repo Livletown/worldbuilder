@@ -71,30 +71,21 @@ public sealed partial class FunctionsWindow : Window
         Height = 700;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         browser = FunctionList.Make(session, stateId, status);
-        browser.SelectionChanged += (sender, e) =>
-        {
-            IReadOnlyList<string> ids = browser.SelectedIds;
-            if (ids.Count == 1 && ids[0] != shownFunctionId)
-            {
-                shownFunctionId = ids[0];
-                ResetTableChoices();  // FunctionsWindowHolders.cs: a new function starts with no search
-            }
-
-            ShowFunction();
-        };
+        browser.SelectionChanged += (sender, e) => OnFunctionsSelected();  // FunctionsWindowList.cs
         Content = MakeLayout(stateName);
 
         // Follow every change of the characters while open (see the file header).
         EventHandler follow = (sender, e) => Dispatcher.UIThread.Post(() => Refresh());
         session.Editor.CharactersChanged += follow;
-        session.Editor.FoldersChanged += follow;
-        session.Editor.ShownDateChanged += follow;  // the filter and the groups "at the date shown"
+        EventHandler followList = (sender, e) => Dispatcher.UIThread.Post(() => browser.Reload());
+        session.Editor.FoldersChanged += followList;
+        session.Editor.ShownDateChanged += followList;  // the filter and the groups "at the date shown"
         session.Editor.EditRefused += follow;  // view mode (0.48.0): show the true values again
         Closed += (sender, e) =>
         {
             session.Editor.CharactersChanged -= follow;
-            session.Editor.FoldersChanged -= follow;
-            session.Editor.ShownDateChanged -= follow;
+            session.Editor.FoldersChanged -= followList;
+            session.Editor.ShownDateChanged -= followList;
             session.Editor.EditRefused -= follow;
         };
         KeyDown += OnUndoKeys;
@@ -177,6 +168,12 @@ public sealed partial class FunctionsWindow : Window
             if (e.Key == Avalonia.Input.Key.Enter && name.Length > 0)
             {
                 e.Handled = true;
+                if (!FunctionList.HasState(session, stateId))
+                {
+                    ShowProblem(FunctionList.StateGone);
+                    return;
+                }
+
                 bool head = session.Editor.Characters.HeadOf(stateId) == null;
                 StateFunction function = new StateFunction(StableIds.NewFunctionId(), stateId, name) { IsHeadOfState = head };
                 if (Run(new AddFunctionCommand(function)))
@@ -234,7 +231,8 @@ public sealed partial class FunctionsWindow : Window
     {
         right.Children.Clear();
         problemText.Text = "";
-        if (browser.SelectedIds.Count > 1)
+        severalShown = browser.SelectedIds.Count > 1;
+        if (severalShown)
         {
             ShowSeveral(browser.SelectedIds);
             return;

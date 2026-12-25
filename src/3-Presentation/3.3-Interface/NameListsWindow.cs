@@ -13,9 +13,9 @@
 //
 // WHY THE CHANGES ARE SAVED WHEN THE WINDOW CLOSES OR IS LEFT: the lists
 // are app settings, not part of the map, so the map's Ctrl+Z does not undo
-// them (the window has a small one of its own); the window works on a copy (working) and saves it on Close (or
-// the window's own close button), and also whenever another window is
-// clicked: the window does not block the main window (ToolWindows.cs), so
+// them (the window has a small one of its own, NameListsWindowList.cs). The
+// window works on a copy (working) and saves it on Close (or the window's
+// own close button), and also whenever another window is clicked: it does not block the main window (ToolWindows.cs), so
 // a Generate button there must already use the lists as typed. A list's
 // boxes are read back into the copy whenever another list is picked, so
 // typing is never lost. There is one Name lists window at a time, and it
@@ -78,6 +78,14 @@ public sealed partial class NameListsWindow : Window
         browser = NameListBrowser.Make(this, Parts, message => statusText.Text = message);
         browser.SelectionChanged += (sender, e) => OnListsSelected();  // NameListsWindowList.cs
         KeyDown += OnUndoKey;
+        defaultBox.SelectionChanged += (sender, e) =>
+        {
+            if (!filling)
+            {
+                ReadBoxes();
+                browser.Reload();  // the word "default" moves to the list chosen
+            }
+        };
         Content = MakeLayout();
         // Closed, not Closing: when the main window is closed, this window
         // hears "closing" first, and the main window may still be kept open
@@ -177,11 +185,13 @@ public sealed partial class NameListsWindow : Window
     // Fills the "Default list" box.
     private void FillDefaults()
     {
+        filling = true;
         List<string> defaults = new List<string> { FirstListWords };
         defaults.AddRange(working.ListNames());
         defaultBox.ItemsSource = defaults;
         NameList? chosen = working.Find(working.DefaultListName);
         defaultBox.SelectedItem = chosen != null ? chosen.Name : FirstListWords;
+        filling = false;
     }
 
     private const string FirstListWords = "(the first list)";

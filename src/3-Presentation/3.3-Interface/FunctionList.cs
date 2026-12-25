@@ -44,6 +44,26 @@ public static class FunctionList
         return new ObjectBrowser(kind, new ObjectFilterPanel(session, new FunctionFilterSubject(session, stateId)));
     }
 
+    /// <summary>What is said when functions are added to a state removed since the window was opened.</summary>
+    internal const string StateGone = "This state no longer exists.";
+
+    /// <summary>Tells whether the map still has a state.</summary>
+    /// <param name="session">The open map's editing session.</param>
+    /// <param name="stateId">The state's ID.</param>
+    /// <returns>True when it does.</returns>
+    internal static bool HasState(EditingSession session, string stateId)
+    {
+        foreach (AttributeDefinition attribute in session.Editor.Attributes.Attributes)
+        {
+            if (attribute.FindState(stateId) != null)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static List<ObjectRow> Rows(CharacterBook book, string stateId)
     {
         List<ObjectRow> rows = new List<ObjectRow>();
@@ -82,12 +102,14 @@ public static class FunctionList
     private sealed class FunctionActions : MapListActions
     {
         private readonly string stateId;
+        private readonly Action<string> report;
 
         // The window follows every change of the characters by itself, so nothing is asked after a change.
         public FunctionActions(EditingSession session, string stateId, string folderKey, Action<string> report)
             : base(session, folderKey, report, null, null)
         {
             this.stateId = stateId;
+            this.report = report;
         }
 
         public override object Copy(IReadOnlyList<string> ids)
@@ -111,6 +133,12 @@ public static class FunctionList
 
         public override IReadOnlyCollection<string> Paste(object copied, string? folderId)
         {
+            if (!HasState(Session, stateId))
+            {
+                report(StateGone);
+                return Array.Empty<string>();
+            }
+
             PasteFunctionsCommand command = new PasteFunctionsCommand(((Copied)copied).Functions, stateId);
             return PasteInFolders(() => Session.Editor.Execute(command), () => command.NewIds, folderId);
         }

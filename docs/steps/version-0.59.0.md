@@ -41,6 +41,10 @@ the folders of `NameLibrary` (1.10, which may now use 1.13) saved by
 - After a name list is renamed, what was done before cannot be undone. A
   pasted list edited since stays when its paste is undone. There is no redo.
 
+- Deleting dates in the Dates window asks no question, even when they have
+  value changes: as in every list, Ctrl+Z brings them back. The "Delete date"
+  menu of the main window still asks.
+
 ## What is not done
 - These four kinds have no tags: that would change the map file format.
 - The choices of a category, and the attributes of characters and of states,
@@ -60,6 +64,20 @@ Model: removing, pasting several functions, leagues, dates; name lists in
 folders. Storage: folders of name lists saved, read, left out when broken.
 Windows (`LastFourListsTests`): each of the four lists grouped, filtered,
 copied, removed and undone with the real mouse and keys.
+
+## Review (separate session, without the writer's context)
+15 findings. Fixed: after names were typed, Delete on a folder of name lists
+removed the lists in it; an empty folder of functions lost the selection to a
+function, which Delete then removed; words typed about a function were lost
+when searching or changing the date; opening a state cleared the search of the
+leagues or showed hidden ones; the keyboard was lost after pasting leagues;
+counts and the word "default" of the name lists went out of date; negative
+hundreds were in the wrong order; undoing a removal changed the default list;
+pasting the largest number a computer knows; menus and buttons acting on
+something changed since; pasting functions into a removed state. Written down
+only: no question before deleting dates (above); renaming a name list and
+clicking another one at once loses that click, as before.
+Tests: `LastFourListsReviewTests`.
 
 ## What to try in the app
 1. "All dates...": "Group by: Hundred numbers", select a title, Ctrl+C, Ctrl+V, Delete.

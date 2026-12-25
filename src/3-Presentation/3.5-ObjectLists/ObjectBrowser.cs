@@ -105,6 +105,26 @@ public sealed partial class ObjectBrowser : UserControl
         searchBox.Focus();
     }
 
+    /// <summary>True while the lines of the list (not the search box) have the keyboard.</summary>
+    public bool ListHasKeyboard
+    {
+        get { return list.IsKeyboardFocusWithin; }
+    }
+
+    /// <summary>Gives the keyboard back to the selected line, for a window that took the control out and put it back.</summary>
+    public void FocusList()
+    {
+        FocusLineAgain();  // ObjectBrowserKeys.cs
+    }
+
+    /// <summary>True when an object has a line on the list now: selecting another one would clear the search or unhide folders.</summary>
+    /// <param name="id">The object's ID.</param>
+    /// <returns>True when it is shown.</returns>
+    public bool IsShown(string id)
+    {
+        return shown.Exists(entry => entry.Row?.Id == id);
+    }
+
     /// <summary>
     /// Reads the rows again after a change. The selected objects stay
     /// selected; a single one stays listed even when it no longer matches the

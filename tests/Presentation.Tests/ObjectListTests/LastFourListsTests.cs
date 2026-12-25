@@ -244,7 +244,7 @@ public sealed class LastFourListsTests
     }
 
     // Opens a small map with two states, functions, leagues, three dates and a period.
-    private static void WithMap(Action<EditingSession, MainWindow> test)
+    internal static void WithMap(Action<EditingSession, MainWindow> test)
     {
         ObjectClipboard.Current = null;
         MainWindow main = GroupPanelTests.OpenWithTwoProvinces();
@@ -285,19 +285,19 @@ public sealed class LastFourListsTests
         Assert.True(result.WasDone, result.RefusalReason);
     }
 
-    private static ObjectBrowser BrowserOf(Window window)
+    internal static ObjectBrowser BrowserOf(Window window)
     {
         return window.GetLogicalDescendants().OfType<ObjectBrowser>().Single();
     }
 
     // The States window has two lists: the states, and the leagues in the details.
-    private static ObjectBrowser LeaguesOf(Window window)
+    internal static ObjectBrowser LeaguesOf(Window window)
     {
         return window.GetLogicalDescendants().OfType<ObjectBrowser>().Single(browser => browser.GetLogicalDescendants().OfType<TextBox>()
             .Any(box => box.PlaceholderText == "Search a league or a kind of relation..."));
     }
 
-    private static void GroupBy(ObjectBrowser browser, string name)
+    internal static void GroupBy(ObjectBrowser browser, string name)
     {
         browser.GetLogicalDescendants().OfType<ComboBox>().First().SelectedItem = name;
         Dispatcher.UIThread.RunJobs();
@@ -323,14 +323,14 @@ public sealed class LastFourListsTests
         Click(window, button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value);
     }
 
-    private static void Click(Window window, Point at)
+    internal static void Click(Window window, Point at)
     {
         window.MouseDown(at, MouseButton.Left);
         window.MouseUp(at, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static void Type(Window window, PhysicalKey key, RawInputModifiers modifiers)
+    internal static void Type(Window window, PhysicalKey key, RawInputModifiers modifiers)
     {
         window.KeyPressQwerty(key, modifiers);
         Dispatcher.UIThread.RunJobs();

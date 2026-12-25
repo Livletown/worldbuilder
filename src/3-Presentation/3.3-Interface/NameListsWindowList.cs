@@ -126,6 +126,12 @@ public sealed partial class NameListsWindow : INameListOwner
         ReadBoxes();  // keeps a default list or a share just chosen
         NameLibrary before = working;
         List<NameList> removed = FindAll(ids);
+        if (removed.Count == 0)
+        {
+            statusText.Text = "These lists have another name now: select them again.";
+            return;
+        }
+
         foreach (NameList list in removed)
         {
             working = working.WithoutList(list.Name);
@@ -164,7 +170,7 @@ public sealed partial class NameListsWindow : INameListOwner
                 library = library.WithFolders(library.Folders.WithPlaced(new[] { list.Name }, folder));
             }
 
-            if (before.Find(before.DefaultListName) == list)
+            if (before.Find(before.DefaultListName) == list && library.DefaultListName.Length == 0)  // not when another was chosen since
             {
                 library = library.WithDefaultList(list.Name);
             }
@@ -245,24 +251,21 @@ public sealed partial class NameListsWindow : INameListOwner
         NameList? listBefore = working.Find(before);
         ReadBoxes();
         NameList? listAfter = working.Find(shownList);
+        string? newName = shownList;
         HashSet<string> selected = new HashSet<string>(browser.SelectedIds, StringComparer.Ordinal);
-        if (shownList != before && before != null && selected.Remove(before) && shownList != null)
-        {
-            selected.Add(shownList);
-        }
-
-        bool changed = shownList != before || (listBefore != null && listAfter != null && !HaveSameNames(listBefore, listAfter));
+        bool renamedOneSelected = newName != before && before != null && newName != null && selected.Remove(before) && selected.Add(newName);
+        bool changed = newName != before || (listBefore != null && listAfter != null && !HaveSameNames(listBefore, listAfter));
         if (changed)
         {
             // The list's name or its count changed: its line is written
             // again, but not now, in the middle of the list's own work.
             Dispatcher.UIThread.Post(() =>
             {
-                FillLists(null);
-                filling = true;
-                browser.SelectRows(selected);
-                filling = false;
-                ShowSelected();
+                FillLists(null);  // keeps the selected lines, except one that has a new name
+                if (renamedOneSelected && !new List<string>(browser.SelectedIds).Contains(newName!))
+                {
+                    browser.SelectRows(selected);
+                }
             });
             return;
         }

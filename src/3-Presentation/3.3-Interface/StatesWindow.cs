@@ -196,6 +196,7 @@ public sealed partial class StatesWindow : Window
     // The right side for the selected state (see the file header).
     private void ShowDetails(string? problem = null)
     {
+        bool leaguesHadKeyboard = leagueBrowser?.ListHasKeyboard == true;  // lost when the list is taken out below
         details.Children.Clear();
         AttributeDefinition? attribute = Current();
         if (attribute != null && browser.SelectedIds.Count > 1)
@@ -222,6 +223,11 @@ public sealed partial class StatesWindow : Window
         details.Children.Add(MakeFunctionsArea(state));  // StatesWindowFunctions.cs
         details.Children.Add(MakeStateAttributesArea(state));  // StatesWindowAttributes.cs
         details.Children.Add(MakeRelationsArea(attribute, state));  // StatesWindowRelations.cs
+        if (leaguesHadKeyboard)
+        {
+            leagueBrowser?.FocusList();  // so that Delete after Ctrl+V reaches the pasted leagues
+        }
+
         Button remove = new Button { Content = "Remove state" };
         ToolTip.SetTip(remove, "Its provinces go to the state it lies under (or to none); states under it lie under no state. Ctrl+Z brings all back.");
         remove.Click += (sender, e) => Run(new RemoveStateCommand(attributeId, state.Id));

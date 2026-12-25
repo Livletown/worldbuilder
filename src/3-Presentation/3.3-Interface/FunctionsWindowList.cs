@@ -6,7 +6,8 @@
 //
 // WHY THE FUNCTION SHOWN STAYS when a search hides its line: its boxes may
 // hold typing; it is replaced only when another function is selected, or
-// when it is gone from the map.
+// when it is gone from the map. For the same reason a change of folders or of
+// the date shown reads only the list again.
 
 using System;
 using System.Collections.Generic;
@@ -19,6 +20,26 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>The list on the left of the Functions window (see the file header).</summary>
 public sealed partial class FunctionsWindow
 {
+    private bool severalShown;  // true while the right side sums up several functions
+
+    // Other lines were selected. The right side is made again only when it
+    // has something else to show, so that typing not saved yet stays.
+    private void OnFunctionsSelected()
+    {
+        IReadOnlyList<string> ids = browser.SelectedIds;
+        bool another = ids.Count == 1 && ids[0] != shownFunctionId;
+        if (another)
+        {
+            shownFunctionId = ids[0];
+            ResetTableChoices();  // FunctionsWindowHolders.cs: a new function starts with no search
+        }
+
+        if (another || ids.Count > 1 || severalShown)
+        {
+            ShowFunction();
+        }
+    }
+
     // Refills the list and the right side from the map as it is now.
     private void Refresh()
     {
@@ -31,26 +52,12 @@ public sealed partial class FunctionsWindow
             ResetTableChoices();
         }
 
-        if (browser.SelectedIds.Count == 0 && shownFunctionId != null && IsListed(shownFunctionId))
+        if (!browser.HasSelection && shownFunctionId != null && browser.IsShown(shownFunctionId))
         {
             browser.Reload(shownFunctionId);
         }
 
         ShowFunction();
-    }
-
-    // True when a function has a line on the list now (else selecting it would clear the search).
-    private bool IsListed(string functionId)
-    {
-        foreach (ObjectRow row in browser.ShownRows)
-        {
-            if (row.Id == functionId)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     // The right side while several functions are selected (SeveralSelected.cs).
