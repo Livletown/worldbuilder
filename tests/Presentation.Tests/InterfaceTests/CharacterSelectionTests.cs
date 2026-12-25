@@ -416,7 +416,7 @@ public sealed class CharacterSelectionTests
             .Select(i => new CharacterRow("ch-" + i, "Person " + i, "", "alive, 1", "")).ToList();
         WithWindow(null, (editor, characters) =>
         {
-            CharacterBrowser browser = new CharacterBrowser(() => rows, "character", new CharacterFilterPanel(OpenSession(characters)));
+            CharacterBrowser browser = new CharacterBrowser(() => rows, "character", new CharacterFilterPanel(OpenSession(characters)), several: true);
             Window host = new Window { Content = browser, Width = 400, Height = 500 };
             host.Show();
             browser.Reload();
