@@ -59,7 +59,7 @@ public sealed record FamilySetRequest
     /// <summary>How many families (held between FewestFamilies and MostFamilies).</summary>
     public int Families { get; init; } = 4;
 
-    /// <summary>The number (year) of the founding weddings; each family begins at it or a few years later.</summary>
+    /// <summary>The number (year) of the founding weddings; each family begins at it or later, by at most half the span of the marriage ages.</summary>
     public double Start { get; init; }
 
     /// <summary>
@@ -76,7 +76,7 @@ public sealed record FamilySetRequest
     /// </summary>
     public int AvoidedKinship { get; init; } = 1;
 
-    /// <summary>Which parent's family a child joins, the rule given to each new lineage.</summary>
+    /// <summary>Which parent's family a child joins, the rule given to each new lineage (when that parent comes from outside, the other parent's family).</summary>
     public LineageRule Rule { get; init; } = LineageRule.Father;
 
     /// <summary>The word in front of each family's name, for example "House" ("" for none).</summary>

@@ -22,6 +22,10 @@
 // 1973) but real marriages were not planned that well either, and the
 // simple way is easier to read. The note says how many found nobody.
 //
+// WHY ONLY WITHIN ONE GENERATION: the families advance one generation at a
+// time, so the next generation is not born yet when this one marries. Cousins
+// can therefore marry, but never an uncle and a niece.
+//
 // WHY ONLY ANOTHER FAMILY: two families marrying is what the user asks for.
 // Cousins can still marry when they are allowed to: the children of two
 // sisters belong to the families of their two fathers.
@@ -142,8 +146,7 @@ public sealed partial class FamilySetGenerator
         {
             int drawn = random.NextBelow(candidates.Count);
             Character candidate = candidates[drawn];
-            int? shared = Kinship.SharedAncestor(ancestors[person.Id], ancestors[candidate.Id]);
-            if (shared == null || shared > Math.Max(1, request.AvoidedKinship))
+            if (!Kinship.AreRelated(ancestors[person.Id], ancestors[candidate.Id], Math.Max(1, request.AvoidedKinship)))
             {
                 return candidate;
             }

@@ -1,7 +1,7 @@
 // NameListChooser.cs (subset 3.3 Interface)
 //
 // WHAT: the drop-down list "Names from", shown under every name box that has
-// a Generate button and in the Generate family window. "Automatic" lets the
+// a Generate button and in the two windows that generate families. "Automatic" lets the
 // app choose the name list (a culture's list, else the lineage's, else the
 // default list: NameListChoice.cs in subset 1.10); any other item makes
 // Generate use that list.

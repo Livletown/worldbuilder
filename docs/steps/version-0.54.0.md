@@ -16,8 +16,8 @@ The format of map files does not change.
   families) to 100 (as tangled as ages and kinship allow).
 - **"Avoid consanguinity"**: no marriage between first, second or third
   cousins (and closer), or between any two people with a common ancestor
-  (1.9 `Kinship.cs`). Unticked, cousins, uncles and nieces may marry, and the
-  preview says so: "they share a grandparent".
+  (1.9 `Kinship.cs`). Unticked, cousins may marry, and the preview says so:
+  "they share a grandparent".
 - **Also**: the year of the first weddings, whose family children join (the
   father's or the mother's), the word before the names ("House"), and a value
   for each category attribute of the characters (culture, religion...): the
@@ -34,6 +34,8 @@ The format of map files does not change.
 - Two people of the SAME family never marry each other: a marriage is always
   with another family or with someone from outside.
 - Every family is new; existing characters are not used as founders.
+- People marry only within their own generation, so an uncle never marries a
+  niece (even among elves, whose generations overlap for centuries).
 - One marriage per person, as in "Generate family...": no widows remarrying.
 
 ## Known limits
@@ -45,9 +47,17 @@ The format of map files does not change.
 - No "Lock" boxes: keeping one person would keep the forebears of both sides,
   soon almost everyone.
 - At most 5,000 people for each run.
+- A number of children near two thousand million gives a technical error
+  message (nothing is lost); this was already so in "Generate family...".
 
 ## Review (separate session, without the writer's context)
-REVIEW_PLACEHOLDER
+8 findings. Fixed: the summary did not say how close the related spouses are,
+so allowed distant cousins looked like a failure of the option; texts that
+promised marriages between uncles and nieces; slow kinship checks in very
+large sets; names and note of families without a name list or without a word
+before the name; whose family the children of an outsider join was not
+explained; four inexact comments. Written down instead: the technical error
+for huge numbers (see above).
 
 ## Tests
 `FamilySetGeneratorTests` (seed, lineages, share, kinship, ages, rule, values,
@@ -56,6 +66,7 @@ fingerprints in `LineageGeneratorTests`.
 
 ## What to try in the app
 1. Map > Characters... > "Generate families...": 5 families, 100 %, "Try again".
-2. Tick "Avoid consanguinity", press "Generate" (same seed): the summary says
-   how many marriages join relatives: 0.
+2. Tick "Avoid consanguinity", press "Generate" (same seed): no second cousins
+   or closer marry, more distant relatives still may. Pick "Any common
+   ancestor": the summary then says 0 between relatives.
 3. "Keep", then "Family tree..." on someone, and its "Houses" view.

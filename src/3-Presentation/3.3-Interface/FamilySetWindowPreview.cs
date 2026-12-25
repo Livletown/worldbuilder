@@ -63,8 +63,10 @@ public sealed partial class FamilySetWindow
             AddMembers(set, family, kinships);
         }
 
+        int? closest = set.ClosestKinship();
         summaryText.Text = set.People.Count + " new people in " + set.Families.Count + " families, " + set.Marriages.Count + " marriages: "
-            + set.Between.Count + " between these families, " + set.CountBetweenRelatives() + " of them between relatives. Seed " + set.Seed + "."
+            + set.Between.Count + " between these families, " + set.CountBetweenRelatives() + " of them between relatives"
+            + (closest == null ? "" : " (the closest " + Kinship.InWords(closest.Value) + ")") + ". Seed " + set.Seed + "."
             + (previewLines.Children.Count >= MostLinesShown ? " The first " + MostLinesShown + " lines are shown; Keep adds everyone." : "");
     }
 
@@ -107,7 +109,7 @@ public sealed partial class FamilySetWindow
         }
     }
 
-    // "Edwin (1034 – 1090), married 1055 Wenna (1036 – 1080) of House Beorning, share a grandparent".
+    // "Edwin (1034 – 1090), married 1055 Wenna (1036 – 1080) of House Beorning (they share a grandparent)".
     private static string Describe(FamilySet set, Character person, Dictionary<string, int?> kinships)
     {
         string text = WithYears(person)

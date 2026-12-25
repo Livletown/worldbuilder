@@ -84,6 +84,29 @@ public static class Kinship
         return nearest;
     }
 
+    /// <summary>
+    /// True when two people share an ancestor at most so many generations
+    /// back. Quicker than SharedAncestor, because it stops at the first one found.
+    /// </summary>
+    /// <param name="first">One person's ancestors, from AncestorsOf.</param>
+    /// <param name="second">The other person's ancestors, from AncestorsOf.</param>
+    /// <param name="generations">The most generations back that count (2 = first cousins and closer).</param>
+    /// <returns>True when they are that closely related.</returns>
+    public static bool AreRelated(IReadOnlyDictionary<string, int> first, IReadOnlyDictionary<string, int> second, int generations)
+    {
+        ArgumentNullException.ThrowIfNull(first);
+        ArgumentNullException.ThrowIfNull(second);
+        foreach (KeyValuePair<string, int> ancestor in first)
+        {
+            if (ancestor.Value <= generations && second.TryGetValue(ancestor.Key, out int above) && above <= generations)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>The shared ancestor in words, for lists. Example: 2 gives "share a grandparent".</summary>
     /// <param name="generations">The count given by SharedAncestor (1 or more).</param>
     /// <returns>The words.</returns>

@@ -118,8 +118,15 @@ public sealed partial class FamilySetGenerator
         }
         else
         {
-            people.AddNote("Some families are named after their founder: their name list has no unused lineage name.");
-            string first = founder.Name.Length > 0 ? "of " + founder.Name : "of the founder";
+            people.AddNote(pick.List == null
+                ? "The families have no name of their own: " + pick.Reason
+                : "Some families are named after their founder: their name list has no unused lineage name.");
+            string first = founder.Name.Length > 0 ? founder.Name : "the founder";
+            if (request.Label.Length > 0)
+            {
+                first = "of " + first;  // "House of Aldric", but "Aldric" alone when no word stands before it
+            }
+
             name = first;
             for (int number = 2; namesTaken.Contains(name); number++)
             {

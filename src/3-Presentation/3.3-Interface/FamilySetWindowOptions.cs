@@ -66,12 +66,12 @@ public sealed partial class FamilySetWindow
 
         kinshipChoice.ItemsSource = kinships;
         kinshipChoice.SelectedIndex = 1;
-        ToolTip.SetTip(avoidBox, "No marriage between the relatives picked below. Unticked, cousins, uncles and nieces may marry, but never brother and sister.");
+        ToolTip.SetTip(avoidBox, "No marriage between the relatives picked below. Unticked, cousins may marry, but never brother and sister.");
         avoidBox.IsCheckedChanged += (sender, e) => kinshipChoice.IsEnabled = avoidBox.IsChecked == true;
         area.Children.Add(avoidBox);
         area.Children.Add(LineageNumbersPanel.Line("Relatives who may not marry", kinshipChoice));
 
-        ToolTip.SetTip(ruleChoice, "The rule of each new lineage. The founder is a man for the father's family, a woman for the mother's.");
+        ToolTip.SetTip(ruleChoice, "The rule of each new lineage. The founder is a man for the father's family, a woman for the mother's. When that parent comes from outside, the children join the other parent's family.");
         area.Children.Add(LineageNumbersPanel.Line("Children join the family of", ruleChoice));
         area.Children.Add(LineageNumbersPanel.Line("Word before the names", labelBox));
         foreach (AttributeDefinition attribute in session.Editor.Characters.CharacterAttributes)

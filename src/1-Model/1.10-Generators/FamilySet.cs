@@ -46,6 +46,22 @@ public sealed record FamilySet(long Seed, IReadOnlyList<FamilyOfSet> Families, I
         return lineages;
     }
 
+    /// <summary>The closest kinship between the spouses of these marriages, in generations up to a shared ancestor (Kinship.cs).</summary>
+    /// <returns>2 when first cousins married; null when no spouses are related.</returns>
+    public int? ClosestKinship()
+    {
+        int? closest = null;
+        foreach (MarriageBetweenFamilies marriage in Between)
+        {
+            if (marriage.SharedAncestor != null && (closest == null || marriage.SharedAncestor < closest))
+            {
+                closest = marriage.SharedAncestor;
+            }
+        }
+
+        return closest;
+    }
+
     /// <summary>How many of the marriages between families join relatives.</summary>
     /// <returns>The count.</returns>
     public int CountBetweenRelatives()

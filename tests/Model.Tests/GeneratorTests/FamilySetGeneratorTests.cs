@@ -115,6 +115,7 @@ public sealed class FamilySetGeneratorTests
             foreach (Marriage marriage in set.Marriages)
             {
                 int? shared = KinshipOf(set, marriage);
+                Assert.True(set.ClosestKinship() == null || set.ClosestKinship() > generations);
                 Assert.True(shared == null || shared > generations, "spouses share an ancestor " + shared + " generations back");
             }
         }
@@ -211,6 +212,15 @@ public sealed class FamilySetGeneratorTests
         Assert.DoesNotContain("Alding", names);  // the map has one already
         Assert.Equal(3, names.Count(name => !name.StartsWith("of ")));
         Assert.Contains("named after their founder", set.Note);
+    }
+
+    [Fact]
+    public void Without_name_lists_or_a_word_the_families_still_get_different_names()
+    {
+        FamilySetRequest request = new FamilySetRequest(CharacterBook.Empty, LineageSettings.Medieval, 1, NameLibrary.Empty) { Label = "" };
+        FamilySet set = FamilySetGenerator.Generate(request);
+        Assert.Equal(new[] { "the founder", "the founder (2)", "the founder (3)", "the founder (4)" }, set.Lineages().Select(lineage => lineage.FullName));
+        Assert.Contains("The families have no name of their own: " + NameListChoice.NoListYet, set.Note);
     }
 
     [Fact]
