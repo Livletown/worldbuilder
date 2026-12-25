@@ -87,6 +87,9 @@ public sealed record LineageRequest
     /// <summary>The lineage given to every new spouse, or null for none.</summary>
     public string? SpouseLineageId { get; init; }
 
+    /// <summary>The name list picked by hand for everyone made, or null to choose it for each person (NameListChoice).</summary>
+    public NameList? PickedList { get; init; }
+
     /// <summary>The previous try, whose locked people are kept, or null.</summary>
     public GeneratedFamily? Previous { get; init; }
 

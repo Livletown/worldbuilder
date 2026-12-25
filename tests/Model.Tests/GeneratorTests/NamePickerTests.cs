@@ -1,8 +1,9 @@
 // NamePickerTests.cs
 //
 // WHAT: picking names (subset 1.10, spec 5.1): first names follow the sex
-// (both parts for an unknown sex); at a share of 100 % a son is always
-// named after his father or a grandfather, at 0 % never; Generate avoids
+// (both parts for an unknown sex); a son is named after his father or a
+// grandfather as often as each share says; a list picked by hand replaces
+// the automatic choice; Generate avoids
 // the name already in the box; an empty part of a list is said in words;
 // the same seed picks the same names.
 
@@ -29,7 +30,7 @@ public sealed class NamePickerTests
     [Fact]
     public void First_names_follow_the_sex()
     {
-        NameLibrary library = NameListChoiceTests.Library().WithAncestorShare(0);
+        NameLibrary library = NameListChoiceTests.Library().WithNameShares(0, 0);
         CharacterBook book = Family();
         SeededRandom random = new SeededRandom(1);
         HashSet<string> forSon = new HashSet<string>();
@@ -45,24 +46,52 @@ public sealed class NamePickerTests
     }
 
     [Fact]
-    public void At_100_percent_a_son_is_named_after_his_father_or_grandfather_and_at_0_never()
+    public void A_son_is_named_after_his_father_or_grandfather_as_often_as_each_share_says()
     {
         CharacterBook book = Family();
         Character son = book.Find("ch-son")!;
         SeededRandom random = new SeededRandom(2);
-        HashSet<string> names = new HashSet<string>();
+        NameLibrary lists = NameListChoiceTests.Library();
         for (int i = 0; i < 100; i++)
         {
-            GeneratedName made = NamePicker.FirstName(NameListChoiceTests.Library().WithAncestorShare(100), book, son, 0, random);
-            names.Add(made.Name!);
-            Assert.StartsWith("after his ", made.Reason);
-            Assert.DoesNotContain("after", NamePicker.FirstName(NameListChoiceTests.Library().WithAncestorShare(0), book, son, 0, random).Reason);
+            // The women of the family are not offered to a son.
+            Assert.Equal("after his father Harold", NamePicker.FirstName(lists.WithNameShares(100, 0), book, son, 0, random).Reason);
+            Assert.Equal("after his grandfather Godwin", NamePicker.FirstName(lists.WithNameShares(0, 100), book, son, 0, random).Reason);
+            Assert.Equal("John", NamePicker.FirstName(lists.WithNameShares(0, 0), book, son, 0, random).Name);
+
+            // The name drawn is the father's, but it is in the box already: the list, not a grandfather.
+            Assert.Equal("John", NamePicker.FirstName(lists.WithNameShares(100, 0), book, son, 0, random, avoid: "Harold").Name);
         }
 
-        Assert.Equal(new HashSet<string> { "Harold", "Godwin" }, names);  // the women of the family are not offered to a son
+        Dictionary<string, int> counts = new Dictionary<string, int> { ["Harold"] = 0, ["Godwin"] = 0, ["John"] = 0 };
+        for (int i = 0; i < 10_000; i++)
+        {
+            counts[NamePicker.FirstName(lists.WithNameShares(20, 50), book, son, 0, random).Name!]++;
+        }
+
+        Assert.InRange(counts["Harold"], 1_800, 2_200);
+        Assert.InRange(counts["Godwin"], 4_700, 5_300);
+        Assert.InRange(counts["John"], 2_700, 3_300);
         Assert.Equal(new[] { "his father", "his grandfather" }, NamePicker.Namesakes(book, son).ConvertAll(n => n.Relation));
         Assert.Equal(4, NamePicker.Namesakes(book, book.Find("ch-child")!).Count);  // unknown sex: everyone
         Assert.Single(NamePicker.Namesakes(book, son, avoid: "Harold"));
+    }
+
+    [Fact]
+    public void A_list_picked_by_hand_replaces_the_automatic_choice_but_not_the_shares()
+    {
+        CharacterBook book = Family();
+        Character mother = book.Find("ch-mother")!;
+        NameLibrary lists = NameListChoiceTests.Library();
+        NameList runian = lists.Find("Runian names")!;
+        GeneratedName made = NamePicker.FirstName(lists, book, mother, 0, new SeededRandom(5), pickedList: runian);
+        Assert.Contains(made.Name, new[] { "Matilda", "Wenna" });
+        Assert.Equal("'Runian names', picked by you", made.Reason);
+        made = NamePicker.FirstName(lists, book, mother, 0, new SeededRandom(5), pickedList: lists.Find("River names"));
+        Assert.Null(made.Name);
+        Assert.Equal("The list 'River names' has no female first names yet (picked by you).", made.Reason);
+        made = NamePicker.FirstName(lists.WithNameShares(100, 0), book, book.Find("ch-son")!, 0, new SeededRandom(5), pickedList: runian);
+        Assert.Equal("Harold", made.Name);
     }
 
     [Fact]

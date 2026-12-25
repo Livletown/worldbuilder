@@ -6,6 +6,8 @@
 //   2. else, for a character, the list named by their lineage (or by an
 //      older lineage it comes from);
 //   3. else the default list of the library.
+// When the user picks a list by hand beside a Generate button, none of this
+// is asked: PickedByHand gives that list.
 // The answer comes with a short reason in words ("Culture: Runian"), so
 // the status line can say where a name came from.
 //
@@ -39,6 +41,15 @@ public static class NameListChoice
 {
     /// <summary>The words shown when the computer has no name list at all.</summary>
     public const string NoListYet = "There is no name list yet: make one with Map > Name lists...";
+
+    /// <summary>The list the user picked by hand, in place of the automatic choice.</summary>
+    /// <param name="list">The list picked.</param>
+    /// <returns>The list, with the reason "picked by you".</returns>
+    public static NameListPick PickedByHand(NameList list)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        return new NameListPick(list, "picked by you");
+    }
 
     /// <summary>The list for a character's first name.</summary>
     /// <param name="library">The lists of this computer.</param>

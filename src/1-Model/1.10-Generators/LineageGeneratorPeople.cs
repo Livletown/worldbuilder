@@ -179,7 +179,7 @@ public sealed partial class LineageGenerator
     // A first name from the lists (NamePicker); "" with a note when no list gives one.
     private string FirstNameOf(Character person)
     {
-        GeneratedName name = NamePicker.FirstName(request.Names, book, person, request.ShownNumber, random);
+        GeneratedName name = NamePicker.FirstName(request.Names, book, person, request.ShownNumber, random, pickedList: request.PickedList);
         if (name.Name == null)
         {
             AddNote("Some people have no name: " + name.Reason);

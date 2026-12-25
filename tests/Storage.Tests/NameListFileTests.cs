@@ -69,7 +69,7 @@ public sealed class NameListFileTests
             .WithList(NameList.Empty("Runian names").With(NameKind.MaleFirstName, new[] { "Aldric", "Édouard" }).With(NameKind.ProvinceName, new[] { "Île Haute" }))
             .WithList(NameList.Empty("Elven names").With(NameKind.FemaleFirstName, new[] { "Lúthien" }))
             .WithDefaultList("Elven names")
-            .WithAncestorShare(45);
+            .WithNameShares(25, 40);
         string text = NameListsFile.ToText(library);
         Assert.Contains("\"format\": \"worldbuilder-names\"", text);
         Assert.Contains("Île Haute", text);  // readable, not "Î"
@@ -79,7 +79,9 @@ public sealed class NameListFileTests
         Assert.Equal(new[] { "Aldric", "Édouard" }, read.Find("Runian names")!.Names(NameKind.MaleFirstName));
         Assert.Equal(new[] { "Lúthien" }, read.Find("Elven names")!.Names(NameKind.FemaleFirstName));
         Assert.Equal("Elven names", read.DefaultListName);
-        Assert.Equal(45, read.AncestorSharePercent);
+        Assert.Equal(25, read.ParentSharePercent);
+        Assert.Equal(40, read.GrandparentSharePercent);
+        Assert.Contains("\"ancestorShare\": 65", text);  // for an app of layout 1.0
 
         string folder = Path.Combine(Path.GetTempPath(), "wb-names-" + Guid.NewGuid().ToString("N"));
         try
@@ -111,14 +113,27 @@ public sealed class NameListFileTests
         NameLibrary read = NameListsFile.FromText(Text);
         Assert.Equal(new[] { "Runian names", "runian NAMES (2)" }, read.ListNames());  // both kept
         Assert.Equal(new[] { "Aldric" }, read.Lists[0].Names(NameKind.MaleFirstName));
-        Assert.Equal(30, read.AncestorSharePercent);
+        Assert.Equal(10, read.ParentSharePercent);
+        Assert.Equal(20, read.GrandparentSharePercent);
         Assert.Equal("", read.DefaultListName);
+    }
+
+    [Theory]
+    [InlineData("\"ancestorShare\": 60", 20, 40)]  // layout 1.0: one third parent, two thirds grandparent
+    [InlineData("\"ancestorShare\": 60, \"parentShare\": 50, \"grandparentShare\": 10", 50, 10)]
+    [InlineData("\"parentShare\": 80, \"grandparentShare\": 50", 80, 20)]  // never above 100 together
+    [InlineData("\"parentShare\": \"many\"", 10, 20)]
+    public void The_shares_of_old_and_new_files_are_read(string fields, int parent, int grandparent)
+    {
+        NameLibrary read = NameListsFile.FromText("{ \"format\": \"worldbuilder-names\", \"formatVersion\": \"1.0\", " + fields + " }");
+        Assert.Equal(parent, read.ParentSharePercent);
+        Assert.Equal(grandparent, read.GrandparentSharePercent);
     }
 
     [Fact]
     public void A_file_of_a_newer_layout_is_recognised_so_it_can_be_copied_before_saving()
     {
-        Assert.True(NameListsFile.IsNewerThanThisApp("{ \"format\": \"worldbuilder-names\", \"formatVersion\": \"1.1\" }"));
+        Assert.True(NameListsFile.IsNewerThanThisApp("{ \"format\": \"worldbuilder-names\", \"formatVersion\": \"1.2\" }"));
         Assert.True(NameListsFile.IsNewerThanThisApp("{ \"formatVersion\": \"2.0\" }"));
         Assert.False(NameListsFile.IsNewerThanThisApp(NameListsFile.ToText(NameLibrary.Empty)));
         Assert.False(NameListsFile.IsNewerThanThisApp("not JSON"));

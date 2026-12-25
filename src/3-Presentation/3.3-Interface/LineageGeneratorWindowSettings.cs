@@ -10,7 +10,8 @@
 //     " (2)"); presets are app settings, saved at once, not undone by Ctrl+Z;
 //     (the file buttons are in LineageGeneratorWindowFiles.cs);
 //   - the founder's birth when it is not known (the generator needs a start);
-//   - the lineage given to new spouses (none by default, spec 5.2).
+//   - the lineage given to new spouses (none by default, spec 5.2);
+//   - "Names from": the name list for everyone made (NameListChooser.cs).
 
 using System.Collections.Generic;
 using System.Globalization;
@@ -93,6 +94,7 @@ public sealed partial class LineageGeneratorWindow
         }
 
         area.Children.Add(MakeSpouseLineageLine());
+        area.Children.Add(new NameListChooser(session.Names));
         FillNumbers(session.Presets.Presets.Presets.Count > 0 ? session.Presets.Presets.Presets[0].Settings : LineageSettings.Medieval);
         FillPresetChoice(session.Presets.Presets.Presets.Count > 0 ? session.Presets.Presets.Presets[0].Name : null);
         return area;

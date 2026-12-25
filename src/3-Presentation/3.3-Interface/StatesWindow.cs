@@ -283,9 +283,9 @@ public sealed partial class StatesWindow : Window
             Run(new ChangeStateCommand(attributeId, changed));
         };
 
-        // Generate (format 1.17): a state name from the default list, put in the name box.
+        // Generate (format 1.17): a state name from a list, put in the name box.
         TextBlock nameNote = new TextBlock { Opacity = 0.75, TextWrapping = TextWrapping.Wrap };
-        area.Children.Add(NameGeneration.BoxWithButton(name, avoid => NameGeneration.ForState(session, avoid), message => nameNote.Text = message));
+        area.Children.Add(NameGeneration.BoxWithButton(session.Names, name, avoid => NameGeneration.ForState(session, avoid), message => nameNote.Text = message));
         area.Children.Add(nameNote);
         area.Children.Add(AttributeDialog.MakeColourEditor(colourText, text => colourText = text));
         area.Children.Add(star);

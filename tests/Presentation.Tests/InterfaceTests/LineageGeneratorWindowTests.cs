@@ -176,12 +176,12 @@ public sealed class LineageGeneratorWindowTests
             CharactersWindowTests.FindBox(generator, "Generations").Text = "6";
             CharactersWindowTests.FindBox(generator, "Preset name").Text = "Long";
             CharactersWindowTests.Press(generator, "Save preset");
-            Assert.Equal(new[] { "Medieval", "Elves", "Long" }, store.Saved.Names());
+            Assert.Equal(new[] { "Medieval", "Elves", "Modern", "Long" }, store.Saved.Names());
             Assert.Equal(6, store.Saved.Find("Long")!.Settings.Generations);
 
-            Assert.Equal("3 presets exported.", generator.ExportTo("presets.json"));
-            Assert.Equal("3 presets imported.", generator.ImportFrom("presets.json"));
-            Assert.Equal(new[] { "Medieval", "Elves", "Long", "Medieval (2)", "Elves (2)", "Long (2)" }, store.Saved.Names());
+            Assert.Equal("4 presets exported.", generator.ExportTo("presets.json"));
+            Assert.Equal("4 presets imported.", generator.ImportFrom("presets.json"));
+            Assert.Equal(new[] { "Medieval", "Elves", "Modern", "Long", "Medieval (2)", "Elves (2)", "Modern (2)", "Long (2)" }, store.Saved.Names());
             Assert.Contains("could not be imported", generator.ImportFrom("missing.json"));
         }
         finally

@@ -32,7 +32,7 @@ public sealed class NameGeneratorTests
 {
     private static readonly MapColour Grey = new MapColour(128, 128, 128);
 
-    private static NameLibrary Lists()
+    internal static NameLibrary Lists()
     {
         return NameLibrary.Empty
             .WithList(NameList.Empty("Common names")
@@ -331,7 +331,7 @@ public sealed class NameGeneratorTests
     {
         foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(root))
         {
-            if (item is ComboBox box && box.ItemsSource is List<NameListChoices.Item>)
+            if (item is ComboBox box && box.ItemsSource is List<NameListChoices.Item> && box.Parent is not NameListChooser)
             {
                 return box;
             }
