@@ -1,11 +1,26 @@
 # ci.yml: "continuous integration".
 #
-# WHAT: on every push and every pull request, GitHub builds the app and runs
-# all tests on a Windows machine and on a Mac. A red cross on GitHub means
-# something broke; a step is never called done while this is red.
+# WHAT: on every pull request, GitHub builds the app and runs all tests on a
+# Windows machine and on a Mac. A red cross on GitHub means that something
+# broke, or that no Mac was free (then no test ran on it; run it again). A step
+# is never called done while this is red.
 #
 # WHY both systems: the app targets Windows and macOS, and some bugs only
 # appear on one of them.
+#
+# WHY some runs are skipped: Macs are scarce on GitHub, so the same code is not
+# tested twice.
+#   - A newer update of a pull request stops the run of the older update.
+#   - After a merge, "main" is tested only if its exact content has not passed
+#     on both systems yet. GitHub tests a pull request already combined with
+#     "main", so the content is usually the same. It differs when another pull
+#     request was merged in between: then all tests run again on "main".
+# HOW the content is compared: git gives the complete content of the project an
+# identifier, the "tree" (Pro Git, chapter 10.2, "Git Objects"). Two commits
+# with the same tree hold exactly the same files. When all tests pass, the job
+# "record-success" stores a small file (an "artifact") named after the tree.
+# The job "look-for-earlier-success" searches for that name after a merge.
+# If anything goes wrong in that search, the tests run: never the opposite.
 #
 # Pinning: each "uses:" line names an exact commit (the long hexadecimal
 # number) of a published GitHub action, with its version in a comment. A
@@ -22,8 +37,50 @@ on:
 permissions:
   contents: read
 
+# Runs with the same group name replace each other. All runs of one pull request
+# share its number. Any other run gets a name of its own (its run id), so a run
+# on "main" is never stopped by another one.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
+  # After a merge only: has this exact content already passed all the tests?
+  look-for-earlier-success:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read # to list the artifacts of earlier runs
+    outputs:
+      found: ${{ steps.search.outputs.found }}
+    steps:
+      - name: Get the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Only artifacts made from this repository's own branches count: a
+      # stranger's copy (a "fork") could store a false one.
+      - name: Search for a successful run of the same content
+        id: search
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=tests-passed-$tree" \
+            --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == .workflow_run.repository_id)] | length')
+          if [ "$count" -gt 0 ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "Content $tree already passed on Windows and macOS: tests skipped." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "Content $tree has not passed on both systems yet: running all tests." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   build-and-test:
+    needs: look-for-earlier-success
+    # "!cancelled()" makes this job run even when the search was skipped (pull
+    # requests) or failed: only a clear "found" skips the tests.
+    if: ${{ !cancelled() && needs.look-for-earlier-success.outputs.found != 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -48,3 +105,27 @@ jobs:
 
       - name: Run all tests
         run: dotnet test --configuration Release --no-build
+
+  # Runs only when the tests passed on BOTH systems.
+  record-success:
+    needs: build-and-test
+    if: ${{ !cancelled() && needs.build-and-test.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Get the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Work out the identifier of the tested content
+        id: content
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          echo "All tests passed on Windows and macOS for content $tree" > tests-passed.txt
+
+      - name: Store the proof
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tests-passed-${{ steps.content.outputs.tree }}
+          path: tests-passed.txt
+          retention-days: 30
+          overwrite: true # the same run may be started again by hand
