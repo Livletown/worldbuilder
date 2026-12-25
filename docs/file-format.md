@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.28
+# Worldbuilder map file format, version 1.29
 
 A map is ONE plain-text JSON file, readable in any text editor (design
 decision 8). Files are UTF-8 text with "\n" line ends. Example:
@@ -450,6 +450,15 @@ only when set.
 - Unknown fields inside a character or a marriage are kept.
 - `lineage` (since 1.14): the `id` of the lineage the character belongs to
   (2.14); left out for none.
+- `portrait` (since 1.29, 0.57.0, the project owner's request): the file name
+  of a picture of the person, in the same folder as the map file; left out for
+  none. Only a plain name ending in `.png`, `.jpg` or `.jpeg` is accepted
+  (as for flags, 2.19); any other name refuses the file. The app names each
+  picture after its content: `portrait-`, 12 letters of the SHA-256
+  fingerprint of the file's bytes, and its ending. **To share a map with its
+  portraits, send the `portrait-...` files with it.** A missing picture does
+  not stop the map from opening (the name is kept, without a picture). A
+  picture edited outside the app stays as edited: a save does not replace it.
 
 ### 2.14 Lineages: dynasties and houses (since 1.14)
 ```json
@@ -734,7 +743,7 @@ row of a state's rulers.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.28`), even after opening
+- An app always saves in its own version (today `1.29`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -819,11 +828,15 @@ row of a state's rulers.
   1.28 (0.50.0) adds the optional `look` fields `substates`,
   `substateDepth` and `substateAttributes`; a 1.27 app keeps them as
   unknown fields of the look, unchanged (it writes no substate names).
+  1.29 (0.57.0) adds the optional character `portrait`; a 1.28 app keeps it
+  as an unknown field of the character, unchanged. Known limit: "Save as"
+  into another folder in a 1.28 app does not copy the portraits, so they are
+  missing there (the map still opens, without them).
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.28) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.29) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

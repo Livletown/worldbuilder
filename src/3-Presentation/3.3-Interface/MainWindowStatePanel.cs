@@ -129,6 +129,7 @@ public sealed partial class MainWindow
         List<PoliticalState> upper = states.UpperChain(summary.State.Id);
         upper.RemoveAt(0);  // the chain starts with the state itself
         string? linkName = summary.State.KindId == null ? null : states.FindLinkKind(summary.State.KindId)?.Name;
+        MapStatePanel.PortraitOf = session.PortraitOf;
         MapStatePanel.ShowState(summary, linkName, upper, session.FlagOfState(summary.State.Id), NumberInWords);
     }
 

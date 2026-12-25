@@ -249,7 +249,7 @@ public sealed partial class FamilyTreeWindow : Window
         int up = (int)(upBox.Value ?? StartGenerations);
         int down = (int)(downBox.Value ?? StartGenerations);
         Tree = FamilyTreeLayout.Build(book, FocusId, up, down);
-        FamilyTreeDrawing drawing = new FamilyTreeDrawing(book, Tree, shown?.Order, CentreOn);
+        FamilyTreeDrawing drawing = new FamilyTreeDrawing(book, Tree, shown?.Order, CentreOn, session.PortraitOf);
         ShowDrawing(drawing.Canvas);  // FamilyTreeWindowZoom.cs
         if (Tree.CutShort)
         {

@@ -8,7 +8,7 @@
 //     { "state": "st-1", "from": 1300, "file": "flag-0b1c2d3e4f5a.png" } ]
 // "from" is left out for "from the start". "file" is the picture's plain
 // file name, in the map file's own folder (the pictures themselves are
-// written and read by subset 2.2, FlagFiles.cs).
+// written and read by subset 2.2, PictureFiles.cs).
 //
 // WHY ONE TOP-LEVEL LIST (and not "flags" inside each state): the states
 // live inside the States attributes, whose layout older apps check; a

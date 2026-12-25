@@ -15,7 +15,7 @@
 // WHY ONLY A FILE NAME: the spec (decision 8c) keeps pictures BESIDE the map
 // file, like background images, so the map file stays small plain text and
 // each flag stays an ordinary picture anyone can open. The storage set
-// (2.2, FlagFiles.cs) writes and reads the files; the model never looks
+// (2.2, PictureFiles.cs) writes and reads the files; the model never looks
 // inside a picture.
 //
 // WHY THE NAME COMES FROM THE PICTURE'S CONTENT (NameFor): the same picture

@@ -12,7 +12,9 @@
 //     founds a new house LEAVES the old one; the old one stays visible as
 //     the new house's older lineage, in the house view.
 //   - Values: the character attributes' dated values (format 1.16,
-//     CharacterValue.cs), such as "Religion: Catholic from 1080".
+//     CharacterValue.cs), such as "Religion: Catholic from 1080";
+//   - PortraitFileName: the file name of a picture of the person (format
+//     1.29, CharacterPortrait.cs), or null for none.
 // Spouses are NOT here: each marriage is its own object (Marriage.cs), so
 // the two spouses can never disagree about it.
 //
@@ -38,6 +40,7 @@ public sealed record Character
     private readonly string name = "";
     private readonly IReadOnlyList<string> adoptiveParentIds = new List<string>();
     private readonly List<CharacterValue> values = new List<CharacterValue>();
+    private readonly string? portraitFileName;
 
     /// <summary>Creates a character with only an ID and a name; set the other fields with an initializer.</summary>
     /// <param name="id">A unique ID, for example from StableIds.NewCharacterId ("ch-...").</param>
@@ -119,6 +122,30 @@ public sealed record Character
         {
             ArgumentNullException.ThrowIfNull(value);
             values = new List<CharacterValue>(value);
+        }
+    }
+
+    /// <summary>
+    /// The file name of the character's portrait, in the map file's own
+    /// folder, or null for none (format 1.29).
+    /// Example: "portrait-3f9a0c1d2e4b.png".
+    /// </summary>
+    /// <exception cref="ArgumentException">When set to a name that is not a plain .png or .jpg file name.</exception>
+    public string? PortraitFileName
+    {
+        get
+        {
+            return portraitFileName;
+        }
+
+        init
+        {
+            if (value != null && !CharacterPortrait.IsPortraitFileName(value))
+            {
+                throw new ArgumentException("A portrait must be a plain .png or .jpg file name: '" + value + "'.", nameof(value));
+            }
+
+            portraitFileName = value;
         }
     }
 

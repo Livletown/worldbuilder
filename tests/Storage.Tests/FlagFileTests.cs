@@ -5,7 +5,7 @@
 // flags; a newer app's field and a flag of a missing state are kept; a
 // file name with a folder, of another kind, or two flags of one state with
 // one start are refused with a clear message. And the pictures themselves
-// (FlagFiles): written beside the map file under their own names, read
+// (PictureFiles): written beside the map file under their own names, read
 // back when opening, and a missing picture does not stop the map opening.
 
 using System;
@@ -60,7 +60,7 @@ public sealed class FlagFileTests : IDisposable
         Assert.Equal(-20, book.FlagAt("st-gone", 0)!.From);
 
         string saved = MapJsonWriter.Write(map);
-        Assert.Contains("\"formatVersion\": \"1.28\"", saved);
+        Assert.Contains("\"formatVersion\": \"1.29\"", saved);
         Assert.Contains("\"motto\": \"Ever onward\"", saved);  // a newer app's field is kept
         Assert.Contains("\"st-gone\"", saved);                 // a flag of a missing state is kept
         Assert.Equal(saved, MapJsonWriter.Write(MapJsonReader.Read(saved)));
@@ -130,7 +130,7 @@ public sealed class FlagFileTests : IDisposable
     public async Task Flag_pictures_are_written_beside_the_map_and_read_back()
     {
         (MapWithImage content, string first, string second) = MapWithTwoFlags();
-        Assert.Equal(2, content.FlagBytes.Count);  // only the flags the map names
+        Assert.Equal(2, content.PictureBytes.Count);  // only the flags the map names
         Assert.EndsWith(".png", second);           // the ending is written in lowercase
         string path = Path.Combine(folder, "Runios.map.json.gz");
         await MapFileStore.SaveWithImageAsync(content, path);
@@ -141,7 +141,7 @@ public sealed class FlagFileTests : IDisposable
 
         MapWithImage opened = await MapFileStore.LoadWithImageAsync(path);
         Assert.Equal(2, opened.Map.Characters.Flags.Count);
-        Assert.Equal(new byte[] { 4, 5, 6, 7 }, opened.FlagBytes[second]);
+        Assert.Equal(new byte[] { 4, 5, 6, 7 }, opened.PictureBytes[second]);
     }
 
     [Fact]
@@ -154,8 +154,8 @@ public sealed class FlagFileTests : IDisposable
 
         MapWithImage opened = await MapFileStore.LoadWithImageAsync(path);
         Assert.Equal(2, opened.Map.Characters.Flags.Count);  // both flags are still in the map
-        Assert.False(opened.FlagBytes.ContainsKey(first));
-        Assert.True(opened.FlagBytes.ContainsKey(second));
+        Assert.False(opened.PictureBytes.ContainsKey(first));
+        Assert.True(opened.PictureBytes.ContainsKey(second));
     }
 
     [Fact]
@@ -216,7 +216,7 @@ public sealed class FlagFileTests : IDisposable
         File.SetLastWriteTimeUtc(Path.Combine(recovery, first), System.DateTime.UtcNow.AddHours(-2));
         File.WriteAllBytes(Path.Combine(recovery, "flag-hand-made.png"), new byte[] { 1 });
         File.SetLastWriteTimeUtc(Path.Combine(recovery, "flag-hand-made.png"), System.DateTime.UtcNow.AddHours(-2));
-        FlagFiles.DeleteUnused(recovery, System.TimeSpan.FromHours(1));
+        PictureFiles.DeleteUnused(recovery, System.TimeSpan.FromHours(1));
         Assert.False(File.Exists(Path.Combine(recovery, first)));
         Assert.True(File.Exists(Path.Combine(recovery, second)));                 // still young
         Assert.True(File.Exists(Path.Combine(recovery, "flag-hand-made.png")));   // not a name the app makes

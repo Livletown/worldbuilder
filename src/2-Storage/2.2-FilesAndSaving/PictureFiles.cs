@@ -1,25 +1,33 @@
-// FlagFiles.cs
+// PictureFiles.cs
 //
-// WHAT: keeps the flag pictures of a map's states (format 1.20) as files
-// BESIDE the map file, each under the name the map gives it, such as
-// "flag-3f9a0c1d2e4b.svg" (StateFlag.NameFor, subset 1.9: "flag-" and 12
-// letters of the picture's SHA-256 fingerprint).
+// WHAT: keeps the flag pictures of a map's states (format 1.20) and the
+// portraits of its characters (format 1.29) as files BESIDE the map file,
+// each under the name the map gives it, such as "flag-3f9a0c1d2e4b.svg" or
+// "portrait-0b1c2d3e4f5a.png" (StateFlag.NameFor and
+// CharacterPortrait.NameFor, subset 1.9: the kind and 12 letters of the
+// picture's SHA-256 fingerprint). Both kinds follow the same rules.
 //
 // WHY BESIDE: the spec (decision 8c) handles flags like background images
-// (BackgroundFiles.cs): the map file stays small plain text and each flag
+// (BackgroundFiles.cs): the map file stays small plain text and each picture
 // stays an ordinary picture anyone can open. The cost is the same: to share
-// a map with its flags, the flag files must be sent with it.
+// a map with its pictures, their files must be sent with it.
 //
 // WHY THE NAME NEVER CHANGES AT SAVING (unlike a background image, which
-// is named after the map): a flag's name comes from its content, so the
+// is named after the map): a picture's name comes from its content, so the
 // same picture always has the same name, whichever map or folder it is
 // saved in. A save therefore never writes one picture over another, and
 // saving again only rewrites identical files. Two maps in one folder may
-// share a flag file; that is harmless, because the same name always means
+// share a picture file; that is harmless, because the same name always means
 // the same picture. A file already there with the same bytes is not written
-// again. A file already there with OTHER bytes (only possible with a name
-// not made by the app, in a map edited by hand) is never replaced: the save
-// is refused. Known limit: files of flags the map no longer uses stay in
+// again. A file already there with OTHER bytes is never replaced:
+//   - under a name made by the app, the user changed the picture outside
+//     the app (cropped a portrait, say): their file stays, the map is saved,
+//     and the changed picture is shown when the map is opened again;
+//   - under any other name (a map edited by hand), it may be a picture that
+//     has nothing to do with the map: the save is refused.
+// Only the app's own autosave folder is different (replaceOthers): it must
+// hold what the app shows, and nothing there belongs to the user.
+// Known limit: files of pictures the map no longer uses stay in
 // the user's folder; they do no harm (the autosave folder is cleaned up,
 // DeleteUnused).
 //
@@ -40,36 +48,42 @@ using Worldbuilder.Model.MapDocument;
 
 namespace Worldbuilder.Storage.FilesAndSaving;
 
-/// <summary>Writes and reads flag pictures beside map files (see the file header).</summary>
-public static class FlagFiles
+/// <summary>Writes and reads flag pictures and portraits beside map files (see the file header).</summary>
+public static class PictureFiles
 {
-    // A flag file name as the app makes it (StateFlag.NameFor).
-    private static readonly Regex AppMadeName = new Regex(@"flag-[0-9a-f]{12}\.(?:svg|png|jpg|jpeg)", RegexOptions.CultureInvariant);
+    // A picture's file name as the app makes it (StateFlag.NameFor, CharacterPortrait.NameFor).
+    private static readonly Regex AppMadeName = new Regex(@"(?:flag|portrait)-[0-9a-f]{12}\.(?:svg|png|jpg|jpeg)", RegexOptions.CultureInvariant);
 
     /// <summary>
-    /// Writes beside the map file every flag picture whose bytes are known
-    /// (a flag whose picture was not found when opening is left as it is).
+    /// Writes beside the map file every flag and portrait whose bytes are known
+    /// (one whose picture was not found when opening is left as it is).
     /// </summary>
     /// <param name="content">The map and its pictures' bytes.</param>
     /// <param name="mapFilePath">Where the map file will be saved.</param>
+    /// <param name="replaceOthers">True only for the app's own private folder (autosaves): a different picture there is replaced.</param>
     /// <exception cref="IOException">A picture could not be written; the map is then not saved either.</exception>
-    public static void WriteBeside(MapWithImage content, string mapFilePath)
+    public static void WriteBeside(MapWithImage content, string mapFilePath, bool replaceOthers = false)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(mapFilePath);
         string folder = FolderOf(mapFilePath);
-        foreach (KeyValuePair<string, byte[]> picture in content.FlagBytes)
+        foreach (KeyValuePair<string, byte[]> picture in content.PictureBytes)
         {
-            // MapWithImage keeps only names of the map's flags, and a flag's
-            // name is always a plain file name (StateFlag), so this path is
+            // MapWithImage keeps only names of the map's flags and portraits, and
+            // such a name is always a plain file name (StateFlag, Character), so this path is
             // inside the map file's own folder.
             string path = Path.Combine(folder, picture.Key);
             byte[] bytes = picture.Value;
-            if (File.Exists(path))
+            if (File.Exists(path) && !replaceOthers)
             {
                 if (SameBytes(path, bytes))
                 {
                     continue;  // already there: saving again writes nothing
+                }
+
+                if (IsAppMade(picture.Key))
+                {
+                    continue;  // the user changed this picture outside the app: their file stays (see the file header)
                 }
 
                 // Only possible with a name not made by the app (a map edited
@@ -83,8 +97,8 @@ public static class FlagFiles
     }
 
     /// <summary>
-    /// Deletes, in a folder of maps (the autosave folder), the flag pictures
-    /// named like the app names them ("flag-" and 12 letters) that no map
+    /// Deletes, in a folder of maps (the autosave folder), the flags
+    /// and portraits named like the app names them (such as "flag-" and 12 letters) that no map
     /// file of the folder names any more, once they are older than a given age
     /// (so a picture another running app has just written, before its map,
     /// is never deleted).
@@ -109,11 +123,12 @@ public static class FlagFiles
             }
         }
 
-        foreach (string path in Directory.GetFiles(folder, "flag-*"))
+        List<string> pictures = new List<string>(Directory.GetFiles(folder, "flag-*"));
+        pictures.AddRange(Directory.GetFiles(folder, "portrait-*"));
+        foreach (string path in pictures)
         {
             string name = Path.GetFileName(path);
-            bool appMade = AppMadeName.Match(name).Value == name;
-            if (appMade && !used.Contains(name) && DateTime.UtcNow - File.GetLastWriteTimeUtc(path) > olderThan)
+            if (IsAppMade(name) && !used.Contains(name) && DateTime.UtcNow - File.GetLastWriteTimeUtc(path) > olderThan)
             {
                 try
                 {
@@ -129,6 +144,12 @@ public static class FlagFiles
                 }
             }
         }
+    }
+
+    // True for a whole name as the app makes it, such as "flag-3f9a0c1d2e4b.svg".
+    private static bool IsAppMade(string name)
+    {
+        return AppMadeName.Match(name).Value == name;
     }
 
     // True when the file holds exactly these bytes.
@@ -154,27 +175,22 @@ public static class FlagFiles
         }
     }
 
-    /// <summary>Reads, from the map file's folder, the picture of every flag the map names.</summary>
+    /// <summary>Reads, from the map file's folder, the picture of every flag and portrait the map names.</summary>
     /// <param name="map">The map, just opened.</param>
     /// <param name="mapFilePath">The map file's path.</param>
-    /// <returns>Flag file name to the bytes read; a file that cannot be read is left out (the map opens without that picture).</returns>
+    /// <returns>File name to the bytes read; a file that cannot be read is left out (the map opens without that picture).</returns>
     public static Dictionary<string, byte[]> ReadBeside(MapDocument map, string mapFilePath)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(mapFilePath);
         Dictionary<string, byte[]> found = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         string folder = FolderOf(mapFilePath);
-        foreach (StateFlag flag in map.Characters.Flags)
+        foreach (string name in map.Characters.PictureFileNames())
         {
-            if (found.ContainsKey(flag.FileName))
-            {
-                continue;  // several states (or dates) may share one picture
-            }
-
-            byte[]? bytes = ReadOne(Path.Combine(folder, flag.FileName));
+            byte[]? bytes = ReadOne(Path.Combine(folder, name));
             if (bytes != null)
             {
-                found[flag.FileName] = bytes;
+                found[name] = bytes;
             }
         }
 
@@ -190,7 +206,7 @@ public static class FlagFiles
     {
         try
         {
-            // A flag is a small picture: a huge file is not read at all.
+            // Flags and portraits are small pictures (the same limit for both): a huge file is not read at all.
             if (new FileInfo(path).Length > StateFlag.MostBytes)
             {
                 return null;
@@ -200,7 +216,7 @@ public static class FlagFiles
         }
         catch (IOException)
         {
-            return null;  // missing or locked: the map opens without this flag's picture
+            return null;  // missing or locked: the map opens without this picture
         }
         catch (UnauthorizedAccessException)
         {

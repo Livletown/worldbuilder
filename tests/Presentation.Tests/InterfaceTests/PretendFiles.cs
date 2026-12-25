@@ -58,7 +58,7 @@ public sealed class PretendFiles : IMapFiles
             throw new FileNotFoundException("No such file: " + path);
         }
 
-        return Task.FromResult(new MapWithImage(SharedParts.Of(content.Map), null, null, content.FlagBytes));
+        return Task.FromResult(new MapWithImage(SharedParts.Of(content.Map), null, null, content.PictureBytes));
     }
 
     /// <inheritdoc/>

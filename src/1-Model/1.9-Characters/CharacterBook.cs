@@ -22,7 +22,8 @@
 // the state attributes and the states' values (format 1.18) in
 // CharacterBookStates.cs; the relations between states and the leagues
 // (format 1.19) in CharacterBookRelations.cs; the flags of states (format
-// 1.20) in CharacterBookFlags.cs.
+// 1.20) in CharacterBookFlags.cs; the names of all its picture files in
+// CharacterBookPictures.cs.
 //
 // MEMORY (a known trade-off): each undo step keeps a whole book, but the
 // characters themselves are shared between books (they never change), so
