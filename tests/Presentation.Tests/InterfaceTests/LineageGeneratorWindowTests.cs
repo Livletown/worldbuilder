@@ -179,10 +179,10 @@ public sealed class LineageGeneratorWindowTests
             Assert.Equal(new[] { "Medieval", "Elves", "Modern", "Long" }, store.Saved.Names());
             Assert.Equal(6, store.Saved.Find("Long")!.Settings.Generations);
 
-            Assert.Equal("4 presets exported.", generator.ExportTo("presets.json"));
-            Assert.Equal("4 presets imported.", generator.ImportFrom("presets.json"));
+            Assert.Equal("4 presets exported.", generator.Numbers.ExportTo("presets.json"));
+            Assert.Equal("4 presets imported.", generator.Numbers.ImportFrom("presets.json"));
             Assert.Equal(new[] { "Medieval", "Elves", "Modern", "Long", "Medieval (2)", "Elves (2)", "Modern (2)", "Long (2)" }, store.Saved.Names());
-            Assert.Contains("could not be imported", generator.ImportFrom("missing.json"));
+            Assert.Contains("could not be imported", generator.Numbers.ImportFrom("missing.json"));
         }
         finally
         {
@@ -201,7 +201,7 @@ public sealed class LineageGeneratorWindowTests
             window.Session!.Presets = new LineagePresetKeeper(store);
             LineageGeneratorWindow generator = Open(window);
             CharactersWindowTests.FindBox(generator, "Generations").Text = "7";
-            generator.ImportFrom("presets.json");
+            generator.Numbers.ImportFrom("presets.json");
             Assert.Equal("7", CharactersWindowTests.FindBox(generator, "Generations").Text);
 
             TextBox seed = CharactersWindowTests.FindBox(generator, "Seed");

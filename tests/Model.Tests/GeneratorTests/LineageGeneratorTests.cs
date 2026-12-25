@@ -55,6 +55,30 @@ public sealed class LineageGeneratorTests
     }
 
     [Fact]
+    public void Families_noted_by_their_seed_stay_the_same_in_later_versions()
+    {
+        // The numbers are "fingerprints" (a sum over every word of the family)
+        // taken from version 0.52.0. A change of the order of the random draws
+        // changes them: then every seed a user wrote down gives another family.
+        Assert.Equal(3958393142u, Fingerprint(LineageSettings.Medieval, 42));
+        Assert.Equal(185464586u, Fingerprint(LineageSettings.Elves, 7));
+        Assert.Equal(3215845569u, Fingerprint(LineageSettings.Modern with { Generations = 6, MarryPercent = 90 }, 3));
+    }
+
+    // One number for a whole family, worked out from its shape (the FNV-1a hash, as in CharacterColours.cs).
+    private static uint Fingerprint(LineageSettings settings, long seed)
+    {
+        uint hash = 2166136261;
+        foreach (char letter in string.Join("|", Shape(Make(FounderAlone(), settings, seed))))
+        {
+            hash ^= letter;
+            hash = unchecked(hash * 16777619);
+        }
+
+        return hash;
+    }
+
+    [Fact]
     public void A_founder_without_a_spouse_gets_one_and_a_married_founder_keeps_theirs()
     {
         GeneratedFamily alone = Make(FounderAlone(), LineageSettings.Medieval, 1);

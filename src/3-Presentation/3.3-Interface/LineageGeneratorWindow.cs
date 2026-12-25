@@ -5,8 +5,8 @@
 // selected character (the founder):
 //   - on the left, the numbers (generations, children per couple,
 //     lifespan...), the presets ("Medieval", "Elves", "Modern", saved, removed,
-//     exported, imported: LineageGeneratorWindowSettings.cs), the spouses'
-//     lineage, the name list ("Names from") and the seed;
+//     exported, imported: LineageNumbersPanel.cs), the spouses' lineage,
+//     the name list ("Names from") and the seed;
 //   - on the right, the PREVIEW: the generated family as an indented tree,
 //     with a lock box on each person (LineageGeneratorWindowPreview.cs);
 //   - "Generate" makes the family of the seed in the box (the same seed,
@@ -55,6 +55,7 @@ public sealed partial class LineageGeneratorWindow : Window
         this.session = session;
         this.founder = founder;
         this.status = status;
+        numbers = new LineageNumbersPanel(session, message => statusText.Text = message);
         Title = "Generate a family: descendants of " + founder.ShownName;
         Width = 1080;
         Height = 720;
@@ -160,7 +161,7 @@ public sealed partial class LineageGeneratorWindow : Window
     // Makes a family with a seed and the numbers in the boxes, keeping the locked people.
     private string Generate(long seed)
     {
-        LineageSettings? settings = ReadSettings(out string? problem);  // LineageGeneratorWindowSettings.cs
+        LineageSettings? settings = numbers.ReadSettings(out string? problem);
         double? birth = settings == null ? null : ReadFounderBirth(out problem);
         if (settings == null || birth == null)
         {
