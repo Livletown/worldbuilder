@@ -1,14 +1,13 @@
 // CharacterChooserWindow.cs (subset 3.3 Interface)
 //
 // WHAT: a small window to choose one person (format 1.13): a father, a
-// mother, an adoptive parent, a spouse. The searchable list of characters
-// (CharacterBrowser.cs), "Choose" and "Cancel". People who cannot be
+// mother, an adoptive parent, a spouse. The list of characters (ObjectBrowser,
+// subset 3.5, with its search, filter and folders), "Choose" and "Cancel". People who cannot be
 // chosen (the person being edited) are left out of the list. The same
 // window chooses a lineage (format 1.14): its rows are lineages then.
 //
 // WHO HOLDS A FUNCTION (ChooseHolderAsync, 0.56.0, the project owner's
-// request): the window then also has the Characters window's filter
-// (CharacterFilterPanel.cs), and starts with only the people alive when
+// request): the window starts with only the people alive when
 // the new holder would start, since the dead cannot rule. The user can
 // change or clear the filter.
 //
@@ -23,21 +22,22 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>Chooses one person (see the file header).</summary>
 public sealed class CharacterChooserWindow : Window
 {
-    private readonly CharacterBrowser browser;
+    private readonly ObjectBrowser browser;
     private string? chosenId;
 
-    private CharacterChooserWindow(string title, CharacterBrowser browser, string note = "")
+    private CharacterChooserWindow(string title, ObjectBrowser browser, string note = "")
     {
         this.browser = browser;
         Title = title;
-        Width = 560;
-        Height = 600;
+        Width = 620;
+        Height = 680;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         browser.Picked += (sender, row) => Choose(row);
 
@@ -74,14 +74,13 @@ public sealed class CharacterChooserWindow : Window
     /// <summary>Opens the window and waits for a choice.</summary>
     /// <param name="owner">The window it belongs to.</param>
     /// <param name="title">What is chosen, for example "Choose the father".</param>
-    /// <param name="rows">The people (or lineages) who may be chosen.</param>
-    /// <param name="noun">What a row is, for the count: "character" unless given (for example "lineage").</param>
+    /// <param name="list">The list to choose from (CharacterList.MakeChooser, LineageList.MakeChooser).</param>
     /// <returns>The chosen row's ID, or null when cancelled.</returns>
-    public static async Task<string?> ChooseAsync(Window owner, string title, List<CharacterRow> rows, string noun = "character")
+    public static async Task<string?> ChooseAsync(Window owner, string title, ObjectBrowser list)
     {
         ArgumentNullException.ThrowIfNull(owner);
-        ArgumentNullException.ThrowIfNull(rows);
-        CharacterChooserWindow window = new CharacterChooserWindow(title, new CharacterBrowser(() => rows, noun));
+        ArgumentNullException.ThrowIfNull(list);
+        CharacterChooserWindow window = new CharacterChooserWindow(title, list);
         await ToolWindows.AskAsync(window, owner);
         return window.chosenId;
     }
@@ -96,27 +95,24 @@ public sealed class CharacterChooserWindow : Window
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(session);
-        CharacterFilterPanel filter = new CharacterFilterPanel(session);
+        ObjectFilterPanel filter = new ObjectFilterPanel(session, new CharacterFilterSubject(session));
         string title = "Who holds " + functionName + "?";
         string note = "";
         if (start != null)
         {
-            filter.StartWithAliveAt(start.Value);
+            filter.StartWithDate(start.Value);
             title = "Who holds " + functionName + " from " + CharacterDate.NumberText(start.Value) + "?";
             note = "The new holder starts in " + CharacterDate.NumberText(start.Value) + ", whatever year is typed above. You can change it afterwards in the table.";
         }
 
-        CharacterBrowser browser = new CharacterBrowser(
-            // Without a date in the filter, "alive, 34" is told when the new holder starts, else at the date shown.
-            () => CharacterListing.RowsOf(session.Editor.Characters, filter.AliveAt ?? start ?? CharactersWindow.ShownNumber(session.Editor)),
-            "character",
-            filter);
+        // Without a date in the filter, "alive, 34" is told when the new holder starts, else at the date shown.
+        ObjectBrowser browser = CharacterList.MakeChooser(session, null, filter, start);
         CharacterChooserWindow window = new CharacterChooserWindow(title, browser, note);
         await ToolWindows.AskAsync(window, owner);
         return window.chosenId;
     }
 
-    private void Choose(CharacterRow row)
+    private void Choose(ObjectRow row)
     {
         chosenId = row.Id;
         Close();

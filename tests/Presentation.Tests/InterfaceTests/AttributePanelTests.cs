@@ -240,7 +240,7 @@ public sealed class AttributePanelTests
     {
         foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(panel))
         {
-            if (item is TextBox box && box.PlaceholderText != "Name")
+            if (item is TextBox box && box.PlaceholderText != "Name" && box.PlaceholderText?.StartsWith("Search") != true)
             {
                 return box;
             }

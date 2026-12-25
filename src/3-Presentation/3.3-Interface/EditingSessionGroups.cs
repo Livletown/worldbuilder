@@ -113,7 +113,8 @@ public sealed partial class EditingSession
             groupId => counts.TryGetValue(groupId, out int count) ? count : 0,
             (groupId, favourite) => SetGroupFavourite(familyId, groupId, favourite),
             groupId => ShowGroupOnMap(familyId, groupId),
-            ShowHidden);
+            ShowHidden,
+            new MapFolders(this));
     }
 
     /// <summary>

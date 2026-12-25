@@ -17,6 +17,7 @@
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.ListFolders;
 using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -79,6 +80,9 @@ public sealed partial class AttributeDraft
 
     /// <summary>For a group family: the groups.</summary>
     public List<GroupDraft> Groups { get; } = new List<GroupDraft>();
+
+    /// <summary>For a group family: the folders of its groups (format 1.30), changed with the draft and saved with it.</summary>
+    public DraftFolders Folders { get; set; } = new DraftFolders(FolderBook.Empty);
 
     /// <summary>A colour of the fixed palette for new choices and groups, taken in turn.</summary>
     /// <param name="index">Any number of 0 or more (the palette repeats).</param>

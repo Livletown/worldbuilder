@@ -20,6 +20,7 @@ using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Interface;
 using Xunit;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Tests.InterfaceTests;
 
@@ -152,9 +153,9 @@ public sealed class FunctionsWindowTests
             CharactersWindowTests.Press(functions, "Add holder...");
             CharacterChooserWindow chooser = Assert.IsType<CharacterChooserWindow>(Assert.Single(functions.OwnedWindows));
             Assert.Equal("Who holds King from 2005?", chooser.Title);
-            CharacterBrowser browser = Browser(chooser);
+            ObjectBrowser browser = Browser(chooser);
             Assert.Equal("ch-heir", Assert.Single(browser.ShownRows).Id);
-            Assert.Equal("alive, 25", browser.ShownRows[0].AliveText);
+            Assert.Equal("alive, 25", browser.ShownRows[0].Note);
             RenderingTests.MapImages.Save(chooser.CaptureRenderedFrame()!, "choose-holder.png");
 
             // Another year, then no filter at all.
@@ -163,7 +164,7 @@ public sealed class FunctionsWindowTests
             Assert.Equal("ch-late", Assert.Single(browser.ShownRows).Id);
             CharactersWindowTests.Press(chooser, "Clear");
             Assert.Equal(102, browser.ShownRows.Count);
-            Assert.Equal("alive, 25", FindRow(browser, "ch-heir").AliveText);  // still told in 2005, not at the date shown (1500)
+            Assert.Equal("alive, 25", FindRow(browser, "ch-heir").Note);  // still told in 2005, not at the date shown (1500)
 
             // One row at a time here, although there is a filter.
             Assert.DoesNotContain(Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(chooser), item => item is Button button && button.Content as string == "Select all shown");
@@ -220,9 +221,9 @@ public sealed class FunctionsWindowTests
         }
     }
 
-    private static CharacterRow FindRow(CharacterBrowser browser, string id)
+    private static ObjectRow FindRow(ObjectBrowser browser, string id)
     {
-        foreach (CharacterRow row in browser.ShownRows)
+        foreach (ObjectRow row in browser.ShownRows)
         {
             if (row.Id == id)
             {
@@ -233,11 +234,11 @@ public sealed class FunctionsWindowTests
         throw new Xunit.Sdk.XunitException("No row for '" + id + "'.");
     }
 
-    private static CharacterBrowser Browser(Window target)
+    private static ObjectBrowser Browser(Window target)
     {
         foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(target))
         {
-            if (item is CharacterBrowser browser)
+            if (item is ObjectBrowser browser)
             {
                 return browser;
             }

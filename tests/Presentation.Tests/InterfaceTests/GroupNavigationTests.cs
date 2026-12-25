@@ -22,6 +22,7 @@ using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Interface;
 using Xunit;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Tests.InterfaceTests;
 
@@ -53,6 +54,11 @@ public sealed class GroupNavigationTests
         }
 
         return AttributeDefinition.MakeGroups("at-big", "Counties", new[] { new GroupLevel("lv-area", "County") }, groups);
+    }
+
+    private static List<string> Names(IEnumerable<ObjectRow> rows)
+    {
+        return rows.Select(row => row.Name).ToList();
     }
 
     private static List<string> Names(IEnumerable<GroupRow> rows)
@@ -161,7 +167,7 @@ public sealed class GroupNavigationTests
         try
         {
             Assert.True(watch.ElapsedMilliseconds < 5000, "opening took " + watch.ElapsedMilliseconds + " ms");
-            GroupBrowser browser = window.Browser;
+            ObjectBrowser browser = window.Browser;
             Assert.Equal(3000, browser.ShownRows.Count);
 
             // Only the rows on screen are built (the list virtualises).

@@ -26,6 +26,7 @@ using Avalonia.Media;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -182,8 +183,7 @@ public sealed class FoundLineageWindow : Window
         Button choose = new Button { Content = "Choose..." };
         choose.Click += async (sender, e) =>
         {
-            List<CharacterRow> rows = LineageListing.RowsWithout(session.Editor.Characters, first.Id);
-            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "The second lineage the new one comes from", rows, "lineage");
+            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "The second lineage the new one comes from", LineageList.MakeChooser(session, first.Id));
             if (chosen != null)
             {
                 SetSecond(chosen);
@@ -212,9 +212,8 @@ public sealed class FoundLineageWindow : Window
 
     private async Task ChoosePerson(bool withDescendants)
     {
-        List<CharacterRow> rows = CharacterListing.RowsOf(session.Editor.Characters, CharactersWindow.ShownNumber(session.Editor));
-        rows.RemoveAll(row => memberIds.Contains(row.Id));
-        string? chosen = await CharacterChooserWindow.ChooseAsync(this, withDescendants ? "Who founds the new lineage (with their descendants)?" : "Who moves into the new lineage?", rows);
+        ObjectBrowser list = CharacterList.MakeChooser(session, id => !memberIds.Contains(id));
+        string? chosen = await CharacterChooserWindow.ChooseAsync(this, withDescendants ? "Who founds the new lineage (with their descendants)?" : "Who moves into the new lineage?", list);
         if (chosen != null)
         {
             AddPeople(chosen, withDescendants);

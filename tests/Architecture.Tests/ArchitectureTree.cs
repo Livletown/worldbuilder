@@ -31,7 +31,7 @@ public sealed record Subset(string Folder, string Namespace, IReadOnlyList<strin
 /// <summary>The whole tree, as a list of subsets.</summary>
 public static class ArchitectureTree
 {
-    // Namespaces of the 23 subsets, named once so the table below stays readable.
+    // Namespaces of the 24 subsets, named once so the table below stays readable.
 #pragma warning disable CS1591 // the names explain themselves
     public const string Geometry = "Worldbuilder.Model.Geometry";
     public const string TerrainStyles = "Worldbuilder.Model.TerrainStyles";
@@ -53,6 +53,7 @@ public static class ArchitectureTree
     public const string EditingTools = "Worldbuilder.Presentation.EditingTools";
     public const string Interface = "Worldbuilder.Presentation.Interface";
     public const string Export = "Worldbuilder.Presentation.Export";
+    public const string ObjectLists = "Worldbuilder.Presentation.ObjectLists";
     public const string StartupAndWiring = "Worldbuilder.AppHost.StartupAndWiring";
     public const string OsServices = "Worldbuilder.AppHost.OsServices";
     public const string Settings = "Worldbuilder.AppHost.Settings";
@@ -60,7 +61,7 @@ public static class ArchitectureTree
 
     private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders };
     private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving, OldFileUpgrades };
-    private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export };
+    private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export, ObjectLists };
 
     /// <summary>Every subset of the tree, in tree order.</summary>
     public static readonly IReadOnlyList<Subset> Subsets = new List<Subset>
@@ -128,8 +129,9 @@ public static class ArchitectureTree
         // 3 Presentation: uses set 1, NEVER set 2.
         new("3-Presentation/3.1-Rendering", Rendering, AllOfModel),
         new("3-Presentation/3.2-EditingTools", EditingTools, AllOfModel.Append(Rendering).ToArray()),
-        new("3-Presentation/3.3-Interface", Interface, AllOfModel.Concat(new[] { Rendering, EditingTools }).ToArray()),
+        new("3-Presentation/3.3-Interface", Interface, AllOfModel.Concat(new[] { Rendering, EditingTools, ObjectLists }).ToArray()),
         new("3-Presentation/3.4-Export", Export, AllOfModel.Append(Rendering).ToArray()),
+        new("3-Presentation/3.5-ObjectLists", ObjectLists, AllOfModel),
 
         // 4 Application host: uses sets 1, 2, 3. Startup (4.1) wires everything,
         // so it may also use 4.2 and 4.3; those two must not use 4.1.

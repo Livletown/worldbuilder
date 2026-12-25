@@ -29,8 +29,7 @@ public sealed partial class CharactersWindow
         Button choose = new Button { Content = "Choose...", Margin = new Thickness(0, 0, 6, 0) };
         choose.Click += async (sender, e) =>
         {
-            List<CharacterRow> rows = LineageListing.RowsWithout(session.Editor.Characters, person.LineageId);
-            if (rows.Count == 0)
+            if (LineageListing.RowsWithout(session.Editor.Characters, person.LineageId).Count == 0)
             {
                 problemText.Text = session.Editor.Characters.Lineages.Count == 0
                     ? "There are no lineages yet: add some with Map > Lineages..."
@@ -38,7 +37,7 @@ public sealed partial class CharactersWindow
                 return;
             }
 
-            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose the lineage of " + person.ShownName, rows, "lineage");
+            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose the lineage of " + person.ShownName, LineageList.MakeChooser(session, person.LineageId));
             if (chosen != null)
             {
                 RunOnCurrent(person.Id, now => new ChangeCharacterCommand(now with { LineageId = chosen }, "Set lineage"));

@@ -2,7 +2,7 @@
 //
 // WHAT: the "States" window (format 1.12), opened by "States..." in the side
 // panel. On the left, every state of one States attribute, with search
-// and sort (the same list as for groups, GroupBrowser.cs; "in France
+// and sort (the same list as for groups, ObjectBrowser; "in France
 // (vassal)" says where each lies at the date shown). On the right, the
 // selected state:
 //   - its name, colour, star, tags and "Hidden", with "Save changes";
@@ -44,6 +44,7 @@ using Avalonia.Threading;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -53,8 +54,7 @@ public sealed partial class StatesWindow : Window
     private readonly EditingSession session;
     private readonly string attributeId;
     private readonly Action<string> status;
-    private readonly GroupBrowser browser;
-    private Dictionary<string, int>? counts;  // see CountOf
+    private readonly ObjectBrowser browser;
     private readonly StackPanel details = new StackPanel { Spacing = 8, Width = 360 };
     private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
 
@@ -68,7 +68,7 @@ public sealed partial class StatesWindow : Window
         Height = 680;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        browser = new GroupBrowser(Rows, CountOf, "Search a state or the state it lies under...");
+        browser = StateList.Make(session, attributeId, status);
         browser.SelectionChanged += (sender, e) =>
         {
             releaseUnticked.Clear();  // unticks belong to one state's release (StatesWindowAbsorb.cs)
@@ -85,6 +85,8 @@ public sealed partial class StatesWindow : Window
 
         Content = MakeLayout(MakeNewStateBox());
         Opened += (sender, e) => browser.FocusSearch();
+        KeyDown += OnUndoKeys;  // StatesWindowSelection.cs
+        browser.Reload();
         ShowDetails();
     }
 
@@ -132,46 +134,6 @@ public sealed partial class StatesWindow : Window
         return attribute != null && attribute.Kind == AttributeKind.States ? attribute : null;
     }
 
-    private List<GroupRow> Rows()
-    {
-        counts = null;  // the list is rebuilt: count again (CountOf)
-        AttributeDefinition? attribute = Current();
-        if (attribute == null)
-        {
-            return new List<GroupRow>();
-        }
-
-        List<GroupRow> rows = StateListing.RowsOf(attribute);
-        return session.ShowHidden ? rows : GroupListing.WithoutHidden(rows, browser?.SelectedRow?.Id);
-    }
-
-    // How many provinces and cities lie in the state, directly or in a state
-    // below it, at the date shown. All states are counted in one pass over
-    // the values, the first time a row asks (thousands of rows would
-    // otherwise each scan every value).
-    private int CountOf(string stateId)
-    {
-        if (counts == null)
-        {
-            counts = new Dictionary<string, int>(StringComparer.Ordinal);
-            AttributeDefinition? attribute = Current();
-            if (attribute != null)
-            {
-                foreach (AttributeValue value in session.Editor.Attributes.ValuesOf(attributeId).Values)
-                {
-                    foreach (PoliticalState holder in attribute.UpperChain(value.ChoiceId ?? ""))
-                    {
-                        counts.TryGetValue(holder.Id, out int known);
-                        counts[holder.Id] = known + 1;
-                    }
-                }
-            }
-        }
-
-        counts.TryGetValue(stateId, out int count);
-        return count;
-    }
-
     // Runs an attribute command; on success the list and the details follow.
     private void Run(IAttributeCommand command)
     {
@@ -195,10 +157,9 @@ public sealed partial class StatesWindow : Window
         status(result.WasDone ? name + ": done (Ctrl+Z to undo)." : name + ": " + result.RefusalReason);
 
         // After the click: the clicked control must not be removed while it handles it.
-        string? keep = browser.SelectedRow?.Id;
         Dispatcher.UIThread.Post(() =>
         {
-            browser.Reload(keep);
+            browser.Reload();
             ShowDetails(result.WasDone ? null : result.RefusalReason);
         });
     }
@@ -233,10 +194,17 @@ public sealed partial class StatesWindow : Window
     {
         details.Children.Clear();
         AttributeDefinition? attribute = Current();
+        if (attribute != null && browser.SelectedIds.Count > 1)
+        {
+            ShowSelectionDetails(attribute, browser.SelectedIds);  // StatesWindowSelection.cs
+            detailsEdited = false;
+            return;
+        }
+
         PoliticalState? state = browser.SelectedRow == null || attribute == null ? null : attribute.FindState(browser.SelectedRow.Id);
         if (attribute == null || state == null)
         {
-            details.Children.Add(new TextBlock { Text = "Pick a state in the list, or type a new state's name under it.", TextWrapping = TextWrapping.Wrap });
+            details.Children.Add(new TextBlock { Text = "Pick a state in the list, or type a new state's name under it. Ctrl+click or Shift+click picks several.", TextWrapping = TextWrapping.Wrap });
             return;
         }
 

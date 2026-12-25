@@ -20,6 +20,7 @@ using System.Collections.Generic;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.EditingTools;
+using Worldbuilder.Presentation.ObjectLists;
 using Worldbuilder.Presentation.Rendering;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -71,6 +72,7 @@ public enum ToolChoice
 public sealed partial class EditingSession
 {
     private readonly MapView view;
+    private readonly Dictionary<string, ListMemory> listMemories = new Dictionary<string, ListMemory>(StringComparer.Ordinal);
 
     /// <summary>Shows the editor's map in the view and connects the tools to it.</summary>
     /// <param name="view">The map view.</param>
@@ -154,6 +156,24 @@ public sealed partial class EditingSession
     /// Like the name lists, they belong to the app; by default, in memory only.
     /// </summary>
     public LineagePresetKeeper Presets { get; set; } = new LineagePresetKeeper();
+
+    /// <summary>
+    /// How the user arranged a list of objects (what it is grouped by, what is
+    /// folded), kept while the map is open. The same object each time.
+    /// </summary>
+    /// <param name="listKey">The list, for example "characters" (FolderLists).</param>
+    /// <returns>Its memory, new the first time.</returns>
+    public ListMemory ListMemoryOf(string listKey)
+    {
+        ArgumentNullException.ThrowIfNull(listKey);
+        if (!listMemories.TryGetValue(listKey, out ListMemory? memory))
+        {
+            memory = new ListMemory();
+            listMemories.Add(listKey, memory);
+        }
+
+        return memory;
+    }
 
     /// <summary>The eraser.</summary>
     public EraserTool Eraser { get; }

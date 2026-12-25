@@ -2,8 +2,8 @@
 //
 // WHAT: the "Lineages" window (format 1.14), opened by Map > Lineages...
 // A lineage is a dynasty or a house: one kind of object, which the user
-// labels as they like (spec 1.4). On the left, every lineage, with search,
-// and a box to add a new one. On the right, the selected lineage:
+// labels as they like (spec 1.4). On the left, every lineage, in the list
+// common to all objects (ObjectBrowser, subset 3.5), and a box to add a new one. On the right, the selected lineage:
 //   - name, label ("Dynasty", "House"...), colour, founded (a number on
 //     the history's scale plus an optional text), the rule for newborns,
 //     notes, saved together by "Save changes" (LineagesWindowFields.cs);
@@ -33,6 +33,7 @@ using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -41,7 +42,7 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
 {
     private readonly EditingSession session;
     private readonly Action<string> status;
-    private readonly CharacterBrowser browser;
+    private readonly ObjectBrowser browser;
     private readonly StackPanel details = new StackPanel { Spacing = 8, Width = 400 };
     private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock statusText = new TextBlock { Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
@@ -56,7 +57,7 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
         Width = 960;
         Height = 680;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        browser = new CharacterBrowser(() => LineageListing.RowsOf(session.Editor.Characters), "lineage");
+        browser = LineageList.Make(session, Tell, () => SaveTypedFields());
         browser.SelectionChanged += (sender, e) =>
         {
             // Typed but unsaved fields of the lineage left are kept (LineagesWindowFields.cs).
@@ -163,8 +164,7 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
         Execute(command);
 
         // After the click: the clicked control must not be removed while it handles it.
-        string? keep = selectAfter ?? browser.SelectedRow?.Id;
-        Dispatcher.UIThread.Post(() => Refresh(keep));
+        Dispatcher.UIThread.Post(() => Refresh(selectAfter));
     }
 
     // Like Run, for a change of one lineage worked out from the lineage as
@@ -183,11 +183,16 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
     private CommandResult Execute(ICharacterCommand command)
     {
         CommandResult result = session.Editor.Execute(command);
-        string message = result.WasDone ? command.Name + ": done (Ctrl+Z to undo)." : command.Name + ": " + result.RefusalReason;
-        status(message);
-        statusText.Text = message;
+        Tell(result.WasDone ? command.Name + ": done (Ctrl+Z to undo)." : command.Name + ": " + result.RefusalReason);
         lastProblem = result.WasDone ? null : result.RefusalReason;
         return result;
+    }
+
+    // Shows a message here and in the main window.
+    private void Tell(string message)
+    {
+        status(message);
+        statusText.Text = message;
     }
 
     // Reads the list again and rebuilds the details.
@@ -204,10 +209,17 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
         details.Children.Clear();
         typedFields = null;  // the boxes are made again (MakeFieldsArea)
         fieldsChanged = null;
+        IReadOnlyList<string> selected = browser.SelectedIds;
+        if (selected.Count > 1)
+        {
+            ShowSelectionDetails(selected);  // LineagesWindowSelection.cs
+            return;
+        }
+
         Lineage? lineage = session.Editor.Characters.FindLineage(browser.SelectedRow?.Id);
         if (lineage == null)
         {
-            details.Children.Add(new TextBlock { Text = "Pick a lineage in the list, or type a new lineage's name under it.", TextWrapping = TextWrapping.Wrap });
+            details.Children.Add(new TextBlock { Text = "Pick a lineage in the list, or type a new lineage's name under it. Ctrl+click or Shift+click picks several.", TextWrapping = TextWrapping.Wrap });
             return;
         }
 

@@ -1,7 +1,7 @@
-// CharacterFilterLine.cs (subset 3.3 Interface)
+// AttributeFilterLine.cs (subset 3.3 Interface)
 //
-// WHAT: one condition of the Characters window's filter
-// (CharacterFilterPanel.cs): "[Religion v] [Catholic v] [×]". The second
+// WHAT: one condition of the lists' filter
+// (ObjectFilterPanel.cs): "[Religion v] [Catholic v] [×]". The second
 // part depends on the attribute's kind:
 //   - category, yes/no: a list: any value, no value, then each value;
 //   - number: two boxes, "from" and "to", both included; an empty or
@@ -19,7 +19,7 @@ using Worldbuilder.Model.Characters;
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>One condition on an attribute, as controls (see the file header).</summary>
-public sealed class CharacterFilterLine : UserControl
+public sealed class AttributeFilterLine : UserControl
 {
     private readonly ComboBox attributeBox = new ComboBox { MinWidth = 120, MaxWidth = 200 };
     private readonly StackPanel valueSlot = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
@@ -30,7 +30,7 @@ public sealed class CharacterFilterLine : UserControl
 
     /// <summary>Creates a line for the first attribute offered, asking for any value.</summary>
     /// <param name="offered">The attributes to choose from (at least one).</param>
-    public CharacterFilterLine(List<AttributeDefinition> offered)
+    public AttributeFilterLine(List<AttributeDefinition> offered)
     {
         ArgumentNullException.ThrowIfNull(offered);
         attribute = offered[0];
@@ -81,7 +81,7 @@ public sealed class CharacterFilterLine : UserControl
         filling = true;
         offered = nowOffered;
         List<string> names = nowOffered.ConvertAll(known => known.Name.Length > 0 ? known.Name : "(no name)");
-        if (!CharacterFilterPanel.SameTexts(names, attributeNames))
+        if (!ObjectFilterPanel.SameTexts(names, attributeNames))
         {
             attributeNames = names;
             attributeBox.ItemsSource = names;

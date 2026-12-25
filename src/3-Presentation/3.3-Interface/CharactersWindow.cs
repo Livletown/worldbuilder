@@ -1,9 +1,9 @@
 // CharactersWindow.cs (subset 3.3 Interface)
 //
 // WHAT: the "Characters" window (format 1.13), opened by Map > Characters...
-// On the left, every character, with search (CharacterBrowser.cs), a filter
-// by family, date and attributes (CharacterFilterPanel.cs), and a box to add a
-// new one. Several people can be selected at once: the right side then says
+// On the left, every character, in the list common to all objects
+// (ObjectBrowser, subset 3.5): search, folders, groups, a filter by family,
+// tag, date and attributes (ObjectFilterPanel.cs); under it, a box to add a new one. Several people can be selected at once: the right side then says
 // who, and removes them all (CharactersWindowSelection.cs). On the right, the selected character:
 //   - name, sex, birth and death (a number on the history's scale, plus
 //     an optional text such as "c. 1032"), "born out of wedlock", notes,
@@ -50,6 +50,7 @@ using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -58,7 +59,7 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
 {
     private readonly EditingSession session;
     private readonly Action<string> status;
-    private readonly CharacterBrowser browser;
+    private readonly ObjectBrowser browser;
     private readonly StackPanel details = new StackPanel { Spacing = 8, Width = 380 };
     private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock statusText = new TextBlock { Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
@@ -73,13 +74,8 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
         Width = 960;
         Height = 680;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        CharacterFilterPanel filter = new CharacterFilterPanel(session);
-        browser = new CharacterBrowser(
-            // "alive, 34" in the list is told at the date asked for in the filter, else at the date shown.
-            () => CharacterListing.RowsOf(session.Editor.Characters, filter.AliveAt ?? ShownNumber(session.Editor)),
-            "character",
-            filter,
-            several: true);
+        ObjectFilterPanel filter = new ObjectFilterPanel(session, new CharacterFilterSubject(session));
+        browser = CharacterList.Make(session, filter, Tell, () => SaveTypedFields());
         browser.SelectionChanged += (sender, e) =>
         {
             // Typed but unsaved fields of the person left are kept (CharactersWindowFields.cs).
@@ -194,11 +190,16 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
     private CommandResult Execute(ICharacterCommand command)
     {
         CommandResult result = session.Editor.Execute(command);
-        string message = result.WasDone ? command.Name + ": done (Ctrl+Z to undo)." : command.Name + ": " + result.RefusalReason;
-        status(message);
-        statusText.Text = message;
+        Tell(result.WasDone ? command.Name + ": done (Ctrl+Z to undo)." : command.Name + ": " + result.RefusalReason);
         lastProblem = result.WasDone ? null : result.RefusalReason;
         return result;
+    }
+
+    // Shows a message here and in the main window.
+    private void Tell(string message)
+    {
+        status(message);
+        statusText.Text = message;
     }
 
     // Reads the list again and rebuilds the details.

@@ -50,9 +50,8 @@ public sealed partial class StatesWindow
         StatesWindow? open = ToolWindows.FindOpen<StatesWindow>(main, w => w.session == session && w.attributeId == attributeId);
         if (open != null)
         {
-            if (startStateId != null && open.browser.SelectedRow?.Id != startStateId)
+            if (startStateId != null && (open.browser.SelectedRow?.Id != startStateId || open.browser.SelectedIds.Count > 1))
             {
-                open.browser.SearchText = "";  // the state asked for may be hidden by the search
                 open.browser.Reload(startStateId);  // reported by the list: the details follow
             }
 
@@ -118,7 +117,7 @@ public sealed partial class StatesWindow
     // "Put the selected provinces in it": one undo step for every selected province and city.
     private void PutSelectedInState()
     {
-        PoliticalState? state = browser.SelectedRow == null ? null : Current()?.FindState(browser.SelectedRow.Id);
+        PoliticalState? state = browser.SelectedIds.Count != 1 ? null : Current()?.FindState(browser.SelectedIds[0]);
         List<string> owners = SelectedOwners();
         if (state != null && owners.Count > 0)
         {

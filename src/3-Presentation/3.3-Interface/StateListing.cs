@@ -10,7 +10,7 @@
 // list (star, colour, name, search, sort, favourites, last used, hidden),
 // and the project owner plans as many states as groups (thousands). So the
 // rows are GroupRows, and the searchable list is the same control
-// (GroupBrowser.cs) with the same rules (GroupListing.cs). Only where the
+// (ObjectBrowser, subset 3.5) with the same rules (GroupListing.cs). Only where the
 // rows come from differs. No window here, so the rules can be tested.
 
 using System;

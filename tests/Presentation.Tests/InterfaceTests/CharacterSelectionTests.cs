@@ -25,6 +25,7 @@ using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Interface;
 using Xunit;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Tests.InterfaceTests;
 
@@ -119,7 +120,7 @@ public sealed class CharacterSelectionTests
             Assert.Equal(6, Shown(characters).Length);
             CharactersWindowTests.Press(characters, "Select all shown");
             Assert.Equal(6, Browser(characters).SelectedIds.Count);
-            CharactersWindowTests.FindBox(characters, "Search a name, a year or a word of the notes...").Text = "o";
+            CharactersWindowTests.FindBox(characters, "Search a name, a year, a tag or a word of the notes...").Text = "o";
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(new[] { "odo" }, Browser(characters).SelectedIds);
         });
@@ -160,7 +161,7 @@ public sealed class CharacterSelectionTests
             Assert.Equal(6, Shown(characters).Length);
 
             // Someone hidden is asked for (a click on a parent's name, for example): the filter is cleared.
-            CharactersWindowTests.FindBox(characters, "Search a name, a year or a word of the notes...").Text = "emil";
+            CharactersWindowTests.FindBox(characters, "Search a name, a year, a tag or a word of the notes...").Text = "emil";
             Dispatcher.UIThread.RunJobs();
             characters.Select("odo");
             Assert.Equal("odo", characters.SelectedId);
@@ -296,14 +297,14 @@ public sealed class CharacterSelectionTests
             // A date of the map, by its name; the list tells the ages at that date.
             Choose(alive, 3);
             Assert.Equal(new[] { "odo" }, Shown(characters));
-            Assert.Equal("alive, 10", Browser(characters).ShownRows[0].AliveText);
+            Assert.Equal("alive, 10", Browser(characters).ShownRows[0].Note);
             Choose(alive, 4);
             Assert.Equal(new[] { "hugh" }, Shown(characters));
 
             // Any number typed; a mistake keeps everyone and says so.
             Choose(alive, 2);
             Assert.Equal(6, Shown(characters).Length);
-            Assert.Contains("Type a number: everyone is listed until then.", CharactersWindowTests.Texts(characters));
+            Assert.Contains("Type a number: nothing is left out until then.", CharactersWindowTests.Texts(characters));
             TextBox number = CharactersWindowTests.FindBox(characters, "a year, such as 1066");
             Assert.True(number.IsVisible);
             number.Text = "1050";
@@ -314,11 +315,11 @@ public sealed class CharacterSelectionTests
             number.Text = "105o";
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(6, Shown(characters).Length);
-            Assert.Contains("Not a number: everyone is listed.", CharactersWindowTests.Texts(characters));
+            Assert.Contains("Not a number: nothing is left out.", CharactersWindowTests.Texts(characters));
 
             // The date shown is followed when it changes.
             Choose(alive, 1);
-            Assert.Contains("No date is shown on the map: everyone is listed.", CharactersWindowTests.Texts(characters));
+            Assert.Contains("No date is shown on the map: nothing is left out.", CharactersWindowTests.Texts(characters));
             editor.ShowDate("dt-1020");
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(new[] { "odo" }, Shown(characters));
@@ -368,7 +369,7 @@ public sealed class CharacterSelectionTests
             characters.Select("odo");
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(0, AliveBox(characters).SelectedIndex);
-            Assert.Equal("alive, 10", Browser(characters).ShownRows.Single(row => row.Id == "odo").AliveText);
+            Assert.Equal("alive, 10", Browser(characters).ShownRows.Single(row => row.Id == "odo").Note);
         });
     }
 
@@ -438,16 +439,16 @@ public sealed class CharacterSelectionTests
     [AvaloniaFact]
     public void Five_thousand_selected_people_refresh_quickly()
     {
-        List<CharacterRow> rows = Enumerable.Range(0, 5000)
-            .Select(i => new CharacterRow("ch-" + i, "Person " + i, "", "alive, 1", "")).ToList();
+        List<ObjectRow> rows = Enumerable.Range(0, 5000)
+            .Select(i => new ObjectRow("ch-" + i, "Person " + i, "", "alive, 1", "")).ToList();
         WithWindow(null, (editor, characters) =>
         {
-            CharacterBrowser browser = new CharacterBrowser(() => rows, "character", new CharacterFilterPanel(OpenSession(characters)), several: true);
+            ObjectBrowser browser = new ObjectBrowser(new ObjectListKind("character", () => rows) { Several = true }, new ObjectFilterPanel(OpenSession(characters), new CharacterFilterSubject(OpenSession(characters))));
             Window host = new Window { Content = browser, Width = 400, Height = 500 };
             host.Show();
             browser.Reload();
             CharactersWindowTests.Press(host, "Select all shown");
-            rows = rows.ConvertAll(row => row with { AliveText = "alive, 2" });
+            rows = rows.ConvertAll(row => row with { Note = "alive, 2" });
             Stopwatch watch = Stopwatch.StartNew();
             browser.Reload();
             watch.Stop();
@@ -520,9 +521,9 @@ public sealed class CharacterSelectionTests
         return ((MainWindow)characters.Owner!).Session!;
     }
 
-    private static CharacterBrowser Browser(CharactersWindow characters)
+    private static ObjectBrowser Browser(CharactersWindow characters)
     {
-        return characters.GetLogicalDescendants().OfType<CharacterBrowser>().Single();
+        return characters.GetLogicalDescendants().OfType<ObjectBrowser>().Single();
     }
 
     private static string[] Shown(CharactersWindow characters)
@@ -530,22 +531,22 @@ public sealed class CharacterSelectionTests
         return Browser(characters).ShownRows.Select(row => row.Id).ToArray();
     }
 
-    // The filter's drop-down lists: the family, then two per attribute line ("Alive" apart: AliveBox).
+    // The filter's drop-down lists: the family, then two per attribute line ("Alive" and the tags apart).
     private static List<ComboBox> Boxes(CharactersWindow characters)
     {
-        return characters.GetLogicalDescendants().OfType<CharacterFilterPanel>().Single().GetLogicalDescendants().OfType<ComboBox>()
-            .Where(box => box != AliveBox(characters)).ToList();
+        return characters.GetLogicalDescendants().OfType<ObjectFilterPanel>().Single().GetLogicalDescendants().OfType<ComboBox>()
+            .Where(box => box != AliveBox(characters) && box.ItemsSource?.Cast<string>().First() != "(all)").ToList();
     }
 
     private static ComboBox AliveBox(CharactersWindow characters)
     {
-        return characters.GetLogicalDescendants().OfType<CharacterAliveChooser>().Single().GetLogicalDescendants().OfType<ComboBox>().Single();
+        return characters.GetLogicalDescendants().OfType<DateFilterLine>().Single().GetLogicalDescendants().OfType<ComboBox>().Single();
     }
 
     // A real mouse click on a person's row.
     private static void Click(CharactersWindow characters, string id, RawInputModifiers keys)
     {
-        ListBoxItem row = characters.GetVisualDescendants().OfType<ListBoxItem>().Single(item => (item.DataContext as CharacterRow)?.Id == id);
+        ListBoxItem row = characters.GetVisualDescendants().OfType<ListBoxItem>().Single(item => (item.DataContext as ListEntry)?.Row?.Id == id);
         Point middle = row.TranslatePoint(new Point(20, row.Bounds.Height / 2), characters)!.Value;
         characters.MouseDown(middle, MouseButton.Left, keys);
         characters.MouseUp(middle, MouseButton.Left, keys);
