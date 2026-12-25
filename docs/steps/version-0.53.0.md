@@ -1,4 +1,4 @@
-# Report: version 0.52.0, select and filter several characters (25 December 2026)
+# Report: version 0.53.0, select and filter several characters (25 December 2026)
 
 The project owner's request: "Add the possibility to select several
 characters at once, and to filter them by family/attributes. It's hard to
