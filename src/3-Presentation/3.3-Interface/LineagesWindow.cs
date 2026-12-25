@@ -23,6 +23,7 @@
 // WHY BUILT IN CODE (no .axaml file): a list and a few boxes, like CharactersWindow.cs.
 
 using System;
+using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -83,10 +84,25 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
     /// <returns>The colour.</returns>
     public static MapColour NewColour(CharacterBook book)
     {
+        return NewColours(book, 1)[0];
+    }
+
+    /// <summary>Colours for several new lineages: the palette goes on where the lineages of the map stop.</summary>
+    /// <param name="book">The lineages there are now.</param>
+    /// <param name="count">How many colours.</param>
+    /// <returns>The colours, in order.</returns>
+    public static List<MapColour> NewColours(CharacterBook book, int count)
+    {
         ArgumentNullException.ThrowIfNull(book);
-        // The palette's entries are fixed, valid "#rrggbb" texts (AttributeDraft.cs), so the parse cannot fail.
-        MapColour.TryParse(AttributeDraft.PaletteColour(book.Lineages.Count), out MapColour colour);
-        return colour;
+        List<MapColour> colours = new List<MapColour>();
+        for (int number = 0; number < count; number++)
+        {
+            // The palette's entries are fixed, valid "#rrggbb" texts (AttributeDraft.cs), so the parse cannot fail.
+            MapColour.TryParse(AttributeDraft.PaletteColour(book.Lineages.Count + number), out MapColour colour);
+            colours.Add(colour);
+        }
+
+        return colours;
     }
 
     /// <summary>Selects a lineage in the list (and shows its details).</summary>

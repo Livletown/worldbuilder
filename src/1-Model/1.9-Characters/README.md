@@ -11,3 +11,5 @@
 **Reigns (0.47.0).** `Reigns.Of` lists the reigns of a state's rulers (holders of its head-of-state function, with a start) for the timeline's rulers row: each ends at its holding's end, else the ruler's death, else the next reign's start.
 
 **Substates on the map (0.50.0).** `SubstateNames` says which lower state is written over a province on each States map mode, starting from the state whose colour is shown, and with which words (its own value, ruler, and the state attributes the user ticked).
+
+**Kinship (0.54.0).** `Kinship` says how many generations back two people share an ancestor (1 for brother and sister, 2 for first cousins), adoptive parents included; the generator of several families uses it to avoid consanguinity.

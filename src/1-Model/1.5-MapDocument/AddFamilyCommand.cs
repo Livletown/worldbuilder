@@ -2,7 +2,8 @@
 //
 // WHAT: adds a whole family made by the lineage generator (spec 5.2,
 // "Keep"): many new characters and their marriages, as ONE undo step, so
-// one Ctrl+Z takes the whole family away again.
+// one Ctrl+Z takes the whole family away again. The generator of several
+// families also gives the new lineages its people belong to.
 //
 // WHY A COMMAND OF ITS OWN: adding the people one by one would make
 // hundreds of undo steps, and would check the book's rules hundreds of
@@ -22,18 +23,22 @@ public sealed class AddFamilyCommand : ICharacterCommand
 {
     private readonly List<Character> people;
     private readonly List<Marriage> marriages;
+    private readonly List<Lineage> lineages;
 
     /// <summary>Creates the command.</summary>
     /// <param name="people">The new characters, parents before children (the list is copied).</param>
     /// <param name="marriages">The new marriages (the list is copied).</param>
     /// <param name="name">The step's name, "Generate family" unless given.</param>
-    public AddFamilyCommand(IEnumerable<Character> people, IEnumerable<Marriage> marriages, string name = "Generate family")
+    /// <param name="lineages">The new lineages of these people (the list is copied), or null for none.</param>
+    public AddFamilyCommand(IEnumerable<Character> people, IEnumerable<Marriage> marriages, string name = "Generate family",
+        IEnumerable<Lineage>? lineages = null)
     {
         ArgumentNullException.ThrowIfNull(people);
         ArgumentNullException.ThrowIfNull(marriages);
         ArgumentNullException.ThrowIfNull(name);
         this.people = new List<Character>(people);
         this.marriages = new List<Marriage>(marriages);
+        this.lineages = new List<Lineage>(lineages ?? new List<Lineage>());
         Name = name;
     }
 
@@ -44,7 +49,7 @@ public sealed class AddFamilyCommand : ICharacterCommand
     public CharacterEdit Apply(CharacterBook book)
     {
         ArgumentNullException.ThrowIfNull(book);
-        if (people.Count == 0 && marriages.Count == 0)
+        if (people.Count == 0 && marriages.Count == 0 && lineages.Count == 0)
         {
             return CharacterEdit.Refused("There is nobody to add.");
         }
@@ -65,6 +70,14 @@ public sealed class AddFamilyCommand : ICharacterCommand
             }
         }
 
-        return CharacterEdit.Try(() => book.WithMany(people, marriages));
+        foreach (Lineage lineage in lineages)
+        {
+            if (book.FindLineage(lineage.Id) != null)
+            {
+                return CharacterEdit.Refused("A lineage with the ID '" + lineage.Id + "' already exists.");
+            }
+        }
+
+        return CharacterEdit.Try(() => book.WithMany(people, marriages, lineages));
     }
 }

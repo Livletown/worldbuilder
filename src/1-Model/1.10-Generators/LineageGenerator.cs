@@ -26,6 +26,7 @@
 //      the other sex, of a marriage age too, with the spouse lineage
 //      picked in the window (none by default); the couple then has
 //      children in the next generation (LineageGeneratorPeople.cs).
+// Each person is made by PersonMaker.cs.
 // Every person made gets the founder's character values (culture,
 // religion...) as they were at the founder's birth (inferred from spec
 // 5.2 "the couple's culture value"), so names come from the same list.
@@ -111,7 +112,7 @@ public sealed partial class LineageGenerator
     private readonly List<(string Slot, Marriage Marriage)> madeMarriages = new List<(string Slot, Marriage Marriage)>();
     private readonly List<Character> batch = new List<Character>();
     private readonly List<Marriage> batchMarriages = new List<Marriage>();
-    private readonly List<string> notes = new List<string>();
+    private readonly PersonMaker people;
     private CharacterBook book;
     private List<CharacterValue> startingValues = new List<CharacterValue>();
 
@@ -122,6 +123,7 @@ public sealed partial class LineageGenerator
         random = new SeededRandom(request.Seed);
         kept = request.Previous == null ? new HashSet<string>() : GeneratedFamily.Expand(request.Locked);
         book = request.Book;
+        people = new PersonMaker(settings, random, request.Names, request.PickedList, request.ShownNumber, lineageId => startingValues);
     }
 
     /// <summary>Makes a family (see the file header).</summary>
@@ -163,7 +165,7 @@ public sealed partial class LineageGenerator
             current = next;
         }
 
-        return new GeneratedFamily(request.Seed, settings, founder.Id, made, madeMarriages, book, string.Join(" ", notes));
+        return new GeneratedFamily(request.Seed, settings, founder.Id, made, madeMarriages, book, people.Note);
     }
 
     // The founder and their spouse: the latest marriage without a divorce,
@@ -198,7 +200,7 @@ public sealed partial class LineageGenerator
 
         if (founderDeath <= founderBirth + settings.MarriageAgeMin)
         {
-            notes.Add(founder.ShownName + " died before the youngest marriage age: nobody was made.");
+            people.AddNote(founder.ShownName + " died before the youngest marriage age: nobody was made.");
             return null;
         }
 
