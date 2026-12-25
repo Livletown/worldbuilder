@@ -11,8 +11,8 @@
 // of a vassal or other substates as well as their attributes in different
 // map mode even though keeping the colour of the top state".
 //
-// WHY A RECORD OF ITS OWN INSIDE MapLook: the window can replace these
-// choices alone, for a reader in view mode, without touching the map's look.
+// WHY A RECORD OF ITS OWN INSIDE MapLook: the three choices go together, and
+// the painter and the menu need only them, not the whole look.
 // Which state is written where is decided in subset 1.9 (SubstateNames.cs).
 
 using System;

@@ -12,9 +12,10 @@
 // have no substates and stay as they are.
 //
 // WHERE THE CHOICES ARE KEPT: in the map's look (MapLook.Substates), saved
-// with the map. In VIEW MODE the look cannot change, but looking is what
-// view mode is for: a reader's choices are then kept here (viewerSubstates)
-// until view mode ends or another map opens, and are never saved.
+// with the map. In VIEW MODE they are locked like the rest of the look (the
+// project owner's choice, 25 December 2026): readers see what he chose, the
+// menu is hidden (HideEditingParts, MainWindowViewMode.cs) and the map
+// editor refuses Shift+K.
 
 using System;
 using System.Collections.Generic;
@@ -23,7 +24,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Labels;
-using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Rendering;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -31,21 +31,12 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>The names of substates in the main window (see the file header).</summary>
 public sealed partial class MainWindow
 {
-    // A reader's own choices in view mode, or null for the map's.
-    private SubstateLook? viewerSubstates;
-
     // What the painter's substates were made for: they are made again only
     // when one of these changes, so names are not placed again for nothing.
     private (EditingSession? Session, string? AttributeId, string? ModeKey, SubstateLook? Choices) substatesMadeFor;
 
-    /// <summary>The choices in force: the reader's in view mode when they made some, else the map's.</summary>
-    public SubstateLook ShownSubstates
-    {
-        get { return viewerSubstates ?? session?.Editor.Look.Substates ?? SubstateLook.Default; }
-    }
-
     /// <summary>Changes how substates are written (what the menu and Shift+K do).</summary>
-    /// <param name="choices">The new choices: saved in the map's look, or in view mode kept for this reader only.</param>
+    /// <param name="choices">The new choices: saved in the map's look (refused in view mode).</param>
     public void SetSubstates(SubstateLook choices)
     {
         ArgumentNullException.ThrowIfNull(choices);
@@ -54,41 +45,26 @@ public sealed partial class MainWindow
             return;
         }
 
-        if (InViewMode)
-        {
-            viewerSubstates = choices;
-            ApplySubstates();
-        }
-        else
-        {
-            SetLook(session.Editor.Look with { Substates = choices });  // comes back through ShowLook
-        }
-
-        if (choices.Shown && MapArea.Painter.Substates == null)
+        SetLook(session.Editor.Look with { Substates = choices });  // comes back through ShowLook
+        if (!InViewMode && choices.Shown && MapArea.Painter.Substates == null)
         {
             MessageText.Text = "Substates are named on the map modes of a States attribute, such as \"top states\".";
         }
     }
 
-    // Called when a map is opened (before its look is shown): forget the
-    // previous reader's choices, and those made in view mode once it ends.
-    private void ConnectSubstates(MapEditor editor)
+    // Changes the open map's present choices. Example: ChangeSubstates(now => now with { Shown = true }).
+    private void ChangeSubstates(Func<SubstateLook, SubstateLook> change)
     {
-        viewerSubstates = null;
-        editor.ViewModeChanged += (sender, e) =>
+        if (session != null)
         {
-            if (ReferenceEquals(session?.Editor, editor))
-            {
-                viewerSubstates = null;
-                ApplySubstates();
-            }
-        };
+            SetSubstates(change(session.Editor.Look.Substates));
+        }
     }
 
     // Gives the painter the substates to name on the shown map mode, ticks the menu, and redraws.
     private void ApplySubstates()
     {
-        SubstateLook choices = ShownSubstates;
+        SubstateLook choices = session?.Editor.Look.Substates ?? SubstateLook.Default;
         AttributeDefinition? shown = session == null || ShownAttributeId == null ? null : session.Editor.Attributes.Find(ShownAttributeId);
         bool wanted = choices.Shown && shown != null && shown.Kind == AttributeKind.States && ShownModeKey != null;
         (EditingSession? Session, string? AttributeId, string? ModeKey, SubstateLook? Choices) made =
@@ -156,23 +132,23 @@ public sealed partial class MainWindow
             Icon = new CheckBox { IsChecked = ticked, IsHitTestVisible = false },
         };
         string id = attribute.Id;
-        line.Click += (sender, e) => SetSubstates(ShownSubstates.WithAttribute(id, !ShownSubstates.Writes(id)));
+        line.Click += (sender, e) => ChangeSubstates(now => now.WithAttribute(id, !now.Writes(id)));
         return line;
     }
 
     private void OnSubstatesShownClick(object? sender, RoutedEventArgs e)
     {
-        SetSubstates(ShownSubstates with { Shown = !ShownSubstates.Shown });
+        ChangeSubstates(now => now with { Shown = !now.Shown });
     }
 
     private void OnSubstatesNextClick(object? sender, RoutedEventArgs e)
     {
-        SetSubstates(ShownSubstates with { Depth = SubstateDepth.NextLevel });
+        ChangeSubstates(now => now with { Depth = SubstateDepth.NextLevel });
     }
 
     private void OnSubstatesLowestClick(object? sender, RoutedEventArgs e)
     {
-        SetSubstates(ShownSubstates with { Depth = SubstateDepth.Lowest });
+        ChangeSubstates(now => now with { Depth = SubstateDepth.Lowest });
     }
 
     // Shift+K shows or hides the substates' names (K alone: the names of the map mode, MainWindowLook.cs).
@@ -183,7 +159,7 @@ public sealed partial class MainWindow
             return false;
         }
 
-        SetSubstates(ShownSubstates with { Shown = !ShownSubstates.Shown });
+        ChangeSubstates(now => now with { Shown = !now.Shown });
         return true;
     }
 }

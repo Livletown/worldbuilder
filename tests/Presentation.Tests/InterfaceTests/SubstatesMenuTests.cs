@@ -3,8 +3,7 @@
 // WHAT: View > Substates in the real main window (0.50.0, format 1.28):
 // the ticks and Shift+K change the map's look (an unsaved change), only map
 // modes of states name substates, a state attribute's line writes it under
-// the names, and in view mode a reader's choices work without changing the
-// map, until view mode ends.
+// the names, and in view mode the saved choice shows but is locked.
 
 using System.Collections.Generic;
 using Avalonia.Controls;
@@ -105,32 +104,32 @@ public sealed class SubstatesMenuTests
     }
 
     [AvaloniaFact]
-    public void In_view_mode_a_readers_choices_never_change_the_map()
+    public void In_view_mode_the_saved_choice_shows_and_is_locked()
     {
         MainWindow window = OpenWithStates();
         try
         {
             MapEditor editor = window.Session!.Editor;
-            MapPainter painter = window.FindControl<MapView>("MapArea")!.Painter;
+            MapView view = window.FindControl<MapView>("MapArea")!;
+            Click(Item(window, "SubstatesShownItem"));
             editor.SetViewMode(true);
             Dispatcher.UIThread.RunJobs();
-            Assert.True(Item(window, "SubstatesMenuItem").IsEffectivelyEnabled);
-            long changes = editor.ChangeCount;
+            Assert.NotNull(view.Painter.Substates);  // readers see what was chosen
+            Assert.False(Item(window, "SubstatesMenuItem").IsVisible);
+            Assert.False(Item(window, "SubstatesMenuItem").IsEnabled);
 
-            Click(Item(window, "SubstatesShownItem"));
-            Click(AttributeLine(window));
-            Assert.True(window.ShownSubstates.Shown);
-            Assert.True(window.ShownSubstates.Writes("at-motto"));
-            Assert.NotNull(painter.Substates);
-            Assert.False(editor.Look.Substates.Shown);
-            Assert.Equal(changes, editor.ChangeCount);
+            view.Focus();
+            window.KeyPress(Key.K, RawInputModifiers.Shift, PhysicalKey.K, "K");
+            Assert.True(editor.Look.Substates.Shown);
+            Assert.NotNull(view.Painter.Substates);
+            Assert.Contains("view mode", window.FindControl<TextBlock>("MessageText")!.Text);
 
-            // View mode ends: the map's own choices again.
             editor.SetViewMode(false);
             Dispatcher.UIThread.RunJobs();
-            Assert.False(window.ShownSubstates.Shown);
-            Assert.Null(painter.Substates);
-            Assert.False(window.FindControl<CheckBox>("SubstatesShownCheck")!.IsChecked);
+            Assert.True(Item(window, "SubstatesMenuItem").IsVisible);
+            Click(Item(window, "SubstatesShownItem"));
+            Assert.False(editor.Look.Substates.Shown);
+            Assert.Null(view.Painter.Substates);
         }
         finally
         {

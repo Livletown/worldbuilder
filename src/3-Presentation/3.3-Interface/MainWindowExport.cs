@@ -55,7 +55,7 @@ public sealed partial class MainWindow
         MapExportRequest request = new MapExportRequest(session.Editor.Map, session.Editor.Features, session.Editor.Timed,
             ShownAttributeId, ShownModeKey, session.Editor.ShownDateId, shownArea, choices)
         {
-            Look = session.Editor.Look with { Substates = ShownSubstates },  // a reader's own choice in view mode too
+            Look = session.Editor.Look,
             Characters = session.Editor.Characters,
         };
         try

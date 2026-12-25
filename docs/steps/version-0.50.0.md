@@ -17,9 +17,9 @@ mode even though keeping the colour of the top state". File format 1.28.
   mode, the substate's OWN value is written even when nothing is ticked;
   on the rulers' modes, its own ruler, lineage or ruler's value.
 - Exported pictures (PNG and SVG) write the same names.
-- Saved in the map. In view mode a reader can still switch everything in
-  this menu; that is kept until view mode ends or another map opens, and
-  never changes the file.
+- Saved in the map. In view mode readers see what was chosen and cannot
+  switch it: the menu is hidden and Shift+K is refused (the owner's
+  choice on a decision card, 25 December 2026).
 - Where: 1.8 `SubstateLook.cs`, `LabelLines.cs`; 1.9 `SubstateNames.cs`;
   2.1 `LookJsonSubstates.cs`; 3.1 `SubstateNaming.cs`,
   `MapPainterSubstates.cs`; 3.3 `MainWindowSubstates.cs`; 3.4 `ExportScene.cs`.
@@ -60,4 +60,4 @@ mode even though keeping the colour of the top state". File format 1.28.
 1. Open a map with states under other states, choose "top states", press Shift+K.
 2. View > Substates: tick an attribute, then try "Lowest states".
 3. Show a state attribute's map mode: each vassal's own value is written.
-4. Tick File > View mode and switch the names off and on.
+4. Tick File > View mode: the names stay as chosen, View > Substates is gone.
