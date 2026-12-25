@@ -283,7 +283,7 @@ public sealed partial class MainWindow
             session.Selection.GroupOf = WholeSelector(shown);  // MainWindowLevelClicks.cs
         }
 
-        MapArea.RedrawMap();
+        ApplySubstates();  // the names of lower states, and the redraw (MainWindowSubstates.cs)
         UpdateLegend();
         UpdateStatePanel();  // the panel shows the state of the shown level (MainWindowStatePanel.cs)
         RefreshPaintRow();

@@ -59,3 +59,5 @@ Timeline (format 1.26, 0.47.0): a second panel under the map and the history tex
 
 View mode (format 1.27, 0.48.0): File > "View mode (no changes)" and the "View mode" label (top right since 0.48.1) (`MainWindowViewMode.cs`): only Select (and Pan until 0.48.1) can be picked, the menu items and buttons that change the map are greyed out, the history text is read-only (`HistoryPanel.cs`), and the panels and windows beside the map show the true values again when a change is refused (`EditRefused`, followed by `ToolWindows.FollowChanges`, `AttributePanel`, `FeaturePanel`, `TimelinePanel`). The guarantee itself is in the map editor (subset 1.5), which refuses every change in view mode.
 0.48.1: in view mode the editing interface is hidden (`MainWindowViewMode.cs`, `HideEditingParts`) and the side panel shows the selection as lines to read (`AttributePanelReading.cs`).
+
+Substates (format 1.28, 0.50.0): View > Substates and Shift+K (`MainWindowSubstates.cs`): names of lower states, and chosen state attributes, over the colour of the state shown; saved in the map's look, so locked in view mode.

@@ -57,8 +57,9 @@ public static partial class LabelPlacer
     /// <param name="grid">The region's grid (RegionGrid).</param>
     /// <param name="widthPerSize">The written name's width divided by its font size (for example 6.2 for "CATHOLIC" in a wide font), above 0.</param>
     /// <param name="shape">Curved, straight or level.</param>
+    /// <param name="heightRatio">How many times higher than one line the name is (1 for one line, see LabelLines.HeightRatio).</param>
     /// <returns>The placement, or null when the region has no inside cell (too thin for its grid).</returns>
-    public static LabelPlacement? Place(RegionGrid grid, double widthPerSize, LabelShape shape)
+    public static LabelPlacement? Place(RegionGrid grid, double widthPerSize, LabelShape shape, double heightRatio = 1)
     {
         ArgumentNullException.ThrowIfNull(grid);
         List<Cell> cells = InsideCells(grid);
@@ -74,7 +75,7 @@ public static partial class LabelPlacer
         List<Slice> slices = Slices(cells, axes, grid.CellSize);
 
         // 3. The best run of slices and the size it allows.
-        (int first, int last, double size) = BestRun(slices, grid.CellSize, widthPerSize);
+        (int first, int last, double size) = BestRun(slices, grid.CellSize, widthPerSize, heightRatio);
         if (size <= 0)
         {
             return null;

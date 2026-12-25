@@ -6,6 +6,7 @@
 // numbers out of range are brought within it, unknown fields and a newer
 // app's unknown words are kept, and wrong kinds of values are refused.
 // Format 1.22: the state panel's "statePanel" and "statePanelAttributes".
+// Format 1.28: the names of substates.
 
 using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
@@ -72,6 +73,28 @@ public sealed class LookFileTests
         // An empty order is the default: no "look" field at all.
         Map plain = MapJsonReader.Read(Triangle("""{ "modeOrder": [] }"""));
         Assert.DoesNotContain("\"look\"", MapJsonWriter.Write(plain));
+    }
+
+    [Fact]
+    public void The_substates_settings_are_read_and_saved_back()
+    {
+        Map map = MapJsonReader.Read(Triangle("""{ "substates": true, "substateDepth": "lowest", "substateAttributes": ["at-system"] }"""));
+        Assert.True(map.Look.Substates.SameAs(new SubstateLook { Shown = true, Depth = SubstateDepth.Lowest, Attributes = new[] { "at-system" } }));
+        Assert.Empty(map.Look.Extras.All);
+        Assert.True(MapJsonReader.Read(MapJsonWriter.Write(map)).Look.SameAs(map.Look));
+
+        // A look that differs from the default only by its substates is still written; the default is not.
+        Assert.Contains("\"substateAttributes\"", MapJsonWriter.Write(MapJsonReader.Read(Triangle("""{ "substateAttributes": ["at-system"] }"""))));
+        Assert.DoesNotContain("\"look\"", MapJsonWriter.Write(MapJsonReader.Read(Triangle("""{ "substates": false, "substateDepth": "next" }"""))));
+
+        // A newer app's word is kept, until another choice is made here.
+        Map newer = MapJsonReader.Read(Triangle("""{ "substates": true, "substateDepth": "everyLevel" }"""));
+        Assert.Contains("\"substateDepth\": \"everyLevel\"", MapJsonWriter.Write(newer));
+        MapEditor editor = new MapEditor(newer);
+        editor.SetLook(newer.Look with { Substates = newer.Look.Substates with { Depth = SubstateDepth.Lowest } });
+        string changed = MapJsonWriter.Write(editor.ToDocument());
+        Assert.Contains("\"substateDepth\": \"lowest\"", changed);
+        Assert.DoesNotContain("everyLevel", changed);
     }
 
     [Fact]

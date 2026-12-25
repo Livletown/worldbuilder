@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -232,6 +232,10 @@ public sealed class OldFileTests
         // 1.22: the state panel is hidden and lists the political system and the faith.
         Assert.Equal(!AtLeast(version, 22), map.Look.ShowStatePanel);
         Assert.Equal(AtLeast(version, 22) ? new[] { "at-system", "at-faith" } : new string[0], map.Look.StatePanelAttributes);
+        // 1.28: the names of the lowest substates are written, with the political system.
+        Assert.Equal(AtLeast(version, 28), map.Look.Substates.Shown);
+        Assert.Equal(AtLeast(version, 28) ? Model.Labels.SubstateDepth.Lowest : Model.Labels.SubstateDepth.NextLevel, map.Look.Substates.Depth);
+        Assert.Equal(AtLeast(version, 28) ? new[] { "at-system" } : new string[0], map.Look.Substates.Attributes);
         // 1.23: the background images are turned (a name that matches no image is ignored).
         Assert.Equal(AtLeast(version, 23) ? 12.5 : 0, map.Background?.AngleDegrees ?? 0);
         Assert.Equal(AtLeast(version, 23) ? -90 : 0, map.OtherBackgrounds.Count > 0 ? map.OtherBackgrounds[0].AngleDegrees : 0);

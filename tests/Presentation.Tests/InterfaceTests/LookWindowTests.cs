@@ -130,7 +130,7 @@ public sealed class LookWindowTests
             new MapModeEntry(null, null, "Provinces", "1"),
             new MapModeEntry("at-religion", null, "Religion", "2"),
         };
-        MapLook start = (MapLook.Default with { ShowNames = true, ShowStatePanel = false }).WithStatePanelAttribute("at-faith", true);
+        MapLook start = (MapLook.Default with { ShowNames = true, ShowStatePanel = false, Substates = new SubstateLook { Shown = true } }).WithStatePanelAttribute("at-faith", true);
         LookWindow look = new LookWindow(start, () => modes, applied.Add);
         look.Show();
         try
@@ -171,6 +171,7 @@ public sealed class LookWindowTests
             Assert.True(applied[^1].Bold);
             Assert.False(applied[^1].ShowStatePanel);
             Assert.Equal(new[] { "at-faith" }, applied[^1].StatePanelAttributes);
+            Assert.True(applied[^1].Substates.Shown);  // nor the substates' (format 1.28)
         }
         finally
         {

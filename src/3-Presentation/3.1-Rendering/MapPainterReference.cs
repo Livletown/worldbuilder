@@ -184,7 +184,7 @@ public sealed partial class MapPainter
             return;
         }
 
-        ReferenceNames.Paint(context, shapes, Reference, ReferenceLookOf(Look), viewport, size);
+        ReferenceNames.Paint(context, shapes, Reference as IRegionNaming, ReferenceLookOf(Look), viewport, size);
     }
 
     // The map's look for the second mode's names: always shown, smaller, in

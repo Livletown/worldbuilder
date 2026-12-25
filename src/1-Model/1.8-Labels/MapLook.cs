@@ -21,6 +21,9 @@
 // choice (decision card, 7 December 2026): ticked in the panel, saved in
 // the map, like the rest of the look.
 //
+// SUBSTATES (format 1.28, 0.50.0): whether the names of lower states are
+// written over the colour of the state above them (SubstateLook.cs).
+//
 // Fields written by a newer app version are kept unchanged (Extras), so
 // a friend's newer settings survive a save with this version.
 
@@ -145,6 +148,9 @@ public sealed record MapLook
     /// </summary>
     public IReadOnlyList<string> StatePanelAttributes { get; init; } = new List<string>();
 
+    /// <summary>How the names of substates are written over the state shown (format 1.28; not written by default).</summary>
+    public SubstateLook Substates { get; init; } = SubstateLook.Default;
+
     /// <summary>True when the state panel lists an attribute.</summary>
     /// <param name="attributeId">The attribute's ID.</param>
     /// <returns>True when its ID is in <see cref="StatePanelAttributes"/>.</returns>
@@ -265,6 +271,7 @@ public sealed record MapLook
             HiddenModes = other.HiddenModes,
             ModeOrder = other.ModeOrder,
             StatePanelAttributes = other.StatePanelAttributes,
+            Substates = other.Substates,
             Extras = other.Extras,
         };
         if (!sameLists.Equals(other))
@@ -273,7 +280,8 @@ public sealed record MapLook
         }
 
         if (!SameTexts(HiddenModes, other.HiddenModes) || !SameTexts(ModeOrder, other.ModeOrder)
-            || !SameTexts(StatePanelAttributes, other.StatePanelAttributes) || Extras.Count != other.Extras.Count)
+            || !SameTexts(StatePanelAttributes, other.StatePanelAttributes) || !Substates.SameAs(other.Substates)
+            || Extras.Count != other.Extras.Count)
         {
             return false;
         }

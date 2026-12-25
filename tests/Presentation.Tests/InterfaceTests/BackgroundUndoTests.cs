@@ -28,6 +28,8 @@ public sealed class BackgroundUndoTests
         window.Show();
         try
         {
+            // Without this wait, the demo map sometimes arrived in the middle of the test and replaced the map.
+            GroupPanelTests.WaitForDemoMap(window);
             window.StartEmptyMap();
             MapView view = window.FindControl<MapView>("MapArea")!;
             Assert.True(window.SetBackgroundImage("old map.png", TinyPng));

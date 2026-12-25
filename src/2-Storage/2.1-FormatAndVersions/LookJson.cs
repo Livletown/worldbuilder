@@ -11,12 +11,15 @@
 //             "borders": "valuesOnly", "valueBorderColour": "#3C3C44",
 //             "valueBorderPixels": 1.6, "largerGroupBorders": true,
 //             "modeOrder": ["attr-religion", "provinces"],
-//             "statePanel": false, "statePanelAttributes": ["at-faith"] }
+//             "statePanel": false, "statePanelAttributes": ["at-faith"],
+//             "substates": true, "substateDepth": "lowest",
+//             "substateAttributes": ["at-system"] }
 // "modeOrder" (format 1.21) is the user's own order of the map modes; it is
 // written only when the user chose one. "statePanel" and
 // "statePanelAttributes" (format 1.22) say whether the state panel is shown
 // and which attributes it lists; each is written only when it differs from
 // the default (shown; none).
+// The three "substate..." fields (format 1.28) are in LookJsonSubstates.cs.
 // Every field inside is optional: a missing one takes the default look's value.
 // The field is written only when the look differs from the default, so a map
 // whose look was never changed is saved exactly as before.
@@ -24,7 +27,7 @@
 // WHY THESE RULES (the project owner's file rules, CLAUDE.md, step 12):
 //   - unknown fields inside "look" are KEPT (MapLook.Extras), so a newer
 //     app can add settings in a minor version;
-//   - a word this app does not know for "shape" or "borders" (a newer app's
+//   - a word this app does not know for "shape", "borders" or "substateDepth" (a newer app's
 //     choice) is also kept as it is, unchanged, and the app uses its default
 //     meanwhile: nothing a friend saved is lost (unless the user picks
 //     another choice here, which then replaces it);
@@ -44,7 +47,7 @@ using Worldbuilder.Model.Labels;
 namespace Worldbuilder.Storage.FormatAndVersions;
 
 /// <summary>Reads and writes the "look" field of a map file (see the file header).</summary>
-internal static class LookJson
+internal static partial class LookJson
 {
     private const string ShowNames = "showNames";
     private const string Font = "font";
@@ -72,7 +75,7 @@ internal static class LookJson
     {
         ShowNames, Font, Bold, Italic, Capitals, LetterSpacing, Shape, SizeFactor, SmallestPixels, TextColour, TextOpacity,
         OutlineColour, OutlineWidth, HiddenModes, Borders, ValueBorderColour, ValueBorderPixels, LargerGroupBorders, ModeOrder,
-        StatePanel, StatePanelAttributes,
+        StatePanel, StatePanelAttributes, Substates, SubstateDepthName, SubstateAttributes,
     };
 
     // The words written for each choice, in the order of the enums.
@@ -117,6 +120,7 @@ internal static class LookJson
             ModeOrder = ReadTexts(reader, ModeOrder, problems),
             ShowStatePanel = reader.Has(StatePanel) ? reader.TrueOrFalse(StatePanel) : look.ShowStatePanel,
             StatePanelAttributes = ReadTexts(reader, StatePanelAttributes, problems),
+            Substates = ReadSubstates(reader, kept, problems),  // LookJsonSubstates.cs
         };
 
         return (look with { Extras = new ExtraFields(kept) }).Checked();
@@ -185,10 +189,13 @@ internal static class LookJson
 
             writer.WriteEndArray();
         }
+
+        WriteSubstates(writer, look.Substates);
         foreach (KeyValuePair<string, string> field in look.Extras.All)
         {
             // A kept word whose choice was changed since is replaced (written above).
-            bool replaced = (field.Key == Shape && !shapeKept) || (field.Key == Borders && !bordersKept);
+            bool replaced = (field.Key == Shape && !shapeKept) || (field.Key == Borders && !bordersKept)
+                || (field.Key == SubstateDepthName && look.Substates.Depth != SubstateLook.Default.Depth);
             if (!replaced)
             {
                 writer.WritePropertyName(field.Key);
