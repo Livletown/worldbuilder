@@ -4,7 +4,8 @@
 // the main window without blocking it, the table counts the holders, the
 // name search and the years narrow it, the "Holder" title sorts it by
 // name, "Generate all dates" with "until death" dates every reign in one
-// undo step, and the window follows an undo made outside it. A picture
+// undo step, "Add holder..." offers the
+// people alive when the new holder starts, and the window follows an undo made outside it. A picture
 // of it is saved for people (artifacts/visual-tests/functions-window.png).
 
 using System.Collections.Generic;
@@ -128,5 +129,61 @@ public sealed class FunctionsWindowTests
         {
             window.Close();
         }
+    }
+
+    // "Add holder..." offers the people alive when the new king starts (0.56.0).
+    [AvaloniaFact]
+    public void A_new_holder_is_chosen_among_the_people_alive_then()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            MapEditor editor = window.Session!.Editor;
+            HundredKings(editor);
+            editor.Execute(new AddCharacterCommand(new Character("ch-heir", "Heir") { Birth = new CharacterDate(1980, ""), Death = new CharacterDate(2040, "") }));
+            editor.Execute(new AddCharacterCommand(new Character("ch-late", "Late") { Birth = new CharacterDate(2100, "") }));
+            FunctionsWindow functions = FunctionsWindow.Open(window, window.Session!, "st-a", "Arles", null, message => { });
+            Dispatcher.UIThread.RunJobs();
+
+            // The last king dies in 2005: his successor starts then, and only the heir is alive.
+            CharactersWindowTests.Press(functions, "Add holder...");
+            CharacterChooserWindow chooser = Assert.IsType<CharacterChooserWindow>(Assert.Single(functions.OwnedWindows));
+            Assert.Equal("Who holds King from 2005?", chooser.Title);
+            CharacterBrowser browser = Browser(chooser);
+            Assert.Equal("ch-heir", Assert.Single(browser.ShownRows).Id);
+            Assert.Equal("alive, 25", browser.ShownRows[0].AliveText);
+            RenderingTests.MapImages.Save(chooser.CaptureRenderedFrame()!, "choose-holder.png");
+
+            // Another year, then no filter at all.
+            CharactersWindowTests.FindBox(chooser, "a year, such as 1066").Text = "2100";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("ch-late", Assert.Single(browser.ShownRows).Id);
+            CharactersWindowTests.Press(chooser, "Clear");
+            Assert.Equal(102, browser.ShownRows.Count);
+
+            browser.Reload("ch-heir");
+            CharactersWindowTests.Press(chooser, "Choose");
+            Holding added = editor.Characters.Holdings[100];
+            Assert.Equal("ch-heir", added.CharacterId);
+            Assert.Equal(2005, added.Start);
+            functions.Close();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static CharacterBrowser Browser(Window target)
+    {
+        foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(target))
+        {
+            if (item is CharacterBrowser browser)
+            {
+                return browser;
+            }
+        }
+
+        throw new Xunit.Sdk.XunitException("No list of characters.");
     }
 }

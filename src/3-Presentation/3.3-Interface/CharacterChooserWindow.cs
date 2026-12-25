@@ -6,6 +6,12 @@
 // chosen (the person being edited) are left out of the list. The same
 // window chooses a lineage (format 1.14): its rows are lineages then.
 //
+// WHO HOLDS A FUNCTION (ChooseHolderAsync, 0.56.0, the project owner's
+// request): the window then also has the Characters window's filter
+// (CharacterFilterPanel.cs), and starts with only the people alive when
+// the new holder would start, since the dead cannot rule. The user can
+// change or clear the filter.
+//
 // WHY A WINDOW AND NOT A DROP-DOWN LIST: a map may hold thousands of
 // characters; a drop-down list cannot be searched comfortably.
 
@@ -15,6 +21,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Worldbuilder.Model.Characters;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -24,13 +31,13 @@ public sealed class CharacterChooserWindow : Window
     private readonly CharacterBrowser browser;
     private string? chosenId;
 
-    private CharacterChooserWindow(string title, List<CharacterRow> rows, string noun)
+    private CharacterChooserWindow(string title, CharacterBrowser browser)
     {
+        this.browser = browser;
         Title = title;
-        Width = 460;
-        Height = 520;
+        Width = 560;
+        Height = 600;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        browser = new CharacterBrowser(() => rows, noun);
         browser.Picked += (sender, row) => Choose(row);
 
         Button choose = new Button { Content = "Choose", IsDefault = true };
@@ -66,7 +73,34 @@ public sealed class CharacterChooserWindow : Window
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(rows);
-        CharacterChooserWindow window = new CharacterChooserWindow(title, rows, noun);
+        CharacterChooserWindow window = new CharacterChooserWindow(title, new CharacterBrowser(() => rows, noun));
+        await ToolWindows.AskAsync(window, owner);
+        return window.chosenId;
+    }
+
+    /// <summary>Opens the window, with a filter, to choose who holds a function (see the file header).</summary>
+    /// <param name="owner">The window it belongs to.</param>
+    /// <param name="session">The open map's editing session.</param>
+    /// <param name="functionName">The function's name, for example "King of Runios".</param>
+    /// <param name="start">The number at which the new holder starts, or null when not known: everyone is then listed.</param>
+    /// <returns>The chosen person's ID, or null when cancelled.</returns>
+    public static async Task<string?> ChooseHolderAsync(Window owner, EditingSession session, string functionName, double? start)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(session);
+        CharacterFilterPanel filter = new CharacterFilterPanel(session);
+        string title = "Who holds " + functionName + "?";
+        if (start != null)
+        {
+            filter.StartWithAliveAt(start.Value);
+            title = "Who holds " + functionName + " from " + CharacterDate.NumberText(start.Value) + "?";
+        }
+
+        CharacterBrowser browser = new CharacterBrowser(
+            () => CharacterListing.RowsOf(session.Editor.Characters, filter.AliveAt ?? CharactersWindow.ShownNumber(session.Editor)),
+            "character",
+            filter);
+        CharacterChooserWindow window = new CharacterChooserWindow(title, browser);
         await ToolWindows.AskAsync(window, owner);
         return window.chosenId;
     }

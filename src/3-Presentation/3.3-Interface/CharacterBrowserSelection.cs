@@ -24,7 +24,7 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>The selection of the searchable list (see the file header).</summary>
 public sealed partial class CharacterBrowser
 {
-    /// <summary>The IDs of every selected row, in the list's order (at most one without a filter).</summary>
+    /// <summary>The IDs of every selected row, in the list's order (at most one unless several can be selected).</summary>
     public IReadOnlyList<string> SelectedIds
     {
         get

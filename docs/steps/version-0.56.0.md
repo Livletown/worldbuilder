@@ -1,7 +1,8 @@
 # Report: version 0.56.0, characters alive at a certain date (25 December 2026)
 
 The project owner's request: "Add the possibility to select characters alive
-at a certain date." No change of the file format.
+at a certain date", then "this filter is especially useful for functions".
+No change of the file format.
 
 ## What was built
 In the Characters window (Map > Characters...), the filter has a line
@@ -13,7 +14,12 @@ types (any year), or at one of the map's dates, by its name.
   ("alive, 34"), and says so under the list ("ages at 1066").
 - "Only values at the date shown", for attributes, then looks at that date
   too: "alive and Catholic in 1066".
-- Where: 1.9 `CharacterFilter.AliveAt`; 3.3 `CharacterAliveChooser.cs`.
+- **Functions**: "Add holder..." (States > "Functions...") now has the same
+  filter, and starts with only the people alive when the new holder would
+  start (where the last one ended, else at the date shown). The window's
+  title says from when. The filter can be changed or cleared.
+- Where: 1.9 `CharacterFilter.AliveAt`; 3.3 `CharacterAliveChooser.cs`,
+  `CharacterChooserWindow.ChooseHolderAsync`.
 
 ## Inferred, not asked (say if you want otherwise)
 - The rule is the app's usual one (`LifeSpan`): alive from the birth
@@ -22,7 +28,11 @@ types (any year), or at one of the map's dates, by its name.
   listed.
 - A number that cannot be read keeps everyone, and a sentence says so.
 
+- Changing the year in "Add holder..." only changes who is listed: the
+  holding still starts at the year in the window's title.
+
 ## Not done
+- The filter in the other "choose a person" windows (parents, spouses...).
 - A span of dates ("alive at some time between 1000 and 1100").
 
 ## Review (separate session, without the writer's context)
@@ -34,6 +44,7 @@ was cleared; a missing sentence while no number is typed; more tests.
 version: it did not wait for the demo map to be ready. It now does.
 
 ## What to try in the app
-1. Map > Characters, "Alive": "at a number...", type 1066.
-2. "Select all shown", then look at the names on the right.
-3. "Alive": "at the date shown", then change the date of the map.
+1. States window > "Functions..." > "Add holder...": only the living are listed.
+2. Map > Characters, "Alive": "at a number...", type 1066.
+3. "Select all shown", then look at the names on the right.
+4. "Alive": "at the date shown", then change the date of the map.

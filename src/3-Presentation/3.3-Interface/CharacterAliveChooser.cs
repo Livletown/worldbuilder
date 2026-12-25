@@ -100,6 +100,17 @@ public sealed class CharacterAliveChooser : UserControl
         }
     }
 
+    /// <summary>Asks for the people alive at a number, as if the user had typed it. Does not raise <see cref="Changed"/>.</summary>
+    /// <param name="number">The number, for example 1066.</param>
+    public void AskFor(double number)
+    {
+        filling = true;
+        whenBox.SelectedIndex = TypedIndex;
+        numberBox.Text = CharacterDate.NumberText(number);
+        filling = false;
+        ShowWhatApplies();
+    }
+
     /// <summary>Asks for nothing again. The caller shows the list of people again.</summary>
     public void Clear()
     {

@@ -8,9 +8,11 @@
 //   - SelectionChanged: other rows are selected;
 //   - Picked: a row was double-clicked, or Enter was pressed.
 //
-// WITH A FILTER (the Characters window only): the filter panel
-// (CharacterFilterPanel.cs) stands under the search box, and several rows
-// can be selected: Ctrl+click (Cmd on a Mac) adds or takes out one,
+// WITH A FILTER (the Characters window, and the choice of a function's
+// holder): the filter panel (CharacterFilterPanel.cs) stands under the
+// search box.
+//
+// WITH SEVERAL ROWS (the Characters window only), several can be selected: Ctrl+click (Cmd on a Mac) adds or takes out one,
 // Shift+click a range, "Select all shown" everyone the search and the
 // filter leave.
 //
@@ -51,8 +53,9 @@ public sealed partial class CharacterBrowser : UserControl
     /// <summary>Creates the list.</summary>
     /// <param name="rowsSource">Returns every row (called by <see cref="Reload"/>).</param>
     /// <param name="noun">What a row is, for the count under the list: "character" unless given (for example "lineage").</param>
-    /// <param name="filter">A filter to show under the search box; several rows can then be selected. Null for neither.</param>
-    public CharacterBrowser(Func<List<CharacterRow>> rowsSource, string noun = "character", CharacterFilterPanel? filter = null)
+    /// <param name="filter">A filter to show under the search box, or null for none.</param>
+    /// <param name="several">True when several rows can be selected.</param>
+    public CharacterBrowser(Func<List<CharacterRow>> rowsSource, string noun = "character", CharacterFilterPanel? filter = null, bool several = false)
     {
         ArgumentNullException.ThrowIfNull(rowsSource);
         ArgumentNullException.ThrowIfNull(noun);
@@ -79,11 +82,11 @@ public sealed partial class CharacterBrowser : UserControl
         };
         searchBox.TextChanged += (sender, e) => Show();
         searchBox.KeyDown += OnSearchKey;
-        Content = MakeLayout();
+        Content = MakeLayout(several);
     }
 
     // The search box, the filter (if any), the list, and the count under it.
-    private DockPanel MakeLayout()
+    private DockPanel MakeLayout(bool several)
     {
         DockPanel layout = new DockPanel();
         DockPanel.SetDock(searchBox, Dock.Top);
@@ -92,7 +95,6 @@ public sealed partial class CharacterBrowser : UserControl
         DockPanel.SetDock(bottom, Dock.Bottom);
         if (filter != null)
         {
-            list.SelectionMode = SelectionMode.Multiple;
             filter.Changed += (sender, e) =>
             {
                 ReadRows();
@@ -100,7 +102,11 @@ public sealed partial class CharacterBrowser : UserControl
             };
             DockPanel.SetDock(filter, Dock.Top);
             layout.Children.Add(filter);
+        }
 
+        if (several)
+        {
+            list.SelectionMode = SelectionMode.Multiple;
             Button selectAll = new Button { Content = "Select all shown", Margin = new Thickness(0, 4, 0, 0) };
             ToolTip.SetTip(selectAll, "Selects everyone the search and the filter leave. Ctrl+click adds or takes out one person, Shift+click selects a range.");
             selectAll.Click += (sender, e) =>

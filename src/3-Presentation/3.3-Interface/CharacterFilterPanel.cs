@@ -1,6 +1,7 @@
 // CharacterFilterPanel.cs (subset 3.3 Interface)
 //
-// WHAT: the filter of the Characters window, under its search box:
+// WHAT: the filter of the Characters window (and of the window that chooses
+// a function's holder, CharacterChooserWindow.cs), under the search box:
 //   Family [Everyone v]  [x] With spouses  [+ Attribute]  [Clear]
 //   Alive [at any time v]                      any date (CharacterAliveChooser.cs)
 //   [Religion v] [Catholic v] [×]              one line per condition
@@ -97,6 +98,14 @@ public sealed class CharacterFilterPanel : UserControl
     public double? AliveAt
     {
         get { return alive.Number; }
+    }
+
+    /// <summary>Starts with only the people alive at a number (the user can change it). Call it before the list is first shown.</summary>
+    /// <param name="number">The number, for example 1066.</param>
+    public void StartWithAliveAt(double number)
+    {
+        alive.AskFor(number);
+        ShowWhatApplies();
     }
 
     /// <summary>The filter as the controls say.</summary>
