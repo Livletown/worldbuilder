@@ -82,6 +82,35 @@ public static class TagList
         return false;
     }
 
+    /// <summary>A list with one tag added at its end, or taken away (capitals ignored).</summary>
+    /// <param name="tags">The list.</param>
+    /// <param name="tag">The tag.</param>
+    /// <param name="has">True to add it, false to take it away.</param>
+    /// <returns>A new list, or the same one when nothing changes.</returns>
+    public static IReadOnlyList<string> WithTag(IReadOnlyList<string> tags, string tag, bool has)
+    {
+        if (tag.Trim().Length == 0 || Has(tags, tag) == has)
+        {
+            return tags;
+        }
+
+        List<string> changed = new List<string>();
+        foreach (string one in tags)
+        {
+            if (has || !string.Equals(one, tag.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                changed.Add(one);
+            }
+        }
+
+        if (has)
+        {
+            changed.Add(tag);
+        }
+
+        return Clean(changed);
+    }
+
     /// <summary>True when two lists hold the same tags in the same order.</summary>
     /// <param name="first">One list.</param>
     /// <param name="second">The other.</param>

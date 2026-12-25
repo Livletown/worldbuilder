@@ -33,6 +33,7 @@ using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Chronicle;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.ListFolders;
 using Worldbuilder.Model.Labels;
 using Worldbuilder.Model.TerrainStyles;
 using Worldbuilder.Model.Time;
@@ -64,6 +65,7 @@ public sealed class MapDocument
     /// <param name="notes">The history texts (format 1.25), or null for none.</param>
     /// <param name="timelineBook">The timeline's periods and events (format 1.26), or null for none.</param>
     /// <param name="viewMode">True when the map is saved in view mode (format 1.27): it opens unchangeable until unticked.</param>
+    /// <param name="folders">The folders of the lists of objects (format 1.30), or null for none.</param>
     /// <exception cref="ArgumentException">
     /// Other background images without a shown one,
     /// A recipe names a border that does not exist, two recipes name the same border,
@@ -74,7 +76,8 @@ public sealed class MapDocument
         IEnumerable<Province> provinces, ExtraFields? extras = null, BackgroundImage? background = null,
         AttributeBook? attributes = null, MapFeatures? features = null, Timeline? timeline = null, ChangeLog? changes = null,
         IEnumerable<BackgroundImage>? otherBackgrounds = null, MapLook? look = null, CharacterBook? characters = null,
-        HistoryNotes? notes = null, TimelineBook? timelineBook = null, bool viewMode = false)
+        HistoryNotes? notes = null, TimelineBook? timelineBook = null, bool viewMode = false,
+        FolderBook? folders = null)
     {
         ArgumentNullException.ThrowIfNull(points);
         ArgumentNullException.ThrowIfNull(borders);
@@ -100,6 +103,7 @@ public sealed class MapDocument
         Notes = notes ?? HistoryNotes.Empty;
         TimelineBook = timelineBook ?? TimelineBook.Empty;
         ViewMode = viewMode;
+        Folders = folders ?? FolderBook.Empty;
         Attributes = attributes ?? AttributeBook.Empty;
         Features = features ?? MapFeatures.Empty;
         Time = new TimedAttributes(Attributes, timeline ?? Timeline.Empty, changes ?? ChangeLog.Empty);
@@ -173,6 +177,9 @@ public sealed class MapDocument
     /// <summary>The timeline's periods and events (format 1.26); empty for older files.</summary>
     public TimelineBook TimelineBook { get; }
 
+    /// <summary>The folders of the lists of objects (format 1.30); empty for older files.</summary>
+    public FolderBook Folders { get; }
+
     /// <summary>True when the map is in view mode (format 1.27): it can be looked at but not changed until unticked. False for older files.</summary>
     public bool ViewMode { get; }
 
@@ -189,7 +196,7 @@ public sealed class MapDocument
     public MapDocument WithBackground(BackgroundImage? background, IEnumerable<BackgroundImage>? otherBackgrounds = null)
     {
         return new MapDocument(Points, Borders, Recipes, Provinces, Extras, background, Attributes, Features, Time.Timeline, Time.Log,
-            otherBackgrounds ?? OtherBackgrounds, Look, Characters, Notes, TimelineBook, ViewMode);
+            otherBackgrounds ?? OtherBackgrounds, Look, Characters, Notes, TimelineBook, ViewMode, Folders);
     }
 
     /// <summary>Creates a map with nothing on it.</summary>

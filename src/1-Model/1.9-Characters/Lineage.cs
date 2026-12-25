@@ -14,6 +14,7 @@
 //   - Rule: which parent's lineage a newborn joins (LineageRule.cs);
 //   - NameList (format 1.17): the name of a list of names in the app's
 //     settings, used by the Generate buttons for its members (subset 1.10).
+//   - Tags (format 1.30): short words, such as "extinct", as groups have.
 //
 // WHY THE PARENTS ARE TWO FIELDS, NOT A LIST: the project owner's design
 // allows at most two older lineages; two fields make a third impossible.
@@ -43,6 +44,7 @@ public sealed record Lineage
     private readonly string name = "";
     private readonly string label = "";
     private readonly string nameList = "";
+    private readonly IReadOnlyList<string> tags = TagList.None;
 
     /// <summary>Creates a lineage with an ID, a name and a colour; set the other fields with an initializer.</summary>
     /// <param name="id">A unique ID, for example from StableIds.NewLineageId ("ln-...").</param>
@@ -117,6 +119,20 @@ public sealed record Lineage
         {
             ArgumentNullException.ThrowIfNull(value);
             nameList = value.Trim();
+        }
+    }
+
+    /// <summary>The tags (format 1.30), to find, filter and group lineages in the lists; cleaned by <see cref="TagList"/>.</summary>
+    public IReadOnlyList<string> Tags
+    {
+        get
+        {
+            return tags;
+        }
+
+        init
+        {
+            tags = TagList.Clean(value);
         }
     }
 

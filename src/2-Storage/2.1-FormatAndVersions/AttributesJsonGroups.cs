@@ -210,7 +210,7 @@ internal static partial class AttributesJson
     }
 
     // A list of texts, such as ["draft", "coast"]; anything else in it is a problem.
-    private static List<string> ReadTextList(JsonFieldReader item, string name, List<string> problems)
+    internal static List<string> ReadTextList(JsonFieldReader item, string name, List<string> problems)
     {
         List<string> texts = new List<string>();
         JsonArray list = item.List(name);

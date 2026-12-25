@@ -28,6 +28,8 @@
 // "nameList" (format 1.17, optional) names a list of names in the app's
 // settings, used by the Generate buttons for the lineage's members.
 //
+// "tags" (format 1.30, optional) is a list of words.
+//
 // OLDER APPS: an app of format 1.13 keeps the "lineages" list as an
 // unknown top-level field and each character's "lineage" as an unknown
 // character field, and writes both back unchanged.
@@ -52,7 +54,7 @@ internal static class LineagesJson
 
     private static readonly string[] KnownInLineage =
     {
-        FieldNames.Id, FieldNames.Name, Label, FieldNames.Colour, Parents, RuleField, Founded, FoundedText, Notes, FieldNames.NameList,
+        FieldNames.Id, FieldNames.Name, Label, FieldNames.Colour, Parents, RuleField, Founded, FoundedText, Notes, FieldNames.NameList, FieldNames.Tags,
     };
 
     // The words written for each rule, in the order of the enum ("father" is never written: it is the usual rule).
@@ -120,6 +122,7 @@ internal static class LineagesJson
             Founded = CharactersJson.ReadDate(item, Founded, FoundedText),
             Notes = CharactersJson.OptionalText(item, Notes),
             NameList = CharactersJson.OptionalText(item, FieldNames.NameList),
+            Tags = item.Has(FieldNames.Tags) ? AttributesJson.ReadTextList(item, FieldNames.Tags, problems) : new List<string>(),
             Extras = item.Extras(kept),
         };
     }
@@ -151,6 +154,7 @@ internal static class LineagesJson
         CharactersJson.WriteDate(writer, Founded, FoundedText, lineage.Founded);
         CharactersJson.WriteOptionalText(writer, Notes, lineage.Notes.Length > 0 ? lineage.Notes : null);
         CharactersJson.WriteOptionalText(writer, FieldNames.NameList, lineage.NameList.Length > 0 ? lineage.NameList : null);  // 1.17
+        CharactersJson.WriteTags(writer, lineage.Tags);  // 1.30
         foreach (KeyValuePair<string, string> field in lineage.Extras.All)
         {
             // A kept "rule" (a newer app's word) only while the usual rule is chosen here.

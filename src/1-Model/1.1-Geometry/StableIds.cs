@@ -52,6 +52,9 @@ public static class StableIds
     /// <summary>Prefix of province group IDs (step 7 part B): "gr-".</summary>
     public const string GroupPrefix = "gr-";
 
+    /// <summary>The start of every folder ID (format 1.30).</summary>
+    public const string FolderPrefix = "fd-";
+
     /// <summary>Prefix of history date IDs (step 9): "dt-".</summary>
     public const string DatePrefix = "dt-";
 
@@ -238,6 +241,13 @@ public static class StableIds
     public static string NewLeagueId()
     {
         return NewId(LeaguePrefix);
+    }
+
+    /// <summary>Makes a new ID for a folder of a list (format 1.30). Example: "fd-3f9k2m7q0x1z".</summary>
+    /// <returns>A new ID, different from every earlier one (with near certainty).</returns>
+    public static string NewFolderId()
+    {
+        return NewId(FolderPrefix);
     }
 
     /// <summary>Makes a new history date ID (step 9). Example: "dt-8b2d4f6h8k0m".</summary>

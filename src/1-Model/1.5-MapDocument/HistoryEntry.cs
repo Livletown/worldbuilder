@@ -31,6 +31,7 @@ using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Chronicle;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.ListFolders;
 using Worldbuilder.Model.TerrainStyles;
 using Worldbuilder.Model.Time;
 
@@ -116,6 +117,12 @@ public sealed class HistoryEntry
 
     /// <summary>The history texts after the step (put back by redo), or null when the step did not change them.</summary>
     public HistoryNotes? NotesAfter { get; init; }
+
+    /// <summary>The folders of the lists before the step (put back by undo), or null when the step did not change them (format 1.30).</summary>
+    public FolderBook? FoldersBefore { get; internal set; }
+
+    /// <summary>The folders of the lists after the step (put back by redo), or null when the step did not change them.</summary>
+    public FolderBook? FoldersAfter { get; internal set; }
 
     /// <summary>The timeline before the step (put back by undo), or null when the step did not change it.</summary>
     public TimelineBook? TimelineBefore { get; init; }
