@@ -24,7 +24,7 @@ namespace Worldbuilder.Presentation.Interface;
 /// <param name="Id">The character's ID.</param>
 /// <param name="Name">The name to show ("(no name)" for none).</param>
 /// <param name="YearsText">Birth and death in words, "" when unknown.</param>
-/// <param name="AliveText">How the character is at the date shown ("alive, 34"), "" when no date is shown.</param>
+/// <param name="AliveText">How the character is ("alive, 34") at the filter's "Alive" date, else at the date shown; "" without either.</param>
 /// <param name="SearchText">Extra text the search also looks in (the notes).</param>
 public sealed record CharacterRow(string Id, string Name, string YearsText, string AliveText, string SearchText)
 {
@@ -44,7 +44,7 @@ public static class CharacterListing
 {
     /// <summary>One row per character, sorted by name then birth.</summary>
     /// <param name="book">The characters.</param>
-    /// <param name="shownNumber">The number of the date shown (for "alive, 34"), or null at the start.</param>
+    /// <param name="shownNumber">The number at which "alive, 34" is told: the date shown, or the filter's "Alive" date, or null at the start.</param>
     /// <returns>A new list.</returns>
     public static List<CharacterRow> RowsOf(CharacterBook book, double? shownNumber)
     {

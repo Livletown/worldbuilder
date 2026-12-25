@@ -4,7 +4,9 @@
 //   Family [Everyone v]  [x] With spouses  [+ Attribute]  [Clear]
 //   Alive [at any time v]                      any date (CharacterAliveChooser.cs)
 //   [Religion v] [Catholic v] [×]              one line per condition
-//   [x] Only values at the date shown          while there is a condition
+//   [x] Only values at the date shown          while there is a condition;
+//       with "Alive at 1066" chosen: "Only values at 1066", so that
+//       "alive and Catholic in 1066" can be asked
 // "Family" offers everyone, the people without a lineage, and each lineage.
 // A person must meet every condition. The rules are in CharacterFilter
 // (subset 1.9); this panel only builds the filter from its controls.
@@ -28,7 +30,7 @@ using Worldbuilder.Model.Characters;
 
 namespace Worldbuilder.Presentation.Interface;
 
-/// <summary>The filter by family and attributes (see the file header).</summary>
+/// <summary>The filter by family, date and attributes (see the file header).</summary>
 public sealed class CharacterFilterPanel : UserControl
 {
     // The first two lines of the "Family" list; the lineages follow.
@@ -57,7 +59,7 @@ public sealed class CharacterFilterPanel : UserControl
         alive = new CharacterAliveChooser(session.Editor);
         alive.Changed += (sender, e) => Tell();
         ToolTip.SetTip(withSpouses, "Also keeps the husbands and wives of the family who have no parents, other marriages or other children on the map.");
-        ToolTip.SetTip(atShownDate, "Ticked: the value a person has at the date shown in the main window. Not ticked: any value they have at some time.");
+        ToolTip.SetTip(atShownDate, "Ticked: the value a person has at the date of the \"Alive\" line, or else at the date shown in the main window. Not ticked: any value they have at some time.");
         familyBox.SelectionChanged += (sender, e) => Tell();
         withSpouses.IsCheckedChanged += (sender, e) => Tell();
         atShownDate.IsCheckedChanged += (sender, e) => Tell();
@@ -111,7 +113,7 @@ public sealed class CharacterFilterPanel : UserControl
                 WithSpouses = withSpouses.IsChecked == true,
                 AliveAt = alive.Number,
                 Conditions = lines.ConvertAll(line => line.Condition),
-                At = atShownDate.IsChecked == true ? shown : null,
+                At = atShownDate.IsChecked == true ? alive.Number ?? shown : null,
             };
         }
     }
@@ -207,7 +209,8 @@ public sealed class CharacterFilterPanel : UserControl
         withSpouses.IsEnabled = familyBox.SelectedIndex > NoLineageIndex;
         clear.IsEnabled = familyBox.SelectedIndex > EveryoneIndex || alive.IsUsed || lines.Count > 0;
         addCondition.IsEnabled = OfferedAttributes().Count > 0;
-        atShownDate.IsVisible = lines.Count > 0 && CharactersWindow.ShownNumber(session.Editor) != null;
+        atShownDate.IsVisible = lines.Count > 0 && (alive.Number ?? CharactersWindow.ShownNumber(session.Editor)) != null;
+        atShownDate.Content = alive.Number == null ? "Only values at the date shown" : "Only values at " + CharacterDate.NumberText(alive.Number.Value);
     }
 
     private List<AttributeDefinition> OfferedAttributes()

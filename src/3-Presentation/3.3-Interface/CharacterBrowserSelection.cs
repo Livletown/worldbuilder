@@ -9,7 +9,7 @@
 // screen. After a CHANGE OF THE MAP (Reload), a single selected row stays
 // listed even when it no longer matches: someone given a lineage while the
 // list shows "No lineage" must not vanish while being edited (but when only
-// the date asked for in the filter moved, nobody was edited: they go). Several
+// the date asked for in the filter moved, and no typing waits to be saved, they go). Several
 // selected rows get no such favour: those that no longer match are dropped,
 // so "Remove these 50 characters" always means 50 people who match.
 
@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Controls.Selection;
+using Worldbuilder.Model.Characters;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -59,7 +60,7 @@ public sealed partial class CharacterBrowser
         {
             searchBox.Text = "";
             filter?.Clear();
-            filteredIds = null;
+            ReadRows();
             Show();
         }
 
@@ -124,6 +125,11 @@ public sealed partial class CharacterBrowser
         string count = shown.Count == allRows.Count
             ? allRows.Count + " " + noun + "(s)"
             : shown.Count + " of " + allRows.Count + " " + noun + "(s)";
+        if (filteredAliveAt != null)
+        {
+            count += ", ages at " + CharacterDate.NumberText(filteredAliveAt.Value);  // the details tell the age at the date shown
+        }
+
         countText.Text = selectedCount > 1 ? count + ", " + selectedCount + " selected" : count;
     }
 

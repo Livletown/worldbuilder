@@ -64,7 +64,7 @@ public sealed partial class CharactersWindow
         // (When the person shown is gone, Reload selects another one, and the
         // list's SelectionChanged rebuilds the details by itself.)
         bool typing = fieldsChanged?.Invoke() == true;
-        browser.Reload();
+        browser.Reload(selectedIsEdited: typing);
         if (!typing)
         {
             ShowDetails(lastProblem);

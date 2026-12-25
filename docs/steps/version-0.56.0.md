@@ -10,7 +10,9 @@ types (any year), or at one of the map's dates, by its name.
 - "Select all shown" then selects these people. The line works together with
   the family, attribute and search filters.
 - While a date is chosen there, the list tells ages at that date
-  ("alive, 34"), not at the date shown.
+  ("alive, 34"), and says so under the list ("ages at 1066").
+- "Only values at the date shown", for attributes, then looks at that date
+  too: "alive and Catholic in 1066".
 - Where: 1.9 `CharacterFilter.AliveAt`; 3.3 `CharacterAliveChooser.cs`.
 
 ## Inferred, not asked (say if you want otherwise)
@@ -22,6 +24,14 @@ types (any year), or at one of the map's dates, by its name.
 
 ## Not done
 - A span of dates ("alive at some time between 1000 and 1100").
+
+## Review (separate session, without the writer's context)
+8 findings, all fixed. The main ones: moving the date could drop the person
+being edited with their typing; ages stayed at the old date after the filter
+was cleared; a missing sentence while no number is typed; more tests.
+
+`PaintNewValueTests` failed once at random, for a reason older than this
+version: it did not wait for the demo map to be ready. It now does.
 
 ## What to try in the app
 1. Map > Characters, "Alive": "at a number...", type 1066.

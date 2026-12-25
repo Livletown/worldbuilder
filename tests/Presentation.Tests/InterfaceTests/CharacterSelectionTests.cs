@@ -303,6 +303,7 @@ public sealed class CharacterSelectionTests
             // Any number typed; a mistake keeps everyone and says so.
             Choose(alive, 2);
             Assert.Equal(6, Shown(characters).Length);
+            Assert.Contains("Type a number: everyone is listed until then.", CharactersWindowTests.Texts(characters));
             TextBox number = CharactersWindowTests.FindBox(characters, "a year, such as 1066");
             Assert.True(number.IsVisible);
             number.Text = "1050";
@@ -336,6 +337,67 @@ public sealed class CharacterSelectionTests
             CharactersWindowTests.Press(characters, "Clear");
             Assert.Equal(0, alive.SelectedIndex);
             Assert.Equal(6, Shown(characters).Length);
+        });
+    }
+
+    [AvaloniaFact]
+    public void Typing_is_kept_when_the_date_moves_and_ages_follow_a_cleared_filter()
+    {
+        WithWindow(null, (editor, characters) =>
+        {
+            editor.Execute(new ChangeCharacterCommand(editor.Characters.Find("odo")! with { Death = new CharacterDate(1070, "") }));
+            editor.Execute(new AddDateCommand(new HistoryDate("dt-1020", "Year 1020", 1020)));
+            editor.Execute(new AddDateCommand(new HistoryDate("dt-1090", "Year 1090", 1090)));
+            editor.ShowDate("dt-1020");
+            Dispatcher.UIThread.RunJobs();
+            Choose(AliveBox(characters), 1);  // at the date shown
+            Click(characters, "odo", RawInputModifiers.None);
+            CharactersWindowTests.FindBox(characters, "Notes").Text = "A long note";
+            int steps = editor.History.UndoCount;
+            editor.ShowDate("dt-1090");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "odo" }, Browser(characters).SelectedIds);  // dead by then, but being edited
+            Assert.Equal("A long note", CharactersWindowTests.FindBox(characters, "Notes").Text);
+            Assert.Equal(steps, editor.History.UndoCount);
+
+            // Someone hidden is asked for: the filter is cleared, and the ages are those of the date shown again.
+            Choose(AliveBox(characters), 4);  // at Year 1090
+            Assert.DoesNotContain("odo", Shown(characters));
+            editor.ShowDate("dt-1020");
+            Dispatcher.UIThread.RunJobs();
+            characters.Select("odo");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(0, AliveBox(characters).SelectedIndex);
+            Assert.Equal("alive, 10", Browser(characters).ShownRows.Single(row => row.Id == "odo").AliveText);
+        });
+    }
+
+    [AvaloniaFact]
+    public void The_chosen_date_is_followed_and_attribute_values_can_be_read_at_it()
+    {
+        WithWindow(null, (editor, characters) =>
+        {
+            HistoryDate late = new HistoryDate("dt-1090", "Year 1090", 1090);
+            editor.Execute(new AddDateCommand(late));
+            Dispatcher.UIThread.RunJobs();
+            Choose(AliveBox(characters), 3);
+            editor.Execute(new AddDateCommand(new HistoryDate("dt-1020", "Year 1020", 1020)));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("at Year 1090", AliveBox(characters).SelectedItem);
+            Assert.Contains(CharactersWindowTests.Texts(characters), text => text.EndsWith("ages at 1090"));
+
+            // Hugh is Catholic from 1080: yes in 1090, no once the date is moved to 1010 (and renamed).
+            CharactersWindowTests.Press(characters, "+ Attribute");
+            Boxes(characters)[2].SelectedIndex = 3;
+            CheckBox atDate = characters.GetLogicalDescendants().OfType<CheckBox>().Single(box => box.Content as string == "Only values at 1090");
+            atDate.IsChecked = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "hugh" }, Shown(characters));
+            Assert.True(editor.Execute(new ChangeDateCommand(late.With("The Founding", 1010))).WasDone);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("at The Founding", AliveBox(characters).SelectedItem);
+            Assert.Equal("Only values at 1010", atDate.Content);
+            Assert.Empty(Shown(characters));
         });
     }
 

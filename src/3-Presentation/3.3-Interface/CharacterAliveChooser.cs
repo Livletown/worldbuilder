@@ -163,7 +163,7 @@ public sealed class CharacterAliveChooser : UserControl
         }
         else if (index == TypedIndex && Number == null)
         {
-            problem.Text = (numberBox.Text ?? "").Trim().Length == 0 ? "" : "Not a number: everyone is listed.";
+            problem.Text = (numberBox.Text ?? "").Trim().Length == 0 ? "Type a number: everyone is listed until then." : "Not a number: everyone is listed.";
         }
 
         problem.IsVisible = problem.Text.Length > 0;

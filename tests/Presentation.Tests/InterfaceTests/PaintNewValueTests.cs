@@ -91,6 +91,7 @@ public sealed class PaintNewValueTests
     {
         MainWindow window = new MainWindow();
         window.Show();
+        GroupPanelTests.WaitForDemoMap(window);  // else it can arrive in the middle of the test and close the map's windows
         try
         {
             window.StartEmptyMap();
@@ -130,6 +131,7 @@ public sealed class PaintNewValueTests
     {
         MainWindow window = new MainWindow();
         window.Show();
+        GroupPanelTests.WaitForDemoMap(window);  // else it can arrive in the middle of the test and close the map's windows
         try
         {
             window.StartEmptyMap();
@@ -163,6 +165,7 @@ public sealed class PaintNewValueTests
     {
         MainWindow window = new MainWindow();
         window.Show();
+        GroupPanelTests.WaitForDemoMap(window);  // else it can arrive in the middle of the test and close the map's windows
         try
         {
             window.StartEmptyMap();
@@ -196,6 +199,7 @@ public sealed class PaintNewValueTests
     {
         MainWindow window = new MainWindow();
         window.Show();
+        GroupPanelTests.WaitForDemoMap(window);  // else it can arrive in the middle of the test and close the map's windows
         try
         {
             window.StartEmptyMap();

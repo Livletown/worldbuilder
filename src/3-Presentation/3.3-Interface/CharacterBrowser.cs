@@ -95,9 +95,7 @@ public sealed partial class CharacterBrowser : UserControl
             list.SelectionMode = SelectionMode.Multiple;
             filter.Changed += (sender, e) =>
             {
-                filteredIds = filter.KeptIds();
-                filteredAliveAt = filter.AliveAt;
-                allRows = rowsSource();  // the rows say how people are at the filter's date
+                ReadRows();
                 Show();
             };
             DockPanel.SetDock(filter, Dock.Top);
@@ -154,21 +152,30 @@ public sealed partial class CharacterBrowser : UserControl
     /// <summary>
     /// Reads the rows again after a change. The selected rows stay selected;
     /// a single one stays listed even when it no longer matches the search or
-    /// the filter (CharacterBrowserSelection.cs says why).
+    /// the filter, unless only the filter's date moved
+    /// (CharacterBrowserSelection.cs says why).
     /// </summary>
     /// <param name="selectId">The row to select afterwards, or null to keep the selected ones.</param>
-    public void Reload(string? selectId = null)
+    /// <param name="selectedIsEdited">True while the selected row's details hold typing not saved yet: the row then stays listed whatever changed.</param>
+    public void Reload(string? selectId = null, bool selectedIsEdited = false)
     {
-        filteredIds = filter?.KeptIds();
-        allRows = rowsSource();
-        bool dateMoved = filter?.AliveAt != filteredAliveAt;  // "alive at the date shown", and another date is shown now
-        filteredAliveAt = filter?.AliveAt;
+        double? dateBefore = filteredAliveAt;
+        ReadRows();
+        bool dateMoved = filteredAliveAt != dateBefore;  // "alive at the date shown", and another date is shown now
         IReadOnlyList<string> selected = SelectedIds;
-        Show(selected.Count == 1 && !dateMoved ? selected[0] : null);
+        Show(selected.Count == 1 && (!dateMoved || selectedIsEdited) ? selected[0] : null);
         if (selectId != null)
         {
             SelectRows(new HashSet<string>(StringComparer.Ordinal) { selectId });
         }
+    }
+
+    // Reads the filter, and the rows: they say how people are at the filter's date.
+    private void ReadRows()
+    {
+        filteredIds = filter?.KeptIds();
+        filteredAliveAt = filter?.AliveAt;
+        allRows = rowsSource();
     }
 
     // Shows the rows matching the search and the filter, plus the one

@@ -2,7 +2,7 @@
 //
 // WHAT: the "Characters" window (format 1.13), opened by Map > Characters...
 // On the left, every character, with search (CharacterBrowser.cs), a filter
-// by family and attributes (CharacterFilterPanel.cs), and a box to add a
+// by family, date and attributes (CharacterFilterPanel.cs), and a box to add a
 // new one. Several people can be selected at once: the right side then says
 // who, and removes them all (CharactersWindowSelection.cs). On the right, the selected character:
 //   - name, sex, birth and death (a number on the history's scale, plus
