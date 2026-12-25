@@ -18,6 +18,8 @@
 //   - "Family tree...", "Generate family..." (the lineage generator,
 //     LineageGeneratorWindow.cs), "Select family" and "Remove character"
 //     (CharactersWindowSelection.cs).
+// "Generate families..." under the list makes several families at once
+// (CharactersWindowGenerate.cs).
 // At the top of the details, how the character is at the date shown
 // ("alive, 34 in Year 1066").
 //
@@ -132,8 +134,11 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
         Button close = new Button { Content = "Close", IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
         close.Click += (sender, e) => Close();
         DockPanel left = new DockPanel();
-        DockPanel.SetDock(newCharacter, Dock.Bottom);
-        left.Children.Add(newCharacter);
+        StackPanel underTheList = new StackPanel();
+        underTheList.Children.Add(newCharacter);
+        underTheList.Children.Add(MakeFamiliesButton());  // CharactersWindowGenerate.cs
+        DockPanel.SetDock(underTheList, Dock.Bottom);
+        left.Children.Add(underTheList);
         left.Children.Add(browser);
 
         DockPanel bottom = new DockPanel();

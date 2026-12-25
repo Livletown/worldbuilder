@@ -201,9 +201,10 @@ public sealed partial class CharacterBook
     /// </summary>
     /// <param name="newCharacters">The new characters (new IDs; parents must exist or be among them).</param>
     /// <param name="newMarriages">The new marriages (new IDs, between existing or new characters).</param>
+    /// <param name="newLineages">The new lineages (new IDs), or null for none.</param>
     /// <returns>The new book.</returns>
     /// <exception cref="ArgumentException">When the result would break a rule.</exception>
-    public CharacterBook WithMany(IEnumerable<Character> newCharacters, IEnumerable<Marriage> newMarriages)
+    public CharacterBook WithMany(IEnumerable<Character> newCharacters, IEnumerable<Marriage> newMarriages, IEnumerable<Lineage>? newLineages = null)
     {
         ArgumentNullException.ThrowIfNull(newCharacters);
         ArgumentNullException.ThrowIfNull(newMarriages);
@@ -211,7 +212,9 @@ public sealed partial class CharacterBook
         list.AddRange(newCharacters);
         List<Marriage> marriageList = new List<Marriage>(marriages);
         marriageList.AddRange(newMarriages);
-        return Copy(list, marriageList, lineages, functions, holdings);
+        List<Lineage> lineageList = new List<Lineage>(lineages);
+        lineageList.AddRange(newLineages ?? new List<Lineage>());
+        return Copy(list, marriageList, lineageList, functions, holdings);
     }
 
     /// <summary>A copy with one more marriage.</summary>

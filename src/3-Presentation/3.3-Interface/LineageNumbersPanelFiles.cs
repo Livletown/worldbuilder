@@ -1,6 +1,6 @@
-// LineageGeneratorWindowFiles.cs (subset 3.3 Interface)
+// LineageNumbersPanelFiles.cs (subset 3.3 Interface)
 //
-// WHAT: another part of the LineageGeneratorWindow class ("partial
+// WHAT: another part of the LineageNumbersPanel class ("partial
 // class"): the buttons "Export presets..." and "Import presets..." (spec
 // 5.3: give presets to friends or to another computer), as in the Name
 // lists window. Export writes EVERY preset to one file; Import adds the
@@ -14,8 +14,8 @@ using Avalonia.Platform.Storage;
 
 namespace Worldbuilder.Presentation.Interface;
 
-/// <summary>The Export and Import buttons of the Generate family window (see the file header).</summary>
-public sealed partial class LineageGeneratorWindow
+/// <summary>The Export and Import buttons of the presets (see the file header).</summary>
+public sealed partial class LineageNumbersPanel
 {
     private static readonly FilePickerFileType PresetsType = new FilePickerFileType("Worldbuilder lineage presets") { Patterns = new[] { "*.json" } };
 
@@ -25,8 +25,7 @@ public sealed partial class LineageGeneratorWindow
     internal string ExportTo(string path)
     {
         string? problem = session.Presets.Export(path, session.Presets.Presets);
-        statusText.Text = problem ?? session.Presets.Presets.Presets.Count + " presets exported.";
-        return statusText.Text;
+        return Say(problem ?? session.Presets.Presets.Presets.Count + " presets exported.");
     }
 
     /// <summary>Adds the presets of a file (Import without the file dialog; used by tests).</summary>
@@ -38,8 +37,7 @@ public sealed partial class LineageGeneratorWindow
         int before = session.Presets.Presets.Presets.Count;
         string? problem = session.Presets.Import(path);
         FillPresetChoice(shown);
-        statusText.Text = problem ?? (session.Presets.Presets.Presets.Count - before) + " presets imported.";
-        return statusText.Text;
+        return Say(problem ?? (session.Presets.Presets.Presets.Count - before) + " presets imported.");
     }
 
     private async Task ExportWithDialogAsync()
@@ -52,11 +50,11 @@ public sealed partial class LineageGeneratorWindow
             FileTypeChoices = new List<FilePickerFileType> { PresetsType },
             ShowOverwritePrompt = true,
         };
-        IStorageFile? file = await StorageProvider.SaveFilePickerAsync(options);
+        IStorageFile? file = await TopLevel.GetTopLevel(this)!.StorageProvider.SaveFilePickerAsync(options);
         string? path = file?.TryGetLocalPath();
         if (file != null && path == null)
         {
-            statusText.Text = "This place cannot be used; pick a folder on this computer.";
+            Say("This place cannot be used; pick a folder on this computer.");
         }
         else if (path != null)
         {
@@ -72,7 +70,7 @@ public sealed partial class LineageGeneratorWindow
             AllowMultiple = false,
             FileTypeFilter = new List<FilePickerFileType> { PresetsType, FilePickerFileTypes.All },
         };
-        IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(options);
+        IReadOnlyList<IStorageFile> picked = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(options);
         string? path = picked.Count == 0 ? null : picked[0].TryGetLocalPath();
         if (path != null)
         {

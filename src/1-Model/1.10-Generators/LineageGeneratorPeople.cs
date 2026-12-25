@@ -2,13 +2,13 @@
 //
 // WHAT: another part of the LineageGenerator class ("partial class": one
 // class written in several files to keep each file short): making one
-// couple's children, one child, and one spouse. The steps and the
-// inferred choices are listed in LineageGenerator.cs.
+// couple's children and one spouse, each in their slot. The steps and the
+// inferred choices are listed in LineageGenerator.cs; one single person is
+// made by PersonMaker.cs, shared with the generator of several families.
 
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Characters;
-using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Model.Generators;
 
@@ -22,13 +22,15 @@ public sealed partial class LineageGenerator
         string prefix = couple.Slot.Length == 0 ? "" : couple.Slot + ".";
         int count = random.Between(settings.ChildrenMin, settings.ChildrenMax);
         count = Math.Max(count, HighestKeptChild(prefix));  // kept children always have their place
+        ParentPair parents = ParentsOf(couple);
+        bool descendantIsMother = couple.Descendant.Sex == Sex.Female;
         double previousBirth = couple.Married;
         bool tooLate = false;
         for (int number = 1; number <= count; number++)
         {
             if (made.Count + 2 > MostPeople)  // room for the child and a spouse
             {
-                AddNote("Stopped at " + MostPeople.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)
+                people.AddNote("Stopped at " + MostPeople.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)
                     + " people: lower the generations or the children per couple.");
                 return;
             }
@@ -43,13 +45,13 @@ public sealed partial class LineageGenerator
                 }
 
                 double birth = previousBirth + random.Between(settings.YearsBetweenChildrenMin, settings.YearsBetweenChildrenMax);
-                if (TooLateForChild(couple, birth))
+                if (people.TooLateForChild(parents, birth))
                 {
                     tooLate = true;
                     continue;
                 }
 
-                child = MakeChild(couple, birth);
+                child = people.MakeChild(book, parents, descendantIsMother, birth);
             }
 
             double childBirth = child.Birth.Number ?? previousBirth;
@@ -64,60 +66,12 @@ public sealed partial class LineageGenerator
         }
     }
 
-    // No child once the mother is past the last child's age or dead, or
-    // more than a year after the father's death.
-    private bool TooLateForChild(Couple couple, double birth)
+    // Who is the father and who the mother (a descendant of unknown sex counts as the father).
+    private static ParentPair ParentsOf(Couple couple)
     {
-        bool descendantIsMother = couple.Descendant.Sex == Sex.Female;
-        double motherBirth = descendantIsMother ? couple.DescendantBirth : couple.PartnerBirth;
-        double motherDeath = descendantIsMother ? couple.DescendantDeath : couple.PartnerDeath;
-        double fatherDeath = descendantIsMother ? couple.PartnerDeath : couple.DescendantDeath;
-        return birth - motherBirth > settings.LastChildAge || birth > motherDeath || birth > fatherDeath + 1;
-    }
-
-    // Step 2 of the file header: one new child born at "birth".
-    private Character MakeChild(Couple couple, double birth)
-    {
-        bool adopted = random.Chance(settings.AdoptionPercent);
-        bool outOfWedlock = !adopted && random.Chance(settings.OutOfWedlockPercent);
-        Sex sex = random.Chance(50) ? Sex.Male : Sex.Female;
-        bool diesYoung = random.Chance(settings.ChildDeathPercent);
-        int age = diesYoung
-            ? random.Between(0, Math.Max(0, settings.MarriageAgeMin - 1))
-            : random.Between(settings.LifespanMin, settings.LifespanMax);
-
-        bool descendantIsMother = couple.Descendant.Sex == Sex.Female;
-        string fatherId = descendantIsMother ? couple.Partner.Id : couple.Descendant.Id;
-        string motherId = descendantIsMother ? couple.Descendant.Id : couple.Partner.Id;
-        Character child = new Character(StableIds.NewCharacterId(), "")
-        {
-            Sex = sex,
-            Birth = new CharacterDate(birth, ""),
-            Death = new CharacterDate(birth + age, ""),
-            Values = startingValues,
-        };
-        if (adopted)
-        {
-            child = child with { AdoptiveParentIds = new List<string> { fatherId, motherId } };
-        }
-        else if (outOfWedlock)
-        {
-            // Only the descendant is a parent: the other one is not made.
-            child = descendantIsMother
-                ? child with { MotherId = motherId, OutOfWedlock = true }
-                : child with { FatherId = fatherId, OutOfWedlock = true };
-        }
-        else
-        {
-            child = child with { FatherId = fatherId, MotherId = motherId };
-        }
-
-        // An adopted child joins the family's lineage as if born to the couple (inferred).
-        string? lineageId = adopted
-            ? LineageInheritance.LineageOfChild(book, fatherId, motherId, birth)
-            : LineageInheritance.LineageOfChild(book, child.FatherId, child.MotherId, birth);
-        child = child with { LineageId = lineageId };
-        return child with { Name = FirstNameOf(child) };
+        return couple.Descendant.Sex == Sex.Female
+            ? new ParentPair(couple.Partner, couple.PartnerDeath, couple.Descendant, couple.DescendantBirth, couple.DescendantDeath)
+            : new ParentPair(couple.Descendant, couple.DescendantDeath, couple.Partner, couple.PartnerBirth, couple.PartnerDeath);
     }
 
     // Step 3 of the file header: maybe a spouse for the descendant in
@@ -149,22 +103,9 @@ public sealed partial class LineageGenerator
                 married = Math.Max(descendantBirth + settings.MarriageAgeMin, descendantDeath - 1);
             }
 
-            double spouseBirth = married - random.Between(settings.MarriageAgeMin, settings.MarriageAgeMax);
-            double spouseDeath = Math.Max(spouseBirth + random.Between(settings.LifespanMin, settings.LifespanMax), married + 1);
-            spouse = new Character(StableIds.NewCharacterId(), "")
-            {
-                Sex = descendant.Sex == Sex.Female ? Sex.Male : Sex.Female,
-                Birth = new CharacterDate(spouseBirth, ""),
-                Death = new CharacterDate(spouseDeath, ""),
-                LineageId = request.SpouseLineageId,
-                Values = startingValues,
-            };
-            spouse = spouse with { Name = FirstNameOf(spouse) };
-            bool spouseIsHusband = spouse.Sex == Sex.Male;
-            marriage = new Marriage(StableIds.NewMarriageId(), spouseIsHusband ? spouse.Id : descendant.Id, spouseIsHusband ? descendant.Id : spouse.Id)
-            {
-                Married = new CharacterDate(married, ""),
-            };
+            Sex spouseSex = descendant.Sex == Sex.Female ? Sex.Male : Sex.Female;
+            spouse = people.MakeGrownUp(book, spouseSex, married, request.SpouseLineageId, startingValues);
+            marriage = PersonMaker.MakeMarriage(descendant, spouse, married);
         }
 
         Add(spouseSlot, spouse);
@@ -174,27 +115,5 @@ public sealed partial class LineageGenerator
         double death = spouse.Death.Number ?? birth + settings.LifespanMax;
         double marriedAt = marriage.Married.Number ?? descendantBirth + settings.MarriageAgeMin;
         return new Couple(slot, descendant, descendantBirth, descendantDeath, spouse, birth, death, marriedAt, generation);
-    }
-
-    // A first name from the lists (NamePicker); "" with a note when no list gives one.
-    private string FirstNameOf(Character person)
-    {
-        GeneratedName name = NamePicker.FirstName(request.Names, book, person, request.ShownNumber, random, pickedList: request.PickedList);
-        if (name.Name == null)
-        {
-            AddNote("Some people have no name: " + name.Reason);
-            return "";
-        }
-
-        return name.Name;
-    }
-
-    // A note said once, however often it happens.
-    private void AddNote(string note)
-    {
-        if (!notes.Contains(note))
-        {
-            notes.Add(note);
-        }
     }
 }
