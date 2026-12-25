@@ -1,9 +1,12 @@
 // CharacterFilter.cs (subset 1.9 Characters)
 //
-// WHAT: which characters a list keeps, by family and by attributes:
+// WHAT: which characters a list keeps, by family, by date and by attributes:
 //   - the family: everyone, the people of one lineage, or the people without
 //     a lineage; for one lineage, WithSpouses also keeps the husbands and
 //     wives who have no relatives elsewhere (FamilyMembers.cs);
+//   - the date: only the people alive at a number (LifeSpan.cs: from the
+//     birth, included, to the death, excluded; someone whose birth or death
+//     is unknown counts as alive on that side);
 //   - the attributes: any number of conditions (AttributeCondition), such as
 //     "Religion is Catholic"; a person must meet ALL of them.
 //
@@ -37,6 +40,9 @@ public sealed record CharacterFilter
     /// <summary>True to also keep the spouses, without relatives elsewhere, of the lineage's people (used only with <see cref="LineageId"/>).</summary>
     public bool WithSpouses { get; init; }
 
+    /// <summary>Keeps only the people alive at this number, or null for no such limit.</summary>
+    public double? AliveAt { get; init; }
+
     /// <summary>The conditions on attributes; all must be met.</summary>
     public IReadOnlyList<AttributeCondition> Conditions { get; init; } = new List<AttributeCondition>();
 
@@ -46,7 +52,7 @@ public sealed record CharacterFilter
     /// <summary>True when the filter keeps everyone.</summary>
     public bool KeepsEveryone
     {
-        get { return LineageId == null && !NoLineage && Conditions.Count == 0; }
+        get { return LineageId == null && !NoLineage && AliveAt == null && Conditions.Count == 0; }
     }
 
     /// <summary>The people the filter keeps.</summary>
@@ -70,8 +76,13 @@ public sealed record CharacterFilter
             family = FamilyMembers.WithOwnSpouses(book, family);
         }
 
-        family.RemoveWhere(id => !MeetsConditions(book.Find(id)!));
+        family.RemoveWhere(id => !IsAliveThen(book.Find(id)!) || !MeetsConditions(book.Find(id)!));
         return family;
+    }
+
+    private bool IsAliveThen(Character person)
+    {
+        return AliveAt == null || LifeSpan.IsAliveAt(person, AliveAt.Value);
     }
 
     private bool MeetsConditions(Character person)

@@ -4,7 +4,8 @@
 // the main window without blocking it, the table counts the holders, the
 // name search and the years narrow it, the "Holder" title sorts it by
 // name, "Generate all dates" with "until death" dates every reign in one
-// undo step, and the window follows an undo made outside it. A picture
+// undo step, "Add holder..." offers the
+// people alive when the new holder starts, and the window follows an undo made outside it. A picture
 // of it is saved for people (artifacts/visual-tests/functions-window.png).
 
 using System.Collections.Generic;
@@ -16,6 +17,7 @@ using Avalonia.Threading;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Interface;
 using Xunit;
 
@@ -128,5 +130,119 @@ public sealed class FunctionsWindowTests
         {
             window.Close();
         }
+    }
+
+    // "Add holder..." offers the people alive when the new king starts (0.56.0).
+    [AvaloniaFact]
+    public void A_new_holder_is_chosen_among_the_people_alive_then()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            MapEditor editor = window.Session!.Editor;
+            HundredKings(editor);
+            editor.Execute(new AddCharacterCommand(new Character("ch-heir", "Heir") { Birth = new CharacterDate(1980, ""), Death = new CharacterDate(2040, "") }));
+            editor.Execute(new AddCharacterCommand(new Character("ch-late", "Late") { Birth = new CharacterDate(2100, "") }));
+            editor.Execute(new AddDateCommand(new HistoryDate("dt-1500", "Year 1500", 1500)));
+            editor.ShowDate("dt-1500");
+            FunctionsWindow functions = FunctionsWindow.Open(window, window.Session!, "st-a", "Arles", null, message => { });
+            Dispatcher.UIThread.RunJobs();
+
+            // The last king dies in 2005: his successor starts then, and only the heir is alive.
+            CharactersWindowTests.Press(functions, "Add holder...");
+            CharacterChooserWindow chooser = Assert.IsType<CharacterChooserWindow>(Assert.Single(functions.OwnedWindows));
+            Assert.Equal("Who holds King from 2005?", chooser.Title);
+            CharacterBrowser browser = Browser(chooser);
+            Assert.Equal("ch-heir", Assert.Single(browser.ShownRows).Id);
+            Assert.Equal("alive, 25", browser.ShownRows[0].AliveText);
+            RenderingTests.MapImages.Save(chooser.CaptureRenderedFrame()!, "choose-holder.png");
+
+            // Another year, then no filter at all.
+            CharactersWindowTests.FindBox(chooser, "a year, such as 1066").Text = "2100";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("ch-late", Assert.Single(browser.ShownRows).Id);
+            CharactersWindowTests.Press(chooser, "Clear");
+            Assert.Equal(102, browser.ShownRows.Count);
+            Assert.Equal("alive, 25", FindRow(browser, "ch-heir").AliveText);  // still told in 2005, not at the date shown (1500)
+
+            // One row at a time here, although there is a filter.
+            Assert.DoesNotContain(Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(chooser), item => item is Button button && button.Content as string == "Select all shown");
+
+            browser.Reload("ch-heir");
+            CharactersWindowTests.Press(chooser, "Choose");
+            Holding added = editor.Characters.Holdings[100];
+            Assert.Equal("ch-heir", added.CharacterId);
+            Assert.Equal(2005, added.Start);
+            functions.Close();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // Several seats: the date shown on the map; and no date at all: everyone.
+    [AvaloniaFact]
+    public void A_holder_starts_at_the_date_shown_or_without_a_date()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            MapEditor editor = window.Session!.Editor;
+            HundredKings(editor);
+            editor.Execute(new AddFunctionCommand(new StateFunction("fn-peer", "st-a", "Peer") { Seats = 3 }));
+            editor.Execute(new AddDateCommand(new HistoryDate("dt-1500", "Year 1500", 1500)));
+            FunctionsWindow functions = FunctionsWindow.Open(window, window.Session!, "st-a", "Arles", "fn-peer", message => { });
+            Dispatcher.UIThread.RunJobs();
+
+            CharactersWindowTests.Press(functions, "Add holder...");
+            CharacterChooserWindow chooser = Assert.IsType<CharacterChooserWindow>(Assert.Single(functions.OwnedWindows));
+            Assert.Equal("Who holds Peer?", chooser.Title);
+            Assert.Equal(100, Browser(chooser).ShownRows.Count);
+            Browser(chooser).Reload("ch-1");
+            CharactersWindowTests.Press(chooser, "Choose");
+            Assert.Null(editor.Characters.Holdings[100].Start);
+
+            editor.ShowDate("dt-1500");
+            Dispatcher.UIThread.RunJobs();
+            CharactersWindowTests.Press(functions, "Add holder...");
+            chooser = Assert.IsType<CharacterChooserWindow>(Assert.Single(functions.OwnedWindows));
+            Assert.Equal("Who holds Peer from 1500?", chooser.Title);
+            Assert.Equal(51, Browser(chooser).ShownRows.Count);  // rulers 50 to 100 die after 1500
+            Browser(chooser).Reload("ch-60");
+            CharactersWindowTests.Press(chooser, "Choose");
+            Assert.Equal(1500, editor.Characters.Holdings[101].Start);
+            functions.Close();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static CharacterRow FindRow(CharacterBrowser browser, string id)
+    {
+        foreach (CharacterRow row in browser.ShownRows)
+        {
+            if (row.Id == id)
+            {
+                return row;
+            }
+        }
+
+        throw new Xunit.Sdk.XunitException("No row for '" + id + "'.");
+    }
+
+    private static CharacterBrowser Browser(Window target)
+    {
+        foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(target))
+        {
+            if (item is CharacterBrowser browser)
+            {
+                return browser;
+            }
+        }
+
+        throw new Xunit.Sdk.XunitException("No list of characters.");
     }
 }

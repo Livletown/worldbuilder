@@ -2,7 +2,7 @@
 //
 // WHAT: the "Characters" window (format 1.13), opened by Map > Characters...
 // On the left, every character, with search (CharacterBrowser.cs), a filter
-// by family and attributes (CharacterFilterPanel.cs), and a box to add a
+// by family, date and attributes (CharacterFilterPanel.cs), and a box to add a
 // new one. Several people can be selected at once: the right side then says
 // who, and removes them all (CharactersWindowSelection.cs). On the right, the selected character:
 //   - name, sex, birth and death (a number on the history's scale, plus
@@ -73,10 +73,13 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
         Width = 960;
         Height = 680;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        CharacterFilterPanel filter = new CharacterFilterPanel(session);
         browser = new CharacterBrowser(
-            () => CharacterListing.RowsOf(session.Editor.Characters, ShownNumber(session.Editor)),
+            // "alive, 34" in the list is told at the date asked for in the filter, else at the date shown.
+            () => CharacterListing.RowsOf(session.Editor.Characters, filter.AliveAt ?? ShownNumber(session.Editor)),
             "character",
-            new CharacterFilterPanel(session));
+            filter,
+            several: true);
         browser.SelectionChanged += (sender, e) =>
         {
             // Typed but unsaved fields of the person left are kept (CharactersWindowFields.cs).

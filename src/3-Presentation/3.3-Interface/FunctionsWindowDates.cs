@@ -2,7 +2,8 @@
 //
 // WHAT: the part of the Functions window ("partial class") under the
 // holders table, and the date generator (HoldingDates.cs, subset 1.10):
-//   - "Add holder...": choose a person; for a one-seat function the
+//   - "Add holder...": choose a person, among those alive at the start
+//     unless the filter there is changed (CharacterChooserWindow.cs); for a one-seat function the
 //     holding starts where the last holder's ended, else at the date
 //     shown on the map (HoldingDates.StartForNewHolder);
 //   - "Generate all dates": dates every holder of the function (all of
@@ -39,7 +40,7 @@ public sealed partial class FunctionsWindow
     private Control MakeTableButtons(StateFunction function)
     {
         Button add = new Button { Content = "Add holder..." };
-        ToolTip.SetTip(add, "Choose a person; for a one-seat function they start where the last holder ended, else at the date shown on the map.");
+        ToolTip.SetTip(add, "Choose a person among those alive then; for a one-seat function they start where the last holder ended, else at the date shown on the map.");
         add.Click += async (sender, e) => await AddHolderAsync(function);
 
         Button generateAll = new Button { Content = "Generate all dates" };
@@ -62,17 +63,16 @@ public sealed partial class FunctionsWindow
     private async System.Threading.Tasks.Task AddHolderAsync(StateFunction function)
     {
         double? shown = CharactersWindow.ShownNumber(session.Editor);
-        List<CharacterRow> rows = CharacterListing.RowsOf(session.Editor.Characters, shown);
-        if (rows.Count == 0)
+        if (session.Editor.Characters.Characters.Count == 0)
         {
             ShowProblem("This map has no characters yet: add some with Map > Characters...");
             return;
         }
 
-        string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Who holds " + function.ShownName + "?", rows);
+        double? start = HoldingDates.StartForNewHolder(session.Editor.Characters, function.Id, shown);
+        string? chosen = await CharacterChooserWindow.ChooseHolderAsync(this, session, function.ShownName, start);
         if (chosen != null)
         {
-            double? start = HoldingDates.StartForNewHolder(session.Editor.Characters, function.Id, shown);
             Run(new AddHoldingCommand(new Holding(StableIds.NewHoldingId(), chosen, function.Id) { Start = start }));
         }
     }

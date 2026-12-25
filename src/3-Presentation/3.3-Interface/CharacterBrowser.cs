@@ -8,9 +8,11 @@
 //   - SelectionChanged: other rows are selected;
 //   - Picked: a row was double-clicked, or Enter was pressed.
 //
-// WITH A FILTER (the Characters window only): the filter panel
-// (CharacterFilterPanel.cs) stands under the search box, and several rows
-// can be selected: Ctrl+click (Cmd on a Mac) adds or takes out one,
+// WITH A FILTER (the Characters window, and the choice of a function's
+// holder): the filter panel (CharacterFilterPanel.cs) stands under the
+// search box.
+//
+// WITH SEVERAL ROWS (the Characters window only), several can be selected: Ctrl+click (Cmd on a Mac) adds or takes out one,
 // Shift+click a range, "Select all shown" everyone the search and the
 // filter leave.
 //
@@ -44,14 +46,18 @@ public sealed partial class CharacterBrowser : UserControl
     private List<CharacterRow> shown = new List<CharacterRow>();
     private readonly CharacterFilterPanel? filter;
     private HashSet<string>? filteredIds;  // the rows the filter keeps, or null for all
+    private double? filteredAliveAt;       // the date of that filter ("alive at"), or null for none
+    private double? filteredValuesAt;      // the date at which its attribute values are read, or null for none
+    private string? droppedId;             // the selected row last hidden by the search or the filter (CharacterBrowserSelection.cs)
     private bool showing;          // true while the list or its selection is being set
     private List<string> reportedIds = new List<string>();  // the selected rows last told to the owner
 
     /// <summary>Creates the list.</summary>
     /// <param name="rowsSource">Returns every row (called by <see cref="Reload"/>).</param>
     /// <param name="noun">What a row is, for the count under the list: "character" unless given (for example "lineage").</param>
-    /// <param name="filter">A filter to show under the search box; several rows can then be selected. Null for neither.</param>
-    public CharacterBrowser(Func<List<CharacterRow>> rowsSource, string noun = "character", CharacterFilterPanel? filter = null)
+    /// <param name="filter">A filter to show under the search box, or null for none.</param>
+    /// <param name="several">True when several rows can be selected.</param>
+    public CharacterBrowser(Func<List<CharacterRow>> rowsSource, string noun = "character", CharacterFilterPanel? filter = null, bool several = false)
     {
         ArgumentNullException.ThrowIfNull(rowsSource);
         ArgumentNullException.ThrowIfNull(noun);
@@ -64,6 +70,7 @@ public sealed partial class CharacterBrowser : UserControl
         {
             if (!showing)
             {
+                droppedId = null;  // the user chose: nobody hidden comes back any more
                 ReportSelection();
             }
         };
@@ -78,11 +85,11 @@ public sealed partial class CharacterBrowser : UserControl
         };
         searchBox.TextChanged += (sender, e) => Show();
         searchBox.KeyDown += OnSearchKey;
-        Content = MakeLayout();
+        Content = MakeLayout(several);
     }
 
     // The search box, the filter (if any), the list, and the count under it.
-    private DockPanel MakeLayout()
+    private DockPanel MakeLayout(bool several)
     {
         DockPanel layout = new DockPanel();
         DockPanel.SetDock(searchBox, Dock.Top);
@@ -91,15 +98,18 @@ public sealed partial class CharacterBrowser : UserControl
         DockPanel.SetDock(bottom, Dock.Bottom);
         if (filter != null)
         {
-            list.SelectionMode = SelectionMode.Multiple;
             filter.Changed += (sender, e) =>
             {
-                filteredIds = filter.KeptIds();
+                ReadRows();
                 Show();
             };
             DockPanel.SetDock(filter, Dock.Top);
             layout.Children.Add(filter);
+        }
 
+        if (several)
+        {
+            list.SelectionMode = SelectionMode.Multiple;
             Button selectAll = new Button { Content = "Select all shown", Margin = new Thickness(0, 4, 0, 0) };
             ToolTip.SetTip(selectAll, "Selects everyone the search and the filter leave. Ctrl+click adds or takes out one person, Shift+click selects a range.");
             selectAll.Click += (sender, e) =>
@@ -151,19 +161,32 @@ public sealed partial class CharacterBrowser : UserControl
     /// <summary>
     /// Reads the rows again after a change. The selected rows stay selected;
     /// a single one stays listed even when it no longer matches the search or
-    /// the filter (CharacterBrowserSelection.cs says why).
+    /// the filter, unless a date used by the filter moved
+    /// (CharacterBrowserSelection.cs says why).
     /// </summary>
     /// <param name="selectId">The row to select afterwards, or null to keep the selected ones.</param>
-    public void Reload(string? selectId = null)
+    /// <param name="selectedIsEdited">True while the selected row's details hold typing not saved yet: the row then stays listed whatever changed.</param>
+    public void Reload(string? selectId = null, bool selectedIsEdited = false)
     {
-        allRows = rowsSource();
-        filteredIds = filter?.KeptIds();
+        double? aliveBefore = filteredAliveAt;
+        double? valuesBefore = filteredValuesAt;
+        ReadRows();
+        bool dateMoved = filteredAliveAt != aliveBefore || filteredValuesAt != valuesBefore;  // the filter follows the date shown, and another one is shown now
         IReadOnlyList<string> selected = SelectedIds;
-        Show(selected.Count == 1 ? selected[0] : null);
+        Show(selected.Count == 1 && (!dateMoved || selectedIsEdited) ? selected[0] : null);
         if (selectId != null)
         {
             SelectRows(new HashSet<string>(StringComparer.Ordinal) { selectId });
         }
+    }
+
+    // Reads the filter, and the rows: they say how people are at the filter's date.
+    private void ReadRows()
+    {
+        filteredIds = filter?.KeptIds();
+        filteredAliveAt = filter?.AliveAt;
+        filteredValuesAt = filter?.ValuesAt;
+        allRows = rowsSource();
     }
 
     // Shows the rows matching the search and the filter, plus the one
@@ -186,7 +209,7 @@ public sealed partial class CharacterBrowser : UserControl
                 || (matching.Contains(row.Id) && (filteredIds == null || filteredIds.Contains(row.Id))));
             list.Selection.Clear();  // else Avalonia searches the new list for each row selected: slow for thousands
             list.ItemsSource = shown;
-            SelectInList(selected, anchorId);
+            SelectInList(WithDroppedRow(selected), anchorId);
         }
         finally
         {

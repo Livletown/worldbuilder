@@ -8,21 +8,27 @@
 // longer selected, so an action never touches people who are not on
 // screen. After a CHANGE OF THE MAP (Reload), a single selected row stays
 // listed even when it no longer matches: someone given a lineage while the
-// list shows "No lineage" must not vanish while being edited. Several
+// list shows "No lineage" must not vanish while being edited (but when a
+// date used by the filter moved, and no typing waits to be saved, they go). Several
 // selected rows get no such favour: those that no longer match are dropped,
 // so "Remove these 50 characters" always means 50 people who match.
+//
+// A SINGLE ROW THAT COMES BACK is selected again: while "1050" is typed as
+// a year, the list goes through the years 1, 10 and 105, when the person
+// selected was not born. Choosing any row forgets the one that was hidden.
 
 using System;
 using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Controls.Selection;
+using Worldbuilder.Model.Characters;
 
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The selection of the searchable list (see the file header).</summary>
 public sealed partial class CharacterBrowser
 {
-    /// <summary>The IDs of every selected row, in the list's order (at most one without a filter).</summary>
+    /// <summary>The IDs of every selected row, in the list's order (at most one unless several can be selected).</summary>
     public IReadOnlyList<string> SelectedIds
     {
         get
@@ -58,7 +64,7 @@ public sealed partial class CharacterBrowser
         {
             searchBox.Text = "";
             filter?.Clear();
-            filteredIds = null;
+            ReadRows();
             Show();
         }
 
@@ -73,6 +79,30 @@ public sealed partial class CharacterBrowser
         }
 
         ReportSelection();
+    }
+
+    // The rows to select after the list changed: those selected before or, when
+    // none is, the single one hidden earlier, if it is back (see the file header).
+    private IReadOnlySet<string> WithDroppedRow(HashSet<string> selected)
+    {
+        if (selected.Count == 0 && droppedId != null && shown.Exists(row => row.Id == droppedId))
+        {
+            return new HashSet<string>(StringComparer.Ordinal) { droppedId };
+        }
+
+        if (selected.Count == 1)
+        {
+            foreach (string id in selected)
+            {
+                droppedId = shown.Exists(row => row.Id == id) ? null : id;
+            }
+        }
+        else if (selected.Count > 1)
+        {
+            droppedId = null;
+        }
+
+        return selected;
     }
 
     // The row from which Shift+click selects a range (the last one clicked), or null.
@@ -123,6 +153,11 @@ public sealed partial class CharacterBrowser
         string count = shown.Count == allRows.Count
             ? allRows.Count + " " + noun + "(s)"
             : shown.Count + " of " + allRows.Count + " " + noun + "(s)";
+        if (filteredAliveAt != null)
+        {
+            count += ", ages at " + CharacterDate.NumberText(filteredAliveAt.Value);  // the details tell the age at the date shown
+        }
+
         countText.Text = selectedCount > 1 ? count + ", " + selectedCount + " selected" : count;
     }
 

@@ -1,9 +1,13 @@
 // CharacterFilterPanel.cs (subset 3.3 Interface)
 //
-// WHAT: the filter of the Characters window, under its search box:
+// WHAT: the filter of the Characters window (and of the window that chooses
+// a function's holder, CharacterChooserWindow.cs), under the search box:
 //   Family [Everyone v]  [x] With spouses  [+ Attribute]  [Clear]
+//   Alive [at any time v]                      any date (CharacterAliveChooser.cs)
 //   [Religion v] [Catholic v] [×]              one line per condition
-//   [x] Only values at the date shown          while there is a condition
+//   [x] Only values at the date shown          while there is a condition;
+//       with "Alive at 1066" chosen: "Only values at 1066", so that
+//       "alive and Catholic in 1066" can be asked
 // "Family" offers everyone, the people without a lineage, and each lineage.
 // A person must meet every condition. The rules are in CharacterFilter
 // (subset 1.9); this panel only builds the filter from its controls.
@@ -27,7 +31,7 @@ using Worldbuilder.Model.Characters;
 
 namespace Worldbuilder.Presentation.Interface;
 
-/// <summary>The filter by family and attributes (see the file header).</summary>
+/// <summary>The filter by family, date and attributes (see the file header).</summary>
 public sealed class CharacterFilterPanel : UserControl
 {
     // The first two lines of the "Family" list; the lineages follow.
@@ -40,6 +44,7 @@ public sealed class CharacterFilterPanel : UserControl
     private readonly Button addCondition = new Button { Content = "+ Attribute" };
     private readonly Button clear = new Button { Content = "Clear", IsEnabled = false };
     private readonly CheckBox atShownDate = new CheckBox { Content = "Only values at the date shown", IsVisible = false };
+    private readonly CharacterAliveChooser alive;
     private readonly StackPanel conditionLines = new StackPanel { Spacing = 4 };
     private readonly List<CharacterFilterLine> lines = new List<CharacterFilterLine>();
     private List<string> lineageIds = new List<string>();  // in the order of the "Family" list
@@ -52,8 +57,10 @@ public sealed class CharacterFilterPanel : UserControl
     {
         ArgumentNullException.ThrowIfNull(session);
         this.session = session;
+        alive = new CharacterAliveChooser(session.Editor);
+        alive.Changed += (sender, e) => Tell();
         ToolTip.SetTip(withSpouses, "Also keeps the husbands and wives of the family who have no parents, other marriages or other children on the map.");
-        ToolTip.SetTip(atShownDate, "Ticked: the value a person has at the date shown in the main window. Not ticked: any value they have at some time.");
+        ToolTip.SetTip(atShownDate, "Ticked: the value a person has at the date of the \"Alive\" line, or else at the date shown in the main window. Not ticked: any value they have at some time.");
         familyBox.SelectionChanged += (sender, e) => Tell();
         withSpouses.IsCheckedChanged += (sender, e) => Tell();
         atShownDate.IsCheckedChanged += (sender, e) => Tell();
@@ -77,6 +84,7 @@ public sealed class CharacterFilterPanel : UserControl
 
         StackPanel layout = new StackPanel { Margin = new Thickness(0, 6, 0, 2) };
         layout.Children.Add(firstLine);
+        layout.Children.Add(alive);
         layout.Children.Add(conditionLines);
         layout.Children.Add(atShownDate);
         Content = layout;
@@ -85,6 +93,26 @@ public sealed class CharacterFilterPanel : UserControl
 
     /// <summary>Raised when the user changed the filter.</summary>
     public event EventHandler? Changed;
+
+    /// <summary>The number at which the listed people must be alive, or null when the filter does not ask for it.</summary>
+    public double? AliveAt
+    {
+        get { return alive.Number; }
+    }
+
+    /// <summary>The number at which attribute values are read, or null when no condition asks for a date.</summary>
+    public double? ValuesAt
+    {
+        get { return lines.Count > 0 ? Filter.At : null; }
+    }
+
+    /// <summary>Starts with only the people alive at a number (the user can change it). Call it before the list is first shown.</summary>
+    /// <param name="number">The number, for example 1066.</param>
+    public void StartWithAliveAt(double number)
+    {
+        alive.AskFor(number);
+        ShowWhatApplies();
+    }
 
     /// <summary>The filter as the controls say.</summary>
     public CharacterFilter Filter
@@ -98,8 +126,9 @@ public sealed class CharacterFilterPanel : UserControl
                 NoLineage = family == NoLineageIndex,
                 LineageId = family > NoLineageIndex ? lineageIds[family - NoLineageIndex - 1] : null,
                 WithSpouses = withSpouses.IsChecked == true,
+                AliveAt = alive.Number,
                 Conditions = lines.ConvertAll(line => line.Condition),
-                At = atShownDate.IsChecked == true ? shown : null,
+                At = atShownDate.IsChecked == true ? alive.Number ?? shown : null,
             };
         }
     }
@@ -121,6 +150,7 @@ public sealed class CharacterFilterPanel : UserControl
         filling = true;
         familyBox.SelectedIndex = EveryoneIndex;
         atShownDate.IsChecked = false;
+        alive.Clear();
         filling = false;
         ShowWhatApplies();
     }
@@ -162,6 +192,7 @@ public sealed class CharacterFilterPanel : UserControl
 
         List<AttributeDefinition> offered = OfferedAttributes();
         filling = true;
+        alive.Follow();
         foreach (CharacterFilterLine line in new List<CharacterFilterLine>(lines))
         {
             if (!line.Follow(offered))
@@ -191,9 +222,10 @@ public sealed class CharacterFilterPanel : UserControl
     private void ShowWhatApplies()
     {
         withSpouses.IsEnabled = familyBox.SelectedIndex > NoLineageIndex;
-        clear.IsEnabled = familyBox.SelectedIndex > EveryoneIndex || lines.Count > 0;
+        clear.IsEnabled = familyBox.SelectedIndex > EveryoneIndex || alive.IsUsed || lines.Count > 0;
         addCondition.IsEnabled = OfferedAttributes().Count > 0;
-        atShownDate.IsVisible = lines.Count > 0 && CharactersWindow.ShownNumber(session.Editor) != null;
+        atShownDate.IsVisible = lines.Count > 0 && (alive.Number ?? CharactersWindow.ShownNumber(session.Editor)) != null;
+        atShownDate.Content = alive.Number == null ? "Only values at the date shown" : "Only values at " + CharacterDate.NumberText(alive.Number.Value);
     }
 
     private List<AttributeDefinition> OfferedAttributes()
