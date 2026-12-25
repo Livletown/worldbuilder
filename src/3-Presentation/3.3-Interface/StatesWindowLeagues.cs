@@ -49,7 +49,7 @@ public sealed partial class StatesWindow
     private Control MakeLeaguesArea(PoliticalState state)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
-        area.Children.Add(new TextBlock { Text = "Leagues:", Opacity = 0.8 });
+        area.Children.Add(InfoButton.Line("Leagues:", "Every league of the map, this state's first. Pick one to join it, leave it or remove it.", 0.8));
         CharacterBook book = session.Editor.Characters;
         bool otherState = leagueStateId != state.Id;
         leagueStateId = state.Id;
@@ -130,7 +130,7 @@ public sealed partial class StatesWindow
         League? league = ids.Count == 0 ? null : book.FindLeague(ids[0]);
         if (league == null)
         {
-            leagueDetails.Children.Add(new TextBlock { Text = "Pick a league to join it, leave it or remove it.", Opacity = 0.75, TextWrapping = TextWrapping.Wrap });
+            leagueDetails.Children.Add(new TextBlock { Text = "Pick a league.", Opacity = 0.75 });
             return;
         }
 

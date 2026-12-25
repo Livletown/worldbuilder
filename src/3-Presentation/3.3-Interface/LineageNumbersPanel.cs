@@ -114,12 +114,14 @@ public sealed partial class LineageNumbersPanel : StackPanel
     /// <summary>A label in front of a control, aligned with the numbers' labels.</summary>
     /// <param name="label">The label.</param>
     /// <param name="control">The control.</param>
+    /// <param name="info">An explanation shown by an "i" after the control (InfoButton.cs), or "".</param>
     /// <returns>The line.</returns>
-    internal static Control Line(string label, Control control)
+    internal static Control Line(string label, Control control, string info = "")
     {
         StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         line.Children.Add(new TextBlock { Text = label, Width = 190, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
         line.Children.Add(control);
+        line.Children.Add(new InfoButton(info));  // hidden without explanation
         return line;
     }
 

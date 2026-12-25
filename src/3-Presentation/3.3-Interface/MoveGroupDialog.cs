@@ -46,7 +46,6 @@ public sealed partial class MoveGroupDialog : Window
     private readonly ComboBox levelBox = new ComboBox { MinWidth = 260 };
     private readonly ComboBox targetParentBox = new ComboBox { MinWidth = 260 };
     private readonly ComboBox dateBox = new ComboBox { MinWidth = 260 };
-    private readonly TextBlock noteText = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.8 };
     private readonly CheckBox removeOldCheck = new CheckBox { Content = "Yes, remove the old groups from this family" };
     private List<ProvinceGroup> targetParents = new List<ProvinceGroup>();
     private ITimeCommand? chosen;
@@ -248,11 +247,9 @@ public sealed partial class MoveGroupDialog : Window
         content.Children.Add(Indented(Labelled("Family:", familyBox)));
         content.Children.Add(Indented(Labelled("Level:", levelBox)));
         content.Children.Add(Indented(Labelled("Inside:", targetParentBox)));
-        content.Children.Add(Labelled("From:", dateBox));
-        noteText.Text = "Before that date nothing changes. Into another family from the start, the old groups are removed; "
-            + "from a date, they stay and keep the provinces before it. A group with no level left in the other family "
-            + "gives its provinces to the nearest copied larger group.";
-        content.Children.Add(noteText);
+        content.Children.Add(InfoButton.Beside(Labelled("From:", dateBox), "Before that date nothing changes. Into another family from the start, the old groups are removed; "
+            + "from a date, they stay and keep the provinces before it."));
+        content.Children.Add(new TextBlock { Text = "A group with no level left in the other family gives its provinces to the nearest larger group.", TextWrapping = TextWrapping.Wrap, Opacity = 0.8 });
         content.Children.Add(removeOldCheck);
         content.Children.Add(MovesList());
         content.Children.Add(Buttons());

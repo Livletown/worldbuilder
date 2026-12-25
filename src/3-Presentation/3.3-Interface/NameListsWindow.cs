@@ -93,7 +93,7 @@ public sealed partial class NameListsWindow : Window
         Closed += (sender, e) => SaveOnce();
         Deactivated += (sender, e) => SaveWhenLeft();
         FillLists(working.Lists.Count > 0 ? working.Lists[0].Name : null);
-        statusText.Text = keeper.LoadProblem ?? "Lists are kept on this computer for every map. Give a culture value or a lineage a list in its window.";
+        statusText.Text = keeper.LoadProblem ?? "";
     }
 
     /// <summary>The library as it is in the window now (boxes included); used by tests.</summary>
@@ -121,7 +121,9 @@ public sealed partial class NameListsWindow : Window
         };
 
         DockPanel left = new DockPanel { Width = 360 };
-        TextBlock title = new TextBlock { Text = "Lists", FontWeight = FontWeight.Bold, Margin = new Thickness(0, 0, 0, 6) };
+        Control title = InfoButton.Beside(new TextBlock { Text = "Lists", FontWeight = FontWeight.Bold },
+            "Lists are kept on this computer for every map. Give a culture value or a lineage a list in its window. One name per line in the boxes on the right.");
+        title.Margin = new Thickness(0, 0, 0, 6);
         DockPanel.SetDock(title, Dock.Top);
         left.Children.Add(title);
         Control files = MakeFileButtons();  // NameListsWindowFiles.cs
@@ -213,7 +215,7 @@ public sealed partial class NameListsWindow : Window
         details.Children.Add(MakeNameRow(list));
         foreach ((NameKind kind, string words) in Parts)
         {
-            details.Children.Add(new TextBlock { Text = words + " (one per line, " + list.Names(kind).Count + ")", FontWeight = FontWeight.SemiBold });
+            details.Children.Add(new TextBlock { Text = words + " (" + list.Names(kind).Count + ")", FontWeight = FontWeight.SemiBold });
             TextBox box = new TextBox { Text = NameList.ToLines(list.Names(kind)), PlaceholderText = words, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, Height = 96 };
             boxes[kind] = box;
             details.Children.Add(box);

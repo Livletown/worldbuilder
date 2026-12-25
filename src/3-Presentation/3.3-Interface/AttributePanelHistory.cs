@@ -30,14 +30,9 @@ public sealed partial class AttributePanel
         List<string> lines = HistoryLines.For(session!.Editor.Timed, provinceId);
         if (lines.Count == 0)
         {
-            area.Children.Add(new TextBlock
-            {
-                Text = ShowsValuesToRead
-                    ? "No dated change."  // view mode (AttributePanelReading.cs): nothing can be set
-                    : "No dated change. Pick a date in the Date list and set a value: it then holds from that date on.",
-                TextWrapping = TextWrapping.Wrap,
-                Opacity = 0.7,
-            });
+            area.Children.Add(ShowsValuesToRead
+                ? new TextBlock { Text = "No dated change.", Opacity = 0.7 }  // view mode (AttributePanelReading.cs): nothing can be set
+                : InfoButton.Line("No dated change: pick a date, then set a value.", "The value then holds from the date picked in the Date list on.", 0.7));
         }
 
         foreach (string line in lines)

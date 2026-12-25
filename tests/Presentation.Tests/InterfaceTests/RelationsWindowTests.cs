@@ -52,7 +52,7 @@ public sealed class RelationsWindowTests
             _ = StatesWindow.ShowAsync(window, session, "at-s", "st-a", message => { });
             Dispatcher.UIThread.RunJobs();
             Window states = Assert.Single(window.OwnedWindows);
-            Assert.Contains(CharactersWindowTests.Texts(states), text => text.StartsWith("No kind of relation yet."));
+            Assert.Contains(CharactersWindowTests.Texts(states), text => text.StartsWith("No kind of relation yet"));
 
             // A kind.
             CharactersWindowTests.FindBox(states, "Name, for example Alliance").Text = "Alliance";

@@ -107,7 +107,7 @@ public sealed class LastFourListsReviewTests
             _ = StatesWindow.ShowAsync(main, session, "at-s", "st-f", message => { });
             Dispatcher.UIThread.RunJobs();
             Window window = Assert.Single(main.OwnedWindows);
-            window.Height = 1400;
+            window.Height = 700;  // small on purpose: the list must be scrolled to before a click reaches it
             ObjectBrowser leagues = LeaguesOf(window);
             Assert.Equal(new[] { "Alpine pact", "Rhone league" }, Lines(leagues));  // the Hansa stays hidden
             leagues.SearchText = "alp";

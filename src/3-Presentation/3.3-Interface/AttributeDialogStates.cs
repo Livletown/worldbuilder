@@ -22,13 +22,9 @@ public sealed partial class AttributeDialog
     // The kinds of link, rebuilt when one is added or removed.
     private void FillStatesArea()
     {
-        kindArea.Children.Add(new TextBlock
-        {
-            Text = "States can lie inside other states, at any depth. Each link between two states has a kind that you create here, "
-                + "for example Substate, Vassal or Tributary. States are made in the side panel (select provinces, type a new state's name) "
-                + "and in the States window, opened from the side panel.",
-            TextWrapping = TextWrapping.Wrap,
-        });
+        kindArea.Children.Add(InfoButton.Line("States inside states", "States can lie inside other states, at any depth. Each link between two states has a kind that you create here, "
+            + "for example Substate, Vassal or Tributary. States are made in the side panel (select provinces, type a new state's name) "
+            + "and in the States window, opened from the side panel."));
         kindArea.Children.Add(new TextBlock { Text = "Kinds of link:", FontWeight = FontWeight.SemiBold });
         foreach (LinkKindDraft kind in draft.LinkKinds)
         {

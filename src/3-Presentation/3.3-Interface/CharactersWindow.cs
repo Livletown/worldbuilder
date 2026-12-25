@@ -235,7 +235,7 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
         Character? person = session.Editor.Characters.Find(browser.SelectedRow?.Id);
         if (person == null)
         {
-            details.Children.Add(new TextBlock { Text = "Pick a character in the list, or type a new character's name under it. Ctrl+click or Shift+click picks several.", TextWrapping = TextWrapping.Wrap });
+            details.Children.Add(InfoButton.Line("Pick a character in the list.", "Or type a new character's name under the list. Ctrl+click or Shift+click picks several."));
             return;
         }
 

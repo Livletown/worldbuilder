@@ -70,11 +70,7 @@ public sealed partial class StatesWindow
         area.Children.Add(new TextBlock { Text = "Change its link:", Opacity = 0.8 });
         if (attribute.LinkKinds.Count == 0)
         {
-            area.Children.Add(new TextBlock
-            {
-                Text = "No kind of link yet: create some (for example Substate, Vassal) with Edit... in the attribute list.",
-                TextWrapping = TextWrapping.Wrap,
-            });
+            area.Children.Add(InfoButton.Line("No kind of link yet: add some with Edit... in the attribute list.", "For example Substate or Vassal."));
         }
 
         (ComboBox upperBox, List<string?> upperIds) = MakeUpperBox(attribute, state);

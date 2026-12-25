@@ -49,11 +49,7 @@ public sealed class StatePanelChoicesWindow : Window
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         StackPanel content = new StackPanel { Margin = new Thickness(20), Spacing = 6, MinWidth = 320, MaxWidth = 480 };
-        content.Children.Add(new TextBlock
-        {
-            Text = "Tick the attributes to show in the state panel. They are saved with the map.",
-            TextWrapping = TextWrapping.Wrap,
-        });
+        content.Children.Add(InfoButton.Line("Attributes to show:", "Tick the attributes to show in the state panel. They are saved with the map."));
         AddList(content, "About the state", book.StateAttributes, look, tick,
             "This map has no state attributes yet (States window, Attributes part).");
         AddList(content, "About its rulers", book.CharacterAttributes, look, tick,

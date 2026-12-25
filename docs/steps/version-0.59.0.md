@@ -2,7 +2,8 @@
 
 The project owner's request, after version 0.58.0: move the lists of
 functions, leagues, name lists and dates to the common list too. The map file
-format stays 1.30.
+format stays 1.30. Second request, before merging: replace the long
+explanations of buttons by an "i" to click on, in a lot of the app's windows.
 
 ## What was built
 These four lists now have the same search, "Group by", folders and subfolders
@@ -29,6 +30,20 @@ remove as the characters, lineages, states, groups and attributes.
 Where: `FunctionListCommands`, `LeagueListCommands`, `DateListCommands` (1.5);
 the folders of `NameLibrary` (1.10, which may now use 1.13) saved by
 `NameListsFile` (2.2, layout 1.2); the rest in 3.3 (see its README).
+
+## Explanations behind an "i"
+Long grey explanations beside buttons, check boxes, sliders and titles are now
+behind a small round "i" (`InfoButton`, 3.3). A click shows the text in a
+bubble; a click elsewhere or Escape closes the bubble only. It is used in about
+40 files: the bar of the tool in use, the side panels, and the windows of
+states, characters, lineages, functions, name lists, line styles, look of the
+map, attributes, export, dates and generated families.
+- **Rule for new windows**: a title or a button says what it is in a few
+  words; how it works, examples and side effects go in the "i".
+- **Still written in full**: problems, results, what is happening now (for
+  example "Click the second point"), the one thing to do when a list is empty,
+  and what would be lost.
+- Tips shown when the mouse rests on a button stay: they take no room.
 
 ## Inferred, not asked (say if you want otherwise)
 - A copied function has no holders. It stays "head of state" only when it is
@@ -63,7 +78,9 @@ the folders of `NameLibrary` (1.10, which may now use 1.13) saved by
 Model: removing, pasting several functions, leagues, dates; name lists in
 folders. Storage: folders of name lists saved, read, left out when broken.
 Windows (`LastFourListsTests`): each of the four lists grouped, filtered,
-copied, removed and undone with the real mouse and keys.
+copied, removed and undone with the real mouse and keys. The "i"
+(`InfoButtonTests`): opened by a click, closed by Escape without closing its
+window, hidden when there is nothing to explain.
 
 ## Review (separate session, without the writer's context)
 15 findings. Fixed: after names were typed, Delete on a folder of name lists
@@ -79,8 +96,20 @@ only: no question before deleting dates (above); renaming a name list and
 clicking another one at once loses that click, as before.
 Tests: `LastFourListsReviewTests`.
 
+A second review read the "i" change: 14 findings. Fixed: after the "i" of the
+timeline, Delete erased the selected provinces instead of the event; Escape
+could close the window instead of the bubble; the explanations of SVG could not
+be read while PNG was chosen; reading a second "i" took two clicks; the "i"
+lacked a text for screen readers; what to do in an empty list, and what is not
+kept, are written in full again; the tool settings no longer move when the tool
+changes; opening an "i" no longer loses a half-typed name. Written down only:
+in the main window a click that closes a bubble does nothing else, so that it
+never draws on the map (there, a second "i" still takes two clicks); a few
+files are slightly over 300 lines.
+
 ## What to try in the app
 1. "All dates...": "Group by: Hundred numbers", select a title, Ctrl+C, Ctrl+V, Delete.
 2. States window, details of a state: pick a league, "Join".
 3. Functions window: "Group by: Held or vacant", then step through the dates.
 4. Map > Name lists...: Ctrl+click two lists, "Actions", "New folder...", then Ctrl+Z.
+5. Click an "i", for example beside the name of the tool in use, then Escape.

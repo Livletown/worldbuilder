@@ -28,7 +28,7 @@ public sealed class PickOneDialog : Window
     private readonly ComboBox list = new ComboBox { MinWidth = 300 };
 
     // Internal (not private) so tests can make the window without showing it.
-    internal PickOneDialog(string title, string question, IReadOnlyList<string> entries, string okText)
+    internal PickOneDialog(string title, string question, IReadOnlyList<string> entries, string okText, string info = "")
     {
         Title = title;
         SizeToContent = SizeToContent.WidthAndHeight;
@@ -48,7 +48,7 @@ public sealed class PickOneDialog : Window
         row.Children.Add(ok);
         row.Children.Add(cancel);
         StackPanel content = new StackPanel { Margin = new Thickness(20), Spacing = 12, MaxWidth = 480 };
-        content.Children.Add(new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap });
+        content.Children.Add(InfoButton.Line(question, info));  // no "i" without explanation
         content.Children.Add(list);
         content.Children.Add(row);
         Content = content;
@@ -66,10 +66,11 @@ public sealed class PickOneDialog : Window
     /// <param name="question">The question above the list.</param>
     /// <param name="entries">The entries of the list; the first is preselected.</param>
     /// <param name="okText">The text of the OK button, such as "Make states".</param>
+    /// <param name="info">An explanation shown by an "i" under the question, or "".</param>
     /// <returns>The index of the entry picked, or -1 when the user cancelled.</returns>
-    public static async Task<int> AskAsync(Window owner, string title, string question, IReadOnlyList<string> entries, string okText)
+    public static async Task<int> AskAsync(Window owner, string title, string question, IReadOnlyList<string> entries, string okText, string info = "")
     {
-        PickOneDialog dialog = new PickOneDialog(title, question, entries, okText);
+        PickOneDialog dialog = new PickOneDialog(title, question, entries, okText, info);
         int? picked = await ToolWindows.AskAsync<int?>(dialog, owner);
         return picked ?? -1;
     }

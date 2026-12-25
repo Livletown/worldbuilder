@@ -46,7 +46,7 @@ public sealed class NewValueDialog : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         StackPanel content = new StackPanel { Margin = new Thickness(16), Spacing = 8 };
-        content.Children.Add(new TextBlock { Text = "Name:" });
+        content.Children.Add(InfoButton.Line("Name:", "After OK, Paint paints with it at once (Ctrl+Z takes it away)."));
         nameBox.Text = draft.Name;
         nameBox.TextChanged += (sender, e) => draft.Name = nameBox.Text ?? "";
         content.Children.Add(nameBox);
@@ -56,10 +56,9 @@ public sealed class NewValueDialog : Window
             content.Children.Add(MakeLargerRow(draft.LargerLevel));
         }
 
-        CheckBox favourite = new CheckBox { Content = "Favourite (★): always listed in the Paint row", IsChecked = draft.Favourite };
+        CheckBox favourite = new CheckBox { Content = "Favourite (★)", IsChecked = draft.Favourite };
         favourite.IsCheckedChanged += (sender, e) => draft.Favourite = favourite.IsChecked == true;
-        content.Children.Add(favourite);
-        content.Children.Add(new TextBlock { Text = "After OK, Paint paints with it at once (Ctrl+Z takes it away).", Opacity = 0.7, TextWrapping = TextWrapping.Wrap });
+        content.Children.Add(InfoButton.Beside(favourite, "Always listed in the Paint row."));
         content.Children.Add(problemText);
         content.Children.Add(MakeButtons());
         Content = content;

@@ -55,8 +55,7 @@ public sealed class InkscapeLayoutTests
                 Assert.True(wanted == window.FindControl<Control>(group)!.IsVisible, group);
             }
 
-            TextBlock hint = window.FindControl<TextBlock>("ToolHintText")!;
-            Assert.Equal(shown == null, hint.IsVisible);
+            Assert.Equal(ToolHelp.Describe(tool), window.FindControl<InfoButton>("ToolInfo")!.Info);
             Assert.Equal(ToolHelp.NameOf(tool), window.FindControl<TextBlock>("ToolNameText")!.Text);
         }
         finally

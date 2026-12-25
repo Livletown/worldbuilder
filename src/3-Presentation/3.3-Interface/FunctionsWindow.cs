@@ -241,11 +241,9 @@ public sealed partial class FunctionsWindow : Window
         StateFunction? function = shownFunctionId == null ? null : session.Editor.Characters.FindFunction(shownFunctionId);
         if (function == null)
         {
-            right.Children.Add(new TextBlock
-            {
-                Text = session.Editor.Characters.FunctionsOf(stateId).Count > 0 ? "Pick a function in the list." : "This state has no function yet. Type one under the list: the first is the head of state (the ruler), for example \"King\".",
-                TextWrapping = TextWrapping.Wrap,
-            });
+            right.Children.Add(session.Editor.Characters.FunctionsOf(stateId).Count > 0
+                ? new TextBlock { Text = "Pick a function in the list." }
+                : InfoButton.Line("No function yet: type one under the list.", "The first is the head of state (the ruler), for example \"King\"."));
             return;
         }
 

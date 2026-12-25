@@ -219,7 +219,7 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
         Lineage? lineage = session.Editor.Characters.FindLineage(browser.SelectedRow?.Id);
         if (lineage == null)
         {
-            details.Children.Add(new TextBlock { Text = "Pick a lineage in the list, or type a new lineage's name under it. Ctrl+click or Shift+click picks several.", TextWrapping = TextWrapping.Wrap });
+            details.Children.Add(InfoButton.Line("Pick a lineage in the list.", "Or type a new lineage's name under the list. Ctrl+click or Shift+click picks several."));
             return;
         }
 

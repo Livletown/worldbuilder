@@ -47,7 +47,14 @@ internal sealed class TypedValueBox
         Box.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         if (enterOnly)
         {
-            Box.LostFocus += (sender, e) => Box.Text = shown;
+            Box.LostFocus += (sender, e) =>
+            {
+                // Reading an explanation (the "i") in the middle of typing keeps the typing.
+                if (e.NewFocusedElement is not InfoButton)
+                {
+                    Box.Text = shown;
+                }
+            };
         }
         else
         {

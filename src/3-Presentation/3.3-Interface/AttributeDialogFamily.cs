@@ -30,22 +30,17 @@ public sealed partial class AttributeDialog
 {
     private void FillFamilyArea()
     {
-        kindArea.Children.Add(new TextBlock
-        {
-            Text = "Name the levels yourself, largest at the top (for example Empire, Region, Area). Each level is a map mode. "
-                + "Put provinces in groups from the side panel. Removing a group moves its provinces to the larger group it was in (Ctrl+Z brings it back).",
-            TextWrapping = TextWrapping.Wrap,
-        });
+        kindArea.Children.Add(InfoButton.Line("Levels, largest at the top:", "Name the levels yourself, for example Empire, Region, Area. Each level is a map mode. "
+            + "Put provinces in groups from the side panel. Removing a group moves its provinces to the larger group it was in (Ctrl+Z brings it back)."));
 
         // Format 1.11 (the project owner's choice after 0.18.0): a group may
         // lie in several larger groups; the larger level's map shows stripes.
-        CheckBox overlap = new CheckBox { Content = "A group may lie in several larger groups (overlapping)", IsChecked = draft.GroupsMayOverlap };
+        CheckBox overlap = new CheckBox { Content = "Overlapping groups", IsChecked = draft.GroupsMayOverlap };
         overlap.IsCheckedChanged += (sender, e) => draft.GroupsMayOverlap = overlap.IsChecked == true;
-        ToolTip.SetTip(overlap, "Then, in the group list, \"Also in\" adds other larger groups. Their provinces belong to each; the larger level's map shows them striped. "
-            + "Unticking it removes those extra links (Ctrl+Z brings them back).");
-        kindArea.Children.Add(overlap);
+        kindArea.Children.Add(InfoButton.Beside(overlap, "A group may then lie in several larger groups: in the group list, \"Also in\" adds other larger groups. Their provinces belong to each; the larger level's map shows them striped. "
+            + "Unticking it removes those extra links (Ctrl+Z brings them back)."));
 
-        Button larger = new Button { Content = "Add a larger level (on top)" };
+        Button larger = new Button { Content = "Add a larger level" };
         larger.Click += (sender, e) =>
         {
             draft.AddLevel(true);
@@ -59,7 +54,7 @@ public sealed partial class AttributeDialog
             kindArea.Children.Add(MakeLevelBlock(draft.Levels[i], i));
         }
 
-        Button smaller = new Button { Content = "Add a smaller level (at the bottom)" };
+        Button smaller = new Button { Content = "Add a smaller level" };
         smaller.Click += (sender, e) =>
         {
             draft.AddLevel(false);
@@ -112,14 +107,14 @@ public sealed partial class AttributeDialog
         if (index > 0)
         {
             Button insert = new Button { Content = "Insert a level below this one" };
-            ToolTip.SetTip(insert, "On OK, each group of this level with smaller groups inside gets one group on the new level, "
-                + "with its name and colour, so no province leaves a group. Rename, merge or split them afterwards.");
+            string insertInfo = "On OK, each group of this level with smaller groups inside gets one group on the new level, "
+                + "with its name and colour, so no province leaves a group. Rename, merge or split them afterwards.";
             insert.Click += (sender, e) =>
             {
                 draft.InsertLevelBelow(level);
                 FillKindArea();
             };
-            block.Children.Add(insert);
+            block.Children.Add(InfoButton.Beside(insert, insertInfo));
         }
 
         return frame;

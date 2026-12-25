@@ -34,8 +34,8 @@ public static class SeveralSelected
         ArgumentNullException.ThrowIfNull(details);
         ArgumentNullException.ThrowIfNull(names);
         ArgumentNullException.ThrowIfNull(effects);
-        details.Children.Add(new TextBlock { Text = names.Count + " " + plural + " selected", FontWeight = FontWeight.SemiBold, FontSize = 16 });
-        details.Children.Add(Wrapped("Ctrl+click in the list adds or takes out one. \"Actions\" under the list (or a right-click) copies them, puts them in a folder...", 0.75));
+        details.Children.Add(InfoButton.Beside(new TextBlock { Text = names.Count + " " + plural + " selected", FontWeight = FontWeight.SemiBold, FontSize = 16 },
+            "Ctrl+click in the list adds or takes out one. \"Actions\" under the list (or a right-click) copies them, puts them in a folder..."));
         List<string> lines = new List<string>();
         for (int i = 0; i < names.Count && i < NamesListed; i++)
         {

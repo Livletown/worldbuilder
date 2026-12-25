@@ -80,19 +80,19 @@ public sealed partial class MainWindow
         RiverWidthSlider.IsEnabled = channel;
         if (channel)
         {
-            RiverHint.Text = "Draw from out at sea into the land: the end on land is pointed, like a fjord.";
+            RiverHint.Info = "Draw from out at sea into the land: the end on land is pointed, like a fjord.";
         }
         else if (split)
         {
-            RiverHint.Text = "The river will cut the provinces it crosses (a split river does not stick to borders).";
+            RiverHint.Info = "The river will cut the provinces it crosses (a split river does not stick to borders).";
         }
         else if (magnet)
         {
-            RiverHint.Text = "Lines drawn with the pen near the river will follow it.";
+            RiverHint.Info = "Lines drawn with the pen near the river will follow it.";
         }
         else
         {
-            RiverHint.Text = "The river is only drawn on top of the map.";
+            RiverHint.Info = "The river is only drawn on top of the map.";
         }
     }
 }

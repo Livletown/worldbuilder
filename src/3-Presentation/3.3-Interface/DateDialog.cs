@@ -37,9 +37,9 @@ public sealed class DateDialog : Window
         numberBox.Text = DateDraft.NumberText(existing == null ? suggestedNumber : existing.Order);
 
         StackPanel content = new StackPanel { Margin = new Thickness(16), Spacing = 8 };
-        content.Children.Add(new TextBlock { Text = "Label, in any words or calendar (for example \"Year 1066\" or \"Third Age 3019\"):", TextWrapping = TextWrapping.Wrap });
+        content.Children.Add(InfoButton.Line("Label:", "Any words, in any calendar, for example \"Year 1066\" or \"Third Age 3019\"."));
         content.Children.Add(labelBox);
-        content.Children.Add(new TextBlock { Text = "Number that puts the dates in order (may be negative, for example -250):", TextWrapping = TextWrapping.Wrap });
+        content.Children.Add(InfoButton.Line("Number:", "It puts the dates in order. It may be negative, for example -250."));
         content.Children.Add(numberBox);
         content.Children.Add(problemText);
         content.Children.Add(MakeButtons());

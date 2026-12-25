@@ -223,8 +223,8 @@ public sealed partial class MainWindow
             names.Add(category.Name + " (" + category.Choices.Count + " values)");
         }
 
-        int picked = await PickOneDialog.AskAsync(this, "Make states", "Each value of the category becomes a state with the same name, "
-            + "colour and provinces, at every date. The category itself stays until you delete it. Which category?", names, "Next");
+        int picked = await PickOneDialog.AskAsync(this, "Make states", "Which category becomes states?", names, "Next",
+            "Each value of the category becomes a state with the same name, colour and provinces, at every date. The category itself stays until you delete it.");
         if (picked < 0)
         {
             return;

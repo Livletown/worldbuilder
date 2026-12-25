@@ -34,8 +34,8 @@ public sealed partial class AttributePanel : UserControl
     private readonly ContentControl attributeArea = new ContentControl();  // holds attributeList
     private ObjectBrowser? attributeList;  // the list common to all objects (subset 3.5), or null without a map
 
-    // The part hidden in view mode (AttributePanelReading.cs): the text
-    // above the list, the list, its buttons and the line under them.
+    // The part hidden in view mode (AttributePanelReading.cs): the "i"
+    // of the title, the list, its buttons and the line under them.
     private readonly List<Control> editingPart = new List<Control>();
     private EditingSession? session;
 
@@ -47,13 +47,11 @@ public sealed partial class AttributePanel : UserControl
     public AttributePanel()
     {
         StackPanel content = new StackPanel { Margin = new Thickness(8), Spacing = 6 };
-        content.Children.Add(new TextBlock { Text = "Attributes", FontWeight = FontWeight.Bold });
-        editingPart.Add(new TextBlock
-        {
-            Text = "Create your own (culture, population...). Each one is a map mode.",
-            TextWrapping = TextWrapping.Wrap,
-            Opacity = 0.7,
-        });
+        InfoButton info = new InfoButton("Create your own (culture, population...). Each one is a map mode.");
+        StackPanel title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        title.Children.Add(new TextBlock { Text = "Attributes", FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Center });
+        title.Children.Add(info);
+        content.Children.Add(title);
         editingPart.Add(attributeArea);
         editingPart.Add(MakeListButtons());
         editingPart.Add(new Separator { Margin = new Thickness(0, 6) });
@@ -62,6 +60,7 @@ public sealed partial class AttributePanel : UserControl
             content.Children.Add(control);
         }
 
+        editingPart.Add(info);  // already placed, beside the title
         content.Children.Add(selectionArea);
         Content = new ScrollViewer { Content = content };
     }

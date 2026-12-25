@@ -20,7 +20,6 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Avalonia.Media;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Presentation.ObjectLists;
 
@@ -60,7 +59,8 @@ public sealed class CharacterChooserWindow : Window
         content.Children.Add(buttons);
         if (note.Length > 0)
         {
-            TextBlock noteText = new TextBlock { Text = note, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+            Control noteText = InfoButton.Line(note, "Whatever year is typed in the filter above. You can change it afterwards in the table.", 0.75);
+            noteText.Margin = new Thickness(0, 6, 0, 0);
             DockPanel.SetDock(noteText, Dock.Bottom);
             content.Children.Add(noteText);
         }
@@ -102,7 +102,7 @@ public sealed class CharacterChooserWindow : Window
         {
             filter.StartWithDate(start.Value);
             title = "Who holds " + functionName + " from " + CharacterDate.NumberText(start.Value) + "?";
-            note = "The new holder starts in " + CharacterDate.NumberText(start.Value) + ", whatever year is typed above. You can change it afterwards in the table.";
+            note = "The new holder starts in " + CharacterDate.NumberText(start.Value) + ".";
         }
 
         // Without a date in the filter, "alive, 34" is told when the new holder starts, else at the date shown.

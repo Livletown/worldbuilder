@@ -125,7 +125,7 @@ public sealed class SpanDialog : Window
         content.Children.Add(typedValueBox);
         content.Children.Add(new TextBlock { Text = "From the date:" });
         content.Children.Add(fromBox);
-        content.Children.Add(new TextBlock { Text = "Until the date (from it on, the old values come back):", TextWrapping = TextWrapping.Wrap });
+        content.Children.Add(InfoButton.Line("Until the date:", "From this date on, the old values come back."));
         content.Children.Add(untilBox);
         content.Children.Add(summaryText);
         content.Children.Add(problemText);

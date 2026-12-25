@@ -2,7 +2,8 @@
 //
 // WHAT: the name, key and one-line help of every tool, in one table. The
 // window uses it for the tool controls bar (the tool's name), the Tools
-// menu (name and key) and the message line when a tool is picked.
+// menu (name and key), the message line when a tool is picked and the "i"
+// beside the name of the tool in use.
 //
 // WHY ONE TABLE: before step 13 these texts were spread over a long chain
 // of "if" in the toolbar code; a table keeps each tool's words together,
@@ -63,7 +64,7 @@ public static class ToolHelp
         return string.Empty;
     }
 
-    /// <summary>The tool's one-line help, shown in the message line when it is picked.</summary>
+    /// <summary>The tool's one-line help, shown in the message line when it is picked and by the "i" beside its name.</summary>
     /// <param name="tool">The tool.</param>
     /// <returns>The help text; "" for an unknown tool.</returns>
     public static string Describe(ToolChoice tool)
