@@ -275,6 +275,76 @@ public sealed class CharacterSelectionTests
         });
     }
 
+    [AvaloniaFact]
+    public void People_alive_at_any_date_are_listed_and_selected()
+    {
+        WithWindow(null, (editor, characters) =>
+        {
+            editor.Execute(new ChangeCharacterCommand(editor.Characters.Find("odo")! with { Death = new CharacterDate(1070, "") }));
+            editor.Execute(new ChangeCharacterCommand(editor.Characters.Find("hugh")! with { Birth = new CharacterDate(1040, "") }));
+            foreach (string id in new[] { "anna", "berta", "emil", "karl" })
+            {
+                editor.Execute(new ChangeCharacterCommand(editor.Characters.Find(id)! with { Birth = new CharacterDate(1200, "") }));
+            }
+
+            editor.Execute(new AddDateCommand(new HistoryDate("dt-1020", "The Long Winter", 1020)));
+            editor.Execute(new AddDateCommand(new HistoryDate("dt-1090", "Year 1090", 1090)));
+            Dispatcher.UIThread.RunJobs();
+            ComboBox alive = AliveBox(characters);
+            Assert.Equal(new[] { "at any time", "at the date shown", "at a number...", "at The Long Winter", "at Year 1090" }, alive.ItemsSource!.Cast<string>());
+
+            // A date of the map, by its name; the list tells the ages at that date.
+            Choose(alive, 3);
+            Assert.Equal(new[] { "odo" }, Shown(characters));
+            Assert.Equal("alive, 10", Browser(characters).ShownRows[0].AliveText);
+            Choose(alive, 4);
+            Assert.Equal(new[] { "hugh" }, Shown(characters));
+
+            // Any number typed; a mistake keeps everyone and says so.
+            Choose(alive, 2);
+            Assert.Equal(6, Shown(characters).Length);
+            TextBox number = CharactersWindowTests.FindBox(characters, "a year, such as 1066");
+            Assert.True(number.IsVisible);
+            number.Text = "1050";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "hugh", "odo" }, Shown(characters));
+            CharactersWindowTests.Press(characters, "Select all shown");
+            Assert.Equal(new[] { "hugh", "odo" }, Browser(characters).SelectedIds);
+            number.Text = "105o";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(6, Shown(characters).Length);
+            Assert.Contains("Not a number: everyone is listed.", CharactersWindowTests.Texts(characters));
+
+            // The date shown is followed when it changes.
+            Choose(alive, 1);
+            Assert.Contains("No date is shown on the map: everyone is listed.", CharactersWindowTests.Texts(characters));
+            editor.ShowDate("dt-1020");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "odo" }, Shown(characters));
+            editor.ShowDate("dt-1090");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "hugh" }, Shown(characters));
+
+            // The chosen date is deleted: no limit any more. "Clear" does the same.
+            Choose(alive, 3);
+            editor.Execute(new DeleteDateCommand("dt-1020"));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(0, alive.SelectedIndex);
+            Assert.Equal(6, Shown(characters).Length);
+            Choose(alive, 3);
+            Assert.Equal(new[] { "hugh" }, Shown(characters));
+            CharactersWindowTests.Press(characters, "Clear");
+            Assert.Equal(0, alive.SelectedIndex);
+            Assert.Equal(6, Shown(characters).Length);
+        });
+    }
+
+    private static void Choose(ComboBox box, int index)
+    {
+        box.SelectedIndex = index;
+        Dispatcher.UIThread.RunJobs();
+    }
+
     // Selecting and refreshing 5,000 people stays quick (each refresh once
     // searched the whole list for each selected person).
     [AvaloniaFact]
@@ -307,6 +377,8 @@ public sealed class CharacterSelectionTests
         WithWindow("odo", (editor, characters) =>
         {
             Boxes(characters)[0].SelectedIndex = 2;
+            Choose(AliveBox(characters), 2);
+            CharactersWindowTests.FindBox(characters, "a year, such as 1066").Text = "1066";
             CharactersWindowTests.Press(characters, "+ Attribute");
             CharactersWindowTests.Press(characters, "Select all shown");
             Dispatcher.UIThread.RunJobs();
@@ -370,10 +442,16 @@ public sealed class CharacterSelectionTests
         return Browser(characters).ShownRows.Select(row => row.Id).ToArray();
     }
 
-    // The filter's drop-down lists: the family, then two per attribute line.
+    // The filter's drop-down lists: the family, then two per attribute line ("Alive" apart: AliveBox).
     private static List<ComboBox> Boxes(CharactersWindow characters)
     {
-        return characters.GetLogicalDescendants().OfType<CharacterFilterPanel>().Single().GetLogicalDescendants().OfType<ComboBox>().ToList();
+        return characters.GetLogicalDescendants().OfType<CharacterFilterPanel>().Single().GetLogicalDescendants().OfType<ComboBox>()
+            .Where(box => box != AliveBox(characters)).ToList();
+    }
+
+    private static ComboBox AliveBox(CharactersWindow characters)
+    {
+        return characters.GetLogicalDescendants().OfType<CharacterAliveChooser>().Single().GetLogicalDescendants().OfType<ComboBox>().Single();
     }
 
     // A real mouse click on a person's row.

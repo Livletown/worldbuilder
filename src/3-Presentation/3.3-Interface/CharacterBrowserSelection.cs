@@ -8,7 +8,8 @@
 // longer selected, so an action never touches people who are not on
 // screen. After a CHANGE OF THE MAP (Reload), a single selected row stays
 // listed even when it no longer matches: someone given a lineage while the
-// list shows "No lineage" must not vanish while being edited. Several
+// list shows "No lineage" must not vanish while being edited (but when only
+// the date asked for in the filter moved, nobody was edited: they go). Several
 // selected rows get no such favour: those that no longer match are dropped,
 // so "Remove these 50 characters" always means 50 people who match.
 

@@ -2,6 +2,7 @@
 //
 // WHAT: the filter of the Characters window, under its search box:
 //   Family [Everyone v]  [x] With spouses  [+ Attribute]  [Clear]
+//   Alive [at any time v]                      any date (CharacterAliveChooser.cs)
 //   [Religion v] [Catholic v] [×]              one line per condition
 //   [x] Only values at the date shown          while there is a condition
 // "Family" offers everyone, the people without a lineage, and each lineage.
@@ -40,6 +41,7 @@ public sealed class CharacterFilterPanel : UserControl
     private readonly Button addCondition = new Button { Content = "+ Attribute" };
     private readonly Button clear = new Button { Content = "Clear", IsEnabled = false };
     private readonly CheckBox atShownDate = new CheckBox { Content = "Only values at the date shown", IsVisible = false };
+    private readonly CharacterAliveChooser alive;
     private readonly StackPanel conditionLines = new StackPanel { Spacing = 4 };
     private readonly List<CharacterFilterLine> lines = new List<CharacterFilterLine>();
     private List<string> lineageIds = new List<string>();  // in the order of the "Family" list
@@ -52,6 +54,8 @@ public sealed class CharacterFilterPanel : UserControl
     {
         ArgumentNullException.ThrowIfNull(session);
         this.session = session;
+        alive = new CharacterAliveChooser(session.Editor);
+        alive.Changed += (sender, e) => Tell();
         ToolTip.SetTip(withSpouses, "Also keeps the husbands and wives of the family who have no parents, other marriages or other children on the map.");
         ToolTip.SetTip(atShownDate, "Ticked: the value a person has at the date shown in the main window. Not ticked: any value they have at some time.");
         familyBox.SelectionChanged += (sender, e) => Tell();
@@ -77,6 +81,7 @@ public sealed class CharacterFilterPanel : UserControl
 
         StackPanel layout = new StackPanel { Margin = new Thickness(0, 6, 0, 2) };
         layout.Children.Add(firstLine);
+        layout.Children.Add(alive);
         layout.Children.Add(conditionLines);
         layout.Children.Add(atShownDate);
         Content = layout;
@@ -85,6 +90,12 @@ public sealed class CharacterFilterPanel : UserControl
 
     /// <summary>Raised when the user changed the filter.</summary>
     public event EventHandler? Changed;
+
+    /// <summary>The number at which the listed people must be alive, or null when the filter does not ask for it.</summary>
+    public double? AliveAt
+    {
+        get { return alive.Number; }
+    }
 
     /// <summary>The filter as the controls say.</summary>
     public CharacterFilter Filter
@@ -98,6 +109,7 @@ public sealed class CharacterFilterPanel : UserControl
                 NoLineage = family == NoLineageIndex,
                 LineageId = family > NoLineageIndex ? lineageIds[family - NoLineageIndex - 1] : null,
                 WithSpouses = withSpouses.IsChecked == true,
+                AliveAt = alive.Number,
                 Conditions = lines.ConvertAll(line => line.Condition),
                 At = atShownDate.IsChecked == true ? shown : null,
             };
@@ -121,6 +133,7 @@ public sealed class CharacterFilterPanel : UserControl
         filling = true;
         familyBox.SelectedIndex = EveryoneIndex;
         atShownDate.IsChecked = false;
+        alive.Clear();
         filling = false;
         ShowWhatApplies();
     }
@@ -162,6 +175,7 @@ public sealed class CharacterFilterPanel : UserControl
 
         List<AttributeDefinition> offered = OfferedAttributes();
         filling = true;
+        alive.Follow();
         foreach (CharacterFilterLine line in new List<CharacterFilterLine>(lines))
         {
             if (!line.Follow(offered))
@@ -191,7 +205,7 @@ public sealed class CharacterFilterPanel : UserControl
     private void ShowWhatApplies()
     {
         withSpouses.IsEnabled = familyBox.SelectedIndex > NoLineageIndex;
-        clear.IsEnabled = familyBox.SelectedIndex > EveryoneIndex || lines.Count > 0;
+        clear.IsEnabled = familyBox.SelectedIndex > EveryoneIndex || alive.IsUsed || lines.Count > 0;
         addCondition.IsEnabled = OfferedAttributes().Count > 0;
         atShownDate.IsVisible = lines.Count > 0 && CharactersWindow.ShownNumber(session.Editor) != null;
     }

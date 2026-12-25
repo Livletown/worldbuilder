@@ -44,6 +44,7 @@ public sealed partial class CharacterBrowser : UserControl
     private List<CharacterRow> shown = new List<CharacterRow>();
     private readonly CharacterFilterPanel? filter;
     private HashSet<string>? filteredIds;  // the rows the filter keeps, or null for all
+    private double? filteredAliveAt;       // the date of that filter ("alive at"), or null for none
     private bool showing;          // true while the list or its selection is being set
     private List<string> reportedIds = new List<string>();  // the selected rows last told to the owner
 
@@ -95,6 +96,8 @@ public sealed partial class CharacterBrowser : UserControl
             filter.Changed += (sender, e) =>
             {
                 filteredIds = filter.KeptIds();
+                filteredAliveAt = filter.AliveAt;
+                allRows = rowsSource();  // the rows say how people are at the filter's date
                 Show();
             };
             DockPanel.SetDock(filter, Dock.Top);
@@ -156,10 +159,12 @@ public sealed partial class CharacterBrowser : UserControl
     /// <param name="selectId">The row to select afterwards, or null to keep the selected ones.</param>
     public void Reload(string? selectId = null)
     {
-        allRows = rowsSource();
         filteredIds = filter?.KeptIds();
+        allRows = rowsSource();
+        bool dateMoved = filter?.AliveAt != filteredAliveAt;  // "alive at the date shown", and another date is shown now
+        filteredAliveAt = filter?.AliveAt;
         IReadOnlyList<string> selected = SelectedIds;
-        Show(selected.Count == 1 ? selected[0] : null);
+        Show(selected.Count == 1 && !dateMoved ? selected[0] : null);
         if (selectId != null)
         {
             SelectRows(new HashSet<string>(StringComparer.Ordinal) { selectId });

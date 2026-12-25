@@ -64,6 +64,26 @@ public sealed class CharacterFilterTests
     }
 
     [Fact]
+    public void The_date_keeps_the_people_alive_then_and_unknown_dates_count_as_alive()
+    {
+        CharacterBook book = CharacterBook.Empty.WithLineage(Capet).WithMany(
+            new[]
+            {
+                new Character("odo", "Odo") { Birth = new CharacterDate(1000, ""), Death = new CharacterDate(1050, ""), LineageId = "ln-capet" },
+                new Character("hugh", "Hugh") { Birth = new CharacterDate(1030, ""), LineageId = "ln-capet" },
+                new Character("old", "Old") { Death = new CharacterDate(1010, "") },
+                new Character("vague", "Vague"),
+            },
+            new List<Marriage>());
+        Assert.False(new CharacterFilter { AliveAt = 1000 }.KeepsEveryone);
+        Assert.Equal(new[] { "old", "vague" }, Sorted(new CharacterFilter { AliveAt = 999 }.Matching(book)));
+        Assert.Equal(new[] { "odo", "old", "vague" }, Sorted(new CharacterFilter { AliveAt = 1000 }.Matching(book)));
+        Assert.Equal(new[] { "hugh", "odo", "vague" }, Sorted(new CharacterFilter { AliveAt = 1049 }.Matching(book)));
+        Assert.Equal(new[] { "hugh", "vague" }, Sorted(new CharacterFilter { AliveAt = 1050 }.Matching(book)));  // the year of the death is excluded
+        Assert.Equal(new[] { "hugh" }, Sorted(new CharacterFilter { AliveAt = 1050, LineageId = "ln-capet" }.Matching(book)));
+    }
+
+    [Fact]
     public void Attribute_conditions_look_at_any_value_or_at_the_one_in_force()
     {
         CharacterBook book = Family()

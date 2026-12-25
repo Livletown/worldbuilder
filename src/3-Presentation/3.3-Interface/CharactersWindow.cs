@@ -73,10 +73,12 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
         Width = 960;
         Height = 680;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        CharacterFilterPanel filter = new CharacterFilterPanel(session);
         browser = new CharacterBrowser(
-            () => CharacterListing.RowsOf(session.Editor.Characters, ShownNumber(session.Editor)),
+            // "alive, 34" in the list is told at the date asked for in the filter, else at the date shown.
+            () => CharacterListing.RowsOf(session.Editor.Characters, filter.AliveAt ?? ShownNumber(session.Editor)),
             "character",
-            new CharacterFilterPanel(session));
+            filter);
         browser.SelectionChanged += (sender, e) =>
         {
             // Typed but unsaved fields of the person left are kept (CharactersWindowFields.cs).
