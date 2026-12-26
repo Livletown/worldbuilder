@@ -1,8 +1,8 @@
 // AttributePanelReading.cs (subset 3.3 Interface)
 //
 // WHAT: another part of the attribute panel ("partial class"): how the
-// panel looks while the map is in view mode (0.48.1). The list of
-// attributes and its New / Edit / Delete buttons are hidden, and the
+// panel looks while the map is in view mode (0.48.1). The tab of the list
+// of attributes is hidden (MainWindowViewMode.cs), and the
 // selected provinces and cities are shown as plain lines to read:
 // "Culture: Breton", one line per level of a group family, the state with
 // its place ("Dijon, a substate of Burgundy"), its flag and the holders of
@@ -28,17 +28,6 @@ public sealed partial class AttributePanel
     public bool ShowsValuesToRead
     {
         get { return session != null && session.Editor.ViewMode; }
-    }
-
-    // Hides the editing part (the attribute list and its buttons) in view
-    // mode, shows it otherwise.
-    private void ShowEditingPart()
-    {
-        bool editing = !ShowsValuesToRead;
-        foreach (Control control in editingPart)
-        {
-            control.IsVisible = editing;
-        }
     }
 
     // The selection as lines to read (view mode). "selected" holds at least one ID.

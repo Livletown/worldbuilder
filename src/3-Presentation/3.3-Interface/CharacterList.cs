@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.ListFolders;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -127,7 +128,7 @@ public static class CharacterList
                 () =>
                 {
                     List<Character> people = CharacterCopies.OfCharacters(from.Book, from.Ids, Session.Editor.Characters, out List<Marriage> marriages, out newIds);
-                    return Session.Editor.Execute(new AddFamilyCommand(people, marriages, "Paste " + people.Count + " character(s)"));
+                    return Session.Editor.Execute(new AddFamilyCommand(people, marriages, "Paste " + CountWords.Of(people.Count, "character")));
                 },
                 () => newIds,
                 folderId);

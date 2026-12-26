@@ -12,6 +12,7 @@
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.EditingTools;
 
@@ -92,7 +93,7 @@ public sealed partial class ShapeTool
             return name.Length > 0 ? "\"" + name + "\"" : "the province";
         }
 
-        return provinceIds.Count + " provinces";
+        return CountWords.Of(provinceIds.Count, "province");
     }
 
     // A click with no drag on the map, away from nodes and segments: start

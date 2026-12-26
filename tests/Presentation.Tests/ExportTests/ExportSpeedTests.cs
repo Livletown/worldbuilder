@@ -52,7 +52,7 @@ public sealed class ExportSpeedTests
 
         StringBuilder report = new StringBuilder();
         report.AppendLine("Export speed (" + DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ", " + Environment.OSVersion + ")");
-        report.AppendLine("5,000 provinces, 101 layers (starting values + 100 dates), one category attribute.");
+        report.AppendLine("5,000 provinces, 101 layers (start + 100 dates), one category attribute.");
         report.AppendLine(string.Format(CultureInfo.InvariantCulture, "PNG 4,000 px wide: {0:0.00} s, {1:0.0} MB", pngSeconds, png.Length / 1e6));
         report.AppendLine(string.Format(CultureInfo.InvariantCulture, "SVG every date, values stored: {0:0.00} s, {1:0.0} MB", svgSeconds, svg.Length / 1e6));
         string folder = Path.Combine(MapImages.RepositoryFolder(), "artifacts", "visual-tests");

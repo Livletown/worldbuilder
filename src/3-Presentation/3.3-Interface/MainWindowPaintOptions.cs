@@ -89,7 +89,7 @@ public sealed partial class MainWindow
             return "";
         }
 
-        return "No favourites yet: tick All, pick a value and star it (☆)";
+        return "No favourites yet: tick All, pick a value and star it";
     }
 
     private bool HasFavourite(AttributeDefinition attribute)

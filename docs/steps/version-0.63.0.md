@@ -1,4 +1,4 @@
-# Report: version 0.61.0, a music library (26 December 2026)
+# Report: version 0.63.0, a music library (26 December 2026)
 
 The project owner's request: far more music than the two first tracks, and by
 several composers. The map file format does not change.

@@ -117,7 +117,7 @@ public sealed partial class ShapeTool
             }
         }
 
-        result ??= CommandResult.Refused("Edit shape", "nothing to change.");
+        result ??= CommandResult.Refused("Reshape", "nothing to change.");
         StatusMessage?.Invoke(this, result.WasDone ? done + "." : "Not done: " + result.RefusalReason);
         return result;
     }
@@ -132,7 +132,7 @@ public sealed partial class ShapeTool
         }
         catch (Exception problem)
         {
-            return CommandResult.Refused("Edit shape", "internal error: " + problem.Message);
+            return CommandResult.Refused("Reshape", "internal error: " + problem.Message);
         }
     }
 

@@ -45,7 +45,7 @@ public sealed class PasteNamesTests
             Assert.StartsWith("2 names: Smith, Brook", paste.Preview);
 
             paste.TargetIndex = 3;
-            Assert.Equal("Family names (lineage names)", PasteNamesWindow.TargetWords[3]);
+            Assert.Equal("Dynasty names", PasteNamesWindow.TargetWords[3]);
             Assert.Equal(new[] { NameKind.LineageName }, paste.ChosenKinds);
             paste.TargetIndex = 2;
             Assert.Equal(new[] { NameKind.MaleFirstName, NameKind.FemaleFirstName }, paste.ChosenKinds);
@@ -103,7 +103,7 @@ public sealed class PasteNamesTests
 
             // Without its window: family names.
             string message = lists.AddNames(new List<NameKind> { NameKind.LineageName }, new[] { "Smith", "Brook" });
-            Assert.Equal("Names added: 2 to Lineage names (dynasties, houses) (names already there are not added twice).", message);
+            Assert.Equal("Names added: 2 to Dynasty names (names already there are not added twice).", message);
 
             CharactersWindowTests.Press(lists, "Close");
             Assert.Equal(new[] { "Smith", "Brook" }, keeper.Library.Find("Runian names")!.Names(NameKind.LineageName));

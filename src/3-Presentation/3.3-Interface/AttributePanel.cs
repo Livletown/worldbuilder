@@ -1,10 +1,16 @@
 // AttributePanel.cs (subset 3.3 Interface)
 //
-// WHAT: the side panel on the right of the window (step 7), in two parts:
-//   1. "Attributes": the attributes the user created, with New, Edit and
-//      Delete buttons (this file);
-//   2. "Selected provinces": the name and the values of the provinces
-//      selected with the Select tool, editable (AttributePanelValues.cs).
+// WHAT: the two parts of the side panel about attributes (step 7), each in
+// a tab of its own (MainWindow.axaml):
+//   1. "Selection": the name and the values of the selected provinces,
+//      editable (AttributePanelValues.cs). It is the content of this control;
+//   2. "Attributes": the attributes the user created, with New, Edit and
+//      Delete buttons (this file). It is ListPart, which the window puts in
+//      the other tab.
+//
+// WHY ONE CLASS for two tabs: both follow the same map and run the same
+// commands. WHY TWO TABS: what is selected changes at every click; the list
+// of attributes is set up once and then left alone.
 //
 // WHY: Alban's rule (5 December 2026): attributes are created by the user,
 // and each one becomes a map mode at once. This panel is where they are
@@ -34,9 +40,6 @@ public sealed partial class AttributePanel : UserControl
     private readonly ContentControl attributeArea = new ContentControl();  // holds attributeList
     private ObjectBrowser? attributeList;  // the list common to all objects (subset 3.5), or null without a map
 
-    // The part hidden in view mode (AttributePanelReading.cs): the "i"
-    // of the title, the list, its buttons and the line under them.
-    private readonly List<Control> editingPart = new List<Control>();
     private EditingSession? session;
 
     // True while this panel runs a command: the change notices it causes
@@ -46,24 +49,16 @@ public sealed partial class AttributePanel : UserControl
     /// <summary>Builds the panel (empty until <see cref="Attach"/> gives it a map).</summary>
     public AttributePanel()
     {
-        StackPanel content = new StackPanel { Margin = new Thickness(8), Spacing = 6 };
-        InfoButton info = new InfoButton("Create your own (culture, population...). Each one is a map mode.");
-        StackPanel title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        title.Children.Add(new TextBlock { Text = "Attributes", FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Center });
-        title.Children.Add(info);
-        content.Children.Add(title);
-        editingPart.Add(attributeArea);
-        editingPart.Add(MakeListButtons());
-        editingPart.Add(new Separator { Margin = new Thickness(0, 6) });
-        foreach (Control control in editingPart)
-        {
-            content.Children.Add(control);
-        }
-
-        editingPart.Add(info);  // already placed, beside the title
-        content.Children.Add(selectionArea);
-        Content = new ScrollViewer { Content = content };
+        Content = new ScrollViewer { Content = selectionArea };
+        StackPanel list = new StackPanel { Margin = new Thickness(8), Spacing = 6 };
+        list.Children.Add(InfoButton.Line("What provinces can have", "Create your own attributes: culture, religion, population, owner... Each one becomes a map mode."));
+        list.Children.Add(attributeArea);
+        list.Children.Add(MakeListButtons());
+        ListPart = new ScrollViewer { Content = list };
     }
+
+    /// <summary>The list of the map's attributes, shown by the window in its own tab.</summary>
+    public Control ListPart { get; }
 
     /// <summary>Raised with a short message for the status line.</summary>
     public event EventHandler<string>? StatusMessage;
@@ -176,7 +171,13 @@ public sealed partial class AttributePanel : UserControl
     {
         StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         Button create = new Button { Content = "New..." };
-        create.Click += async (sender, e) => await AskAndCreateAsync();
+        create.Click += async (sender, e) =>
+        {
+            if (TopLevel.GetTopLevel(ListPart) is Window owner)
+            {
+                await AskAndCreateAsync(owner);
+            }
+        };
         Button edit = new Button { Content = "Edit..." };
         edit.Click += async (sender, e) => await AskAndChangeAsync();
         Button delete = new Button { Content = "Delete" };
@@ -187,14 +188,17 @@ public sealed partial class AttributePanel : UserControl
         return row;
     }
 
-    private async Task AskAndCreateAsync()
+    /// <summary>Asks for a new attribute in its window, and creates it ("New..." and Map > New attribute...).</summary>
+    /// <param name="owner">The main window. Given, not looked for: the list is in no window while another tab is shown.</param>
+    /// <returns>A task that ends when the window is closed.</returns>
+    public async Task AskAndCreateAsync(Window owner)
     {
-        if (session == null || TopLevel.GetTopLevel(this) is not Window owner)
+        if (session == null)
         {
             return;
         }
 
-        AttributeDraft? draft = await AttributeDialog.AskAsync(owner, null, false, session?.Names.Library.ListNames(), folders: session == null ? null : new DraftFolders(session.Editor.Folders, session.ListMemoryOf));
+        AttributeDraft? draft = await AttributeDialog.AskAsync(owner, null, false, session.Names.Library.ListNames(), folders: new DraftFolders(session.Editor.Folders, session.ListMemoryOf));
         if (draft != null)
         {
             CreateAttribute(draft);
@@ -204,7 +208,7 @@ public sealed partial class AttributePanel : UserControl
     private async Task AskAndChangeAsync()
     {
         AttributeDefinition? chosen = ChosenAttribute();
-        if (chosen == null || TopLevel.GetTopLevel(this) is not Window owner)
+        if (chosen == null || TopLevel.GetTopLevel(ListPart) is not Window owner)
         {
             StatusMessage?.Invoke(this, "Pick one attribute in the list first.");
             return;
@@ -255,7 +259,6 @@ public sealed partial class AttributePanel : UserControl
     public void Refresh()
     {
         attributeList?.Reload();
-        ShowEditingPart();  // AttributePanelReading.cs
         RefreshSelection();
     }
 }

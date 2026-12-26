@@ -35,15 +35,15 @@ public sealed partial class LineagesWindow
         List<string> effects = new List<string>();
         if (members > 0)
         {
-            effects.Add("people who would belong to no lineage: " + members);
+            effects.Add("people who would belong to no dynasty: " + members);
         }
 
         if (branches.Count > 0)
         {
-            effects.Add("younger lineages that would forget them: " + branches.Count);
+            effects.Add("branches that would forget them: " + branches.Count);
         }
 
-        SeveralSelected.Show(details, "lineages", names, effects, () => Run(new RemoveLineagesCommand(selectedIds)));
+        SeveralSelected.Show(details, "dynasties", names, effects, () => Run(new RemoveLineagesCommand(selectedIds)));
         details.Children.Add(problemText);
     }
 }

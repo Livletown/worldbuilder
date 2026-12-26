@@ -148,7 +148,7 @@ internal static partial class RiverShaper
         if (record == null || record.Before == null || record.After == null || record.ChannelArea == null)
         {
             return "this channel was carved before the map was last opened, so its land cannot be given back automatically. "
-                + "Use the pen to draw the land again.";
+                + "Draw the land again.";
         }
 
         foreach (string borderId in BordersInside(map, record.ChannelArea, record.After))
@@ -156,14 +156,14 @@ internal static partial class RiverShaper
             if (!record.UntouchedInside.Contains(borderId))
             {
                 return "Something was drawn in the channel's water since. "
-                    + "The channel's land cannot be given back automatically: use Undo, or the pen and the eraser.";
+                    + "The channel's land cannot be given back automatically: use Undo, or the Draw and Erase tools.";
             }
         }
 
         string? refusal = map.PutBackIfUnchanged(record.Before, record.After);
         if (refusal != null)
         {
-            return refusal + " The channel's land cannot be given back automatically: use Undo, or the pen and the eraser.";
+            return refusal + " The channel's land cannot be given back automatically: use Undo, or the Draw and Erase tools.";
         }
 
         return null;

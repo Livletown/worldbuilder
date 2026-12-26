@@ -17,7 +17,7 @@ namespace Worldbuilder.Presentation.Interface;
 public static class DateDraft
 {
     /// <summary>The name of the first entry of the date list: the values before any date.</summary>
-    public const string StartingName = "Starting values (before any date)";
+    public const string StartingName = "Start";
 
     /// <summary>Checks what the user typed.</summary>
     /// <param name="label">The typed label.</param>

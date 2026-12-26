@@ -1,37 +1,22 @@
 // MainWindowShortcuts.cs (subset 3.3 Interface)
 //
-// WHAT: another part of the MainWindow class ("partial class"): the
-// keyboard shortcuts. Ctrl is Cmd on a Mac.
-//   - Escape: the tool drops what it was doing (the map view handles
-//     that), and the selection is cleared;
-//   - Delete (or Backspace): with Select / move or Scale and rotate, deletes the
-//     selected provinces; with River or City, the selected river or city;
-//   - Ctrl+A: select every province; Ctrl+Shift+A: select none;
-//   - Ctrl+C, Ctrl+X, Ctrl+V: copy, cut, paste provinces (step 10c,
-//     EditingSessionClipboard.cs); Ctrl+M: merge the selected provinces;
-//   - Ctrl+Z: undo; Ctrl+Y or Ctrl+Shift+Z: redo;
-//   - Ctrl+O, Ctrl+S, Ctrl+Shift+S: open, save, save as;
-//   - 1 to 9 and 0: map modes (MainWindowMapModes.cs); L: the legend; K: the names of regions (MainWindowLook.cs);
-//     Shift+K: the names of substates (MainWindowSubstates.cs);
-//   - Page Up / Page Down: previous / next date (MainWindowDates.cs);
-//   - F4: show or hide the history text under the map (MainWindowHistoryPanel.cs);
-//   - one letter picks a tool (step 10c): H pan, D draw, N draw straight,
-//     S select / move, E erase, B paint (brush), T scale and rotate,
-//     R river, C city, P split, O edit shape (step 10e), I island, G move image (step 13);
-//   - Delete with the Edit shape tool: deletes the selected nodes; Insert
-//     adds a node in the middle of each selected segment (0.18.0, as in Inkscape).
+// WHAT: another part of the MainWindow class ("partial class"): what
+// happens when a key is pressed.
+//   1. Escape: the tool drops what it was doing (the map view handles
+//      that), and the selection is cleared;
+//   2. the keys of the table (Shortcuts.cs, with the user's own choices)
+//      run their command (MainWindowCommands.cs);
+//   3. 1 to 9 and 0 show a map mode (MainWindowMapModes.cs).
 //
-// WHY: the project owner asked for the usual shortcuts (Ctrl+A, Ctrl+C,
-// Ctrl+V...). Keys typed in a text box stay there: a name being typed
-// must never pick a tool or delete provinces.
+// WHILE TYPING: a letter typed in a name must never pick a tool or delete
+// provinces. In a text box or a list, only the commands marked
+// "WhileTyping" in the table work (save, undo, F1 to F12...).
 
-using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 
 namespace Worldbuilder.Presentation.Interface;
 
-/// <summary>The keyboard shortcuts of the main window (see the file header).</summary>
+/// <summary>The keyboard of the main window (see the file header).</summary>
 public sealed partial class MainWindow
 {
     private void OnKeyDown(object? sender, KeyEventArgs e)
@@ -42,119 +27,30 @@ public sealed partial class MainWindow
             return;
         }
 
-        bool command = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
-        bool shift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
-        // A text box, or a list (letters jump to an entry in it), keeps its keys.
-        bool typing = IsTypingIn(e.Source);  // the history text too (MainWindowHistoryPanel.cs)
-        if (!command)
+        bool typing = IsTypingIn(e.Source);  // a text box, the history text, or a list (letters jump to an entry in it)
+        ShortcutCommand? command = shortcutKeys.CommandOf(e.Key, e.KeyModifiers);
+        if (command != null)
         {
-            if (TryHistoryPanelKey(e) || TryTimelinePanelKey(e))
+            // Without Ctrl, a key writes a letter: never a command while typing, whatever keys the user chose.
+            bool writesText = (KeyText.Normal(e.Key, e.KeyModifiers).KeyModifiers & KeyModifiers.Control) == 0 && !IsFunctionKey(e.Key);
+            if (!typing || (command.WhileTyping && !writesText))
             {
-                e.Handled = true;
-                return;
-            }
-
-            if (!typing && (TryDeleteKey(e) || TryInsertKey(e) || TryMapModeKey(e) || TryNamesKey(e) || TrySubstatesKey(e) || TryDateKey(e) || TryToolKey(e)))
-            {
-                e.Handled = true;
+                e.Handled = RunCommand(command.Id);
             }
 
             return;
         }
 
-        if (e.Key == Key.O || e.Key == Key.S)
+        if (!typing && TryMapModeKey(e))
         {
-            e.Handled = true;
-            RunFileShortcut(e.Key == Key.O, shift);
-            return;
-        }
-
-        if (session == null)
-        {
-            return;
-        }
-
-        if (e.Key == Key.Z && !shift)
-        {
-            session.Undo();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Y || (e.Key == Key.Z && shift))
-        {
-            session.Redo();
-            e.Handled = true;
-        }
-        else if (!typing && TrySelectionShortcut(e.Key, shift))
-        {
-            // In a text box, Ctrl+A, C, X and V keep their usual meaning (the text).
             e.Handled = true;
         }
     }
 
-    // Ctrl+A, Ctrl+Shift+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+M.
-    private bool TrySelectionShortcut(Key key, bool shift)
+    // F1 to F12 never write anything.
+    private static bool IsFunctionKey(Key key)
     {
-        if (session == null)
-        {
-            return false;
-        }
-
-        if (key == Key.A)
-        {
-            if (shift)
-            {
-                session.Selection.ClearSelection();
-            }
-            else
-            {
-                session.SelectAll();
-            }
-        }
-        else if (key == Key.C)
-        {
-            session.CopySelected();
-        }
-        else if (key == Key.X)
-        {
-            session.CutSelected();
-        }
-        else if (key == Key.V)
-        {
-            session.Paste();
-        }
-        else if (key == Key.M)
-        {
-            session.Selection.MergeSelected();
-        }
-        else
-        {
-            return false;
-        }
-
-        return true;
-    }
-
-    // Insert, with the Edit shape tool: a node in the middle of each selected segment.
-    private bool TryInsertKey(KeyEventArgs e)
-    {
-        if (e.Key != Key.Insert || session == null || session.CurrentTool != ToolChoice.Shape)
-        {
-            return false;
-        }
-
-        session.ShapeEditor.InsertNodesInSelectedSegments();
-        return true;
-    }
-
-    // Delete (or Backspace, the Mac's delete key).
-    private bool TryDeleteKey(KeyEventArgs e)
-    {
-        if (e.Key != Key.Delete && e.Key != Key.Back)
-        {
-            return false;
-        }
-
-        return DeleteWithCurrentTool();
+        return key >= Key.F1 && key <= Key.F12;
     }
 
     // Deletes what the tool in use has selected (Delete key, or Edit > Delete):
@@ -180,7 +76,7 @@ public sealed partial class MainWindow
         }
 
         // Select deletes its whole selection (provinces, cities, lone lines,
-        // rivers). Scale and rotate only shows and works on provinces, so
+        // rivers). Transform only shows and works on provinces, so
         // there Delete never erases things the user cannot see.
         if (tool == ToolChoice.Select && session.Selection.HasSelection)
         {
@@ -192,26 +88,6 @@ public sealed partial class MainWindow
         {
             session.DeleteSelected(true);
             return true;
-        }
-
-        return false;
-    }
-
-    // One letter, no modifier: picks a tool, as if its button were clicked.
-    private bool TryToolKey(KeyEventArgs e)
-    {
-        if (e.KeyModifiers != KeyModifiers.None)
-        {
-            return false;
-        }
-
-        foreach ((ToolChoice Tool, string Name, string Key, string Help) entry in ToolHelp.Tools)
-        {
-            if (e.Key.ToString() == entry.Key)
-            {
-                PickTool(entry.Tool);
-                return true;
-            }
         }
 
         return false;

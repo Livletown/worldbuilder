@@ -43,7 +43,7 @@ public sealed class PasteNamesWindow : Window
         ("First names (men)", new[] { NameKind.MaleFirstName }),
         ("First names (women)", new[] { NameKind.FemaleFirstName }),
         ("First names (both men and women)", new[] { NameKind.MaleFirstName, NameKind.FemaleFirstName }),
-        ("Family names (lineage names)", new[] { NameKind.LineageName }),
+        ("Dynasty names", new[] { NameKind.LineageName }),
         ("State names", new[] { NameKind.StateName }),
         ("Province and city names", new[] { NameKind.ProvinceName }),
     };

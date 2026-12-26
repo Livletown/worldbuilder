@@ -33,7 +33,7 @@ public sealed partial class MapEditor
     /// <summary>
     /// The reason every change is refused in view mode, shown in status lines.
     /// </summary>
-    public const string ViewModeRefusal = "the map is in view mode (untick File > View mode to change it).";
+    public const string ViewModeRefusal = "the map is read-only (untick File > Read-only map to change it).";
 
     /// <summary>Raised after view mode was ticked on or off.</summary>
     public event EventHandler? ViewModeChanged;

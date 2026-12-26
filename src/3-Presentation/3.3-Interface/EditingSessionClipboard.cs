@@ -25,6 +25,7 @@ using System.Collections.Generic;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.EditingTools;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -47,10 +48,10 @@ public sealed partial class EditingSession
     public void SelectAll()
     {
         Selection.SelectAll();
-        StatusMessage?.Invoke(this, Selection.Selected.Count.ToString("N0") + " provinces, "
-            + Selection.SelectedCities.Count.ToString("N0") + " cities, "
-            + Selection.SelectedLoneLines.Count.ToString("N0") + " lone lines and "
-            + Selection.SelectedRivers.Count.ToString("N0") + " rivers selected.");
+        StatusMessage?.Invoke(this, CountWords.Of(Selection.Selected.Count, "province") + ", "
+            + CountWords.Of(Selection.SelectedCities.Count, "city") + ", "
+            + CountWords.Of(Selection.SelectedLoneLines.Count, "lone line") + " and "
+            + CountWords.Of(Selection.SelectedRivers.Count, "river") + " selected.");
     }
 
     /// <summary>Copies the selected provinces (Ctrl+C).</summary>

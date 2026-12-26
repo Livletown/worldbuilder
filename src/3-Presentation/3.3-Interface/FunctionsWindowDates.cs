@@ -40,12 +40,12 @@ public sealed partial class FunctionsWindow
     private Control MakeTableButtons(StateFunction function)
     {
         Button add = new Button { Content = "Add holder..." };
-        ToolTip.SetTip(add, "Choose a person among those alive then; for a one-seat function they start where the last holder ended, else at the date shown on the map.");
+        ToolTip.SetTip(add, "Choose a person among those alive then; for a one-seat office they start where the last holder ended, else at the date shown on the map.");
         add.Click += async (sender, e) => await AddHolderAsync(function);
 
         Button generateAll = new Button { Content = "Generate all dates" };
         ToolTip.SetTip(generateAll, "Gives every holder (all of them, not only those shown), in time order, an end year between the previous holder's "
-            + "end and their own death; for a one-seat function each starts where the one before ended. One Ctrl+Z takes it all back.");
+            + "end and their own death; for a one-seat office each starts where the one before ended. One Ctrl+Z takes it all back.");
         generateAll.Click += (sender, e) => GenerateAll(function);
 
         CheckBox death = new CheckBox { Content = "until death", IsChecked = untilDeath };
@@ -65,7 +65,7 @@ public sealed partial class FunctionsWindow
         double? shown = CharactersWindow.ShownNumber(session.Editor);
         if (session.Editor.Characters.Characters.Count == 0)
         {
-            ShowProblem("This map has no characters yet: add some with Map > Characters...");
+            ShowProblem("This map has no characters yet: add some with World > Characters...");
             return;
         }
 

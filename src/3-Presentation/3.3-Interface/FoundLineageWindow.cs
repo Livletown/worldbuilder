@@ -35,7 +35,7 @@ public sealed class FoundLineageWindow : Window
 {
     private readonly EditingSession session;
     private readonly Lineage first;
-    private readonly TextBox nameBox = new TextBox { PlaceholderText = "Name of the new lineage" };
+    private readonly TextBox nameBox = new TextBox { PlaceholderText = "Name of the new dynasty" };
     private readonly TextBox labelBox = new TextBox { Text = "House", Width = 200 };
     private readonly StackPanel secondLine = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
     private readonly StackPanel peopleList = new StackPanel { Spacing = 2 };
@@ -48,7 +48,7 @@ public sealed class FoundLineageWindow : Window
     {
         this.session = session;
         this.first = first;
-        Title = "Found a new lineage from " + first.FullName;
+        Title = "Found a new dynasty from " + first.FullName;
         Width = 560;
         Height = 600;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -158,7 +158,7 @@ public sealed class FoundLineageWindow : Window
         string chosenName = (name ?? nameBox.Text ?? "").Trim();
         if (chosenName.Length == 0)
         {
-            problemText.Text = "Give the new lineage a name.";
+            problemText.Text = "Give the new dynasty a name.";
             return;
         }
 
@@ -179,11 +179,11 @@ public sealed class FoundLineageWindow : Window
         secondLine.Children.Clear();
         secondLine.Children.Add(new TextBlock { Text = "and from", Width = 90, VerticalAlignment = VerticalAlignment.Center });
         Lineage? second = session.Editor.Characters.FindLineage(secondId);
-        secondLine.Children.Add(new TextBlock { Text = second?.FullName ?? "no second lineage (a branch)", Opacity = second == null ? 0.6 : 1, VerticalAlignment = VerticalAlignment.Center });
+        secondLine.Children.Add(new TextBlock { Text = second?.FullName ?? "no second dynasty (a branch)", Opacity = second == null ? 0.6 : 1, VerticalAlignment = VerticalAlignment.Center });
         Button choose = new Button { Content = "Choose..." };
         choose.Click += async (sender, e) =>
         {
-            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "The second lineage the new one comes from", LineageList.MakeChooser(session, first.Id));
+            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "The second dynasty the new one comes from", LineageList.MakeChooser(session, first.Id));
             if (chosen != null)
             {
                 SetSecond(chosen);
@@ -213,7 +213,7 @@ public sealed class FoundLineageWindow : Window
     private async Task ChoosePerson(bool withDescendants)
     {
         ObjectBrowser list = CharacterList.MakeChooser(session, id => !memberIds.Contains(id));
-        string? chosen = await CharacterChooserWindow.ChooseAsync(this, withDescendants ? "Who founds the new lineage (with their descendants)?" : "Who moves into the new lineage?", list);
+        string? chosen = await CharacterChooserWindow.ChooseAsync(this, withDescendants ? "Who founds the new dynasty (with their descendants)?" : "Who moves into the new dynasty?", list);
         if (chosen != null)
         {
             AddPeople(chosen, withDescendants);

@@ -22,6 +22,7 @@ using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Presentation.Rendering;
+using Worldbuilder.Presentation.Tests.LookTests;
 using Worldbuilder.Presentation.Tests.RenderingTests;
 using Xunit;
 
@@ -106,7 +107,7 @@ public sealed class StatePanelTests
             Assert.Single(FlagImages(panel));
 
             // The "⚙" window: tick the political system and the epithet; the panel follows at once.
-            Click(panel, "⚙");
+            Click(panel, "Settings");
             StatePanelChoicesWindow choices = Assert.IsType<StatePanelChoicesWindow>(Assert.Single(window.OwnedWindows));
             Assert.Equal(2, choices.Boxes.Count);
             long changes = editor.ChangeCount;
@@ -183,7 +184,7 @@ public sealed class StatePanelTests
 
             // "×" hides it: saved in the look, an unsaved change.
             long changes = editor.ChangeCount;
-            Click(panel, "×");
+            Click(panel, "Close");
             Assert.False(panel.IsVisible);
             Assert.False(editor.Look.ShowStatePanel);
             Assert.True(editor.ChangeCount > changes);
@@ -217,7 +218,7 @@ public sealed class StatePanelTests
     {
         foreach (ILogical item in root.GetLogicalDescendants())
         {
-            if (item is Button button && Equals(button.Content, text))
+            if (item is Button button && ButtonWords.Of(button) == text)
             {
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Dispatcher.UIThread.RunJobs();

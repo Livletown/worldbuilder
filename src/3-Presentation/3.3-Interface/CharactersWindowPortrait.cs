@@ -72,7 +72,7 @@ public sealed partial class CharactersWindow
         {
             if (session.Editor.ViewMode)
             {
-                TellPortraitProblem("The map is in view mode: untick File > View mode to change it.");
+                TellPortraitProblem("The map is read-only: untick File > Read-only map to change it.");
                 return;
             }
 

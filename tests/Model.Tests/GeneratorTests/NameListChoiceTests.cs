@@ -75,7 +75,7 @@ public sealed class NameListChoiceTests
             .WithAdded(new Character("ch-osric", "Osric") { LineageId = "ln-branch" });
         NameListPick pick = NameListChoice.ForCharacter(Library(), book, book.Find("ch-osric")!, 0);
         Assert.Equal("River names", pick.List!.Name);
-        Assert.Equal("from lineage Riverfolk", pick.Reason);
+        Assert.Equal("from dynasty Riverfolk", pick.Reason);
         Assert.Equal("River names", NameListChoice.ForLineage(Library(), book, book.FindLineage("ln-branch")!).List!.Name);
     }
 

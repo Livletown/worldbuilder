@@ -26,7 +26,7 @@ public sealed class InkscapeLayoutTests
     // The tool controls groups of the bar, by name.
     private static readonly string[] Groups =
     {
-        "DrawControls", "RoughnessControls", "SelectControls", "ShapeControls", "PaintControls", "RiverControls", "SplitRow", "IslandControls", "EraserControls",
+        "DrawControls", "RoughnessControls", "SelectControls", "ShapeControls", "PaintControls", "RiverControls", "SplitRow", "IslandControls", "EraserControls", "ImageControls",
     };
 
     [AvaloniaTheory]
@@ -40,7 +40,7 @@ public sealed class InkscapeLayoutTests
     [InlineData(ToolChoice.Split, "RoughnessControls SplitRow")]
     [InlineData(ToolChoice.Island, "RoughnessControls IslandControls")]
     [InlineData(ToolChoice.Erase, "EraserControls")]
-    [InlineData(ToolChoice.Background, null)]
+    [InlineData(ToolChoice.Background, "ImageControls")]
     [InlineData(ToolChoice.Pan, null)]
     public void The_bar_shows_only_the_settings_of_the_tool_in_use(ToolChoice tool, string? shown)
     {
@@ -120,7 +120,7 @@ public sealed class InkscapeLayoutTests
         MainWindow window = Window.OpenWithIsland();
         try
         {
-            window.FindControl<ComboBox>("StyleBox")!.SelectedIndex = 0; // "Exact (as drawn)"
+            window.FindControl<ComboBox>("StyleBox")!.SelectedIndex = 0; // "As drawn"
             Slider roughness = window.FindControl<Slider>("RoughnessSlider")!;
             window.PickTool(ToolChoice.Draw);
             Assert.False(roughness.IsEnabled);
@@ -139,10 +139,10 @@ public sealed class InkscapeLayoutTests
     public void Every_tool_has_a_different_key()
     {
         HashSet<string> keys = new HashSet<string>();
-        foreach ((ToolChoice Tool, string Name, string Key, string Help) entry in ToolHelp.Tools)
+        foreach (ToolWords words in ToolHelp.Tools)
         {
-            Assert.True(keys.Add(entry.Key), "two tools share the key " + entry.Key);
-            Assert.NotEmpty(entry.Help);
+            Assert.True(keys.Add(Shortcuts.Find(Shortcuts.IdOf(words.Tool))!.Keys), "two tools share a key: " + words.Name);
+            Assert.NotEmpty(words.Help);
         }
     }
 

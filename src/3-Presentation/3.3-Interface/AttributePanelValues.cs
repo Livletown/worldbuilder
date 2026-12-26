@@ -36,7 +36,7 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>The "selected provinces" part of the attribute panel (see the file header).</summary>
 public sealed partial class AttributePanel
 {
-    private readonly StackPanel selectionArea = new StackPanel { Spacing = 6 };
+    private readonly StackPanel selectionArea = new StackPanel { Spacing = 6, Margin = new Avalonia.Thickness(8) };
 
     // The boxes shown now, retired before the panel is rebuilt.
     private readonly List<TypedValueBox> typedBoxes = new List<TypedValueBox>();
@@ -82,8 +82,6 @@ public sealed partial class AttributePanel
 
         typedBoxes.Clear();
         selectionArea.Children.Clear();
-        selectionArea.Children.Add(new TextBlock { Text = "Selected provinces and cities", FontWeight = FontWeight.Bold });
-
         // Only provinces and cities that still exist (a change may have removed one).
         List<string> selected = SelectedOwners();
         if (session == null || selected.Count == 0)
@@ -91,8 +89,8 @@ public sealed partial class AttributePanel
             selectionArea.Children.Add(new TextBlock
             {
                 Text = ShowsValuesToRead
-                    ? "Click a province or a city (Shift-click for more) to see its values."
-                    : "Pick the Select tool and click a province or a city (Shift-click for more) to see and set its values.",
+                    ? "Click a province to see its values."
+                    : "With the Select tool, click a province to name it and give it values.",
                 TextWrapping = TextWrapping.Wrap,
                 Opacity = 0.7,
             });
@@ -111,7 +109,7 @@ public sealed partial class AttributePanel
         }
         else
         {
-            selectionArea.Children.Add(new TextBlock { Text = DescribeCount(selected) + ": a value picked applies to all." });
+            selectionArea.Children.Add(new TextBlock { Text = DescribeCount(selected) + ": a value applies to all of them" });
         }
 
         foreach (AttributeDefinition attribute in session.Editor.Attributes.Attributes)

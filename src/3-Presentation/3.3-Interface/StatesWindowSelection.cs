@@ -47,7 +47,7 @@ public sealed partial class StatesWindow
 
         if (functions > 0)
         {
-            effects.Add("functions removed with them: " + functions);
+            effects.Add("offices removed with them: " + functions);
         }
 
         SeveralSelected.Show(details, "states", names, effects, () => Run(new RemoveStatesCommand(attributeId, selectedIds)));

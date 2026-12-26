@@ -20,6 +20,7 @@ using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.EditingTools;
 
@@ -154,7 +155,7 @@ public sealed partial class ShapeTool
             return null;
         }
 
-        CommandResult result = Run(new Dictionary<string, Position>(StringComparer.Ordinal), changedLines, added.Count + " node(s) added");
+        CommandResult result = Run(new Dictionary<string, Position>(StringComparer.Ordinal), changedLines, CountWords.Of(added.Count, "node") + " added");
         if (result.WasDone)
         {
             selected.Clear();

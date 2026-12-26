@@ -19,6 +19,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -34,7 +35,7 @@ public sealed partial class StatePanel
             FontSize = 11,
             FontWeight = FontWeight.SemiBold,
             LetterSpacing = 0.8,
-            Foreground = SoftText,
+            [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush),
             Margin = new Thickness(0, 6, 0, 0),
             TextWrapping = TextWrapping.Wrap,
         };
@@ -47,7 +48,7 @@ public sealed partial class StatePanel
         for (int i = 0; i < lines.Count; i++)
         {
             grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            TextBlock name = new TextBlock { Text = lines[i].Name, Foreground = SoftText, Margin = new Thickness(0, 1, 10, 1) };
+            TextBlock name = new TextBlock { Text = lines[i].Name, [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), Margin = new Thickness(0, 1, 10, 1) };
             Grid.SetRow(name, i);
             grid.Children.Add(name);
             StackPanel value = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Margin = new Thickness(0, 1) };
@@ -79,7 +80,7 @@ public sealed partial class StatePanel
             TextBlock seats = new TextBlock
             {
                 Text = assembly.Filled + " of " + assembly.Seats,
-                Foreground = SoftText,
+                [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush),
                 FontSize = 12,
                 Margin = new Thickness(8, 0),
                 VerticalAlignment = VerticalAlignment.Center,
@@ -89,7 +90,7 @@ public sealed partial class StatePanel
             Grid.SetColumn(seats, 1);
             grid.Children.Add(seats);
             Button open = new Button { Content = "Parliament", FontSize = 12, Padding = new Thickness(8, 2), Margin = new Thickness(0, 2) };
-            ToolTip.SetTip(open, "Show its seats as a parliament, coloured by party, faith or house, with a legend");
+            ToolTip.SetTip(open, "Show its seats as a parliament, coloured by party, faith or dynasty, with a legend");
             string functionId = assembly.FunctionId;
             open.Click += (sender, e) => ParliamentRequested?.Invoke(this, functionId);
             Grid.SetRow(open, i);
@@ -124,7 +125,7 @@ public sealed partial class StatePanel
             Padding = new Thickness(0),
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
-            Foreground = LinkText,
+            [!Button.ForegroundProperty] = UiColours.Live(UiColours.CardLinkBrush),
             VerticalAlignment = VerticalAlignment.Center,
         };
         ToolTip.SetTip(link, tip);

@@ -21,6 +21,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -81,7 +82,7 @@ public sealed partial class CharactersWindow
     {
         CharacterBook book = session.Editor.Characters;
         HashSet<string> ids = new HashSet<string>(selectedIds, StringComparer.Ordinal);
-        details.Children.Add(InfoButton.Beside(new TextBlock { Text = ids.Count + " characters selected", FontWeight = FontWeight.SemiBold, FontSize = 16 },
+        details.Children.Add(InfoButton.Beside(new TextBlock { Text = CountWords.Of(ids.Count, "character") + " selected", FontWeight = FontWeight.SemiBold, FontSize = 16 },
             "Ctrl+click in the list adds or takes out one person."));
         details.Children.Add(Wrapped(NamesOf(book, selectedIds), 1));
 
@@ -94,14 +95,14 @@ public sealed partial class CharactersWindow
 
         CheckBox withLineages = new CheckBox
         {
-            Content = Wrapped("Also remove the lineages left without members: " + LineageNames(effects.EmptiedLineages), 1),
+            Content = Wrapped("Also remove the dynasties left without members: " + LineageNames(effects.EmptiedLineages), 1),
             IsVisible = effects.EmptiedLineages.Count > 0,
             IsChecked = alsoRemoveLineages,
         };
         withLineages.IsCheckedChanged += (sender, e) => alsoRemoveLineages = withLineages.IsChecked == true;
         details.Children.Add(withLineages);
 
-        Button remove = new Button { Content = "Remove these " + ids.Count + " characters", Margin = new Thickness(0, 8, 0, 0) };
+        Button remove = new Button { Content = "Remove these " + CountWords.Of(ids.Count, "character"), Margin = new Thickness(0, 8, 0, 0) };
         ToolTip.SetTip(remove, "One step: Ctrl+Z brings everyone back.");
         remove.Click += (sender, e) =>
         {
@@ -160,7 +161,7 @@ public sealed partial class CharactersWindow
 
         if (effects.HoldingsLost > 0)
         {
-            parts.Add("functions they held, lost: " + effects.HoldingsLost);
+            parts.Add("offices they held, lost: " + effects.HoldingsLost);
         }
 
         return parts.Count == 0 ? "" : "Removing them also changes:\n– " + string.Join("\n– ", parts);

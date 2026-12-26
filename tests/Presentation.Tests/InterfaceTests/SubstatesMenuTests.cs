@@ -92,9 +92,9 @@ public sealed class SubstatesMenuTests
             Assert.NotNull(painter.Substates);
 
             window.FindControl<MapView>("MapArea")!.Focus();
-            window.KeyPress(Key.K, RawInputModifiers.Shift, PhysicalKey.K, "K");
+            window.KeyPress(Key.U, RawInputModifiers.Shift, PhysicalKey.U, "U");
             Assert.False(editor.Look.Substates.Shown);
-            Assert.False(editor.Look.ShowNames);  // K alone does that one
+            Assert.False(editor.Look.ShowNames);  // Shift+N does that one
             Assert.Null(painter.Substates);
         }
         finally
@@ -119,10 +119,10 @@ public sealed class SubstatesMenuTests
             Assert.False(Item(window, "SubstatesMenuItem").IsEnabled);
 
             view.Focus();
-            window.KeyPress(Key.K, RawInputModifiers.Shift, PhysicalKey.K, "K");
+            window.KeyPress(Key.U, RawInputModifiers.Shift, PhysicalKey.U, "U");
             Assert.True(editor.Look.Substates.Shown);
             Assert.NotNull(view.Painter.Substates);
-            Assert.Contains("view mode", window.FindControl<TextBlock>("MessageText")!.Text);
+            Assert.Contains("read-only", window.FindControl<TextBlock>("MessageText")!.Text);
 
             editor.SetViewMode(false);
             Dispatcher.UIThread.RunJobs();

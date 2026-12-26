@@ -21,6 +21,7 @@ using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Export;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Presentation.Rendering;
+using Worldbuilder.Presentation.Tests.LookTests;
 using Worldbuilder.Presentation.Tests.RenderingTests;
 using Xunit;
 
@@ -56,7 +57,7 @@ public sealed class FunctionsTests
             _ = StatesWindow.ShowAsync(window, session, draft.Id, france, message => { });
             Dispatcher.UIThread.RunJobs();
             Window statesWindow = Assert.Single(window.OwnedWindows);
-            TextBox newBox = CharactersWindowTests.FindBox(statesWindow, "New function: type a name, Enter");
+            TextBox newBox = CharactersWindowTests.FindBox(statesWindow, "New office: type a name, Enter");
             newBox.Text = "King of France";
             newBox.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
             Dispatcher.UIThread.RunJobs();
@@ -74,7 +75,7 @@ public sealed class FunctionsTests
             Assert.Contains(StatesPanelTestsAccess.Texts(statesWindow), text => text.StartsWith("King of France (head of state), 1 holder"));
 
             // "Functions..." opens the Functions window beside it, with Robert in the table.
-            CharactersWindowTests.Press(statesWindow, "Functions...");
+            CharactersWindowTests.Press(statesWindow, "Offices...");
             FunctionsWindow functionsWindow = Assert.IsType<FunctionsWindow>(Assert.Single(statesWindow.OwnedWindows));
             Assert.Contains("Add holder...", StatesPanelTestsAccess.ButtonTexts(functionsWindow));
             Assert.Contains(StatesPanelTestsAccess.Texts(functionsWindow), text => text.StartsWith("Robert"));
@@ -141,7 +142,7 @@ public sealed class FunctionsTests
         CharacterBook people = CharacterBook.Empty.WithFunction(new StateFunction("fn-1", "st-a", "King") { IsHeadOfState = true })
             .WithFunction(new StateFunction("fn-2", "st-a", "Marshal"));
         List<MapModeEntry> modes = MapModeList.Build(book, true, null, null, people);
-        Assert.Equal(new[] { "Provinces", "Realms: top states", "Realms: rulers", "Realms: rulers' lineages", "Realms: holders of Marshal" },
+        Assert.Equal(new[] { "Provinces", "Realms: top states", "Realms: rulers", "Realms: rulers' dynasties", "Realms: holders of Marshal" },
             modes.ConvertAll(mode => mode.Name));
     }
 
@@ -184,7 +185,7 @@ internal static class StatesPanelTestsAccess
         List<string> texts = new List<string>();
         foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(root))
         {
-            if (item is Button button && button.Content is string text)
+            if (item is Button button && ButtonWords.Of(button) is string text)
             {
                 texts.Add(text);
             }

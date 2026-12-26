@@ -33,6 +33,7 @@ using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -120,7 +121,7 @@ public sealed partial class StatesWindow
         IReadOnlyList<string> ids = LeagueBrowser().SelectedIds;
         if (ids.Count > 1)
         {
-            Button remove = new Button { Content = "Remove these " + ids.Count + " leagues" };
+            Button remove = new Button { Content = "Remove these " + CountWords.Of(ids.Count, "league") };
             ToolTip.SetTip(remove, "Removes them for every member, in one step. Ctrl+Z brings them all back.");
             remove.Click += (sender, e) => Run(new RemoveLeaguesCommand(ids));
             leagueDetails.Children.Add(remove);
@@ -160,7 +161,7 @@ public sealed partial class StatesWindow
         DockPanel.SetDock(remove, Dock.Right);
         line.Children.Add(remove);
         string kind = book.FindRelationKind(league.KindId)?.ShownName ?? "(unknown kind)";
-        string count = shown == null ? "" : ": " + league.MembersAt(shown.Value).Count + " member(s) at the date shown";
+        string count = shown == null ? "" : ": " + CountWords.Of(league.MembersAt(shown.Value).Count, "member") + " at the date shown";
         line.Children.Add(new TextBlock
         {
             Text = league.ShownName + " (" + kind + ")" + count,

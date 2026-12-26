@@ -18,6 +18,7 @@ using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.ListFolders;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -239,7 +240,7 @@ public static class GroupList
                 draft.Folders.Run(new PlaceInFolderCommand(copies.Value, copies.Key));
             }
 
-            Tell("Pasted " + newIds.Count + " group(s)");
+            Tell("Pasted " + CountWords.Of(newIds.Count, "group"));
             return newIds;
         }
 
@@ -247,7 +248,7 @@ public static class GroupList
         {
             HashSet<string> removed = new HashSet<string>(ids, StringComparer.Ordinal);
             int count = draft.Groups.RemoveAll(group => removed.Contains(group.Id));
-            Tell("Removed " + count + " group(s)");
+            Tell("Removed " + CountWords.Of(count, "group"));
         }
 
         public void SetTag(IReadOnlyList<string> ids, string tag, bool has)

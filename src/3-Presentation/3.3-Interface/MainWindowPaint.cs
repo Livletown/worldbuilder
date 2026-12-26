@@ -114,7 +114,7 @@ public sealed partial class MainWindow
         PaintNumberModeBox.IsVisible = attribute != null && attribute.Kind == AttributeKind.Number;
         ShowPaintNewButtons(attribute);  // MainWindowPaintNew.cs
         PaintHint.Text = attribute == null
-            ? "Select a map mode"
+            ? "Choose a map mode first"
             : (attribute.Kind == AttributeKind.FromNewerApp ? "Made by a newer version of the app: cannot be painted here." : FavouritesHint(attribute));
         PaintHint.IsVisible = PaintHint.Text.Length > 0;
         ToolTip.SetTip(PaintHint, attribute == null
@@ -194,7 +194,7 @@ public sealed partial class MainWindow
         ProvinceGroup? group = PaintedGroup();
         CategoryChoice? choice = PaintedChoice();
         PaintStarButton.IsVisible = group != null || choice != null;
-        PaintStarButton.Content = (group != null && group.Favourite) || (choice != null && choice.Favourite) ? "★" : "☆";
+        PaintStar.IsFilled = (group != null && group.Favourite) || (choice != null && choice.Favourite);
     }
 
     // The group the Paint tool paints with, or null (no group chosen, or another kind of attribute).

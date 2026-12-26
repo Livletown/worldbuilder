@@ -2,7 +2,7 @@
 //
 // WHAT: tests of step 10c's keyboard shortcuts in the real main window:
 // Ctrl+A selects every province, Ctrl+Shift+A none; one letter picks a
-// tool (S, B, T, N); Delete deletes the selected provinces with Select /
+// tool (S, B, T, L); Delete deletes the selected provinces with Select /
 // move; letters typed into a text box never pick a tool. A last test takes
 // the picture of the Scale and rotate tool on the demo map for the step
 // report.
@@ -46,7 +46,7 @@ public sealed class ShortcutTests
 
             window.KeyPressQwerty(PhysicalKey.B, RawInputModifiers.None);
             Assert.Equal(ToolChoice.Paint, session.CurrentTool);
-            window.KeyPressQwerty(PhysicalKey.N, RawInputModifiers.None);
+            window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.None);
             Assert.Equal(ToolChoice.DrawStraight, session.CurrentTool);
             Assert.True(session.Pen.StraightSegments);
             window.KeyPressQwerty(PhysicalKey.T, RawInputModifiers.None);

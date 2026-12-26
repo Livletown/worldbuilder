@@ -18,6 +18,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -61,7 +62,7 @@ public sealed partial class AttributePanel
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
                 Padding = new Thickness(0, 0, 4, 0),
-                Foreground = Brushes.SteelBlue,
+                [!Button.ForegroundProperty] = UiColours.Live(UiColours.LinkBrush),
             };
             ToolTip.SetTip(name, "Open the family tree on this person");
             name.Click += async (sender, e) =>

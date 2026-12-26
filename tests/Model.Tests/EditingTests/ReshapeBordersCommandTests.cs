@@ -64,7 +64,7 @@ public sealed class ReshapeBordersCommandTests
         CommandResult result = editor.Execute(new ReshapeBordersCommand(NoMoves, NoLines, guides, BorderRestyler.For(editor), Touch));
 
         Assert.True(result.WasDone, result.RefusalReason);
-        Assert.Equal("Edit shape", result.CommandName);
+        Assert.Equal("Reshape", result.CommandName);
         BorderRecipe after = editor.FindRecipe(borderId)!;
         Assert.Equal(new Position(720, 300), after.Guide[2]);
         Assert.Equal(before.Seed, after.Seed);

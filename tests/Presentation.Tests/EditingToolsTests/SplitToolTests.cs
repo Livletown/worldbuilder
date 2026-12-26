@@ -128,7 +128,7 @@ public sealed class SplitToolTests
             Dispatcher.UIThread.RunJobs();
             Window.Click(window, new Position(800, 500));
             ComboBox method = window.FindControl<ComboBox>("SplitMethodBox")!;
-            Assert.Equal(new[] { "Grow from centres", "Curved cuts", "Straight cuts" }, method.Items.Cast<string>());
+            Assert.Equal(new[] { "Natural", "Curved cuts", "Straight cuts" }, method.Items.Cast<string>());
 
             window.FindControl<NumericUpDown>("SplitNumberBox")!.Value = 10;
             method.SelectedIndex = 1;

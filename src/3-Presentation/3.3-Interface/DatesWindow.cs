@@ -88,7 +88,7 @@ public sealed class DatesWindow : Window
     {
         show.Click += (sender, e) => ShowDate(browser.SelectedIds[0]);
         change.Click += async (sender, e) => await AskChange();
-        Button start = new Button { Content = "Starting values" };
+        Button start = new Button { Content = "Start" };
         ToolTip.SetTip(start, "Shows the map as it is before any date.");
         start.Click += (sender, e) => ShowDate(null);
         Button newDate = new Button { Content = "New date..." };

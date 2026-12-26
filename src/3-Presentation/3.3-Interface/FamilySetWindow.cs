@@ -32,6 +32,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Model.Generators;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -123,7 +124,7 @@ public sealed partial class FamilySetWindow : Window
         AddFamilyCommand command = new AddFamilyCommand(families.People, families.Marriages, "Generate families", families.Lineages());
         CommandResult result = session.Editor.Execute(command);
         string message = result.WasDone
-            ? "Generate families: " + families.People.Count + " people in " + families.Families.Count + " families added (Ctrl+Z to undo)."
+            ? "Generate families: " + families.People.Count + " people in " + CountWords.Of(families.Families.Count, "family") + " added (Ctrl+Z to undo)."
             : "Generate families: " + result.RefusalReason;
         status(message);
         Say(message);
@@ -206,7 +207,7 @@ public sealed partial class FamilySetWindow : Window
             }
         };
         StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(0, 8, 0, 0) };
-        line.Children.Add(new TextBlock { Text = "Seed", Width = 40, VerticalAlignment = VerticalAlignment.Center });
+        line.Children.Add(InfoButton.Beside(new TextBlock { Text = "Seed", VerticalAlignment = VerticalAlignment.Center }, "The same seed with the same settings gives the same family again."));
         line.Children.Add(seedBox);
         line.Children.Add(generate);
         line.Children.Add(again);
@@ -216,7 +217,7 @@ public sealed partial class FamilySetWindow : Window
     private Control MakeBottomLine()
     {
         Button keep = new Button { Content = "Keep" };  // not the Enter button: adding families must be a click
-        ToolTip.SetTip(keep, "Add these people and their lineages to the map, as one step (Ctrl+Z takes them all away).");
+        ToolTip.SetTip(keep, "Add these people and their dynasties to the map, as one step (Ctrl+Z takes them all away).");
         keep.Click += (sender, e) => Keep();
         Button cancel = new Button { Content = "Cancel", IsCancel = true };
         cancel.Click += (sender, e) => Close();

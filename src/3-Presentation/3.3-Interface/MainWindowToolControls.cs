@@ -4,11 +4,12 @@
 // controls bar and the Tools menu (step 13, Inkscape-style window).
 //   - The bar under the menu shows the name of the tool in use and only
 //     ITS settings (the line style for the pens, the selection options for
-//     Select / move, the value for Paint...), like Inkscape's "tool
+//     Select, the value for Paint...), like Inkscape's "tool
 //     controls bar". The "i" beside the name
 //     explains how the tool works.
-//   - The Tools menu lists every tool with its key; picking one there is
-//     the same as clicking its toolbox button.
+//   - The toolbox and the Tools menu are filled from the table of tools
+//     (ToolHelp.cs); picking a tool in the menu is the same as clicking
+//     its toolbox button.
 //
 // WHY: before step 13 every setting of every tool was on screen at once,
 // in three crowded rows. Showing one tool's settings at a time is how
@@ -18,6 +19,8 @@ using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -41,10 +44,11 @@ public sealed partial class MainWindow
         RiverControls.IsVisible = tool == ToolChoice.River;
         SplitRow.IsVisible = tool == ToolChoice.Split;
         IslandControls.IsVisible = tool == ToolChoice.Island;
+        ImageControls.IsVisible = tool == ToolChoice.Background;
 
         ToolInfo.Info = ToolHelp.Describe(tool);
 
-        // The roughness slider is greyed out for "Exact" lines, except for the tools with their own styles.
+        // The roughness slider is greyed out for lines kept as drawn, except for the tools with their own styles.
         ApplyStyleChoice();
     }
 
@@ -55,7 +59,7 @@ public sealed partial class MainWindow
             || tool == ToolChoice.Split || tool == ToolChoice.Island;
     }
 
-    // The Mirror buttons of Select / move and Scale and rotate (0.43.0).
+    // The Mirror buttons of Select and Transform (0.43.0).
     private void OnMirrorLeftRightClick(object? sender, RoutedEventArgs e)
     {
         session?.MirrorSelected(true);
@@ -66,20 +70,38 @@ public sealed partial class MainWindow
         session?.MirrorSelected(false);
     }
 
-    // Fills the Tools menu: one entry per tool, with its key.
+    // Fills the Tools menu: one entry per tool (its key is added by ShowShortcutKeys, MainWindowCommands.cs).
     private void FillToolsMenu()
     {
         List<MenuItem> items = new List<MenuItem>();
-        foreach ((ToolChoice Tool, string Name, string Key, string Help) entry in ToolHelp.Tools)
+        foreach (ToolWords words in ToolHelp.Tools)
         {
-            ToolChoice tool = entry.Tool;
-            MenuItem item = new MenuItem { Header = entry.Name, InputGesture = Avalonia.Input.KeyGesture.Parse(entry.Key) };
+            ToolChoice tool = words.Tool;
+            MenuItem item = new MenuItem { Header = words.Name, Icon = new UiIcon(words.Icon) };
             item.Click += (sender, e) => PickTool(tool);
             items.Add(item);
+            menuItemsOfCommands[Shortcuts.IdOf(tool)] = item;
         }
 
         ToolsMenu.ItemsSource = items;
     }
+
+    // Fills the toolbox: the icon and the name of each tool.
+    private void FillToolbox()
+    {
+        foreach (ToolWords words in ToolHelp.Tools)
+        {
+            StackPanel content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            content.Children.Add(new UiIcon(words.Icon));
+            TextBlock name = new TextBlock { Text = words.Name, VerticalAlignment = VerticalAlignment.Center };
+            content.Children.Add(name);
+            toolNames.Add(name);
+            ButtonOf(words.Tool).Content = content;
+        }
+    }
+
+    // The names beside the icons, shown or not by the settings (MainWindowSettings.cs).
+    private readonly List<TextBlock> toolNames = new List<TextBlock>();
 
     /// <summary>Picks a tool, exactly as clicking its toolbox button does.</summary>
     /// <param name="tool">The tool.</param>

@@ -43,6 +43,7 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
     private readonly EditingSession session;
     private readonly Action<string> status;
     private readonly ObjectBrowser browser;
+    private readonly SectionChoice shownSection = new SectionChoice();
     private readonly StackPanel details = new StackPanel { Spacing = 8, Width = 400 };
     private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock statusText = new TextBlock { Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
@@ -53,7 +54,7 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
     {
         this.session = session;
         this.status = status;
-        Title = "Lineages (dynasties and houses)";
+        Title = "Dynasties";
         Width = 960;
         Height = 680;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -117,7 +118,7 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
     // "New lineage: type a name, Enter" under the list (a founding lineage, labelled "Dynasty").
     private TextBox MakeNewLineageBox()
     {
-        TextBox box = new TextBox { PlaceholderText = "New lineage: type a name, Enter", Margin = new Thickness(0, 6, 0, 0) };
+        TextBox box = new TextBox { PlaceholderText = "New dynasty: type a name, Enter", Margin = new Thickness(0, 6, 0, 0) };
         box.KeyDown += (sender, e) =>
         {
             if (e.Key == Avalonia.Input.Key.Enter && (box.Text ?? "").Trim().Length > 0)
@@ -219,13 +220,15 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
         Lineage? lineage = session.Editor.Characters.FindLineage(browser.SelectedRow?.Id);
         if (lineage == null)
         {
-            details.Children.Add(InfoButton.Line("Pick a lineage in the list.", "Or type a new lineage's name under the list. Ctrl+click or Shift+click picks several."));
+            details.Children.Add(InfoButton.Line("Pick a dynasty in the list.", "Or type a new dynasty's name under the list. Ctrl+click or Shift+click picks several."));
             return;
         }
 
         details.Children.Add(new TextBlock { Text = lineage.FullName, FontWeight = FontWeight.SemiBold, FontSize = 16 });
-        details.Children.Add(MakeFieldsArea(lineage));   // LineagesWindowFields.cs
-        details.Children.Add(MakeFamilyArea(lineage));   // LineagesWindowFamily.cs
+        SectionTabs sections = new SectionTabs(shownSection);
+        sections.Add("Dynasty", MakeFieldsArea(lineage));   // LineagesWindowFields.cs
+        sections.Add("Family and members", MakeFamilyArea(lineage));   // LineagesWindowFamily.cs
+        details.Children.Add(sections);
         details.Children.Add(MakeLastButtons(lineage));
         problemText.Text = problem ?? "";
         details.Children.Add(problemText);
@@ -235,8 +238,8 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
     private Control MakeLastButtons(Lineage lineage)
     {
         WrapPanel buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-        Button found = new Button { Content = "Found a new lineage...", Margin = new Thickness(0, 0, 8, 4) };
-        ToolTip.SetTip(found, "A new lineage coming from this one (a branch) or from this one and another (a house of two lineages), with the people who move into it.");
+        Button found = new Button { Content = "Found a new dynasty...", Margin = new Thickness(0, 0, 8, 4) };
+        ToolTip.SetTip(found, "A new dynasty coming from this one (a branch) or from this one and another, with the people who move into it.");
         found.Click += async (sender, e) =>
         {
             SaveTypedFields();
@@ -248,7 +251,7 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
             string? show = done ? command!.NewLineageId : lineage.Id;
             Dispatcher.UIThread.Post(() => Refresh(show));
         };
-        Button houses = new Button { Content = "House view...", Margin = new Thickness(0, 0, 8, 4) };
+        Button houses = new Button { Content = "Dynasty tree...", Margin = new Thickness(0, 0, 8, 4) };
         houses.Click += (sender, e) =>
         {
             // Not awaited: the house view stays open beside this window,
@@ -256,8 +259,8 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
             SaveTypedFields();
             _ = FamilyTreeWindow.ShowHousesAsync(this, session, lineage.Id);
         };
-        Button remove = new Button { Content = "Remove lineage", Margin = new Thickness(0, 0, 8, 4) };
-        ToolTip.SetTip(remove, "Its members then belong to no lineage, and younger lineages forget it. Ctrl+Z brings all back.");
+        Button remove = new Button { Content = "Remove dynasty", Margin = new Thickness(0, 0, 8, 4) };
+        ToolTip.SetTip(remove, "Its members then belong to no dynasty, and branches forget it. Ctrl+Z brings all back.");
         remove.Click += (sender, e) =>
         {
             typedFields = null;  // the lineage goes: what was typed for it goes too

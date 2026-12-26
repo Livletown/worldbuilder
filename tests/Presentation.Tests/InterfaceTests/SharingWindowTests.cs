@@ -71,7 +71,7 @@ public sealed class SharingWindowTests
             editor.Execute(new SetStateFlagCommand("st-runios", null, "flag-aaaaaaaaaaaa.svg"));
             window.Session.Flags.TryAdd("flag-aaaaaaaaaaaa.svg", Svg);
             Assert.True(Wait(window.ExportSharedPartsAsync("/maps/people.map.json")));
-            Assert.Contains("Exported 1 characters and 1 states", Message(window));
+            Assert.Contains("Exported 1 character and 1 state", Message(window));
             MapWithImage exported = files.Saved["/maps/people.map.json"];
             Assert.Empty(exported.Map.Provinces);
             Assert.Single(exported.PictureBytes);
@@ -84,7 +84,7 @@ public sealed class SharingWindowTests
             Assert.Equal("Robert", window.Session!.Editor.Characters.Find("ch-robert")!.Name);
             Assert.NotNull(window.Session.Editor.Timed.Starting.Find("at-st"));
             Assert.NotNull(window.Session.Flags.Find("flag-aaaaaaaaaaaa.svg"));
-            Assert.Contains("Imported 1 characters and 1 states", Message(window));
+            Assert.Contains("Imported 1 character and 1 state", Message(window));
 
             // A missing file says so.
             Assert.Null(WaitFor(window.ReadForImportAsync("/maps/none.map.json")));

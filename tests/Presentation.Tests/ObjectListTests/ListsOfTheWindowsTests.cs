@@ -69,7 +69,7 @@ public sealed class ListsOfTheWindowsTests
             LineagesWindow window = Assert.IsType<LineagesWindow>(Assert.Single(main.OwnedWindows));
             ObjectBrowser browser = BrowserOf(window);
             Select(browser, "ln-capet", "ln-valois");
-            Do(browser, "New folder with the selected lineage(s)...");
+            Do(browser, "New folder with the selection...");
             TypeName(browser, "Kings of France");
             Do(browser, "Add tag...");
             TypeName(browser, "Royal");
@@ -77,7 +77,7 @@ public sealed class ListsOfTheWindowsTests
             Assert.Equal(new[] { "Royal" }, session.Editor.Characters.FindLineage("ln-capet")!.Tags);
             Save(window, "lists-lineages.png");
 
-            GroupBy(browser, "Older lineage");
+            GroupBy(browser, "Parent dynasty");
             Assert.Equal(new[] { "▾House Capet (2)", "  House Capet", "  House Valois", "House Welf" }, Lines(browser));
 
             ComboBox date = browser.GetLogicalDescendants().OfType<ComboBox>().Single(box => box.ItemsSource?.Cast<string>().Contains("at a number...") == true);
@@ -95,13 +95,14 @@ public sealed class ListsOfTheWindowsTests
         WithMap((session, main) =>
         {
             AttributePanel panel = main.FindControl<AttributePanel>("AttributeSidePanel")!;
-            ObjectBrowser browser = panel.GetLogicalDescendants().OfType<ObjectBrowser>().Single();
+            ObjectBrowser browser = panel.ListPart.GetLogicalDescendants().OfType<ObjectBrowser>().Single();
+            main.FindControl<TabItem>("AttributesTab")!.IsSelected = true;
             Assert.Equal(new[] { "States", "Culture", "Geography" }, Lines(browser));  // in the order made
             Expander choices = browser.GetLogicalDescendants().OfType<Expander>().Single();
             choices.IsExpanded = true;
             Dispatcher.UIThread.RunJobs();
             GroupBy(browser, "Kind");
-            Assert.Equal(new[] { "▾Category (1)", "  Culture", "▾Group family (1)", "  Geography", "▾States (1)", "  States" }, Lines(browser));
+            Assert.Equal(new[] { "▾Category (1)", "  Culture", "▾Nested groups (1)", "  Geography", "▾States (1)", "  States" }, Lines(browser));
             main.Width = 1280;
             main.Height = 900;
             Save(main, "lists-attributes.png");
@@ -130,7 +131,7 @@ public sealed class ListsOfTheWindowsTests
             window.Show();
             Dispatcher.UIThread.RunJobs();
             Select(window.Browser, "gr-leon", "gr-tregor");
-            Do(window.Browser, "New folder with the selected group(s)...");
+            Do(window.Browser, "New folder with the selection...");
             TypeName(window.Browser, "Brittany");
             Press(window.Browser, Key.C, KeyModifiers.Control);
             SelectHeading(window.Browser, "Brittany");

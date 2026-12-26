@@ -21,6 +21,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Worldbuilder.Model.Islands;
 using Worldbuilder.Model.TerrainStyles;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -103,7 +104,7 @@ public sealed partial class MainWindow
         }
 
         fillingIslands = true;
-        List<string> names = new List<string> { "Smooth outline (no style)" };
+        List<string> names = new List<string> { "Smooth outline" };
         int coast = 0;
         int inland = 0;
         for (int i = 0; i < listedStyles.Count; i++)
@@ -194,6 +195,6 @@ public sealed partial class MainWindow
         }
 
         string leftOut = plan.LeftOut == 0 ? string.Empty : " " + plan.LeftOut + " left out (they would touch existing land).";
-        IslandHint.Text = plan.Outlines.Count + " island(s), " + provinces + " province(s)." + leftOut;
+        IslandHint.Text = CountWords.Of(plan.Outlines.Count, "island") + ", " + CountWords.Of(provinces, "province") + "." + leftOut;
     }
 }

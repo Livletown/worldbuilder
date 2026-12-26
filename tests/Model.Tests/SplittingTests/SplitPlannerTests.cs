@@ -97,7 +97,7 @@ public sealed class SplitPlannerTests
             styleNames.Add(line.Style!.Name);
         }
 
-        // The pinned style wins on its province's borders; the others keep Clean steps.
+        // The pinned style wins on its province's borders; the others keep Angular.
         Assert.Contains("noisy-fractured", styleNames);
         Assert.Contains("smooth-fractured", styleNames);
     }

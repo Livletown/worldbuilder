@@ -41,11 +41,11 @@ public sealed class CharacterSelectionTests
             Assert.Equal(new[] { "anna", "berta", "hugh", "odo" }, Browser(characters).SelectedIds);
             List<string> texts = CharactersWindowTests.Texts(characters);
             Assert.Contains("4 characters selected", texts);
-            Assert.Contains("6 character(s), 4 selected", texts);
+            Assert.Contains("6 characters, 4 selected", texts);
             Assert.Contains(texts, text => text.Contains("marriages lost with people who stay: 1"));
 
             CheckBox withLineage = characters.GetLogicalDescendants().OfType<CheckBox>()
-                .Single(box => box.Content is TextBlock words && words.Text == "Also remove the lineages left without members: Capet");
+                .Single(box => box.Content is TextBlock words && words.Text == "Also remove the dynasties left without members: Capet");
             withLineage.IsChecked = true;
             editor.Execute(new ChangeCharacterCommand(editor.Characters.Find("karl")! with { Notes = "x" }));
             Dispatcher.UIThread.RunJobs();  // the details are made again: the tick stays
@@ -94,7 +94,7 @@ public sealed class CharacterSelectionTests
         WithWindow("karl", (editor, characters) =>
         {
             ComboBox family = Boxes(characters)[0];
-            Assert.Equal(new[] { "Everyone", "No lineage", "Capet (3 members)" }, family.ItemsSource!.Cast<string>());
+            Assert.Equal(new[] { "Everyone", "No dynasty", "Capet (3 members)" }, family.ItemsSource!.Cast<string>());
             family.SelectedIndex = 2;
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(new[] { "anna", "berta", "hugh", "odo" }, Shown(characters));  // Berta: a spouse

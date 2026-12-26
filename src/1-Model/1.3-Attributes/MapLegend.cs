@@ -157,7 +157,7 @@ public sealed class MapLegend
             entries.Add(new LegendEntry(null, NoValueLabel, withoutValue));
         }
 
-        string note = attribute.Kind == AttributeKind.Text ? "Read the texts in the side panel." : "";
+        string note = attribute.Kind == AttributeKind.Text ? "The Selection tab shows the texts." : "";
         return new MapLegend(title, entries, attribute.Scale, smallest, largest, counts.GetValueOrDefault("number"), note);
     }
 

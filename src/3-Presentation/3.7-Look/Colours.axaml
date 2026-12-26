@@ -1,0 +1,96 @@
+<!--
+  Colours.axaml (subset 3.7 Look)
+  WHAT: every colour of the interface, by name, once per theme. The names
+  are explained in UiColours.cs. The colours of the MAP (provinces, legends) are
+  the user's data and are not here.
+  WHY: a window never chooses a colour itself, so a theme changes the whole
+  app in this one file. A new theme is a new dictionary below, with the
+  same names.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="BarBrush" Color="#F3F4F6" />
+      <SolidColorBrush x:Key="PanelBrush" Color="#FBFBFC" />
+      <SolidColorBrush x:Key="LineBrush" Color="#D3D7DC" />
+      <SolidColorBrush x:Key="HoverBrush" Color="#E3E8EE" />
+      <SolidColorBrush x:Key="ChosenBrush" Color="#D3E3F3" />
+      <SolidColorBrush x:Key="ChosenLineBrush" Color="#6F9CCB" />
+      <SolidColorBrush x:Key="CardBrush" Color="#F7FFFFFF" />
+      <SolidColorBrush x:Key="CardLineBrush" Color="#C8CDD2" />
+      <SolidColorBrush x:Key="CardTextBrush" Color="#1E2226" />
+      <SolidColorBrush x:Key="CardSoftTextBrush" Color="#5F666E" />
+      <SolidColorBrush x:Key="CardLinkBrush" Color="#2F5F9E" />
+      <SolidColorBrush x:Key="LinkBrush" Color="#2F6FA8" />
+      <SolidColorBrush x:Key="ProblemTextBrush" Color="#B00020" />
+      <SolidColorBrush x:Key="StarBrush" Color="#C98A00" />
+      <SolidColorBrush x:Key="TreeLineBrush" Color="#808088" />
+      <SolidColorBrush x:Key="MarriageBrush" Color="#B04040" />
+      <SolidColorBrush x:Key="SecondLineBrush" Color="#A040C0" />
+      <SolidColorBrush x:Key="FocusLineBrush" Color="#B8860B" />
+      <SolidColorBrush x:Key="SwatchLineBrush" Color="#70404040" />
+      <!-- Colours of the standard buttons, lists and text boxes (names chosen by Avalonia's Fluent theme). -->
+      <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#C3C9D0" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#9AA4AF" />
+      <SolidColorBrush x:Key="ComboBoxBackground" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TextControlBorderBrush" Color="#C3C9D0" />
+      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#9AA4AF" />
+      <SolidColorBrush x:Key="TextControlBackground" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ButtonBackground" Color="#E8EBEE" />
+      <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#DAE0E6" />
+      <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#C9D1D9" />
+      <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#F1F2F4" />
+      <SolidColorBrush x:Key="ButtonBorderBrush" Color="#CDD3D9" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#B3BCC6" />
+      <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="#E2E5E8" />
+      <SolidColorBrush x:Key="ToggleButtonBackground" Color="#E8EBEE" />
+      <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#D3E3F3" />
+      <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#C3D8EE" />
+      <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#1E2226" />
+      <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#1E2226" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="BarBrush" Color="#25282D" />
+      <SolidColorBrush x:Key="PanelBrush" Color="#1E2125" />
+      <SolidColorBrush x:Key="LineBrush" Color="#3C4148" />
+      <SolidColorBrush x:Key="HoverBrush" Color="#343941" />
+      <SolidColorBrush x:Key="ChosenBrush" Color="#2F4763" />
+      <SolidColorBrush x:Key="ChosenLineBrush" Color="#5F8FC4" />
+      <SolidColorBrush x:Key="CardBrush" Color="#F72A2E34" />
+      <SolidColorBrush x:Key="CardLineBrush" Color="#4A5058" />
+      <SolidColorBrush x:Key="CardTextBrush" Color="#E8EAED" />
+      <SolidColorBrush x:Key="CardSoftTextBrush" Color="#A7AEB7" />
+      <SolidColorBrush x:Key="CardLinkBrush" Color="#8DB8EA" />
+      <SolidColorBrush x:Key="LinkBrush" Color="#8DB8EA" />
+      <SolidColorBrush x:Key="ProblemTextBrush" Color="#FF8A80" />
+      <SolidColorBrush x:Key="StarBrush" Color="#F0B93A" />
+      <SolidColorBrush x:Key="TreeLineBrush" Color="#9A9AA4" />
+      <SolidColorBrush x:Key="MarriageBrush" Color="#E08080" />
+      <SolidColorBrush x:Key="SecondLineBrush" Color="#CC8AE0" />
+      <SolidColorBrush x:Key="FocusLineBrush" Color="#E0B040" />
+      <SolidColorBrush x:Key="SwatchLineBrush" Color="#90C0C0C0" />
+      <!-- Colours of the standard buttons, lists and text boxes (names chosen by Avalonia's Fluent theme). -->
+      <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#565D67" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#747C87" />
+      <SolidColorBrush x:Key="ComboBoxBackground" Color="#2A2E33" />
+      <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#30353B" />
+      <SolidColorBrush x:Key="TextControlBorderBrush" Color="#565D67" />
+      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#747C87" />
+      <SolidColorBrush x:Key="TextControlBackground" Color="#2A2E33" />
+      <SolidColorBrush x:Key="ButtonBackground" Color="#363B42" />
+      <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#444A53" />
+      <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#525963" />
+      <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#2B2F34" />
+      <SolidColorBrush x:Key="ButtonBorderBrush" Color="#4A5058" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#5C646E" />
+      <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="#363B42" />
+      <SolidColorBrush x:Key="ToggleButtonBackground" Color="#363B42" />
+      <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#2F4763" />
+      <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#385578" />
+      <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#E8EAED" />
+      <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#E8EAED" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

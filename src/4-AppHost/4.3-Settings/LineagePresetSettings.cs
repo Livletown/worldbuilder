@@ -40,7 +40,7 @@ public sealed class LineagePresetSettings : ILineagePresetStore
     public LineagePresets Load(out string? problem)
     {
         return guard.Load(LineagePresetsFile.LoadSettings, LineagePresetsFile.IsNewerThanThisApp,
-            LineagePresets.Starting, "lineage presets", out problem);
+            LineagePresets.Starting, "dynasty presets", out problem);
     }
 
     /// <inheritdoc/>

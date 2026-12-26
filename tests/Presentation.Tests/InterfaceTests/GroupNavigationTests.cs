@@ -21,6 +21,7 @@ using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.Tests.LookTests;
 using Xunit;
 using Worldbuilder.Presentation.ObjectLists;
 
@@ -183,7 +184,7 @@ public sealed class GroupNavigationTests
             browser.Reload("gr-2999");
             Dispatcher.UIThread.RunJobs();
             TextBox nameBox = window.GetVisualDescendants().OfType<TextBox>().First(box => box.Text == "County 2999");
-            Button star = browser.GetVisualDescendants().OfType<Button>().First(button => (string?)button.Content == "☆");
+            Button star = browser.GetVisualDescendants().OfType<Button>().First(button => ButtonWords.Of(button) == "Star");
             star.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.True(draft.Groups.Find(group => group.Name == "County 2999")!.Favourite);
             Assert.False(family.FindGroup("gr-2999")!.Favourite);
@@ -192,12 +193,12 @@ public sealed class GroupNavigationTests
             Assert.Equal("County 2999", browser.SelectedRow!.Name);
 
             // Add a group: it is shown and selected; Remove takes it away.
-            Button add = window.GetVisualDescendants().OfType<Button>().First(button => (string?)button.Content == "Add a group");
+            Button add = window.GetVisualDescendants().OfType<Button>().First(button => ButtonWords.Of(button) == "Add a group");
             add.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Equal(3001, draft.Groups.Count);
             Assert.Equal("New group", browser.SelectedRow!.Name);
             Dispatcher.UIThread.RunJobs();
-            Button remove = window.GetVisualDescendants().OfType<Button>().First(button => (string?)button.Content == "Remove");
+            Button remove = window.GetVisualDescendants().OfType<Button>().First(button => ButtonWords.Of(button) == "Remove");
             remove.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Equal(3000, draft.Groups.Count);
             Dispatcher.UIThread.RunJobs();
@@ -251,7 +252,7 @@ public sealed class GroupNavigationTests
                 .FirstOrDefault(box => box.ItemsSource is IList<string> items && items.Count > 0 && items[0] == "(none)" && items.Contains("County 300"));
             Assert.NotNull(groupList);
             Assert.InRange(((IList<string>)groupList!.ItemsSource!).Count, 2, 1 + 1 + GroupListing.RecentCount + 1);
-            Assert.Contains(panel.GetVisualDescendants().OfType<Button>(), button => button.Content as string == "Find...");
+            Assert.Contains(panel.GetVisualDescendants().OfType<Button>(), button => ButtonWords.Of(button) == "Find...");
         }
         finally
         {
