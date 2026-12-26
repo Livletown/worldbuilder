@@ -53,7 +53,13 @@ public sealed partial class CartographyPanel
         part.Children.Add(new Avalonia.Controls.Border { Height = 1, [!Avalonia.Controls.Border.BackgroundProperty] = UiColours.Live(UiColours.LineBrush) });
         part.Children.Add(Title("Whole layer"));
         part.Children.Add(strengthRow);
-        part.Children.Add(InfoButton.Beside(scaleRow, "The size of coasts, frame, towns and of what you draw next. What is already drawn keeps its size."));
+        // The slider takes the width the "i" leaves.
+        Grid scaleLine = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        InfoButton scaleInfo = new InfoButton("The size of coasts, frame, towns and of what you draw next. What is already drawn keeps its size.");
+        Grid.SetColumn(scaleInfo, 1);
+        scaleLine.Children.Add(scaleRow);
+        scaleLine.Children.Add(scaleInfo);
+        part.Children.Add(scaleLine);
         part.Children.Add(Line("Paper", paperBox));
         part.Children.Add(Line("Ink", inkBox));
         part.Children.Add(Line("Coasts", coastBox));
