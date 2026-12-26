@@ -46,8 +46,9 @@ public static class SvgLayerWriter
     /// <param name="dateId">The layer's date, or null for the starting values.</param>
     /// <param name="index">The layer's number (gives it a unique ID).</param>
     /// <param name="visible">True for the layer shown when the file is opened.</param>
-    public static void WriteLayer(StringBuilder svg, ExportScene scene, ExportSettings settings, ExportLayout layout,
-        IReadOnlyList<string> provinceIds, IReadOnlyList<SvgValueField> fields, string? dateId, int index, bool visible)
+    /// <param name="cartography">Writes the drawings of the Cartography layer, or null when it is off.</param>
+    internal static void WriteLayer(StringBuilder svg, ExportScene scene, ExportSettings settings, ExportLayout layout,
+        IReadOnlyList<string> provinceIds, IReadOnlyList<SvgValueField> fields, string? dateId, int index, bool visible, SvgCartographyWriter? cartography)
     {
         ArgumentNullException.ThrowIfNull(svg);
         ArgumentNullException.ThrowIfNull(scene);
@@ -68,7 +69,14 @@ public static class SvgLayerWriter
         AttributeBook book = scene.BookAt(dateId);
 
         // The map part, in map units.
-        svg.Append("<g transform=\"").Append(SvgMapWriter.MapTransform(layout)).Append("\">\n");
+        svg.Append("<g transform=\"").Append(SvgMapWriter.MapTransform(layout)).Append('"');
+        if (cartography != null)
+        {
+            // Pale, so that the paper shows through, as on screen.
+            svg.Append(" opacity=\"").Append(SvgText.Number6(cartography.Look.MapStrength / 100)).Append('"');
+        }
+
+        svg.Append(">\n");
         // The look (0.19.0) may hide or fade province borders: then each
         // province is outlined in its own colour to close seams, as on screen.
         IRegionNaming? naming = colouring as IRegionNaming;
@@ -123,8 +131,22 @@ public static class SvgLayerWriter
             SvgNameWriter.WriteLargerGroupBorders(svg, scene, naming, provinceIds, layout, decimals);
         }
 
-        svg.Append("<use xlink:href=\"#wb-rivers\"/>\n");
-        if (naming != null)
+        bool inkFeatures = cartography != null && cartography.Look.InkFeatures;
+        if (!inkFeatures)
+        {
+            svg.Append("<use xlink:href=\"#wb-rivers\"/>\n");
+        }
+
+        if (cartography != null)
+        {
+            // The drawings stand on the map; the names of regions are written over them.
+            svg.Append("</g>\n");
+            cartography.WriteOver();
+            svg.Append("<g transform=\"").Append(SvgMapWriter.MapTransform(layout)).Append("\">\n");
+        }
+
+        // Without the map's colours, its names go too, as on screen.
+        if (naming != null && (cartography == null || cartography.Look.MapStrength > 0))
         {
             // As on screen (MapPainterSubstates.cs): the map mode's names, paler when substates are named over them.
             MapLook substateLook = MapPainter.SubstateLookOf(scene.Look);
@@ -142,7 +164,7 @@ public static class SvgLayerWriter
         // Cities and legend, in screen pixels of the pretend screen.
         svg.Append("<g transform=\"scale(").Append(SvgText.Number6(layout.Zoom)).Append(")\" font-family=\"")
             .Append(SvgMapWriter.FontFamilies).Append("\">\n");
-        if (settings.ShowCities)
+        if (settings.ShowCities && !inkFeatures)
         {
             WriteCities(svg, scene, settings, layout, fields, book, colouring as ICityColouring);
         }

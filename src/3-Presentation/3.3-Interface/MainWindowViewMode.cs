@@ -162,7 +162,7 @@ public sealed partial class MainWindow
         return new ToggleButton[]
         {
             ShapeToolButton, TransformToolButton, DrawToolButton, StraightToolButton, EraseToolButton, SplitToolButton,
-            PaintToolButton, RiverToolButton, CityToolButton, IslandToolButton, BackgroundToolButton,
+            PaintToolButton, RiverToolButton, CityToolButton, IslandToolButton, CartographyToolButton, BackgroundToolButton,
             PanToolButton,
         };
     }

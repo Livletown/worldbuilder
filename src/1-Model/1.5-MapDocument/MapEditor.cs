@@ -73,6 +73,7 @@ public sealed partial class MapEditor
         Notes = document.Notes;
         TimelineBook = document.TimelineBook;
         Folders = document.Folders;  // MapEditorFolders.cs
+        Cartography = document.Cartography;  // MapEditorCartography.cs
         ViewMode = document.ViewMode;  // MapEditorViewMode.cs
     }
 
@@ -269,6 +270,7 @@ public sealed partial class MapEditor
             CharactersChanged?.Invoke(this, EventArgs.Empty);  // a step that changed the characters
         }
 
+        PutBackCartography(entry.CartographyBefore);  // only for a step that changed the drawings
         PutBackNotes(entry.NotesBefore);  // only for a step that changed the history texts
         PutBackTimeline(entry.TimelineBefore);  // only for a step that changed the timeline
         TellFoldersIfChanged(entry.FoldersBefore);  // only for a step that changed the folders of the lists
@@ -335,6 +337,7 @@ public sealed partial class MapEditor
             CharactersChanged?.Invoke(this, EventArgs.Empty);  // a step that changed the characters
         }
 
+        PutBackCartography(entry.CartographyAfter);  // only for a step that changed the drawings
         PutBackNotes(entry.NotesAfter);  // only for a step that changed the history texts
         PutBackTimeline(entry.TimelineAfter);  // only for a step that changed the timeline
         TellFoldersIfChanged(entry.FoldersAfter);  // only for a step that changed the folders of the lists
@@ -356,7 +359,7 @@ public sealed partial class MapEditor
         // Channel records are kept in memory only (ShapeRecord.cs).
         return new MapDocument(Map.Points, Map.Borders, recipeList, Map.Provinces, extras, Background, attributes.Starting,
             Features.WithoutRecords(), attributes.Timeline, attributes.Log, OtherBackgrounds, Look, Characters, Notes,
-            TimelineBook, ViewMode, Folders);
+            TimelineBook, ViewMode, Folders, Cartography);
     }
 
     // Puts back what a failed command touched. If even that fails, the

@@ -290,7 +290,7 @@ internal sealed partial class JsonFieldReader
         return node;
     }
 
-    private void AddProblem(string fieldName, string what)
+    internal void AddProblem(string fieldName, string what)
     {
         problems.Add(Join(Path, fieldName) + ": " + what);
     }

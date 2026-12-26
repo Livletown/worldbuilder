@@ -64,6 +64,7 @@ public static class Shortcuts
         ForTool(ToolChoice.Paint, "B"),
         ForTool(ToolChoice.River, "R"),
         ForTool(ToolChoice.City, "C"),
+        ForTool(ToolChoice.Cartography, "A"),
         ForTool(ToolChoice.Background, "G"),
         ForTool(ToolChoice.Pan, "H"),
 
@@ -89,6 +90,7 @@ public static class Shortcuts
         new ShortcutCommand("Names", Showing, "Region names", "Shift+N"),
         new ShortcutCommand("Substates", Showing, "Substate names", "Shift+U"),
         new ShortcutCommand("Flags", Showing, "Flags", "Shift+F"),
+        new ShortcutCommand("Cartography", Showing, "Cartography", "Shift+C"),
         new ShortcutCommand("Image", Showing, "Background image", "Shift+B"),
 
         // "+" needs Shift on many keyboards. On a French one, "-" is on the key 6, which alone is a map mode: Ctrl and that key.

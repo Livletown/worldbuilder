@@ -69,6 +69,12 @@ public sealed partial class MainWindow
             return true;
         }
 
+        if (tool == ToolChoice.Cartography)
+        {
+            session.Cartographer.DeleteSelected();
+            return true;
+        }
+
         if (tool == ToolChoice.Shape)
         {
             session.ShapeEditor.DeleteSelectedNodes();

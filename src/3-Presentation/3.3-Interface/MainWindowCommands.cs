@@ -56,6 +56,7 @@ public sealed partial class MainWindow
             ("Names", NamesMenuItem, NamesCheck),
             ("Substates", SubstatesShownItem, SubstatesCheck),
             ("Flags", FlagsMenuItem, FlagsCheck),
+            ("Cartography", CartographyMenuItem, CartographyCheck),
             ("Image", ShowImageMenuItem, ImageLayerCheck),
             ("ZoomIn", ZoomInMenuItem, ZoomInButton),
             ("ZoomOut", ZoomOutMenuItem, ZoomOutButton),

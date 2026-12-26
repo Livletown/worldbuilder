@@ -64,6 +64,12 @@ public sealed partial class MainWindow
         ShowPicture(editor.Background, picture);
         ForgetFile();
         session.Selection.SelectionChanged += (sender, e) => UpdateButtons();
+        if (SelectedTool() == ToolChoice.Cartography)
+        {
+            // This tool switches its layer on, which would change a map just opened.
+            PickTool(ToolChoice.Select);
+        }
+
         session.UseTool(SelectedTool());
         ApplyToolOptions();
         ConnectPaint(editor);
@@ -84,6 +90,7 @@ public sealed partial class MainWindow
         ConnectCustomStyles(editor);
         ConnectSplit();
         ConnectIslands();
+        ConnectCartography(session);  // MainWindowCartography.cs
         UpdateButtons();
     }
 
@@ -142,6 +149,11 @@ public sealed partial class MainWindow
         if (IslandToolButton.IsChecked == true)
         {
             return ToolChoice.Island;
+        }
+
+        if (CartographyToolButton.IsChecked == true)
+        {
+            return ToolChoice.Cartography;
         }
 
         if (BackgroundToolButton.IsChecked == true)
@@ -293,6 +305,11 @@ public sealed partial class MainWindow
 
     private void OnMergeClick(object? sender, RoutedEventArgs e)
     {
+        if (session?.CurrentTool == ToolChoice.Cartography)
+        {
+            return;  // the selected provinces are not shown with that tool
+        }
+
         session?.Selection.MergeSelected();
     }
 

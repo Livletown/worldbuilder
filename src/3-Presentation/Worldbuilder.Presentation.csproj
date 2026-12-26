@@ -27,6 +27,10 @@
     <AvaloniaResource Include="..\..\packaging\icon\worldbuilder.ico" Link="Assets\worldbuilder.ico" />
     <!-- The same icon as a large picture, for the splash window at start (0.37.0). -->
     <AvaloniaResource Include="..\..\packaging\icon\worldbuilder-icon-1024.png" Link="Assets\worldbuilder-icon-1024.png" />
+    <!-- The lettering of the Cartography layer: two free fonts (SIL Open Font
+         License, whose texts lie beside them). IM Fell English is cut after
+         type of the 1600s; UnifrakturMaguntia is a Gothic letter. -->
+    <AvaloniaResource Include="..\..\packaging\fonts\*.*" Link="Assets\Fonts\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <!-- Lets the Presentation tests see "internal" members. -->

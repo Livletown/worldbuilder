@@ -107,6 +107,7 @@ public static class MapJsonWriter
             NotesJson.Write(writer, map.Notes);  // format 1.25
             TimelineJson.Write(writer, map.TimelineBook);  // format 1.26
             FoldersJson.Write(writer, map.Folders);  // format 1.30
+            CartographyJson.Write(writer, map.Cartography);  // format 1.31
             if (map.ViewMode)
             {
                 // Format 1.27, written only when on, so a map not in view

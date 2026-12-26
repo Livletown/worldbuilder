@@ -76,6 +76,11 @@ public static class ToolHelp
         new ToolWords(ToolChoice.City, "City", "City",
             "Click to add a city, or click one to select it.",
             "Click an empty place to add a city. Click a city to select it, drag it to move it."),
+        new ToolWords(ToolChoice.Cartography, "Cartography", "Cartography",
+            "Draw mountains, trees, ships... as on an old map.",
+            "Draws on a layer of its own: the provinces and their values never change.\n"
+            + "The settings are on the right. \"Decorate all\" fills the whole land or sea at once.\n"
+            + "To see the map without the drawings: View > Cartography."),
         new ToolWords(ToolChoice.Background, "Background image", "Image",
             "Choose a picture to trace over; drag it to place it.",
             "The picture is drawn under the map and saved with it.\n"

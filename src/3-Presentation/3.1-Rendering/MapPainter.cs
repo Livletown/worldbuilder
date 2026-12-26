@@ -103,6 +103,9 @@ public sealed partial class MapPainter
     /// </summary>
     public bool ShowBackgroundImage { get; set; } = true;
 
+    /// <summary>True when the map is drawn over the Cartography layer's paper: the plain background is then left out.</summary>
+    public bool OnPaper { get; set; }
+
     /// <summary>
     /// How opaque province fills are, from 0 (invisible, only borders) to 1
     /// (solid, the default). Lower it to see a background image through the map.
@@ -152,7 +155,11 @@ public sealed partial class MapPainter
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(viewport);
-        context.FillRectangle(BrushOf(BackgroundColour), new Rect(size));
+        if (!OnPaper)
+        {
+            context.FillRectangle(BrushOf(BackgroundColour), new Rect(size));
+        }
+
         LastDrawnCount = 0;
         if (BackgroundImage != null && ShowBackgroundImage)
         {

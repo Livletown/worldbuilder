@@ -9,6 +9,7 @@
 
 using System.Collections.Generic;
 using System.Reflection;
+using Worldbuilder.Model.Cartography;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Chronicle;
 using Worldbuilder.Model.Geometry;
@@ -64,6 +65,7 @@ public sealed class ViewModeTests
             editor.Execute(new DeleteAttributeCommand("at-any")),
             editor.Execute(new RemoveFromTimelineCommand("te-any")),
             editor.Execute(new AddFolderCommand(new ListFolder("fd-1", FolderLists.Characters, "Dukes"), new List<string>())),
+            editor.Execute(new ChangeDrawingsCommand("Draw", new[] { new DrawnSymbol("dw-1", "tree", new Position(1, 1), 5, 0, false, ExtraFields.None) })),
             editor.Execute(new ImportSharedPartsCommand(MapDocument.MapDocument.CreateEmpty(), null)),
         };
         foreach (CommandResult result in results)
@@ -75,13 +77,15 @@ public sealed class ViewModeTests
         editor.SetLook(editor.Look with { ShowNames = !editor.Look.ShowNames });
         editor.SetBackground(new BackgroundImage("europe.png", new BoundingBox(0, 0, 200, 100)));
         editor.SetBackgrounds(new BackgroundImage("asia.png", new BoundingBox(0, 0, 200, 100)), new List<BackgroundImage>());
+        editor.SetCartographyLook(editor.Cartography.Look with { Shown = true });
         Assert.Null(editor.Undo());
         Assert.Null(editor.Redo());
 
-        Assert.Equal(results.Length + 5, refusals);
+        Assert.Equal(results.Length + 6, refusals);
         Assert.Equal(countBefore, editor.ChangeCount);
         Assert.Single(editor.Map.Provinces);
         Assert.Null(editor.Background);
+        Assert.True(editor.Cartography.IsDefault);
         Assert.True(editor.History.CanUndo);  // the square is still there to undo later
     }
 
@@ -100,7 +104,7 @@ public sealed class ViewModeTests
             }
         }
 
-        Assert.Equal(9, executeMethods);
+        Assert.Equal(10, executeMethods);
     }
 
     [Fact]

@@ -28,6 +28,7 @@
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Cartography;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Chronicle;
 using Worldbuilder.Model.Geometry;
@@ -123,6 +124,12 @@ public sealed class HistoryEntry
 
     /// <summary>The folders of the lists after the step (put back by redo), or null when the step did not change them.</summary>
     public FolderBook? FoldersAfter { get; internal set; }
+
+    /// <summary>The Cartography layer before the step (undo puts back its drawings), or null when the step did not change it.</summary>
+    public CartographyBook? CartographyBefore { get; init; }
+
+    /// <summary>The Cartography layer after the step (redo puts back its drawings), or null when the step did not change it.</summary>
+    public CartographyBook? CartographyAfter { get; init; }
 
     /// <summary>The timeline before the step (put back by undo), or null when the step did not change it.</summary>
     public TimelineBook? TimelineBefore { get; init; }

@@ -76,6 +76,9 @@ public static class FieldNames
     /// <summary>Top-level list: the folders of the lists of objects (format 1.30, optional): "listFolders".</summary>
     public const string ListFolders = "listFolders";
 
+    /// <summary>Top-level object: the Cartography layer (format 1.31, optional): "cartography".</summary>
+    public const string Cartography = "cartography";
+
     // A custom border style (format 1.6, step 6c).
     public const string Version = "version";
     public const string DisplayName = "displayName";
@@ -204,7 +207,7 @@ public static class FieldNames
 
     /// <summary>Fields known at the top of the file.</summary>
     public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, OtherBackgrounds, BackgroundAngles, Attributes, Rivers, Cities, Dates, BorderStyles, Look, Characters, Marriages, Lineages, Functions, Holdings, CharacterAttributes, StateAttributes, StateValues,
-        RelationKinds, Relations, Leagues, Flags, HistoryNotes, Timeline, ViewMode, ListFolders };
+        RelationKinds, Relations, Leagues, Flags, HistoryNotes, Timeline, ViewMode, ListFolders, Cartography };
 
     /// <summary>Fields known in a point.</summary>
     public static readonly IReadOnlyList<string> KnownInPoint = new[] { Id, X, Y };

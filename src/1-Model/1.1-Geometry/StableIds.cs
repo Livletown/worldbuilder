@@ -4,7 +4,8 @@
 // "bd-7k2m9q4x1c0z", and (since step 7) of attributes and their choices,
 // and of group families' levels and groups, and (since step 7b) of rivers
 // and cities, and (format 1.13) of characters and marriages, and (format 1.19) of
-// relations between states, their kinds and leagues.
+// relations between states, their kinds and leagues, and (format 1.31) of
+// the drawings of the Cartography layer.
 //
 // WHY RANDOM: design document, section 5: "random stable IDs, so two friends'
 // copies can be merged later without collisions". A counter (1, 2, 3...) would
@@ -57,6 +58,9 @@ public static class StableIds
 
     /// <summary>Prefix of history date IDs (step 9): "dt-".</summary>
     public const string DatePrefix = "dt-";
+
+    /// <summary>The start of IDs of drawings of the Cartography layer.</summary>
+    public const string DrawingPrefix = "dw-";
 
     /// <summary>Prefix of state IDs (format 1.12): "st-".</summary>
     public const string StatePrefix = "st-";
@@ -255,6 +259,13 @@ public static class StableIds
     public static string NewDateId()
     {
         return NewId(DatePrefix);
+    }
+
+    /// <summary>Makes a new ID for a drawing of the Cartography layer. Example: "dw-8b2d4f6h8k0m".</summary>
+    /// <returns>A new ID.</returns>
+    public static string NewDrawingId()
+    {
+        return NewId(DrawingPrefix);
     }
 
     /// <summary>
