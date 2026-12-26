@@ -103,7 +103,7 @@ public sealed partial class MapView
         BoundingBox? box = shapes?.MapBox();
         if (ShowsCartography && Map != null && CartographySheet().Inner is BoundingBox inner)
         {
-            return inner.Grow(Cartography.Look.Frame ? SheetDrawings.FrameRoom * CartographySheet().Unit : 0);
+            return inner.Grow(FrameDrawings.RoomOf(Cartography.Look.Frame) * CartographySheet().Unit);
         }
 
         return box;

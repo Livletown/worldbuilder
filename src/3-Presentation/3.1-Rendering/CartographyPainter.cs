@@ -78,7 +78,7 @@ public sealed partial class CartographyPainter
             }
 
             // Without a frame the sea simply fades out, so nothing is cut.
-            using (Sheet.Look.Frame ? context.PushClip(ToRect(Sheet.Inner.Value)) : default(DrawingContext.PushedState?))
+            using (Sheet.Look.Frame != FrameChoice.None ? context.PushClip(ToRect(Sheet.Inner.Value)) : default(DrawingContext.PushedState?))
             {
                 PaintSea(context, paper, viewport, visible, finest);
                 bool closeUp = viewport.Scale * Sheet.Unit > 60;

@@ -773,7 +773,7 @@ layer was never used.
 ```json
 "cartography": {
   "shown": true, "paper": "parchment", "ink": "brown", "coloured": true,
-  "coast": "levelLines", "sea": "plain", "mapStrength": 40, "frame": true,
+  "coast": "levelLines", "sea": "plain", "mapStrength": 40, "frame": "degrees",
   "windLines": false, "inkFeatures": true, "unitSize": 25,
   "drawings": [
     { "id": "dw-1", "type": "symbol", "kind": "mountain", "x": 100, "y": 80, "size": 25, "variant": 3 },
@@ -786,7 +786,8 @@ layer was never used.
 - The look: every field may be left out, which means the value shown above
   (`shown`: false). `paper`: `parchment` or `white`. `ink`: `brown` or
   `black`. `coast`: `plain`, `levelLines`, `strokes` or `ripples`. `sea`:
-  `plain`, `waves` or `dots`. `mapStrength`: 0 (the map mode's colours are
+  `plain`, `waves` or `dots`. `frame`: `none`, `plain`, `degrees` or `ornate`.
+  `mapStrength`: 0 (the map mode's colours are
   not drawn) to 100. `inkFeatures`: the map's rivers and cities are drawn in
   ink. `unitSize`: the usual width of a mountain, in map units (0: not chosen yet).
 - `waterAttribute` and `waterValue` (optional): the provinces with this value

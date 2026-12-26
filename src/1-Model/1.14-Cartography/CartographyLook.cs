@@ -61,6 +61,22 @@ public enum SeaChoice
     Dots,
 }
 
+/// <summary>The frame round the map.</summary>
+public enum FrameChoice
+{
+    /// <summary>No frame: the sea fades out.</summary>
+    None,
+
+    /// <summary>Three lines.</summary>
+    Plain,
+
+    /// <summary>A band of dark and light parts, as for degrees of longitude and latitude.</summary>
+    Degrees,
+
+    /// <summary>The same band, with a wider one of leaves and flowers round it.</summary>
+    Ornate,
+}
+
 /// <summary>How the Cartography layer looks (see the file header).</summary>
 public sealed record CartographyLook
 {
@@ -88,8 +104,8 @@ public sealed record CartographyLook
     /// <summary>How strongly the map mode's colours show, from 0 (not drawn at all) to 100 (as usual).</summary>
     public double MapStrength { get; init; } = 40;
 
-    /// <summary>True for a frame round the map.</summary>
-    public bool Frame { get; init; } = true;
+    /// <summary>The frame round the map.</summary>
+    public FrameChoice Frame { get; init; } = FrameChoice.Degrees;
 
     /// <summary>True for wind lines that leave each compass rose across the sea.</summary>
     public bool WindLines { get; init; }

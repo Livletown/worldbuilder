@@ -31,6 +31,7 @@ public sealed class CartographySheet
     private SeaChoice seaChoice;
     private BoundingBox? seaBox;
     private double seaUnit;
+    private FrameChoice frameChoice;
     private object? landOfSea;
     private object? landOfRivers;
     private MapFeatures? featuresOfRivers;
@@ -77,9 +78,6 @@ public sealed class CartographySheet
 
     /// <summary>The texts.</summary>
     public IReadOnlyList<DrawnText> Texts { get; private set; } = new List<DrawnText>();
-
-    /// <summary>The size of a city's little town, compared with a mountain.</summary>
-    public const double TownSize = 0.75;
 
     private IReadOnlyList<DrawnLine> rivers = new List<DrawnLine>();
 
@@ -177,7 +175,7 @@ public sealed class CartographySheet
 
         foreach (City city in Towns)
         {
-            symbols.Add(TownOf(city));
+            symbols.Add(FeatureDrawings.TownOf(city, Unit));
         }
 
         // Ornaments lie flat on the paper, behind everything that stands on
@@ -193,23 +191,6 @@ public sealed class CartographySheet
         Texts = texts;
     }
 
-    // A city of the map as a symbol. The same city always gets the same drawing.
-    private DrawnSymbol TownOf(City city)
-    {
-        int variant = 0;
-        foreach (char letter in city.Id)
-        {
-            variant = ((variant * 31) + letter) % 1000;
-        }
-
-        // The symbol stands ON its place; a little lower, the city's point is in the middle of the houses.
-        double size = Unit * TownSize;
-        Position foot = new Position(city.Position.X, city.Position.Y + (size * 0.15));
-        return new DrawnSymbol(city.Id, "town", foot, size, variant, false, ExtraFields.None);
-    }
-
-    // The map's rivers in ink. A river is thin at its source and wide at its
-    // mouth: the end nearer to a coast is taken as the mouth.
     private void UpdateRivers(MapFeatures features)
     {
         if (!Look.InkFeatures)
@@ -227,38 +208,7 @@ public sealed class CartographySheet
         featuresOfRivers = features;
         landOfRivers = CoarseCoastlines;
         riverUnit = Unit;
-        List<DrawnLine> inked = new List<DrawnLine>();
-        foreach (River river in features.Rivers)
-        {
-            if (river.Line.Count < 2)
-            {
-                continue;
-            }
-
-            List<Position> points = new List<Position>(river.Line);
-            if (DistanceToCoast(points[0]) < DistanceToCoast(points[^1]))
-            {
-                points.Reverse();
-            }
-
-            inked.Add(new DrawnLine(river.Id, "river", points, Unit, ExtraFields.None));
-        }
-
-        rivers = inked;
-    }
-
-    private double DistanceToCoast(Position place)
-    {
-        double nearest = double.MaxValue;
-        foreach (List<Position> ring in CoarseCoastlines)
-        {
-            foreach (Position point in ring)
-            {
-                nearest = Math.Min(nearest, SegmentMath.Distance(point, place));
-            }
-        }
-
-        return nearest;
+        rivers = FeatureDrawings.RiversOf(features.Rivers, CoarseCoastlines, Unit);
     }
 
     // The parts that depend on the size of the whole sheet.
@@ -288,13 +238,10 @@ public sealed class CartographySheet
             SeaWaves = Look.Sea == SeaChoice.Waves ? SheetDrawings.Waves(inner, CoarseCoastlines, Unit) : new List<DrawnSymbol>();
         }
 
-        if (!Look.Frame)
+        if (!sameSea || frameChoice != Look.Frame)
         {
-            Frame = new List<InkStroke>();
-        }
-        else if (!sameSea || Frame.Count == 0)
-        {
-            Frame = SheetDrawings.Frame(inner, Unit);
+            frameChoice = Look.Frame;
+            Frame = FrameDrawings.Of(Look.Frame, inner, Unit);
         }
     }
 

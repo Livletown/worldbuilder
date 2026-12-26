@@ -7,6 +7,7 @@
 // (Settled), or one drag would leave fifty steps in the undo list.
 
 using System;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -34,8 +35,7 @@ public sealed class SliderRow : Grid
     {
         this.write = write;
         ColumnDefinitions = new ColumnDefinitions("88,*,48");
-        Height = 30;
-        slider = new Slider { VerticalAlignment = VerticalAlignment.Center, Minimum = low, Maximum = high, TickFrequency = step, IsSnapToTickEnabled = true, SmallChange = step, LargeChange = step * 5 };
+        slider = new Slider { Margin = new Thickness(0, -8), VerticalAlignment = VerticalAlignment.Center, Minimum = low, Maximum = high, TickFrequency = step, IsSnapToTickEnabled = true, SmallChange = step, LargeChange = step * 5 };
         TextBlock label = new TextBlock { Text = word, VerticalAlignment = VerticalAlignment.Center };
         SetColumn(slider, 1);
         SetColumn(number, 2);

@@ -38,6 +38,7 @@ public sealed partial class CartographyPanel : UserControl
         ink.Use(new InkPalette(CartographyLook.Default));
         StackPanel lines = new StackPanel { Spacing = 10, Margin = new Thickness(10) };
         lines.Children.Add(MakeActions());
+        lines.Children.Add(MakeDecorate());
         lines.Children.Add(hint);
         lines.Children.Add(MakeDrawPart());
         lines.Children.Add(MakeTextPart());
@@ -115,6 +116,23 @@ public sealed partial class CartographyPanel : UserControl
             row.Children.Add(button);
         }
 
+        return row;
+    }
+
+    // Two buttons that draw all over the map at once.
+    private Control MakeDecorate()
+    {
+        Button land = new Button { Content = "Land" };
+        land.Click += (sender, e) => Tool?.DecorateLand();
+        ToolTip.SetTip(land, "Mountains, hills and woods");
+        Button sea = new Button { Content = "Sea" };
+        sea.Click += (sender, e) => Tool?.DecorateSea();
+        ToolTip.SetTip(sea, "Compass, ships and monsters");
+        StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        row.Children.Add(new TextBlock { Text = "Decorate all", VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(land);
+        row.Children.Add(sea);
+        row.Children.Add(new InfoButton("Draws at random in the free places of the whole map. What is already drawn stays. If you do not like the result, undo (Ctrl+Z) and click again."));
         return row;
     }
 

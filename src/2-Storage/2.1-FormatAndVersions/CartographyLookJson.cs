@@ -37,6 +37,7 @@ internal static class CartographyLookJson
     private static readonly string[] InkWords = { "brown", "black" };
     private static readonly string[] CoastWords = { "plain", "levelLines", "strokes", "ripples" };
     private static readonly string[] SeaWords = { "plain", "waves", "dots" };
+    private static readonly string[] FrameWords = { "none", "plain", "degrees", "ornate" };
 
     /// <summary>Writes the look's fields into the open "cartography" object.</summary>
     /// <param name="writer">The JSON writer.</param>
@@ -50,7 +51,7 @@ internal static class CartographyLookJson
         writer.WriteString(Coast, CoastWords[(int)look.Coast]);
         writer.WriteString(Sea, SeaWords[(int)look.Sea]);
         writer.WriteNumber(MapStrength, look.MapStrength);
-        writer.WriteBoolean(Frame, look.Frame);
+        writer.WriteString(Frame, FrameWords[(int)look.Frame]);
         writer.WriteBoolean(WindLines, look.WindLines);
         writer.WriteBoolean(InkFeatures, look.InkFeatures);
         writer.WriteNumber(UnitSize, look.UnitSize);
@@ -83,7 +84,7 @@ internal static class CartographyLookJson
             Coast = (CoastChoice)WordAt(layer, Coast, CoastWords, (int)usual.Coast),
             Sea = (SeaChoice)WordAt(layer, Sea, SeaWords, (int)usual.Sea),
             MapStrength = layer.Has(MapStrength) ? layer.Number(MapStrength) : usual.MapStrength,
-            Frame = Flag(layer, Frame, usual.Frame),
+            Frame = (FrameChoice)WordAt(layer, Frame, FrameWords, (int)usual.Frame),
             WindLines = Flag(layer, WindLines, usual.WindLines),
             InkFeatures = Flag(layer, InkFeatures, usual.InkFeatures),
             UnitSize = layer.Has(UnitSize) ? layer.Number(UnitSize) : usual.UnitSize,

@@ -122,19 +122,58 @@ public sealed partial class CartographyPainter
         if (text.Size * viewport.Scale >= SmallestPixels)
         {
             PrepareColours();
-            Matrix place = Matrix.CreateScale(text.Size, text.Size) * Matrix.CreateRotation(text.Angle * Math.PI / 180)
-                * Matrix.CreateTranslation(text.Place.X, text.Place.Y);
-            PaintLetters(context, letters.Lay(text.Text, text.Style, text.Bend, text.Spacing), place);
+            PaintLetters(context, letters.Lay(text.Text, text.Style, text.Bend, text.Spacing), PlaceOf(text));
         }
     }
 
     /// <summary>The real box round a text on the map (the model can only guess it, as it knows no font).</summary>
     /// <param name="text">The text.</param>
-    /// <returns>Its length and height at its size, before it is turned.</returns>
-    public Size SizeOf(DrawnText text)
+    /// <returns>The box round its letters, turned and bent as they are.</returns>
+    public BoundingBox BoxOf(DrawnText text)
+    {
+        List<Position> places = LetterPlaces(text);
+        return places.Count == 0 ? text.Box : BoundingBox.Around(places).Grow(text.Size * 0.6);
+    }
+
+    /// <summary>True when a place of the map lies on a text, between two of its letters included.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="place">The place.</param>
+    /// <param name="near">How far beside it still counts, in map units.</param>
+    /// <returns>True for a hit.</returns>
+    public bool Covers(DrawnText text, Position place, double near)
+    {
+        List<Position> places = LetterPlaces(text);
+        double reach = (text.Size * 0.6) + near;
+        for (int i = 0; i < places.Count; i++)
+        {
+            Position next = places[Math.Min(i + 1, places.Count - 1)];
+            if (LineSimplifier.SquaredDistanceToSegment(place, places[i], next) <= reach * reach)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // The middle of each letter, on the map.
+    private List<Position> LetterPlaces(DrawnText text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        return new Size(letters.Lay(text.Text, text.Style, text.Bend, text.Spacing).Length * text.Size, text.Size);
+        List<Position> places = new List<Position>();
+        foreach (PlacedLetter letter in letters.Lay(text.Text, text.Style, text.Bend, text.Spacing).Letters)
+        {
+            Point middle = letter.Where.Transform(default) * PlaceOf(text);
+            places.Add(new Position(middle.X, middle.Y));
+        }
+
+        return places;
+    }
+
+    private static Matrix PlaceOf(DrawnText text)
+    {
+        return Matrix.CreateScale(text.Size, text.Size) * Matrix.CreateRotation(text.Angle * Math.PI / 180)
+            * Matrix.CreateTranslation(text.Place.X, text.Place.Y);
     }
 
     // A dot in the colour of the city's value, exactly at its place, and its name on the right.
@@ -155,7 +194,7 @@ public sealed partial class CartographyPainter
         if (cityNames && city.Name.Length > 0 && height * viewport.Scale >= SmallestPixels)
         {
             LaidText name = letters.Lay(city.Name, LetterStyle.Italic, 0, 0);
-            double left = city.Position.X + (unit * CartographySheet.TownSize * 0.56);
+            double left = city.Position.X + (unit * FeatureDrawings.TownSize * 0.56);
             PaintLetters(context, name, Matrix.CreateScale(height, height)
                 * Matrix.CreateTranslation(left + (name.Length * height / 2), centre.Y - (height * 0.2)));
         }

@@ -139,14 +139,7 @@ public sealed partial class CartographyTool
     {
         if (drawing is DrawnText text)
         {
-            // Turned back, the text is a plain box. A bent text is taken as if it were straight, with more height.
-            double angle = -text.Angle * Math.PI / 180;
-            double dx = where.X - text.Place.X;
-            double dy = where.Y - text.Place.Y;
-            double x = (dx * Math.Cos(angle)) - (dy * Math.Sin(angle));
-            double y = (dx * Math.Sin(angle)) + (dy * Math.Cos(angle));
-            Size size = view.CartographyPainter.SizeOf(text);
-            return Math.Abs(x) <= (size.Width / 2) + near && Math.Abs(y) <= (size.Height * (0.5 + Math.Abs(text.Bend))) + near;
+            return view.CartographyPainter.Covers(text, where, near);
         }
 
         if (!drawing.Box.Grow(near).Contains(where))
@@ -237,9 +230,9 @@ public sealed partial class CartographyTool
         Select(ids);
     }
 
-    private static Position MiddleOf(Drawing drawing)
+    private Position MiddleOf(Drawing drawing)
     {
-        BoundingBox box = drawing.Box;
+        BoundingBox box = BoxOf(drawing);
         return new Position((box.MinX + box.MaxX) / 2, (box.MinY + box.MaxY) / 2);
     }
 
@@ -302,13 +295,7 @@ public sealed partial class CartographyTool
     // A text's real box is known only to the painter, which has the font.
     private BoundingBox BoxOf(Drawing drawing)
     {
-        if (drawing is DrawnText { Angle: 0, Bend: 0 } text)
-        {
-            Size size = view.CartographyPainter.SizeOf(text);
-            return new BoundingBox(text.Place.X - (size.Width / 2), text.Place.Y - (size.Height / 2), text.Place.X + (size.Width / 2), text.Place.Y + (size.Height / 2));
-        }
-
-        return drawing.Box;
+        return drawing is DrawnText text ? view.CartographyPainter.BoxOf(text) : drawing.Box;
     }
 
     private static Rect OnScreen(BoundingBox box, Viewport viewport)

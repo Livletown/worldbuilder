@@ -19,12 +19,12 @@ public sealed partial class CartographyPanel
     private readonly ComboBox inkBox = Choice("Brown", "Black");
     private readonly ComboBox coastBox = Choice("Coastline only", "Level lines", "Short strokes", "Ripples");
     private readonly ComboBox seaBox = Choice("Empty", "Waves", "Dots");
+    private readonly ComboBox frameBox = Choice("None", "Lines", "Degrees", "Leaves and flowers");
     private readonly ComboBox waterAttributeBox = Choice();
     private readonly ComboBox waterValueBox = Choice();
     private readonly SliderRow strengthRow = new SliderRow("Map colours", 0, 100, 5, percent => percent + " %");
     private readonly SliderRow scaleRow = new SliderRow("Scale", 0.3, 3, 0.1, AsPercent);
     private readonly CheckBox colouredCheck = new CheckBox { Content = "Coloured" };
-    private readonly CheckBox frameCheck = new CheckBox { Content = "Frame" };
     private readonly CheckBox windCheck = new CheckBox { Content = "Wind lines" };
     private readonly CheckBox featuresCheck = new CheckBox { Content = "Cities and rivers in ink" };
 
@@ -51,8 +51,9 @@ public sealed partial class CartographyPanel
         part.Children.Add(Line("Ink", inkBox));
         part.Children.Add(Line("Coasts", coastBox));
         part.Children.Add(Line("Open sea", seaBox));
+        part.Children.Add(Line("Frame", frameBox));
         WrapPanel ticks = new WrapPanel();
-        foreach (CheckBox check in new[] { colouredCheck, frameCheck, windCheck, featuresCheck })
+        foreach (CheckBox check in new[] { colouredCheck, windCheck, featuresCheck })
         {
             check.Margin = new Avalonia.Thickness(0, 0, 12, 0);
             check.Click += (sender, e) => GiveLook();
@@ -65,7 +66,7 @@ public sealed partial class CartographyPanel
             "If your seas or lakes are provinces, choose the attribute and the value that say so. They are then drawn as water. Without a choice, every province is land."));
         part.Children.Add(waterAttributeBox);
         part.Children.Add(waterValueBox);
-        foreach (ComboBox box in new[] { paperBox, inkBox, coastBox, seaBox, waterValueBox })
+        foreach (ComboBox box in new[] { paperBox, inkBox, coastBox, seaBox, frameBox, waterValueBox })
         {
             box.SelectionChanged += (sender, e) => GiveLook();
         }
@@ -110,7 +111,7 @@ public sealed partial class CartographyPanel
         strengthRow.Value = look.MapStrength;
         scaleRow.Value = look.UnitSize > 0 ? look.UnitSize / usualUnit : 1;
         colouredCheck.IsChecked = look.Coloured;
-        frameCheck.IsChecked = look.Frame;
+        frameBox.SelectedIndex = (int)look.Frame;
         windCheck.IsChecked = look.WindLines;
         featuresCheck.IsChecked = look.InkFeatures;
         FillWaterAttributes(look.WaterAttributeId);
@@ -206,7 +207,7 @@ public sealed partial class CartographyPanel
             MapStrength = strengthRow.Value,
             UnitSize = unit,
             Coloured = colouredCheck.IsChecked == true,
-            Frame = frameCheck.IsChecked == true,
+            Frame = (FrameChoice)frameBox.SelectedIndex,
             WindLines = windCheck.IsChecked == true,
             InkFeatures = featuresCheck.IsChecked == true,
             WaterAttributeId = Listed(waterAttributes, waterAttributeBox),

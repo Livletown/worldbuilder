@@ -1,13 +1,11 @@
 // SheetDrawings.cs
 //
-// WHAT: what belongs to the sheet of paper rather than to a place: the frame
-// round the map, the wind lines of the compass roses, and the waves or dots
-// of the open sea.
+// WHAT: what belongs to the sheet of paper rather than to a place: its size,
+// the wind lines of the compass roses, and the waves or dots of the open
+// sea. The frame is in FrameDrawings.cs.
 //
-// OBSERVED: Speed's and Homann's maps have a frame of thin lines with, in
-// the middle, a band of dark and light parts (degrees of longitude and
-// latitude). Sea charts of the 1300s to 1600s ("portolan charts") have
-// wind lines leaving each compass rose in 32 directions.
+// OBSERVED: sea charts of the 1300s to 1600s ("portolan charts") have wind
+// lines leaving each compass rose in 32 directions.
 
 using System;
 using System.Collections.Generic;
@@ -17,7 +15,7 @@ using Worldbuilder.Model.TerrainStyles;
 
 namespace Worldbuilder.Model.InkDrawings;
 
-/// <summary>Draws the frame, the wind lines and the open sea (see the file header).</summary>
+/// <summary>Draws the wind lines and the open sea (see the file header).</summary>
 public static class SheetDrawings
 {
     /// <summary>The box inside the frame: the land and the drawings, with a margin.</summary>
@@ -42,26 +40,6 @@ public static class SheetDrawings
 
         return box;
     }
-
-    /// <summary>The frame, drawn outside a box.</summary>
-    /// <param name="inner">The box inside the frame.</param>
-    /// <param name="mountainSize">The usual width of a mountain, in map units.</param>
-    /// <returns>The strokes, in map units.</returns>
-    public static List<InkStroke> Frame(BoundingBox inner, double mountainSize)
-    {
-        List<InkStroke> strokes = new List<InkStroke>();
-        double band = mountainSize * 0.1;
-        BoundingBox bandBox = inner.Grow(band);
-        AddTicks(strokes, inner, band, mountainSize);
-        AddBox(strokes, inner, mountainSize * 0.016);
-        AddBox(strokes, bandBox, mountainSize * 0.016);
-        AddBox(strokes, inner.Grow(band * 1.8), mountainSize * 0.012);
-        AddBox(strokes, inner.Grow(band * 2.7), mountainSize * 0.055);
-        return strokes;
-    }
-
-    /// <summary>How much room the frame takes outside its inner box, compared with a mountain.</summary>
-    public const double FrameRoom = 0.32;
 
     /// <summary>The wind lines of every compass rose, cut at the frame.</summary>
     /// <param name="inner">The box inside the frame.</param>
@@ -164,49 +142,6 @@ public static class SheetDrawings
         }
 
         return ((step > 0 ? high : low) - from) / step;
-    }
-
-    private static void AddBox(List<InkStroke> strokes, BoundingBox box, double width)
-    {
-        strokes.Add(new InkStroke(new List<Position>
-        {
-            new Position(box.MinX, box.MinY),
-            new Position(box.MaxX, box.MinY),
-            new Position(box.MaxX, box.MaxY),
-            new Position(box.MinX, box.MaxY),
-        }, width, InkTone.None, true));
-    }
-
-    // The dark parts of the band, on the four sides.
-    private static void AddTicks(List<InkStroke> strokes, BoundingBox inner, double band, double mountainSize)
-    {
-        double width = inner.MaxX - inner.MinX;
-        double height = inner.MaxY - inner.MinY;
-        int across = Math.Max(3, (2 * (int)(width / (mountainSize * 2.4))) + 1);
-        int down = Math.Max(3, (2 * (int)(height / (mountainSize * 2.4))) + 1);
-        for (int i = 0; i < across; i += 2)
-        {
-            double left = inner.MinX + (width * i / across);
-            double right = inner.MinX + (width * (i + 1) / across);
-            AddBar(strokes, left, inner.MinY - band, right, inner.MinY);
-            AddBar(strokes, left, inner.MaxY, right, inner.MaxY + band);
-        }
-
-        for (int i = 0; i < down; i += 2)
-        {
-            double top = inner.MinY + (height * i / down);
-            double bottom = inner.MinY + (height * (i + 1) / down);
-            AddBar(strokes, inner.MinX - band, top, inner.MinX, bottom);
-            AddBar(strokes, inner.MaxX, top, inner.MaxX + band, bottom);
-        }
-    }
-
-    private static void AddBar(List<InkStroke> strokes, double left, double top, double right, double bottom)
-    {
-        strokes.Add(new InkStroke(new List<Position>
-        {
-            new Position(left, top), new Position(right, top), new Position(right, bottom), new Position(left, bottom),
-        }, 0, InkTone.Ink, true));
     }
 
     private static BoundingBox Join(BoundingBox? first, BoundingBox second)

@@ -653,7 +653,7 @@
     "coast": "ripples",
     "sea": "waves",
     "mapStrength": 25,
-    "frame": false,
+    "frame": "ornate",
     "windLines": true,
     "inkFeatures": false,
     "unitSize": 12.5,

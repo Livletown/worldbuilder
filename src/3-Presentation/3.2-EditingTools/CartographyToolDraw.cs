@@ -78,7 +78,7 @@ public sealed partial class CartographyTool
 
     private SymbolScatter NewScatter()
     {
-        return new SymbolScatter(Options.Kinds, Unit * Options.Size, Options.Density, editor.Cartography.Drawings, random.Next());
+        return new SymbolScatter(Options.Kinds, Unit * Options.Size, Options.Density, AllDrawings(), random.Next());
     }
 
     private bool IsLand(Position place)
