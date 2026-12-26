@@ -2,14 +2,14 @@
 //
 // WHAT: the rules of a character's PORTRAIT (format 1.29, the project
 // owner's request): a PNG or JPEG picture. A character only stores the
-// picture's file NAME (Character.PortraitFileName), a plain name in the map
-// file's own folder, such as "portrait-3f9a0c1d2e4b.png". This file says
+// picture's file NAME (Character.PortraitFileName), a plain name inside
+// the .worldmap file, or in the folder of a text map, such as "portrait-3f9a0c1d2e4b.png". This file says
 // which names are allowed and how a chosen picture gets its name.
 //
 // WHY ONLY A FILE NAME: as for the flags of states (StateFlag.cs), pictures
-// stay BESIDE the map file, so the map file stays small plain text and each
-// portrait stays an ordinary picture anyone can open. The storage set (2.2,
-// PictureFiles.cs) writes and reads the files; the model never looks inside
+// stay apart from the map's text, so the text stays small and each portrait
+// stays an ordinary picture anyone can open. The storage set (2.2) writes
+// and reads them; the model never looks inside
 // a picture.
 //
 // WHY THE NAME COMES FROM THE PICTURE'S CONTENT (NameFor): for the reasons

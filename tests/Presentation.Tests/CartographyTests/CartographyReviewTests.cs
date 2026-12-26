@@ -129,6 +129,10 @@ public sealed class CartographyReviewTests
         window.CaptureRenderedFrame()?.Dispose();
         MapView view = window.FindControl<MapView>("MapArea")!;
         Assert.True(view.CartographyPainter.LastSymbolCount >= 400);
+
+        // Long, because a slow computer can take more than the usual 0.12 s
+        // to handle the wheel, and would then have drawn again already.
+        view.CartographyStillFor = TimeSpan.FromMinutes(10);
         Position screen = view.Viewport.ToScreen(new Position(800, 500));
         Point middle = view.TranslatePoint(new Point(screen.X, screen.Y), window)!.Value;
         window.MouseWheel(middle, new Vector(0, 1));

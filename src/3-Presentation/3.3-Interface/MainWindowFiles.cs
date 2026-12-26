@@ -44,6 +44,7 @@ public sealed partial class MainWindow
     private readonly IMapFiles? files;
     private readonly DispatcherTimer autosaveTimer = new DispatcherTimer();  // how often: ConnectPreferences, MainWindowSettings.cs
     private string? currentPath;
+    private IReadOnlyDictionary<string, byte[]> keptParts = new Dictionary<string, byte[]>();  // MapWithImage.KeptParts
     private long savedChangeCount;
     private long autosavedChangeCount;
     private Task autosaveQueue = Task.CompletedTask;
@@ -97,7 +98,7 @@ public sealed partial class MainWindow
             RememberRecentMap(path);  // MainWindowSettings.cs
             UpdateTitle();
             MessageText.Text = (content.IsImageMissing
-                ? "Opened. Its background image \"" + content.Map.Background!.FileName + "\" was not found beside the map file."
+                ? "Opened. Its background image \"" + content.Map.Background!.FileName + "\" was not found."
                 : "Opened " + System.IO.Path.GetFileName(path) + ".") + MissingPicturesNote();
             return true;
         }
@@ -108,7 +109,7 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>Saves the map to a file ("Save as" without the dialog). Ends with ".gz": compressed.</summary>
+    /// <summary>Saves the map to a file ("Save as" without the dialog); the ending decides the kind of file (MainWindowSaveAs.cs).</summary>
     /// <param name="path">The file to create or replace.</param>
     /// <returns>True when saved; false with a message in the window when not.</returns>
     public async Task<bool> SaveToFileAsync(string path)
@@ -129,7 +130,7 @@ public sealed partial class MainWindow
 
         EditingSession savedSession = session;
         long changeCount = session.Editor.ChangeCount;
-        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes, otherBytes, session.PictureBytes());
+        MapWithImage snapshot = SnapshotOf(session);
         MessageText.Text = "Saving...";
         saving = true;
         try
@@ -181,7 +182,7 @@ public sealed partial class MainWindow
         IMapFiles service = files;
         string? original = currentPath;
         autosavedChangeCount = session.Editor.ChangeCount;
-        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes, otherBytes, session.PictureBytes());
+        MapWithImage snapshot = SnapshotOf(session);
         QueueAutosaveWork(async () =>
         {
             try
@@ -207,7 +208,7 @@ public sealed partial class MainWindow
         IMapFiles service = files;
         string? original = currentPath;
         autosavedChangeCount = session.Editor.ChangeCount;
-        MapWithImage snapshot = new MapWithImage(session.Editor.ToDocument(), backgroundBytes, otherBytes, session.PictureBytes());
+        MapWithImage snapshot = SnapshotOf(session);
         bool written = false;
         QueueAutosaveWork(async () =>
         {
@@ -225,11 +226,18 @@ public sealed partial class MainWindow
         return written;
     }
 
+    // The map as it is now, with its pictures, to be written in the background.
+    private MapWithImage SnapshotOf(EditingSession saved)
+    {
+        return new MapWithImage(saved.Editor.ToDocument(), backgroundBytes, otherBytes, saved.PictureBytes()) { KeptParts = keptParts };
+    }
+
     // Shows a map that came from a file (opened or recovered).
     private void ShowMapFromFile(MapWithImage content)
     {
         MapEditor editor = new MapEditor(content.Map);
         StartSession(editor, content.ImageBytes, content.OtherImageBytes);
+        keptParts = content.KeptParts;
 
         // The flags (format 1.20) and portraits (format 1.29); bytes that are not a picture are not kept.
         session!.KeepPictures(content.Map.Characters, content.PictureBytes);
@@ -244,13 +252,13 @@ public sealed partial class MainWindow
         StatusText.Text = $"{editor.Map.ProvinceCount:N0} provinces";
     }
 
-    // " 2 pictures (flags or portraits) were not found beside..." (or "" when the map has all its pictures).
+    // " 2 pictures (flags or portraits) were not found..." (or "" when the map has all its pictures).
     private string MissingPicturesNote()
     {
         int missing = session == null ? 0 : session.CountMissingPictures();
         return missing == 0
             ? ""
-            : " " + missing + (missing == 1 ? " picture (flag or portrait) was" : " pictures (flags or portraits) were") + " not found beside the map file or could not be shown.";
+            : " " + missing + (missing == 1 ? " picture (flag or portrait) was" : " pictures (flags or portraits) were") + " not found or could not be shown.";
     }
 
     // A new map in the window: no file yet, nothing unsaved, nothing to
@@ -258,6 +266,7 @@ public sealed partial class MainWindow
     private void ForgetFile()
     {
         currentPath = null;
+        keptParts = new Dictionary<string, byte[]>();
         savedChangeCount = 0;
         autosavedChangeCount = 0;
         if (files != null)

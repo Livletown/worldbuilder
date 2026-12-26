@@ -66,7 +66,7 @@ public sealed partial class MainWindow
         {
             Title = "Open a map",
             AllowMultiple = false,
-            FileTypeFilter = new List<FilePickerFileType> { PlainMapType, CompressedMapType, FilePickerFileTypes.All },
+            FileTypeFilter = new List<FilePickerFileType> { AnyMapType, FilePickerFileTypes.All },
         };
         IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(options);
         string? path = picked.Count == 0 ? null : picked[0].TryGetLocalPath();

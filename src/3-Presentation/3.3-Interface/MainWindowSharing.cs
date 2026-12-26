@@ -7,7 +7,7 @@
 //     date (MakeStatesCommand, subset 1.5);
 //   - File > Export characters and states...: saves the map's characters
 //     and states (SharedParts, subset 1.5) as a small map file with no
-//     provinces, flag pictures beside it;
+//     provinces, with its flags and portraits;
 //   - File > Import characters and states...: adds the characters and
 //     states of such a file, or of any map file, to the open map, each with
 //     a new ID ("keep both copies"), in one undo step
@@ -131,26 +131,12 @@ public sealed partial class MainWindow
             return false;
         }
 
-        // The flags' pictures and the portraits, saved beside this map at the next save.
+        // The flags' pictures and the portraits, saved with this map at the next save.
         session.KeepPictures(shared.Map.Characters, shared.PictureBytes);
         MessageText.Text = "Imported " + CountWords.Of(shared.Map.Characters.Characters.Count, "character") + " and " + CountWords.Of(CountStates(shared.Map.Attributes), "state")
             + (targetStatesId == null ? "" : " into the chosen States attribute (kinds of link with the same name are shared)")
             + ". They own no province here yet: paint them in. Undo takes the import back.";
         return true;
-    }
-
-    // A map file's name without its ending: "my.world.map.json.gz" gives "my.world".
-    private static string MapNameOf(string fileName)
-    {
-        foreach (string ending in new[] { ".map.json.gz", ".map.json", ".json.gz", ".json", ".gz" })
-        {
-            if (fileName.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
-            {
-                return fileName.Substring(0, fileName.Length - ending.Length);
-            }
-        }
-
-        return fileName;
     }
 
     // Every state of every States attribute of a book.
@@ -250,16 +236,17 @@ public sealed partial class MainWindow
         FilePickerSaveOptions options = new FilePickerSaveOptions
         {
             Title = "Export characters and states",
-            SuggestedFileName = mapName + " - characters and states.map.json",
-            DefaultExtension = "map.json",
-            FileTypeChoices = new List<FilePickerFileType> { PlainMapType },
+            SuggestedFileName = mapName + " - characters and states" + OneFileEnding,
+            DefaultExtension = "worldmap",
+            FileTypeChoices = new List<FilePickerFileType> { OneFileType },
             ShowOverwritePrompt = true,
         };
         IStorageFile? file = await StorageProvider.SaveFilePickerAsync(options);
         string? path = file?.TryGetLocalPath();
+        path = path == null ? null : await CheckedPathAsync(path, OneFileEnding);
         if (path != null)
         {
-            await ExportSharedPartsAsync(WithMapEnding(path, false));
+            await ExportSharedPartsAsync(path);
         }
     }
 
@@ -274,7 +261,7 @@ public sealed partial class MainWindow
         {
             Title = "Import characters and states from a file or another map",
             AllowMultiple = false,
-            FileTypeFilter = new List<FilePickerFileType> { PlainMapType, CompressedMapType, FilePickerFileTypes.All },
+            FileTypeFilter = new List<FilePickerFileType> { AnyMapType, FilePickerFileTypes.All },
         };
         IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(options);
         string? path = picked.Count == 0 ? null : picked[0].TryGetLocalPath();

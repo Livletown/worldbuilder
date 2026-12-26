@@ -6,8 +6,7 @@
 //
 // HOW IT IS KEPT: the map editor holds the image's NAME and PLACE
 // (MapEditor.Background, saved in the map file); this window holds the
-// image file's BYTES (saved beside the map file by the storage set, the project owner's
-// choice of 5 December 2026) and the picture made from them for the screen.
+// image file's BYTES (saved inside a one-file map, or beside a text map, by the storage set) and the picture made from them for the screen.
 // On loading, the image is placed over the part of the map in view,
 // keeping its proportions.
 //

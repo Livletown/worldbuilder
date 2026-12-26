@@ -1,7 +1,10 @@
-# Worldbuilder map file format, version 1.30
+# Worldbuilder map file format, version 1.31
 
-A map is ONE plain-text JSON file, readable in any text editor (design
-decision 8). Files are UTF-8 text with "\n" line ends. Example:
+A map is a JSON text, readable in any text editor (design decision 8). It is
+kept in one of three kinds of files (section 5): alone in a `.map.json` file,
+the same compressed (`.map.json.gz`), or, since 0.65.0, inside a `.worldmap`
+file together with its pictures. The text is the same in all three.
+It is UTF-8 with "\n" line ends. Example:
 [samples/two-kingdoms.map.json](../samples/two-kingdoms.map.json).
 Code: `src/2-Storage/2.1-FormatAndVersions/`.
 
@@ -107,7 +110,8 @@ so two friends' copies can be merged later. Any non-empty text is accepted.
 - `x`, `y`: the image's top-left corner on the map; `width`, `height`: its
   size, in map units, above 0.
 - No other field is allowed inside `background` (see section 3).
-- To share a map with its image, send both files. A map whose image is
+- In a one-file map (section 5) the image is inside the file. Otherwise, to
+  share a map with its image, send both files. A map whose image is
   missing still opens, without the picture.
 - Since 1.8, `otherBackgrounds` lists more images kept with the map, each
   written exactly like `background` (the project owner's choice, 5 December
@@ -976,6 +980,23 @@ is allowed (for example a lake). Ring directions are not checked: rings may
 be written clockwise or anticlockwise.
 
 ## 5. Saving
+
+**One-file maps (`.worldmap`, since 0.65.0).** An ordinary zip file holding
+`map.json` (the text described here, unchanged) and every picture the map
+names, under the name the map gives it: `background-` and 12 letters of the
+picture's fingerprint for background images, `flag-...` and `portrait-...`
+as before. There are no folders inside. PNG and JPEG pictures are stored as
+they are, texts are compressed. The app recognises the file by its first four
+bytes (`50 4B 03 04`), whatever its name; renamed to `.zip`, any computer
+opens it. Every part is compared with its checksum: a damaged `map.json` is
+refused, a damaged or missing picture does not stop the map from opening.
+A part the app does not know is kept as it is when the map is saved, so a
+later version may add new kinds of parts, under names that do not begin with
+`background-`, `flag-` or `portrait-` (such a part is dropped once the map no
+longer names it). Parts inside folders are ignored. Limit: 1.5 GB in all once
+unpacked; a flag or portrait over 10 MB is kept but not shown.
+Apps before 0.65.0 refuse these files; "Save as" still writes the two older
+kinds for them. The format version does not change, since the text does not.
 
 **Compressed files.** A file whose name ends in `.gz` (the app offers
 `.map.json.gz`) holds exactly the same text, compressed with gzip (like

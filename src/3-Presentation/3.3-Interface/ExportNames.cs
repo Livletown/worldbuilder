@@ -92,15 +92,6 @@ public static class ExportNames
             return "Map";
         }
 
-        string name = System.IO.Path.GetFileName(mapPath);
-        foreach (string ending in new[] { ".gz", ".json", ".map" })
-        {
-            if (name.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
-            {
-                name = name.Substring(0, name.Length - ending.Length);
-            }
-        }
-
-        return name;
+        return MainWindow.MapNameOf(System.IO.Path.GetFileName(mapPath));
     }
 }
