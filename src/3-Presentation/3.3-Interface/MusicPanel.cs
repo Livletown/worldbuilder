@@ -34,7 +34,7 @@ internal sealed class MusicPanel : StackPanel
     private readonly MusicPlayer player;
     private readonly Action close;
     private readonly TextBlock title = new TextBlock { FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
-    private readonly TextBlock author = new TextBlock { Opacity = 0.7 };
+    private readonly TextBlock author = new TextBlock { Opacity = 0.75 };
     private readonly TextBlock problem = new TextBlock { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock elapsed = new TextBlock { VerticalAlignment = VerticalAlignment.Center, MinWidth = 36 };
     private readonly TextBlock total = new TextBlock { VerticalAlignment = VerticalAlignment.Center, MinWidth = 36, TextAlignment = TextAlignment.Right };

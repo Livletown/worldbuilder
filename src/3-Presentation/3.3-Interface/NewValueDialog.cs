@@ -118,7 +118,7 @@ public sealed class NewValueDialog : Window
         StackPanel all = new StackPanel { Spacing = 2 };
         all.Children.Add(MakeRow("Inside:", controls));
         string larger = largerLevel.Name.Trim().Length > 0 ? largerLevel.Name.Trim().ToLowerInvariant() : "larger group";
-        all.Children.Add(new TextBlock { Text = "The " + larger + " it lies in, or (none).", Opacity = 0.7 });
+        all.Children.Add(new TextBlock { Text = "The " + larger + " it lies in, or (none).", Opacity = 0.75 });
         return all;
     }
 

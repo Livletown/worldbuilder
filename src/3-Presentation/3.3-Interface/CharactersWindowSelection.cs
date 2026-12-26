@@ -82,7 +82,7 @@ public sealed partial class CharactersWindow
     {
         CharacterBook book = session.Editor.Characters;
         HashSet<string> ids = new HashSet<string>(selectedIds, StringComparer.Ordinal);
-        details.Children.Add(InfoButton.Beside(new TextBlock { Text = CountWords.Of(ids.Count, "character") + " selected", FontWeight = FontWeight.SemiBold, FontSize = 16 },
+        details.Children.Add(InfoButton.Beside(new TextBlock { Text = CountWords.Of(ids.Count, "character") + " selected", Classes = { "name" } },
             "Ctrl+click in the list adds or takes out one person."));
         details.Children.Add(Wrapped(NamesOf(book, selectedIds), 1));
 

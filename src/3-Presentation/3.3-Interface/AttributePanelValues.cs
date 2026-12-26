@@ -92,7 +92,7 @@ public sealed partial class AttributePanel
                     ? "Click a province to see its values."
                     : "With the Select tool, click a province to name it and give it values.",
                 TextWrapping = TextWrapping.Wrap,
-                Opacity = 0.7,
+                Opacity = 0.75,
             });
             return;
         }

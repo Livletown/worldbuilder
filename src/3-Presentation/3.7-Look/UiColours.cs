@@ -19,6 +19,12 @@ namespace Worldbuilder.Presentation.Look;
 /// <summary>Names of the interface's colours, and how to use them in code (see the file header).</summary>
 public static class UiColours
 {
+    /// <summary>Behind everything in the main window: the table the sheets lie on.</summary>
+    public const string TableBrush = "TableBrush";
+
+    /// <summary>The empty parts of the map view, where there is no province.</summary>
+    public const string MapBrush = "MapBrush";
+
     /// <summary>The menu, the bars and the toolbox.</summary>
     public const string BarBrush = "BarBrush";
 
@@ -76,6 +82,27 @@ public static class UiColours
     /// <summary>The thin frame of a small square or disc showing a colour of the map.</summary>
     public const string SwatchLineBrush = "SwatchLineBrush";
 
+    /// <summary>A province without a value in the map mode shown, and its square in the legend.</summary>
+    public const string NoValueBrush = "NoValueBrush";
+
+    /// <summary>The outline of what is selected on the map.</summary>
+    public const string MapSelectionBrush = "MapSelectionBrush";
+
+    /// <summary>Rivers on the map.</summary>
+    public const string RiverBrush = "RiverBrush";
+
+    /// <summary>What is laid over the map as a remark: the second map mode, pins with their own style.</summary>
+    public const string ReferenceBrush = "ReferenceBrush";
+
+    /// <summary>The inside of the points and handles to drag on the map.</summary>
+    public const string MapHandleBrush = "MapHandleBrush";
+
+    /// <summary>An empty seat of a parliament.</summary>
+    public const string EmptySeatBrush = "EmptySeatBrush";
+
+    /// <summary>A seat whose holder has no value in the colours shown.</summary>
+    public const string NoAnswerSeatBrush = "NoAnswerSeatBrush";
+
     /// <summary>Dark writing on a light colour of the map (the same in every theme, as the map's colours are).</summary>
     public static readonly IBrush DarkInk = new ImmutableSolidColorBrush(Color.FromRgb(0x1E, 0x22, 0x26));
 
@@ -105,6 +132,19 @@ public static class UiColours
         ArgumentNullException.ThrowIfNull(control);
         ArgumentNullException.ThrowIfNull(property);
         control[!property] = new DynamicResourceExtension(name);
+    }
+
+    /// <summary>
+    /// The plain colour a name has now in the app's theme, for what is drawn
+    /// on the map by something that is not a control (the editing tools).
+    /// </summary>
+    /// <param name="name">One of the names above that is one flat colour, for example <see cref="MapSelectionBrush"/>.</param>
+    /// <param name="otherwise">The colour when no app is running (tests of the tools alone).</param>
+    /// <returns>The colour.</returns>
+    public static Color ColourNow(string name, Color otherwise)
+    {
+        Application? app = Application.Current;
+        return app != null && app.TryGetResource(name, app.ActualThemeVariant, out object? found) && found is ISolidColorBrush brush ? brush.Color : otherwise;
     }
 
     /// <summary>

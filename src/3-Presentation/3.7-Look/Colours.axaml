@@ -4,16 +4,21 @@
   are explained in UiColours.cs. The colours of the MAP (provinces, legends) are
   the user's data and are not here.
   WHY: a window never chooses a colour itself, so a theme changes the whole
-  app in this one file. A new theme is a new dictionary below, with the
-  same names.
+  app in one place. This file has the sober themes, light and dark;
+  the "Cartographer" theme is in CartographerColours.axaml, with the same names.
+  Outside the two dictionaries: the sizes and fonts a theme can also change.
 -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="TableBrush" Color="#FDFDFE" />
+      <SolidColorBrush x:Key="WindowSheetBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="MapBrush" Color="#E9EEF2" />
       <SolidColorBrush x:Key="BarBrush" Color="#F3F4F6" />
       <SolidColorBrush x:Key="PanelBrush" Color="#FBFBFC" />
       <SolidColorBrush x:Key="LineBrush" Color="#D3D7DC" />
+      <SolidColorBrush x:Key="SplitterBrush" Color="#D3D7DC" />
       <SolidColorBrush x:Key="HoverBrush" Color="#E3E8EE" />
       <SolidColorBrush x:Key="ChosenBrush" Color="#D3E3F3" />
       <SolidColorBrush x:Key="ChosenLineBrush" Color="#6F9CCB" />
@@ -29,6 +34,13 @@
       <SolidColorBrush x:Key="MarriageBrush" Color="#B04040" />
       <SolidColorBrush x:Key="SecondLineBrush" Color="#A040C0" />
       <SolidColorBrush x:Key="FocusLineBrush" Color="#B8860B" />
+      <SolidColorBrush x:Key="NoValueBrush" Color="#D9D9D9" />
+      <SolidColorBrush x:Key="MapSelectionBrush" Color="#1F6FD1" />
+      <SolidColorBrush x:Key="RiverBrush" Color="#1F6FC5" />
+      <SolidColorBrush x:Key="ReferenceBrush" Color="#8E1FA8" />
+      <SolidColorBrush x:Key="MapHandleBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="EmptySeatBrush" Color="#E3E6EA" />
+      <SolidColorBrush x:Key="NoAnswerSeatBrush" Color="#A4ABB3" />
       <SolidColorBrush x:Key="SwatchLineBrush" Color="#70404040" />
       <!-- Colours of the standard buttons, lists and text boxes (names chosen by Avalonia's Fluent theme). -->
       <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#C3C9D0" />
@@ -52,9 +64,13 @@
       <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#1E2226" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="TableBrush" Color="#1E2125" />
+      <SolidColorBrush x:Key="WindowSheetBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="MapBrush" Color="#E9EEF2" />
       <SolidColorBrush x:Key="BarBrush" Color="#25282D" />
       <SolidColorBrush x:Key="PanelBrush" Color="#1E2125" />
       <SolidColorBrush x:Key="LineBrush" Color="#3C4148" />
+      <SolidColorBrush x:Key="SplitterBrush" Color="#3C4148" />
       <SolidColorBrush x:Key="HoverBrush" Color="#343941" />
       <SolidColorBrush x:Key="ChosenBrush" Color="#2F4763" />
       <SolidColorBrush x:Key="ChosenLineBrush" Color="#5F8FC4" />
@@ -70,6 +86,13 @@
       <SolidColorBrush x:Key="MarriageBrush" Color="#E08080" />
       <SolidColorBrush x:Key="SecondLineBrush" Color="#CC8AE0" />
       <SolidColorBrush x:Key="FocusLineBrush" Color="#E0B040" />
+      <SolidColorBrush x:Key="NoValueBrush" Color="#D9D9D9" />
+      <SolidColorBrush x:Key="MapSelectionBrush" Color="#1F6FD1" />
+      <SolidColorBrush x:Key="RiverBrush" Color="#1F6FC5" />
+      <SolidColorBrush x:Key="ReferenceBrush" Color="#8E1FA8" />
+      <SolidColorBrush x:Key="MapHandleBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="EmptySeatBrush" Color="#E3E6EA" />
+      <SolidColorBrush x:Key="NoAnswerSeatBrush" Color="#A4ABB3" />
       <SolidColorBrush x:Key="SwatchLineBrush" Color="#90C0C0C0" />
       <!-- Colours of the standard buttons, lists and text boxes (names chosen by Avalonia's Fluent theme). -->
       <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#565D67" />
@@ -93,4 +116,26 @@
       <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#E8EAED" />
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
+  <!-- The bars of the main window touch each other, with a thin line between them. -->
+  <Thickness x:Key="LineBelow">0,0,0,1</Thickness>
+  <Thickness x:Key="LineAbove">0,1,0,0</Thickness>
+  <Thickness x:Key="LineOnRight">0,0,1,0</Thickness>
+  <Thickness x:Key="LineOnLeft">1,0,0,0</Thickness>
+  <Thickness x:Key="SheetMargin">0</Thickness>
+  <CornerRadius x:Key="SheetCorner">0</CornerRadius>
+  <BoxShadows x:Key="SheetShadow">none</BoxShadows>
+  <!-- The other windows: their content fills them. -->
+  <Thickness x:Key="WindowSheetMargin">0</Thickness>
+  <Thickness x:Key="WindowSheetLine">0</Thickness>
+  <!-- The width of the frame around the map (MapFrame.cs). -->
+  <x:Double x:Key="MapFrameWidth">0</x:Double>
+  <!-- The letters of titles inside windows, and of the state card. -->
+  <FontFamily x:Key="TitleFont">fonts:Inter#Inter, $Default</FontFamily>
+  <FontFamily x:Key="CardTitleFont">Georgia, Times New Roman, serif</FontFamily>
+  <FontWeight x:Key="TitleWeight">SemiBold</FontWeight>
+  <x:Double x:Key="HeadingSize">14</x:Double>
+  <x:Double x:Key="NameSize">16</x:Double>
+  <x:Double x:Key="SmallSize">12</x:Double>
+  <x:Double x:Key="TinySize">11</x:Double>
+  <x:Double x:Key="TitleSize">18</x:Double>
 </ResourceDictionary>

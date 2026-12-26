@@ -14,6 +14,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.Music;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -91,8 +92,8 @@ internal sealed class MusicTrackList : ScrollViewer
 
     private Button MakeButton(MusicTrack track)
     {
-        TextBlock author = new TextBlock { Text = track.Author.Name, FontSize = 11, Opacity = 0.7, FontWeight = FontWeight.Normal };
-        TextBlock length = new TextBlock { Text = MusicPanel.Words(track.Length), Opacity = 0.7, Margin = new Thickness(8, 0, 0, 0) };
+        TextBlock author = new TextBlock { Text = track.Author.Name, [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.SmallSize), Opacity = 0.75, FontWeight = FontWeight.Normal };
+        TextBlock length = new TextBlock { Text = MusicPanel.Words(track.Length), Opacity = 0.75, Margin = new Thickness(8, 0, 0, 0) };
         StackPanel names = new StackPanel();
         names.Children.Add(new TextBlock { Text = track.Title, TextTrimming = TextTrimming.CharacterEllipsis });
         names.Children.Add(author);

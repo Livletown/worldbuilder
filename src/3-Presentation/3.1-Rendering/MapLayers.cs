@@ -47,7 +47,7 @@ internal sealed class MapLayer : Control
         owner.Painter.PaintLoneLines(context, owner.Lone, owner.Viewport, Bounds.Size);
         if (!owner.ShowsCartography || !owner.Cartography.Look.InkFeatures)
         {
-            FeaturePainter.Paint(context, owner.Features, owner.Viewport, Bounds.Size, owner.Painter.Colouring as ICityColouring);
+            FeaturePainter.Paint(context, owner.Features, owner.Viewport, Bounds.Size, owner.Painter.Colouring as ICityColouring, riverColour: owner.Painter.RiverInk);
         }
 
         owner.Painter.PaintReferenceNames(context, owner.Shapes, owner.Viewport, Bounds.Size);  // under the shown mode's names

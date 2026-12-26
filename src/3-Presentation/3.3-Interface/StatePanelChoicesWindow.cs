@@ -87,7 +87,7 @@ public sealed class StatePanelChoicesWindow : Window
         content.Children.Add(new TextBlock { Text = heading, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 8, 0, 0) });
         if (attributes.Count == 0)
         {
-            content.Children.Add(new TextBlock { Text = noneText, Opacity = 0.7, TextWrapping = TextWrapping.Wrap });
+            content.Children.Add(new TextBlock { Text = noneText, Opacity = 0.75, TextWrapping = TextWrapping.Wrap });
             return;
         }
 

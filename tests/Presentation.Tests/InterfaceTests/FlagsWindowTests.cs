@@ -138,6 +138,7 @@ public sealed class FlagsWindowTests
             Color gold = Color.FromRgb(0xf2, 0xc2, 0x00);
             Color green = Color.FromRgb(120, 170, 120);
             Position corner = new Position(750, 350);  // in Runios, away from its name and from the flag's cross
+            Position foot = new Position(750, 640);    // below the card of the state
             Assert.True(MapImages.Near(gold, ColourAt(window, frame, view, corner)), "the flag fills Runios");
             Assert.True(MapImages.Near(Color.FromRgb(170, 140, 200), ColourAt(window, frame, view, new Position(150, 350))), "Westmarch keeps its colour");
 
@@ -167,7 +168,7 @@ public sealed class FlagsWindowTests
             Assert.True(editor.Execute(new AddDateCommand(new HistoryDate("dt-late", "Year 1400", 1400))).WasDone);
             editor.ShowDate("dt-late");
             Dispatcher.UIThread.RunJobs();
-            Assert.True(MapImages.Near(Color.FromRgb(0x1e, 0x3f, 0x9a), ColourAt(window, window.CaptureRenderedFrame()!, view, corner)), "the later flag");
+            Assert.True(MapImages.Near(Color.FromRgb(0x1e, 0x3f, 0x9a), ColourAt(window, window.CaptureRenderedFrame()!, view, foot)), "the later flag");
             Assert.True(editor.Execute(new SetStateFlagCommand("st-a", 1300, null)).WasDone);
 
             // Removed: gone everywhere.

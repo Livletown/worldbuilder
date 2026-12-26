@@ -49,13 +49,14 @@ public static class FeaturePainter
     /// <param name="size">The size of the drawing area in pixels.</param>
     /// <param name="cityColours">The map mode's city colours, or null to draw every city as usual.</param>
     /// <param name="showNames">False to leave out the cities' names (an export setting, step 11).</param>
+    /// <param name="riverColour">The theme's colour of rivers, or null for <see cref="RiverColour"/> (pictures of the map).</param>
     public static void Paint(DrawingContext context, MapFeatures features, Viewport viewport, Size size,
-        ICityColouring? cityColours = null, bool showNames = true)
+        ICityColouring? cityColours = null, bool showNames = true, Color? riverColour = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(features);
         ArgumentNullException.ThrowIfNull(viewport);
-        Pen riverPen = new Pen(new SolidColorBrush(RiverColour), RiverPixels, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+        Pen riverPen = new Pen(new SolidColorBrush(riverColour ?? RiverColour), RiverPixels, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
         IBrush cityBrush = new SolidColorBrush(CityColour);
         Pen cityEdge = new Pen(Brushes.White, 1.5);
         Pen colouredEdge = new Pen(new SolidColorBrush(CityColour), 1.5);

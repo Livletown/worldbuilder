@@ -201,8 +201,14 @@ public sealed class AttributeColouring : IProvinceColouring, ICityColouring, IRe
     /// <inheritdoc/>
     public Color ColourOf(Province province)
     {
+        return ValueColourOf(province) ?? NoValueColour;
+    }
+
+    /// <inheritdoc/>
+    public Color? ValueColourOf(Province province)
+    {
         ArgumentNullException.ThrowIfNull(province);
-        return ColourOfValue(province.Id) ?? NoValueColour;
+        return ColourOfValue(province.Id);
     }
 
     /// <inheritdoc/>

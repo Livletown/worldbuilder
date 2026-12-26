@@ -17,6 +17,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Worldbuilder.Model.Attributes;
@@ -35,8 +36,6 @@ public sealed record TimelineMapDate(string Id, string Label, double Position);
 /// <summary>The painted timeline (see the file header).</summary>
 public sealed partial class TimelineCanvas : Control
 {
-    private const double FontSize = 12;
-
     private TimelineBook timeline = TimelineBook.Empty;
     private IReadOnlyList<Reign> reigns = new List<Reign>();
     private IReadOnlyList<TimelineMapDate> mapDates = new List<TimelineMapDate>();
@@ -47,7 +46,7 @@ public sealed partial class TimelineCanvas : Control
     {
         Focusable = true;
         ClipToBounds = true;
-        ActualThemeVariantChanged += (sender, e) => InvalidateVisual();  // its colours are read while painting
+        ActualThemeVariantChanged += (sender, e) => Redraw();  // its colours are read while painting
     }
 
     /// <summary>Which years are shown.</summary>
@@ -137,9 +136,15 @@ public sealed partial class TimelineCanvas : Control
     /// <summary>The width of a text in the timeline's font.</summary>
     /// <param name="text">The text.</param>
     /// <returns>Its width in pixels.</returns>
-    public static double Measure(string text)
+    public double Measure(string text)
     {
-        return Words(text, FontSize, FontWeight.Normal, UiColours.DarkInk).Width;
+        return Words(text, LetterSize, FontWeight.Normal, UiColours.DarkInk).Width;
+    }
+
+    // The size of the letters in the theme in use.
+    private double LetterSize
+    {
+        get { return UiLetters.SizeOf(this, UiLetters.SmallSize); }
     }
 
     /// <inheritdoc />
@@ -197,12 +202,12 @@ public sealed partial class TimelineCanvas : Control
         using (context.PushClip(box.Area.Deflate(2)))
         {
             bool tall = box.Area.Height >= TimelineLayout.MainRowHeight;
-            FormattedText name = Words(box.Title, FontSize, FontWeight.SemiBold, textBrush);
+            FormattedText name = Words(box.Title, LetterSize, FontWeight.SemiBold, textBrush);
             double left = Math.Max(box.Area.Left, 0) + 6;  // the name stays in sight when the band starts off the left edge
             context.DrawText(name, new Point(left, box.Area.Top + 4));
             if (box.Text.Length > 0)
             {
-                FormattedText words = Words(box.Text, FontSize - 1, FontWeight.Normal, textBrush);
+                FormattedText words = Words(box.Text, LetterSize - 1, FontWeight.Normal, textBrush);
                 Point place = tall ? new Point(left, box.Area.Top + 23) : new Point(left + name.Width + 10, box.Area.Top + 5);
                 context.DrawText(words, place);
             }
@@ -212,6 +217,7 @@ public sealed partial class TimelineCanvas : Control
     private void DrawEvent(DrawingContext context, TimelineBox box, IBrush ink)
     {
         Color colour = TimelineColours.Of(box.Colour);
+        Color paper = (UiColours.BrushOf(this, UiColours.CardBrush) as ISolidColorBrush)?.Color ?? Colors.White;
         IPen link = new Pen(new SolidColorBrush(colour), 1.5);
         if (box.AxisTo != null)
         {
@@ -223,10 +229,10 @@ public sealed partial class TimelineCanvas : Control
         context.DrawEllipse(new SolidColorBrush(colour), null, new Point(box.AxisFrom, layout.AxisY), 3.5, 3.5);
         bool selected = box.Id == SelectedId;
         IPen outline = selected ? new Pen(UiColours.BrushOf(this, UiColours.ChosenLineBrush), 3) : new Pen(new SolidColorBrush(colour), 1.5);
-        context.DrawRectangle(new SolidColorBrush(TimelineColours.Lighter(colour)), outline, box.Area, 3, 3);
+        context.DrawRectangle(new SolidColorBrush(TimelineColours.Lighter(colour, paper)), outline, box.Area, 3, 3);
         using (context.PushClip(box.Area.Deflate(1)))
         {
-            context.DrawText(Words(box.Title, FontSize, FontWeight.Normal, UiColours.DarkInk), new Point(box.Area.Left + 6, box.Area.Top + 3));
+            context.DrawText(Words(box.Title, LetterSize, FontWeight.Normal, UiColours.DarkInk), new Point(box.Area.Left + 6, box.Area.Top + 3));
         }
     }
 
@@ -244,7 +250,7 @@ public sealed partial class TimelineCanvas : Control
         {
             double x = View.X(year);
             context.DrawLine(line, new Point(x, y - 4), new Point(x, y + 4));
-            FormattedText number = Words(year.ToString(CultureInfo.InvariantCulture), FontSize - 1, FontWeight.Normal, ink);
+            FormattedText number = Words(year.ToString(CultureInfo.InvariantCulture), LetterSize - 1, FontWeight.Normal, ink);
             context.DrawText(number, new Point(x - number.Width / 2, y + 6));
         }
 
@@ -284,15 +290,15 @@ public sealed partial class TimelineCanvas : Control
             {
                 IPen across = new Pen(UiColours.BrushOf(this, UiColours.ChosenLineBrush), 1.2, new DashStyle(new double[] { 4, 3 }, 0));
                 context.DrawLine(across, new Point(x, 0), new Point(x, Math.Max(Bounds.Height, layout!.Height)));
-                FormattedText label = Words(date.Label, FontSize - 1, FontWeight.SemiBold, UiColours.BrushOf(this, UiColours.ChosenLineBrush));
+                FormattedText label = Words(date.Label, LetterSize - 1, FontWeight.SemiBold, UiColours.BrushOf(this, UiColours.ChosenLineBrush));
                 context.DrawText(label, new Point(x + 4, y - 9 - label.Height));
             }
         }
     }
 
-    private static FormattedText Words(string text, double size, FontWeight weight, IBrush brush)
+    private FormattedText Words(string text, double size, FontWeight weight, IBrush brush)
     {
-        Typeface face = new Typeface(FontFamily.Default, FontStyle.Normal, weight);
+        Typeface face = new Typeface(TextElement.GetFontFamily(this), FontStyle.Normal, weight);
         return new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, face, size, brush);
     }
 }

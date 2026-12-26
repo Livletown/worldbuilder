@@ -82,7 +82,7 @@ public sealed partial class MapPainter
     // is then only as large as the state, not as the window (much faster).
     private void PaintFlag(DrawingContext context, IImage flag, StateArea area, ProvinceShapes shapes, BoundingBox visible, int level)
     {
-        Color colour = Colouring.ColourOf(shapes.ProvinceOf(area.ProvinceIds[0]));  // the same for all of them
+        Color colour = ScreenColourOf(Colouring, shapes.ProvinceOf(area.ProvinceIds[0]));  // the same for all of them
         double opacity = Math.Clamp(FillOpacity, 0.0, 1.0);
 
         // "Full opacity handling": the layers are first put together, then
@@ -126,7 +126,7 @@ public sealed partial class MapPainter
             {
                 if (shapes.BoxOf(provinceId).Touches(visible))
                 {
-                    Color other = Reference!.ColourOf(shapes.ProvinceOf(provinceId));
+                    Color other = ScreenColourOf(Reference!, shapes.ProvinceOf(provinceId));
                     context.DrawGeometry(BrushOf(LaidColour(other)), null, shapes.GeometryAt(provinceId, level));
                 }
             }

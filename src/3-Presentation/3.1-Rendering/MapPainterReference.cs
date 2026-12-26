@@ -34,7 +34,7 @@ namespace Worldbuilder.Presentation.Rendering;
 /// <summary>A second map mode drawn over the shown one (see the file header).</summary>
 public sealed partial class MapPainter
 {
-    /// <summary>The colour of the second map mode's borders and names.</summary>
+    /// <summary>The colour of the second map mode's borders and names, unless the theme gives another (ReferenceInk).</summary>
     public static readonly Color ReferenceColour = Color.FromRgb(0x8E, 0x1F, 0xA8);
 
     /// <summary>The light edge under the second map mode's borders, so they show on dark fills too.</summary>
@@ -94,7 +94,7 @@ public sealed partial class MapPainter
     private void PaintBlendedProvince(DrawingContext context, Province province, Geometry outline, Color colour, Pen? borderPen,
         IReadOnlyList<Color>? stripes, BoundingBox visible, Viewport viewport)
     {
-        Color other = WithOpacity(Reference!.ColourOf(province));
+        Color other = WithOpacity(ScreenColourOf(Reference!, province));
         double strength = Math.Clamp(ReferenceOpacity, 0.0, 1.0);
         if (stripes == null)
         {
@@ -174,7 +174,7 @@ public sealed partial class MapPainter
 
         double width = ReferenceBorderPixels / viewport.Scale;
         Pen edge = new Pen(BrushOf(ReferenceEdgeColour), 2 * width, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
-        Pen dashed = new Pen(BrushOf(ReferenceColour), width, new DashStyle(new double[] { 3, 1.5 }, 0), PenLineCap.Flat, PenLineJoin.Round);
+        Pen dashed = new Pen(BrushOf(ReferenceInk), width, new DashStyle(new double[] { 3, 1.5 }, 0), PenLineCap.Flat, PenLineJoin.Round);
         context.DrawGeometry(null, edge, lines);
         context.DrawGeometry(null, dashed, lines);
     }
@@ -211,7 +211,7 @@ public sealed partial class MapPainter
                 Bold = false,
                 OutlineColour = new MapColour(0xFF, 0xFF, 0xFF),
                 SizeFactor = look.SizeFactor * ReferenceNameSize,
-                TextColour = new MapColour(ReferenceColour.R, ReferenceColour.G, ReferenceColour.B),
+                TextColour = new MapColour(ReferenceInk.R, ReferenceInk.G, ReferenceInk.B),
             };
         }
 

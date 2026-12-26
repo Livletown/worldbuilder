@@ -21,9 +21,6 @@ namespace Worldbuilder.Presentation.EditingTools;
 /// <summary>Drawing of the Split tool's preview (see SplitTool.cs).</summary>
 public sealed partial class SplitTool
 {
-    // The colour of pins whose province has its own border style (the prototype's purple).
-    private static readonly Color OwnStyleColour = Color.FromRgb(0x7B, 0x3F, 0xB5);
-
     /// <inheritdoc/>
     public void PaintOverlay(DrawingContext context, Viewport viewport)
     {
@@ -49,7 +46,7 @@ public sealed partial class SplitTool
         for (int i = 0; i < pins.Count; i++)
         {
             Position at = viewport.ToScreen(pins[i].Where);
-            IBrush fill = new SolidColorBrush(pins[i].OwnStyle != null ? OwnStyleColour : Colors.White);
+            IBrush fill = new SolidColorBrush(pins[i].OwnStyle != null ? ToolSettings.OwnStyleColour : ToolSettings.HandleColour);
             double radius = i == SelectedPin ? 7 : 5;
             context.DrawEllipse(fill, new Pen(Brushes.Black, 1.5), new Point(at.X, at.Y), radius, radius);
         }

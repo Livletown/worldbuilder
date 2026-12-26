@@ -153,7 +153,7 @@ public sealed class HistoryChronicleView : UserControl
     {
         Button nameButton = new Button
         {
-            Content = new TextBlock { Text = name, FontWeight = FontWeight.SemiBold, FontSize = 15 },
+            Content = new TextBlock { Text = name, Classes = { "name" } },
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
             Padding = new Thickness(2, 1),
@@ -213,10 +213,10 @@ public sealed class HistoryChronicleView : UserControl
     {
         if (text.IsEmpty)
         {
-            return new TextBlock { Text = "(no text yet)", Opacity = 0.55, Margin = new Thickness(6, 0, 0, 0) };
+            return new TextBlock { Text = "(no text yet)", Opacity = 0.75, Margin = new Thickness(6, 0, 0, 0) };
         }
 
-        SelectableTextBlock block = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(6, 0, 0, 0), FontSize = 14 };
+        SelectableTextBlock block = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(6, 0, 0, 0) };
         block.Inlines = new InlineCollection();
         block.Inlines.AddRange(InlinesOf(text));
         return block;

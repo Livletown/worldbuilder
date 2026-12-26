@@ -47,7 +47,7 @@ public sealed partial class LineagesWindow
         area.Children.Add(Heading("Branches"));
         if (branches.Count == 0)
         {
-            area.Children.Add(new TextBlock { Text = "none", Opacity = 0.6 });
+            area.Children.Add(new TextBlock { Text = "none", Opacity = 0.75 });
         }
 
         foreach (Lineage branch in branches)
@@ -75,7 +75,7 @@ public sealed partial class LineagesWindow
     {
         StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         line.Children.Add(new TextBlock { Text = role, Width = 80, VerticalAlignment = VerticalAlignment.Center });
-        line.Children.Add(parentId == null ? new TextBlock { Text = "none", Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center } : LineageLink(parentId));
+        line.Children.Add(parentId == null ? new TextBlock { Text = "none", Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center } : LineageLink(parentId));
         Button choose = new Button { Content = "Choose..." };
         choose.Click += async (sender, e) =>
         {
@@ -141,7 +141,7 @@ public sealed partial class LineagesWindow
 
         if (members.Count > MembersShown)
         {
-            area.Children.Add(new TextBlock { Text = "and " + (members.Count - MembersShown) + " more (search them in World > Characters...)", Opacity = 0.7 });
+            area.Children.Add(new TextBlock { Text = "and " + (members.Count - MembersShown) + " more (search them in World > Characters...)", Opacity = 0.75 });
         }
 
         Button add = new Button { Content = "Add member..." };

@@ -13,7 +13,7 @@
 // WHY: the legend's CONTENT comes from the model (MapLegend, subset 1.3),
 // so the screen and later exported pictures (step 11) agree; this box only
 // draws it. "(no value)" uses the same neutral grey as the map
-// (AttributeColouring.NoValueColour), so its square matches the provinces.
+// (NoValueBrush of the theme), so its square matches the provinces.
 //
 // ITS COLOURS are those of a "card" (3.7 Look): a background and a text
 // colour chosen together per theme, so the text can always be read.
@@ -120,7 +120,7 @@ public sealed class LegendBox : UserControl
             AddCell(lines, new TextBlock
             {
                 Text = entry.ProvinceCount.ToString(CultureInfo.InvariantCulture),
-                Opacity = 0.7,
+                Opacity = 0.75,
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center,
             }, row, 2);
@@ -176,19 +176,27 @@ public sealed class LegendBox : UserControl
         return both;
     }
 
-    // A 14-pixel square of a colour; null means "no value" (the map's grey).
+    // A 14-pixel square of a colour; null means "no value" (the same colour as on the map).
     private static Border ColourSquare(MapColour? colour)
     {
-        Color fill = colour == null ? AttributeColouring.NoValueColour : ToColour(colour.Value);
-        return new Border
+        Border square = new Border
         {
             Width = 14,
             Height = 14,
-            Background = new SolidColorBrush(fill),
             BorderBrush = new SolidColorBrush(MapPainter.BorderColour),
             BorderThickness = new Thickness(1),
             VerticalAlignment = VerticalAlignment.Center,
         };
+        if (colour == null)
+        {
+            UiColours.Paint(square, Border.BackgroundProperty, UiColours.NoValueBrush);
+        }
+        else
+        {
+            square.Background = new SolidColorBrush(ToColour(colour.Value));
+        }
+
+        return square;
     }
 
     private static void AddCell(Grid grid, Control cell, int row, int column)

@@ -14,4 +14,5 @@ time; see `docs/INSTALL.md`.
 
 - `windows/make-windows.ps1` and `windows/Worldbuilder.iss`: Windows installer (Inno Setup) and zip.
 - `macos/make-macos.sh` and `macos/Info.plist`: macOS `.app`, zipped.
-- `fonts/`: the lettering of the Cartography layer, put inside the app when it is built. IM Fell English and UnifrakturMaguntia, both under the free SIL Open Font License (texts beside them).
+- `fonts/`: letters put inside the app when it is built, all under the free SIL Open Font License (texts beside them). Alegreya: the interface in the "Cartographer" theme. IM Fell English: its titles, and the Cartography layer. UnifrakturMaguntia: the Cartography layer.
+- `textures/`: the parchment and the wood of the same theme. Made by the project's own program, `make-textures.py` (Python with numpy and Pillow), so there is no foreign licence; run it again to change them.

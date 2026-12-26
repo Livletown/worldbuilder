@@ -50,7 +50,7 @@ public sealed partial class TransformTool
         foreach (Position corner in corners)
         {
             Position at = viewport.ToScreen(corner);
-            context.DrawRectangle(Brushes.White, solid, new Rect(at.X - HandlePixels, at.Y - HandlePixels, 2 * HandlePixels, 2 * HandlePixels));
+            context.DrawRectangle(ToolSettings.HandleBrush, solid, new Rect(at.X - HandlePixels, at.Y - HandlePixels, 2 * HandlePixels, 2 * HandlePixels));
         }
 
         // The side squares are a little smaller, so they read as "one way only".
@@ -58,13 +58,13 @@ public sealed partial class TransformTool
         foreach (Position middle in Sides(box.Value))
         {
             Position at = viewport.ToScreen(middle);
-            context.DrawRectangle(Brushes.White, solid, new Rect(at.X - side, at.Y - side, 2 * side, 2 * side));
+            context.DrawRectangle(ToolSettings.HandleBrush, solid, new Rect(at.X - side, at.Y - side, 2 * side, 2 * side));
         }
 
         Position handle = TurnHandle(box.Value, viewport);
         Position topMiddle = viewport.ToScreen(new Position((box.Value.MinX + box.Value.MaxX) / 2, box.Value.MinY));
         DrawSegment(context, solid, topMiddle, handle);
-        context.DrawEllipse(Brushes.White, solid, new Point(handle.X, handle.Y), HandlePixels, HandlePixels);
+        context.DrawEllipse(ToolSettings.HandleBrush, solid, new Point(handle.X, handle.Y), HandlePixels, HandlePixels);
 
         if (grab != Grab.None)
         {

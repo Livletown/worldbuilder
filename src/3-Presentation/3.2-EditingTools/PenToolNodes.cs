@@ -202,7 +202,7 @@ public sealed partial class PenTool
         foreach (Position node in nodes)
         {
             Position at = viewport.ToScreen(node);
-            context.DrawRectangle(Brushes.White, pen, new Rect(at.X - 3, at.Y - 3, 6, 6));
+            context.DrawRectangle(ToolSettings.HandleBrush, pen, new Rect(at.X - 3, at.Y - 3, 6, 6));
         }
     }
 }

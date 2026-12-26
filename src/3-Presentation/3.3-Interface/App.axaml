@@ -6,6 +6,7 @@
 -->
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:look="using:Worldbuilder.Presentation.Look"
              x:Class="Worldbuilder.Presentation.Interface.App"
              RequestedThemeVariant="Default">
   <Application.Styles>
@@ -23,8 +24,12 @@
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
+        <!-- The last one that knows a name answers: each theme's own file comes after the general one. -->
+        <look:CartographerControls />
         <ResourceInclude Source="avares://Worldbuilder.Presentation/3.7-Look/Colours.axaml" />
         <ResourceInclude Source="avares://Worldbuilder.Presentation/3.7-Look/Icons.axaml" />
+        <ResourceInclude Source="avares://Worldbuilder.Presentation/3.7-Look/CartographerColours.axaml" />
+        <ResourceInclude Source="avares://Worldbuilder.Presentation/3.7-Look/CartographerIcons.axaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>

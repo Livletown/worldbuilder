@@ -13,10 +13,48 @@
   <Style Selector="TextBlock.problem">
     <Setter Property="Foreground" Value="{DynamicResource ProblemTextBrush}" />
   </Style>
-  <!-- The title of a group of settings. -->
+  <!-- The title of a group of settings, or of the tool in use. -->
   <Style Selector="TextBlock.heading">
-    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontWeight" Value="{DynamicResource TitleWeight}" />
+    <Setter Property="FontFamily" Value="{DynamicResource TitleFont}" />
+    <Setter Property="FontSize" Value="{DynamicResource HeadingSize}" />
     <Setter Property="Margin" Value="0,8,0,2" />
+  </Style>
+  <!-- The name of what a window or a panel shows: a character, a dynasty, a date... -->
+  <Style Selector="TextBlock.name">
+    <Setter Property="FontWeight" Value="{DynamicResource TitleWeight}" />
+    <Setter Property="FontFamily" Value="{DynamicResource TitleFont}" />
+    <Setter Property="FontSize" Value="{DynamicResource NameSize}" />
+  </Style>
+  <!-- The title of a page of settings. -->
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontWeight" Value="{DynamicResource TitleWeight}" />
+    <Setter Property="FontFamily" Value="{DynamicResource TitleFont}" />
+    <Setter Property="FontSize" Value="{DynamicResource TitleSize}" />
+  </Style>
+  <!-- Figures all of one height, so that columns of numbers read well (some fonts draw them as in old books). -->
+  <Style Selector="Window">
+    <Setter Property="TextElement.FontFeatures" Value="+lnum" />
+  </Style>
+  <!-- A window: its content lies on a sheet, on the table. The main window (class "table") has several sheets instead. -->
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{DynamicResource TableBrush}" />
+  </Style>
+  <Style Selector="Window:not(.table):not(.picture) /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource WindowSheetBrush}" />
+    <Setter Property="Margin" Value="{DynamicResource WindowSheetMargin}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource WindowSheetLine}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource CardLineBrush}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource SheetShadow}" />
+  </Style>
+  <!-- A sheet of the main window. -->
+  <Style Selector="Border.sheet">
+    <Setter Property="Margin" Value="{DynamicResource SheetMargin}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource SheetCorner}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource SheetShadow}" />
+  </Style>
+  <Style Selector="look|MapFrame">
+    <Setter Property="Band" Value="{DynamicResource MapFrameWidth}" />
   </Style>
   <!-- The menu, the bars, the toolbox. -->
   <Style Selector="Border.bar">

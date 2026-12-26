@@ -123,6 +123,28 @@ public sealed class ParliamentCanvas : Control
         return new Point(left + (plan.Seats[index].X * scale), top + (plan.Seats[index].Y * scale));
     }
 
+    /// <summary>The name of the theme's colour for a seat that has none of its own.</summary>
+    /// <param name="empty">True for an empty seat.</param>
+    /// <param name="noValue">True for a holder without a value in the colours shown.</param>
+    /// <returns>A name of <see cref="UiColours"/>, or null: the seat has its group's colour.</returns>
+    internal static string? ThemeColourOf(bool empty, bool noValue)
+    {
+        if (empty)
+        {
+            return UiColours.EmptySeatBrush;
+        }
+
+        return noValue ? UiColours.NoAnswerSeatBrush : null;
+    }
+
+    private IBrush SeatBrush(FilledSeat seat)
+    {
+        string? name = ThemeColourOf(seat.Member == null, seat.HasNoValue);
+        return name != null
+            ? UiColours.BrushOf(this, name)
+            : new SolidColorBrush(Color.FromRgb(seat.Colour.Red, seat.Colour.Green, seat.Colour.Blue));
+    }
+
     /// <inheritdoc />
     public override void Render(DrawingContext context)
     {
@@ -136,7 +158,7 @@ public sealed class ParliamentCanvas : Control
         for (int i = 0; i < plan.Seats.Count && i < seats.Count; i++)
         {
             Point centre = new Point(left + (plan.Seats[i].X * scale), top + (plan.Seats[i].Y * scale));
-            IBrush fill = new SolidColorBrush(Color.FromRgb(seats[i].Colour.Red, seats[i].Colour.Green, seats[i].Colour.Blue));
+            IBrush fill = SeatBrush(seats[i]);
             IPen pen = i == pointed ? pointedPen : seatPen;
             if (square)
             {

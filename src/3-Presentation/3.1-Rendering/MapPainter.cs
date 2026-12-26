@@ -157,7 +157,7 @@ public sealed partial class MapPainter
         ArgumentNullException.ThrowIfNull(viewport);
         if (!OnPaper)
         {
-            context.FillRectangle(BrushOf(BackgroundColour), new Rect(size));
+            context.FillRectangle(EmptyBrush ?? BrushOf(BackgroundColour), new Rect(size));
         }
 
         LastDrawnCount = 0;
@@ -230,7 +230,7 @@ public sealed partial class MapPainter
             return;
         }
 
-        Color colour = WithOpacity(Colouring.ColourOf(province));
+        Color colour = WithOpacity(ScreenColourOf(Colouring, province));
         IBrush fill = BrushOf(colour);
         Pen? pen = borderPen ?? SeamPen(colour, viewport);
         IReadOnlyList<Color>? stripes = (Colouring as IStripedColouring)?.StripesOf(province);

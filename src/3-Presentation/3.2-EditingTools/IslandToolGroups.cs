@@ -91,6 +91,6 @@ public sealed partial class IslandTool
         }
 
         Position at = viewport.ToScreen(centre.Value);
-        context.DrawEllipse(Brushes.White, new Pen(Brushes.Black, 1.5), new Point(at.X, at.Y), 4, 4);
+        context.DrawEllipse(ToolSettings.HandleBrush, new Pen(Brushes.Black, 1.5), new Point(at.X, at.Y), 4, 4);
     }
 }

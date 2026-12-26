@@ -144,7 +144,7 @@ public sealed class RelationsWindowTests
             session.ShowRelationsOf("at-s", "st-gone");
             Dispatcher.UIThread.RunJobs();
             Assert.Equal("relations", window.ShownModeKey);
-            Assert.True(MapImages.Near(AttributeColouring.NoValueColour, GroupPanelTests.PixelAt(window, view, East)));
+            Assert.True(MapImages.Near(view.Painter.NoValueColour!.Value, GroupPanelTests.PixelAt(window, view, East)));
 
             // Removing the only relation: the mode goes, another is shown.
             Assert.True(editor.Execute(new RemoveStateRelationCommand("rl-1")).WasDone);

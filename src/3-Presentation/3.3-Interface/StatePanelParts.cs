@@ -32,7 +32,7 @@ public sealed partial class StatePanel
         return new TextBlock
         {
             Text = text.ToUpperInvariant(),
-            FontSize = 11,
+            [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.TinySize),
             FontWeight = FontWeight.SemiBold,
             LetterSpacing = 0.8,
             [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush),
@@ -81,7 +81,7 @@ public sealed partial class StatePanel
             {
                 Text = assembly.Filled + " of " + assembly.Seats,
                 [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush),
-                FontSize = 12,
+                [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.SmallSize),
                 Margin = new Thickness(8, 0),
                 VerticalAlignment = VerticalAlignment.Center,
             };
@@ -89,7 +89,7 @@ public sealed partial class StatePanel
             Grid.SetRow(seats, i);
             Grid.SetColumn(seats, 1);
             grid.Children.Add(seats);
-            Button open = new Button { Content = "Parliament", FontSize = 12, Padding = new Thickness(8, 2), Margin = new Thickness(0, 2) };
+            Button open = new Button { Content = "Parliament", [!Button.FontSizeProperty] = UiColours.Live(UiLetters.SmallSize), Padding = new Thickness(8, 2), Margin = new Thickness(0, 2) };
             ToolTip.SetTip(open, "Show its seats as a parliament, coloured by party, faith or dynasty, with a legend");
             string functionId = assembly.FunctionId;
             open.Click += (sender, e) => ParliamentRequested?.Invoke(this, functionId);
@@ -107,7 +107,7 @@ public sealed partial class StatePanel
         WrapPanel row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
         foreach ((string text, string tip, Action click) in buttons)
         {
-            Button button = new Button { Content = text, FontSize = 12, Padding = new Thickness(8, 2), Margin = new Thickness(0, 0, 6, 4) };
+            Button button = new Button { Content = text, [!Button.FontSizeProperty] = UiColours.Live(UiLetters.SmallSize), Padding = new Thickness(8, 2), Margin = new Thickness(0, 0, 6, 4) };
             ToolTip.SetTip(button, tip);
             button.Click += (sender, e) => click();
             row.Children.Add(button);

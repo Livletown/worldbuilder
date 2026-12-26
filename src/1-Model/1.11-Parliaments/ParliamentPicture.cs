@@ -51,7 +51,8 @@ public sealed record SeatGroup(string Key, string Label, MapColour Colour, IRead
 /// <param name="Member">The member, or null for an empty seat.</param>
 /// <param name="Colour">Its colour.</param>
 /// <param name="Label">The group's legend words, or "Empty seat".</param>
-public sealed record FilledSeat(Character? Member, MapColour Colour, string Label);
+/// <param name="HasNoValue">True when the member has no value (or dynasty) in the colours shown.</param>
+public sealed record FilledSeat(Character? Member, MapColour Colour, string Label, bool HasNoValue);
 
 /// <summary>Who sits where in a parliament view (see the file header).</summary>
 public sealed class ParliamentPicture
@@ -151,14 +152,14 @@ public sealed class ParliamentPicture
         {
             foreach (Character member in group.Members)
             {
-                seats.Add(new FilledSeat(member, group.Colour, group.Label));
+                seats.Add(new FilledSeat(member, group.Colour, group.Label, group.Key == NoValueKey));
             }
         }
 
         int empty = Math.Max(0, function.Seats - seats.Count);
         for (int i = 0; i < empty; i++)
         {
-            seats.Add(new FilledSeat(null, EmptyColour, "Empty seat"));
+            seats.Add(new FilledSeat(null, EmptyColour, "Empty seat", false));
         }
 
         return new ParliamentPicture(mode, ParliamentModes.NameOf(book, mode), ordered, seats, empty);

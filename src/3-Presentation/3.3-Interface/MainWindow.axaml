@@ -29,6 +29,7 @@
         xmlns:interface="using:Worldbuilder.Presentation.Interface"
         xmlns:look="using:Worldbuilder.Presentation.Look"
         x:Class="Worldbuilder.Presentation.Interface.MainWindow"
+        Classes="table"
         Title="Worldbuilder"
         Icon="avares://Worldbuilder.Presentation/Assets/worldbuilder.ico"
         Width="1280" Height="800" MinWidth="760" MinHeight="480"
@@ -72,7 +73,7 @@
 
   <DockPanel>
     <!-- 1. The menu bar (MainWindowMenu.cs, MainWindowCommands.cs). -->
-    <Border Classes="bar" DockPanel.Dock="Top" BorderThickness="0,0,0,1">
+    <Border Classes="bar sheet" DockPanel.Dock="Top" BorderThickness="{DynamicResource LineBelow}">
       <Grid ColumnDefinitions="*,Auto">
       <Menu x:Name="MainMenu">
         <MenuItem Header="_File">
@@ -232,7 +233,7 @@
     </Border>
 
     <!-- 2. The command bar. -->
-    <Border x:Name="CommandBar" Classes="bar" DockPanel.Dock="Top" BorderThickness="0,0,0,1" Padding="6,3">
+    <Border x:Name="CommandBar" Classes="bar sheet" DockPanel.Dock="Top" BorderThickness="{DynamicResource LineBelow}" Padding="6,3">
       <DockPanel LastChildFill="False">
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="2">
           <Button x:Name="NewQuickButton" Classes="icon" Click="OnNewMapClick"><look:UiIcon Kind="New" /></Button>
@@ -266,11 +267,11 @@
     </Border>
 
     <!-- 3. The tool bar: one group per tool, only the group of the tool in use is shown (MainWindowToolControls.cs). -->
-    <Border x:Name="ToolControlsBar" Classes="bar" DockPanel.Dock="Top" BorderThickness="0,0,0,1" Padding="10,2" MinHeight="40">
+    <Border x:Name="ToolControlsBar" Classes="bar sheet" DockPanel.Dock="Top" BorderThickness="{DynamicResource LineBelow}" Padding="10,2" MinHeight="40">
       <DockPanel VerticalAlignment="Center">
         <!-- A fixed least width, so that the settings do not move when another tool is picked. -->
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6" MinWidth="142">
-          <TextBlock x:Name="ToolNameText" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock x:Name="ToolNameText" Classes="heading" Margin="0" VerticalAlignment="Center" />
           <interface:InfoButton x:Name="ToolInfo" />
         </StackPanel>
         <WrapPanel Orientation="Horizontal">
@@ -319,7 +320,7 @@
           <!-- Paint: the value to paint, for the map mode shown. -->
           <WrapPanel x:Name="PaintControls" Classes="controls" IsVisible="False">
             <TextBlock Text="Value" />
-            <TextBlock x:Name="PaintHint" Opacity="0.7" />
+            <TextBlock x:Name="PaintHint" Opacity="0.75" />
             <ComboBox x:Name="PaintValueBox" Width="200" />
             <Button x:Name="PaintFindButton" Content="Find..." Click="OnPaintFindClick" IsVisible="False" ToolTip.Tip="Search among all the groups of this level" />
             <Button x:Name="PaintStarButton" Classes="icon" Click="OnPaintStarClick" IsVisible="False" ToolTip.Tip="Favourite"><look:UiIcon x:Name="PaintStar" Kind="Star" /></Button>
@@ -346,7 +347,7 @@
           </WrapPanel>
           <!-- Split. The settings used least are under "More". -->
           <WrapPanel x:Name="SplitRow" Classes="controls" IsVisible="False">
-            <ComboBox x:Name="SplitCountModeBox" Width="170" />
+            <ComboBox x:Name="SplitCountModeBox" Width="185" />
             <NumericUpDown x:Name="SplitNumberBox" Minimum="2" Maximum="500" Value="10" Increment="1" FormatString="0" Width="110" />
             <NumericUpDown x:Name="SplitSizeBox" Minimum="1" Maximum="100000000" Value="10000" Increment="1000" FormatString="0" Width="130" IsVisible="False" />
             <ComboBox x:Name="SplitMethodBox" Width="140" ToolTip.Tip="How the province is cut" />
@@ -374,7 +375,7 @@
             <Border Classes="separator" />
             <Button x:Name="SplitRerollButton" Content="Shuffle" Click="OnSplitRerollClick" ToolTip.Tip="Another result with the same settings" />
             <Button x:Name="SplitApplyButton" Classes="accent" Content="Apply" Click="OnSplitApplyClick" />
-            <TextBlock x:Name="SplitHint" Opacity="0.7" />
+            <TextBlock x:Name="SplitHint" Opacity="0.75" />
           </WrapPanel>
           <!-- Island. -->
           <WrapPanel x:Name="IslandControls" Classes="controls" IsVisible="False">
@@ -399,7 +400,7 @@
             <Border Classes="separator" />
             <Button x:Name="IslandRerollButton" Content="Shuffle" Click="OnIslandRerollClick" ToolTip.Tip="Another shape with the same settings" />
             <Button x:Name="IslandApplyButton" Classes="accent" Content="Apply" Click="OnIslandApplyClick" />
-            <TextBlock x:Name="IslandHint" Opacity="0.7" />
+            <TextBlock x:Name="IslandHint" Opacity="0.75" />
           </WrapPanel>
           <!-- Background image. -->
           <WrapPanel x:Name="ImageControls" Classes="controls" IsVisible="False">
@@ -408,14 +409,14 @@
             <Button x:Name="NextImageButton" Content="Show next" Click="OnNextImageClick" />
             <Button x:Name="RemoveImageButton" Content="Remove" Click="OnRemoveImageClick" />
             <CheckBox x:Name="ShowImageCheck" Content="Shown" IsChecked="True" />
-            <TextBlock x:Name="ImagesText" Opacity="0.7" />
+            <TextBlock x:Name="ImagesText" Opacity="0.75" />
           </WrapPanel>
         </WrapPanel>
       </DockPanel>
     </Border>
 
     <!-- 7. The status bar. -->
-    <Border x:Name="StatusBar" Classes="bar" DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" Padding="10,2,6,2">
+    <Border x:Name="StatusBar" Classes="bar sheet" DockPanel.Dock="Bottom" BorderThickness="{DynamicResource LineAbove}" Padding="10,2,6,2">
       <Grid ColumnDefinitions="*,Auto,Auto">
         <TextBlock x:Name="MessageText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding #MessageText.Text}" />
         <TextBlock x:Name="StatusText" Grid.Column="1" VerticalAlignment="Center" Margin="12,0" MaxWidth="520" TextTrimming="CharacterEllipsis" Text="Preparing the demo map..." />
@@ -428,7 +429,7 @@
     </Border>
 
     <!-- 4. The toolbox: icons, names and hover texts are filled in by FillToolbox (MainWindowToolControls.cs). -->
-    <Border x:Name="ToolboxBar" Classes="bar" DockPanel.Dock="Left" BorderThickness="0,0,1,0" Padding="4,6">
+    <Border x:Name="ToolboxBar" Classes="bar sheet" DockPanel.Dock="Left" BorderThickness="{DynamicResource LineOnRight}" Padding="4,6">
       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel x:Name="Toolbox">
           <!-- Provinces that exist. -->
@@ -461,12 +462,12 @@
     </Border>
 
     <!-- 5. The side panel. -->
-    <Border x:Name="SidePanel" Classes="panel" DockPanel.Dock="Right" Width="300" BorderThickness="1,0,0,0">
+    <Border x:Name="SidePanel" Classes="panel sheet" DockPanel.Dock="Right" Width="300" BorderThickness="{DynamicResource LineOnLeft}">
       <Panel>
       <TabControl x:Name="DockTabs" Padding="0">
         <TabItem x:Name="SelectionTab" Header="Selection" FontSize="14">
           <DockPanel>
-            <TextBlock x:Name="DateHint" DockPanel.Dock="Top" Margin="8,8,8,0" TextWrapping="Wrap" Opacity="0.7" />
+            <TextBlock x:Name="DateHint" DockPanel.Dock="Top" Margin="8,8,8,0" TextWrapping="Wrap" Opacity="0.75" />
             <interface:FeaturePanel x:Name="FeatureSidePanel" DockPanel.Dock="Top" />
             <interface:AttributePanel x:Name="AttributeSidePanel" />
           </DockPanel>
@@ -521,18 +522,20 @@
          (MainWindowTimelinePanel.cs), each with a line that can be dragged; both hidden at first. -->
     <Grid x:Name="MapHistoryAndTimeline" RowDefinitions="*,Auto,Auto">
       <Grid x:Name="MapAndHistory" Grid.Row="0" RowDefinitions="*,Auto,Auto">
-        <Panel Grid.Row="0">
-          <rendering:MapView x:Name="MapArea" />
+        <!-- The frame is drawn only in the themes that have one (MapFrame.cs). -->
+        <look:MapFrame Grid.Row="0" Margin="{DynamicResource SheetMargin}"><Panel>
+          <rendering:MapView x:Name="MapArea" EmptyBrush="{DynamicResource MapBrush}" NoValueBrush="{DynamicResource NoValueBrush}"
+                             RiverBrush="{DynamicResource RiverBrush}" ReferenceBrush="{DynamicResource ReferenceBrush}" />
           <interface:LegendBox x:Name="Legend" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" />
           <interface:StatePanel x:Name="MapStatePanel" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" />
-        </Panel>
+        </Panel></look:MapFrame>
         <GridSplitter x:Name="HistorySplitter" Grid.Row="1" Height="5" ResizeDirection="Rows" IsVisible="False"
-                      Background="{DynamicResource LineBrush}" />
-        <Border Grid.Row="2" Classes="panel"><interface:HistoryPanel x:Name="HistoryPane" IsVisible="False" MinHeight="80" /></Border>
+                      Background="{DynamicResource SplitterBrush}" />
+        <Border Grid.Row="2" Classes="panel sheet" IsVisible="{Binding #HistoryPane.IsVisible}"><interface:HistoryPanel x:Name="HistoryPane" IsVisible="False" MinHeight="80" /></Border>
       </Grid>
       <GridSplitter x:Name="TimelineSplitter" Grid.Row="1" Height="5" ResizeDirection="Rows" IsVisible="False"
-                    Background="{DynamicResource LineBrush}" />
-      <Border Grid.Row="2" Classes="panel"><interface:TimelinePanel x:Name="TimelinePane" IsVisible="False" MinHeight="120" /></Border>
+                    Background="{DynamicResource SplitterBrush}" />
+      <Border Grid.Row="2" Classes="panel sheet" IsVisible="{Binding #TimelinePane.IsVisible}"><interface:TimelinePanel x:Name="TimelinePane" IsVisible="False" MinHeight="120" /></Border>
     </Grid>
   </DockPanel>
 </Window>

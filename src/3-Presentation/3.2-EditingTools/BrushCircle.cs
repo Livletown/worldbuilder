@@ -68,7 +68,7 @@ public static class BrushCircle
     {
         ArgumentNullException.ThrowIfNull(context);
         Point middle = new Point(centre.X, centre.Y);
-        context.DrawEllipse(null, new Pen(Brushes.White, 3), middle, radiusPixels, radiusPixels);
+        context.DrawEllipse(null, new Pen(ToolSettings.HandleBrush, 3), middle, radiusPixels, radiusPixels);
         context.DrawEllipse(null, new Pen(Brushes.Black, 1), middle, radiusPixels, radiusPixels);
     }
 }

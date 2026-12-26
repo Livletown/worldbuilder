@@ -52,7 +52,7 @@ public sealed class AttributePanelTests
             Assert.Single(panel.ListedAttributes);
 
             // No value yet: the neutral grey.
-            Assert.True(MapImages.Near(AttributeColouring.NoValueColour, PixelAtCentre(window, view)));
+            Assert.True(MapImages.Near(view.Painter.NoValueColour!.Value, PixelAtCentre(window, view)));
 
             Assert.True(panel.SetValueForSelection(draft.Id, AttributeValue.FromChoice(breton.Id))!.WasDone);
             Dispatcher.UIThread.RunJobs();
@@ -61,7 +61,7 @@ public sealed class AttributePanelTests
             window.KeyPressQwerty(PhysicalKey.Z, RawInputModifiers.Control);
             Dispatcher.UIThread.RunJobs();
             Assert.Null(window.Session!.Editor.Attributes.ValueOf(draft.Id, window.Session.Selection.Selected[0]));
-            Assert.True(MapImages.Near(AttributeColouring.NoValueColour, PixelAtCentre(window, view)));
+            Assert.True(MapImages.Near(view.Painter.NoValueColour!.Value, PixelAtCentre(window, view)));
 
             Assert.True(panel.RenameSelected("Westmarch")!.WasDone);
             Assert.Equal("Westmarch", window.Session.Editor.Map.GetProvince(window.Session.Selection.Selected[0]).Name);

@@ -40,6 +40,7 @@ public static class Program
         MusicPlayer music = new MusicPlayer(MusicTracks.All, sound, new MusicSettings(AppFolders.AppData()));
         using FirstCopyMark firstCopy = new FirstCopyMark(AppFolders.AppData());
         music.StartsByItself = firstCopy.IsFirst;  // two open copies must not play two pieces at once
+        WindowTitleBars.Start();  // the theme's colours on the title bars (4.2)
         BuildAvaloniaApp(() => new App(files, startupFile, exporter, nameLists, presets, preferences, music)).StartWithClassicDesktopLifetime(args);
         music.Save();  // a volume changed just before closing
 

@@ -57,7 +57,7 @@ public sealed partial class StatePanel
             {
                 Text = "No head of state: add an office in the States window.",
                 [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush),
-                FontSize = 12,
+                [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.SmallSize),
                 TextWrapping = TextWrapping.Wrap,
             });
             return part;
@@ -65,7 +65,7 @@ public sealed partial class StatePanel
 
         if (summary.Rulers.Count == 0)
         {
-            part.Children.Add(new TextBlock { Text = "Nobody holds it at this date.", [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), FontSize = 12 });
+            part.Children.Add(new TextBlock { Text = "Nobody holds it at this date.", [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.SmallSize) });
             return part;
         }
 
@@ -76,7 +76,7 @@ public sealed partial class StatePanel
 
         if (summary.MoreRulers > 0)
         {
-            part.Children.Add(new TextBlock { Text = "and " + summary.MoreRulers + " more", [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), FontSize = 12 });
+            part.Children.Add(new TextBlock { Text = "and " + summary.MoreRulers + " more", [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.SmallSize) });
         }
 
         return part;
@@ -91,9 +91,9 @@ public sealed partial class StatePanel
         block.Children.Add(badge);
 
         StackPanel words = new StackPanel { Spacing = 1 };
-        words.Children.Add(new TextBlock { Text = ruler.Name, FontWeight = FontWeight.Bold, FontSize = 14, TextWrapping = TextWrapping.Wrap });
+        words.Children.Add(new TextBlock { Text = ruler.Name, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap });
         string life = ruler.Since == null ? ruler.LifeInWords : ruler.LifeInWords + " · since " + numberText(ruler.Since.Value);
-        words.Children.Add(new TextBlock { Text = life, [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), FontSize = 12, TextWrapping = TextWrapping.Wrap });
+        words.Children.Add(new TextBlock { Text = life, [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.SmallSize), TextWrapping = TextWrapping.Wrap });
         if (ruler.LineageName != null)
         {
             words.Children.Add(MakeLineageLine(ruler.LineageName, ruler.LineageColour));
@@ -105,7 +105,7 @@ public sealed partial class StatePanel
             {
                 Text = "married to " + string.Join(", ", ruler.Spouses),
                 [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush),
-                FontSize = 12,
+                [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.SmallSize),
                 TextWrapping = TextWrapping.Wrap,
             });
         }
@@ -147,7 +147,7 @@ public sealed partial class StatePanel
             line.Children.Add(new Ellipse { Width = 9, Height = 9, Fill = BrushOf(dot), VerticalAlignment = VerticalAlignment.Center });
         }
 
-        line.Children.Add(new TextBlock { Text = name, FontSize = 12, TextWrapping = TextWrapping.Wrap });
+        line.Children.Add(new TextBlock { Text = name, [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.SmallSize), TextWrapping = TextWrapping.Wrap });
         return line;
     }
 

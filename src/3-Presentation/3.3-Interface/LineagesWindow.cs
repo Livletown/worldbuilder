@@ -149,6 +149,7 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
         DockPanel content = new DockPanel { Margin = new Thickness(12) };
         DockPanel.SetDock(bottom, Dock.Bottom);
         content.Children.Add(bottom);
+        details.Margin = new Thickness(0, 0, 14, 0);  // room for the scroll bar
         ScrollViewer right = new ScrollViewer { Content = details, Margin = new Thickness(12, 0, 0, 0) };
         DockPanel.SetDock(right, Dock.Right);
         content.Children.Add(right);
@@ -224,7 +225,7 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
             return;
         }
 
-        details.Children.Add(new TextBlock { Text = lineage.FullName, FontWeight = FontWeight.SemiBold, FontSize = 16 });
+        details.Children.Add(new TextBlock { Text = lineage.FullName, Classes = { "name" } });
         SectionTabs sections = new SectionTabs(shownSection);
         sections.Add("Dynasty", MakeFieldsArea(lineage));   // LineagesWindowFields.cs
         sections.Add("Family and members", MakeFamilyArea(lineage));   // LineagesWindowFamily.cs

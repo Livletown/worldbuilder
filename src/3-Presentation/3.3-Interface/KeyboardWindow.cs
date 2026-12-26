@@ -106,7 +106,7 @@ public sealed class KeyboardWindow : Window
     private static Control LineOf(string what, string how)
     {
         DockPanel line = new DockPanel { Margin = new Thickness(0, 1) };
-        TextBlock keys = new TextBlock { Text = how, Opacity = 0.7, TextAlignment = TextAlignment.Right, TextWrapping = TextWrapping.Wrap, MaxWidth = 120 };
+        TextBlock keys = new TextBlock { Text = how, Opacity = 0.75, TextAlignment = TextAlignment.Right, TextWrapping = TextWrapping.Wrap, MaxWidth = 120 };
         DockPanel.SetDock(keys, Dock.Right);
         line.Children.Add(keys);
         line.Children.Add(new TextBlock { Text = what, TextWrapping = TextWrapping.Wrap });

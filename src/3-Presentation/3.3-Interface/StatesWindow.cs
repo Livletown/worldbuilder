@@ -125,6 +125,7 @@ public sealed partial class StatesWindow : Window
         DockPanel content = new DockPanel { Margin = new Thickness(12) };
         DockPanel.SetDock(close, Dock.Bottom);
         content.Children.Add(close);
+        details.Margin = new Thickness(0, 0, 14, 0);  // room for the scroll bar
         ScrollViewer right = new ScrollViewer { Content = details, Margin = new Thickness(12, 0, 0, 0) };
         DockPanel.SetDock(right, Dock.Right);
         content.Children.Add(right);
