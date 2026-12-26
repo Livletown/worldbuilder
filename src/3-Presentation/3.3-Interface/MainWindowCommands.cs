@@ -69,6 +69,7 @@ public sealed partial class MainWindow
             ("HistoryText", HistoryPanelMenuItem, HistoryPanelButton),
             ("Timeline", TimelinePanelMenuItem, TimelinePanelButton),
             ("SidePanels", SidePanelsMenuItem, null),
+            ("Music", MusicMenuItem, null),
             ("FullScreen", FullScreenMenuItem, null),
         };
         foreach ((string Id, MenuItem Item, Control? Button) entry in entries)
@@ -146,7 +147,7 @@ public sealed partial class MainWindow
                 return true;
         }
 
-        if (!menuItemsOfCommands.TryGetValue(id, out MenuItem? item) || !item.IsEnabled)
+        if (!menuItemsOfCommands.TryGetValue(id, out MenuItem? item) || !item.IsEnabled || !item.IsVisible)
         {
             return false;
         }

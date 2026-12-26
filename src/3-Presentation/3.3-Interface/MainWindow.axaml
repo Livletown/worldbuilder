@@ -179,6 +179,9 @@
           <MenuItem x:Name="FullScreenMenuItem" Header="Full s_creen" Click="OnFullScreenClick">
             <MenuItem.Icon><CheckBox x:Name="FullScreenMenuCheck" IsChecked="False" IsHitTestVisible="False" /></MenuItem.Icon>
           </MenuItem>
+          <MenuItem x:Name="MusicMenuItem" Header="_Music" Click="OnMusicMenuClick" IsVisible="False">
+            <MenuItem.Icon><CheckBox x:Name="MusicMenuCheck" IsHitTestVisible="False" /></MenuItem.Icon>
+          </MenuItem>
           <Separator />
           <MenuItem x:Name="ZoomInMenuItem" Header="Zoom i_n" Click="OnZoomInClick" />
           <MenuItem x:Name="ZoomOutMenuItem" Header="Zoom out" Click="OnZoomOutClick" />
@@ -209,6 +212,7 @@
         <MenuItem Header="_Help">
           <MenuItem x:Name="FindCommandMenuItem" Header="_Find a command..." Click="OnFindCommandClick" />
           <MenuItem x:Name="ShortcutsMenuItem" Header="_Keyboard and mouse..." Click="OnShortcutsClick" />
+          <MenuItem x:Name="CreditsMenuItem" Header="Music _credits..." Click="OnCreditsClick" />
           <Separator />
           <MenuItem x:Name="AboutMenuItem" Header="_About Worldbuilder..." Click="OnAboutClick" />
         </MenuItem>
@@ -217,6 +221,8 @@
         <!-- Says the map is read-only; a click allows changes again. -->
         <Button x:Name="ViewModeBadge" VerticalAlignment="Center" Padding="8,1" IsVisible="False"
                 Content="Read-only: click to edit" FontWeight="SemiBold" Click="OnViewModeMenuClick" />
+        <!-- The ambient music player, self-contained: this line can be moved anywhere in the window. -->
+        <interface:MusicControl x:Name="MusicButtons" />
       </StackPanel>
       </Grid>
     </Border>

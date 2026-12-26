@@ -25,6 +25,9 @@
   <Folder Name="/tests/Presentation.Tests/">
     <Project Path="tests/Presentation.Tests/Worldbuilder.Presentation.Tests.csproj" />
   </Folder>
+  <Folder Name="/tests/AppHost.Tests/">
+    <Project Path="tests/AppHost.Tests/Worldbuilder.AppHost.Tests.csproj" />
+  </Folder>
   <Folder Name="/tools/" />
   <Folder Name="/tools/StyleFitting/">
     <Project Path="tools/StyleFitting/StyleFitting.csproj" />

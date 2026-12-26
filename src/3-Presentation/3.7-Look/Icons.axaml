@@ -47,4 +47,12 @@
   <StreamGeometry x:Key="Icon.Dice">M3.5,3.5 H16.5 V16.5 H3.5 Z M7,7 H7.4 M12.7,7 H13.1 M9.8,10 H10.2 M7,13 H7.4 M12.7,13 H13.1</StreamGeometry>
   <StreamGeometry x:Key="Icon.MirrorLeftRight">M10,2.5 V17.5 M7.5,5 L2.5,15 H7.5 Z M12.5,5 L17.5,15 H12.5 Z</StreamGeometry>
   <StreamGeometry x:Key="Icon.MirrorUpDown">M2.5,10 H17.5 M5,7.5 L15,2.5 V7.5 Z M5,12.5 L15,17.5 V12.5 Z</StreamGeometry>
+  <!-- The music player. -->
+  <StreamGeometry x:Key="Icon.MusicNotes">M6.2,2.5 L17.5,1.5 V14.4 A2.9,2.4 0 1 1 15.6,12.1 V5.2 L8.1,6 V16.2 A2.9,2.4 0 1 1 6.2,14 Z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.MusicPlay">M5,2.5 L17,10 L5,17.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.MusicPause">M4.5,3 H7.5 V17 H4.5 Z M12.5,3 H15.5 V17 H12.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.MusicPrevious">M15.5,3.5 L6.5,10 L15.5,16.5 Z M4,3.5 V16.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.MusicNext">M4.5,3.5 L13.5,10 L4.5,16.5 Z M16,3.5 V16.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.MusicShuffle">M2,5 H5.5 L13,15 H17 M2,15 H5.5 L8,11.7 M10.5,8.3 L13,5 H17 M14.5,2.5 L17,5 L14.5,7.5 M14.5,12.5 L17,15 L14.5,17.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.MusicRepeat">M3.5,9 V7 A2,2 0 0 1 5.5,5 H16 M13.5,2.5 L16,5 L13.5,7.5 M16.5,11 V13 A2,2 0 0 1 14.5,15 H4 M6.5,12.5 L4,15 L6.5,17.5 M8.8,8.8 L10.3,7.8 V12.2</StreamGeometry>
 </ResourceDictionary>

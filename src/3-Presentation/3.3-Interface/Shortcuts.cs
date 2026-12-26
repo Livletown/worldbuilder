@@ -101,6 +101,7 @@ public static class Shortcuts
         new ShortcutCommand("Timeline", Windows, "Timeline", "F5", WhileTyping: true),
         new ShortcutCommand("Dynasties", Windows, "Dynasties", "F6", WhileTyping: true),
         new ShortcutCommand("FamilyTree", Windows, "Family tree", "F7", WhileTyping: true),
+        new ShortcutCommand("Music", Windows, "Play or pause the music", "F8", WhileTyping: true),
         new ShortcutCommand("FullScreen", Windows, "Full screen", "F11", WhileTyping: true),
         new ShortcutCommand("SidePanels", Windows, "Toolbox and side panel", "F12", WhileTyping: true),
     };

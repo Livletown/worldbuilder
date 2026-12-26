@@ -100,6 +100,11 @@ public sealed partial class MainWindow
         FullScreenMenuCheck.IsChecked = full;
     }
 
+    private async void OnCreditsClick(object? sender, RoutedEventArgs e)
+    {
+        await MusicControl.ShowCreditsAsync(this);
+    }
+
     private async void OnAboutClick(object? sender, RoutedEventArgs e)
     {
         string text = "Worldbuilder " + DescribeVersion() + "\n\n"

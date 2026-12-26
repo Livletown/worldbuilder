@@ -19,6 +19,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Presentation.Look;
+using Worldbuilder.Presentation.Music;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -26,12 +27,14 @@ namespace Worldbuilder.Presentation.Interface;
 public sealed partial class SettingsWindow : Window
 {
     private readonly PreferenceKeeper keeper;
+    private readonly MusicPlayer? music;
     private readonly ListBox pageList = new ListBox { Width = 170 };
     private readonly ContentControl pageArea = new ContentControl { Margin = new Thickness(18, 12) };
 
-    private SettingsWindow(PreferenceKeeper keeper)
+    private SettingsWindow(PreferenceKeeper keeper, MusicPlayer? music)
     {
         this.keeper = keeper;
+        this.music = music;
         Title = "Settings";
         Width = 700;
         Height = 520;
@@ -42,6 +45,11 @@ public sealed partial class SettingsWindow : Window
             ("Start and saving", MakeStartPage),
             ("Shortcuts", MakeShortcutsPage),
         };
+        if (music != null)
+        {
+            pages.Insert(2, ("Music", MakeMusicPage));  // SettingsWindowMusic.cs
+        }
+
         List<string> names = new List<string>();
         foreach ((string Name, Func<Control> Make) page in pages)
         {
@@ -76,13 +84,14 @@ public sealed partial class SettingsWindow : Window
     /// <param name="main">The main window.</param>
     /// <param name="keeper">The settings.</param>
     /// <param name="page">The page shown first, by its name; null for the first page.</param>
+    /// <param name="music">The music player, or null for no page about music.</param>
     /// <returns>The window.</returns>
-    public static SettingsWindow Show(Window main, PreferenceKeeper keeper, string? page = null)
+    public static SettingsWindow Show(Window main, PreferenceKeeper keeper, string? page = null, MusicPlayer? music = null)
     {
         SettingsWindow? window = ToolWindows.FindOpen<SettingsWindow>(main, w => true);
         if (window == null)
         {
-            window = new SettingsWindow(keeper);
+            window = new SettingsWindow(keeper, music);
             _ = ToolWindows.ShowBeside(window, main);  // not awaited: the main window goes on
         }
 

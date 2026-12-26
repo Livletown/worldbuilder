@@ -12,6 +12,7 @@ using System;
 using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Worldbuilder.Presentation.Music;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -61,9 +62,32 @@ public sealed partial class MainWindow
         FillRecentMenu(now.RecentMaps);
     }
 
+    // Gives the player to its buttons, and to "View > Music" (hidden in a window without music).
+    private void ConnectMusic(MusicPlayer? music)
+    {
+        MusicButtons.Player = music;  // MusicControl.cs
+        MusicMenuItem.IsVisible = music != null;
+        if (music != null)
+        {
+            music.Changed += ShowMusicTick;
+            Closed += (sender, e) => music.Changed -= ShowMusicTick;
+            ShowMusicTick();
+        }
+    }
+
+    private void ShowMusicTick()
+    {
+        MusicMenuCheck.IsChecked = MusicButtons.Player?.IsPlaying == true;
+    }
+
+    private void OnMusicMenuClick(object? sender, RoutedEventArgs e)
+    {
+        MusicButtons.Player?.PlayOrPause();
+    }
+
     private void OnSettingsClick(object? sender, RoutedEventArgs e)
     {
-        SettingsWindow.Show(this, preferences);
+        SettingsWindow.Show(this, preferences, null, MusicButtons.Player);
     }
 
     // A map opened or saved goes first in "Open recent".

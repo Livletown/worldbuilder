@@ -33,6 +33,14 @@
     <PackageVersion Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
   </ItemGroup>
 
+  <ItemGroup Label="Sound of the music player (SoundFlow, MIT licence)">
+    <!-- Reads MP3 files and plays them on Windows and macOS. It carries
+         "miniaudio", a small native sound library (MIT or public domain),
+         for every computer type we build for. Used only by subset 4.2
+         (SoundOutput.cs), so another library could replace it there. -->
+    <PackageVersion Include="SoundFlow" Version="1.4.2" />
+  </ItemGroup>
+
   <ItemGroup Label="Tests only (never shipped to users)">
     <!-- xunit.v3: the test framework (Apache-2.0). Kept on 3.2.x because
          Avalonia.Headless.XUnit 12.2.1 is built against xunit.v3 3.2.2. -->

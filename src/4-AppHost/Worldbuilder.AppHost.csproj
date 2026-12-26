@@ -21,5 +21,17 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="SoundFlow" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Lets the AppHost tests see "internal" members. -->
+    <InternalsVisibleTo Include="Worldbuilder.AppHost.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The music and its credits go in a "music" folder beside the program.
+         They are plain files, not packed inside it: they are read little by
+         little while playing, so the app never holds 40 MB in memory. -->
+    <Content Include="..\..\music\*" Link="music\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\docs\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
