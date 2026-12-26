@@ -51,6 +51,7 @@ public sealed partial class EditingSession
     {
         Cartographer = new CartographyTool(view, Editor);
         Cartographer.StatusMessage += (sender, message) => StatusMessage?.Invoke(this, message);
+        view.CartographyPainter.OwnPictures = OwnPictures;
         Editor.CartographyChanged += OnCartographyChanged;
         Editor.ViewModeChanged += OnCartographyChanged;
         Editor.AttributesChanged += OnWaterMayHaveChanged;

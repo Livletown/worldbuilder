@@ -57,10 +57,12 @@ public readonly record struct FormatVersion(int Major, int Minor)
     /// 0.57.0 (1.29) the optional character "portrait",
     /// 0.58.0 (1.30) the optional "listFolders" and the "tags" of
     /// characters and lineages, 0.64.0 (1.31) the optional "cartography"
-    /// (the layer of drawings in old-map style);
+    /// (the layer of drawings in old-map style), 0.67.0 (1.32) the optional
+    /// "picture" and "height" of its symbols (the user's own pictures) and
+    /// "colour" and "filled" of its lines (the pen);
     /// older files are read unchanged).
     /// </summary>
-    public static readonly FormatVersion Current = new FormatVersion(1, 31);
+    public static readonly FormatVersion Current = new FormatVersion(1, 32);
 
     /// <summary>Reads a version written as "major.minor".</summary>
     /// <param name="text">For example "1.0". Both parts must be whole numbers, 0 or more.</param>

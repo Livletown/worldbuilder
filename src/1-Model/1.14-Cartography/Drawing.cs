@@ -42,6 +42,12 @@ public abstract record Drawing(string Id, ExtraFields Extras)
 public sealed record DrawnSymbol(string Id, string Kind, Position Place, double Size, int Variant, bool Mirrored, ExtraFields Extras)
     : Drawing(Id, Extras)
 {
+    /// <summary>The file name of the user's own picture (OwnPicture.cs), or null for a drawing of the app.</summary>
+    public string? PictureFile { get; init; }
+
+    /// <summary>The height of the user's own picture, compared with its width.</summary>
+    public double PictureHeight { get; init; } = 1;
+
     /// <summary>True for an ornament, which is centred on its place instead of standing on it.</summary>
     public bool IsCentred
     {
@@ -53,7 +59,7 @@ public sealed record DrawnSymbol(string Id, string Kind, Position Place, double 
     {
         get
         {
-            double height = Size * (SymbolKind.Find(Kind)?.Height ?? 1);
+            double height = Size * (PictureFile != null ? PictureHeight : SymbolKind.Find(Kind)?.Height ?? 1);
             double half = Size / 2;
             return IsCentred
                 ? new BoundingBox(Place.X - half, Place.Y - half, Place.X + half, Place.Y + half)
@@ -77,6 +83,12 @@ public sealed record DrawnSymbol(string Id, string Kind, Position Place, double 
 public sealed record DrawnLine(string Id, string Kind, IReadOnlyList<Position> Points, double Size, ExtraFields Extras)
     : Drawing(Id, Extras)
 {
+    /// <summary>The colour of a pen line (PenColour.cs), or null for ink.</summary>
+    public string? Colour { get; init; }
+
+    /// <summary>True for a pen line that is a closed, coloured shape.</summary>
+    public bool Filled { get; init; }
+
     /// <inheritdoc/>
     public override BoundingBox Box
     {

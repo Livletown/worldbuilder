@@ -74,6 +74,9 @@ public sealed class ExportScene
     /// <summary>The Cartography layer (format 1.31): pictures show it when its look says "shown".</summary>
     public CartographyBook Cartography { get; init; } = CartographyBook.Empty;
 
+    /// <summary>The user's own pictures used as symbols (format 1.32), or null for none.</summary>
+    public PortraitPictures? OwnPictures { get; init; }
+
     /// <summary>The provinces' prepared shapes.</summary>
     public ProvinceShapes Shapes { get; }
 

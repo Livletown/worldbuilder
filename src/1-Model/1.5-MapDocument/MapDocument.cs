@@ -186,6 +186,22 @@ public sealed class MapDocument
     /// <summary>The Cartography layer (format 1.31); empty for older files.</summary>
     public CartographyBook Cartography { get; }
 
+    /// <summary>The names of every small picture file the map uses: flags, portraits, the user's own symbols; each once.</summary>
+    /// <returns>A new list.</returns>
+    public List<string> PictureFileNames()
+    {
+        List<string> names = Characters.PictureFileNames();
+        foreach (string name in Cartography.PictureFileNames())
+        {
+            if (!names.Contains(name))
+            {
+                names.Add(name);
+            }
+        }
+
+        return names;
+    }
+
     /// <summary>True when the map is in view mode (format 1.27): it can be looked at but not changed until unticked. False for older files.</summary>
     public bool ViewMode { get; }
 

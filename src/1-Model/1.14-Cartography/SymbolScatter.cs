@@ -137,7 +137,7 @@ public sealed class SymbolScatter
 
         SymbolKind kind = kinds[random.NextInt(kinds.Count)];
         double width = kind.Size * size * random.NextBetween(0.86, 1.14);
-        placed.Add(new DrawnSymbol(StableIds.NewDrawingId(), kind.Id, place, width, random.NextInt(1000), false, ExtraFields.None));
+        placed.Add(kind.At(place, width, random.NextInt(1000)));
         Take(place);
     }
 

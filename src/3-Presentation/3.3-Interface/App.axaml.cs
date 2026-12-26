@@ -11,6 +11,8 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Platform;
+using Avalonia.Platform.Storage;
 using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.Music;
 
@@ -22,7 +24,8 @@ namespace Worldbuilder.Presentation.Interface;
 public sealed class App : Application
 {
     private readonly IMapFiles? files;
-    private readonly string? startupFile;
+    private string? startupFile;
+    private MainWindow? mainWindow;
     private readonly IMapExport? exporter;
     private readonly INameListStore? nameLists;
     private readonly ILineagePresetStore? lineagePresets;
@@ -74,6 +77,7 @@ public sealed class App : Application
         // (as opposed to a phone or a browser, which we do not target).
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            ListenForFiles();
             if (!preferences.Current.Splash)
             {
                 desktop.MainWindow = MakeMainWindow();
@@ -97,6 +101,38 @@ public sealed class App : Application
     // One place for both ways to start, so neither can forget a part (the music, for example).
     private MainWindow MakeMainWindow()
     {
-        return new MainWindow(files, startupFile, exporter, nameLists, lineagePresets, preferences, music);
+        mainWindow = new MainWindow(files, startupFile, exporter, nameLists, lineagePresets, preferences, music);
+        return mainWindow;
+    }
+
+    // A Mac says here which file was double-clicked (MainWindowSystemOpen.cs).
+    // On Windows the feature exists too, but never gives a file.
+    private void ListenForFiles()
+    {
+        if (this.TryGetFeature<IActivatableLifetime>() is not IActivatableLifetime system)
+        {
+            return;
+        }
+
+        system.Activated += (sender, e) =>
+        {
+            if (e is FileActivatedEventArgs { Files.Count: > 0 } opened && opened.Files[0].TryGetLocalPath() is string path)
+            {
+                OpenFromSystem(path);
+            }
+        };
+    }
+
+    /// <summary>Opens a file the system asks for: at once, or with the window when it is not made yet.</summary>
+    /// <param name="path">The file.</param>
+    internal void OpenFromSystem(string path)
+    {
+        if (mainWindow == null)
+        {
+            startupFile = path;
+            return;
+        }
+
+        _ = mainWindow.OpenFromSystemAsync(path);
     }
 }

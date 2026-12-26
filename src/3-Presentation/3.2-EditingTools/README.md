@@ -24,4 +24,4 @@
 
 **0.42.0.** River tool: "Stick to borders" (`RiverTool.StickToBorders`), and a square handle halfway along the selected river that moves it (`RiverToolMove.cs`, with `MoveSelectionCommand`).
 
-**Cartography (format 1.31).** `CartographyTool.cs`: draws on the Cartography layer only, never on the map. `CartographyToolDraw.cs` (stamp, brush, Fill, lines, texts), `CartographyToolSelect.cs` (select, move, resize, erase), `CartographyToolDecorate.cs` (the whole land or sea at once), `CartographyToolClipboard.cs` (copy, cut, paste), `CartographyOptions.cs` (what the panel sets). One gesture is one `ChangeDrawingsCommand`.
+**Cartography (format 1.31).** `CartographyTool.cs`: draws on the Cartography layer only, never on the map. `CartographyToolDraw.cs` (stamp, brush, Fill, lines, texts), `CartographyToolPen.cs` (the free pen), `CartographyToolSelect.cs` (select, move, resize, erase), `CartographyToolDecorate.cs` (the whole land or sea at once), `CartographyToolClipboard.cs` (copy, cut, paste), `CartographyOptions.cs` (what the panel sets). One gesture is one `ChangeDrawingsCommand`.

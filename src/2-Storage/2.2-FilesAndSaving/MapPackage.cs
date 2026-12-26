@@ -6,6 +6,7 @@
 //   background-3f9a0c1d2e4b.jpg   the background images, if any
 //   flag-0b1c2d3e4f5a.svg         the flags, if any
 //   portrait-1c2d3e4f5a6b.png     the portraits, if any
+//   symbol-2d3e4f5a6b7c.png       the user's own symbols (Cartography), if any
 //
 // WHY: with pictures beside the map file, a friend who received only the map
 // saw it without its flags and portraits. One file cannot be separated.
@@ -48,8 +49,8 @@ public static class MapPackage
     private const long MostPartBytes = 1_000_000_000;
     private const long MostBytes = 1_500_000_000;
 
-    // How the names of the app's own pictures begin (StateFlag, CharacterPortrait, NameOne).
-    private static readonly string[] PictureStarts = { "background-", "flag-", "portrait-" };
+    // How the names of the app's own pictures begin (NameOne, StateFlag, CharacterPortrait, OwnPicture).
+    private static readonly string[] PictureStarts = { "background-", "flag-", "portrait-", "symbol-" };
 
     /// <summary>Says whether a file name asks for a one-file map (any letter case).</summary>
     /// <param name="filePath">The file's path or name.</param>
@@ -180,7 +181,7 @@ public static class MapPackage
     // Adds what the app could not use when it opened the file, so that saving does not erase it.
     private static void AddKeptParts(MapDocument map, IReadOnlyDictionary<string, byte[]> kept, Dictionary<string, byte[]> pictures)
     {
-        HashSet<string> named = new HashSet<string>(map.Characters.PictureFileNames(), StringComparer.Ordinal);
+        HashSet<string> named = new HashSet<string>(map.PictureFileNames(), StringComparer.Ordinal);
         foreach (BackgroundImage image in map.OtherBackgrounds)
         {
             named.Add(image.FileName);

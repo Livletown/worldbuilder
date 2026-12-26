@@ -28,7 +28,7 @@ public sealed class InkPainter
 
     // Brushes and pens of the last palette, by tone and by line width.
     private readonly Dictionary<InkTone, IBrush> brushes = new Dictionary<InkTone, IBrush>();
-    private readonly Dictionary<double, IPen> pens = new Dictionary<double, IPen>();
+    private readonly Dictionary<(double Width, InkTone Tone), IPen> pens = new Dictionary<(double Width, InkTone Tone), IPen>();
     private InkPalette? palette;
 
     /// <summary>Sets the colours used from now on.</summary>
@@ -74,7 +74,7 @@ public sealed class InkPainter
         {
             context.DrawGeometry(
                 shape.Fill == InkTone.None ? null : BrushOf(shape.Fill),
-                shape.Width > 0 ? PenOf(Math.Max(shape.Width, finest)) : null,
+                shape.Width > 0 ? PenOf(Math.Max(shape.Width, finest), shape.Line) : null,
                 shape.Geometry);
         }
     }
@@ -97,14 +97,14 @@ public sealed class InkPainter
                 index++;
                 // Only pure lines are joined: filled shapes must cover each other in order.
                 while (first.Fill == InkTone.None && index < strokes.Count
-                    && strokes[index].Fill == InkTone.None && strokes[index].Width == first.Width)
+                    && strokes[index].Fill == InkTone.None && strokes[index].Width == first.Width && strokes[index].Line == first.Line)
                 {
                     AddTo(path, strokes[index]);
                     index++;
                 }
             }
 
-            shapes.Add(new PreparedInk(geometry, first.Width, first.Fill));
+            shapes.Add(new PreparedInk(geometry, first.Width, first.Fill, first.Line));
         }
 
         return shapes;
@@ -150,17 +150,17 @@ public sealed class InkPainter
         return brush;
     }
 
-    private IPen PenOf(double width)
+    private IPen PenOf(double width, InkTone tone)
     {
-        if (!pens.TryGetValue(width, out IPen? pen))
+        if (!pens.TryGetValue((width, tone), out IPen? pen))
         {
             if (pens.Count > 200)
             {
                 pens.Clear();  // many zooms give many widths: start again rather than grow for ever
             }
 
-            pen = new Pen(new SolidColorBrush(palette!.Ink), width, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round).ToImmutable();
-            pens.Add(width, pen);
+            pen = new Pen(new SolidColorBrush(palette!.LineColourOf(tone)), width, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round).ToImmutable();
+            pens.Add((width, tone), pen);
         }
 
         return pen;
@@ -171,4 +171,5 @@ public sealed class InkPainter
 /// <param name="Geometry">The shape.</param>
 /// <param name="Width">The line's width (0: none).</param>
 /// <param name="Fill">The fill (None: only lines).</param>
-public sealed record PreparedInk(StreamGeometry Geometry, double Width, InkTone Fill);
+/// <param name="Line">The colour of the line.</param>
+public sealed record PreparedInk(StreamGeometry Geometry, double Width, InkTone Fill, InkTone Line);

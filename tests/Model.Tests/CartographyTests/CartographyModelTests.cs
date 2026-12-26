@@ -140,6 +140,17 @@ public sealed class CartographyModelTests
     }
 
     [Fact]
+    public void Nothing_grows_in_a_lake_drawn_with_the_pen()
+    {
+        Position[] shore = { new Position(100, 100), new Position(700, 100), new Position(700, 500), new Position(100, 500) };
+        DrawnLine lake = new DrawnLine("lake", "pen", shore, 25, ExtraFields.None) { Colour = "blue", Filled = true };
+        BoundingBox land = new BoundingBox(0, 0, 800, 600);
+        BoundingBox water = new BoundingBox(110, 110, 690, 490);
+        Assert.Contains(MapDecorator.Land(land, land.Contains, 25, Array.Empty<Drawing>(), 3), symbol => water.Contains(symbol.Place));
+        Assert.DoesNotContain(MapDecorator.Land(land, land.Contains, 25, new Drawing[] { lake }, 3), symbol => water.Contains(symbol.Place));
+    }
+
+    [Fact]
     public void Coasts_go_round_the_land_and_open_where_a_province_is_water()
     {
         MapEditor editor = SquareMap();

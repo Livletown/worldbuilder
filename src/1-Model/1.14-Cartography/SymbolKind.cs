@@ -12,6 +12,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Model.Cartography;
 
@@ -37,6 +38,19 @@ public enum SymbolGroup
     Ornaments,
 }
 
+/// <summary>The styles of drawing a symbol can have.</summary>
+public enum SymbolStyle
+{
+    /// <summary>As engraved on printed maps of the 1600s.</summary>
+    Engraved,
+
+    /// <summary>As painted on maps of about 1300 to 1450.</summary>
+    Medieval,
+
+    /// <summary>The user's own pictures.</summary>
+    Own,
+}
+
 /// <summary>One kind of symbol (see the file header).</summary>
 /// <param name="Id">Its ID in map files, for example "mountain". Never changed.</param>
 /// <param name="Name">Its name on screen, for example "Mountain".</param>
@@ -44,10 +58,15 @@ public enum SymbolGroup
 /// <param name="Size">Its usual width compared with a mountain (1).</param>
 /// <param name="Spacing">How far apart a brush places two of them, compared with their width.</param>
 /// <param name="Height">How high it reaches above its foot, compared with its width (measured on its drawings; a test checks it).</param>
-public sealed record SymbolKind(string Id, string Name, SymbolGroup Group, double Size, double Spacing, double Height = 1.12)
+/// <param name="Style">Its style of drawing.</param>
+public sealed record SymbolKind(string Id, string Name, SymbolGroup Group, double Size, double Spacing, double Height = 1.12,
+    SymbolStyle Style = SymbolStyle.Engraved)
 {
+    /// <summary>The file name of the user's own picture, or null for a drawing of the app.</summary>
+    public string? PictureFile { get; init; }
+
     /// <summary>Every kind, in the palette's order.</summary>
-    public static readonly IReadOnlyList<SymbolKind> All = new List<SymbolKind>
+    public static readonly IReadOnlyList<SymbolKind> All = MedievalSymbols.AddedTo(new List<SymbolKind>
     {
         new("mountain", "Mountain", SymbolGroup.Relief, 1.0, 0.72),
         new("range", "Peaks", SymbolGroup.Relief, 1.6, 0.8),
@@ -116,7 +135,7 @@ public sealed record SymbolKind(string Id, string Name, SymbolGroup Group, doubl
         new("moon", "Moon", SymbolGroup.Ornaments, 2.4, 3.0),
         new("wind", "Wind", SymbolGroup.Ornaments, 3.0, 3.0),
         new("scale", "Scale bar", SymbolGroup.Ornaments, 6.0, 3.0),
-    };
+    });
 
     // Asked for every symbol of every picture: a dictionary is much faster than looking through the list.
     private static readonly Dictionary<string, SymbolKind> ById = All.ToDictionary(kind => kind.Id, StringComparer.Ordinal);
@@ -129,15 +148,40 @@ public sealed record SymbolKind(string Id, string Name, SymbolGroup Group, doubl
         return ById.GetValueOrDefault(id);
     }
 
-    /// <summary>The kinds of one group, in the palette's order.</summary>
+    /// <summary>A kind that shows the user's own picture, standing on its foot.</summary>
+    /// <param name="fileName">The picture's file name (OwnPicture.NameFor).</param>
+    /// <param name="name">Its name on screen.</param>
+    /// <param name="height">Its height compared with its width.</param>
+    /// <returns>The kind. It is not in <see cref="All"/>.</returns>
+    public static SymbolKind OfPicture(string fileName, string name, double height)
+    {
+        return new SymbolKind(OwnPicture.KindId, name, SymbolGroup.Places, 1, 1, height, SymbolStyle.Own) { PictureFile = fileName };
+    }
+
+    /// <summary>A new symbol of this kind.</summary>
+    /// <param name="place">Where it stands.</param>
+    /// <param name="size">Its width, in map units.</param>
+    /// <param name="variant">Which of the kind's drawings.</param>
+    /// <returns>The symbol, with a new ID.</returns>
+    public DrawnSymbol At(Position place, double size, int variant)
+    {
+        return new DrawnSymbol(StableIds.NewDrawingId(), Id, place, size, variant, false, ExtraFields.None)
+        {
+            PictureFile = PictureFile,
+            PictureHeight = PictureFile == null ? 1 : Height,
+        };
+    }
+
+    /// <summary>The kinds of one group and style, in the palette's order.</summary>
     /// <param name="group">The group.</param>
-    /// <returns>Its kinds.</returns>
-    public static List<SymbolKind> Of(SymbolGroup group)
+    /// <param name="style">The style.</param>
+    /// <returns>The kinds.</returns>
+    public static List<SymbolKind> Of(SymbolGroup group, SymbolStyle style)
     {
         List<SymbolKind> kinds = new List<SymbolKind>();
         foreach (SymbolKind kind in All)
         {
-            if (kind.Group == group)
+            if (kind.Group == group && kind.Style == style)
             {
                 kinds.Add(kind);
             }

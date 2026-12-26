@@ -41,19 +41,22 @@ public sealed partial class CartographyPanel
         selectedPart.IsVisible = action == CartographyAction.Select && selected.Count > 0;
         selectedCount.Text = selected.Count == 1 ? NameOf(selected[0]) : selected.Count + " drawings";
         bool anySymbol = false;
+        bool anyVaried = false;  // the user's own picture has only one drawing
         foreach (Drawing drawing in selected)
         {
             anySymbol |= drawing is DrawnSymbol;
+            anyVaried |= drawing is DrawnSymbol { PictureFile: null };
         }
 
         flipButton.IsVisible = anySymbol;
-        otherButton.IsVisible = anySymbol;
+        otherButton.IsVisible = anyVaried;
     }
 
     private static string NameOf(Drawing drawing)
     {
         return drawing switch
         {
+            DrawnSymbol { PictureFile: not null } => "Own picture",
             DrawnSymbol symbol => SymbolKind.Find(symbol.Kind)?.Name ?? symbol.Kind,
             DrawnLine line => LineKind.Find(line.Kind)?.Name ?? line.Kind,
             _ => "Text",

@@ -52,7 +52,7 @@ public static class SheetDrawings
         List<InkStroke> strokes = new List<InkStroke>();
         foreach (Drawing drawing in drawings)
         {
-            if (drawing is not DrawnSymbol compass || compass.Kind != "compass" || !inner.Contains(compass.Place))
+            if (drawing is not DrawnSymbol compass || compass.Kind is not ("compass" or "old-rose") || !inner.Contains(compass.Place))
             {
                 continue;
             }
@@ -60,6 +60,11 @@ public static class SheetDrawings
             for (int wind = 0; wind < 32; wind++)
             {
                 double angle = 2 * Math.PI * wind / 32;
+
+                // On medieval sea charts the eight winds were black or brown, the half-winds
+                // green and the quarter-winds red (T. Campbell, "Portolan chart colour notes",
+                // maphistory.info).
+                InkTone tone = compass.Kind == "compass" || wind % 4 == 0 ? InkTone.Ink : wind % 2 == 0 ? InkTone.Foliage : InkTone.Roof;
                 double dx = Math.Cos(angle);
                 double dy = Math.Sin(angle);
                 double reach = Math.Min(ReachTo(compass.Place.X, dx, inner.MinX, inner.MaxX), ReachTo(compass.Place.Y, dy, inner.MinY, inner.MaxY));
@@ -72,7 +77,7 @@ public static class SheetDrawings
                     {
                         new Position(compass.Place.X + (dx * start), compass.Place.Y + (dy * start)),
                         new Position(compass.Place.X + (dx * reach), compass.Place.Y + (dy * reach)),
-                    }, width, InkTone.None, false));
+                    }, width, InkTone.None, false, tone));
                 }
             }
         }

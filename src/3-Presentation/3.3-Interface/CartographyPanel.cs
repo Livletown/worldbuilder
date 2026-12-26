@@ -4,7 +4,8 @@
 // tool is in use. Top: what the mouse does (stamp, brush, fill...). Middle:
 // the settings of that action only. Bottom: how the whole layer looks.
 //
-// THE PARTS: CartographyPanelDraw.cs (symbols, lines, size),
+// THE PARTS: CartographyPanelDraw.cs (symbols, lines, pen, size),
+// CartographyPanelStyles.cs (the styles of symbols, the user's own pictures),
 // CartographyPanelText.cs (texts), CartographyPanelSelected.cs (what is
 // selected), CartographyPanelSheet.cs (paper, sea, frame...).
 
@@ -45,7 +46,6 @@ public sealed partial class CartographyPanel : UserControl
         lines.Children.Add(MakeSelectedPart());
         lines.Children.Add(MakeSheetPart());
         Content = new ScrollViewer { Content = lines, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        KeepPicked("mountain", false);
     }
 
     /// <inheritdoc/>
@@ -70,7 +70,12 @@ public sealed partial class CartographyPanel : UserControl
         ArgumentNullException.ThrowIfNull(shown);
         session = shown;
         shown.Cartographer.SelectionChanged += (sender, e) => ShowAction();
-        shown.CartographyShown += (sender, e) => FillSheet();
+        shown.CartographyShown += (sender, e) =>
+        {
+            FillSheet();
+            RefreshOwnTiles();
+        };
+        ForgetOwnPictures();
         shown.Editor.AttributesChanged += (sender, e) => FillSheet();
         GiveOptions();
         ShowAction();
@@ -94,25 +99,14 @@ public sealed partial class CartographyPanel : UserControl
             (CartographyAction.Brush, "Brush", "Drag to spread symbols"),
             (CartographyAction.Fill, "Fill", "Click a province to cover it"),
             (CartographyAction.Line, "Line", "Drag to draw a road, a wall..."),
+            (CartographyAction.Pen, "Pen", "Drag to draw anything"),
             (CartographyAction.Text, "Text", "Click to write"),
             (CartographyAction.Select, "Select", "Click or drag round drawings"),
             (CartographyAction.Erase, "Erase", "Drag over drawings"),
         };
         foreach ((CartographyAction action, string name, string tip) in actions)
         {
-            // Radio buttons that look like buttons: one is always pressed.
-            RadioButton button = new RadioButton
-            {
-                Content = name,
-                GroupName = "CartographyActions",
-                Theme = Application.Current?.FindResource(typeof(ToggleButton)) as Avalonia.Styling.ControlTheme,
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Center,
-                Padding = new Thickness(2, 5),
-                Margin = new Thickness(1),
-                IsChecked = action == CartographyAction.Stamp,
-            };
-            ToolTip.SetTip(button, tip);
+            RadioButton button = PressedButton(name, "CartographyActions", tip, action == CartographyAction.Stamp);
             button.IsCheckedChanged += (sender, e) =>
             {
                 if (button.IsChecked == true)
@@ -129,6 +123,24 @@ public sealed partial class CartographyPanel : UserControl
         }
 
         return row;
+    }
+
+    // A radio button that looks like a button: one of its group is always pressed.
+    private static RadioButton PressedButton(string name, string group, string tip, bool pressed)
+    {
+        RadioButton button = new RadioButton
+        {
+            Content = name,
+            GroupName = group,
+            Theme = Application.Current?.FindResource(typeof(ToggleButton)) as Avalonia.Styling.ControlTheme,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            Padding = new Thickness(2, 5),
+            Margin = new Thickness(1),
+            IsChecked = pressed,
+        };
+        ToolTip.SetTip(button, tip);
+        return button;
     }
 
     // Two buttons that draw all over the map at once.

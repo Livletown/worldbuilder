@@ -74,6 +74,23 @@ public sealed class CartographyBook
         return byId.GetValueOrDefault(id);
     }
 
+    /// <summary>The file names of the user's own pictures the symbols show, each once (format 1.32).</summary>
+    /// <returns>A new list.</returns>
+    public List<string> PictureFileNames()
+    {
+        HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+        List<string> names = new List<string>();
+        foreach (Drawing drawing in drawings)
+        {
+            if (drawing is DrawnSymbol symbol && symbol.PictureFile != null && seen.Add(symbol.PictureFile))
+            {
+                names.Add(symbol.PictureFile);
+            }
+        }
+
+        return names;
+    }
+
     /// <summary>The same drawings with another look.</summary>
     /// <param name="look">The look.</param>
     /// <returns>A new layer.</returns>

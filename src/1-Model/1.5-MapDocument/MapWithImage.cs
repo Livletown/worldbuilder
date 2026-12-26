@@ -61,9 +61,9 @@ public sealed class MapWithImage
     }
 
     /// <summary>
-    /// Pairs a map with its images, its flag pictures (format 1.20) and its
-    /// portraits (format 1.29). Only the pictures the map names are kept
-    /// (PictureFileNames of its book of characters).
+    /// Pairs a map with its images, its flag pictures (format 1.20), its
+    /// portraits (format 1.29) and the user's own symbols (format 1.32). Only
+    /// the pictures the map names are kept (MapDocument.PictureFileNames).
     /// </summary>
     /// <param name="map">The map.</param>
     /// <param name="imageBytes">The shown image's bytes, or null (see the first constructor).</param>
@@ -79,7 +79,7 @@ public sealed class MapWithImage
         Dictionary<string, byte[]> kept = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         if (pictureBytes != null)
         {
-            foreach (string name in map.Characters.PictureFileNames())
+            foreach (string name in map.PictureFileNames())
             {
                 if (pictureBytes.TryGetValue(name, out byte[]? bytes))
                 {
@@ -100,7 +100,7 @@ public sealed class MapWithImage
     /// <summary>The other images' bytes, one entry per <c>Map.OtherBackgrounds</c> (null where the file was not found).</summary>
     public IReadOnlyList<byte[]?> OtherImageBytes { get; }
 
-    /// <summary>The flags' and portraits' bytes by file name (formats 1.20 and 1.29): only pictures the map names; a missing name has no known picture.</summary>
+    /// <summary>The bytes of flags, portraits and the user's own symbols by file name (formats 1.20, 1.29 and 1.32): only pictures the map names; a missing name has no known picture.</summary>
     public IReadOnlyDictionary<string, byte[]> PictureBytes { get; } = new Dictionary<string, byte[]>(StringComparer.Ordinal);
 
     /// <summary>

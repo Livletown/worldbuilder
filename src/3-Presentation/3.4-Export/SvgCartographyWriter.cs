@@ -39,20 +39,29 @@ internal sealed partial class SvgCartographyWriter
     private readonly ExportLayout layout;
     private readonly int decimals;
     private readonly string ink;
+    private readonly PortraitPictures? ownPictures;
 
     /// <summary>Prepares the writing.</summary>
     /// <param name="svg">Where to write.</param>
     /// <param name="sheet">What the layer shows.</param>
     /// <param name="layout">The picture's layout.</param>
     /// <param name="decimals">How many decimals positions need.</param>
-    public SvgCartographyWriter(StringBuilder svg, CartographySheet sheet, ExportLayout layout, int decimals)
+    /// <param name="ownPictures">The user's own pictures used as symbols, or null.</param>
+    public SvgCartographyWriter(StringBuilder svg, CartographySheet sheet, ExportLayout layout, int decimals, PortraitPictures? ownPictures)
     {
+        this.ownPictures = ownPictures;
         this.svg = svg;
         this.sheet = sheet;
         this.layout = layout;
         this.decimals = decimals;
         palette = new InkPalette(sheet.Look);
         ink = SvgText.Colour(palette.Ink);
+    }
+
+    /// <summary>What the layer shows.</summary>
+    public CartographySheet Sheet
+    {
+        get { return sheet; }
     }
 
     /// <summary>The layer's look.</summary>
@@ -68,9 +77,10 @@ internal sealed partial class SvgCartographyWriter
     }
 
     /// <summary>Writes the layer under the map: paper, sea, land, frame.</summary>
-    public void WriteUnder()
+    /// <param name="legendShown">True when the picture has a legend, which needs a font too.</param>
+    public void WriteUnder(bool legendShown)
     {
-        WriteFonts();
+        WriteFonts(legendShown);
         WritePaper();
         svg.Append("<g inkscape:groupmode=\"layer\" id=\"wb-paper-layer\" inkscape:label=\"Paper\" transform=\"")
             .Append(SvgMapWriter.MapTransform(layout)).Append("\">\n");
@@ -178,12 +188,12 @@ internal sealed partial class SvgCartographyWriter
                 index++;
             }
             while (first.Fill == InkTone.None && index < strokes.Count
-                && strokes[index].Fill == InkTone.None && strokes[index].Width == first.Width);
+                && strokes[index].Fill == InkTone.None && strokes[index].Width == first.Width && strokes[index].Line == first.Line);
 
             svg.Append("\" fill=\"").Append(first.Fill == InkTone.None ? "none" : SvgText.Colour(palette.ColourOf(first.Fill))).Append('"');
             if (first.Width > 0)
             {
-                svg.Append(" stroke=\"").Append(ink).Append("\" stroke-width=\"").Append(SvgText.Number6(Math.Max(first.Width, finest)))
+                svg.Append(" stroke=\"").Append(SvgText.Colour(palette.LineColourOf(first.Line))).Append("\" stroke-width=\"").Append(SvgText.Number6(Math.Max(first.Width, finest)))
                     .Append("\" stroke-linecap=\"round\" stroke-linejoin=\"round\"");
             }
 

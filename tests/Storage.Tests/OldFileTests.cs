@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30", "1.31" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30", "1.31", "1.32" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -285,11 +285,16 @@ public sealed class OldFileTests
         if (version.Major == 1 && version.Minor == 7)
         {
             Assert.Equal(9000, map.Time.StateAt("dt-1066").ValueOf("at-population", "ct-westhold")?.Number);
-            // 1.31: the Cartography layer: a mountain, a symbol of a newer app, a road and a text.
-        Assert.Equal(AtLeast(version, 31) ? 4 : 0, map.Cartography.Drawings.Count);
+        }
+
+        // 1.31: the Cartography layer: a mountain, a symbol of a newer app, a road and a text.
+        Assert.Equal(AtLeast(version, 32) ? 6 : AtLeast(version, 31) ? 4 : 0, map.Cartography.Drawings.Count);
         Assert.Equal(AtLeast(version, 31), map.Cartography.Look.Shown && map.Cartography.Look.Coast == Model.Cartography.CoastChoice.Ripples);
         Assert.Equal(AtLeast(version, 31), map.Cartography.Find("dw-newer")?.Extras.Count == 1);
-    }
+
+        // 1.32: a symbol showing the user's own picture, and a filled shape drawn with the pen.
+        Assert.Equal(AtLeast(version, 32) ? new[] { "symbol-3f9a0c1d2e4b.png" } : new string[0], map.PictureFileNames().FindAll(name => name.StartsWith("symbol-", System.StringComparison.Ordinal)));
+        Assert.Equal(AtLeast(version, 32), map.Cartography.Find("dw-lake") is Model.Cartography.DrawnLine { Filled: true, Colour: "blue" });
     }
 
     // True when the file's version is 1.minor or later (every 2.x file holds all 1.x features).

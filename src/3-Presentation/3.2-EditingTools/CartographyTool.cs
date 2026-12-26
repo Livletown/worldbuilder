@@ -3,7 +3,7 @@
 // WHAT: the Cartography tool (key A): draws on the Cartography layer. This
 // file passes the mouse on to the action chosen in the panel and shows what
 // is being done; drawing is in CartographyToolDraw.cs, selecting and erasing
-// in CartographyToolSelect.cs.
+// in CartographyToolSelect.cs, the free pen in CartographyToolPen.cs.
 //
 // THE MAP IS NEVER TOUCHED: every change is one ChangeDrawingsCommand, which
 // can only reach the layer. Until the button is released nothing is changed
@@ -92,6 +92,12 @@ public sealed partial class CartographyTool : IMapTool
     public void Pressed(Position screen, bool extend)
     {
         Position where = view.Viewport.ToMap(screen);
+        if (Options.Kinds.Count == 0 && Options.Action is CartographyAction.Stamp or CartographyAction.Brush or CartographyAction.Fill)
+        {
+            StatusMessage?.Invoke(this, "Add a picture first.");
+            return;
+        }
+
         pressedAt = where;
         cursor = where;
         cursorKnown = true;
@@ -105,6 +111,7 @@ public sealed partial class CartographyTool : IMapTool
                 StartBrush(where);
                 break;
             case CartographyAction.Line:
+            case CartographyAction.Pen:
                 stroke.Clear();
                 stroke.Add(where);
                 break;
@@ -140,6 +147,7 @@ public sealed partial class CartographyTool : IMapTool
                     ContinueBrush(cursor);
                     break;
                 case CartographyAction.Line:
+                case CartographyAction.Pen:
                     AddToStroke(cursor);
                     break;
                 case CartographyAction.Erase:
@@ -179,6 +187,9 @@ public sealed partial class CartographyTool : IMapTool
                 break;
             case CartographyAction.Line:
                 FinishLine();
+                break;
+            case CartographyAction.Pen:
+                FinishPen();
                 break;
             case CartographyAction.Text:
                 PlaceText(end);
@@ -225,11 +236,7 @@ public sealed partial class CartographyTool : IMapTool
                 PaintOne(context, drawing, viewport);
             }
 
-            if (pressedAt != null && Options.Action == CartographyAction.Line && stroke.Count >= 2)
-            {
-                PaintOne(context, new DrawnLine("", Options.LineKindId, stroke.ToArray(), Unit * Options.Size, ExtraFields.None), viewport);
-            }
-
+            PaintStroke(context, viewport);
             if (pressedAt == null && cursorKnown)
             {
                 // What a click would put here, see-through.
@@ -252,7 +259,7 @@ public sealed partial class CartographyTool : IMapTool
 
     private void PaintNext(DrawingContext context, Viewport viewport)
     {
-        if (Options.Action == CartographyAction.Stamp)
+        if (Options.Action == CartographyAction.Stamp && Options.Kinds.Count > 0)
         {
             PaintOne(context, StampAt(cursor), viewport);
         }

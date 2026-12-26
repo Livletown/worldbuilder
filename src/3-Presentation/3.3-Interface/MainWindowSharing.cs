@@ -132,7 +132,7 @@ public sealed partial class MainWindow
         }
 
         // The flags' pictures and the portraits, saved with this map at the next save.
-        session.KeepPictures(shared.Map.Characters, shared.PictureBytes);
+        session.KeepPictures(shared.Map, shared.PictureBytes);
         MessageText.Text = "Imported " + CountWords.Of(shared.Map.Characters.Characters.Count, "character") + " and " + CountWords.Of(CountStates(shared.Map.Attributes), "state")
             + (targetStatesId == null ? "" : " into the chosen States attribute (kinds of link with the same name are shared)")
             + ". They own no province here yet: paint them in. Undo takes the import back.";
@@ -241,7 +241,7 @@ public sealed partial class MainWindow
             FileTypeChoices = new List<FilePickerFileType> { OneFileType },
             ShowOverwritePrompt = true,
         };
-        IStorageFile? file = await StorageProvider.SaveFilePickerAsync(options);
+        IStorageFile? file = await WhileFileWindowAsync(StorageProvider.SaveFilePickerAsync(options));
         string? path = file?.TryGetLocalPath();
         path = path == null ? null : await CheckedPathAsync(path, OneFileEnding);
         if (path != null)
@@ -263,7 +263,7 @@ public sealed partial class MainWindow
             AllowMultiple = false,
             FileTypeFilter = new List<FilePickerFileType> { AnyMapType, FilePickerFileTypes.All },
         };
-        IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(options);
+        IReadOnlyList<IStorageFile> picked = await WhileFileWindowAsync(StorageProvider.OpenFilePickerAsync(options));
         string? path = picked.Count == 0 ? null : picked[0].TryGetLocalPath();
         MapWithImage? shared = path == null ? null : await ReadForImportAsync(path);
         if (shared == null)

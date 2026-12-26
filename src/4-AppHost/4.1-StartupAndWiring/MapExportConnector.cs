@@ -59,6 +59,7 @@ public sealed class MapExportConnector : IMapExport
             Look = request.Look,
             Characters = request.Characters,
             Cartography = request.Cartography,
+            OwnPictures = request.OwnPictures,
         };
         return settings.Format == ExportFormat.Svg
             ? SvgMapWriter.Export(scene, settings, request.DateId)

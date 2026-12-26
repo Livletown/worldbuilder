@@ -46,10 +46,24 @@ ArchitecturesInstallIn64BitMode=x64compatible
 LicenseFile=..\..\LICENSE
 ; The app icon (0.18.0) on the installer itself, and in "Installed apps".
 SetupIconFile=..\icon\worldbuilder.ico
+; Tells Windows to refresh the icons of files after [Registry] below.
+ChangesAssociations=yes
 UninstallDisplayIcon={app}\Worldbuilder.exe
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+; Double-clicking a .worldmap file opens it in the app (0.67.0).
+; HKA = this user's part of the registry, since the app is installed for one
+; user. "uninsdeletekey" and "uninsdeletevalue" remove it all with the app.
+; OpenWithProgids only adds the app to the list of programs for this ending;
+; the first line makes it the usual one, unless the user has chosen another.
+[Registry]
+Root: HKA; Subkey: "Software\Classes\.worldmap"; ValueType: string; ValueName: ""; ValueData: "Worldbuilder.Map"; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.worldmap\OpenWithProgids"; ValueType: string; ValueName: "Worldbuilder.Map"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\Worldbuilder.Map"; ValueType: string; ValueName: ""; ValueData: "Worldbuilder map"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Worldbuilder.Map\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Worldbuilder.exe,0"
+Root: HKA; Subkey: "Software\Classes\Worldbuilder.Map\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Worldbuilder.exe"" ""%1"""
 
 ; The app was called "Fantasy Map" up to version 0.0.1. Its old program and
 ; shortcuts are removed here (otherwise an old shortcut would keep starting
@@ -129,6 +143,8 @@ var
   Found: TFindRec;
 begin
   Result := FindFirst(AddBackslash(Folder) + '*.map.json*', Found);
+  if not Result then
+    Result := FindFirst(AddBackslash(Folder) + '*.worldmap', Found);
   if Result then
     FindClose(Found);
 end;
