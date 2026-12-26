@@ -41,11 +41,8 @@ public enum UnsavedChoice
 /// <summary>Opening, saving and autosaving in the main window (see the file header).</summary>
 public sealed partial class MainWindow
 {
-    /// <summary>How often the map is autosaved when it has unsaved changes.</summary>
-    public static readonly TimeSpan AutosaveInterval = TimeSpan.FromMinutes(2);
-
     private readonly IMapFiles? files;
-    private readonly DispatcherTimer autosaveTimer = new DispatcherTimer { Interval = AutosaveInterval };
+    private readonly DispatcherTimer autosaveTimer = new DispatcherTimer();  // how often: ConnectPreferences, MainWindowSettings.cs
     private string? currentPath;
     private long savedChangeCount;
     private long autosavedChangeCount;
@@ -97,6 +94,7 @@ public sealed partial class MainWindow
             MapWithImage content = await files.OpenAsync(path);
             ShowMapFromFile(content);
             currentPath = path;
+            RememberRecentMap(path);  // MainWindowSettings.cs
             UpdateTitle();
             MessageText.Text = (content.IsImageMissing
                 ? "Opened. Its background image \"" + content.Map.Background!.FileName + "\" was not found beside the map file."
@@ -156,6 +154,7 @@ public sealed partial class MainWindow
         }
 
         currentPath = path;
+        RememberRecentMap(path);
         savedChangeCount = changeCount;
         if (!HasUnsavedChanges)
         {
@@ -242,7 +241,7 @@ public sealed partial class MainWindow
             MapArea.FitArea(image == null ? EmptyMapArea : new BackgroundFrame(image.Area, image.AngleDegrees).Bounds());
         }
 
-        StatusText.Text = $"{editor.Map.ProvinceCount:N0} provinces.";
+        StatusText.Text = $"{editor.Map.ProvinceCount:N0} provinces";
     }
 
     // " 2 pictures (flags or portraits) were not found beside..." (or "" when the map has all its pictures).
@@ -293,7 +292,7 @@ public sealed partial class MainWindow
     private void UpdateTitle()
     {
         string name = currentPath == null ? "Untitled map" : System.IO.Path.GetFileName(currentPath);
-        string viewMode = InViewMode ? " (view mode)" : "";  // MainWindowViewMode.cs
+        string viewMode = InViewMode ? " (read-only)" : "";  // MainWindowViewMode.cs
         Title = (HasUnsavedChanges ? "* " : "") + name + viewMode + " - Worldbuilder";
     }
 }

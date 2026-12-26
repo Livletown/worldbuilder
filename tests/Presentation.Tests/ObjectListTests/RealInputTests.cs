@@ -28,6 +28,7 @@ using Worldbuilder.Presentation.EditingTools;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Presentation.ObjectLists;
 using Worldbuilder.Presentation.Tests.InterfaceTests;
+using Worldbuilder.Presentation.Tests.LookTests;
 using Xunit;
 using static Worldbuilder.Presentation.Tests.ObjectListTests.ObjectBrowserTests;
 
@@ -49,9 +50,9 @@ public sealed class RealInputTests
         browser.Reload();
         List<string> stars = new List<string>();
         browser.StarClicked += (sender, row) => stars.Add(row.Id);
-        Click(window, ButtonOf(window, browser, "☆"));
+        Click(window, ButtonOf(window, browser, "Star"));
         Assert.Equal(new[] { "a" }, stars);
-        Click(window, ButtonOf(window, browser, "▾"));
+        Click(window, ButtonOf(window, browser, "Down"));
         Assert.Equal(new[] { "▸north (1)" }, Lines(browser));
 
         // The keyboard goes on from the heading: Right unfolds, Left folds again.
@@ -85,7 +86,9 @@ public sealed class RealInputTests
             session.SelectAll();
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(2, session.Selection.Selected.Count);
-            ObjectBrowser browser = main.FindControl<AttributePanel>("AttributeSidePanel")!.GetLogicalDescendants().OfType<ObjectBrowser>().Single();
+            ObjectBrowser browser = main.FindControl<AttributePanel>("AttributeSidePanel")!.ListPart.GetLogicalDescendants().OfType<ObjectBrowser>().Single();
+            main.FindControl<TabItem>("AttributesTab")!.IsSelected = true;
+            Dispatcher.UIThread.RunJobs();
             Click(main, PointOf(main, browser, "Culture"));
             int left = 1;
             if (way == "paste")
@@ -118,7 +121,7 @@ public sealed class RealInputTests
     {
         MainWindow main = GroupPanelTests.OpenWithTwoProvinces();
         MapEditor editor = main.Session!.Editor;
-        ObjectBrowser browser = main.FindControl<AttributePanel>("AttributeSidePanel")!.GetLogicalDescendants().OfType<ObjectBrowser>().Single();
+        ObjectBrowser browser = main.FindControl<AttributePanel>("AttributeSidePanel")!.ListPart.GetLogicalDescendants().OfType<ObjectBrowser>().Single();
         editor.Execute(new AddFolderCommand(new ListFolder("fd-1", FolderLists.ProvinceAttributes, "Economy"), new List<string>()));
         Assert.Equal(new[] { "▾Economy (0)" }, Lines(browser));
         editor.Undo();
@@ -222,7 +225,7 @@ public sealed class RealInputTests
     private static Point ButtonOf(Window window, ObjectBrowser browser, string content)
     {
         window.CaptureRenderedFrame()?.Dispose();  // lays the lines out
-        Button button = browser.GetVisualDescendants().OfType<Button>().First(one => one.Content as string == content);
+        Button button = browser.GetVisualDescendants().OfType<Button>().First(one => ButtonWords.Of(one) == content);
         return button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
     }
 }

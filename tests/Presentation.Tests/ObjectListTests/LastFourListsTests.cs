@@ -14,6 +14,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Worldbuilder.Model.Attributes;
@@ -26,6 +27,7 @@ using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Presentation.ObjectLists;
 using Worldbuilder.Presentation.Tests.InterfaceTests;
+using Worldbuilder.Presentation.Tests.LookTests;
 using Xunit;
 using static Worldbuilder.Presentation.Tests.ObjectListTests.ObjectBrowserTests;
 
@@ -60,7 +62,7 @@ public sealed class LastFourListsTests
             window.MouseUp(PointOf(window, browser, "Peer"), MouseButton.Left, RawInputModifiers.Control);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(2, browser.SelectedIds.Count);
-            Do(browser, "New folder with the selected function(s)...");
+            Do(browser, "New folder with the selection...");
             TypeName(browser, "Court");
             Save(window, "lists-functions.png");
             Type(window, PhysicalKey.C, RawInputModifiers.Control);
@@ -84,6 +86,8 @@ public sealed class LastFourListsTests
             Dispatcher.UIThread.RunJobs();
             Window window = Assert.Single(main.OwnedWindows);
             window.Height = 1000;
+            window.GetLogicalDescendants().OfType<SectionTabs>().Single().Select("Relations");
+            Dispatcher.UIThread.RunJobs();
             ObjectBrowser browser = LeaguesOf(window);
             Assert.Equal(new[] { "Hansa", "Alpine pact", "Rhone league" }, Lines(browser));  // France's own first
             Assert.Equal("member from 1100", browser.ShownRows[0].Note);
@@ -125,6 +129,8 @@ public sealed class LastFourListsTests
             _ = StatesWindow.ShowAsync(main, session, "at-s", "st-f", message => { });
             Dispatcher.UIThread.RunJobs();
             Window window = Assert.Single(main.OwnedWindows);
+            window.GetLogicalDescendants().OfType<SectionTabs>().Single().Select("Relations");
+            Dispatcher.UIThread.RunJobs();
             ObjectBrowser browser = LeaguesOf(window);
             browser.SearchText = "alp";
             Dispatcher.UIThread.RunJobs();
@@ -144,7 +150,7 @@ public sealed class LastFourListsTests
         WithMap((session, main) =>
         {
             MapEditor editor = session.Editor;
-            CharactersWindowTests.Press(main, "All dates...");
+            main.FindControl<MenuItem>("AllDatesMenuItem")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             Dispatcher.UIThread.RunJobs();
             DatesWindow window = Assert.IsType<DatesWindow>(Assert.Single(main.OwnedWindows));
             ObjectBrowser browser = BrowserOf(window);
@@ -162,7 +168,7 @@ public sealed class LastFourListsTests
             Click(window, at);
             Assert.Equal("dt-1100", editor.ShownDateId);
             Save(window, "lists-dates.png");
-            CharactersWindowTests.Press(window, "Starting values");
+            CharactersWindowTests.Press(window, "Start");
             Assert.Null(editor.ShownDateId);
 
             CharactersWindowTests.FindBox(browser, "first number").Text = "1100";
@@ -215,7 +221,7 @@ public sealed class LastFourListsTests
             Assert.Equal("Elven", CharactersWindowTests.FindBox(window, "List name").Text);
 
             Select(browser, "Elven", "Dwarven");
-            Do(browser, "New folder with the selected list(s)...");
+            Do(browser, "New folder with the selection...");
             TypeName(browser, "Old peoples");
             Save(window, "lists-names.png");
             Click(window, PointOf(window, browser, "Old peoples"));
@@ -314,7 +320,7 @@ public sealed class LastFourListsTests
 
     private static Button ButtonOf(ObjectBrowser browser, string content)
     {
-        return browser.GetLogicalDescendants().OfType<Button>().First(button => button.Content as string == content);
+        return browser.GetLogicalDescendants().OfType<Button>().First(button => ButtonWords.Of(button) == content);
     }
 
     private static void Click(Window window, Button button)

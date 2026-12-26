@@ -10,7 +10,7 @@
 //     the order at first;
 //   - one line per holder: the person (a click opens the family tree),
 //     "from" and "to" boxes, then "⚄" (generate the end year,
-//     FunctionsWindowDates.cs), "Save" and "✕" (remove);
+//     FunctionsWindowDates.cs), "Save" and a cross (remove);
 //   - under it: "Add holder..." and "Generate all dates"
 //     (FunctionsWindowDates.cs).
 // The search, years and order stay while the window is refreshed after a
@@ -30,6 +30,7 @@ using Avalonia.Media;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Generators;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -164,10 +165,9 @@ public sealed partial class FunctionsWindow
 
     private void AddTitle(Grid titles, int column, string text, HolderOrder sortBy)
     {
-        string arrow = order != sortBy ? "" : reversed ? " ▼" : " ▲";
         Button title = new Button
         {
-            Content = text + arrow,
+            Content = order == sortBy ? UiIcon.WordsWithArrow(text, reversed ? "Down" : "Up") : text,
             FontWeight = FontWeight.SemiBold,
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
@@ -206,7 +206,7 @@ public sealed partial class FunctionsWindow
 
         TextBox start = NumberBox(holding.Start, "from");
         TextBox end = NumberBox(holding.End, "to");
-        Button generate = new Button { Content = "⚄", Padding = new Thickness(6, 0) };
+        Button generate = UiIcon.ButtonWith("Dice", "Generate the end year", 18);
         ToolTip.SetTip(generate, "Generate the end year: a random year between the start (the previous holder's last year) and this person's death, or the death itself when \"until death\" is ticked below.");
         generate.Click += (sender, e) => GenerateOne(holding, start.Text ?? "");  // FunctionsWindowDates.cs
         Button save = new Button { Content = "Save", Padding = new Thickness(6, 0) };
@@ -220,7 +220,7 @@ public sealed partial class FunctionsWindow
 
             Run(new ChangeHoldingCommand(holding with { Start = from, End = to }));
         };
-        Button remove = new Button { Content = "✕", Padding = new Thickness(6, 0) };
+        Button remove = UiIcon.ButtonWith("Close", "Remove this holder");
         ToolTip.SetTip(remove, "Remove this holder (Ctrl+Z brings them back)");
         remove.Click += (sender, e) => Run(new RemoveHoldingCommand(holding.Id));
 
@@ -242,7 +242,7 @@ public sealed partial class FunctionsWindow
             Text = number == null ? "" : CharacterDate.NumberText(number.Value),
             PlaceholderText = placeholder,
         };
-        ToolTip.SetTip(box, "A number on the history dates' scale; empty when not known. The end is excluded: a holding to 1050 ends as the next one starts at 1050.");
+        ToolTip.SetTip(box, "A number on the history dates' scale; empty when not known. The end is excluded: someone in office to 1050 leaves as the next one starts at 1050.");
         return box;
     }
 }

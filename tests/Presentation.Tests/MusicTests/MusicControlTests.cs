@@ -6,6 +6,7 @@
 
 using System;
 using Avalonia;
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -164,5 +165,45 @@ public sealed class MusicControlTests
         {
             window.Close();
         }
+    }
+
+    [AvaloniaFact]
+    public void The_menu_the_key_and_the_settings_page_drive_the_same_player()
+    {
+        MusicPlayer player = new MusicPlayer(PretendTracks.All, sound, store);
+        MainWindow window = new MainWindow(null, null, null, null, null, null, player);
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(window.FindControl<MenuItem>("MusicMenuItem")!.IsVisible);
+            bool before = player.IsPlaying;
+            Assert.True(window.RunCommand("Music"));  // what F8 does
+            Assert.Equal(!before, player.IsPlaying);
+            Assert.Equal(!before, window.FindControl<CheckBox>("MusicMenuCheck")!.IsChecked);
+
+            SettingsWindow settings = SettingsWindow.Show(window, window.Preferences, "Music", player);
+            Dispatcher.UIThread.RunJobs();
+            RenderingTests.MapImages.Save(settings.CaptureRenderedFrame()!, "settings-music.png");
+            Slider volume = Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(settings).OfType<Slider>().Single();
+            volume.Value = 25;
+            Assert.Equal(0.25, player.Volume, 2);
+            CheckBox on = Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(settings).OfType<CheckBox>().First();
+            player.PlayOrPause();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(before, on.IsChecked);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_window_without_music_has_no_entry_for_it()
+    {
+        MainWindow window = new MainWindow();
+        Assert.False(window.FindControl<MenuItem>("MusicMenuItem")!.IsVisible);
+        Assert.False(window.RunCommand("Music"));
     }
 }

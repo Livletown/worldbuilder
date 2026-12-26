@@ -90,7 +90,7 @@ internal static class LineagesJson
         List<string> parents = CharactersJson.ReadTexts(item, Parents, problems);
         if (parents.Count > 2)
         {
-            problems.Add(JsonFieldReader.Join(item.Path, Parents) + ": lists at most two older lineages");
+            problems.Add(JsonFieldReader.Join(item.Path, Parents) + ": lists at most two parent dynasties");
         }
 
         List<string> kept = new List<string>(KnownInLineage);

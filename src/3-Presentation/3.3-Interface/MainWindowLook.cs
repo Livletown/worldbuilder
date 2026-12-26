@@ -2,11 +2,11 @@
 //
 // WHAT: another part of the MainWindow class ("partial class"): the map's
 // look (0.19.0): names of regions written on the map, and which borders
-// are drawn. In the View menu:
-//   - "Show names on the map" (key K): names on or off;
-//   - "Borders": every province border, faint province borders with strong
+// are drawn. In the View menu and the Display tab:
+//   - "Region names": names on or off;
+//   - "Province borders": every province border, faint province borders with strong
 //     borders between values, or only borders between values;
-//   - "Names and borders look...": the window with every setting (LookWindow.cs).
+//   - "Style of names and borders...": the window with every setting (LookWindow.cs).
 // The look belongs to the map (MapEditor.Look) and is saved with it (format
 // 1.10, the project owner's choice of 6 December 2026); this file hands it
 // to the painter whenever it changes, and keeps the menu's ticks right.
@@ -15,7 +15,6 @@
 // a change marks the map as unsaved, and the export uses the same look.
 
 using System;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 using Worldbuilder.Model.Labels;
 using Worldbuilder.Model.MapDocument;
@@ -67,6 +66,9 @@ public sealed partial class MainWindow
         AllBordersMenuCheck.IsChecked = look.Borders == BorderDisplay.AllProvinces;
         FaintBordersMenuCheck.IsChecked = look.Borders == BorderDisplay.FaintProvinces;
         ValueBordersMenuCheck.IsChecked = look.Borders == BorderDisplay.ValuesOnly;
+        fillingBorders = true;
+        BordersBox.SelectedIndex = (int)look.Borders;  // the list follows the order of BorderDisplay
+        fillingBorders = false;
         if (lookWindow != null && !lookWindow.Look.SameAs(look))
         {
             lookWindow.ShowLook(look);
@@ -75,16 +77,18 @@ public sealed partial class MainWindow
         ApplySubstates();  // their choices are part of the look; this redraws the map (MainWindowSubstates.cs)
     }
 
-    // K shows or hides the names (called by OnKeyDown, MainWindowShortcuts.cs; not with Ctrl, Alt or Shift).
-    private bool TryNamesKey(KeyEventArgs e)
-    {
-        if (e.Key != Key.K || e.KeyModifiers != KeyModifiers.None || session == null)
-        {
-            return false;
-        }
+    private bool fillingBorders;
 
-        SetLook(session.Editor.Look with { ShowNames = !session.Editor.Look.ShowNames });
-        return true;
+    // Listens to the "Province borders" list of the Display tab (once, when the window is made).
+    private void ConnectDisplayTab()
+    {
+        BordersBox.SelectionChanged += (sender, e) =>
+        {
+            if (!fillingBorders && session != null && BordersBox.SelectedIndex >= 0)
+            {
+                SetLook(session.Editor.Look with { Borders = (BorderDisplay)BordersBox.SelectedIndex });
+            }
+        };
     }
 
     private void OnNamesMenuClick(object? sender, RoutedEventArgs e)

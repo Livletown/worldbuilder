@@ -37,23 +37,11 @@ public sealed partial class CharactersWindow
             string state = StateNameOf(function.StateId);
             string text = function.ShownName + (state.Length > 0 ? " (" + state + ")" : "") + ": " + holding.NumbersInWords;
             DockPanel line = new DockPanel();
-            TextBlock label = new TextBlock { Text = area.Children.Count == 0 ? "Functions" : "", Width = 70, FontWeight = FontWeight.SemiBold };
-            DockPanel.SetDock(label, Dock.Left);
-            line.Children.Add(label);
             line.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
             area.Children.Add(line);
         }
 
-        if (area.Children.Count > 0)
-        {
-            area.Children.Add(new TextBlock
-            {
-                Text = "Change them in the States window (side panel, States...).",
-                Opacity = 0.6,
-                FontSize = 11,
-                Margin = new Thickness(70, 0, 0, 0),
-            });
-        }
+        area.Children.Add(InfoButton.Line(held.Count == 0 ? "Holds no office." : "", "Offices are given in World > States..., part Offices.", 0.75));
 
         return area;
     }

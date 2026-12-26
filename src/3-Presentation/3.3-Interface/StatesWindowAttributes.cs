@@ -68,7 +68,7 @@ public sealed partial class StatesWindow
             // None at all, or all hidden (or of a newer app's kind): say which (the review's advice).
             area.Children.Add(book.StateAttributes.Count == 0
                 ? InfoButton.Line("No state attribute yet: make one below.", "For example Political system.", 0.75)
-                : InfoButton.Line("All are hidden: tick View > Show hidden.", "Then they are listed here again.", 0.75));
+                : InfoButton.Line("All are hidden: tick View > List hidden items.", "Then they are listed here again.", 0.75));
         }
         else
         {

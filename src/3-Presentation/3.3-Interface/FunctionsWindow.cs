@@ -66,7 +66,7 @@ public sealed partial class FunctionsWindow : Window
         this.session = session;
         this.stateId = stateId;
         this.status = status;
-        Title = "Functions: " + stateName;
+        Title = "Offices: " + stateName;
         Width = 1120;
         Height = 700;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -141,7 +141,7 @@ public sealed partial class FunctionsWindow : Window
         close.Click += (sender, e) => Close();
 
         DockPanel left = new DockPanel { Width = 390 };
-        TextBlock title = new TextBlock { Text = "Functions of " + stateName + ":", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
+        TextBlock title = new TextBlock { Text = "Offices of " + stateName + ":", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
         DockPanel.SetDock(title, Dock.Top);
         left.Children.Add(title);
         TextBox newFunction = MakeNewFunctionBox();
@@ -161,7 +161,7 @@ public sealed partial class FunctionsWindow : Window
     // "New function: type a name, Enter". The first function of a state is its head (as in the States window before).
     private TextBox MakeNewFunctionBox()
     {
-        TextBox box = new TextBox { PlaceholderText = "New function: type a name, Enter", Margin = new Thickness(0, 6, 0, 0) };
+        TextBox box = new TextBox { PlaceholderText = "New office: type a name, Enter", Margin = new Thickness(0, 6, 0, 0) };
         box.KeyDown += (sender, e) =>
         {
             string name = (box.Text ?? "").Trim();
@@ -242,8 +242,8 @@ public sealed partial class FunctionsWindow : Window
         if (function == null)
         {
             right.Children.Add(session.Editor.Characters.FunctionsOf(stateId).Count > 0
-                ? new TextBlock { Text = "Pick a function in the list." }
-                : InfoButton.Line("No function yet: type one under the list.", "The first is the head of state (the ruler), for example \"King\"."));
+                ? new TextBlock { Text = "Pick an office in the list." }
+                : InfoButton.Line("No office yet: type one under the list.", "The first is the head of state (the ruler), for example \"King\"."));
             return;
         }
 
@@ -270,7 +270,7 @@ public sealed partial class FunctionsWindow : Window
         TextBox seats = new TextBox { Text = function.Seats.ToString(System.Globalization.CultureInfo.InvariantCulture), Width = 44 };
         ToolTip.SetTip(seats, "Seats: how many people may hold it at the same time (2 for co-rulers, 12 for a council).");
         CheckBox head = new CheckBox { Content = "Head of state", IsChecked = function.IsHeadOfState };
-        ToolTip.SetTip(head, "Its holders are the state's rulers (one head-of-state function per state).");
+        ToolTip.SetTip(head, "Its holders are the state's rulers (one head-of-state office per state).");
         Button save = new Button { Content = "Save" };
         save.Click += (sender, e) =>
         {
@@ -282,8 +282,8 @@ public sealed partial class FunctionsWindow : Window
 
             Run(new ChangeFunctionCommand(function with { Name = (name.Text ?? "").Trim(), Seats = count, IsHeadOfState = head.IsChecked == true }));
         };
-        Button remove = new Button { Content = "Remove function" };
-        ToolTip.SetTip(remove, "Removes the function and its holders' dates. Ctrl+Z brings them back.");
+        Button remove = new Button { Content = "Remove office" };
+        ToolTip.SetTip(remove, "Removes the office and its holders' dates. Ctrl+Z brings them back.");
         remove.Click += (sender, e) => Run(new RemoveFunctionCommand(function.Id));
         List<Control> parts = new List<Control> { name, seats, new TextBlock { Text = "seats", VerticalAlignment = VerticalAlignment.Center }, head, save, remove };
         if (function.Seats > 1)

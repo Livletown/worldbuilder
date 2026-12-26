@@ -26,9 +26,9 @@ public sealed partial class LineagesWindow
     /// <summary>The rules for newborns as the list shows them, in the order of LineageRule.</summary>
     public static readonly string[] RuleNames =
     {
-        "Father's lineage",
-        "Mother's lineage",
-        "Higher-ranked parent's lineage (the father, until functions exist)",
+        "Father's dynasty",
+        "Mother's dynasty",
+        "Higher-ranked parent's dynasty",
     };
 
     // Reads the boxes of the details shown: the command that would save
@@ -105,7 +105,7 @@ public sealed partial class LineagesWindow
             boxes.Name,
             avoid => NameGeneration.ForLineage(session, (session.Editor.Characters.FindLineage(lineage.Id) ?? lineage) with { NameList = boxes.ReadNameList() }, avoid),
             message => statusText.Text = message));
-        area.Children.Add(Labelled("Label", boxes.Label));
+        area.Children.Add(Labelled("Title", boxes.Label));
         area.Children.Add(Labelled("Colour", AttributeDialog.MakeColourEditor(boxes.ColourText, text => boxes.ColourText = text)));
         area.Children.Add(Labelled("Founded", boxes.Founded.Row));
         area.Children.Add(Labelled("Newborns", boxes.Rule));
@@ -123,13 +123,13 @@ public sealed partial class LineagesWindow
         {
             NameListItems = NameListChoices.Items(listNames, lineage.NameList);
             NameList = new ComboBox { ItemsSource = NameListItems, SelectedIndex = NameListChoices.IndexOf(NameListItems, lineage.NameList), Width = 300 };
-            ToolTip.SetTip(NameList, "The list of names (Map > Name lists...) used by Generate for this lineage's members, unless their culture names one.");
+            ToolTip.SetTip(NameList, "The list of names (World > Name lists...) used by Generate for this dynasty's members, unless their culture names one.");
             Name = new TextBox { Text = lineage.Name, PlaceholderText = "Name, for example Capet" };
             Label = new TextBox { Text = lineage.Label, PlaceholderText = "Dynasty, House, Clan...", Width = 200 };
             ColourText = lineage.Colour.ToHex();
             Founded = new DateBoxes(lineage.Founded);
             Rule = new ComboBox { ItemsSource = RuleNames, SelectedIndex = (int)lineage.Rule, Width = 300 };
-            ToolTip.SetTip(Rule, "Which parent's lineage a newborn joins. When the two parents' lineages disagree, the higher-ranked parent's wins.");
+            ToolTip.SetTip(Rule, "Which parent's dynasty a newborn joins. When the two parents' dynasties disagree, the higher-ranked parent's wins.");
             Tags = new TextBox { Text = TagList.ToText(lineage.Tags), PlaceholderText = "Tags, for example extinct, north" };
             Notes = new TextBox { Text = lineage.Notes, PlaceholderText = "Notes", AcceptsReturn = true, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MinHeight = 60 };
         }

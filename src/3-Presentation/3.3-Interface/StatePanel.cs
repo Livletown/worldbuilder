@@ -34,12 +34,8 @@
 // panel raises an event and MainWindowStatePanel.cs answers it. The
 // content comes from subset 1.9 (StateSummary), tested without a window.
 //
-// WHY A FIXED TEXT COLOUR AND A LIGHT THEME: as for the legend
-// (LegendBox.cs), the card is nearly white in any theme, so its text must
-// not take the theme's colour (white text on white in dark mode). Its
-// buttons also change colour under the mouse through the theme, so the
-// card asks for the LIGHT theme for everything inside it (ThemeVariantScope),
-// whatever the computer uses.
+// ITS COLOURS are those of a "card" (3.7 Look), as for the legend: a
+// background and text colours chosen together per theme.
 
 using System;
 using System.Collections.Generic;
@@ -50,6 +46,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.Rendering;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -63,15 +60,6 @@ public sealed partial class StatePanel : UserControl
     /// <summary>The height of the state's flag in the card, in pixels.</summary>
     public const double FlagHeight = 52;
 
-    /// <summary>The dark text colour (the legend's, see "WHY A FIXED TEXT COLOUR").</summary>
-    public static readonly Color TextColour = LegendBox.TextColour;
-
-    // The grey of small headings and second lines.
-    private static readonly IBrush SoftText = new SolidColorBrush(Color.FromRgb(0x5F, 0x66, 0x6E));
-
-    // The blue of names that can be clicked.
-    private static readonly IBrush LinkText = new SolidColorBrush(Color.FromRgb(0x2F, 0x5F, 0x9E));
-
     private readonly StackPanel content = new StackPanel { Spacing = 6 };
     private readonly Border band = new Border { Height = 6, CornerRadius = new CornerRadius(8, 8, 0, 0) };
 
@@ -80,21 +68,21 @@ public sealed partial class StatePanel : UserControl
     {
         IsVisible = false;
         Width = PanelWidth;
-        Foreground = new SolidColorBrush(TextColour);
+        UiColours.Paint(this, ForegroundProperty, UiColours.CardTextBrush);
         StackPanel inside = new StackPanel();
         inside.Children.Add(band);
         inside.Children.Add(new Border { Padding = new Thickness(12, 8, 12, 12), Child = content });
         Border card = new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(0xF2, 0xFF, 0xFF, 0xFF)),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(0xC8, 0xCD, 0xD2)),
+            [!Border.BackgroundProperty] = UiColours.Live(UiColours.CardBrush),
+            [!Border.BorderBrushProperty] = UiColours.Live(UiColours.CardLineBrush),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
             BoxShadow = BoxShadows.Parse("0 3 12 0 #38000000"),
             ClipToBounds = true,
             Child = inside,
         };
-        Content = new ThemeVariantScope { RequestedThemeVariant = ThemeVariant.Light, Child = card };
+        Content = card;
     }
 
     /// <summary>Raised when "×" is clicked: the user wants the panel hidden.</summary>
@@ -131,7 +119,7 @@ public sealed partial class StatePanel : UserControl
         ArgumentNullException.ThrowIfNull(hint);
         ShownStateId = null;
         content.Children.Clear();
-        band.Background = new SolidColorBrush(Color.FromRgb(0xC8, 0xCD, 0xD2));
+        UiColours.Paint(band, Border.BackgroundProperty, UiColours.CardLineBrush);
         DockPanel line = new DockPanel();
         StackPanel buttons = MakeCornerButtons();
         DockPanel.SetDock(buttons, Dock.Right);
@@ -140,7 +128,7 @@ public sealed partial class StatePanel : UserControl
         {
             Text = hint,
             TextWrapping = TextWrapping.Wrap,
-            Foreground = SoftText,
+            [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush),
             VerticalAlignment = VerticalAlignment.Center,
         });
         content.Children.Add(line);
@@ -167,7 +155,7 @@ public sealed partial class StatePanel : UserControl
         string facts = FactsInWords(summary);
         if (facts.Length > 0)
         {
-            content.Children.Add(new TextBlock { Text = facts, TextWrapping = TextWrapping.Wrap, Foreground = SoftText, FontSize = 12 });
+            content.Children.Add(new TextBlock { Text = facts, TextWrapping = TextWrapping.Wrap, [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), FontSize = 12 });
         }
 
         content.Children.Add(MakeRulerPart(summary, numberText));  // StatePanelRuler.cs
@@ -188,6 +176,9 @@ public sealed partial class StatePanel : UserControl
         IsVisible = true;
     }
 
+    /// <summary>True for a read-only map: the card is made without its Settings and Close buttons.</summary>
+    public bool ReadOnly { get; set; }
+
     /// <summary>Hides the panel.</summary>
     public void HidePanel()
     {
@@ -207,7 +198,7 @@ public sealed partial class StatePanel : UserControl
             Size size = FlagPictures.SizeAtHeight(flag, FlagHeight);
             Border frame = new Border
             {
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0x9A, 0xA0, 0xA6)),
+                [!Border.BorderBrushProperty] = UiColours.Live(UiColours.CardLineBrush),
                 BorderThickness = new Thickness(1),
                 Margin = new Thickness(0, 0, 10, 0),
                 VerticalAlignment = VerticalAlignment.Top,
@@ -231,29 +222,22 @@ public sealed partial class StatePanel : UserControl
         return header;
     }
 
-    // "⚙" (choose the attributes) and "×" (hide the panel).
+    // "⚙" (choose the attributes) and "×" (hide the panel). Both change the
+    // look saved with the map, so a read-only map has neither.
     private StackPanel MakeCornerButtons()
     {
-        StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
-        buttons.Children.Add(MakeCornerButton("⚙", "Choose which state and ruler attributes the panel shows (saved with the map)",
+        StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top, IsVisible = !ReadOnly };
+        buttons.Children.Add(MakeCornerButton("Settings", "Choose which state and ruler attributes the panel shows (saved with the map)",
             () => ChoicesRequested?.Invoke(this, EventArgs.Empty)));
-        buttons.Children.Add(MakeCornerButton("×", "Hide the state panel (View > Show the state panel brings it back)",
+        buttons.Children.Add(MakeCornerButton("Close", "Hide (View > State card brings it back)",
             () => HideRequested?.Invoke(this, EventArgs.Empty)));
         return buttons;
     }
 
-    private Button MakeCornerButton(string text, string tip, Action click)
+    private static Button MakeCornerButton(string icon, string tip, Action click)
     {
-        Button button = new Button
-        {
-            Content = text,
-            FontSize = 15,
-            Padding = new Thickness(5, 0),
-            Background = Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-            Foreground = SoftText,
-        };
-        ToolTip.SetTip(button, tip);
+        Button button = UiIcon.ButtonWith(icon, tip);
+        UiColours.Paint(button, Button.ForegroundProperty, UiColours.CardSoftTextBrush);
         button.Click += (sender, e) => click();
         return button;
     }
@@ -265,12 +249,12 @@ public sealed partial class StatePanel : UserControl
     {
         if (upperStates.Count == 0)
         {
-            return new TextBlock { Text = "Top state", Foreground = SoftText, FontSize = 12 };
+            return new TextBlock { Text = "Top state", [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), FontSize = 12 };
         }
 
         WrapPanel line = new WrapPanel { Orientation = Orientation.Horizontal };
         string kind = string.IsNullOrWhiteSpace(linkName) ? "Under" : linkName.Trim() + " of";
-        line.Children.Add(new TextBlock { Text = kind + " ", Foreground = SoftText, FontSize = 12, VerticalAlignment = VerticalAlignment.Center });
+        line.Children.Add(new TextBlock { Text = kind + " ", [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), FontSize = 12, VerticalAlignment = VerticalAlignment.Center });
         for (int i = 0; i < upperStates.Count; i++)
         {
             string id = upperStates[i].Id;
@@ -280,7 +264,7 @@ public sealed partial class StatePanel : UserControl
             line.Children.Add(name);
             if (i < upperStates.Count - 1)
             {
-                line.Children.Add(new TextBlock { Text = " › ", Foreground = SoftText, FontSize = 12, VerticalAlignment = VerticalAlignment.Center });
+                line.Children.Add(new TextBlock { Text = " › ", [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), FontSize = 12, VerticalAlignment = VerticalAlignment.Center });
             }
         }
 

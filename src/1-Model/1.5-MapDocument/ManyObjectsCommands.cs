@@ -144,7 +144,7 @@ public sealed class RemoveLineagesCommand : ICharacterCommand
     }
 
     /// <inheritdoc />
-    public string Name => lineageIds.Count == 1 ? "Remove lineage" : "Remove " + lineageIds.Count + " lineages";
+    public string Name => lineageIds.Count == 1 ? "Remove dynasty" : "Remove " + lineageIds.Count + " dynasties";
 
     /// <inheritdoc />
     public CharacterEdit Apply(CharacterBook book)

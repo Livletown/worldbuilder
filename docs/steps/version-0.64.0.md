@@ -1,4 +1,4 @@
-# Report: version 0.61.0, the Cartography layer (26 December 2026)
+# Report: version 0.64.0, the Cartography layer (26 December 2026)
 
 The project owner's request: a "Cartography" tool that adds a LAYER of drawings
 in the manner of old medieval maps, which does not disturb the "statistical"
@@ -6,7 +6,7 @@ map, can be switched off completely, and holds everything that helps to draw a
 realistic old map. The map file format becomes **1.31**.
 
 ## What was built
-- **The tool** (key A) and its panel, in place of the dock while it is in use:
+- **The tool** (key A) and its panel, in place of the side tabs while it is in use:
   Stamp, Brush, Fill, Line, Text, Select, Erase.
 - **62 kinds of symbols**, most with 12 slightly different drawings, in six
   groups: relief, plants, places, beasts, sea, ornaments (compass, title
@@ -22,7 +22,7 @@ realistic old map. The map file format becomes **1.31**.
   colours show through as strongly as wanted ("Map colours", 0 to 100 %).
 - **Texts** in three old letterings, straight, turned or bent.
 - The map's own **cities and rivers** can be shown in ink.
-- **On and off**: View > Show Cartography, or Shift+C. Switched off, nothing
+- **On and off**: View > Cartography, the "Display" tab, or Shift+C. Switched off, nothing
   is worked out or drawn (a test checks it). It also works in view mode, for
   the reader only.
 - **Exported pictures** (PNG and SVG) show the layer when the screen does.
@@ -52,7 +52,7 @@ The History of Cartography, volume 3. Fonts: IM Fell English (I. Marini),
 UnifrakturMaguntia (J. "mach" Wust), SIL Open Font License.
 
 ## Versions
-Version 0.60.0 and older apps from 0.0.2 on open these maps, keep the layer
+Version 0.63.0 and older apps from 0.0.2 on open these maps, keep the layer
 unchanged and do not show it. All older files open as before.
 
 ## Tests

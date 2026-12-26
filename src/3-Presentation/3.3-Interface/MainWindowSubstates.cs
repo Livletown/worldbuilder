@@ -2,11 +2,11 @@
 //
 // WHAT: another part of the MainWindow class ("partial class"): the names
 // of SUBSTATES on the map (0.50.0, format 1.28; the project owner's request
-// of 24 December 2026). View > "Substates" holds
-//   - "Show substate names" (Shift+K): the vassals and other lower states
+// of 24 December 2026). View > "Substate names" holds
+//   - "Show" (Shift+U): the vassals and other lower states
 //     inside each coloured area are named, while the provinces keep the
 //     colour of the state above them;
-//   - "Next level down" or "Lowest states": which lower states;
+//   - "Direct vassals" or "Lowest states": which lower states;
 //   - one tick per state attribute, written under each name.
 // It works on every map mode of a States attribute; the other map modes
 // have no substates and stay as they are.
@@ -15,12 +15,11 @@
 // with the map. In VIEW MODE they are locked like the rest of the look (the
 // project owner's choice, 25 December 2026): readers see what he chose, the
 // menu is hidden (HideEditingParts, MainWindowViewMode.cs) and the map
-// editor refuses Shift+K.
+// editor refuses Shift+U.
 
 using System;
 using System.Collections.Generic;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Labels;
@@ -35,7 +34,7 @@ public sealed partial class MainWindow
     // when one of these changes, so names are not placed again for nothing.
     private (EditingSession? Session, string? AttributeId, string? ModeKey, SubstateLook? Choices) substatesMadeFor;
 
-    /// <summary>Changes how substates are written (what the menu and Shift+K do).</summary>
+    /// <summary>Changes how substates are written (what the menu and Shift+U do).</summary>
     /// <param name="choices">The new choices: saved in the map's look (refused in view mode).</param>
     public void SetSubstates(SubstateLook choices)
     {
@@ -149,17 +148,5 @@ public sealed partial class MainWindow
     private void OnSubstatesLowestClick(object? sender, RoutedEventArgs e)
     {
         ChangeSubstates(now => now with { Depth = SubstateDepth.Lowest });
-    }
-
-    // Shift+K shows or hides the substates' names (K alone: the names of the map mode, MainWindowLook.cs).
-    private bool TrySubstatesKey(KeyEventArgs e)
-    {
-        if (e.Key != Key.K || e.KeyModifiers != KeyModifiers.Shift || session == null)
-        {
-            return false;
-        }
-
-        ChangeSubstates(now => now with { Shown = !now.Shown });
-        return true;
     }
 }

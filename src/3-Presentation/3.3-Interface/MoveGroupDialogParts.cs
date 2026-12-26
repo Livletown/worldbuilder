@@ -11,6 +11,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -33,8 +34,7 @@ public sealed partial class MoveGroupDialog
             string where = change.ParentId == null ? "in no larger group" : "in " + NameOrNone(family.FindGroup(change.ParentId)?.Name ?? "?");
             StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             line.Children.Add(new TextBlock { Text = "From " + dateLabel + ": " + where, VerticalAlignment = VerticalAlignment.Center });
-            Button take = new Button { Content = "×" };
-            ToolTip.SetTip(take, "Take this move away");
+            Button take = UiIcon.ButtonWith("Close", "Take this move away");
             string dateId = change.DateId;
             take.Click += (sender, e) =>
             {

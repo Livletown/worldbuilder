@@ -11,7 +11,7 @@
 // date the ages are given at.
 // Ctrl+Z and Ctrl+Y work here too; the tree follows any change.
 // The same window also shows the HOUSE VIEW (format 1.14, spec 4): boxes
-// are lineages instead of people; "Houses" and "People" switch between the
+// are lineages instead of people; "Dynasties" and "People" switch between the
 // two (FamilyTreeWindowHouses.cs).
 //
 // WHY ITS OWN WINDOW (the project owner's choice D1): a tree needs room;
@@ -175,7 +175,7 @@ public sealed partial class FamilyTreeWindow : Window
     {
         if (ShowingHouses)
         {
-            string? lineage = await CharacterChooserWindow.ChooseAsync(this, "Show the house view of...", LineageList.MakeChooser(session));
+            string? lineage = await CharacterChooserWindow.ChooseAsync(this, "Show the dynasty tree of...", LineageList.MakeChooser(session));
             if (lineage != null)
             {
                 CentreOnHouse(lineage);
@@ -230,7 +230,7 @@ public sealed partial class FamilyTreeWindow : Window
 
     private void Redraw()
     {
-        modeButton.Content = ShowingHouses ? "People" : "Houses";
+        modeButton.Content = ShowingHouses ? "People" : "Dynasties";
         generationsPanel.IsVisible = !ShowingHouses;
         if (ShowingHouses)
         {
@@ -243,7 +243,7 @@ public sealed partial class FamilyTreeWindow : Window
         Title = "Family tree" + (focus == null ? "" : ": " + focus.ShownName);
         backButton.IsEnabled = visited.Count > 0;
         HistoryDate? shown = session.Editor.Timed.Timeline.Find(session.Editor.ShownDateId);
-        dateText.Text = shown == null ? "Show a history date in the main window to see ages." : "Ages in " + shown.Label + ".";
+        dateText.Text = shown == null ? "Show a date in the main window to see ages." : "Ages in " + shown.Label + ".";
         int up = (int)(upBox.Value ?? StartGenerations);
         int down = (int)(downBox.Value ?? StartGenerations);
         Tree = FamilyTreeLayout.Build(book, FocusId, up, down);

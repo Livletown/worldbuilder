@@ -20,6 +20,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -55,10 +56,10 @@ public sealed partial class GroupListWindow
         TextBox tagsBox = new TextBox { Text = group.TagsText, Width = 220, PlaceholderText = "for example coast, draft" };
         tagsBox.TextChanged += (sender, e) => group.TagsText = tagsBox.Text ?? "";
         tagsBox.LostFocus += (sender, e) => ReloadLater();
-        ToolTip.SetTip(tagsBox, "Words separated by commas; the search finds them. View > Hide or show by tag... hides a whole tag.");
+        ToolTip.SetTip(tagsBox, "Words separated by commas; the search finds them. View > Hide by tag... hides a whole tag.");
         line.Children.Add(tagsBox);
         CheckBox hidden = new CheckBox { Content = "Hidden", IsChecked = group.Hidden };
-        ToolTip.SetTip(hidden, "Left out of the short lists and Find... (View > Show hidden lists it again). It stays on the map.");
+        ToolTip.SetTip(hidden, "Left out of the short lists and Find... (View > List hidden items lists it again). It stays on the map.");
         hidden.Click += (sender, e) =>
         {
             group.Hidden = hidden.IsChecked == true;
@@ -84,7 +85,7 @@ public sealed partial class GroupListWindow
         foreach (string otherId in new List<string>(group.OtherParentIds))
         {
             GroupDraft? other = Find(otherId);
-            Button take = new Button { Content = (other?.Name ?? "?") + "  ×", Margin = new Avalonia.Thickness(0, 0, 6, 0) };
+            Button take = new Button { Content = UiIcon.WithWords("Close", other?.Name ?? "?"), Margin = new Avalonia.Thickness(0, 0, 6, 0) };
             ToolTip.SetTip(take, "Take this larger group away");
             take.Click += (sender, e) =>
             {

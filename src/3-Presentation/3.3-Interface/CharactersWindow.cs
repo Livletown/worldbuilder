@@ -61,6 +61,7 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
     private readonly EditingSession session;
     private readonly Action<string> status;
     private readonly ObjectBrowser browser;
+    private readonly SectionChoice shownSection = new SectionChoice();
     private readonly StackPanel details = new StackPanel { Spacing = 8, Width = 380 };
     private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock statusText = new TextBlock { Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
@@ -246,10 +247,12 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
             details.Children.Add(new TextBlock { Text = when, Opacity = 0.75 });
         }
 
-        details.Children.Add(MakePortraitArea(person));  // CharactersWindowPortrait.cs
-        details.Children.Add(MakeFieldsArea(person));
-        details.Children.Add(MakeFamilyArea(person));  // CharactersWindowFamily.cs
-        details.Children.Add(MakeAttributesArea(person));  // CharactersWindowAttributes.cs
+        SectionTabs sections = new SectionTabs(shownSection);
+        sections.Add("Person", MakePortraitArea(person), MakeFieldsArea(person));  // CharactersWindowPortrait.cs, ...Fields.cs
+        sections.Add("Family", MakeLineageLine(person), MakeFamilyArea(person));  // CharactersWindowLineage.cs, ...Family.cs
+        sections.Add("Offices", MakeFunctionsLines(person));  // CharactersWindowFunctions.cs
+        sections.Add("Attributes", MakeAttributesArea(person));  // CharactersWindowAttributes.cs
+        details.Children.Add(sections);
         details.Children.Add(MakeLastButtons(person));
         details.Children.Add(problemText);
     }

@@ -25,6 +25,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Generators;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -74,7 +75,7 @@ public sealed partial class LineageGeneratorWindow
         slots.Sort(CompareSlots);
         HashSet<string> kept = GeneratedFamily.Expand(locked);
         summaryText.Text = family.People.Count + " new people (" + (family.People.Count - spouses) + " descendants, "
-            + spouses + " spouses), " + family.Marriages.Count + " marriages. Seed " + family.Seed + "."
+            + CountWords.Of(spouses, "spouse") + "), " + CountWords.Of(family.Marriages.Count, "marriage") + ". Seed " + family.Seed + "."
             + (slots.Count > MostLinesShown ? " The first " + MostLinesShown + " are shown; Keep adds them all." : "")
             + (locked.Count > 0 ? " Locked people come from earlier tries: the seed alone will not remake this family." : "");
 

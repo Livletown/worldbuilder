@@ -3,10 +3,10 @@
 // WHAT: another part of the MainWindow class: SEVERAL background images
 // (format 1.8, the project owner's choice of 5 December 2026: "several
 // saved, one shown"). The map keeps a list of images; one is shown at a
-// time. In the Background tab:
-//   - "Add image..." adds a picture and shows it; the one shown before is
+// time. In the bar of the Background image tool:
+//   - "Add another..." adds a picture and shows it; the one shown before is
 //     kept, first in the list of the others;
-//   - "Next image" shows the next kept image (the shown one goes to the
+//   - "Show next" shows the next kept image (the shown one goes to the
 //     end of the list, so pressing it again and again goes round them all);
 //   - "Remove" removes the shown image and shows the next kept one.
 //
@@ -27,6 +27,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -81,7 +82,7 @@ public sealed partial class MainWindow
         others.Insert(0, editor.Background);
         ShowNewImage(placed.Value.Image, placed.Value.Picture, bytes);
         editor.SetBackgrounds(placed.Value.Image, others, "Add image");
-        MessageText.Text = "Image added and shown; the map now has " + BackgroundImageCount + " images (Next image switches).";
+        MessageText.Text = "Image added and shown; the map now has " + CountWords.Of(BackgroundImageCount, "image") + " (Show next switches).";
         return true;
     }
 
@@ -100,7 +101,7 @@ public sealed partial class MainWindow
         others.RemoveAt(0);
         others.Add(editor.Background);
         editor.SetBackgrounds(next, others, "Next image");
-        MessageText.Text = "Showing " + next.FileName + " (" + BackgroundImageCount + " images).";
+        MessageText.Text = "Showing " + next.FileName + " (" + CountWords.Of(BackgroundImageCount, "image") + ").";
         return true;
     }
 
@@ -151,12 +152,12 @@ public sealed partial class MainWindow
         }
     }
 
-    // The Background tab's line about the images, and its Next button.
+    // The bar's line about the images, and its Next button.
     private void UpdateImageList()
     {
         int count = BackgroundImageCount;
         NextImageButton.IsEnabled = count > 1;
-        ImagesText.Text = count <= 1 ? "" : count + " images, one shown at a time: " + session!.Editor.Background!.FileName;
+        ImagesText.Text = count <= 1 ? "" : CountWords.Of(count, "image") + ", now " + session!.Editor.Background!.FileName;
     }
 
     private void OnNextImageClick(object? sender, RoutedEventArgs e)

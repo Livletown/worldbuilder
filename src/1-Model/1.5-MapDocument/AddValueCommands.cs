@@ -109,7 +109,7 @@ public sealed class AddGroupCommand : IAttributeCommand
         AttributeDefinition? family = book.Find(familyId);
         if (family == null || family.Kind != AttributeKind.Groups)
         {
-            return AttributeEdit.Refused("This group family no longer exists.");
+            return AttributeEdit.Refused("These nested groups no longer exist.");
         }
 
         int level = family.LevelIndex(group.LevelId);

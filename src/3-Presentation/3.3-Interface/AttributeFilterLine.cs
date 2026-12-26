@@ -15,6 +15,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -44,8 +45,7 @@ public sealed class AttributeFilterLine : UserControl
                 Changed?.Invoke(this, EventArgs.Empty);
             }
         };
-        Button remove = new Button { Content = "×" };
-        ToolTip.SetTip(remove, "Take this condition away");
+        Button remove = UiIcon.ButtonWith("Close", "Take this condition away");
         remove.Click += (sender, e) => Removed?.Invoke(this, EventArgs.Empty);
 
         StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };

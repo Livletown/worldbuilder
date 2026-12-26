@@ -23,6 +23,7 @@ using System;
 using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Controls.Selection;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.ObjectLists;
 
@@ -276,8 +277,8 @@ public sealed partial class ObjectBrowser
     {
         IReadOnlyList<string> ids = SelectedIds;
         string count = matchingCount == allRows.Count
-            ? allRows.Count + " " + kind.Noun + "(s)"
-            : matchingCount + " of " + allRows.Count + " " + kind.Noun + "(s)";
+            ? CountWords.Of(allRows.Count, kind.Noun)
+            : matchingCount + " of " + CountWords.Of(allRows.Count, kind.Noun);
         count += filter?.CountNote ?? "";
         countText.Text = ids.Count > 1 ? count + ", " + ids.Count + " selected" : count;
 

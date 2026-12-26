@@ -20,6 +20,7 @@ using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.Tests.LookTests;
 using Xunit;
 using Worldbuilder.Presentation.ObjectLists;
 
@@ -270,7 +271,7 @@ public sealed class ToolWindowsTests
     {
         foreach (ILogical item in root.GetLogicalDescendants())
         {
-            if (item is Button button && button.Content is string text && text.StartsWith("Put the selected provinces in it"))
+            if (item is Button button && ButtonWords.Of(button) is string text && text.StartsWith("Put the selected provinces in it"))
             {
                 return button;
             }

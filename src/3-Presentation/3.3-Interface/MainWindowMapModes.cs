@@ -9,7 +9,7 @@
 //     first ten modes; each name in the list starts with its key. Since
 //     format 1.21 the user can rearrange the list (MainWindowModeOrder.cs).
 //   - The legend (step 8): a box floating in the map's lower-left corner
-//     (LegendBox.cs), made again after every change of the map; the L key
+//     (LegendBox.cs), made again after every change of the map; Shift+L
 //     hides or shows it.
 //   - While a group level (or a state level) is shown, a RIGHT click with
 //     the Select tool selects the whole group or state (SelectTool.GroupOf,
@@ -18,7 +18,7 @@
 // WHY: the project owner's rule (5 December 2026): each attribute the user creates
 // becomes its own map mode automatically. His choice for step 8 (decision
 // card, 5 December 2026): keep the list, add keys, and a floating legend
-// that L hides, so the map keeps as much room as possible.
+// that a key hides, so the map keeps as much room as possible.
 
 using System;
 using System.Collections.Generic;
@@ -82,7 +82,7 @@ public sealed partial class MainWindow
         get { return modes; }
     }
 
-    /// <summary>True while the legend should be shown (the L key switches it).</summary>
+    /// <summary>True while the legend should be shown (View > Legend switches it).</summary>
     public bool LegendWanted
     {
         get { return legendWanted; }
@@ -129,8 +129,8 @@ public sealed partial class MainWindow
             MapModeBox.SelectionChanged += (sender, e) => OnMapModePicked();
             AttributeSidePanel.StatusMessage += (sender, message) => MessageText.Text = message;
             AttributeSidePanel.AttributeCreated += (sender, attributeId) => ShowMapMode(attributeId);
-            ConnectReferenceControls();  // the "Also show" line (MainWindowReferenceMode.cs)
-            ConnectFlagsCheck();  // the "Flags" box on that line (MainWindowFlags.cs)
+            ConnectReferenceControls();  // the second map mode (MainWindowReferenceMode.cs)
+            ConnectFlagsCheck();  // the "Flags" box (MainWindowFlags.cs)
         }
 
         // Stop following the previous map's editor, then follow this one.
@@ -217,7 +217,7 @@ public sealed partial class MainWindow
         fillingModes = false;
         modeOrderWindow?.Refresh();  // MainWindowModeOrder.cs
         ApplyMapMode();
-        FillReferenceModes();  // the "Also show" list follows the same changes (MainWindowReferenceMode.cs)
+        FillReferenceModes();  // the "Second map mode" list follows the same changes (MainWindowReferenceMode.cs)
     }
 
     // A mode picked in the list (not while the list is being filled).
@@ -229,8 +229,7 @@ public sealed partial class MainWindow
         }
     }
 
-    // Keys 1 to 9 and 0 show the first ten modes and L hides or shows the
-    // legend (called by OnKeyDown, MainWindowToolbar.cs). Not while typing
+    // Keys 1 to 9 and 0 show the first ten modes (called by OnKeyDown, MainWindowShortcuts.cs). Not while typing
     // in a box, and not with Ctrl, Cmd or Alt (those are other shortcuts).
     // Shift is allowed with a digit: on a French (AZERTY) keyboard the top
     // row needs Shift to give a digit. The keys also work while a list or
@@ -240,17 +239,6 @@ public sealed partial class MainWindow
         if (IsWritingIn(e.Source) || (e.KeyModifiers & ~KeyModifiers.Shift) != KeyModifiers.None)
         {
             return false;
-        }
-
-        if (e.Key == Key.L)
-        {
-            if (e.KeyModifiers != KeyModifiers.None)
-            {
-                return false;
-            }
-
-            LegendWanted = !LegendWanted;
-            return true;
         }
 
         int position = MapModeList.PositionOfKey(e.Key);

@@ -37,12 +37,12 @@ public sealed partial class StatesWindow
     private Control MakeFunctionsArea(PoliticalState state)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
-        area.Children.Add(new TextBlock { Text = "Functions and their holders:", FontWeight = FontWeight.SemiBold });
+        area.Children.Add(new TextBlock { Text = "Offices and their holders:", FontWeight = FontWeight.SemiBold });
         CharacterBook book = session.Editor.Characters;
         List<StateFunction> functions = book.FunctionsOf(state.Id);
         if (functions.Count == 0)
         {
-            area.Children.Add(InfoButton.Line("None yet: type one below.", "The first function you add is the head of state (the ruler), for example \"King of " + state.Name + "\".", 0.75));
+            area.Children.Add(InfoButton.Line("None yet: type one below.", "The first office you add is the head of state (the ruler), for example \"King of " + state.Name + "\".", 0.75));
         }
 
         double? shown = CharactersWindow.ShownNumber(session.Editor);
@@ -51,12 +51,12 @@ public sealed partial class StatesWindow
             area.Children.Add(MakeFunctionSummary(state, function, book, shown));
         }
 
-        Button open = new Button { Content = "Functions..." };
-        ToolTip.SetTip(open, "Opens the Functions window: every function of this state, its holders in a table, and the date generator.");
+        Button open = new Button { Content = "Offices..." };
+        ToolTip.SetTip(open, "Opens the Offices window: every office of this state, its holders in a table, and the date generator.");
         open.Click += (sender, e) => OpenFunctions(state, null);
         area.Children.Add(open);
 
-        TextBox newFunction = new TextBox { PlaceholderText = "New function: type a name, Enter" };
+        TextBox newFunction = new TextBox { PlaceholderText = "New office: type a name, Enter" };
         newFunction.KeyDown += (sender, e) =>
         {
             string name = (newFunction.Text ?? "").Trim();
@@ -91,7 +91,7 @@ public sealed partial class StatesWindow
             Padding = new Thickness(0),
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
-        ToolTip.SetTip(line, "Open the Functions window on this function");
+        ToolTip.SetTip(line, "Open the Offices window on this office");
         line.Click += (sender, e) => OpenFunctions(state, function.Id);
         return line;
     }

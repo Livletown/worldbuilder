@@ -1,13 +1,8 @@
 <!--
   App.axaml (subset 3.3 Interface)
-  The application object's look: which visual theme the whole app uses.
-  "Fluent" is Avalonia's standard modern theme; "Default" follows the
-  computer's light or dark setting.
-  WHY THE "problem" STYLE: a text that says what is wrong (a name already
-  used, a date that cannot be read...) was dark red, which is hard to read
-  on the black window of dark mode. With class "problem", the text takes
-  ProblemTextBrush, a red chosen for each theme: deep red on light
-  windows, soft pink-red on dark ones.
+  The application object's look. "Fluent" is Avalonia's standard modern
+  theme; every colour, icon and shared style of our own is in subset 3.7
+  (Look), so that a theme is made in one place.
 -->
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -15,23 +10,22 @@
              RequestedThemeVariant="Default">
   <Application.Styles>
     <!-- Compact: smaller controls and spacing, closer to Inkscape and other drawing programs (step 13). -->
-    <FluentTheme DensityStyle="Compact" />
+    <FluentTheme DensityStyle="Compact">
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#2F6FA8" RegionColor="#FDFDFE" />
+        <ColorPaletteResources x:Key="Dark" Accent="#5F9AD6" RegionColor="#1E2125" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
     <!-- The look of the history panel's text editor (AvaloniaEdit, 0.46.0), to match Fluent. -->
     <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
-    <Style Selector="TextBlock.problem">
-      <Setter Property="Foreground" Value="{DynamicResource ProblemTextBrush}" />
-    </Style>
+    <StyleInclude Source="avares://Worldbuilder.Presentation/3.7-Look/Styles.axaml" />
   </Application.Styles>
   <Application.Resources>
     <ResourceDictionary>
-      <ResourceDictionary.ThemeDictionaries>
-        <ResourceDictionary x:Key="Light">
-          <SolidColorBrush x:Key="ProblemTextBrush" Color="#B00020" />
-        </ResourceDictionary>
-        <ResourceDictionary x:Key="Dark">
-          <SolidColorBrush x:Key="ProblemTextBrush" Color="#FF8A80" />
-        </ResourceDictionary>
-      </ResourceDictionary.ThemeDictionaries>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://Worldbuilder.Presentation/3.7-Look/Colours.axaml" />
+        <ResourceInclude Source="avares://Worldbuilder.Presentation/3.7-Look/Icons.axaml" />
+      </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>
 </Application>

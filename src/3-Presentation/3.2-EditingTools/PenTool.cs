@@ -29,6 +29,7 @@ using Avalonia.Media;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.TerrainStyles;
+using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.Rendering;
 
 namespace Worldbuilder.Presentation.EditingTools;
@@ -186,7 +187,7 @@ public sealed partial class PenTool : IMapTool, INodeTool, IUndoesOwnSteps
         }
 
         StatusMessage?.Invoke(this, result.WasDone
-            ? "Line drawn. " + editor.Map.ProvinceCount.ToString("N0") + " provinces." + calmer
+            ? "Line drawn. " + CountWords.Of(editor.Map.ProvinceCount, "province") + "." + calmer
             : "Line not drawn: " + result.RefusalReason);
     }
 

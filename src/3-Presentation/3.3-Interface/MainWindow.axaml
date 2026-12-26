@@ -1,624 +1,538 @@
 <!--
   MainWindow.axaml (subset 3.3 Interface)
-  The layout of the main window, modelled on Inkscape's (step 13, layout
-  "A" chosen by the project owner on 5 December 2026):
-    - top: the menu bar (File, Edit, View, Map, Tools, Help) with the
-      version on its right;
-    - under it: the TOOL CONTROLS BAR. It shows only the settings of the
-      tool in use, as Inkscape does: the line style and roughness for the
-      pens, the selection options for Select / move and Scale and rotate,
-      the value for Paint, the line style and river effects for River, the Split settings
-      for Split (step 10d), the island settings for Island (step 13)...
-      (MainWindowToolControls.cs picks the group to show);
-    - left: the TOOLBOX, one icon per tool (tooltips give the name and
-      the key), grouped: selecting and shaping, drawing and cutting,
-      painting, map features, the background image and moving the view;
-    - right: the DOCK, a set of tabbed panels: Attributes (with the
-      selected river or city above them), History (dates) and Background
-      (tracing image, map colour strength);
-    - bottom: the STATUS BAR: the map mode and the history date shown
-      (keys 1-9, 0 and Page Up / Page Down still work), the last message
-      from a tool, and the province under the cursor;
-    - the map (MapView, subset 3.1) fills the rest, with the legend of the
-      shown map mode floating in its lower-left corner (step 8; L hides it),
-      and the state panel in its top-right corner (0.39.0, StatePanel.cs);
-    - under the map, when shown: the history panel (0.46.0, HistoryPanel.cs),
-      where the text of each date is written, and under it the timeline panel (0.47.0,
-      TimelinePanel.cs): periods, events and a rulers row on a year axis.
-  The control names (x:Name) are the ones the code and the tests use; most
-  are unchanged from before step 13, only their place moved.
+  WHAT: the layout of the main window. From top to bottom, each part answers
+  one question:
+    1. the MENU BAR: every command, by what it acts on: the file, what is
+       selected (Edit), how the map is shown (View), what the map is made of
+       (Map), states and people (World), the tools, help;
+    2. the COMMAND BAR: what is used all the time with any tool: file, undo,
+       which map mode and which date are looked at, the panels under the map;
+    3. the TOOL BAR: the settings of the tool in use, and nothing else;
+    4. the TOOLBOX on the left: one tool per line, icon and name, grouped by
+       what the tool works on (borders, values, rivers and cities, view);
+    5. the SIDE PANEL on the right: "Selection" (what is selected and its
+       values), "Attributes" (the map's list), "Display" (what is drawn);
+    6. the MAP, with the legend and the state card on it, and under it the
+       history text and the timeline when they are shown;
+    7. the STATUS BAR: the last message, what is under the cursor, the zoom.
+  WHY: the project owner asked (26 December 2026) that a new user finds each
+  tool without knowing how the app was made. The parts are those of
+  Inkscape, Blender and QGIS, so people who know one find their way.
+  Before, bars were ordered by the date features were added.
+  Colours, icons and styles are in subset 3.7 (Look). Shortcuts are filled in
+  from the table in Shortcuts.cs (MainWindowCommands.cs), never written here.
+  The control names (x:Name) are the ones the code and the tests use.
 -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:rendering="using:Worldbuilder.Presentation.Rendering"
         xmlns:interface="using:Worldbuilder.Presentation.Interface"
+        xmlns:look="using:Worldbuilder.Presentation.Look"
         x:Class="Worldbuilder.Presentation.Interface.MainWindow"
         Title="Worldbuilder"
         Icon="avares://Worldbuilder.Presentation/Assets/worldbuilder.ico"
-        Width="1280" Height="800"
+        Width="1280" Height="800" MinWidth="760" MinHeight="480"
         WindowStartupLocation="CenterScreen">
   <Window.Resources>
-    <!-- Toolbox icons: lines on a 20 x 20 square, drawn for this app (no icon pack, so no licence question). -->
-    <StreamGeometry x:Key="SelectIcon">M5,3 L15,9 L10,10 L8,15 Z</StreamGeometry>
-    <StreamGeometry x:Key="ShapeIcon">M3,15 L9,4 L17,13 M1.5,13.5 h3 v3 h-3 z M7.5,2.5 h3 v3 h-3 z M15.5,11.5 h3 v3 h-3 z</StreamGeometry>
-    <StreamGeometry x:Key="TransformIcon">M4,10 A6,6 0 0 1 14,6 M14,2 V6 H10 M8,10 h7 v7 h-7 z</StreamGeometry>
-    <StreamGeometry x:Key="DrawIcon">M3,17 L5,12 L14,3 L17,6 L8,15 Z</StreamGeometry>
-    <!-- A ruler (after 0.18.0: the old nodes icon looked like Edit shape, the project owner said). -->
-    <StreamGeometry x:Key="StraightIcon">M2.5,13.5 L13.5,2.5 L17.5,6.5 L6.5,17.5 Z M5.5,10.5 L7.5,12.5 M8,8 L9.5,9.5 M10.5,5.5 L12.5,7.5</StreamGeometry>
-    <StreamGeometry x:Key="EraseIcon">M4,13 L11,5 L17,10 L11,17 L7,17 Z M3,17 H17</StreamGeometry>
-    <StreamGeometry x:Key="SplitIcon">M3,3 h14 v14 h-14 z M3,9 L10,10 L17,7 M10,10 V17</StreamGeometry>
-    <StreamGeometry x:Key="PaintIcon">M4,9 L10,3 L16,9 L10,15 Z M16,12 C17,14 18,15 17,16 C16,17 15,16 16,12</StreamGeometry>
-    <StreamGeometry x:Key="RiverIcon">M3,4 C8,5 5,9 9,11 C13,13 12,16 17,17</StreamGeometry>
-    <StreamGeometry x:Key="CityIcon">M6,6 h8 v8 h-8 z</StreamGeometry>
-    <StreamGeometry x:Key="IslandIcon">M4,11 C3,6 8,3 12,4 C17,5 18,10 15,13 C12,16 6,16 4,11 Z M1,18 C4,17 6,19 9,18 C12,17 14,19 19,18</StreamGeometry>
-    <!-- Two mountains and the sea: the Cartography layer. -->
-    <StreamGeometry x:Key="CartographyIcon">M1.5,14 L7,4 L10,9.5 L12.5,6 L18.5,14 M7,4 L8,8 L6.5,11 M1,17 C3.5,15.5 5,18.5 7.5,17 C10,15.5 11.5,18.5 14,17 C16,15.8 17.5,17.5 19,17</StreamGeometry>
-    <StreamGeometry x:Key="BackgroundIcon">M2,4 h16 v12 h-16 z M2,14 L7,9 L11,13 L14,10 L18,14</StreamGeometry>
-    <StreamGeometry x:Key="PanIcon">M10,2 V18 M2,10 H18 M10,2 L8,4 M10,2 L12,4 M10,18 L8,16 M10,18 L12,16 M2,10 L4,8 M2,10 L4,12 M18,10 L16,8 M18,10 L16,12</StreamGeometry>
+    <!-- Sliders in the bars: without the empty room above and under them (names chosen by Avalonia's Fluent theme). -->
+    <GridLength x:Key="SliderPreContentMargin">4</GridLength>
+    <GridLength x:Key="SliderPostContentMargin">4</GridLength>
   </Window.Resources>
   <Window.Styles>
-    <!-- A toolbox button: a square that shows only its icon; the tool in use is tinted blue. -->
-    <Style Selector="RadioButton.tool">
-      <Setter Property="Width" Value="36" />
-      <Setter Property="Height" Value="36" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="Margin" Value="0,1" />
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderBrush" Value="Transparent" />
-      <Setter Property="Template">
-        <ControlTemplate>
-          <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="1" CornerRadius="4">
-            <ContentPresenter Content="{TemplateBinding Content}"
-                              HorizontalAlignment="Center" VerticalAlignment="Center" />
-          </Border>
-        </ControlTemplate>
-      </Setter>
-    </Style>
-    <Style Selector="RadioButton.tool:pointerover">
-      <Setter Property="Background" Value="#203D7BD0" />
-    </Style>
-    <Style Selector="RadioButton.tool:checked">
-      <Setter Property="Background" Value="#403D7BD0" />
-      <Setter Property="BorderBrush" Value="#7FA6D6" />
-    </Style>
-    <Style Selector="RadioButton.tool Path">
-      <Setter Property="Width" Value="20" />
-      <Setter Property="Height" Value="20" />
-      <Setter Property="Stretch" Value="None" />
-      <Setter Property="StrokeThickness" Value="1.5" />
-      <Setter Property="StrokeJoin" Value="Round" />
-      <Setter Property="Stroke" Value="{Binding $parent[RadioButton].Foreground}" />
-    </Style>
-    <!-- Everything in the tool controls bar sits on the middle line of its row. -->
-    <Style Selector="WrapPanel ComboBox, WrapPanel Button, WrapPanel NumericUpDown, WrapPanel CheckBox">
+    <!-- The tool bar: its settings stand on one middle line and wrap onto a second line in a narrow window. -->
+    <Style Selector="WrapPanel.controls">
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <!-- Number boxes in the tool controls bar: as tall as the lists beside them. -->
+    <Style Selector="WrapPanel.controls > :is(Control)">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,2,8,2" />
+    </Style>
+    <Style Selector="StackPanel.field">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Spacing" Value="6" />
+    </Style>
+    <Style Selector="StackPanel.field > :is(Control)">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- Settings under a "More" button: name on the left, slider or list on the right. -->
+    <Style Selector="Grid.more > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+    <Style Selector="Grid.more > ComboBox">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Margin" Value="0,3" />
+    </Style>
+    <!-- Number boxes: as tall as the lists beside them. -->
     <Style Selector="NumericUpDown">
       <Setter Property="Height" Value="30" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
-    <!-- The lines between groups of the bars. -->
-    <Style Selector="Border.separator">
-      <Setter Property="Width" Value="1" />
-      <Setter Property="Height" Value="22" />
-      <Setter Property="Margin" Value="8,0" />
-      <Setter Property="Background" Value="#80808080" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Border.toolSeparator">
-      <Setter Property="Height" Value="1" />
-      <Setter Property="Margin" Value="4,4" />
-      <Setter Property="Background" Value="#80808080" />
-    </Style>
-    <Style Selector="WrapPanel StackPanel > TextBlock">
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Margin" Value="0,0,4,0" />
-    </Style>
-    <Style Selector="WrapPanel StackPanel > Slider">
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="WrapPanel.controls > TextBlock">
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Margin" Value="0,0,6,0" />
-    </Style>
-    <Style Selector="WrapPanel.controls > CheckBox">
-      <Setter Property="Margin" Value="0,0,10,0" />
-    </Style>
-    <Style Selector="WrapPanel.controls > Button">
-      <Setter Property="Margin" Value="0,0,6,0" />
-    </Style>
-    <Style Selector="WrapPanel.controls > Slider">
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Margin" Value="0,0,10,0" />
-    </Style>
   </Window.Styles>
 
   <DockPanel>
-    <!-- 1. The menu bar (MainWindowMenu.cs). -->
-    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto">
+    <!-- 1. The menu bar (MainWindowMenu.cs, MainWindowCommands.cs). -->
+    <Border Classes="bar" DockPanel.Dock="Top" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="*,Auto">
       <Menu x:Name="MainMenu">
         <MenuItem Header="_File">
-          <MenuItem x:Name="NewMapMenuItem" Header="New empty map" Click="OnNewMapClick" />
-          <MenuItem x:Name="DemoMapMenuItem" Header="Demo map" Click="OnDemoMapClick" />
+          <MenuItem x:Name="NewMapMenuItem" Header="_New map" Click="OnNewMapClick" />
+          <MenuItem x:Name="OpenButton" Header="_Open..." Click="OnOpenClick" />
+          <MenuItem x:Name="RecentMenu" Header="Open _recent" />
+          <MenuItem x:Name="DemoMapMenuItem" Header="_Demo map" Click="OnDemoMapClick" />
           <Separator />
-          <MenuItem x:Name="OpenButton" Header="_Open..." InputGesture="Ctrl+O" Click="OnOpenClick" />
-          <MenuItem x:Name="SaveButton" Header="_Save" InputGesture="Ctrl+S" Click="OnSaveClick" />
-          <MenuItem x:Name="SaveAsButton" Header="Save _as..." InputGesture="Ctrl+Shift+S" Click="OnSaveAsClick" />
-          <!-- 0.48.0, format 1.27: the map can be looked at but not changed; saved with the map. -->
-          <MenuItem x:Name="ViewModeMenuItem" Header="_View mode (no changes)" Click="OnViewModeMenuClick"
-                    ToolTip.Tip="Tick to let people look at everything in this map without changing it (saved with the map, so it opens like this for your friends). Untick to change the map again">
-            <MenuItem.Icon>
-              <CheckBox x:Name="ViewModeMenuCheck" IsChecked="False" IsHitTestVisible="False" />
-            </MenuItem.Icon>
+          <MenuItem x:Name="SaveButton" Header="_Save" Click="OnSaveClick" />
+          <MenuItem x:Name="SaveAsButton" Header="Save _as..." Click="OnSaveAsClick" />
+          <MenuItem x:Name="ViewModeMenuItem" Header="Read-onl_y map" Click="OnViewModeMenuClick"
+                    ToolTip.Tip="The map can be looked at but not changed. Saved in the file, so it opens like this for your friends">
+            <MenuItem.Icon><CheckBox x:Name="ViewModeMenuCheck" IsChecked="False" IsHitTestVisible="False" /></MenuItem.Icon>
           </MenuItem>
           <Separator />
-          <MenuItem x:Name="ExportButton" Header="_Export picture..." Click="OnExportClick" ToolTip.Tip="Save the map mode and date shown as a PNG or SVG picture" />
-          <MenuItem x:Name="ExportSharedMenuItem" Header="Export c_haracters and states..." Click="OnExportSharedClick" ToolTip.Tip="Save this map's characters, lineages and states in a small file, to import them into another map" />
-          <MenuItem x:Name="ImportSharedMenuItem" Header="_Import characters and states..." Click="OnImportSharedClick" ToolTip.Tip="Add the characters, lineages and states of an exported file or of another map to this map (as copies with their own IDs)" />
+          <MenuItem x:Name="ExportButton" Header="_Export picture..." Click="OnExportClick" ToolTip.Tip="PNG or SVG, of the map mode and date shown" />
+          <MenuItem x:Name="ExportSharedMenuItem" Header="Export c_haracters and states..." Click="OnExportSharedClick" ToolTip.Tip="A small file to import into another map" />
+          <MenuItem x:Name="ImportSharedMenuItem" Header="_Import characters and states..." Click="OnImportSharedClick" ToolTip.Tip="From an exported file or from another map" />
+          <Separator />
+          <!-- Here and not under Edit, which a read-only map hides. -->
+          <MenuItem x:Name="SettingsMenuItem" Header="Se_ttings..." Click="OnSettingsClick" />
           <Separator />
           <MenuItem x:Name="CloseMenuItem" Header="_Quit" Click="OnQuitClick" />
         </MenuItem>
         <MenuItem x:Name="EditMenu" Header="_Edit">
-          <MenuItem x:Name="UndoButton" Header="_Undo" InputGesture="Ctrl+Z" Click="OnUndoClick" />
-          <MenuItem x:Name="RedoButton" Header="_Redo" InputGesture="Ctrl+Y" Click="OnRedoClick" />
+          <MenuItem x:Name="UndoButton" Header="_Undo" Click="OnUndoClick" />
+          <MenuItem x:Name="RedoButton" Header="_Redo" Click="OnRedoClick" />
           <Separator />
-          <MenuItem x:Name="SelectAllMenuItem" Header="Select _all" InputGesture="Ctrl+A" Click="OnSelectAllClick" />
-          <MenuItem x:Name="SelectNoneMenuItem" Header="Select _none" InputGesture="Ctrl+Shift+A" Click="OnSelectNoneClick" />
-          <MenuItem x:Name="CopyMenuItem" Header="_Copy" InputGesture="Ctrl+C" Click="OnCopyClick" />
-          <MenuItem x:Name="CutMenuItem" Header="Cu_t" InputGesture="Ctrl+X" Click="OnCutClick" />
-          <MenuItem x:Name="PasteMenuItem" Header="_Paste" InputGesture="Ctrl+V" Click="OnPasteClick" />
-          <MenuItem x:Name="DeleteMenuItem" Header="_Delete" InputGesture="Delete" Click="OnDeleteClick" />
+          <MenuItem x:Name="CutMenuItem" Header="Cu_t" Click="OnCutClick" />
+          <MenuItem x:Name="CopyMenuItem" Header="_Copy" Click="OnCopyClick" />
+          <MenuItem x:Name="PasteMenuItem" Header="_Paste" Click="OnPasteClick" />
+          <MenuItem x:Name="DeleteMenuItem" Header="_Delete" Click="OnDeleteClick" />
           <Separator />
-          <MenuItem x:Name="MergeButton" Header="_Merge selected provinces" InputGesture="Ctrl+M" Click="OnMergeClick" />
-          <MenuItem x:Name="FitButton" Header="_Fit selected to neighbours" Click="OnFitSelectedClick" />
-          <MenuItem x:Name="FreezeMenuItem" Header="F_reeze routes of selected provinces" Click="OnFreezeClick" ToolTip.Tip="Each styled border of the selected provinces gets a route that is exactly its line now (Edit routes then starts from what you see)" />
+          <MenuItem x:Name="SelectAllMenuItem" Header="Select _all" Click="OnSelectAllClick" />
+          <MenuItem x:Name="SelectNoneMenuItem" Header="Select _none" Click="OnSelectNoneClick" />
+          <Separator />
+          <MenuItem x:Name="MergeButton" Header="_Merge provinces" Click="OnMergeClick" />
+          <MenuItem x:Name="FitButton" Header="_Fit to neighbours" Click="OnFitSelectedClick" ToolTip.Tip="The selected provinces take the borders of the provinces they touch" />
+          <MenuItem x:Name="MirrorLeftRightMenuItem" Header="Mirror _left-right" Click="OnMirrorLeftRightClick" />
+          <MenuItem x:Name="MirrorUpDownMenuItem" Header="Mirror u_p-down" Click="OnMirrorUpDownClick" />
+          <MenuItem x:Name="FreezeMenuItem" Header="_Reset sketch" Click="OnFreezeClick" ToolTip.Tip="The rough line behind each styled border of the selected provinces becomes the border as it is now" />
         </MenuItem>
         <MenuItem Header="_View">
-          <MenuItem x:Name="LegendMenuItem" Header="Show the _legend" InputGesture="L" Click="OnLegendMenuClick">
-            <MenuItem.Icon>
-              <CheckBox x:Name="LegendMenuCheck" IsChecked="True" IsHitTestVisible="False" />
-            </MenuItem.Icon>
+          <MenuItem x:Name="LegendMenuItem" Header="_Legend" Click="OnLegendMenuClick">
+            <MenuItem.Icon><CheckBox x:Name="LegendMenuCheck" IsChecked="True" IsHitTestVisible="False" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem x:Name="StatePanelMenuItem" Header="Show the _state panel" Click="OnStatePanelMenuClick"
-                    ToolTip.Tip="The card in the map's top-right corner: the selected province's state, its flag and its ruler (saved with the map)">
-            <MenuItem.Icon>
-              <CheckBox x:Name="StatePanelMenuCheck" IsChecked="True" IsHitTestVisible="False" />
-            </MenuItem.Icon>
+          <MenuItem x:Name="StatePanelMenuItem" Header="_State card" Click="OnStatePanelMenuClick"
+                    ToolTip.Tip="The card in the corner of the map: state, flag and ruler of the selected province">
+            <MenuItem.Icon><CheckBox x:Name="StatePanelMenuCheck" IsChecked="True" IsHitTestVisible="False" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem x:Name="ShowImageMenuItem" Header="Show the _background image" Click="OnShowImageMenuClick">
-            <MenuItem.Icon>
-              <CheckBox x:Name="ShowImageMenuCheck" IsChecked="True" IsHitTestVisible="False" />
-            </MenuItem.Icon>
+          <MenuItem x:Name="NamesMenuItem" Header="_Region names" Click="OnNamesMenuClick">
+            <MenuItem.Icon><CheckBox x:Name="NamesMenuCheck" IsChecked="False" IsHitTestVisible="False" /></MenuItem.Icon>
           </MenuItem>
-          <!-- Format 1.31: the layer of drawings (MainWindowCartography.cs). -->
-          <MenuItem x:Name="CartographyMenuItem" Header="Show _Cartography" InputGesture="Shift+C" Click="OnCartographyMenuClick">
-            <MenuItem.Icon>
-              <CheckBox x:Name="CartographyMenuCheck" IsChecked="False" IsHitTestVisible="False" />
-            </MenuItem.Icon>
+          <!-- One line per state attribute is added after these four (MainWindowSubstates.cs, SubstatesFixedItems). -->
+          <MenuItem x:Name="SubstatesMenuItem" Header="S_ubstate names" ToolTip.Tip="Names vassals inside their overlord's colour, in the map modes of states">
+            <MenuItem x:Name="SubstatesShownItem" Header="_Show" Click="OnSubstatesShownClick">
+            <MenuItem.Icon><CheckBox x:Name="SubstatesShownCheck" IsChecked="False" IsHitTestVisible="False" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem x:Name="FlagsMenuItem" Header="Fill states with their fla_gs" Click="OnFlagsMenuClick"
-                    ToolTip.Tip="In the map modes of states, each state's flag covers its provinces; untick to see the states' colours">
-            <MenuItem.Icon>
-              <CheckBox x:Name="FlagsMenuCheck" IsChecked="True" IsHitTestVisible="False" />
-            </MenuItem.Icon>
-          </MenuItem>
-          <MenuItem x:Name="NamesMenuItem" Header="Show _names on the map" InputGesture="K" Click="OnNamesMenuClick"
-                    ToolTip.Tip="Writes the name of each area of touching provinces with the same value, in the shown map mode">
-            <MenuItem.Icon>
-              <CheckBox x:Name="NamesMenuCheck" IsChecked="False" IsHitTestVisible="False" />
-            </MenuItem.Icon>
-          </MenuItem>
-          <!-- 0.50.0, format 1.28: one line per state attribute is added after these four (MainWindowSubstates.cs, SubstatesFixedItems). -->
-          <MenuItem x:Name="SubstatesMenuItem" Header="S_ubstates"
-                    ToolTip.Tip="Names vassals and other substates on the map while provinces keep the colour of the state above them (map modes of states)">
-            <MenuItem x:Name="SubstatesShownItem" Header="_Show substate names" InputGesture="Shift+K" Click="OnSubstatesShownClick">
-              <MenuItem.Icon>
-                <CheckBox x:Name="SubstatesShownCheck" IsChecked="False" IsHitTestVisible="False" />
-              </MenuItem.Icon>
-            </MenuItem>
             <Separator />
-            <MenuItem x:Name="SubstatesNextItem" Header="_Next level down" Click="OnSubstatesNextClick" ToolTip.Tip="The states directly under the state whose colour is shown">
-              <MenuItem.Icon>
-                <CheckBox x:Name="SubstatesNextCheck" IsChecked="True" IsHitTestVisible="False" />
-              </MenuItem.Icon>
-            </MenuItem>
-            <MenuItem x:Name="SubstatesLowestItem" Header="_Lowest states" Click="OnSubstatesLowestClick" ToolTip.Tip="Each province's own state">
-              <MenuItem.Icon>
-                <CheckBox x:Name="SubstatesLowestCheck" IsChecked="False" IsHitTestVisible="False" />
-              </MenuItem.Icon>
-            </MenuItem>
+            <MenuItem x:Name="SubstatesNextItem" Header="_Direct vassals" Click="OnSubstatesNextClick"
+                    ToolTip.Tip="The states directly under the coloured one">
+            <MenuItem.Icon><CheckBox x:Name="SubstatesNextCheck" IsChecked="True" IsHitTestVisible="False" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem x:Name="BordersMenu" Header="_Borders">
-            <MenuItem x:Name="AllBordersMenuItem" Header="_Every province border" Click="OnBordersMenuClick">
-              <MenuItem.Icon>
-                <CheckBox x:Name="AllBordersMenuCheck" IsChecked="True" IsHitTestVisible="False" />
-              </MenuItem.Icon>
-            </MenuItem>
-            <MenuItem x:Name="FaintBordersMenuItem" Header="_Faint province borders, strong between values" Click="OnBordersMenuClick">
-              <MenuItem.Icon>
-                <CheckBox x:Name="FaintBordersMenuCheck" IsChecked="False" IsHitTestVisible="False" />
-              </MenuItem.Icon>
-            </MenuItem>
-            <MenuItem x:Name="ValueBordersMenuItem" Header="_Only borders between values" Click="OnBordersMenuClick">
-              <MenuItem.Icon>
-                <CheckBox x:Name="ValueBordersMenuCheck" IsChecked="False" IsHitTestVisible="False" />
-              </MenuItem.Icon>
-            </MenuItem>
+            <MenuItem x:Name="SubstatesLowestItem" Header="_Lowest states" Click="OnSubstatesLowestClick"
+                    ToolTip.Tip="Each province's own state">
+            <MenuItem.Icon><CheckBox x:Name="SubstatesLowestCheck" IsChecked="False" IsHitTestVisible="False" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem x:Name="HistoryPanelMenuItem" Header="Show the _history text" InputGesture="F4" Click="OnHistoryPanelMenuClick"
-                    ToolTip.Tip="A panel under the map to write what happens at each date (bold, italic, underline, bullets)">
-            <MenuItem.Icon>
-              <CheckBox x:Name="HistoryPanelMenuCheck" IsChecked="False" IsHitTestVisible="False" />
-            </MenuItem.Icon>
           </MenuItem>
-          <MenuItem x:Name="TimelinePanelMenuItem" Header="Show the _timeline" InputGesture="F5" Click="OnTimelinePanelMenuClick"
-                    ToolTip.Tip="A panel under the map with periods, events and a rulers row on a year axis, like a history frieze">
-            <MenuItem.Icon>
-              <CheckBox x:Name="TimelinePanelMenuCheck" IsChecked="False" IsHitTestVisible="False" />
-            </MenuItem.Icon>
+          <MenuItem x:Name="FlagsMenuItem" Header="_Flags" Click="OnFlagsMenuClick"
+                    ToolTip.Tip="Fills each state with its flag, in the map modes of states">
+            <MenuItem.Icon><CheckBox x:Name="FlagsMenuCheck" IsChecked="True" IsHitTestVisible="False" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem x:Name="LookMenuItem" Header="Names and borders _look..." Click="OnLookMenuClick" />
-          <MenuItem x:Name="ModeOrderMenuItem" Header="_Order of map modes..." Click="OnModeOrderMenuClick" />
+          <MenuItem x:Name="CartographyMenuItem" Header="_Cartography" Click="OnCartographyMenuClick" ToolTip.Tip="The layer of old-map drawings">
+            <MenuItem.Icon><CheckBox x:Name="CartographyMenuCheck" IsChecked="False" IsHitTestVisible="False" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem x:Name="ShowImageMenuItem" Header="_Background image" Click="OnShowImageMenuClick">
+            <MenuItem.Icon><CheckBox x:Name="ShowImageMenuCheck" IsChecked="True" IsHitTestVisible="False" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem x:Name="BordersMenu" Header="Province b_orders">
+            <MenuItem x:Name="AllBordersMenuItem" Header="_All" Click="OnBordersMenuClick">
+            <MenuItem.Icon><CheckBox x:Name="AllBordersMenuCheck" IsChecked="True" IsHitTestVisible="False" /></MenuItem.Icon>
+          </MenuItem>
+            <MenuItem x:Name="FaintBordersMenuItem" Header="_Faint inside a region" Click="OnBordersMenuClick">
+            <MenuItem.Icon><CheckBox x:Name="FaintBordersMenuCheck" IsChecked="False" IsHitTestVisible="False" /></MenuItem.Icon>
+          </MenuItem>
+            <MenuItem x:Name="ValueBordersMenuItem" Header="_Only between regions" Click="OnBordersMenuClick">
+            <MenuItem.Icon><CheckBox x:Name="ValueBordersMenuCheck" IsChecked="False" IsHitTestVisible="False" /></MenuItem.Icon>
+          </MenuItem>
+          </MenuItem>
+          <Separator x:Name="ViewLookSeparator" />
+          <MenuItem x:Name="LookMenuItem" Header="S_tyle of names and borders..." Click="OnLookMenuClick" />
+          <MenuItem x:Name="ModeOrderMenuItem" Header="Order of _map modes..." Click="OnModeOrderMenuClick" />
+          <MenuItem x:Name="ShowHiddenMenuItem" Header="List _hidden items" Click="OnShowHiddenClick"
+                    ToolTip.Tip="Attributes and groups marked as hidden">
+            <MenuItem.Icon><CheckBox x:Name="ShowHiddenMenuCheck" IsChecked="False" IsHitTestVisible="False" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem x:Name="TagsMenuItem" Header="Hide by ta_g..." Click="OnTagsClick" />
           <Separator />
-          <MenuItem x:Name="ZoomAllMenuItem" Header="_Zoom to the whole map" Click="OnZoomAllClick" />
-          <Separator />
-          <!-- Format 1.11: tags and hidden attributes and groups. -->
-          <MenuItem x:Name="ShowHiddenMenuItem" Header="Show _hidden attributes and groups" Click="OnShowHiddenClick">
-            <MenuItem.Icon>
-              <CheckBox x:Name="ShowHiddenMenuCheck" IsChecked="False" IsHitTestVisible="False" />
-            </MenuItem.Icon>
+          <MenuItem x:Name="HistoryPanelMenuItem" Header="H_istory text" Click="OnHistoryPanelMenuClick">
+            <MenuItem.Icon><CheckBox x:Name="HistoryPanelMenuCheck" IsChecked="False" IsHitTestVisible="False" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem x:Name="TagsMenuItem" Header="Hide or show by _tag..." Click="OnTagsClick" />
+          <MenuItem x:Name="TimelinePanelMenuItem" Header="Tim_eline" Click="OnTimelinePanelMenuClick">
+            <MenuItem.Icon><CheckBox x:Name="TimelinePanelMenuCheck" IsChecked="False" IsHitTestVisible="False" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem x:Name="SidePanelsMenuItem" Header="Toolbox and side _panel" Click="OnSidePanelsClick">
+            <MenuItem.Icon><CheckBox x:Name="SidePanelsMenuCheck" IsChecked="True" IsHitTestVisible="False" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem x:Name="FullScreenMenuItem" Header="Full s_creen" Click="OnFullScreenClick">
+            <MenuItem.Icon><CheckBox x:Name="FullScreenMenuCheck" IsChecked="False" IsHitTestVisible="False" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem x:Name="MusicMenuItem" Header="Play _music" Click="OnMusicMenuClick" IsVisible="False">
+            <MenuItem.Icon><CheckBox x:Name="MusicMenuCheck" IsHitTestVisible="False" /></MenuItem.Icon>
+          </MenuItem>
+          <Separator />
+          <MenuItem x:Name="ZoomInMenuItem" Header="Zoom i_n" Click="OnZoomInClick" />
+          <MenuItem x:Name="ZoomOutMenuItem" Header="Zoom out" Click="OnZoomOutClick" />
+          <MenuItem x:Name="ZoomAllMenuItem" Header="_Whole map" Click="OnZoomAllClick" />
         </MenuItem>
         <MenuItem Header="_Map">
-          <MenuItem x:Name="AllDatesMenuItem" Header="_All history dates..." ToolTip.Tip="Every date in a list: search, folders, copy or delete several" />
-          <MenuItem x:Name="NewDateMenuItem" Header="_New history date..." />
-          <MenuItem x:Name="ChangeDateMenuItem" Header="_Change this date..." />
-          <MenuItem x:Name="DeleteDateMenuItem" Header="_Delete this date" />
-          <Separator x:Name="MapDatesSeparator" />
+          <MenuItem x:Name="NewAttributeMenuItem" Header="New _attribute..." Click="OnNewAttributeMenuClick" ToolTip.Tip="Culture, religion, population...: each one becomes a map mode" />
           <MenuItem x:Name="NewStyleMenuItem" Header="New _line style..." Click="OnNewStyleClick" />
-          <Separator x:Name="MapStyleSeparator" />
-          <MenuItem x:Name="CharactersMenuItem" Header="C_haracters..." Click="OnCharactersClick" ToolTip.Tip="The people of the world: names, dates, parents, marriages" />
-          <MenuItem x:Name="FamilyTreeMenuItem" Header="_Family tree..." Click="OnFamilyTreeClick" ToolTip.Tip="The family tree around one person" />
-          <MenuItem x:Name="LineagesMenuItem" Header="Li_neages..." Click="OnLineagesClick" ToolTip.Tip="Dynasties and houses: where they come from, their colours, their members, the house view" />
-          <MenuItem x:Name="MakeStatesMenuItem" Header="_Make states from a category..." Click="OnMakeStatesClick" ToolTip.Tip="Each value of a category such as Owner becomes a state with the same provinces at every date" />
-          <MenuItem x:Name="NameListsMenuItem" Header="Name lists..." Click="OnNameListsClick" ToolTip.Tip="Your lists of names for the Generate buttons, kept on this computer for every map" />
-          <Separator x:Name="MapImageSeparator" />
-          <MenuItem x:Name="ImageMenuItem" Header="_Background image..." Click="OnImageClick" />
+          <MenuItem x:Name="ImageMenuItem" Header="_Background image..." Click="OnImageClick" ToolTip.Tip="A picture under the map, to trace over" />
+          <Separator x:Name="MapDatesSeparator" />
+          <MenuItem x:Name="AllDatesMenuItem" Header="All _dates..." />
+          <MenuItem x:Name="NewDateMenuItem" Header="_New date..." />
+          <MenuItem x:Name="ChangeDateMenuItem" Header="_Edit this date..." />
+          <MenuItem x:Name="DeleteDateMenuItem" Header="De_lete this date" />
+        </MenuItem>
+        <MenuItem x:Name="WorldMenu" Header="W_orld">
+          <MenuItem x:Name="StatesMenuItem" Header="_States..." Click="OnStatesClick" ToolTip.Tip="Kingdoms, vassals, offices, leagues" />
+          <MenuItem x:Name="CharactersMenuItem" Header="_Characters..." Click="OnCharactersClick" />
+          <MenuItem x:Name="LineagesMenuItem" Header="_Dynasties..." Click="OnLineagesClick" />
+          <Separator />
+          <MenuItem x:Name="FamilyTreeMenuItem" Header="_Family tree..." Click="OnFamilyTreeClick" />
+          <MenuItem x:Name="DynastyTreeMenuItem" Header="D_ynasty tree..." Click="OnDynastyTreeClick" />
+          <Separator x:Name="WorldMakeSeparator" />
+          <MenuItem x:Name="MakeStatesMenuItem" Header="_Turn a category into states..." Click="OnMakeStatesClick" ToolTip.Tip="Each value of a category such as Owner becomes a state with the same provinces" />
+          <MenuItem x:Name="NameListsMenuItem" Header="_Name lists..." Click="OnNameListsClick" ToolTip.Tip="The names the Generate buttons pick from, kept on this computer" />
         </MenuItem>
         <MenuItem x:Name="ToolsMenu" Header="_Tools" />
         <MenuItem Header="_Help">
+          <MenuItem x:Name="FindCommandMenuItem" Header="_Find a command..." Click="OnFindCommandClick" />
           <MenuItem x:Name="ShortcutsMenuItem" Header="_Keyboard and mouse..." Click="OnShortcutsClick" />
           <MenuItem x:Name="CreditsMenuItem" Header="Music _credits..." Click="OnCreditsClick" />
+          <Separator />
           <MenuItem x:Name="AboutMenuItem" Header="_About Worldbuilder..." Click="OnAboutClick" />
         </MenuItem>
       </Menu>
-      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0" Spacing="6">
-        <!-- 0.48.0: says the map is in view mode; a click leaves view mode (0.48.1: here, always in sight). -->
+      <StackPanel x:Name="MenuBarEnd" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0" Spacing="6">
+        <!-- Says the map is read-only; a click allows changes again. -->
         <Button x:Name="ViewModeBadge" VerticalAlignment="Center" Padding="8,1" IsVisible="False"
-                Content="View mode: click to make changes" FontWeight="SemiBold" Click="OnViewModeMenuClick"
-                ToolTip.Tip="This map can be looked at but not changed. Click (or untick File > View mode) to change it" />
+                Content="Read-only: click to edit" FontWeight="SemiBold" Click="OnViewModeMenuClick" />
         <!-- The ambient music player, self-contained: this line can be moved anywhere in the window. -->
         <interface:MusicControl x:Name="MusicButtons" />
-        <TextBlock x:Name="WelcomeText" Text="Worldbuilder" FontWeight="SemiBold" />
-        <TextBlock x:Name="VersionText" Opacity="0.6" />
       </StackPanel>
-    </Grid>
+      </Grid>
+    </Border>
 
-    <!-- 2. The tool controls bar: one group per tool, only the group of the tool in use is shown. -->
-    <Border x:Name="ToolControlsBar" DockPanel.Dock="Top" BorderBrush="#80808080" BorderThickness="0,1,0,1" Padding="8,4" MinHeight="44">
+    <!-- 2. The command bar. -->
+    <Border x:Name="CommandBar" Classes="bar" DockPanel.Dock="Top" BorderThickness="0,0,0,1" Padding="6,3">
+      <DockPanel LastChildFill="False">
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="2">
+          <Button x:Name="NewQuickButton" Classes="icon" Click="OnNewMapClick"><look:UiIcon Kind="New" /></Button>
+          <Button x:Name="OpenQuickButton" Classes="icon" Click="OnOpenClick"><look:UiIcon Kind="Open" /></Button>
+          <Button x:Name="SaveQuickButton" Classes="icon" Click="OnSaveClick"><look:UiIcon Kind="Save" /></Button>
+          <StackPanel x:Name="UndoRedoGroup" Orientation="Horizontal" Spacing="2">
+            <Border Classes="separator" />
+            <Button x:Name="UndoQuickButton" Classes="icon" Click="OnUndoClick"><look:UiIcon Kind="Undo" /></Button>
+            <Button x:Name="RedoQuickButton" Classes="icon" Click="OnRedoClick"><look:UiIcon Kind="Redo" /></Button>
+          </StackPanel>
+          <Border Classes="separator" />
+          <TextBlock Text="Map mode" VerticalAlignment="Center" Margin="0,0,4,0" />
+          <ComboBox x:Name="MapModeBox" Width="190" VerticalAlignment="Center" ToolTip.Tip="What the colours show (keys 1 to 9 and 0)" />
+          <ComboBox x:Name="MapTagBox" Width="110" Margin="2,0,0,0" VerticalAlignment="Center" ToolTip.Tip="Only the map modes with this tag" />
+          <Border Classes="separator" />
+          <TextBlock Text="Date" VerticalAlignment="Center" Margin="0,0,2,0" />
+          <Button x:Name="PreviousDateButton" Classes="icon"><look:UiIcon Kind="Previous" /></Button>
+          <ComboBox x:Name="DateBox" Width="200" VerticalAlignment="Center" ToolTip.Tip="The map as it is at this date" />
+          <Button x:Name="NextDateButton" Classes="icon"><look:UiIcon Kind="Next" /></Button>
+          <Button x:Name="NewDateButton" Classes="icon" ToolTip.Tip="New date"><look:UiIcon Kind="Add" /></Button>
+          <Button x:Name="AllDatesButton" Classes="icon" ToolTip.Tip="All dates"><look:UiIcon Kind="List" /></Button>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
+          <ToggleButton x:Name="HistoryPanelButton" Classes="icon" Click="OnHistoryPanelButtonClick"><look:UiIcon Kind="History" /></ToggleButton>
+          <ToggleButton x:Name="TimelinePanelButton" Classes="icon" Click="OnTimelinePanelButtonClick"><look:UiIcon Kind="Timeline" /></ToggleButton>
+          <Border Classes="separator" />
+          <Button x:Name="FindCommandButton" Classes="icon" Click="OnFindCommandClick"><look:UiIcon Kind="Search" /></Button>
+          <Button x:Name="SettingsButton" Classes="icon" Click="OnSettingsClick"><look:UiIcon Kind="Settings" /></Button>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- 3. The tool bar: one group per tool, only the group of the tool in use is shown (MainWindowToolControls.cs). -->
+    <Border x:Name="ToolControlsBar" Classes="bar" DockPanel.Dock="Top" BorderThickness="0,0,0,1" Padding="10,2" MinHeight="40">
       <DockPanel VerticalAlignment="Center">
         <!-- A fixed least width, so that the settings do not move when another tool is picked. -->
-        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6" MinWidth="134">
-          <TextBlock x:Name="ToolNameText" Text="Pan" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6" MinWidth="142">
+          <TextBlock x:Name="ToolNameText" FontWeight="SemiBold" VerticalAlignment="Center" />
           <interface:InfoButton x:Name="ToolInfo" />
         </StackPanel>
-        <Border Classes="separator" DockPanel.Dock="Left" />
-        <!-- The groups of the tool in use, side by side; they wrap onto more lines when the window is too narrow. -->
         <WrapPanel Orientation="Horizontal">
-          <!-- Draw, Draw straight and River: the line style. -->
-          <WrapPanel x:Name="DrawControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
-            <TextBlock Text="Line style" />
-            <ComboBox x:Name="StyleBox" Width="230" Margin="0,0,6,0" />
+          <!-- Draw freehand, Draw by clicks and River: the line style. -->
+          <WrapPanel x:Name="DrawControls" Classes="controls" IsVisible="False">
+            <StackPanel Classes="field"><TextBlock Text="Line style" /><ComboBox x:Name="StyleBox" Width="210" /></StackPanel>
+            <interface:InfoButton x:Name="StyleHint" />
             <Button x:Name="NewStyleButton" Content="New..." Click="OnNewStyleClick" ToolTip.Tip="Make a line style of your own" />
             <Button x:Name="EditStyleButton" Content="Edit..." Click="OnEditStyleClick" />
             <Button x:Name="DeleteStyleButton" Content="Delete" Click="OnDeleteStyleClick" />
-            <interface:InfoButton x:Name="StyleHint" />
           </WrapPanel>
           <!-- The roughness of styled lines: the pens, River, Split and Island use it. -->
-          <WrapPanel x:Name="RoughnessControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
-            <TextBlock Text="Roughness" />
-            <Slider x:Name="RoughnessSlider" Minimum="0" Maximum="1" Value="0.5" Width="130" />
+          <WrapPanel x:Name="RoughnessControls" Classes="controls" IsVisible="False">
+            <StackPanel Classes="field"><TextBlock Text="Roughness" /><Slider x:Name="RoughnessSlider" Minimum="0" Maximum="1" Value="0.5" Width="120" /></StackPanel>
           </WrapPanel>
-          <!-- Select / move and Scale and rotate. -->
-          <WrapPanel x:Name="SelectControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
+          <!-- Select and Transform. -->
+          <WrapPanel x:Name="SelectControls" Classes="controls" IsVisible="False">
             <CheckBox x:Name="LassoCheckBox" Content="Lasso" Click="OnSelectOptionClick" ToolTip.Tip="A drag draws a free shape instead of a rectangle" />
-            <CheckBox x:Name="RegenerateCheckBox" Content="Regenerate styles" IsChecked="True" Click="OnSelectOptionClick" ToolTip.Tip="Styled borders are made again at the new size" />
-            <CheckBox x:Name="FitCheckBox" Content="Fit to neighbours" IsChecked="True" Click="OnFitCheckClick" ToolTip.Tip="Moved or resized provinces take the borders of the provinces they touch" />
+            <CheckBox x:Name="RegenerateCheckBox" Content="Redraw borders" IsChecked="True" Click="OnSelectOptionClick" ToolTip.Tip="Styled borders are made again at the new size, instead of being stretched" />
+            <CheckBox x:Name="FitCheckBox" Content="Fit when moved" IsChecked="True" Click="OnFitCheckClick" ToolTip.Tip="Moved provinces take the borders of the provinces they touch" />
             <Border Classes="separator" />
-            <Button x:Name="MergeSelectedButton" Content="Merge" Click="OnMergeClick" ToolTip.Tip="Merge the selected provinces into one (Ctrl+M)" />
-            <Button x:Name="FitSelectedButton" Content="Fit to neighbours" Click="OnFitSelectedClick" ToolTip.Tip="Fit the selected provinces to the borders of their neighbours" />
-            <!-- 0.43.0 (the project owner's request): mirror the selection round its centre. -->
-            <Button x:Name="MirrorLeftRightButton" Content="Mirror ↔" Click="OnMirrorLeftRightClick" ToolTip.Tip="Mirror the selected provinces: left and right swap (one undo step)" />
-            <Button x:Name="MirrorUpDownButton" Content="Mirror ↕" Click="OnMirrorUpDownClick" ToolTip.Tip="Mirror the selected provinces: top and bottom swap (one undo step)" />
+            <Button x:Name="MergeSelectedButton" Content="Merge" Click="OnMergeClick" ToolTip.Tip="Make one province of the selected ones" />
+            <Button x:Name="FitSelectedButton" Content="Fit now" Click="OnFitSelectedClick" ToolTip.Tip="The selected provinces take the borders of the provinces they touch" />
+            <Button x:Name="MirrorLeftRightButton" Classes="icon" Click="OnMirrorLeftRightClick" ToolTip.Tip="Mirror left-right"><look:UiIcon Kind="MirrorLeftRight" /></Button>
+            <Button x:Name="MirrorUpDownButton" Classes="icon" Click="OnMirrorUpDownClick" ToolTip.Tip="Mirror up-down"><look:UiIcon Kind="MirrorUpDown" /></Button>
           </WrapPanel>
-          <!-- Eraser: what a drag erases. -->
-          <WrapPanel x:Name="EraserControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
-            <RadioButton x:Name="EraserLinesRadio" GroupName="EraserMode" Content="Borders" IsChecked="True" Click="OnSelectOptionClick" ToolTip.Tip="Click or drag over borders: each border touched is erased" />
-            <RadioButton x:Name="EraserRectangleRadio" GroupName="EraserMode" Content="Rectangle" Click="OnSelectOptionClick" ToolTip.Tip="Drag a rectangle: every province, city, lone line and river inside it is erased (one undo step)" />
-            <RadioButton x:Name="EraserLassoRadio" GroupName="EraserMode" Content="Lasso" Click="OnSelectOptionClick" ToolTip.Tip="Drag a free shape: every province, city, lone line and river inside it is erased (one undo step)" />
-            <!-- After 0.18.0 (the project owner's request): a round brush erasing every border it touches. -->
-            <RadioButton x:Name="EraserBrushRadio" GroupName="EraserMode" Content="Brush" Click="OnSelectOptionClick" ToolTip.Tip="Click or drag: every border inside the circle round the cursor is erased (one undo step per drag)" />
-            <TextBlock Text="Size" Margin="6,0,0,0" />
-            <Slider x:Name="EraserBrushSlider" Minimum="5" Maximum="150" Value="30" Width="110" ToolTip.Tip="The brush's radius, in pixels on screen" />
+          <!-- Erase: what a drag erases. -->
+          <WrapPanel x:Name="EraserControls" Classes="controls" IsVisible="False">
+            <RadioButton x:Name="EraserLinesRadio" GroupName="EraserMode" Content="One by one" IsChecked="True" Click="OnSelectOptionClick" ToolTip.Tip="Each border touched is erased" />
+            <RadioButton x:Name="EraserBrushRadio" GroupName="EraserMode" Content="Brush" Click="OnSelectOptionClick" ToolTip.Tip="Every border inside the circle is erased" />
+            <RadioButton x:Name="EraserRectangleRadio" GroupName="EraserMode" Content="Rectangle" Click="OnSelectOptionClick" ToolTip.Tip="Everything inside is erased: provinces, cities, lines, rivers" />
+            <RadioButton x:Name="EraserLassoRadio" GroupName="EraserMode" Content="Lasso" Click="OnSelectOptionClick" ToolTip.Tip="Everything inside is erased: provinces, cities, lines, rivers" />
+            <StackPanel Classes="field" IsVisible="{Binding #EraserBrushRadio.IsChecked}"><TextBlock Text="Brush size" /><Slider x:Name="EraserBrushSlider" Minimum="5" Maximum="150" Value="30" Width="110" /></StackPanel>
           </WrapPanel>
-          <!-- Edit shape. -->
-          <WrapPanel x:Name="ShapeControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
-            <CheckBox x:Name="RoutesCheckBox" Content="Edit routes" IsChecked="True" Click="OnSelectOptionClick" ToolTip.Tip="A styled border that still has its route shows the route; the style redraws the border. Off: every border shows its exact nodes" />
+          <!-- Reshape. -->
+          <WrapPanel x:Name="ShapeControls" Classes="controls" IsVisible="False">
+            <CheckBox x:Name="RoutesCheckBox" Content="Edit sketch" IsChecked="True" Click="OnSelectOptionClick" />
+            <interface:InfoButton Info="A styled border is made from your rough line: its sketch. On: you move the points of the sketch and the border is made again. Off: you move the points of the border itself." />
             <Border Classes="separator" />
-            <!-- 0.18.0: adding and deleting nodes as buttons, as in Inkscape's node tool bar. -->
-            <Button x:Name="AddNodesButton" Content="Add nodes" Click="OnAddNodesClick" ToolTip.Tip="A node in the middle of each selected segment (Insert). Click a segment to select its two ends. Also: double-click or Ctrl+Alt+click a segment" />
-            <Button x:Name="DeleteNodesButton" Content="Delete nodes" Click="OnDeleteNodesClick" ToolTip.Tip="Deletes the selected nodes (Delete). Junctions, where borders meet, can only be moved. Also: Ctrl+Alt+click a node" />
+            <Button x:Name="AddNodesButton" Content="Add nodes" Click="OnAddNodesClick" />
+            <Button x:Name="DeleteNodesButton" Content="Delete nodes" Click="OnDeleteNodesClick" ToolTip.Tip="Junctions, where borders meet, can only be moved" />
             <Border Classes="separator" />
-            <Button x:Name="RestyleButton" Content="Give the Draw tool's style" Click="OnRestyleClick" ToolTip.Tip="The borders of the selected nodes (no node selected: every border shown) are made again in the Draw tool's line style and roughness. Gives a style back to a border that lost it" />
-            <Button x:Name="FreezeButton" Content="Freeze routes" Click="OnFreezeClick" ToolTip.Tip="The borders of the selected nodes (no node selected: every border shown) get a route that is exactly their line now; the line does not move. Edit routes then starts from what you see" />
+            <Button x:Name="RestyleButton" Content="Apply line style" Click="OnRestyleClick" ToolTip.Tip="Makes the selected borders again in the line style and roughness of the Draw tools" />
+            <Button x:Name="FreezeButton" Content="Reset sketch" Click="OnFreezeClick" ToolTip.Tip="The sketch becomes the border as it is now; the border does not move" />
           </WrapPanel>
           <!-- Paint: the value to paint, for the map mode shown. -->
-          <WrapPanel x:Name="PaintControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
+          <WrapPanel x:Name="PaintControls" Classes="controls" IsVisible="False">
             <TextBlock Text="Value" />
-            <!-- Just right of "Value" (the project owner's wish, 0.17.1): "Select a map mode" when nothing can be painted yet. -->
-            <TextBlock x:Name="PaintHint" Opacity="0.7" Margin="0,0,6,0" />
-            <ComboBox x:Name="PaintValueBox" Width="200" Margin="0,0,6,0" />
-            <!-- Group levels only (0.18.0): find a group among thousands, and star the one painted. -->
-            <Button x:Name="PaintFindButton" Content="Find..." Click="OnPaintFindClick" IsVisible="False" ToolTip.Tip="Search among all the groups of this level (favourites first, sort, show on map)" />
-            <Button x:Name="PaintStarButton" Content="☆" Click="OnPaintStarClick" IsVisible="False" ToolTip.Tip="Make the value painted a favourite (or not): with more than 10 values, only favourites are listed" />
-            <!-- After 0.18.0: more than 10 values list only the favourites, unless "All" is ticked. -->
-            <CheckBox x:Name="PaintAllCheck" Content="All" IsVisible="False" Margin="0,0,6,0" ToolTip.Tip="List every value, not only the favourites (with more than 10 values, only the favourites are listed)" />
-            <!-- Numbers only (after 0.18.0): set the value, or add or subtract it. -->
-            <ComboBox x:Name="PaintNumberModeBox" Width="110" Margin="0,0,6,0" IsVisible="False" SelectedIndex="0" ToolTip.Tip="Set: every province gets the number. Add or Subtract: each province's own value changes by the number (no value counts as 0)">
+            <TextBlock x:Name="PaintHint" Opacity="0.7" />
+            <ComboBox x:Name="PaintValueBox" Width="200" />
+            <Button x:Name="PaintFindButton" Content="Find..." Click="OnPaintFindClick" IsVisible="False" ToolTip.Tip="Search among all the groups of this level" />
+            <Button x:Name="PaintStarButton" Classes="icon" Click="OnPaintStarClick" IsVisible="False" ToolTip.Tip="Favourite"><look:UiIcon x:Name="PaintStar" Kind="Star" /></Button>
+            <CheckBox x:Name="PaintAllCheck" Content="All" IsVisible="False" ToolTip.Tip="With more than 10 values, only the favourites are listed; tick to list all" />
+            <ComboBox x:Name="PaintNumberModeBox" Width="110" IsVisible="False" SelectedIndex="0">
               <ComboBoxItem Content="Set to" />
               <ComboBoxItem Content="Add" />
               <ComboBoxItem Content="Subtract" />
             </ComboBox>
-            <TextBox x:Name="PaintTextBox" Width="160" Margin="0,0,6,0" IsVisible="False" PlaceholderText="value (empty: none)" />
-            <!-- After 0.23.0 (the project owner's request): make a value, a group or a whole attribute without leaving Paint. -->
-            <Button x:Name="PaintNewValueButton" Content="New value..." Click="OnPaintNewValueClick" IsVisible="False" ToolTip.Tip="Make a new value of the map mode shown (name, colour) and paint with it at once" />
-            <Button x:Name="PaintNewAttributeButton" Content="New attribute..." Click="OnPaintNewAttributeClick" ToolTip.Tip="Make a new attribute or group family (the attribute window) and show its map mode, ready to paint" />
+            <TextBox x:Name="PaintTextBox" Width="160" IsVisible="False" PlaceholderText="value (empty: none)" />
+            <Button x:Name="PaintNewValueButton" Content="New value..." Click="OnPaintNewValueClick" IsVisible="False" />
+            <Button x:Name="PaintNewAttributeButton" Content="New attribute..." Click="OnPaintNewAttributeClick" />
             <Border Classes="separator" />
-            <TextBlock Text="Brush" />
-            <Slider x:Name="PaintBrushSlider" Minimum="0" Maximum="150" Value="0" Width="110" ToolTip.Tip="The brush's radius in pixels: 0 paints only the province under the cursor's point; bigger paints every province under a circle" />
+            <StackPanel Classes="field" ToolTip.Tip="0: only the province under the cursor"><TextBlock Text="Brush size" /><Slider x:Name="PaintBrushSlider" Minimum="0" Maximum="150" Value="0" Width="110" /></StackPanel>
           </WrapPanel>
           <!-- River: the effects of new rivers. -->
-          <WrapPanel x:Name="RiverControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
-            <CheckBox x:Name="RiverStickCheck" Content="Stick to borders" IsChecked="True" Click="OnRiverChoiceClick"
-                      ToolTip.Tip="Parts of the river drawn along province borders or other rivers follow them exactly, node by node" />
-            <CheckBox x:Name="RiverMagnetCheck" Content="Magnet" Click="OnRiverChoiceClick"
-                      ToolTip.Tip="Borders drawn later with the pen along this river follow it exactly" />
-            <CheckBox x:Name="RiverSplitCheck" Content="Split provinces" Click="OnRiverChoiceClick" />
-            <CheckBox x:Name="RiverChannelCheck" Content="Water channel" Click="OnRiverChoiceClick" />
-            <TextBlock Text="Channel width" />
-            <Slider x:Name="RiverWidthSlider" Minimum="2" Maximum="60" Value="12" Width="120" />
+          <WrapPanel x:Name="RiverControls" Classes="controls" IsVisible="False">
+            <CheckBox x:Name="RiverStickCheck" Content="Follow borders" IsChecked="True" Click="OnRiverChoiceClick" ToolTip.Tip="Drawn along a border, the river takes its exact line" />
+            <CheckBox x:Name="RiverMagnetCheck" Content="Borders follow it" Click="OnRiverChoiceClick" ToolTip.Tip="Borders drawn later along the river take its exact line" />
+            <CheckBox x:Name="RiverSplitCheck" Content="Cut provinces" Click="OnRiverChoiceClick" ToolTip.Tip="The river becomes a border of the provinces it crosses" />
+            <CheckBox x:Name="RiverChannelCheck" Content="Water channel" Click="OnRiverChoiceClick" ToolTip.Tip="The river gets a width and pushes the provinces apart" />
+            <StackPanel Classes="field" IsVisible="{Binding #RiverChannelCheck.IsChecked}"><TextBlock Text="Width" /><Slider x:Name="RiverWidthSlider" Minimum="2" Maximum="60" Value="12" Width="110" /></StackPanel>
             <interface:InfoButton x:Name="RiverHint" />
           </WrapPanel>
-          <!-- Split (step 10d). -->
-          <WrapPanel x:Name="SplitRow" Orientation="Horizontal" IsVisible="False" Margin="0,0,8,0">
-            <ComboBox x:Name="SplitCountModeBox" Width="160" Margin="0,0,6,0" />
-            <NumericUpDown x:Name="SplitNumberBox" Minimum="2" Maximum="500" Value="10" Increment="1" FormatString="0" Width="120" Margin="0,0,6,0" />
-            <NumericUpDown x:Name="SplitSizeBox" Minimum="1" Maximum="100000000" Value="10000" Increment="1000" FormatString="0" Width="140" Margin="0,0,6,0" IsVisible="False" />
-            <ComboBox x:Name="SplitMethodBox" Width="160" Margin="0,0,8,0" />
-            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
-              <TextBlock Text="Evenness" VerticalAlignment="Center" Margin="0,0,4,0" />
-              <Slider x:Name="SplitEvennessSlider" Minimum="0" Maximum="1" Value="1" Width="70" VerticalAlignment="Center" Margin="0,0,8,0" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
-              <TextBlock Text="Irregular" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip.Tip="Irregular borders" />
-              <Slider x:Name="SplitIrregularSlider" Minimum="0" Maximum="1" Value="1" Width="70" VerticalAlignment="Center" Margin="0,0,8,0" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
-              <TextBlock Text="Size variation" VerticalAlignment="Center" Margin="0,0,4,0" />
-              <Slider x:Name="SplitVariationSlider" Minimum="0" Maximum="1" Value="1" Width="70" VerticalAlignment="Center" Margin="0,0,8,0" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
-              <TextBlock Text="Stretch" VerticalAlignment="Center" Margin="0,0,4,0" />
-              <Slider x:Name="SplitStretchSlider" Minimum="0" Maximum="1" Value="0" Width="70" VerticalAlignment="Center" Margin="0,0,8,0" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
-              <TextBlock Text="Direction" VerticalAlignment="Center" Margin="0,0,4,0" />
-              <Slider x:Name="SplitDirectionSlider" Minimum="0" Maximum="180" Value="0" Width="70" VerticalAlignment="Center" Margin="0,0,8,0" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
-              <TextBlock Text="Borders" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip.Tip="The style of all new borders" />
-              <ComboBox x:Name="SplitStyleBox" Width="160" Margin="0,0,8,0" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
-              <TextBlock Text="Selected centre" VerticalAlignment="Center" Margin="0,0,4,0" />
-              <ComboBox x:Name="SplitPinStyleBox" Width="170" Margin="0,0,8,0" />
-            </StackPanel>
-            <Button x:Name="SplitRerollButton" Content="Re-roll" Margin="0,0,6,0" Click="OnSplitRerollClick" />
-            <Button x:Name="SplitApplyButton" Content="Apply" Margin="0,0,8,0" Click="OnSplitApplyClick" />
-            <TextBlock x:Name="SplitHint" Opacity="0.7" VerticalAlignment="Center" />
+          <!-- Split. The settings used least are under "More". -->
+          <WrapPanel x:Name="SplitRow" Classes="controls" IsVisible="False">
+            <ComboBox x:Name="SplitCountModeBox" Width="170" />
+            <NumericUpDown x:Name="SplitNumberBox" Minimum="2" Maximum="500" Value="10" Increment="1" FormatString="0" Width="110" />
+            <NumericUpDown x:Name="SplitSizeBox" Minimum="1" Maximum="100000000" Value="10000" Increment="1000" FormatString="0" Width="130" IsVisible="False" />
+            <ComboBox x:Name="SplitMethodBox" Width="140" ToolTip.Tip="How the province is cut" />
+            <StackPanel Classes="field"><TextBlock Text="Borders" /><ComboBox x:Name="SplitStyleBox" Width="150" /></StackPanel>
+            <Button x:Name="SplitMoreButton" Content="More">
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedLeft">
+                  <Grid Classes="more" ColumnDefinitions="Auto,200" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                    <TextBlock Text="Same size" />
+                    <Slider Grid.Column="1" x:Name="SplitEvennessSlider" Minimum="0" Maximum="1" Value="1" />
+                    <TextBlock Grid.Row="1" Text="Size variation" />
+                    <Slider Grid.Row="1" Grid.Column="1" x:Name="SplitVariationSlider" Minimum="0" Maximum="1" Value="1" />
+                    <TextBlock Grid.Row="2" Text="Irregular borders" />
+                    <Slider Grid.Row="2" Grid.Column="1" x:Name="SplitIrregularSlider" Minimum="0" Maximum="1" Value="1" />
+                    <TextBlock Grid.Row="3" Text="Stretch" />
+                    <Slider Grid.Row="3" Grid.Column="1" x:Name="SplitStretchSlider" Minimum="0" Maximum="1" Value="0" />
+                    <TextBlock Grid.Row="4" Text="Stretch direction" />
+                    <Slider Grid.Row="4" Grid.Column="1" x:Name="SplitDirectionSlider" Minimum="0" Maximum="180" Value="0" />
+                    <TextBlock Grid.Row="5" Text="Selected centre" ToolTip.Tip="The border style of the province round the centre selected on the map" />
+                    <ComboBox Grid.Row="5" Grid.Column="1" x:Name="SplitPinStyleBox" />
+                  </Grid>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+            <Border Classes="separator" />
+            <Button x:Name="SplitRerollButton" Content="Shuffle" Click="OnSplitRerollClick" ToolTip.Tip="Another result with the same settings" />
+            <Button x:Name="SplitApplyButton" Classes="accent" Content="Apply" Click="OnSplitApplyClick" />
+            <TextBlock x:Name="SplitHint" Opacity="0.7" />
           </WrapPanel>
-          <!-- Island (step 13). -->
-          <WrapPanel x:Name="IslandControls" Classes="controls" Orientation="Horizontal" IsVisible="False">
-            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
-              <TextBlock Text="Islands" />
-              <NumericUpDown x:Name="IslandCountBox" Minimum="1" Maximum="40" Value="1" Increment="1" FormatString="0" Width="110" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
-              <TextBlock Text="Provinces" />
-              <NumericUpDown x:Name="IslandProvincesBox" Minimum="1" Maximum="500" Value="1" Increment="1" FormatString="0" Width="110" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
-              <TextBlock Text="Irregular" />
-              <Slider x:Name="IslandIrregularSlider" Minimum="0" Maximum="1" Value="0.6" Width="70" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
-              <TextBlock Text="Stretch" />
-              <Slider x:Name="IslandStretchSlider" Minimum="0" Maximum="1" Value="0" Width="70" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
-              <TextBlock Text="Coast" />
-              <ComboBox x:Name="IslandCoastBox" Width="190" Margin="0,0,8,0" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
-              <TextBlock Text="Inland" ToolTip.Tip="The style of the borders between an island's provinces" />
-              <ComboBox x:Name="IslandInlandBox" Width="190" Margin="0,0,8,0" />
-            </StackPanel>
-            <Button x:Name="IslandRerollButton" Content="Re-roll" Click="OnIslandRerollClick" />
-            <Button x:Name="IslandApplyButton" Content="Apply" Click="OnIslandApplyClick" />
+          <!-- Island. -->
+          <WrapPanel x:Name="IslandControls" Classes="controls" IsVisible="False">
+            <StackPanel Classes="field"><TextBlock Text="Islands" /><NumericUpDown x:Name="IslandCountBox" Minimum="1" Maximum="40" Value="1" Increment="1" FormatString="0" Width="105" /></StackPanel>
+            <StackPanel Classes="field"><TextBlock Text="Provinces" /><NumericUpDown x:Name="IslandProvincesBox" Minimum="1" Maximum="500" Value="1" Increment="1" FormatString="0" Width="105" /></StackPanel>
+            <Button x:Name="IslandMoreButton" Content="More">
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedLeft">
+                  <Grid Classes="more" ColumnDefinitions="Auto,200" RowDefinitions="Auto,Auto,Auto,Auto">
+                    <TextBlock Text="Irregular shape" />
+                    <Slider Grid.Column="1" x:Name="IslandIrregularSlider" Minimum="0" Maximum="1" Value="0.6" />
+                    <TextBlock Grid.Row="1" Text="Stretch" />
+                    <Slider Grid.Row="1" Grid.Column="1" x:Name="IslandStretchSlider" Minimum="0" Maximum="1" Value="0" />
+                    <TextBlock Grid.Row="2" Text="Coast" />
+                    <ComboBox Grid.Row="2" Grid.Column="1" x:Name="IslandCoastBox" />
+                    <TextBlock Grid.Row="3" Text="Inland borders" />
+                    <ComboBox Grid.Row="3" Grid.Column="1" x:Name="IslandInlandBox" />
+                  </Grid>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+            <Border Classes="separator" />
+            <Button x:Name="IslandRerollButton" Content="Shuffle" Click="OnIslandRerollClick" ToolTip.Tip="Another shape with the same settings" />
+            <Button x:Name="IslandApplyButton" Classes="accent" Content="Apply" Click="OnIslandApplyClick" />
             <TextBlock x:Name="IslandHint" Opacity="0.7" />
+          </WrapPanel>
+          <!-- Background image. -->
+          <WrapPanel x:Name="ImageControls" Classes="controls" IsVisible="False">
+            <Button x:Name="ImageButton" Content="Choose..." Click="OnImageClick" ToolTip.Tip="A picture shown under the map, in place of the one shown now" />
+            <Button x:Name="AddImageButton" Content="Add another..." Click="OnAddImageClick" ToolTip.Tip="The picture shown now is kept; one is shown at a time" />
+            <Button x:Name="NextImageButton" Content="Show next" Click="OnNextImageClick" />
+            <Button x:Name="RemoveImageButton" Content="Remove" Click="OnRemoveImageClick" />
+            <CheckBox x:Name="ShowImageCheck" Content="Shown" IsChecked="True" />
+            <TextBlock x:Name="ImagesText" Opacity="0.7" />
           </WrapPanel>
         </WrapPanel>
       </DockPanel>
     </Border>
 
-    <!-- 3. The status bar: map mode, date, messages. -->
-    <Border DockPanel.Dock="Bottom" BorderBrush="#80808080" BorderThickness="0,1,0,0" Padding="8,3">
-      <Grid ColumnDefinitions="Auto,Auto,*,Auto">
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <TextBlock Text="Map mode" VerticalAlignment="Center" Margin="0,0,6,0" />
-          <ComboBox x:Name="MapModeBox" Width="190" ToolTip.Tip="What the colours show (keys 1 to 9 and 0)" />
-          <!-- Format 1.11: only the attributes with one tag in the list. -->
-          <ComboBox x:Name="MapTagBox" Width="120" Margin="6,0,0,0" ToolTip.Tip="Show in the Map mode list only the attributes with this tag (tags are set in Attributes > Edit...)" />
+    <!-- 7. The status bar. -->
+    <Border x:Name="StatusBar" Classes="bar" DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" Padding="10,2,6,2">
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <TextBlock x:Name="MessageText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding #MessageText.Text}" />
+        <TextBlock x:Name="StatusText" Grid.Column="1" VerticalAlignment="Center" Margin="12,0" MaxWidth="520" TextTrimming="CharacterEllipsis" Text="Preparing the demo map..." />
+        <StackPanel Grid.Column="2" Orientation="Horizontal">
+          <Button x:Name="ZoomOutButton" Classes="icon" Click="OnZoomOutClick"><look:UiIcon Kind="ZoomOut" /></Button>
+          <Button x:Name="ZoomInButton" Classes="icon" Click="OnZoomInClick"><look:UiIcon Kind="ZoomIn" /></Button>
+          <Button x:Name="ZoomAllButton" Classes="icon" Click="OnZoomAllClick"><look:UiIcon Kind="ZoomAll" /></Button>
         </StackPanel>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-          <Border Classes="separator" />
-          <TextBlock Text="Date" VerticalAlignment="Center" Margin="0,0,6,0" />
-          <ComboBox x:Name="DateBox" Width="240" Margin="0,0,4,0" />
-          <Button x:Name="PreviousDateButton" Content="◀" Margin="0,0,2,0" ToolTip.Tip="Previous date (Page Up)" />
-          <Button x:Name="NextDateButton" Content="▶" ToolTip.Tip="Next date (Page Down)" />
-          <Button x:Name="AllDatesButton" Content="All dates..." Margin="4,0,0,0" ToolTip.Tip="Every date in a list: search, folders, copy or delete several" />
-          <ToggleButton x:Name="HistoryPanelButton" Content="History text" Margin="6,0,0,0" Click="OnHistoryPanelButtonClick"
-                        ToolTip.Tip="Show or hide the panel under the map where you write what happens at each date (F4)" />
-          <ToggleButton x:Name="TimelinePanelButton" Content="Timeline" Margin="4,0,0,0" Click="OnTimelinePanelButtonClick"
-                        ToolTip.Tip="Show or hide the timeline under the map: periods, events and a rulers row (F5)" />
-          <Border Classes="separator" />
-        </StackPanel>
-        <TextBlock x:Name="MessageText" Grid.Column="2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Opacity="0.85" />
-        <TextBlock x:Name="StatusText" Grid.Column="3" VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="420" TextTrimming="CharacterEllipsis" Text="Preparing the demo map..." />
       </Grid>
     </Border>
 
-    <!-- 3b. Also show (0.45.0): a second map mode to look at while painting (MainWindowReferenceMode.cs),
-         on its own line above the status bar: the status bar has no room left at 1280 pixels. -->
-    <Border DockPanel.Dock="Bottom" BorderBrush="#80808080" BorderThickness="0,1,0,0" Padding="8,3">
-      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-        <TextBlock Text="Also show" VerticalAlignment="Center" Margin="0,0,6,0" />
-        <ComboBox x:Name="ReferenceModeBox" Width="170"
-                  ToolTip.Tip="A second map mode to look at while you paint the shown one, for example the terrain while you paint cultures" />
-        <CheckBox x:Name="ReferenceBordersCheck" Content="Borders and names" IsChecked="True" Margin="6,0,0,0"
-                  ToolTip.Tip="Draw the borders between the second map mode's values (purple, dashed) and write the names of its regions" />
-        <TextBlock Text="See-through" VerticalAlignment="Center" Margin="8,0,4,0" />
-        <Slider x:Name="ReferenceBlendSlider" Width="140" Minimum="0" Maximum="100" Value="0" VerticalAlignment="Center"
-                ToolTip.Tip="How strongly the second map mode's colours are laid over the shown ones (0: not at all)" />
-        <CheckBox x:Name="FlagsCheck" Content="Flags" IsChecked="True" Margin="16,0,0,0"
-                  ToolTip.Tip="In the map modes of states, fill each state's provinces with its flag; untick to see the states' colours" />
-      </StackPanel>
+    <!-- 4. The toolbox: icons, names and hover texts are filled in by FillToolbox (MainWindowToolControls.cs). -->
+    <Border x:Name="ToolboxBar" Classes="bar" DockPanel.Dock="Left" BorderThickness="0,0,1,0" Padding="4,6">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="Toolbox">
+          <!-- Provinces that exist. -->
+          <RadioButton x:Name="SelectToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" />
+          <RadioButton x:Name="ShapeToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" />
+          <RadioButton x:Name="TransformToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" />
+          <Border Classes="toolSeparator" />
+          <!-- Making and removing borders. -->
+          <RadioButton x:Name="DrawToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" />
+          <RadioButton x:Name="StraightToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" />
+          <RadioButton x:Name="EraseToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" />
+          <RadioButton x:Name="SplitToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" />
+          <RadioButton x:Name="IslandToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" />
+          <Border Classes="toolSeparator" />
+          <!-- Values. -->
+          <RadioButton x:Name="PaintToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" />
+          <Border Classes="toolSeparator" />
+          <!-- Things on the map. -->
+          <RadioButton x:Name="RiverToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" />
+          <RadioButton x:Name="CityToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" />
+          <Border Classes="toolSeparator" />
+          <!-- The layer of drawings. -->
+          <RadioButton x:Name="CartographyToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" />
+          <Border Classes="toolSeparator" />
+          <!-- Not the map itself: the picture under it, and the view. -->
+          <RadioButton x:Name="BackgroundToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" />
+          <RadioButton x:Name="PanToolButton" Classes="tool" GroupName="Tools" IsChecked="True" Click="OnToolClick" />
+        </StackPanel>
+      </ScrollViewer>
     </Border>
 
-    <!-- 4. The toolbox. -->
-    <Border x:Name="ToolboxBar" DockPanel.Dock="Left" BorderBrush="#80808080" BorderThickness="0,0,1,0" Padding="4,6">
-      <StackPanel x:Name="Toolbox">
-        <RadioButton x:Name="SelectToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="Select / move (S): click or drag round provinces; drag selected ones to move them"><Path Data="{StaticResource SelectIcon}" /></RadioButton>
-        <RadioButton x:Name="ShapeToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="Edit shape (O): move, add and delete the nodes of a province's borders"><Path Data="{StaticResource ShapeIcon}" /></RadioButton>
-        <RadioButton x:Name="TransformToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="Scale and rotate (T): resize or turn the selected provinces"><Path Data="{StaticResource TransformIcon}" /></RadioButton>
-        <Border Classes="toolSeparator" />
-        <RadioButton x:Name="DrawToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="Draw freehand (D)"><Path Data="{StaticResource DrawIcon}" /></RadioButton>
-        <RadioButton x:Name="StraightToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="Draw straight (N): click nodes for a route; the line style makes the border"><Path Data="{StaticResource StraightIcon}" /></RadioButton>
-        <RadioButton x:Name="EraseToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="Erase borders (E)"><Path Data="{StaticResource EraseIcon}" /></RadioButton>
-        <RadioButton x:Name="SplitToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="Split a province into several, with a preview (P)"><Path Data="{StaticResource SplitIcon}" /></RadioButton>
-        <Border Classes="toolSeparator" />
-        <RadioButton x:Name="PaintToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="Paint a value onto provinces (B)"><Path Data="{StaticResource PaintIcon}" /></RadioButton>
-        <Border Classes="toolSeparator" />
-        <RadioButton x:Name="RiverToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="River (R): draw a river, or click one to select it"><Path Data="{StaticResource RiverIcon}" /></RadioButton>
-        <RadioButton x:Name="CityToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="City (C): click to add a city, click or drag one to select or move it"><Path Data="{StaticResource CityIcon}" /></RadioButton>
-        <RadioButton x:Name="IslandToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="Island (I): drag from an island's centre outwards; Re-roll, then Apply"><Path Data="{StaticResource IslandIcon}" /></RadioButton>
-        <Border Classes="toolSeparator" />
-        <RadioButton x:Name="CartographyToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="Cartography (A): draw mountains, trees, coasts... on their own layer"><Path Data="{StaticResource CartographyIcon}" /></RadioButton>
-        <Border Classes="toolSeparator" />
-        <RadioButton x:Name="BackgroundToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="Move image (G): move or resize the background image you trace over"><Path Data="{StaticResource BackgroundIcon}" /></RadioButton>
-        <RadioButton x:Name="PanToolButton" Classes="tool" GroupName="Tools" IsChecked="True" Click="OnToolClick" ToolTip.Tip="Move the view (H). With any tool: right-drag moves the view, the wheel zooms"><Path Data="{StaticResource PanIcon}" /></RadioButton>
-      </StackPanel>
-    </Border>
-
-    <!-- 5. The dock: tabbed panels. -->
-    <Border DockPanel.Dock="Right" Width="300" BorderBrush="#80808080" BorderThickness="1,0,0,0">
+    <!-- 5. The side panel. -->
+    <Border x:Name="SidePanel" Classes="panel" DockPanel.Dock="Right" Width="300" BorderThickness="1,0,0,0">
       <Panel>
-      <!-- The Cartography tool's panel takes the place of the tabs while the tool is in use. -->
-      <interface:CartographyPanel x:Name="CartographySidePanel" IsVisible="False" />
       <TabControl x:Name="DockTabs" Padding="0">
-        <TabItem Header="Attributes" FontSize="14">
+        <TabItem x:Name="SelectionTab" Header="Selection" FontSize="14">
           <DockPanel>
+            <TextBlock x:Name="DateHint" DockPanel.Dock="Top" Margin="8,8,8,0" TextWrapping="Wrap" Opacity="0.7" />
             <interface:FeaturePanel x:Name="FeatureSidePanel" DockPanel.Dock="Top" />
             <interface:AttributePanel x:Name="AttributeSidePanel" />
           </DockPanel>
         </TabItem>
-        <TabItem x:Name="HistoryTab" Header="History" FontSize="14">
-          <StackPanel Margin="10" Spacing="8">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <TextBlock Text="History dates" FontWeight="SemiBold" VerticalAlignment="Center" />
-              <interface:InfoButton Info="Pick the date shown in the bottom bar (or Page Up / Page Down). Values set while a date is shown are valid from that date on." />
-            </StackPanel>
-            <WrapPanel>
-              <Button x:Name="NewDateButton" Content="New date..." Margin="0,0,6,6" />
-              <Button x:Name="ChangeDateButton" Content="Change..." Margin="0,0,6,6" />
-              <Button x:Name="DeleteDateButton" Content="Delete" Margin="0,0,6,6" />
-            </WrapPanel>
-            <TextBlock x:Name="DateHint" TextWrapping="Wrap" Opacity="0.7" />
-          </StackPanel>
+        <TabItem x:Name="AttributesTab" Header="Attributes" FontSize="14">
+          <!-- The list part of AttributeSidePanel (AttributePanel.ListPart). -->
+          <ContentControl x:Name="AttributesPart" />
         </TabItem>
-        <TabItem x:Name="BackgroundTab" Header="Background" FontSize="14">
-          <StackPanel Margin="10" Spacing="8">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <TextBlock Text="Tracing image" FontWeight="SemiBold" VerticalAlignment="Center" />
-              <interface:InfoButton Info="A picture shown under the map, to trace borders over it. A copy is saved beside the map file." />
+        <!-- The same switches as in the View menu: the ticks follow the menu's. -->
+        <TabItem x:Name="DisplayTab" Header="Display" FontSize="14">
+          <ScrollViewer>
+            <StackPanel Margin="10,4,10,10" Spacing="2">
+              <TextBlock Classes="heading" Text="On the map" />
+              <CheckBox x:Name="LegendCheck" Content="Legend" IsChecked="{Binding #LegendMenuCheck.IsChecked, Mode=OneWay}" Click="OnLegendMenuClick" />
+              <CheckBox x:Name="StateCardCheck" Content="State card" IsChecked="{Binding #StatePanelMenuCheck.IsChecked, Mode=OneWay}" Click="OnStatePanelMenuClick" />
+              <CheckBox x:Name="NamesCheck" Content="Region names" IsChecked="{Binding #NamesMenuCheck.IsChecked, Mode=OneWay}" Click="OnNamesMenuClick" />
+              <CheckBox x:Name="SubstatesCheck" Content="Substate names" IsChecked="{Binding #SubstatesShownCheck.IsChecked, Mode=OneWay}" Click="OnSubstatesShownClick" />
+              <CheckBox x:Name="FlagsCheck" Content="Flags" IsChecked="True" />
+              <CheckBox x:Name="CartographyCheck" Content="Cartography" IsChecked="{Binding #CartographyMenuCheck.IsChecked, Mode=OneWay}" Click="OnCartographyMenuClick" />
+              <CheckBox x:Name="ImageLayerCheck" Content="Background image" IsChecked="{Binding #ShowImageMenuCheck.IsChecked, Mode=OneWay}" Click="OnShowImageMenuClick" />
+              <StackPanel x:Name="BordersGroup" Spacing="2">
+                <TextBlock Classes="heading" Text="Province borders" />
+                <ComboBox x:Name="BordersBox" HorizontalAlignment="Stretch">
+                  <ComboBoxItem Content="All" />
+                  <ComboBoxItem Content="Faint inside a region" />
+                  <ComboBoxItem Content="Only between regions" />
+                </ComboBox>
+                <Button x:Name="LookButton" Content="Style of names and borders..." Margin="0,6,0,0" Click="OnLookMenuClick" />
+              </StackPanel>
+              <TextBlock Classes="heading" Text="Strength of the colours" />
+              <Slider x:Name="OpacitySlider" Minimum="0" Maximum="1" Value="1" ToolTip.Tip="Lower it to see the background image through the map" />
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Classes="heading" Text="Second map mode" />
+                <interface:InfoButton Margin="0,6,0,0" Info="Another map mode to look at under the one you work on, for example the terrain while you paint cultures." />
+              </StackPanel>
+              <ComboBox x:Name="ReferenceModeBox" HorizontalAlignment="Stretch" />
+              <CheckBox x:Name="ReferenceBordersCheck" Content="Its borders and names" IsChecked="True" />
+              <StackPanel x:Name="ReferenceBlendGroup">
+                <TextBlock Text="Strength of its colours" Margin="0,4,0,0" />
+                <Slider x:Name="ReferenceBlendSlider" Minimum="0" Maximum="100" Value="0" />
+              </StackPanel>
             </StackPanel>
-            <WrapPanel>
-              <Button x:Name="ImageButton" Content="Choose image..." Margin="0,0,6,6" Click="OnImageClick"
-                      ToolTip.Tip="Shows a picture in place of the image shown now (kept images stay)" />
-              <Button x:Name="MoveImageButton" Content="Move or resize..." Margin="0,0,6,6" Click="OnMoveImageClick" ToolTip.Tip="Picks the Move image tool (G)" />
-              <Button x:Name="RemoveImageButton" Content="Remove" Margin="0,0,6,6" Click="OnRemoveImageClick"
-                      ToolTip.Tip="Removes the image shown; the next kept image is shown instead" />
-            </WrapPanel>
-            <TextBlock Text="Several images" Margin="0,6,0,0" />
-            <WrapPanel>
-              <Button x:Name="AddImageButton" Content="Add image..." Margin="0,0,6,6" Click="OnAddImageClick"
-                      ToolTip.Tip="Adds another image and shows it; the one shown now is kept with the map" />
-              <Button x:Name="NextImageButton" Content="Next image" Margin="0,0,6,6" Click="OnNextImageClick"
-                      ToolTip.Tip="Shows the next kept image (one is shown at a time)" />
-            </WrapPanel>
-            <TextBlock x:Name="ImagesText" TextWrapping="Wrap" Opacity="0.7" />
-            <CheckBox x:Name="ShowImageCheck" Content="Show the image" IsChecked="True"
-                      ToolTip.Tip="Hide the image for a moment without removing it (also in View)" />
-            <TextBlock Text="Strength of the map colours" Margin="0,6,0,0" />
-            <Slider x:Name="OpacitySlider" Minimum="0" Maximum="1" Value="1" />
-          </StackPanel>
+          </ScrollViewer>
         </TabItem>
       </TabControl>
+        <!-- The Cartography tool's settings take the place of the tabs while the tool is in use (MainWindowCartography.cs). -->
+        <interface:CartographyPanel x:Name="CartographySidePanel" IsVisible="False" />
       </Panel>
     </Border>
 
-    <!-- 6. The map, and under it the history panel (0.46.0, MainWindowHistoryPanel.cs): hidden until
-         View > "Show the history text" (F4); then half of the height, the line between them can be dragged. -->
-    <!-- 7. Under both, the timeline panel (0.47.0, MainWindowTimelinePanel.cs): hidden until
-         View > "Show the timeline" (F5); its own grid row, so it works with or without the history panel. -->
+    <!-- 6. The map, and under it the history text (MainWindowHistoryPanel.cs), then the timeline
+         (MainWindowTimelinePanel.cs), each with a line that can be dragged; both hidden at first. -->
     <Grid x:Name="MapHistoryAndTimeline" RowDefinitions="*,Auto,Auto">
       <Grid x:Name="MapAndHistory" Grid.Row="0" RowDefinitions="*,Auto,Auto">
         <Panel Grid.Row="0">
           <rendering:MapView x:Name="MapArea" />
           <interface:LegendBox x:Name="Legend" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" />
-          <!-- The state panel (0.39.0): the selected province's state, its flag and ruler (StatePanel.cs). -->
           <interface:StatePanel x:Name="MapStatePanel" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" />
         </Panel>
         <GridSplitter x:Name="HistorySplitter" Grid.Row="1" Height="5" ResizeDirection="Rows" IsVisible="False"
-                      Background="#80808080" />
-        <interface:HistoryPanel x:Name="HistoryPane" Grid.Row="2" IsVisible="False" MinHeight="80" />
+                      Background="{DynamicResource LineBrush}" />
+        <Border Grid.Row="2" Classes="panel"><interface:HistoryPanel x:Name="HistoryPane" IsVisible="False" MinHeight="80" /></Border>
       </Grid>
       <GridSplitter x:Name="TimelineSplitter" Grid.Row="1" Height="5" ResizeDirection="Rows" IsVisible="False"
-                    Background="#80808080" />
-      <interface:TimelinePanel x:Name="TimelinePane" Grid.Row="2" IsVisible="False" MinHeight="120" />
+                    Background="{DynamicResource LineBrush}" />
+      <Border Grid.Row="2" Classes="panel"><interface:TimelinePanel x:Name="TimelinePane" IsVisible="False" MinHeight="120" /></Border>
     </Grid>
   </DockPanel>
 </Window>

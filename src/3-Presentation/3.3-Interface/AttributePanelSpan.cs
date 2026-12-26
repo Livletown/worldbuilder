@@ -41,16 +41,14 @@ public sealed partial class AttributePanel
         StackPanel area = new StackPanel { Spacing = 4, Margin = new Avalonia.Thickness(0, 8, 0, 0) };
         bool hasDates = session!.Editor.Timed.Timeline.Dates.Count > 0;
         bool hasAttribute = SpanDraft.Attributes(session.Editor.Timed.Starting).Count > 0;
-        Button button = new Button { Content = "Set a value over dates...", IsEnabled = hasDates && hasAttribute };
-        button.Click += async (sender, e) => await AskSpanAsync(selected);
-        area.Children.Add(button);
         if (!hasDates || !hasAttribute)
         {
-            area.Children.Add(!hasDates
-                ? InfoButton.Line("Add dates first, with New date...", "A value can then hold from one date until another.", 0.7)
-                : InfoButton.Line("Not for group families.", "Group families cannot be set over dates. Create a category, number, text or yes/no attribute to use this.", 0.7));
+            return area;  // nothing could be set: a button that never works would only puzzle
         }
 
+        Button button = new Button { Content = "Set between dates..." };
+        button.Click += async (sender, e) => await AskSpanAsync(selected);
+        area.Children.Add(button);
         return area;
     }
 
@@ -80,7 +78,7 @@ public sealed partial class AttributePanel
         List<string> existing = provinceIds.FindAll(Exists);
         if (existing.Count == 0)
         {
-            StatusMessage?.Invoke(this, "Set value over dates: the selected provinces and cities no longer exist.");
+            StatusMessage?.Invoke(this, "Set between dates: the selected provinces and cities no longer exist.");
             return null;
         }
 

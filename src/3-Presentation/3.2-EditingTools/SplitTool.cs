@@ -22,6 +22,7 @@ using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Splitting;
 using Worldbuilder.Model.TerrainStyles;
+using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.Rendering;
 
 namespace Worldbuilder.Presentation.EditingTools;
@@ -178,7 +179,7 @@ public sealed partial class SplitTool : IMapTool
         }
 
         string skipped = command.SkippedLines == 0 ? string.Empty : " (" + command.SkippedLines + " border pieces could not be drawn)";
-        StatusMessage?.Invoke(this, "Split " + oldName + " into " + command.MadeProvinceIds.Count + " provinces" + skipped + ". Undo takes it back.");
+        StatusMessage?.Invoke(this, "Split " + oldName + " into " + CountWords.Of(command.MadeProvinceIds.Count, "province") + skipped + ". Undo takes it back.");
         Start(null);
         return true;
     }
@@ -232,7 +233,7 @@ public sealed partial class SplitTool : IMapTool
 
         if (settings.Method != SplitMethod.GrowFromCentres)
         {
-            StatusMessage?.Invoke(this, "Cuts ignore pinned centres: choose \"Grow from centres\" to pin them.");
+            StatusMessage?.Invoke(this, "Cuts ignore placed centres: choose \"Natural\" to use them.");
         }
 
         pins.Add(new PinnedCentre(where, null));

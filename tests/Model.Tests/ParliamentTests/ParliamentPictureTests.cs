@@ -53,7 +53,7 @@ public sealed class ParliamentPictureTests
         Assert.Contains("value:at-motto", ParliamentModes.KeysOf(book, "value:at-motto"));  // hidden, but chosen
         Assert.Equal("Faith", ParliamentModes.NameOf(book, "value:at-faith"));
         Assert.Equal("Members", ParliamentModes.NameOf(book, "person"));
-        Assert.Equal("Lineages", ParliamentModes.NameOf(book, "lineage"));
+        Assert.Equal("Dynasties", ParliamentModes.NameOf(book, "lineage"));
 
         // Nothing chosen, or an attribute that is gone: the first character attribute shown; none at all: lineages.
         Assert.Equal("value:at-faith", ParliamentModes.Resolve(book, ""));
@@ -93,7 +93,7 @@ public sealed class ParliamentPictureTests
         Assert.Equal(new[] { "5", "10", "40", "90" }, prestige.Groups.Select(g => g.Label).ToArray());
 
         ParliamentPicture houses = ParliamentPicture.Make(book, CouncilBy("lineage"), 1060);
-        Assert.Equal(new[] { "Capet", "(no lineage)" }, houses.Groups.Select(g => g.Label.Replace("House ", "", System.StringComparison.Ordinal)).ToArray());
+        Assert.Equal(new[] { "Capet", "(no dynasty)" }, houses.Groups.Select(g => g.Label.Replace("House ", "", System.StringComparison.Ordinal)).ToArray());
         Assert.Equal(new MapColour(10, 20, 30), houses.Groups[0].Colour);
 
         ParliamentPicture people = ParliamentPicture.Make(book, CouncilBy("person"), 1060);

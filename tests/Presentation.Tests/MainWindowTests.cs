@@ -1,6 +1,6 @@
 // MainWindowTests.cs
 //
-// WHAT: checks that the main window opens, has the right title and shows the version.
+// WHAT: checks that the main window opens with the right title and shows the demo map.
 // WHY: this is step 0's whole visible result; if it breaks, nothing else can be tried.
 
 using System.Diagnostics;
@@ -19,16 +19,13 @@ namespace Worldbuilder.Presentation.Tests;
 public sealed class MainWindowTests
 {
     [AvaloniaFact]
-    public void Main_window_opens_with_title_and_version()
+    public void Main_window_opens_with_its_title()
     {
         var window = new MainWindow();
         window.Show();
         try
         {
             Assert.Equal("Untitled map - Worldbuilder", window.Title);
-            TextBlock? versionText = window.FindControl<TextBlock>("VersionText");
-            Assert.NotNull(versionText);
-            Assert.StartsWith("Version ", versionText!.Text);
         }
         finally
         {

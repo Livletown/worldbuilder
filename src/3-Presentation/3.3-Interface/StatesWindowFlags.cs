@@ -47,7 +47,7 @@ public sealed partial class StatesWindow
     private Control MakeFlagsArea(PoliticalState state)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
-        area.Children.Add(InfoButton.Beside(new TextBlock { Text = "Flags:", FontWeight = FontWeight.SemiBold }, "A flag fills the state's provinces on the map, and is shown in the legend and in the side panel."));
+        area.Children.Add(InfoButton.Beside(new TextBlock { Text = "Flags:", FontWeight = FontWeight.SemiBold }, "A flag fills the state's provinces on the map, and is shown in the legend and in the Selection tab."));
         CharacterBook book = session.Editor.Characters;
         List<StateFlag> flags = book.FlagsOf(state.Id);
         double at = FunctionMapModes.NumberLookedAt(CharactersWindow.ShownNumber(session.Editor));

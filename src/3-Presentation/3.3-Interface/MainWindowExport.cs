@@ -159,7 +159,7 @@ public sealed partial class MainWindow
         return shown >= 0 && shown < modes.Count ? modes[shown].Name : "Provinces";
     }
 
-    // The shown date's label; "Starting values" before the first date; "" when the map has no dates.
+    // The shown date's label; "Start" before the first date; "" when the map has no dates.
     private string ShownDateLabel()
     {
         if (session == null || session.Editor.Timed.Timeline.Dates.Count == 0)
@@ -168,6 +168,6 @@ public sealed partial class MainWindow
         }
 
         HistoryDate? date = session.Editor.Timed.Timeline.Find(session.Editor.ShownDateId);
-        return date == null ? "Starting values" : date.Label;
+        return date == null ? "Start" : date.Label;
     }
 }

@@ -84,7 +84,7 @@ public sealed class SplitProvinceCommand : IMapCommand, IMakesRecipes
 
         if (!SameOutlines(map.OutlinesOf(plan.ProvinceId), plan.Outlines))
         {
-            return "The province changed since the preview was made. Press Re-roll to plan the split again.";
+            return "The province changed since the preview was made. Press Shuffle to plan the split again.";
         }
 
         string oldName = map.GetProvince(plan.ProvinceId).Name;

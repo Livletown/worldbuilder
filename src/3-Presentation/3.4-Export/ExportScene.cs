@@ -34,7 +34,7 @@ namespace Worldbuilder.Presentation.Export;
 public sealed class ExportScene
 {
     /// <summary>The label used for the values before the first date.</summary>
-    public const string StartingValuesLabel = "Starting values";
+    public const string StartingValuesLabel = "Start";
 
     // The values at each date already asked for (key "" = starting values):
     // working them out takes a moment on a big map, and a picture asks

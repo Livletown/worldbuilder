@@ -136,7 +136,7 @@ public sealed class MoveGroupToFamilyCommand : ITimeCommand
 
         if (target == null || target.Kind != AttributeKind.Groups)
         {
-            return "Choose another group family.";
+            return "Choose other nested groups.";
         }
 
         if (target.Id == source.Id)

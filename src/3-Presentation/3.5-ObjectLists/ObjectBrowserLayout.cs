@@ -18,6 +18,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.ObjectLists;
 
@@ -155,7 +156,7 @@ public sealed partial class ObjectBrowser
             buttons.Children.Add(selectAll);
         }
 
-        Button actions = new Button { Content = "Actions ▾" };
+        Button actions = new Button { Content = UiIcon.WordsWithArrow("Actions") };
         ToolTip.SetTip(actions, "Folders, copy, paste, remove... Also with a right-click on the list.");
         actions.Click += (sender, e) => OpenMenu(actions);  // ObjectBrowserActions.cs
         buttons.Children.Add(actions);
@@ -170,7 +171,7 @@ public sealed partial class ObjectBrowser
         StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(entry.Depth * IndentWidth, 0, 0, 0) };
         if (entry.Row == null)
         {
-            Button fold = PlainButton(entry.IsFolded ? "▸" : "▾", entry.IsFolded ? "Unfold" : "Fold");
+            Button fold = UiIcon.ButtonWith(entry.IsFolded ? "Next" : "Down", entry.IsFolded ? "Unfold" : "Fold", 10);
             fold.Click += (sender, e) => AfterClick(() => SetFolded(entry, !entry.IsFolded));
             line.Children.Add(fold);
             string hidden = entry.Folder?.Hidden == true ? " (hidden)" : "";
@@ -181,8 +182,7 @@ public sealed partial class ObjectBrowser
         ObjectRow row = entry.Row;
         if (kind.HasStars)
         {
-            Button star = PlainButton(row.Favourite ? "★" : "☆", row.Favourite ? "Favourite: click to take the star away" : "Click to make it a favourite (shown first)");
-            star.Foreground = row.Favourite ? Brushes.Goldenrod : Brushes.Gray;
+            Button star = UiIcon.StarButton(row.Favourite);
             star.Click += (sender, e) => StarClicked?.Invoke(this, row);
             line.Children.Add(star);
         }
@@ -191,7 +191,7 @@ public sealed partial class ObjectBrowser
         {
             line.Children.Add(new Border
             {
-                Width = 14, Height = 14, BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1),
+                Width = 14, Height = 14, [!Border.BorderBrushProperty] = UiColours.Live(UiColours.SwatchLineBrush), BorderThickness = new Thickness(1),
                 Background = new SolidColorBrush(Color.FromRgb(colour.Red, colour.Green, colour.Blue)),
             });
         }
@@ -208,14 +208,6 @@ public sealed partial class ObjectBrowser
     private static TextBlock Words(string text, double opacity, FontWeight weight)
     {
         return new TextBlock { Text = text, Opacity = opacity, FontWeight = weight, VerticalAlignment = VerticalAlignment.Center };
-    }
-
-    // A small button without a frame, for the star and the folding sign.
-    private static Button PlainButton(string sign, string tip)
-    {
-        Button button = new Button { Content = sign, Padding = new Thickness(4, 0), Background = Brushes.Transparent, BorderThickness = new Thickness(0) };
-        ToolTip.SetTip(button, tip);
-        return button;
     }
 
     // Runs something once the current click is over: a control must not be removed while it handles its click.

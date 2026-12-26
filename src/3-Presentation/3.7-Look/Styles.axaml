@@ -1,0 +1,98 @@
+<!--
+  Styles.axaml (subset 3.7 Look)
+  WHAT: how the shared pieces of the interface look: problem texts, bars,
+  icon buttons, the toolbox, the lines between groups, headings, cards.
+  A control takes one with Classes="icon" (layouts) or Classes.Add("icon").
+  WHY: the same piece looks the same in every window, and a theme can
+  restyle it here.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:look="using:Worldbuilder.Presentation.Look">
+  <!-- A text that says what is wrong. -->
+  <Style Selector="TextBlock.problem">
+    <Setter Property="Foreground" Value="{DynamicResource ProblemTextBrush}" />
+  </Style>
+  <!-- The title of a group of settings. -->
+  <Style Selector="TextBlock.heading">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Margin" Value="0,8,0,2" />
+  </Style>
+  <!-- The menu, the bars, the toolbox. -->
+  <Style Selector="Border.bar">
+    <Setter Property="Background" Value="{DynamicResource BarBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+  </Style>
+  <Style Selector="Border.panel">
+    <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+  </Style>
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource CardLineBrush}" />
+  </Style>
+  <!-- The thin lines between groups: upright in a bar, flat in the toolbox. -->
+  <Style Selector="Border.separator">
+    <Setter Property="Width" Value="1" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Margin" Value="8,0" />
+    <Setter Property="Background" Value="{DynamicResource LineBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.toolSeparator">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Margin" Value="4,4" />
+    <Setter Property="Background" Value="{DynamicResource LineBrush}" />
+  </Style>
+  <!-- A button showing only an icon: a frame appears under the mouse. -->
+  <Style Selector="Button.icon, ToggleButton.icon">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Padding" Value="5" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.icon:pointerover /template/ ContentPresenter, ToggleButton.icon:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+  </Style>
+  <Style Selector="Button.icon:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="ToggleButton.icon:checked /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ChosenBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ChosenLineBrush}" />
+  </Style>
+  <!-- A name that opens something when clicked. -->
+  <Style Selector="Button.link">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource LinkBrush}" />
+  </Style>
+  <!-- A tool of the toolbox: its icon, and its name when names are shown. -->
+  <Style Selector="RadioButton.tool">
+    <Setter Property="Template">
+      <ControlTemplate TargetType="RadioButton">
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                CornerRadius="4" Padding="6,5">
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" HorizontalAlignment="Left" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Margin" Value="0,1" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="RadioButton.tool:pointerover">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+  </Style>
+  <Style Selector="RadioButton.tool:checked">
+    <Setter Property="Background" Value="{DynamicResource ChosenBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ChosenLineBrush}" />
+  </Style>
+</Styles>

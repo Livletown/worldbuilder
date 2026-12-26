@@ -158,7 +158,7 @@ public sealed partial class AddIslandsCommand : IMapCommand, IMakesRecipes
                     // refused. Refusing the whole command lets MapEditor put
                     // the map back exactly as it was (nothing half done).
                     return "Island " + (i + 1) + " could not be split into " + plan.ProvinceCounts[i]
-                        + " provinces (" + refused + ") Try fewer provinces or Re-roll.";
+                        + " provinces (" + refused + ") Try fewer provinces or Shuffle.";
                 }
             }
         }

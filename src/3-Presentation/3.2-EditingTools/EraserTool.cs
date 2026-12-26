@@ -28,6 +28,7 @@ using Avalonia;
 using Avalonia.Media;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.Rendering;
 
 namespace Worldbuilder.Presentation.EditingTools;
@@ -164,7 +165,7 @@ public sealed partial class EraserTool : IMapTool
         underCursor = FindUnder(screen);
         StatusMessage?.Invoke(this, result.WasDone
             ? (toErase.Count == 1 ? "Border erased. " : toErase.Count + " borders erased. ")
-                + editor.Map.ProvinceCount.ToString("N0") + " provinces."
+                + CountWords.Of(editor.Map.ProvinceCount, "province") + "."
             : "Not erased: " + result.RefusalReason);
     }
 

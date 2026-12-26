@@ -12,7 +12,6 @@
 // at first; a height dragged with its splitter is kept while it is hidden.
 
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -70,17 +69,5 @@ public sealed partial class MainWindow
     private void OnTimelinePanelButtonClick(object? sender, RoutedEventArgs e)
     {
         ShowTimelinePanel(!TimelinePane.IsVisible);
-    }
-
-    // F5 shows or hides the panel (called by OnKeyDown, MainWindowShortcuts.cs; also while typing).
-    private bool TryTimelinePanelKey(KeyEventArgs e)
-    {
-        if (e.Key != Key.F5 || e.KeyModifiers != KeyModifiers.None)
-        {
-            return false;
-        }
-
-        ShowTimelinePanel(!TimelinePane.IsVisible);
-        return true;
     }
 }

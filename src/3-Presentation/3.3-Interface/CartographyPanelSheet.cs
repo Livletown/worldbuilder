@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using Avalonia.Controls;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Cartography;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -49,7 +50,7 @@ public sealed partial class CartographyPanel
     private Control MakeSheetPart()
     {
         StackPanel part = new StackPanel { Spacing = 6 };
-        part.Children.Add(new Avalonia.Controls.Border { Height = 1, Background = Avalonia.Media.Brushes.Gray, Opacity = 0.4 });
+        part.Children.Add(new Avalonia.Controls.Border { Height = 1, [!Avalonia.Controls.Border.BackgroundProperty] = UiColours.Live(UiColours.LineBrush) });
         part.Children.Add(Title("Whole layer"));
         part.Children.Add(strengthRow);
         part.Children.Add(InfoButton.Beside(scaleRow, "The size of coasts, frame, towns and of what you draw next. What is already drawn keeps its size."));

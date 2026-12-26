@@ -15,10 +15,8 @@
 // WHY SHAPES ON A CANVAS (not one big picture): each box is a control, so
 // it can be clicked, and the canvas grows with the tree inside a scroller.
 //
-// WHY FIXED COLOURS (not the theme's): the boxes are white in every theme,
-// so their text is always dark (LegendBox.TextColour). Left to the theme,
-// it turned white in dark mode and the boxes looked empty. The lines are a
-// middle grey that shows both on a white and on a black window.
+// WHY THE COLOURS OF CARDS (UiColours.Card...): a box and its text change
+// together with the theme, so the text is always readable on its box.
 
 using System;
 using System.Collections.Generic;
@@ -32,6 +30,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -50,12 +49,6 @@ public sealed class FamilyTreeDrawing
     private const double SlotWidth = 180;    // box width plus the gap between boxes
     private const double RowHeight = 110;    // box height plus the room for lines
     private const double Margin = 30;
-
-    /// <summary>The colour of all text in the boxes: dark, whatever the theme (see the file header).</summary>
-    public static readonly IBrush TextBrush = new SolidColorBrush(LegendBox.TextColour);
-
-    private static readonly IBrush LineBrush = new SolidColorBrush(Color.FromRgb(0x80, 0x80, 0x88));
-    private static readonly IBrush MarriageBrush = new SolidColorBrush(Color.FromRgb(0xB0, 0x40, 0x40));
 
     private readonly Dictionary<string, Point> topLeft = new Dictionary<string, Point>(StringComparer.Ordinal);
 
@@ -127,25 +120,25 @@ public sealed class FamilyTreeDrawing
     private void DrawBox(TreeBox box, Character person, Lineage? lineage, double? shownNumber, Action<string> clicked, Bitmap? portrait)
     {
         StackPanel text = new StackPanel { Spacing = 1, HorizontalAlignment = HorizontalAlignment.Center };
-        text.Children.Add(new TextBlock { Foreground = TextBrush, Text = person.ShownName, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center });
+        text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = person.ShownName, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center });
         string years = person.YearsText + (person.OutOfWedlock ? (person.YearsText.Length > 0 ? " · " : "") + "out of wedlock" : "");
         if (years.Length > 0)
         {
-            text.Children.Add(new TextBlock { Foreground = TextBrush, Text = years, FontSize = 11, Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Center });
+            text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = years, FontSize = 11, Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Center });
         }
 
         bool alive = shownNumber == null || LifeSpan.IsAliveAt(person, shownNumber.Value);
         if (shownNumber != null)
         {
-            text.Children.Add(new TextBlock { Foreground = TextBrush, Text = LifeSpan.InWords(person, shownNumber.Value), FontSize = 11, Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Center });
+            text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = LifeSpan.InWords(person, shownNumber.Value), FontSize = 11, Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Center });
         }
 
         Border frame = new Border
         {
             Width = BoxWidth,
             Height = BoxHeight,
-            Background = Brushes.White,
-            BorderBrush = box.Role == TreeRole.Focus ? Brushes.DarkGoldenrod : LineBrush,
+            [!Border.BackgroundProperty] = UiColours.Live(UiColours.CardBrush),
+            [!Border.BorderBrushProperty] = UiColours.Live(box.Role == TreeRole.Focus ? UiColours.FocusLineBrush : UiColours.TreeLineBrush),
             BorderThickness = new Thickness(box.Role == TreeRole.Focus ? 3 : 1),
             CornerRadius = new CornerRadius(6),
             Opacity = alive ? 1 : 0.55,
@@ -227,7 +220,7 @@ public sealed class FamilyTreeDrawing
         Polyline elbow = new Polyline
         {
             Points = new List<Point> { start, new Point(start.X, middleY), new Point(end.X, middleY), end },
-            Stroke = LineBrush,
+            [!Shape.StrokeProperty] = UiColours.Live(UiColours.TreeLineBrush),
             StrokeThickness = 1.5,
         };
         if (line.Kind == TreeLineKind.Adoptive)
@@ -252,7 +245,7 @@ public sealed class FamilyTreeDrawing
             {
                 StartPoint = new Point(start.X, start.Y + offset),
                 EndPoint = new Point(end.X, end.Y + offset),
-                Stroke = MarriageBrush,
+                [!Shape.StrokeProperty] = UiColours.Live(UiColours.MarriageBrush),
                 StrokeThickness = 1.2,
             });
         }

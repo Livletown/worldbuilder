@@ -26,6 +26,7 @@ using Avalonia.Platform.Storage;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -51,7 +52,7 @@ public sealed partial class MainWindow
         string newName = (category?.Name ?? "Category") + " (states)";
         CommandResult result = session.Editor.Execute(new MakeStatesCommand(categoryId, targetStatesId, StableIds.NewAttributeId(), newName));
         MessageText.Text = result.WasDone
-            ? "Made " + category!.Choices.Count + " states from \"" + category.Name + "\". The category stays until you delete it."
+            ? "Made " + CountWords.Of(category!.Choices.Count, "state") + " from \"" + category.Name + "\". The category stays until you delete it."
             : "No states were made: " + result.RefusalReason;
         return result.WasDone;
     }
@@ -84,8 +85,8 @@ public sealed partial class MainWindow
             return false;
         }
 
-        MessageText.Text = "Exported " + shared.Characters.Characters.Count + " characters and " + CountStates(shared.Attributes)
-            + " states to " + Path.GetFileName(path) + ".";
+        MessageText.Text = "Exported " + CountWords.Of(shared.Characters.Characters.Count, "character") + " and " + CountWords.Of(CountStates(shared.Attributes), "state")
+            + " to " + Path.GetFileName(path) + ".";
         return true;
     }
 
@@ -132,8 +133,8 @@ public sealed partial class MainWindow
 
         // The flags' pictures and the portraits, saved beside this map at the next save.
         session.KeepPictures(shared.Map.Characters, shared.PictureBytes);
-        MessageText.Text = "Imported " + shared.Map.Characters.Characters.Count + " characters and " + CountStates(shared.Map.Attributes)
-            + " states" + (targetStatesId == null ? "" : " into the chosen States attribute (kinds of link with the same name are shared)")
+        MessageText.Text = "Imported " + CountWords.Of(shared.Map.Characters.Characters.Count, "character") + " and " + CountWords.Of(CountStates(shared.Map.Attributes), "state")
+            + (targetStatesId == null ? "" : " into the chosen States attribute (kinds of link with the same name are shared)")
             + ". They own no province here yet: paint them in. Undo takes the import back.";
         return true;
     }
@@ -220,7 +221,7 @@ public sealed partial class MainWindow
         List<string> names = new List<string>();
         foreach (AttributeDefinition category in categories)
         {
-            names.Add(category.Name + " (" + category.Choices.Count + " values)");
+            names.Add(category.Name + " (" + CountWords.Of(category.Choices.Count, "value") + ")");
         }
 
         int picked = await PickOneDialog.AskAsync(this, "Make states", "Which category becomes states?", names, "Next",

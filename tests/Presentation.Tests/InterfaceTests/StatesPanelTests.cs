@@ -20,6 +20,7 @@ using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Presentation.Rendering;
+using Worldbuilder.Presentation.Tests.LookTests;
 using Worldbuilder.Presentation.Tests.RenderingTests;
 using Xunit;
 
@@ -187,7 +188,7 @@ public sealed class StatesPanelTests
         List<string> texts = new List<string>();
         foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(root))
         {
-            if (item is Button button && button.Content is string text)
+            if (item is Button button && ButtonWords.Of(button) is string text)
             {
                 texts.Add(text);
             }
@@ -200,7 +201,7 @@ public sealed class StatesPanelTests
     {
         foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(root))
         {
-            if (item is Button button && button.Content as string == buttonText)
+            if (item is Button button && ButtonWords.Of(button) == buttonText)
             {
                 button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 Dispatcher.UIThread.RunJobs();

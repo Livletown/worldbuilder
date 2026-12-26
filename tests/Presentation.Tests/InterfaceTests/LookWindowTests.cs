@@ -19,6 +19,7 @@ using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Labels;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Presentation.Rendering;
+using Worldbuilder.Presentation.Tests.LookTests;
 using Worldbuilder.Presentation.Tests.RenderingTests;
 using Xunit;
 
@@ -27,7 +28,7 @@ namespace Worldbuilder.Presentation.Tests.InterfaceTests;
 public sealed class LookWindowTests
 {
     [AvaloniaFact]
-    public void Key_K_and_the_View_menu_change_the_maps_look()
+    public void Shift_N_and_the_View_menu_change_the_maps_look()
     {
         MainWindow window = new MainWindow();
         window.Show();
@@ -42,7 +43,7 @@ public sealed class LookWindowTests
             Dispatcher.UIThread.RunJobs();
             long changes = session.Editor.ChangeCount;
 
-            window.KeyPressQwerty(PhysicalKey.K, RawInputModifiers.None);
+            window.KeyPressQwerty(PhysicalKey.N, RawInputModifiers.Shift);
             Dispatcher.UIThread.RunJobs();
             Assert.True(session.Editor.Look.ShowNames);
             Assert.True(view.Painter.Look.ShowNames);
@@ -62,7 +63,7 @@ public sealed class LookWindowTests
             // K again hides the names; Ctrl+K does nothing.
             window.KeyPressQwerty(PhysicalKey.K, RawInputModifiers.Control);
             Assert.True(session.Editor.Look.ShowNames);
-            window.KeyPressQwerty(PhysicalKey.K, RawInputModifiers.None);
+            window.KeyPressQwerty(PhysicalKey.N, RawInputModifiers.Shift);
             Assert.False(session.Editor.Look.ShowNames);
         }
         finally
@@ -161,7 +162,7 @@ public sealed class LookWindowTests
             Button reset = null!;
             foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(look))
             {
-                if (item is Button button && button.Content as string == "Default look")
+                if (item is Button button && ButtonWords.Of(button) == "Default look")
                 {
                     reset = button;
                 }

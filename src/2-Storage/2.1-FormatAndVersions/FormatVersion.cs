@@ -56,7 +56,7 @@ public readonly record struct FormatVersion(int Major, int Minor)
     /// and "substateAttributes" (names of lower states on the map),
     /// 0.57.0 (1.29) the optional character "portrait",
     /// 0.58.0 (1.30) the optional "listFolders" and the "tags" of
-    /// characters and lineages, 0.61.0 (1.31) the optional "cartography"
+    /// characters and lineages, 0.64.0 (1.31) the optional "cartography"
     /// (the layer of drawings in old-map style);
     /// older files are read unchanged).
     /// </summary>

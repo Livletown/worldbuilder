@@ -1,8 +1,8 @@
 // MainWindowDates.cs (subset 3.3 Interface)
 //
 // WHAT: another part of the MainWindow class ("partial class"): the history
-// dates (step 9), in the row of the map mode list:
-//   - the "Date" list: "Starting values (before any date)", then every date
+// dates (step 9), in the command bar and the Map menu:
+//   - the "Date" list: "Start", then every date
 //     in order; picking one shows the map at that date;
 //   - "Previous" and "Next" (keys Page Up and Page Down) step through the dates;
 //   - "New date...", "Change date..." and "Delete date" change the dates
@@ -20,10 +20,10 @@
 
 using System;
 using System.Collections.Generic;
-using Avalonia.Input;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -100,8 +100,6 @@ public sealed partial class MainWindow
             PreviousDateButton.Click += (sender, e) => ShowPreviousDate();
             NextDateButton.Click += (sender, e) => ShowNextDate();
             NewDateButton.Click += async (sender, e) => await AskNewDate();
-            ChangeDateButton.Click += async (sender, e) => await AskChangeDate();
-            DeleteDateButton.Click += async (sender, e) => await AskDeleteDate();
             AllDatesButton.Click += async (sender, e) => await ShowAllDates();
             AllDatesMenuItem.Click += async (sender, e) => await ShowAllDates();
             NewDateMenuItem.Click += async (sender, e) => await AskNewDate();
@@ -148,15 +146,14 @@ public sealed partial class MainWindow
         DateBox.ItemsSource = names;
         DateBox.SelectedIndex = shown;
         fillingDates = false;
-        ChangeDateButton.IsEnabled = shownDate != null;
-        DeleteDateButton.IsEnabled = shownDate != null;
         ChangeDateMenuItem.IsEnabled = shownDate != null;
         DeleteDateMenuItem.IsEnabled = shownDate != null;
         PreviousDateButton.IsEnabled = shownDate != null;
         NextDateButton.IsEnabled = shown < names.Count - 1;
         DateHint.Text = shownDate == null
-            ? "Values set now are starting values."
+            ? "Values set now hold from the start."
             : "Values set now hold from " + shownDate.Label + " on.";
+        DateHint.IsVisible = session != null && !InViewMode && names.Count > 1;  // nothing to say without dates
         LockForViewMode();  // greys the date buttons again in view mode (MainWindowViewMode.cs)
     }
 
@@ -171,30 +168,6 @@ public sealed partial class MainWindow
         int position = DateBox.SelectedIndex - 1;
         IReadOnlyList<HistoryDate> dates = session.Editor.Timed.Timeline.Dates;
         session.Editor.ShowDate(position >= 0 && position < dates.Count ? dates[position].Id : null);
-    }
-
-    // Page Up / Page Down: previous / next date (called by OnKeyDown,
-    // MainWindowToolbar.cs). Not while typing in a box, nor with other keys held.
-    private bool TryDateKey(KeyEventArgs e)
-    {
-        if (IsWritingIn(e.Source) || e.KeyModifiers != KeyModifiers.None)
-        {
-            return false;
-        }
-
-        if (e.Key == Key.PageUp)
-        {
-            ShowPreviousDate();
-            return true;
-        }
-
-        if (e.Key == Key.PageDown)
-        {
-            ShowNextDate();
-            return true;
-        }
-
-        return false;
     }
 
     // "All dates...": the Dates window (DatesWindow.cs), beside the map.
@@ -248,8 +221,8 @@ public sealed partial class MainWindow
         int changes = session.Editor.Timed.Log.CountAt(date.Id);
         if (changes > 0)
         {
-            string question = "Delete the date '" + date.Label + "' and the " + changes
-                + " value change(s) made at it, on provinces and cities? (Undo brings them back.)";
+            string question = "Delete the date '" + date.Label + "' and the " + CountWords.Of(changes, "value")
+                + " set at it? (Undo brings them back.)";
             if (await ChoiceDialog.AskAsync(this, "Delete date", question, "Delete", "Cancel") != 0)
             {
                 return;

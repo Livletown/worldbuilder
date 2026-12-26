@@ -85,7 +85,7 @@ public sealed class RiverEditingToolTests
             Button? editShape = null;
             foreach (Control child in ((StackPanel)panel.Content!).Children)
             {
-                if (child is Button button && (button.Content as string)?.StartsWith("Edit shape") == true)
+                if (child is Button button && (button.Content as string)?.StartsWith("Reshape") == true)
                 {
                     editShape = button;
                 }

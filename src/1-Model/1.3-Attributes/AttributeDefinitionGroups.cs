@@ -52,7 +52,7 @@ public sealed partial class AttributeDefinition
         Family family = new Family(new List<GroupLevel>(levels), new List<ProvinceGroup>(groups), overlapping);
         if (family.Levels.Count == 0)
         {
-            throw new ArgumentException("A group family needs at least one level.", nameof(levels));
+            throw new ArgumentException("Nested groups need at least one level.", nameof(levels));
         }
 
         return new AttributeDefinition(id, name, AttributeKind.Groups, new CategoryChoice[0], null, DefaultYes, DefaultNo, null, extras, family);

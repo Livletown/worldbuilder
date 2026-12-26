@@ -28,7 +28,7 @@ public sealed class DateDialog : Window
 
     private DateDialog(HistoryDate? existing, double suggestedNumber)
     {
-        Title = existing == null ? "New date" : "Change date";
+        Title = existing == null ? "New date" : "Edit date";
         Width = 420;
         SizeToContent = SizeToContent.Height;
         CanResize = false;

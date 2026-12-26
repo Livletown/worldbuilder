@@ -79,7 +79,7 @@ public sealed partial class ObjectBrowser
         }
         else
         {
-            string text = ids.Count == 0 ? "New folder..." : "New folder with the selected " + kind.Noun + "(s)...";
+            string text = ids.Count == 0 ? "New folder..." : "New folder with the selection...";
             actions.Add(new ListAction(text, () => AskNewFolder(SharedFolderId(ids), ids)));
         }
 
