@@ -93,6 +93,11 @@ public sealed partial class MainWindow
         await ChoiceDialog.AskAsync(this, "Keyboard and mouse", ShortcutsText, "Close");
     }
 
+    private async void OnCreditsClick(object? sender, RoutedEventArgs e)
+    {
+        await MusicControl.ShowCreditsAsync(this);
+    }
+
     private async void OnAboutClick(object? sender, RoutedEventArgs e)
     {
         string text = "Worldbuilder " + DescribeVersion() + "\n\n"

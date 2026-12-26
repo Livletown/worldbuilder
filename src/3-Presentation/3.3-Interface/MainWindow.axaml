@@ -291,6 +291,7 @@
         <MenuItem x:Name="ToolsMenu" Header="_Tools" />
         <MenuItem Header="_Help">
           <MenuItem x:Name="ShortcutsMenuItem" Header="_Keyboard and mouse..." Click="OnShortcutsClick" />
+          <MenuItem x:Name="CreditsMenuItem" Header="Music _credits..." Click="OnCreditsClick" />
           <MenuItem x:Name="AboutMenuItem" Header="_About Worldbuilder..." Click="OnAboutClick" />
         </MenuItem>
       </Menu>
@@ -299,6 +300,8 @@
         <Button x:Name="ViewModeBadge" VerticalAlignment="Center" Padding="8,1" IsVisible="False"
                 Content="View mode: click to make changes" FontWeight="SemiBold" Click="OnViewModeMenuClick"
                 ToolTip.Tip="This map can be looked at but not changed. Click (or untick File > View mode) to change it" />
+        <!-- The ambient music player, self-contained: this line can be moved anywhere in the window. -->
+        <interface:MusicControl x:Name="MusicButtons" />
         <TextBlock x:Name="WelcomeText" Text="Worldbuilder" FontWeight="SemiBold" />
         <TextBlock x:Name="VersionText" Opacity="0.6" />
       </StackPanel>

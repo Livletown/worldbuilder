@@ -17,6 +17,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Music;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -49,8 +50,9 @@ public sealed partial class MainWindow : Window
     /// <param name="exporter">Making SVG and PNG pictures (step 11), or null to switch Export off.</param>
     /// <param name="nameLists">Where the name lists of this computer are kept (format 1.17), or null to keep them in memory only.</param>
     /// <param name="lineagePresets">Where the lineage generator's presets are kept, or null to keep them in memory only.</param>
+    /// <param name="music">The ambient music player, or null for a window without music.</param>
     public MainWindow(IMapFiles? files, string? startupFile, IMapExport? exporter = null, INameListStore? nameLists = null,
-        ILineagePresetStore? lineagePresets = null)
+        ILineagePresetStore? lineagePresets = null, MusicPlayer? music = null)
     {
         names = new NameListKeeper(nameLists);
         presets = new LineagePresetKeeper(lineagePresets);
@@ -62,6 +64,7 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         autosaveTimer.Tick += (sender, e) => AutosaveNow();
         Closing += OnClosing;
+        MusicButtons.Player = music;  // the player's buttons (MusicControl.cs)
         VersionText.Text = "Version " + DescribeVersion();
         MapArea.HoveredProvinceChanged += OnHoveredProvinceChanged;
         OpacitySlider.PropertyChanged += OnOpacityChanged;
@@ -93,6 +96,7 @@ public sealed partial class MainWindow : Window
     private void OnOpened(object? sender, EventArgs e)
     {
         DemoMapShown = StartUpAsync(startupFile);
+        MusicButtons.Player?.Start();
     }
 
     private async Task ShowDemoMapAsync()

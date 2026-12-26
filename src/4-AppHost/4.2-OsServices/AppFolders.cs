@@ -37,4 +37,18 @@ public static class AppFolders
     {
         return Path.Combine(AppData(), "Recovery");
     }
+
+    /// <summary>Where the music that comes with the app is.</summary>
+    /// <returns>
+    /// The "music" folder beside the program (put there by the build:
+    /// Worldbuilder.AppHost.csproj). In the macOS app, the folder
+    /// "Contents/Resources/music": Apple wants only programs in
+    /// "Contents/MacOS", so packaging/macos/make-macos.sh moves it.
+    /// </returns>
+    public static string Music()
+    {
+        string program = AppContext.BaseDirectory;
+        string inMacApp = Path.GetFullPath(Path.Combine(program, "..", "Resources", "music"));
+        return Directory.Exists(inMacApp) ? inMacApp : Path.Combine(program, "music");
+    }
 }

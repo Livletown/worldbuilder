@@ -13,7 +13,8 @@ created when that set gets its first code.
 - `Storage.Tests`: reading, writing, checking, upgrading and safely saving map
   files. Every sample map in `samples/` is opened and re-saved here.
   `TestFiles/` holds special files, such as one from a "future" version.
-- `AppHost.Tests`: added when set 4 gets real code.
+- `AppHost.Tests`: the music settings file, and the music files with the
+  native library that reads them.
 
 **Why.** Alban does not read the code while it is written; these checks are
 how a broken rule or feature gets noticed.

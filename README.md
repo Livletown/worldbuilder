@@ -39,12 +39,15 @@ src/
     3.2-EditingTools    pen, selection, split/merge
     3.3-Interface       windows and panels
     3.4-Export          SVG and PNG
+    3.5-ObjectLists     the list used for characters, states, groups...
+    3.6-Music           the ambient music player's rules
   4-AppHost/          4  Runs everything (uses 1, 2, 3)
     4.1-StartupAndWiring  program start, connects screens to storage
     4.2-OsServices        file dialogs, folders
     4.3-Settings          preferences
 tests/                automatic checks (architecture rules, windows)
 packaging/            installers for Windows and macOS
+music/                the ambient music, with its credits and licence
 docs/                 install guide, release steps, step reports
 ```
 
@@ -59,3 +62,5 @@ Rules for anyone (human or AI) changing the code: [CLAUDE.md](CLAUDE.md).
 
 ## Licence
 GPL-3.0-or-later (see [LICENSE](LICENSE)). Maps you make with the app are yours.
+The music in `music/` is by Kevin MacLeod, under its own licence (CC BY 4.0): see
+[music/README.md](music/README.md). Libraries: [docs/THIRD-PARTY-NOTICES.md](docs/THIRD-PARTY-NOTICES.md).

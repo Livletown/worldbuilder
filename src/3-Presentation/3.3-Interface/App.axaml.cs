@@ -11,6 +11,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Worldbuilder.Presentation.Music;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -24,6 +25,7 @@ public sealed class App : Application
     private readonly IMapExport? exporter;
     private readonly INameListStore? nameLists;
     private readonly ILineagePresetStore? lineagePresets;
+    private readonly MusicPlayer? music;
 
     /// <summary>An app without file services (used by tests and design tools): open and save are off.</summary>
     public App()
@@ -36,9 +38,11 @@ public sealed class App : Application
     /// <param name="exporter">Making SVG and PNG pictures (step 11), or null to switch Export off.</param>
     /// <param name="nameLists">Where the name lists of this computer are kept (format 1.17), or null to keep them in memory only.</param>
     /// <param name="lineagePresets">Where the lineage generator's presets are kept, or null to keep them in memory only.</param>
+    /// <param name="music">The ambient music player, or null for an app without music.</param>
     public App(IMapFiles files, string? startupFile, IMapExport? exporter = null, INameListStore? nameLists = null,
-        ILineagePresetStore? lineagePresets = null)
+        ILineagePresetStore? lineagePresets = null, MusicPlayer? music = null)
     {
+        this.music = music;
         this.nameLists = nameLists;
         this.lineagePresets = lineagePresets;
         this.files = files;
@@ -68,7 +72,7 @@ public sealed class App : Application
             // becomes the app's main window when the splash closes.
             StartupSplash startup = new StartupSplash(
                 new SplashWindow(),
-                () => new MainWindow(files, startupFile, exporter, nameLists, lineagePresets),
+                () => new MainWindow(files, startupFile, exporter, nameLists, lineagePresets, music),
                 window => desktop.MainWindow = window,
                 StartupSplash.ShowTime);
             startup.Start();
