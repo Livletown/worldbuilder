@@ -1,6 +1,6 @@
 // SettingsWindow.cs (subset 3.3 Interface)
 //
-// WHAT: Edit > "Settings..." (Ctrl+,): the app's settings on this computer,
+// WHAT: File > "Settings..." (Ctrl+,): the app's settings on this computer,
 // one page per subject: the pages on the left, the page open on the right,
 // as in Inkscape's preferences. Each change counts at once and is kept.
 //   - Appearance: theme, tool names, welcome picture;

@@ -95,8 +95,4 @@
     <Setter Property="Background" Value="{DynamicResource ChosenBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ChosenLineBrush}" />
   </Style>
-  <Style Selector="StackPanel.tool">
-    <Setter Property="Orientation" Value="Horizontal" />
-    <Setter Property="Spacing" Value="8" />
-  </Style>
 </Styles>

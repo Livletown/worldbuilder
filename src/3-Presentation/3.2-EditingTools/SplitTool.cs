@@ -233,7 +233,7 @@ public sealed partial class SplitTool : IMapTool
 
         if (settings.Method != SplitMethod.GrowFromCentres)
         {
-            StatusMessage?.Invoke(this, "Cuts ignore pinned centres: choose \"Natural\" to pin them.");
+            StatusMessage?.Invoke(this, "Cuts ignore placed centres: choose \"Natural\" to use them.");
         }
 
         pins.Add(new PinnedCentre(where, null));

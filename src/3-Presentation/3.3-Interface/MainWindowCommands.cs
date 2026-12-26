@@ -5,8 +5,9 @@
 // runs, the menu entry that shows its keys, and the button whose hover text
 // shows its name and keys.
 //
-// WHY: the keys can be changed in the settings; every place that writes
-// them is filled again from here (ShowShortcutKeys), so none can be wrong.
+// WHY: the keys can be changed in the settings; the menus and the hover
+// texts are filled again from here (ShowShortcutKeys). No other text of the
+// app may name a key of the table: it would be wrong after a change.
 
 using System;
 using System.Collections.Generic;
@@ -100,9 +101,15 @@ public sealed partial class MainWindow
 
         foreach (KeyValuePair<string, Control> entry in buttonsOfCommands)
         {
-            string name = Shortcuts.Find(entry.Key)!.Name;
+            ShortcutCommand command = Shortcuts.Find(entry.Key)!;
+            string name = command.Name;
             string keys = shortcutKeys.WordsOf(entry.Key);
             string tip = keys.Length == 0 ? name : name + " (" + keys + ")";
+            if (command.Hint.Length > 0)
+            {
+                tip += "\n" + command.Hint;
+            }
+
             foreach (ToolWords words in ToolHelp.Tools)
             {
                 if (Shortcuts.IdOf(words.Tool) == entry.Key)

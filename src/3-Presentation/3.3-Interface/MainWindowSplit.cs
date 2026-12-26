@@ -247,7 +247,7 @@ public sealed partial class MainWindow
         }
 
         SplitHint.Text = string.Format(CultureInfo.InvariantCulture,
-            "{0} provinces: smallest {1:N0} km², average {2:N0}, largest {3:N0}. {4} pinned centres.",
+            "{0} provinces: smallest {1:N0} km², average {2:N0}, largest {3:N0}. {4} centres placed by hand.",
             plan.ProvinceCount, smallest, total / plan.ProvinceCount, largest, tool!.Pins.Count);
     }
 

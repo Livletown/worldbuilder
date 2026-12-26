@@ -90,7 +90,7 @@ public sealed partial class StatePanel
             Grid.SetColumn(seats, 1);
             grid.Children.Add(seats);
             Button open = new Button { Content = "Parliament", FontSize = 12, Padding = new Thickness(8, 2), Margin = new Thickness(0, 2) };
-            ToolTip.SetTip(open, "Show its seats as a parliament, coloured by party, faith or house, with a legend");
+            ToolTip.SetTip(open, "Show its seats as a parliament, coloured by party, faith or dynasty, with a legend");
             string functionId = assembly.FunctionId;
             open.Click += (sender, e) => ParliamentRequested?.Invoke(this, functionId);
             Grid.SetRow(open, i);

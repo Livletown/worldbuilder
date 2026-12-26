@@ -2,7 +2,7 @@
 //
 // WHAT: the TIMELINE PANEL (0.47.0, the project owner's request of
 // 9 December 2026, with a picture of a school history frieze): a second
-// panel under the map, hidden until View > "Show the timeline" (F5) or
+// panel under the map, hidden until View > "Show the timeline" or
 // the "Timeline" button opens it:
 //   ┌──────────────────────────────────────────────────────────────────┐
 //   │ Timeline [+ Period] [+ Event at a date] [+ Event from… to…]       │
@@ -44,7 +44,7 @@ public sealed partial class TimelinePanel : UserControl
     private readonly TimelineCanvas canvas = new TimelineCanvas();
     private readonly ComboBox rulersBox = new ComboBox { Width = 200, Focusable = false };
     private readonly List<string?> rulersStateIds = new List<string?>();  // one per line of rulersBox
-    private readonly Button closeButton = UiIcon.ButtonWith("Close", "Close the timeline (F5)");
+    private readonly Button closeButton = UiIcon.ButtonWith("Close", "Close the timeline");
 
     private MapEditor? editor;
     private bool fillingRulers;     // true while the rulers list is refilled (its changes are not the author's)

@@ -27,6 +27,8 @@ public static class KeyText
         ["Back"] = "Backspace",
         ["Escape"] = "Esc",
         ["Return"] = "Enter",
+        ["Add"] = "+ (number pad)",
+        ["Subtract"] = "- (number pad)",
     };
 
     /// <summary>Keys in the form the table uses: Cmd becomes Ctrl.</summary>
@@ -119,6 +121,25 @@ public static class KeyText
     {
         return key == Key.LeftCtrl || key == Key.RightCtrl || key == Key.LeftShift || key == Key.RightShift
             || key == Key.LeftAlt || key == Key.RightAlt || key == Key.LWin || key == Key.RWin || key == Key.CapsLock || key == Key.None;
+    }
+
+    /// <summary>
+    /// True for keys that must stay what they are when pressed alone (or with
+    /// Shift): Space moves the view, Enter and Tab press and pass from one
+    /// button to the next, the arrows move in lists.
+    /// </summary>
+    /// <param name="keys">The keys.</param>
+    /// <returns>True when a shortcut cannot take them.</returns>
+    public static bool IsReserved(KeyGesture keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        if ((keys.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt)) != 0)
+        {
+            return false;
+        }
+
+        return keys.Key == Key.Space || keys.Key == Key.Enter || keys.Key == Key.Tab || keys.Key == Key.Escape
+            || keys.Key == Key.Left || keys.Key == Key.Right || keys.Key == Key.Up || keys.Key == Key.Down;
     }
 
     // "Ctrl+Shift+" for the keys held.

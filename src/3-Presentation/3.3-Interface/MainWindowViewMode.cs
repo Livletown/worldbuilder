@@ -19,7 +19,7 @@
 // only. The real guarantee is in the map editor (MapEditorViewMode.cs,
 // subset 1.5), which refuses every change in view mode, so a button
 // forgotten here (or added later) still cannot change the map: it only
-// says "the map is in view mode" in the status line.
+// says "the map is read-only" in the status line.
 //
 // WHY THE SELECT TOOL STAYS: clicking a province selects it, and the side
 // panel then shows its name and values, its state and its history. That is
@@ -95,6 +95,7 @@ public sealed partial class MainWindow
         }
 
         ShowViewMode();
+        UpdateStatePanel();  // with or without its two buttons
         UpdateButtons();  // the title shows the unsaved change; buttons greyed or not
         FillDates();      // the date buttons (MainWindowDates.cs)
     }
@@ -137,9 +138,9 @@ public sealed partial class MainWindow
     {
         Control[] editingParts =
         {
-            ToolControlsBar, UndoRedoGroup, NewDateButton, EditMenu, ToolsMenu, AttributesTab, NamesCheck, SubstatesCheck, BordersGroup,
+            ToolControlsBar, UndoRedoGroup, NewDateButton, EditMenu, ToolsMenu, AttributesTab, NamesCheck, SubstatesCheck, StateCardCheck, BordersGroup,
             ImportSharedMenuItem,                                                        // File menu
-            NamesMenuItem, SubstatesMenuItem, BordersMenu, LookMenuItem, ModeOrderMenuItem, TagsMenuItem,  // View menu: the saved look
+            StatePanelMenuItem, NamesMenuItem, SubstatesMenuItem, BordersMenu, LookMenuItem, ModeOrderMenuItem, TagsMenuItem,  // View menu: the saved look
             NewAttributeMenuItem, NewStyleMenuItem, ImageMenuItem, MapDatesSeparator, NewDateMenuItem, ChangeDateMenuItem, DeleteDateMenuItem,  // Map menu
             WorldMakeSeparator, MakeStatesMenuItem, NameListsMenuItem,                   // World menu
         };

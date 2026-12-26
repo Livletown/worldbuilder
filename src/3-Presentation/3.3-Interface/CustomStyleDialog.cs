@@ -75,7 +75,7 @@ public sealed class CustomStyleDialog : Window
         TextBox nameBox = new TextBox { Text = draft.DisplayName, PlaceholderText = "For example Desert border" };
         nameBox.TextChanged += (sender, e) => draft.DisplayName = nameBox.Text ?? "";
         content.Children.Add(nameBox);
-        content.Children.Add(InfoButton.Line("Preview:", "Red: a rough stroke. Black: the border made from it. The bar is 100 km long."));
+        content.Children.Add(InfoButton.Line("Preview:", "The straighter line is your stroke, the other the border made from it. The bar is 100 km long."));
         content.Children.Add(new Avalonia.Controls.Border { [!Avalonia.Controls.Border.BorderBrushProperty] = UiColours.Live(UiColours.CardLineBrush), BorderThickness = new Thickness(1), Child = preview, HorizontalAlignment = HorizontalAlignment.Left });
 
         AddHeading(content, "Large bends", "They follow your stroke.");

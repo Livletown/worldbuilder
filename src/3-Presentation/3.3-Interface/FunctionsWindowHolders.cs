@@ -242,7 +242,7 @@ public sealed partial class FunctionsWindow
             Text = number == null ? "" : CharacterDate.NumberText(number.Value),
             PlaceholderText = placeholder,
         };
-        ToolTip.SetTip(box, "A number on the history dates' scale; empty when not known. The end is excluded: a holding to 1050 ends as the next one starts at 1050.");
+        ToolTip.SetTip(box, "A number on the history dates' scale; empty when not known. The end is excluded: someone in office to 1050 leaves as the next one starts at 1050.");
         return box;
     }
 }

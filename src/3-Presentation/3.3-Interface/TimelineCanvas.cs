@@ -47,6 +47,7 @@ public sealed partial class TimelineCanvas : Control
     {
         Focusable = true;
         ClipToBounds = true;
+        ActualThemeVariantChanged += (sender, e) => InvalidateVisual();  // its colours are read while painting
     }
 
     /// <summary>Which years are shown.</summary>

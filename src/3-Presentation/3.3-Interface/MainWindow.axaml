@@ -71,7 +71,7 @@
   </Window.Styles>
 
   <DockPanel>
-    <!-- 1. The menu bar (MainWindowMenu.cs, MainWindowWorldMenu.cs). -->
+    <!-- 1. The menu bar (MainWindowMenu.cs, MainWindowCommands.cs). -->
     <Border Classes="bar" DockPanel.Dock="Top" BorderThickness="0,0,0,1">
       <Grid ColumnDefinitions="*,Auto">
       <Menu x:Name="MainMenu">
@@ -92,6 +92,9 @@
           <MenuItem x:Name="ExportSharedMenuItem" Header="Export c_haracters and states..." Click="OnExportSharedClick" ToolTip.Tip="A small file to import into another map" />
           <MenuItem x:Name="ImportSharedMenuItem" Header="_Import characters and states..." Click="OnImportSharedClick" ToolTip.Tip="From an exported file or from another map" />
           <Separator />
+          <!-- Here and not under Edit, which a read-only map hides. -->
+          <MenuItem x:Name="SettingsMenuItem" Header="Se_ttings..." Click="OnSettingsClick" />
+          <Separator />
           <MenuItem x:Name="CloseMenuItem" Header="_Quit" Click="OnQuitClick" />
         </MenuItem>
         <MenuItem x:Name="EditMenu" Header="_Edit">
@@ -111,8 +114,6 @@
           <MenuItem x:Name="MirrorLeftRightMenuItem" Header="Mirror _left-right" Click="OnMirrorLeftRightClick" />
           <MenuItem x:Name="MirrorUpDownMenuItem" Header="Mirror u_p-down" Click="OnMirrorUpDownClick" />
           <MenuItem x:Name="FreezeMenuItem" Header="_Reset sketch" Click="OnFreezeClick" ToolTip.Tip="The rough line behind each styled border of the selected provinces becomes the border as it is now" />
-          <Separator />
-          <MenuItem x:Name="SettingsMenuItem" Header="_Settings..." Click="OnSettingsClick" />
         </MenuItem>
         <MenuItem Header="_View">
           <MenuItem x:Name="LegendMenuItem" Header="_Legend" Click="OnLegendMenuClick">
@@ -179,7 +180,7 @@
           <MenuItem x:Name="FullScreenMenuItem" Header="Full s_creen" Click="OnFullScreenClick">
             <MenuItem.Icon><CheckBox x:Name="FullScreenMenuCheck" IsChecked="False" IsHitTestVisible="False" /></MenuItem.Icon>
           </MenuItem>
-          <MenuItem x:Name="MusicMenuItem" Header="_Music" Click="OnMusicMenuClick" IsVisible="False">
+          <MenuItem x:Name="MusicMenuItem" Header="Play _music" Click="OnMusicMenuClick" IsVisible="False">
             <MenuItem.Icon><CheckBox x:Name="MusicMenuCheck" IsHitTestVisible="False" /></MenuItem.Icon>
           </MenuItem>
           <Separator />
@@ -306,7 +307,7 @@
             <CheckBox x:Name="RoutesCheckBox" Content="Edit sketch" IsChecked="True" Click="OnSelectOptionClick" />
             <interface:InfoButton Info="A styled border is made from your rough line: its sketch. On: you move the points of the sketch and the border is made again. Off: you move the points of the border itself." />
             <Border Classes="separator" />
-            <Button x:Name="AddNodesButton" Content="Add nodes" Click="OnAddNodesClick" ToolTip.Tip="A node in the middle of each selected segment" />
+            <Button x:Name="AddNodesButton" Content="Add nodes" Click="OnAddNodesClick" />
             <Button x:Name="DeleteNodesButton" Content="Delete nodes" Click="OnDeleteNodesClick" ToolTip.Tip="Junctions, where borders meet, can only be moved" />
             <Border Classes="separator" />
             <Button x:Name="RestyleButton" Content="Apply line style" Click="OnRestyleClick" ToolTip.Tip="Makes the selected borders again in the line style and roughness of the Draw tools" />

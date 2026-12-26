@@ -43,7 +43,7 @@ public sealed partial class FamilySetWindow
     private readonly CheckBox avoidBox = new CheckBox { Content = "No marriages between relatives" };
     private readonly ComboBox kinshipChoice = new ComboBox { Width = 210, IsEnabled = false };
     private readonly ComboBox ruleChoice = new ComboBox { Width = 200, ItemsSource = new[] { "The father's", "The mother's" }, SelectedIndex = 0 };
-    private readonly TextBox labelBox = new TextBox { PlaceholderText = "Word before the names", Text = "House", Width = 200 };
+    private readonly TextBox labelBox = new TextBox { PlaceholderText = "Title of the dynasties", Text = "House", Width = 200 };
 
     // One drop-down list for each category attribute: 0 = none, 1 = drawn for each family, then its choices.
     private readonly List<(AttributeDefinition Attribute, ComboBox Box)> valueChoices = new List<(AttributeDefinition Attribute, ComboBox Box)>();
@@ -73,7 +73,7 @@ public sealed partial class FamilySetWindow
 
         string ruleInfo = "The rule of each new dynasty. The founder is a man for the father's family, a woman for the mother's. When that parent comes from outside, the children join the other parent's family.";
         area.Children.Add(LineageNumbersPanel.Line("Children join the family of", ruleChoice, ruleInfo));
-        area.Children.Add(LineageNumbersPanel.Line("Word before the names", labelBox));
+        area.Children.Add(LineageNumbersPanel.Line("Title of the dynasties", labelBox));
         foreach (AttributeDefinition attribute in session.Editor.Characters.CharacterAttributes)
         {
             if (attribute.Kind == AttributeKind.Category && attribute.Choices.Count > 0)

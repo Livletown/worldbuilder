@@ -81,7 +81,7 @@ public sealed partial class EditingSession
 
         if (style == null)
         {
-            StatusMessage?.Invoke(this, "Choose a style for the Draw tool first (not \"As drawn\"): its style is the one given.");
+            StatusMessage?.Invoke(this, "Pick the Draw tool and choose a line style first (not \"As drawn\"): the border takes that style.");
             return null;
         }
 

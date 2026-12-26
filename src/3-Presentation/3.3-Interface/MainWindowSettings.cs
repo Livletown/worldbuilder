@@ -123,6 +123,6 @@ public sealed partial class MainWindow
     // Map > New attribute...
     private async void OnNewAttributeMenuClick(object? sender, RoutedEventArgs e)
     {
-        await AttributeSidePanel.AskAndCreateAsync();
+        await AttributeSidePanel.AskAndCreateAsync(this);
     }
 }

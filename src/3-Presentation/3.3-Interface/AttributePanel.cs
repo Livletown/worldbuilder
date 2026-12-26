@@ -171,7 +171,13 @@ public sealed partial class AttributePanel : UserControl
     {
         StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         Button create = new Button { Content = "New..." };
-        create.Click += async (sender, e) => await AskAndCreateAsync();
+        create.Click += async (sender, e) =>
+        {
+            if (TopLevel.GetTopLevel(ListPart) is Window owner)
+            {
+                await AskAndCreateAsync(owner);
+            }
+        };
         Button edit = new Button { Content = "Edit..." };
         edit.Click += async (sender, e) => await AskAndChangeAsync();
         Button delete = new Button { Content = "Delete" };
@@ -183,15 +189,16 @@ public sealed partial class AttributePanel : UserControl
     }
 
     /// <summary>Asks for a new attribute in its window, and creates it ("New..." and Map > New attribute...).</summary>
+    /// <param name="owner">The main window. Given, not looked for: the list is in no window while another tab is shown.</param>
     /// <returns>A task that ends when the window is closed.</returns>
-    public async Task AskAndCreateAsync()
+    public async Task AskAndCreateAsync(Window owner)
     {
-        if (session == null || TopLevel.GetTopLevel(ListPart) is not Window owner)
+        if (session == null)
         {
             return;
         }
 
-        AttributeDraft? draft = await AttributeDialog.AskAsync(owner, null, false, session?.Names.Library.ListNames(), folders: session == null ? null : new DraftFolders(session.Editor.Folders, session.ListMemoryOf));
+        AttributeDraft? draft = await AttributeDialog.AskAsync(owner, null, false, session.Names.Library.ListNames(), folders: new DraftFolders(session.Editor.Folders, session.ListMemoryOf));
         if (draft != null)
         {
             CreateAttribute(draft);

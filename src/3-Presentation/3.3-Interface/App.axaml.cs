@@ -76,7 +76,7 @@ public sealed class App : Application
         {
             if (!preferences.Current.Splash)
             {
-                desktop.MainWindow = new MainWindow(files, startupFile, exporter, nameLists, lineagePresets, preferences);
+                desktop.MainWindow = MakeMainWindow();
                 base.OnFrameworkInitializationCompleted();
                 return;
             }
@@ -85,12 +85,18 @@ public sealed class App : Application
             // becomes the app's main window when the splash closes.
             StartupSplash startup = new StartupSplash(
                 new SplashWindow(),
-                () => new MainWindow(files, startupFile, exporter, nameLists, lineagePresets, preferences, music),
+                MakeMainWindow,
                 window => desktop.MainWindow = window,
                 StartupSplash.ShowTime);
             startup.Start();
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    // One place for both ways to start, so neither can forget a part (the music, for example).
+    private MainWindow MakeMainWindow()
+    {
+        return new MainWindow(files, startupFile, exporter, nameLists, lineagePresets, preferences, music);
     }
 }

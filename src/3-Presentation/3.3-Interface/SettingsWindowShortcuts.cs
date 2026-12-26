@@ -8,7 +8,7 @@
 // KEYS ALREADY USED: they go to the command just changed, and the other
 // one is left without keys; the page says so. WHY NOT REFUSE: the user would
 // have to find the other command, empty it, then come back.
-// Refused: the digits and Esc, which are fixed (Shortcuts.cs).
+// Refused: the digits, and keys needed by every window (KeyText.IsReserved).
 
 using System;
 using System.Collections.Generic;
@@ -44,6 +44,7 @@ public sealed partial class SettingsWindow
         Button reset = new Button { Content = "Reset all" };
         reset.Click += (sender, e) =>
         {
+            waitingFor = null;
             keeper.Change(now => now with { Keys = new Dictionary<string, string>() });
             keyNote.Text = "All shortcuts are as at first.";
             ShowKeys();
@@ -121,6 +122,11 @@ public sealed partial class SettingsWindow
             return;  // Ctrl or Shift alone: another key follows
         }
 
+        if (e.Key == Key.F4 && e.KeyModifiers == KeyModifiers.Alt)
+        {
+            return;  // Windows closes the window with these keys
+        }
+
         e.Handled = true;
         string id = waitingFor;
         KeyGesture keys = KeyText.Normal(e.Key, e.KeyModifiers);
@@ -133,6 +139,10 @@ public sealed partial class SettingsWindow
         {
             waitingFor = null;
             SetKeys(id, "");
+        }
+        else if (KeyText.IsReserved(keys))
+        {
+            keyNote.Text = KeyText.Describe(KeyText.Write(keys)) + " cannot be a shortcut alone: press other keys.";
         }
         else if (MapModeList.PositionOfKey(e.Key) >= 0 && (keys.KeyModifiers & KeyModifiers.Control) == 0)
         {

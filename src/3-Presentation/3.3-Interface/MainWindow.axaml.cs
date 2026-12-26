@@ -66,6 +66,7 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         autosaveTimer.Tick += (sender, e) => AutosaveNow();
         Closing += OnClosing;
+        PropertyChanged += OnWindowPropertyChanged;  // MainWindowMenu.cs
         ConnectMusic(music);  // MainWindowSettings.cs
         MapArea.HoveredProvinceChanged += OnHoveredProvinceChanged;
         OpacitySlider.PropertyChanged += OnOpacityChanged;

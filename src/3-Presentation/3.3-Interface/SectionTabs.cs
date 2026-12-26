@@ -31,6 +31,9 @@ public sealed class SectionTabs : StackPanel
     private readonly TabStrip names = new TabStrip();
     private readonly List<StackPanel> parts = new List<StackPanel>();
 
+    // True from the moment a part is shown until its boxes have been drawn.
+    private bool partJustShown;
+
     /// <summary>Creates the row of names, without parts yet.</summary>
     /// <param name="choice">Which part is shown; the same object each time the window makes its details again.</param>
     public SectionTabs(SectionChoice choice)
@@ -38,7 +41,16 @@ public sealed class SectionTabs : StackPanel
         ArgumentNullException.ThrowIfNull(choice);
         this.choice = choice;
         Children.Add(names);
-        names.SelectionChanged += (sender, e) => ShowChosen();
+
+        // The boxes of a part tell of their text when they are first shown: that is no edit either.
+        AddHandler(TextBox.TextChangedEvent, (sender, e) => e.Handled = e.Handled || partJustShown);
+        AddHandler(SelectingItemsControl.SelectionChangedEvent, (sender, e) => e.Handled = e.Handled || partJustShown);
+        AddHandler(ToggleButton.IsCheckedChangedEvent, (sender, e) => e.Handled = e.Handled || partJustShown);
+        names.SelectionChanged += (sender, e) =>
+        {
+            ShowChosen();
+            e.Handled = true;  // looking at another part changes nothing in the map: the window must not take it for an edit (ToolWindows.WatchEdits)
+        };
     }
 
     /// <summary>Adds a part.</summary>
@@ -76,6 +88,8 @@ public sealed class SectionTabs : StackPanel
     // only a choice made once every part exists is remembered, by the click.
     private void ShowChosen()
     {
+        partJustShown = true;
+        ToolWindows.AfterFilling(() => partJustShown = false);
         int chosen = names.SelectedIndex;
         for (int i = 0; i < parts.Count; i++)
         {

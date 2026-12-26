@@ -2,7 +2,7 @@
 //
 // WHAT: the table of every command that has, or can be given, a keyboard
 // shortcut: its name in the settings file, its group and name on screen and
-// its usual keys. ShortcutKeys, below, adds the user's own choices (Edit >
+// its usual keys. ShortcutKeys, below, adds the user's own choices (File >
 // Settings > Shortcuts) and answers "which command are these keys?".
 //
 // WHY ONE TABLE: the keys were written in the code of ten files, in the
@@ -15,10 +15,14 @@
 //   - Shift and a letter shows or hides something on the map;
 //   - Ctrl and a letter does something, as in other programs;
 //   - F1 to F12 open a window or a panel.
+// A command may have more keys that work too ("Second"): Backspace beside
+// Delete, or Ctrl and "+". They belong to the usual keys: once the user has
+// chosen keys for a command, only those count.
 // The digits (map modes) and Escape are fixed: they are not in the table.
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia.Input;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -28,9 +32,10 @@ namespace Worldbuilder.Presentation.Interface;
 /// <param name="Group">The group it is listed under.</param>
 /// <param name="Name">Its name on screen.</param>
 /// <param name="Keys">Its usual keys, "" for none. Example: "Ctrl+S".</param>
-/// <param name="Second">Other keys that always work too, or "". Example: "Ctrl+Shift+Z" for Redo.</param>
+/// <param name="Second">Other keys that work as long as the user has not chosen their own, separated by spaces, or "". Example: "Ctrl+Shift+Z" for Redo.</param>
 /// <param name="WhileTyping">True when it also works while a text is being typed (files, undo, panels).</param>
-public sealed record ShortcutCommand(string Id, string Group, string Name, string Keys, string Second = "", bool WhileTyping = false);
+/// <param name="Hint">One line under the name in the button's hover text, or "" when the name says it all.</param>
+public sealed record ShortcutCommand(string Id, string Group, string Name, string Keys, string Second = "", bool WhileTyping = false, string Hint = "");
 
 /// <summary>The table of commands (see the file header).</summary>
 public static class Shortcuts
@@ -77,7 +82,7 @@ public static class Shortcuts
         new ShortcutCommand("SelectAll", Editing, "Select all", "Ctrl+A"),
         new ShortcutCommand("SelectNone", Editing, "Select none", "Ctrl+Shift+A"),
         new ShortcutCommand("Merge", Editing, "Merge provinces", "Ctrl+M"),
-        new ShortcutCommand("AddNodes", Editing, "Add nodes", "Insert"),
+        new ShortcutCommand("AddNodes", Editing, "Add nodes", "Insert", Hint: "A node in the middle of each selected segment"),
 
         new ShortcutCommand("Legend", Showing, "Legend", "Shift+L"),
         new ShortcutCommand("StateCard", Showing, "State card", "Shift+S"),
@@ -86,8 +91,9 @@ public static class Shortcuts
         new ShortcutCommand("Flags", Showing, "Flags", "Shift+F"),
         new ShortcutCommand("Image", Showing, "Background image", "Shift+B"),
 
-        new ShortcutCommand("ZoomIn", Moving, "Zoom in", "OemPlus", "Add"),
-        new ShortcutCommand("ZoomOut", Moving, "Zoom out", "OemMinus", "Subtract"),
+        // "+" needs Shift on many keyboards. On a French one, "-" is on the key 6, which alone is a map mode: Ctrl and that key.
+        new ShortcutCommand("ZoomIn", Moving, "Zoom in", "OemPlus", "Add Shift+OemPlus Ctrl+OemPlus Ctrl+Shift+OemPlus Ctrl+Add"),
+        new ShortcutCommand("ZoomOut", Moving, "Zoom out", "OemMinus", "Subtract Ctrl+OemMinus Ctrl+Subtract Ctrl+D6"),
         new ShortcutCommand("ZoomAll", Moving, "Whole map", "Ctrl+D0", "Ctrl+NumPad0", WhileTyping: true),
         new ShortcutCommand("PreviousDate", Moving, "Previous date", "PageUp"),
         new ShortcutCommand("NextDate", Moving, "Next date", "PageDown"),
@@ -101,7 +107,7 @@ public static class Shortcuts
         new ShortcutCommand("Timeline", Windows, "Timeline", "F5", WhileTyping: true),
         new ShortcutCommand("Dynasties", Windows, "Dynasties", "F6", WhileTyping: true),
         new ShortcutCommand("FamilyTree", Windows, "Family tree", "F7", WhileTyping: true),
-        new ShortcutCommand("Music", Windows, "Play or pause the music", "F8", WhileTyping: true),
+        new ShortcutCommand("Music", Windows, "Play music", "F8", WhileTyping: true),
         new ShortcutCommand("FullScreen", Windows, "Full screen", "F11", WhileTyping: true),
         new ShortcutCommand("SidePanels", Windows, "Toolbox and side panel", "F12", WhileTyping: true),
     };
@@ -178,6 +184,30 @@ public sealed class ShortcutKeys
         return KeyText.Describe(KeysOf(id));
     }
 
+    /// <summary>The other keys that work for a command: none once the user has chosen its keys.</summary>
+    /// <param name="command">The command.</param>
+    /// <returns>The keys, in the table's order.</returns>
+    public IReadOnlyList<KeyGesture> SecondOf(ShortcutCommand command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        List<KeyGesture> others = new List<KeyGesture>();
+        if (KeysOf(command.Id) != command.Keys)
+        {
+            return others;
+        }
+
+        foreach (string text in command.Second.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            KeyGesture? keys = KeyText.Read(text);
+            if (keys != null)
+            {
+                others.Add(keys);
+            }
+        }
+
+        return others;
+    }
+
     /// <summary>The command that keys belong to.</summary>
     /// <param name="key">The key pressed.</param>
     /// <param name="modifiers">Ctrl, Shift... held with it.</param>
@@ -195,7 +225,7 @@ public sealed class ShortcutKeys
 
         foreach (ShortcutCommand command in Shortcuts.All)
         {
-            if (command.Second.Length > 0 && pressed.Equals(KeyText.Read(command.Second)))
+            if (SecondOf(command).Contains(pressed))
             {
                 return command;
             }

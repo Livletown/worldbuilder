@@ -175,7 +175,7 @@ public sealed class NewValueDraft
         bool? takenHidden = NameIsTaken(name);
         if (takenHidden != null)
         {
-            string where = takenHidden == true ? " (hidden: View > Show hidden lists it)" : "";
+            string where = takenHidden == true ? " (hidden: View > List hidden items lists it)" : "";
             return "There is already a " + What + " called \"" + name + "\" here" + where + ": pick it in the list instead.";
         }
 

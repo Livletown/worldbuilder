@@ -1,6 +1,6 @@
 // AppPreferences.cs (subset 3.3 Interface)
 //
-// WHAT: the choices of the settings window (Edit > Settings...): theme,
+// WHAT: the choices of the settings window (File > Settings...): theme,
 // tool names, splash, what is open at start, autosave, changed shortcuts,
 // and the maps opened lately. Also where they are kept (IPreferenceStore)
 // and the object that holds them while the app runs (PreferenceKeeper).

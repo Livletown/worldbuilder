@@ -82,7 +82,7 @@ public sealed class SettingsTests
         List<string> keys = new List<string>();
         foreach (ShortcutCommand command in Shortcuts.All)
         {
-            keys.AddRange(new[] { command.Keys, command.Second }.Where(text => text.Length > 0));
+            keys.AddRange((command.Keys + " " + command.Second).Split(' ', StringSplitOptions.RemoveEmptyEntries));
         }
 
         foreach (string text in keys)

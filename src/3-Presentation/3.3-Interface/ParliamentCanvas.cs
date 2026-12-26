@@ -1,6 +1,6 @@
 // ParliamentCanvas.cs (subset 3.3 Interface)
 //
-// WHAT: draws the seats of a parliament view (format 1.24) on a white
+// WHAT: draws the seats of a parliament view (format 1.24) on a
 // card: one dot per seat, at the place ParliamentSeats gives (subset 1.11),
 // in the colour ParliamentPicture gives (the member's group, or light grey
 // for an empty seat). The drawing is made as large as the control allows,
@@ -13,9 +13,8 @@
 // them in one pass is quick, and finding the seat under the mouse is a
 // simple distance test over the list.
 //
-// WHY A WHITE CARD WHATEVER THE THEME: the seat colours come from the
-// map's values and were chosen to be seen on a light ground, as on the
-// map; the legend beside it is white too (LegendBox.cs).
+// WHY A CARD (the theme's card colour, as for the legend beside it): the
+// seat colours come from the map's values and are seen best on a plain ground.
 
 using System;
 using System.Collections.Generic;
@@ -43,6 +42,7 @@ public sealed class ParliamentCanvas : Control
     public ParliamentCanvas()
     {
         ClipToBounds = true;
+        ActualThemeVariantChanged += (sender, e) => InvalidateVisual();  // its colours are read while painting
         MinHeight = 160;
         PointerMoved += (sender, e) => SetPointedSeat(SeatAt(e.GetPosition(this)));
         PointerExited += (sender, e) => SetPointedSeat(-1);

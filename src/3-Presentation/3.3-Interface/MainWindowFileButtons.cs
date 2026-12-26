@@ -172,12 +172,13 @@ public sealed partial class MainWindow
     }
 
     // Start-up: the file given to the app, else the map the settings choose; then the offer
-    // to recover a map left by a crash.
+    // to recover a map left by a crash. A given file that cannot be opened is not
+    // replaced by the last map, which could be taken for it.
     private async Task StartUpAsync(string? startupFile)
     {
         bool opened = startupFile != null && await OpenFileAsync(startupFile);
         AppPreferences now = preferences.Current;
-        if (!opened && now.StartWith == StartMap.LastMap && now.RecentMaps.Count > 0 && System.IO.File.Exists(now.RecentMaps[0]))
+        if (startupFile == null && now.StartWith == StartMap.LastMap && now.RecentMaps.Count > 0 && System.IO.File.Exists(now.RecentMaps[0]))
         {
             opened = await OpenFileAsync(now.RecentMaps[0]);
         }

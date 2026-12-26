@@ -38,7 +38,7 @@ public sealed partial class CharactersWindow
     // The family of the selected person.
     private Control MakeFamilyArea(Character person)
     {
-        StackPanel area = new StackPanel { Spacing = 4, };
+        StackPanel area = new StackPanel { Spacing = 4 };
         area.Children.Add(Heading("Parents"));
         area.Children.Add(MakeParentLine(person, "Father", person.FatherId, (now, chosen) => now with { FatherId = chosen }));
         area.Children.Add(MakeParentLine(person, "Mother", person.MotherId, (now, chosen) => now with { MotherId = chosen }));

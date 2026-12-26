@@ -22,14 +22,15 @@ public sealed class KeyboardWindow : Window
     // What the mouse does, and the keys that belong to one panel only.
     private static readonly (string Group, string What, string How)[] Fixed =
     {
-        ("Mouse, with every tool", "Zoom", "Wheel"),
-        ("Mouse, with every tool", "Move the view", "Right-drag, or Space + drag"),
-        ("Mouse, with every tool", "Erase while drawing", "Right-drag"),
+        ("Mouse, on the map", "Zoom", "Wheel"),
+        ("Mouse, on the map", "Move the view", "Space + drag, wheel button, or right-drag"),
+        ("Mouse, on the map", "Erase, with the Draw tools", "Right-drag"),
         ("Map modes", "First ten map modes", "1 to 9, 0"),
         ("Map modes", "Next, previous one (Select tool)", "Ctrl + click, right-click"),
         ("History text", "Bold, italic, underline", "Ctrl + B, I, U"),
         ("History text", "Bullet", "- and a space"),
         ("History text", "Move a bullet right, left", "Tab, Shift+Tab"),
+        ("Family tree", "Zoom", "Ctrl + wheel"),
         ("Timeline", "Zoom", "Wheel"),
         ("Timeline", "New event, or edit one", "Double-click"),
         ("Timeline", "Move, or change the length", "Drag it, or its edge"),
@@ -61,7 +62,7 @@ public sealed class KeyboardWindow : Window
         }
 
         DockPanel content = new DockPanel();
-        Control note = InfoButton.Line("On a Mac, Ctrl is the Cmd key.", "Change the shortcuts in Edit > Settings > Shortcuts.", 0.7);
+        Control note = InfoButton.Line("On a Mac, Ctrl is the Cmd key.", "Change the shortcuts in File > Settings > Shortcuts.", 0.7);
         note.Margin = new Thickness(16, 4, 16, 10);
         DockPanel.SetDock(note, Dock.Bottom);
         content.Children.Add(note);

@@ -3,7 +3,7 @@
 // WHAT: the HISTORY PANEL (0.46.0, the project owner's request of
 // 9 December 2026): a panel under the map, half of the height by default
 // (the line between them can be dragged), hidden until View > "Show the
-// history text" (F4) or the "History text" button opens it:
+// history text" or the "History text" button opens it:
 //   ┌──────────────────────────────────────────────────────────────┐
 //   │ Year 1066   [B] [I] [U] [• List]   (This date) (All dates)  × │
 //   ├──────────────────────────────────────────────────────────────┤
@@ -55,7 +55,7 @@ public sealed partial class HistoryPanel : UserControl
     private readonly Button bulletButton = new Button { Content = "Bullets", Focusable = false };
     private readonly RadioButton thisDateButton = new RadioButton { Content = "This date", GroupName = "HistoryView", IsChecked = true, Focusable = false };
     private readonly RadioButton allDatesButton = new RadioButton { Content = "All dates", GroupName = "HistoryView", Focusable = false };
-    private readonly Button closeButton = UiIcon.ButtonWith("Close", "Close the history text (F4)");
+    private readonly Button closeButton = UiIcon.ButtonWith("Close", "Close the history text");
 
     private MapEditor? editor;
 

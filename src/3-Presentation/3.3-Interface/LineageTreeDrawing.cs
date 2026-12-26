@@ -16,10 +16,8 @@
 // WHY LIKE FamilyTreeDrawing.cs: the same slots-to-pixels idea and the same
 // "a box is a control, so it can be clicked" approach, so both views feel alike.
 //
-// WHY FIXED COLOURS (not the theme's): the boxes are white in every theme,
-// so their text is always dark (LegendBox.TextColour). Left to the theme,
-// it turned white in dark mode and the boxes looked empty. The lines are a
-// middle grey that shows both on a white and on a black window.
+// WHY THE COLOURS OF CARDS (UiColours.Card...): a box and its text change
+// together with the theme, so the text is always readable on its box.
 
 using System;
 using System.Collections.Generic;
@@ -48,8 +46,6 @@ public sealed class LineageTreeDrawing
     private const double SlotWidth = 215;    // box width plus the gap between boxes
     private const double RowHeight = 120;    // box height plus the room for lines
     private const double Margin = 30;
-
-
 
     private readonly Dictionary<string, Point> topLeft = new Dictionary<string, Point>(StringComparer.Ordinal);
 

@@ -10,6 +10,7 @@
 // MainWindowFileButtons.cs, Export in MainWindowExport.cs, the dates in
 // MainWindowDates.cs; this file has the rest.
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
@@ -18,6 +19,9 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>The menu bar's entries (see the file header).</summary>
 public sealed partial class MainWindow
 {
+    // What to come back to after full screen: a window filling the screen stays so.
+    private WindowState stateBeforeFullScreen = WindowState.Normal;
+
     private void OnQuitClick(object? sender, RoutedEventArgs e)
     {
         // Closing asks about unsaved changes first (OnClosing, MainWindowFiles.cs).
@@ -78,7 +82,7 @@ public sealed partial class MainWindow
         chosen?.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
     }
 
-    // View > Toolbox and side panel (F12): more room for the map.
+    // View > Toolbox and side panel: more room for the map.
     private void OnSidePanelsClick(object? sender, RoutedEventArgs e)
     {
         SidePanelsMenuCheck.IsChecked = SidePanelsMenuCheck.IsChecked != true;
@@ -95,9 +99,23 @@ public sealed partial class MainWindow
 
     private void OnFullScreenClick(object? sender, RoutedEventArgs e)
     {
-        bool full = WindowState != WindowState.FullScreen;
-        WindowState = full ? WindowState.FullScreen : WindowState.Normal;
-        FullScreenMenuCheck.IsChecked = full;
+        if (WindowState == WindowState.FullScreen)
+        {
+            WindowState = stateBeforeFullScreen;
+            return;
+        }
+
+        stateBeforeFullScreen = WindowState;
+        WindowState = WindowState.FullScreen;
+    }
+
+    // The tick follows the window: the system can leave full screen by itself (the green button of a Mac).
+    private void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == WindowStateProperty)
+        {
+            FullScreenMenuCheck.IsChecked = WindowState == WindowState.FullScreen;
+        }
     }
 
     private async void OnCreditsClick(object? sender, RoutedEventArgs e)

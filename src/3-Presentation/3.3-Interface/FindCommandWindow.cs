@@ -15,6 +15,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -46,7 +47,14 @@ public sealed class FindCommandWindow : Window
         content.Children.Add(list);
         Content = content;
         searchBox.TextChanged += (sender, e) => ShowMatches();
-        list.Tapped += (sender, e) => Choose();
+        list.Tapped += (sender, e) =>
+        {
+            // Only on an entry: a click on the scroll bar or under the last entry runs nothing.
+            if (e.Source is Visual clicked && clicked.FindAncestorOfType<ListBoxItem>(true) != null)
+            {
+                Choose();
+            }
+        };
         AddHandler(KeyDownEvent, OnKey, Avalonia.Interactivity.RoutingStrategies.Tunnel);  // before the box, which would keep the arrows
         Opened += (sender, e) => searchBox.Focus();
         ShowMatches();

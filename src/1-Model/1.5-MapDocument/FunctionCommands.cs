@@ -181,7 +181,7 @@ public sealed class AddHoldingCommand : ICharacterCommand
         ArgumentNullException.ThrowIfNull(book);
         if (book.FindHolding(holding.Id) != null)
         {
-            return CharacterEdit.Refused("A holding with this ID already exists.");
+            return CharacterEdit.Refused("This holder is already there.");
         }
 
         if (book.Find(holding.CharacterId) == null || book.FindFunction(holding.FunctionId) == null)
@@ -219,7 +219,7 @@ public sealed class ChangeHoldingCommand : ICharacterCommand
         Holding? old = book.FindHolding(holding.Id);
         if (old == null)
         {
-            return CharacterEdit.Refused("This holding no longer exists.");
+            return CharacterEdit.Refused("This holder is no longer there.");
         }
 
         if (old == holding)
@@ -229,7 +229,7 @@ public sealed class ChangeHoldingCommand : ICharacterCommand
 
         if (old.CharacterId != holding.CharacterId || old.FunctionId != holding.FunctionId)
         {
-            return CharacterEdit.Refused("A holding keeps its person and its office; remove it and add another.");
+            return CharacterEdit.Refused("A holder keeps their person and office: remove them and add another.");
         }
 
         return CharacterEdit.Try(() => SeatProblem.Checked(book, book.WithHoldingChanged(holding), holding.FunctionId));
@@ -261,7 +261,7 @@ public sealed class RemoveHoldingCommand : ICharacterCommand
         ArgumentNullException.ThrowIfNull(book);
         if (book.FindHolding(holdingId) == null)
         {
-            return CharacterEdit.Refused("This holding no longer exists.");
+            return CharacterEdit.Refused("This holder is no longer there.");
         }
 
         return CharacterEdit.Done(book.WithoutHolding(holdingId));

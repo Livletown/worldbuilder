@@ -59,7 +59,7 @@ public sealed partial class ParliamentWindow
     public static Button MakeOpenButton(Window owner, EditingSession session, string functionId, Action<string> status)
     {
         Button button = new Button { Content = "Parliament view..." };
-        ToolTip.SetTip(button, "Show its seats as a parliament, coloured by party, faith or house, with a legend");
+        ToolTip.SetTip(button, "Show its seats as a parliament, coloured by party, faith or dynasty, with a legend");
         button.Click += (sender, e) => Open(owner, session, functionId, status);
         return button;
     }

@@ -198,7 +198,7 @@ public sealed partial class AttributeDialog : Window
         }
         else
         {
-            kindArea.Children.Add(InfoButton.Line("Free text", "Text is shown in the side panel. On the map, provinces with a text get one colour."));
+            kindArea.Children.Add(InfoButton.Line("Free text", "The text is shown in the Selection tab. On the map, provinces with a text get one colour."));
         }
     }
 
@@ -284,11 +284,11 @@ public sealed partial class AttributeDialog : Window
         row.Children.Add(new TextBlock { Text = "Tags:", VerticalAlignment = VerticalAlignment.Center });
         TextBox tagsBox = new TextBox { Text = draft.TagsText, Width = 220, PlaceholderText = "for example religion, draft" };
         tagsBox.TextChanged += (sender, e) => draft.TagsText = tagsBox.Text ?? "";
-        ToolTip.SetTip(tagsBox, "Words separated by commas. The Tag list next to the map modes shows only one tag; View > Hide or show by tag... hides a whole tag.");
+        ToolTip.SetTip(tagsBox, "Words separated by commas. The Tag list next to the map modes shows only one tag; View > Hide by tag... hides a whole tag.");
         row.Children.Add(tagsBox);
         CheckBox hidden = new CheckBox { Content = "Hidden", IsChecked = draft.Hidden };
         hidden.IsCheckedChanged += (sender, e) => draft.Hidden = hidden.IsChecked == true;
-        ToolTip.SetTip(hidden, "Left out of the Map mode list and the side panel (View > Show hidden lists it again). Its values stay.");
+        ToolTip.SetTip(hidden, "Left out of the Map mode list and the Selection tab (View > List hidden items lists it again). Its values stay.");
         row.Children.Add(hidden);
         return row;
     }

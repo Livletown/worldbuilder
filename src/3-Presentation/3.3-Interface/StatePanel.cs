@@ -176,6 +176,9 @@ public sealed partial class StatePanel : UserControl
         IsVisible = true;
     }
 
+    /// <summary>True for a read-only map: the card is made without its Settings and Close buttons.</summary>
+    public bool ReadOnly { get; set; }
+
     /// <summary>Hides the panel.</summary>
     public void HidePanel()
     {
@@ -219,10 +222,11 @@ public sealed partial class StatePanel : UserControl
         return header;
     }
 
-    // "⚙" (choose the attributes) and "×" (hide the panel).
+    // "⚙" (choose the attributes) and "×" (hide the panel). Both change the
+    // look saved with the map, so a read-only map has neither.
     private StackPanel MakeCornerButtons()
     {
-        StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
+        StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top, IsVisible = !ReadOnly };
         buttons.Children.Add(MakeCornerButton("Settings", "Choose which state and ruler attributes the panel shows (saved with the map)",
             () => ChoicesRequested?.Invoke(this, EventArgs.Empty)));
         buttons.Children.Add(MakeCornerButton("Close", "Hide (View > State card brings it back)",
