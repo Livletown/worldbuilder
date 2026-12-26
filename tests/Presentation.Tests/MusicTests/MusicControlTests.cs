@@ -153,6 +153,7 @@ public sealed class MusicControlTests
         MainWindow window = OpenWindow(new MusicPlayer(MusicTracks.All, sound, store));
         try
         {
+            InterfaceTests.GroupPanelTests.WaitForDemoMap(window);  // a new map closes the open windows, the credits too
             _ = MusicControl.ShowCreditsAsync(window);
             Dispatcher.UIThread.RunJobs();
             Window credits = Assert.Single(window.OwnedWindows);

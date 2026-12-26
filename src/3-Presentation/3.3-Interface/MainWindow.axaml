@@ -347,7 +347,7 @@
           </WrapPanel>
           <!-- Split. The settings used least are under "More". -->
           <WrapPanel x:Name="SplitRow" Classes="controls" IsVisible="False">
-            <ComboBox x:Name="SplitCountModeBox" Width="170" />
+            <ComboBox x:Name="SplitCountModeBox" Width="185" />
             <NumericUpDown x:Name="SplitNumberBox" Minimum="2" Maximum="500" Value="10" Increment="1" FormatString="0" Width="110" />
             <NumericUpDown x:Name="SplitSizeBox" Minimum="1" Maximum="100000000" Value="10000" Increment="1000" FormatString="0" Width="130" IsVisible="False" />
             <ComboBox x:Name="SplitMethodBox" Width="140" ToolTip.Tip="How the province is cut" />
