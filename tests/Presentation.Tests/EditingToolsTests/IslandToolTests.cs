@@ -113,13 +113,13 @@ public sealed class IslandToolTests
             Assert.Equal(4, session.Islands.Plan!.Outlines.Count + session.Islands.Plan.LeftOut);
             Dispatcher.UIThread.RunJobs();
             RenderingTests.MapImages.Save(window.CaptureRenderedFrame()!, "island-tool-step-13.png");
-            Assert.Contains("island(s)", window.FindControl<TextBlock>("IslandHint")!.Text);
+            Assert.Contains("island", window.FindControl<TextBlock>("IslandHint")!.Text);
 
             int islands = session.Islands.Plan.Outlines.Count;
             window.FindControl<Button>("IslandApplyButton")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Assert.True(session.Editor.Map.ProvinceCount >= 1 + islands, window.FindControl<TextBlock>("MessageText")!.Text);
             Assert.Equal(islands == 1 ? "Add island" : "Add islands", session.Editor.History.NextUndoName);
-            Assert.StartsWith("Added " + islands + " island(s)", window.FindControl<TextBlock>("MessageText")!.Text);
+            Assert.StartsWith("Added " + islands + " island", window.FindControl<TextBlock>("MessageText")!.Text);
             Assert.Null(session.Islands.Plan);
         }
         finally

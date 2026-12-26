@@ -103,7 +103,7 @@ public static class LineagePresetsFile
         JsonObject root = ParseRoot(text);
         if (TextOf(root["format"]) != FormatMarker)
         {
-            throw new InvalidDataException("This is not a file of lineage presets (it has no \"format\": \"" + FormatMarker + "\").");
+            throw new InvalidDataException("This is not a file of dynasty presets (it has no \"format\": \"" + FormatMarker + "\").");
         }
 
         CheckVersion(TextOf(root["formatVersion"]));
@@ -269,7 +269,7 @@ public static class LineagePresetsFile
 
         if (root == null || root.GetValueKind() != JsonValueKind.Object)
         {
-            throw new InvalidDataException("This is not a file of lineage presets (it must start with '{').");
+            throw new InvalidDataException("This is not a file of dynasty presets (it must start with '{').");
         }
 
         return root.AsObject();
@@ -285,7 +285,7 @@ public static class LineagePresetsFile
 
         if (major > CurrentMajor)
         {
-            throw new InvalidDataException("This file of lineage presets was made by a newer version of Worldbuilder (layout " + version + "): update the app to read it.");
+            throw new InvalidDataException("This file of dynasty presets was made by a newer version of Worldbuilder (layout " + version + "): update the app to read it.");
         }
     }
 

@@ -102,6 +102,7 @@ public sealed partial class MainWindow
     internal void MakeStatePanel()
     {
         statePanelPending = false;
+        MapStatePanel.ReadOnly = InViewMode;
         bool wanted = session != null && session.Editor.Look.ShowStatePanel;
         StatePanelMenuCheck.IsChecked = wanted;
         AttributeDefinition? states = session == null ? null : StatesForPanel(session.Editor.Attributes);
@@ -193,9 +194,9 @@ public sealed partial class MainWindow
         if (session != null)
         {
             SetLook(session.Editor.Look with { ShowStatePanel = shown });  // MainWindowLook.cs
-            if (!shown)
+            if (!session.Editor.Look.ShowStatePanel)  // still shown when a read-only map refused
             {
-                MessageText.Text = "The state panel is hidden: View > Show the state panel brings it back.";
+                MessageText.Text = "State card hidden: View > State card brings it back.";
             }
         }
     }

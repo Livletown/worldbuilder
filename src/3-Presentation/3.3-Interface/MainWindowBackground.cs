@@ -84,7 +84,8 @@ public sealed partial class MainWindow
         // SetBackgrounds always records a step, even when the name and place
         // are the same as the image shown (a changed file chosen again).
         editor!.SetBackgrounds(placed.Value.Image, editor.OtherBackgrounds, "Choose image");
-        MessageText.Text = "Background image shown. It is saved beside the map file (Ctrl+Z takes it away).";
+        PickTool(ToolChoice.Background);  // the next thing one does is to place it
+        MessageText.Text = "Drag the image to place it. It is saved with the map.";
         return true;
     }
 
@@ -204,11 +205,6 @@ public sealed partial class MainWindow
             MapArea.Painter.BackgroundImageAngle = background.AngleDegrees;
             MapArea.RedrawMap();
         }
-    }
-
-    private void OnMoveImageClick(object? sender, RoutedEventArgs e)
-    {
-        PickTool(ToolChoice.Background);
     }
 
     // Puts a picture on screen at the background's place (or removes it).

@@ -16,6 +16,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Model.Chronicle;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -89,7 +90,7 @@ public sealed partial class HistoryPanel
         {
             Child = bar,
             Padding = new Thickness(8, 4),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x80, 0x80, 0x80, 0x80)),
+            [!Border.BorderBrushProperty] = UiColours.Live(UiColours.LineBrush),
             BorderThickness = new Thickness(0, 0, 0, 1),
         };
 

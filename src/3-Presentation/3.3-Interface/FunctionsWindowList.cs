@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using Avalonia.Controls;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -72,8 +73,8 @@ public sealed partial class FunctionsWindow
         }
 
         StackPanel summary = new StackPanel { Spacing = 8 };
-        string[] effects = holders == 0 ? Array.Empty<string>() : new[] { "their " + holders + " holder(s) no longer hold them (the people stay)" };
-        SeveralSelected.Show(summary, "functions", names, effects, () => Run(new RemoveFunctionsCommand(ids)));
+        string[] effects = holders == 0 ? Array.Empty<string>() : new[] { "their " + CountWords.Of(holders, "holder") + " no longer hold them (the people stay)" };
+        SeveralSelected.Show(summary, "offices", names, effects, () => Run(new RemoveFunctionsCommand(ids)));
         right.Children.Add(summary);
     }
 }

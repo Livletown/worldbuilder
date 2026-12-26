@@ -18,6 +18,7 @@ using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.Tests.LookTests;
 using Xunit;
 using Worldbuilder.Presentation.ObjectLists;
 
@@ -264,7 +265,7 @@ public sealed class CharactersWindowTests
     {
         foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(root))
         {
-            if (item is Button button && button.Content as string == buttonText)
+            if (item is Button button && ButtonWords.Of(button) == buttonText)
             {
                 button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 Dispatcher.UIThread.RunJobs();

@@ -75,7 +75,7 @@ public sealed class ManyObjectsTests
         Assert.Null(Assert.Single(editor.Characters.Lineages).FirstParentId);
         editor.Undo();
         Assert.True(editor.Execute(new RemoveLineagesCommand(new[] { "ln-a", "ln-b" })).WasDone);
-        Assert.Equal("Remove 2 lineages", editor.Undo());
+        Assert.Equal("Remove 2 dynasties", editor.Undo());
         Assert.Equal("ln-a", editor.Characters.FindLineage("ln-b")!.FirstParentId);
     }
 

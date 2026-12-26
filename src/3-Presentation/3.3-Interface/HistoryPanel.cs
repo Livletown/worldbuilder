@@ -3,7 +3,7 @@
 // WHAT: the HISTORY PANEL (0.46.0, the project owner's request of
 // 9 December 2026): a panel under the map, half of the height by default
 // (the line between them can be dragged), hidden until View > "Show the
-// history text" (F4) or the "History text" button opens it:
+// history text" or the "History text" button opens it:
 //   ┌──────────────────────────────────────────────────────────────┐
 //   │ Year 1066   [B] [I] [U] [• List]   (This date) (All dates)  × │
 //   ├──────────────────────────────────────────────────────────────┤
@@ -36,6 +36,7 @@ using Avalonia.Media;
 using Worldbuilder.Model.Chronicle;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -51,10 +52,10 @@ public sealed partial class HistoryPanel : UserControl
     private readonly ToggleButton boldButton = StyleButton("B", "Bold (Ctrl+B)");
     private readonly ToggleButton italicButton = StyleButton("I", "Italic (Ctrl+I)");
     private readonly ToggleButton underlineButton = StyleButton("U", "Underline (Ctrl+U)");
-    private readonly Button bulletButton = new Button { Content = "• List", Focusable = false };
+    private readonly Button bulletButton = new Button { Content = "Bullets", Focusable = false };
     private readonly RadioButton thisDateButton = new RadioButton { Content = "This date", GroupName = "HistoryView", IsChecked = true, Focusable = false };
     private readonly RadioButton allDatesButton = new RadioButton { Content = "All dates", GroupName = "HistoryView", Focusable = false };
-    private readonly Button closeButton = new Button { Content = "×", Focusable = false, Padding = new Avalonia.Thickness(8, 2) };
+    private readonly Button closeButton = UiIcon.ButtonWith("Close", "Close the history text");
 
     private MapEditor? editor;
 
@@ -70,7 +71,6 @@ public sealed partial class HistoryPanel : UserControl
         ToolTip.SetTip(bulletButton, "Bullets on the selected lines (or type \"- \" at the start of a line; Tab moves a bullet right)");
         ToolTip.SetTip(thisDateButton, "The text of the date the map shows");
         ToolTip.SetTip(allDatesButton, "Every date's text, one after the other; click a date to show the map at it");
-        ToolTip.SetTip(closeButton, "Hide the history text (View > Show the history text, F4)");
         boldButton.Click += (sender, e) => box.ToggleStyle(TextStyle.Bold);
         italicButton.Click += (sender, e) => box.ToggleStyle(TextStyle.Italic);
         underlineButton.Click += (sender, e) => box.ToggleStyle(TextStyle.Underline);

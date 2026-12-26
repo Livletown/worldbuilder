@@ -167,7 +167,7 @@ public sealed class SplitProvinceCommandTests
         MapEditor editor = new MapEditor();
         string land = SplitTestMaps.TwoProvinces(editor);
 
-        // 4 provinces of about 30,000 km²: sqrt / (4 x 27 km) is above 1, so Clean steps is not softened.
+        // 4 provinces of about 30,000 km²: sqrt / (4 x 27 km) is above 1, so Angular is not softened.
         SplitPlan big = SplitPlanner.Plan(editor.Map, land, SplitTestMaps.NoRivers, new SplitSettings { Number = 4 });
         SplitProvinceCommand command = new SplitProvinceCommand(big);
         Assert.True(editor.Execute(command).WasDone);

@@ -201,7 +201,7 @@ public sealed partial class CharacterBook
         int index = functions.FindIndex(known => known.Id == function.Id);
         if (index < 0)
         {
-            throw new ArgumentException("No function has the ID '" + function.Id + "'.", nameof(function));
+            throw new ArgumentException("No office has the ID '" + function.Id + "'.", nameof(function));
         }
 
         List<StateFunction> list = new List<StateFunction>(functions);

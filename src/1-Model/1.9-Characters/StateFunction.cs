@@ -93,7 +93,7 @@ public sealed record StateFunction
         {
             if (value < 1)
             {
-                throw new ArgumentOutOfRangeException(nameof(value), "A function has at least one seat.");
+                throw new ArgumentOutOfRangeException(nameof(value), "An office has at least one seat.");
             }
 
             seats = value;

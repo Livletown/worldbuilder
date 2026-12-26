@@ -102,7 +102,7 @@ public sealed partial class CharacterBook
         int index = lineages.FindIndex(known => known.Id == lineage.Id);
         if (index < 0)
         {
-            throw new ArgumentException("No lineage has the ID '" + lineage.Id + "'.", nameof(lineage));
+            throw new ArgumentException("No dynasty has the ID '" + lineage.Id + "'.", nameof(lineage));
         }
 
         List<Lineage> list = new List<Lineage>(lineages);

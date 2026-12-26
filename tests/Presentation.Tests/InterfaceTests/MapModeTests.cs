@@ -19,6 +19,7 @@ using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Presentation.Rendering;
+using Worldbuilder.Presentation.Tests.LookTests;
 using Worldbuilder.Presentation.Tests.RenderingTests;
 using Xunit;
 
@@ -139,13 +140,13 @@ public sealed class MapModeTests
             Assert.Equal(culture.Id, window.ShownAttributeId);
             Assert.Equal("Culture", legend.Shown!.Title);
 
-            // L hides the legend, L again shows it; Ctrl+L does nothing here.
-            window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.None);
+            // Shift+L hides the legend, Shift+L again shows it; Ctrl+L does nothing here.
+            window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.Shift);
             Dispatcher.UIThread.RunJobs();
             Assert.False(legend.IsVisible);
             window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.Control);
             Assert.False(legend.IsVisible);
-            window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.None);
+            window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.Shift);
             Dispatcher.UIThread.RunJobs();
             Assert.True(legend.IsVisible);
 
@@ -248,9 +249,9 @@ public sealed class MapModeTests
     }
 
     // Step 10b bug: with the computer in dark mode, the legend's names were
-    // white on the white box. Every text must now be dark, whatever the theme.
+    // white on the white box. Every text must be readable, whatever the theme.
     [AvaloniaFact]
-    public void The_legend_text_is_dark_even_in_dark_mode()
+    public void The_legend_text_can_be_read_in_dark_mode()
     {
         AttributeBook book = AttributeBook.Empty.WithNewAttribute(AttributeDefinition.MakeCategory("at-c", "Culture", MakeChoices(2)));
         book = book.WithValue("at-c", "pv-1", AttributeValue.FromChoice("ch-0"));
@@ -269,7 +270,7 @@ public sealed class MapModeTests
                 {
                     Avalonia.Media.ISolidColorBrush? brush = text.Foreground as Avalonia.Media.ISolidColorBrush;
                     Assert.NotNull(brush);
-                    Assert.Equal(LegendBox.TextColour, brush!.Color);
+                    Assert.True(Contrast.Between(brush, ((Avalonia.Controls.Border)box.Content!).Background) >= Contrast.Readable, text.Text + " cannot be read on the legend");
                     checkedTexts++;
                 }
             }

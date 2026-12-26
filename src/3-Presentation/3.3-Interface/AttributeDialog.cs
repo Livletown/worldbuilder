@@ -24,6 +24,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.ListFolders;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -32,7 +33,7 @@ public sealed partial class AttributeDialog : Window
 {
     private static readonly string[] KindNames =
     {
-        "Category (choices with colours)", "Number (colour scale)", "Text", "Yes / no", "Group family (nested groups of provinces)",
+        "Category (choices with colours)", "Number (colour scale)", "Text", "Yes / no", "Nested groups (region > county > ...)",
         "States (states inside states, linked through history)",
     };
 
@@ -197,7 +198,7 @@ public sealed partial class AttributeDialog : Window
         }
         else
         {
-            kindArea.Children.Add(InfoButton.Line("Free text", "Text is shown in the side panel. On the map, provinces with a text get one colour."));
+            kindArea.Children.Add(InfoButton.Line("Free text", "The text is shown in the Selection tab. On the map, provinces with a text get one colour."));
         }
     }
 
@@ -214,7 +215,7 @@ public sealed partial class AttributeDialog : Window
         {
             List<NameListChoices.Item> items = NameListChoices.Items(nameLists, choice.NameList);
             ComboBox names = new ComboBox { ItemsSource = items, SelectedIndex = NameListChoices.IndexOf(items, choice.NameList), Width = 150 };
-            ToolTip.SetTip(names, "The list of names (Map > Name lists...) that Generate uses for people and provinces with this value.");
+            ToolTip.SetTip(names, "The list of names (World > Name lists...) that Generate uses for people and provinces with this value.");
             names.SelectionChanged += (sender, e) => choice.NameList = NameListChoices.ListOf(names.SelectedItem);
             row.Children.Add(names);
         }
@@ -255,7 +256,7 @@ public sealed partial class AttributeDialog : Window
     internal static Control MakeColourEditor(string text, System.Action<string> changed)
     {
         StackPanel editor = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
-        Border swatch = new Border { Width = 22, Height = 22, BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1) };
+        Border swatch = new Border { Width = 22, Height = 22, [!Border.BorderBrushProperty] = UiColours.Live(UiColours.SwatchLineBrush), BorderThickness = new Thickness(1) };
         TextBox box = new TextBox { Text = text, Width = 90 };
         box.TextChanged += (sender, e) =>
         {
@@ -283,11 +284,11 @@ public sealed partial class AttributeDialog : Window
         row.Children.Add(new TextBlock { Text = "Tags:", VerticalAlignment = VerticalAlignment.Center });
         TextBox tagsBox = new TextBox { Text = draft.TagsText, Width = 220, PlaceholderText = "for example religion, draft" };
         tagsBox.TextChanged += (sender, e) => draft.TagsText = tagsBox.Text ?? "";
-        ToolTip.SetTip(tagsBox, "Words separated by commas. The Tag list next to the map modes shows only one tag; View > Hide or show by tag... hides a whole tag.");
+        ToolTip.SetTip(tagsBox, "Words separated by commas. The Tag list next to the map modes shows only one tag; View > Hide by tag... hides a whole tag.");
         row.Children.Add(tagsBox);
         CheckBox hidden = new CheckBox { Content = "Hidden", IsChecked = draft.Hidden };
         hidden.IsCheckedChanged += (sender, e) => draft.Hidden = hidden.IsChecked == true;
-        ToolTip.SetTip(hidden, "Left out of the Map mode list and the side panel (View > Show hidden lists it again). Its values stay.");
+        ToolTip.SetTip(hidden, "Left out of the Map mode list and the Selection tab (View > List hidden items lists it again). Its values stay.");
         row.Children.Add(hidden);
         return row;
     }

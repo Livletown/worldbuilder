@@ -206,7 +206,7 @@ public sealed class NameGeneratorTests
             CharactersWindowTests.Press(characters, "Generate");
             string name = CharactersWindowTests.FindBox(characters, "Name").Text!;
             Assert.Contains(name, new[] { "Aldric", "Edwin" });  // the lineage's list, male names
-            Assert.Contains("Name '" + name + "': 'Runian names', from lineage Edwinings.", CharactersWindowTests.Texts(characters));
+            Assert.Contains("Name '" + name + "': 'Runian names', from dynasty Edwinings.", CharactersWindowTests.Texts(characters));
             Assert.Equal("Nobody", editor.Characters.Find("ch-x")!.Name);  // not saved yet
 
             int steps = editor.History.UndoCount;

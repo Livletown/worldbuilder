@@ -31,6 +31,7 @@ using Avalonia.Media;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.Rendering;
 
 namespace Worldbuilder.Presentation.EditingTools;
@@ -178,7 +179,7 @@ public sealed partial class PaintTool : IMapTool
         string what = Value == null ? "Removed the value of "
             : (AddsNumber ? (NumberMode == PaintNumberMode.Add ? "Added to " : "Subtracted from ") : "Painted ");
         StatusMessage?.Invoke(this, result.WasDone
-            ? what + (provinces.Count - cities) + " province(s) and " + cities + " city(ies)."
+            ? what + CountWords.Of(provinces.Count - cities, "province") + " and " + CountWords.Of(cities, "city") + "."
             : "Not painted: " + result.RefusalReason);
     }
 

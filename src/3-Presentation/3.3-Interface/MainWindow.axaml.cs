@@ -1,13 +1,13 @@
 // MainWindow.axaml.cs (subset 3.3 Interface)
 //
-// WHAT: the code behind MainWindow.axaml. It fills in the version text,
-// builds the demo map once the window is open, writes the name of the
+// WHAT: the code behind MainWindow.axaml. It connects the parts of the
+// window (each has its own file, MainWindow....cs), builds the demo map once the window is open, writes the name of the
 // province under the cursor in the status line, and answers the toolbar
 // buttons and keyboard shortcuts (the second half, MainWindowToolbar.cs).
 // The editing itself is wired in EditingSession.cs.
 //
-// WHY: showing the version in the window is the simplest way for the project owner and his
-// friends to check that they all run the same release. The demo map is built
+// The version is in Help > About and in the settings window. WHY: friends
+// can check that they all run the same release. The demo map is built
 // on a background thread (Task.Run) so the window appears at once instead of
 // freezing for the second or so that 5,000 provinces take.
 
@@ -22,7 +22,7 @@ using Worldbuilder.Presentation.Music;
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>
-/// The app's main window: version, the map view (with a demo map) and a status line.
+/// The app's main window: menus, bars, the map and the panels round it.
 /// </summary>
 public sealed partial class MainWindow : Window
 {
@@ -43,19 +43,21 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Builds the window from MainWindow.axaml and writes the version number into it.
+    /// Builds the window from MainWindow.axaml and connects its parts.
     /// </summary>
     /// <param name="files">Opening, saving and autosaving maps, or null to switch them off.</param>
     /// <param name="startupFile">A map file to open at start, or null for the demo map.</param>
     /// <param name="exporter">Making SVG and PNG pictures (step 11), or null to switch Export off.</param>
     /// <param name="nameLists">Where the name lists of this computer are kept (format 1.17), or null to keep them in memory only.</param>
     /// <param name="lineagePresets">Where the lineage generator's presets are kept, or null to keep them in memory only.</param>
+    /// <param name="preferences">The app's settings (theme, shortcuts...), or null to keep them in memory only.</param>
     /// <param name="music">The ambient music player, or null for a window without music.</param>
     public MainWindow(IMapFiles? files, string? startupFile, IMapExport? exporter = null, INameListStore? nameLists = null,
-        ILineagePresetStore? lineagePresets = null, MusicPlayer? music = null)
+        ILineagePresetStore? lineagePresets = null, PreferenceKeeper? preferences = null, MusicPlayer? music = null)
     {
         names = new NameListKeeper(nameLists);
         presets = new LineagePresetKeeper(lineagePresets);
+        this.preferences = preferences ?? new PreferenceKeeper();
         this.files = files;
         this.exporter = exporter;
         this.startupFile = startupFile;
@@ -64,8 +66,8 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         autosaveTimer.Tick += (sender, e) => AutosaveNow();
         Closing += OnClosing;
-        MusicButtons.Player = music;  // the player's buttons (MusicControl.cs)
-        VersionText.Text = "Version " + DescribeVersion();
+        PropertyChanged += OnWindowPropertyChanged;  // MainWindowMenu.cs
+        ConnectMusic(music);  // MainWindowSettings.cs
         MapArea.HoveredProvinceChanged += OnHoveredProvinceChanged;
         OpacitySlider.PropertyChanged += OnOpacityChanged;
         FillStyleBox();
@@ -74,6 +76,11 @@ public sealed partial class MainWindow : Window
         ListenToShowImageBox();
         ListenToPaintOptions();
         FillToolsMenu();
+        FillToolbox();
+        AttributesPart.Content = AttributeSidePanel.ListPart;  // the tab "Attributes" shows the panel's list
+        ConnectDisplayTab();  // MainWindowLook.cs
+        ConnectCommands();  // the shortcuts, MainWindowCommands.cs
+        ConnectPreferences();  // MainWindowSettings.cs
         ConnectStatePanelButtons();  // MainWindowStatePanel.cs
         ShowToolControls(ToolChoice.Pan);
         KeyDown += OnKeyDown;
@@ -108,7 +115,7 @@ public sealed partial class MainWindow : Window
             // After "await", we are back on the window's thread, the only one
             // allowed to change what is on screen.
             StartSession(new MapEditor(map), null);
-            StatusText.Text = $"Demo map: {map.ProvinceCount:N0} provinces.";
+            StatusText.Text = $"Demo map: {map.ProvinceCount:N0} provinces";
         }
         catch (Exception problem)
         {
@@ -126,15 +133,13 @@ public sealed partial class MainWindow : Window
 
         if (provinceId == null)
         {
-            StatusText.Text = "No province under the cursor.";
+            StatusText.Text = "";
             return;
         }
 
         // Provinces drawn by hand have no name until one is typed in the side panel.
         string name = MapArea.Map.GetProvince(provinceId).Name;
-        StatusText.Text = (name.Length > 0
-            ? "Under the cursor: " + name
-            : "Under the cursor: a province without a name (" + provinceId + ")") + DescribeShownValue(provinceId)
+        StatusText.Text = (name.Length > 0 ? name : "Province without a name") + DescribeShownValue(provinceId)
             + DescribeReferenceValue(provinceId);  // the second map mode, MainWindowReferenceMode.cs
     }
 

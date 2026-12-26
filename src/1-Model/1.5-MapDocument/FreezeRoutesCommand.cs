@@ -48,7 +48,7 @@ public sealed class FreezeRoutesCommand : IMapCommand, IMakesRecipes
     /// <inheritdoc/>
     public string Name
     {
-        get { return "Freeze routes"; }
+        get { return "Reset sketch"; }
     }
 
     /// <inheritdoc/>
@@ -86,7 +86,7 @@ public sealed class FreezeRoutesCommand : IMapCommand, IMakesRecipes
             made.Add(new BorderRecipe(borderId, line, old.StyleName, old.StyleVersion, old.Roughness, old.Seed, old.Extras));
         }
 
-        return made.Count == 0 ? "No route to freeze: these borders have none, or theirs is already their line." : null;
+        return made.Count == 0 ? "Nothing to reset: these borders have no sketch, or it is already their line." : null;
     }
 
     private static bool SameLine(IReadOnlyList<Position> first, List<Position> second)

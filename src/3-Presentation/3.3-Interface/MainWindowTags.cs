@@ -6,9 +6,9 @@
 // overwhelmed; he can hide some, following a tag, or even without"):
 //   - the "Tag" list next to the map modes keeps only the attributes with
 //     that tag in the "Map mode" list (and so on the keys 1 to 9);
-//   - View > Show hidden attributes and groups lists the hidden ones anyway
+//   - View > List hidden items lists the hidden ones anyway
 //     (not saved: a map always opens with them hidden);
-//   - View > Hide or show by tag... hides or shows at once everything with
+//   - View > Hide by tag... hides or shows at once everything with
 //     a tag, character attributes included (MapEditor.HideOrShowTag, one
 //     undo step).
 // One attribute or group is hidden or tagged in its own window
@@ -29,7 +29,7 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>Tags and hidden items in the main window (see the file header).</summary>
 public sealed partial class MainWindow
 {
-    // The "Hide or show by tag" window while it is open, else null.
+    // The "Hide by tag" window while it is open, else null.
     private Window? tagsWindow;
 
     private const string AllTagsLabel = "(all tags)";
@@ -145,7 +145,7 @@ public sealed partial class MainWindow
 
         Window window = new Window
         {
-            Title = "Hide or show by tag",
+            Title = "Hide by tag",
             SizeToContent = SizeToContent.WidthAndHeight,
             CanResize = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
@@ -168,7 +168,7 @@ public sealed partial class MainWindow
         StackPanel rows = new StackPanel { Margin = new Avalonia.Thickness(14), Spacing = 6 };
         rows.Children.Add(tags.Count == 0
             ? InfoButton.Line("Nothing is tagged yet: give tags in Attributes > Edit...", "An attribute can have tags, and each group in its list too.")
-            : InfoButton.Line("Hide or show by tag:", "Hidden attributes and groups are left out of the lists; they stay on the map and in the file."));
+            : InfoButton.Line("Untick a tag to hide it:", "Hidden attributes and groups are left out of the lists; they stay on the map and in the file."));
         foreach (string tag in tags)
         {
             StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };

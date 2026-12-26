@@ -74,7 +74,7 @@ public sealed class ReshapeBordersCommand : IMapCommand, IMakesRecipes
     /// <inheritdoc/>
     public string Name
     {
-        get { return "Edit shape"; }
+        get { return "Reshape"; }
     }
 
     /// <inheritdoc/>
@@ -126,7 +126,7 @@ public sealed class ReshapeBordersCommand : IMapCommand, IMakesRecipes
     {
         if (newGuides.Count > 0 && restyler == null)
         {
-            throw new InvalidOperationException("A new route needs a restyler.");
+            throw new InvalidOperationException("A new sketch needs a restyler.");
         }
 
         foreach (KeyValuePair<string, List<Position>> entry in newGuides)
@@ -139,13 +139,13 @@ public sealed class ReshapeBordersCommand : IMapCommand, IMakesRecipes
             BorderRecipe? recipe = restyler!.RecipeOf(entry.Key);
             if (recipe == null)
             {
-                return "A border has no route any more; switch to exact nodes to edit it.";
+                return "A border has no sketch any more; untick Edit sketch to edit it.";
             }
 
             if (!Regenerate(map, reshape, recipe, entry.Value))
             {
-                return "The style could not make a clean border from this route (it would touch itself, "
-                    + "or the style is unknown). Move the route nodes differently, or switch to exact nodes.";
+                return "The style could not make a clean border from this sketch (it would touch itself, "
+                    + "or the style is unknown). Move the points differently, or untick Edit sketch.";
             }
         }
 

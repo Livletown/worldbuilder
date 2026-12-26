@@ -16,7 +16,6 @@
 // (SaveAllTypedText), like typing in the Characters window.
 
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using AvaloniaEdit.Editing;
@@ -107,18 +106,6 @@ public sealed partial class MainWindow
     private void OnHistoryPanelButtonClick(object? sender, RoutedEventArgs e)
     {
         ShowHistoryPanel(!HistoryPane.IsVisible);
-    }
-
-    // F4 shows or hides the panel (called by OnKeyDown, MainWindowShortcuts.cs; also while typing in it).
-    private bool TryHistoryPanelKey(KeyEventArgs e)
-    {
-        if (e.Key != Key.F4 || e.KeyModifiers != KeyModifiers.None)
-        {
-            return false;
-        }
-
-        ShowHistoryPanel(!HistoryPane.IsVisible);
-        return true;
     }
 
     // The View menu's tick and the button follow the panel.

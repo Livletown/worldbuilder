@@ -15,6 +15,7 @@ using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.EditingTools;
 
@@ -151,8 +152,8 @@ public sealed partial class SelectTool
         SelectionWasChanged();
         StatusMessage?.Invoke(this, inside.Count + " province" + (inside.Count == 1 ? "" : "s") + ", " + cities.Count
             + " cit" + (cities.Count == 1 ? "y" : "ies") + " and " + lines + " line" + (lines == 1 ? "" : "s")
-            + " in the area; selected: " + selected.Count + " provinces, " + selectedCities.Count + " cities, "
-            + selectedLines.Count + " lone lines, " + selectedRivers.Count + " rivers.");
+            + " in the area; selected: " + CountWords.Of(selected.Count, "province") + ", " + CountWords.Of(selectedCities.Count, "city") + ", "
+            + CountWords.Of(selectedLines.Count, "lone line") + ", " + CountWords.Of(selectedRivers.Count, "river") + ".");
     }
 
     // Adds provinces and cities (a whole group can hold both): each ID goes

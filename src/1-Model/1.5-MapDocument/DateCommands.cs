@@ -81,7 +81,7 @@ public sealed class ChangeDateCommand : ITimeCommand
     /// <inheritdoc/>
     public string Name
     {
-        get { return "Change date"; }
+        get { return "Edit date"; }
     }
 
     /// <inheritdoc/>

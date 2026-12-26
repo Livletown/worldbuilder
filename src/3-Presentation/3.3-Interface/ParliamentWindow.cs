@@ -39,6 +39,7 @@ using Avalonia.Styling;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Parliaments;
 using Worldbuilder.Model.Time;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -52,9 +53,6 @@ public sealed partial class ParliamentWindow : Window
     private readonly TextBlock summary = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock pointedText = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
     private string functionId;
-
-    // The legend's text: dark on its white card, whatever the theme (LegendBox.cs, "WHY A FIXED TEXT COLOUR").
-    private static readonly IBrush LegendText = new SolidColorBrush(LegendBox.TextColour);
 
     private ParliamentWindow(EditingSession session, string functionId, Action<string> status)
     {
@@ -141,17 +139,15 @@ public sealed partial class ParliamentWindow : Window
             Width = 240,
             Margin = new Thickness(10, 0, 0, 0),
             Padding = new Thickness(12, 10),
-            Background = Brushes.White,
-            BorderBrush = new SolidColorBrush(Color.FromRgb(0xC8, 0xCD, 0xD2)),
+            [!Border.BackgroundProperty] = UiColours.Live(UiColours.CardBrush),
+            [!Border.BorderBrushProperty] = UiColours.Live(UiColours.CardLineBrush),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
             Child = new ScrollViewer { Content = legend },
         };
 
-        // The card is white in every theme, so its text is dark (LegendText) and its scroll bar light (as the state panel).
-        ThemeVariantScope legendScope = new ThemeVariantScope { RequestedThemeVariant = ThemeVariant.Light, Child = legendCard };
-        DockPanel.SetDock(legendScope, Dock.Right);
-        content.Children.Add(legendScope);
+        DockPanel.SetDock(legendCard, Dock.Right);
+        content.Children.Add(legendCard);
         content.Children.Add(canvas);
         return content;
     }
@@ -166,7 +162,7 @@ public sealed partial class ParliamentWindow : Window
         if (function == null)
         {
             Title = "Parliament";
-            summary.Text = "This function no longer exists.";
+            summary.Text = "This office no longer exists.";
             canvas.Show(ParliamentPicture.Empty, ParliamentLook.Default);
             legend.Children.Clear();
             return;
@@ -185,7 +181,7 @@ public sealed partial class ParliamentWindow : Window
     private void ShowLegend(ParliamentPicture picture)
     {
         legend.Children.Clear();
-        legend.Children.Add(new TextBlock { Text = picture.ModeName, Foreground = LegendText, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
+        legend.Children.Add(new TextBlock { Text = picture.ModeName, [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
         foreach (SeatGroup group in picture.Groups)
         {
             legend.Children.Add(MakeLegendLine(group.Label, group.Colour, group.Members.Count, false));
@@ -198,14 +194,14 @@ public sealed partial class ParliamentWindow : Window
 
         if (picture.Seats.Count == 0)
         {
-            legend.Children.Add(new TextBlock { Text = "No seats.", Foreground = LegendText, TextWrapping = TextWrapping.Wrap });
+            legend.Children.Add(new TextBlock { Text = "No seats.", [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), TextWrapping = TextWrapping.Wrap });
         }
     }
 
     private static Control MakeLegendLine(string label, Model.Attributes.MapColour colour, int count, bool empty)
     {
         DockPanel line = new DockPanel { Tag = label + ": " + count };
-        TextBlock number = new TextBlock { Text = count.ToString(System.Globalization.CultureInfo.CurrentCulture), Foreground = LegendText, Margin = new Thickness(8, 0, 0, 0) };
+        TextBlock number = new TextBlock { Text = count.ToString(System.Globalization.CultureInfo.CurrentCulture), [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Margin = new Thickness(8, 0, 0, 0) };
         DockPanel.SetDock(number, Dock.Right);
         line.Children.Add(number);
         Border square = new Border
@@ -214,14 +210,14 @@ public sealed partial class ParliamentWindow : Window
             Height = 12,
             CornerRadius = new CornerRadius(empty ? 6 : 2),
             Background = new SolidColorBrush(Color.FromRgb(colour.Red, colour.Green, colour.Blue)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x55, 0, 0, 0)),
+            [!Border.BorderBrushProperty] = UiColours.Live(UiColours.SwatchLineBrush),
             BorderThickness = new Thickness(0.8),
             Margin = new Thickness(0, 0, 8, 0),
             VerticalAlignment = VerticalAlignment.Center,
         };
         DockPanel.SetDock(square, Dock.Left);
         line.Children.Add(square);
-        line.Children.Add(new TextBlock { Text = label, Foreground = LegendText, TextWrapping = TextWrapping.Wrap });
+        line.Children.Add(new TextBlock { Text = label, [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), TextWrapping = TextWrapping.Wrap });
         return line;
     }
 
@@ -247,7 +243,7 @@ public sealed partial class ParliamentWindow : Window
         HistoryDate? date = session.Editor.Timed.Timeline.Find(session.Editor.ShownDateId);
         if (date == null)
         {
-            return "the starting values";
+            return "the start";
         }
 
         return date.Label.Length > 0 ? date.Label : CharacterDate.NumberText(date.Order);

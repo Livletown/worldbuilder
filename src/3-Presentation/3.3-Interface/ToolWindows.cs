@@ -286,11 +286,11 @@ public static class ToolWindows
 
     /// <summary>
     /// Closes the windows of the main window that show the open map, before
-    /// another map is opened: States, Characters, Lineages, Family tree,
-    /// Hide or show by tag, and also the Look window, Order of map modes and
+    /// another map is opened: States, Characters, Dynasties, Family tree,
+    /// Hide by tag, and also the Look window, Order of map modes and
     /// the state panel's "⚙" (their own closing code then finds them closed
-    /// already, which is harmless). The Name lists window stays: its lists
-    /// belong to the app, not to a map.
+    /// already, which is harmless). The Name lists, Settings and
+    /// Keyboard windows stay: they belong to the app, not to a map.
     /// </summary>
     /// <param name="main">The main window.</param>
     public static void CloseMapWindows(Window main)
@@ -301,7 +301,7 @@ public static class ToolWindows
         List<Window> open = new List<Window>(main.OwnedWindows);
         foreach (Window window in open)
         {
-            if (window is not NameListsWindow)
+            if (window is not NameListsWindow && window is not SettingsWindow && window is not KeyboardWindow)
             {
                 window.Close();
             }

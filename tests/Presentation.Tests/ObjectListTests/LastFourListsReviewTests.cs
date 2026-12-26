@@ -108,6 +108,8 @@ public sealed class LastFourListsReviewTests
             Dispatcher.UIThread.RunJobs();
             Window window = Assert.Single(main.OwnedWindows);
             window.Height = 700;  // small on purpose: the list must be scrolled to before a click reaches it
+            window.GetLogicalDescendants().OfType<SectionTabs>().Single().Select("Relations");
+            Dispatcher.UIThread.RunJobs();
             ObjectBrowser leagues = LeaguesOf(window);
             Assert.Equal(new[] { "Alpine pact", "Rhone league" }, Lines(leagues));  // the Hansa stays hidden
             leagues.SearchText = "alp";

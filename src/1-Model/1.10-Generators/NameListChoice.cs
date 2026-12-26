@@ -40,7 +40,7 @@ public sealed record NameListPick(NameList? List, string Reason);
 public static class NameListChoice
 {
     /// <summary>The words shown when the computer has no name list at all.</summary>
-    public const string NoListYet = "There is no name list yet: make one with Map > Name lists...";
+    public const string NoListYet = "There is no name list yet: make one with World > Name lists...";
 
     /// <summary>The list the user picked by hand, in place of the automatic choice.</summary>
     /// <param name="list">The list picked.</param>
@@ -177,7 +177,7 @@ public static class NameListChoice
                 continue;  // two branches meeting again (a house of two lineages): visit once
             }
 
-            string reason = "lineage " + lineage.FullName;
+            string reason = "dynasty " + lineage.FullName;
             NameList? list = FindOrNote(library, lineage.NameList, reason, missing);
             if (list != null)
             {

@@ -48,7 +48,7 @@ public sealed class LineageTests
     [InlineData("same parent twice")]
     [InlineData("second without first")]
     [InlineData("circle")]
-    [InlineData("member of a missing lineage")]
+    [InlineData("member of a missing dynasty")]
     [InlineData("same ID twice")]
     public void Broken_lineages_are_refused_with_a_reason(string what)
     {
@@ -63,7 +63,7 @@ public sealed class LineageTests
             "same ID twice" => new[] { Make("ln-a"), Make("ln-a") },
             _ => new[] { Make("ln-a") },
         };
-        if (what == "member of a missing lineage")
+        if (what == "member of a missing dynasty")
         {
             people[0] = people[0] with { LineageId = "ln-ghost" };
         }
@@ -115,7 +115,7 @@ public sealed class LineageTests
         Assert.Equal("ln-mix", editor.Characters.Find("ch-a")!.LineageId);
         Assert.Equal("ln-mix", editor.Characters.Find("ch-b")!.LineageId);
         Assert.Equal("ln-a", editor.Characters.Find("ch-c")!.LineageId);
-        Assert.Equal("Found lineage", editor.Undo());
+        Assert.Equal("Found dynasty", editor.Undo());
         Assert.Null(editor.Characters.FindLineage("ln-mix"));
         Assert.Equal("ln-a", editor.Characters.Find("ch-a")!.LineageId);
 
@@ -137,13 +137,13 @@ public sealed class LineageTests
         Assert.True(editor.Execute(new ChangeLineageCommand(editor.Characters.FindLineage("ln-a")! with { Name = "Capet" })).WasDone);
         Assert.True(editor.Execute(new RemoveLineageCommand("ln-a")).WasDone);
         Assert.Null(editor.Characters.FindLineage("ln-b")!.FirstParentId);
-        Assert.Equal("Remove lineage", editor.Undo());
+        Assert.Equal("Remove dynasty", editor.Undo());
         Assert.Equal("ln-a", editor.Characters.FindLineage("ln-b")!.FirstParentId);
         Assert.Equal("Capet", editor.Characters.FindLineage("ln-a")!.Name);
 
         Character person = new Character("ch-a", "A");
         Assert.True(editor.Execute(new AddCharacterCommand(person)).WasDone);
-        Assert.True(editor.Execute(new ChangeCharacterCommand(person with { LineageId = "ln-b" }, "Set lineage")).WasDone);
+        Assert.True(editor.Execute(new ChangeCharacterCommand(person with { LineageId = "ln-b" }, "Set dynasty")).WasDone);
         Assert.Equal("ln-b", editor.Characters.Find("ch-a")!.LineageId);
         Assert.False(editor.Execute(new ChangeCharacterCommand(person with { LineageId = "ln-ghost" })).WasDone);
     }

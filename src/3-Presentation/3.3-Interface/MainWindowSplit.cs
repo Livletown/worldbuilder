@@ -39,11 +39,11 @@ public sealed partial class MainWindow
     // Fills the row's lists once, when the window opens, and listens to its controls.
     private void FillSplitRow()
     {
-        SplitCountModeBox.ItemsSource = new List<string> { "Exact number", "Average size (km²)" };
+        SplitCountModeBox.ItemsSource = new List<string> { "Number of provinces", "Average size (km²)" };
         SplitCountModeBox.SelectedIndex = 0;
         // The order of the list (after 0.15.0): from the most organic to the
         // straightest; ChosenSplitMethod turns a position into a method.
-        SplitMethodBox.ItemsSource = new List<string> { "Grow from centres", "Curved cuts", "Straight cuts" };
+        SplitMethodBox.ItemsSource = new List<string> { "Natural", "Curved cuts", "Straight cuts" };
         SplitMethodBox.SelectedIndex = 0;
         splitWait.Tick += (sender, e) =>
         {
@@ -100,8 +100,8 @@ public sealed partial class MainWindow
         }
 
         fillingSplit = true;
-        List<string> names = new List<string> { "Straight (no style)" };
-        List<string> pinNames = new List<string> { "Same as all new borders" };
+        List<string> names = new List<string> { "Straight" };
+        List<string> pinNames = new List<string> { "Same as the others" };
         int index = 0;
         for (int i = 0; i < listedStyles.Count; i++)
         {
@@ -247,7 +247,7 @@ public sealed partial class MainWindow
         }
 
         SplitHint.Text = string.Format(CultureInfo.InvariantCulture,
-            "{0} provinces: smallest {1:N0} km², average {2:N0}, largest {3:N0}. {4} pinned centres.",
+            "{0} provinces: smallest {1:N0} km², average {2:N0}, largest {3:N0}. {4} centres placed by hand.",
             plan.ProvinceCount, smallest, total / plan.ProvinceCount, largest, tool!.Pins.Count);
     }
 

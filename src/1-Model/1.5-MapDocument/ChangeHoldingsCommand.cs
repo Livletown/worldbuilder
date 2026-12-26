@@ -37,7 +37,7 @@ public sealed class ChangeHoldingsCommand : ICharacterCommand
             ArgumentNullException.ThrowIfNull(holding);
             if (holding.FunctionId != this.holdings[0].FunctionId)
             {
-                throw new ArgumentException("All the holdings must belong to the same function.", nameof(holdings));
+                throw new ArgumentException("All the holdings must belong to the same office.", nameof(holdings));
             }
         }
     }
@@ -62,12 +62,12 @@ public sealed class ChangeHoldingsCommand : ICharacterCommand
             Holding? old = book.FindHolding(holding.Id);
             if (old == null)
             {
-                return CharacterEdit.Refused("A holding no longer exists.");
+                return CharacterEdit.Refused("A holder is no longer there.");
             }
 
             if (old.CharacterId != holding.CharacterId || old.FunctionId != holding.FunctionId)
             {
-                return CharacterEdit.Refused("A holding keeps its person and its function; remove it and add another.");
+                return CharacterEdit.Refused("A holder keeps their person and office: remove them and add another.");
             }
         }
 

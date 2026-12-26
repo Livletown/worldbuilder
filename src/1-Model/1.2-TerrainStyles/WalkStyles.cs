@@ -5,10 +5,9 @@
 // These replace the older styles in the style list; the older styles stay
 // in StyleRegistry so old maps keep their recipes.
 //
-// NAMES: "Rough steps" and "Clean steps" were shown as "Noisy fractured"
-// and "Smooth fractured" until step 10b. The project owner chose the plain
-// names so the list can be understood without knowing how the lines are
-// made. The names stored in files, "noisy-fractured" and
+// NAMES: the names shown say what a line LOOKS like, in one word: Smooth,
+// Winding, Rugged, Angular, Fjords. (They were "River", "Rough steps" and
+// "Clean steps" until the interface was reworked in December 2026.) The names stored in files, "noisy-fractured" and
 // "smooth-fractured", never change.
 //
 // WHY THESE NUMBERS: the project owner set every number with the sliders of
@@ -49,14 +48,14 @@ public static class WalkStyles
         Twist = new TwistSettings { Twist = 0.3, ChangeAlongRiver = 1, ChangeBetweenRivers = 0.3 },
     };
 
-    /// <summary>Rough steps (file name "noisy-fractured"; mountains, rough borders): square big layer, square small layer.</summary>
+    /// <summary>Rugged (file name "noisy-fractured"; mountains, rough borders): square big layer, square small layer.</summary>
     public static readonly WalkSettings NoisyFractured = new WalkSettings
     {
         Big = new LayerSettings { Shape = LayerShape.Square, PieceLength = 56, MaxDistance = 20, CornerVariety = 11, AcuteShare = 0.18 },
         Small = new LayerSettings { Shape = LayerShape.Square, PieceLength = 14, MaxDistance = 5.5, CornerVariety = 45, AcuteShare = 0 },
     };
 
-    /// <summary>Clean steps (file name "smooth-fractured"; fragmented political borders): square big layer, straight small pieces.</summary>
+    /// <summary>Angular (file name "smooth-fractured"; fragmented political borders): square big layer, straight small pieces.</summary>
     public static readonly WalkSettings SmoothFractured = new WalkSettings
     {
         Big = new LayerSettings { Shape = LayerShape.Square, PieceLength = 61, MaxDistance = 27, CornerVariety = 13, AcuteShare = 0.17 },
@@ -85,9 +84,9 @@ public static class WalkStyles
         {
             new WalkStyle("smooth", 1, "Smooth", Smooth),
             new WalkStyle("rule", 1, "Rule (few straight turns)", Rule),
-            new WalkStyle("river", 3, "River", River),
-            new WalkStyle("noisy-fractured", 1, "Rough steps (mountains, rough borders)", NoisyFractured),
-            new WalkStyle("smooth-fractured", 1, "Clean steps (political borders)", SmoothFractured),
+            new WalkStyle("river", 3, "Winding", River),
+            new WalkStyle("noisy-fractured", 1, "Rugged", NoisyFractured),
+            new WalkStyle("smooth-fractured", 1, "Angular", SmoothFractured),
             new WalkStyle("fjords", 1, "Fjords", Fjords),
         };
     }

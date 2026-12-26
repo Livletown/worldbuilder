@@ -44,7 +44,7 @@ public sealed class FunctionMapModeTests
         Assert.True(FunctionMapModes.IsFunctionMode("holders:Hand"));
         Assert.False(FunctionMapModes.IsFunctionMode("depth-0"));
         Assert.Equal("States: holders of Hand", FunctionMapModes.TitleOf(Realms, "holders:Hand"));
-        Assert.Equal("States: rulers' lineages", FunctionMapModes.TitleOf(Realms, "rulers-lineage"));
+        Assert.Equal("States: rulers' dynasties", FunctionMapModes.TitleOf(Realms, "rulers-lineage"));
     }
 
     [Fact]

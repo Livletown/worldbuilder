@@ -124,10 +124,10 @@ public sealed class FlagsWindowTests
             Assert.Null(session.ImportFlag(new byte[] { 7 }, ".png"));
             Assert.Null(session.ImportFlag(CrossFlag, ".gif"));
 
-            // The states' map mode, with names on the map (K).
+            // The states' map mode, with names on the map (Shift+N).
             int position = new List<MapModeEntry>(window.MapModes).FindIndex(mode => mode.AttributeId == "at-s");
             window.ShowMapModeAt(position);
-            window.KeyPressQwerty(PhysicalKey.K, RawInputModifiers.None);
+            window.KeyPressQwerty(PhysicalKey.N, RawInputModifiers.Shift);
             Dispatcher.UIThread.RunJobs();
             view.FitWholeMap();
             Dispatcher.UIThread.RunJobs();

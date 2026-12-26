@@ -36,7 +36,7 @@ public sealed class AddLineageCommand : ICharacterCommand
     /// <inheritdoc />
     public string Name
     {
-        get { return "Add lineage"; }
+        get { return "Add dynasty"; }
     }
 
     /// <inheritdoc />
@@ -45,7 +45,7 @@ public sealed class AddLineageCommand : ICharacterCommand
         ArgumentNullException.ThrowIfNull(book);
         if (book.FindLineage(lineage.Id) != null)
         {
-            return CharacterEdit.Refused("A lineage with this ID already exists.");
+            return CharacterEdit.Refused("A dynasty with this ID already exists.");
         }
 
         return CharacterEdit.Try(() => book.WithLineage(lineage));
@@ -60,7 +60,7 @@ public sealed class ChangeLineageCommand : ICharacterCommand
     /// <summary>Creates the command.</summary>
     /// <param name="lineage">The lineage as it should be (same ID as an existing one).</param>
     /// <param name="name">The step's name, "Change lineage" unless given (for example "Set older lineage").</param>
-    public ChangeLineageCommand(Lineage lineage, string name = "Change lineage")
+    public ChangeLineageCommand(Lineage lineage, string name = "Change dynasty")
     {
         ArgumentNullException.ThrowIfNull(lineage);
         ArgumentNullException.ThrowIfNull(name);
@@ -78,7 +78,7 @@ public sealed class ChangeLineageCommand : ICharacterCommand
         Lineage? old = book.FindLineage(lineage.Id);
         if (old == null)
         {
-            return CharacterEdit.Refused("This lineage no longer exists.");
+            return CharacterEdit.Refused("This dynasty no longer exists.");
         }
 
         if (old == lineage)
@@ -106,7 +106,7 @@ public sealed class RemoveLineageCommand : ICharacterCommand
     /// <inheritdoc />
     public string Name
     {
-        get { return "Remove lineage"; }
+        get { return "Remove dynasty"; }
     }
 
     /// <inheritdoc />
@@ -115,7 +115,7 @@ public sealed class RemoveLineageCommand : ICharacterCommand
         ArgumentNullException.ThrowIfNull(book);
         if (book.FindLineage(lineageId) == null)
         {
-            return CharacterEdit.Refused("This lineage no longer exists.");
+            return CharacterEdit.Refused("This dynasty no longer exists.");
         }
 
         return CharacterEdit.Try(() => book.WithoutLineage(lineageId));
@@ -145,7 +145,7 @@ public sealed class FoundLineageCommand : ICharacterCommand
     /// <inheritdoc />
     public string Name
     {
-        get { return "Found lineage"; }
+        get { return "Found dynasty"; }
     }
 
     /// <summary>The new lineage's ID (to show it once founded).</summary>
@@ -160,7 +160,7 @@ public sealed class FoundLineageCommand : ICharacterCommand
         ArgumentNullException.ThrowIfNull(book);
         if (book.FindLineage(lineage.Id) != null)
         {
-            return CharacterEdit.Refused("A lineage with this ID already exists.");
+            return CharacterEdit.Refused("A dynasty with this ID already exists.");
         }
 
         return CharacterEdit.Try(() => book.WithFounded(lineage, memberIds));

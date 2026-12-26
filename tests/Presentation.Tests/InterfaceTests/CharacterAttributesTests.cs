@@ -139,7 +139,7 @@ public sealed class CharacterAttributesTests
         CharacterBook people = CharacterBook.Empty.WithFunction(new StateFunction("fn-1", "st-a", "King") { IsHeadOfState = true })
             .WithCharacterAttribute(Faith())
             .WithCharacterAttribute(AttributeDefinition.MakeText("at-motto", "Motto").WithLabels(new string[0], true));
-        Assert.Equal(new[] { "Provinces", "Realms: top states", "Realms: rulers", "Realms: rulers' lineages", "Realms: rulers' Faith" },
+        Assert.Equal(new[] { "Provinces", "Realms: top states", "Realms: rulers", "Realms: rulers' dynasties", "Realms: rulers' Faith" },
             MapModeList.Build(book, false, null, null, people).ConvertAll(mode => mode.Name));
         Assert.Contains("Realms: rulers' Motto", MapModeList.Build(book, true, null, null, people).ConvertAll(mode => mode.Name));
 

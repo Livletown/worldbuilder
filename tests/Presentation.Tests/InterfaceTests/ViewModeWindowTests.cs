@@ -48,7 +48,7 @@ public sealed class ViewModeWindowTests
             Assert.True(window.InViewMode);
             Assert.True(window.FindControl<CheckBox>("ViewModeMenuCheck")!.IsChecked);
             Assert.True(window.FindControl<Button>("ViewModeBadge")!.IsVisible);
-            Assert.Contains("(view mode)", window.Title);
+            Assert.Contains("(read-only)", window.Title);
             Assert.False(window.FindControl<RadioButton>("DrawToolButton")!.IsEnabled);
             Assert.True(window.FindControl<RadioButton>("SelectToolButton")!.IsEnabled);
             Assert.False(window.FindControl<RadioButton>("PanToolButton")!.IsEnabled);  // 0.48.1: Select only
@@ -58,7 +58,7 @@ public sealed class ViewModeWindowTests
             Assert.True(window.FindControl<MenuItem>("CharactersMenuItem")!.IsEnabled);  // looking is allowed
             Assert.True(window.FindControl<HistoryPanel>("HistoryPane")!.Box.Editor.IsReadOnly);  // read, not typed in
             // 0.48.1: the editing interface is hidden, the reading part stays.
-            foreach (string name in new[] { "ToolboxBar", "ToolControlsBar", "EditMenu", "ToolsMenu", "HistoryTab", "BackgroundTab", "NewDateMenuItem", "LookMenuItem" })
+            foreach (string name in new[] { "ToolboxBar", "ToolControlsBar", "EditMenu", "ToolsMenu", "AttributesTab", "UndoRedoGroup", "NewDateMenuItem", "LookMenuItem" })
             {
                 Assert.False(window.FindControl<Control>(name)!.IsVisible, name + " is still shown in view mode");
             }
@@ -75,7 +75,7 @@ public sealed class ViewModeWindowTests
 
             // Ctrl+Z says why nothing happens; the square stays.
             window.Session.Undo();
-            Assert.Contains("view mode", window.FindControl<TextBlock>("MessageText")!.Text);
+            Assert.Contains("read-only", window.FindControl<TextBlock>("MessageText")!.Text);
             Assert.Equal(1, window.Session.Editor.Map.ProvinceCount);
 
             // Saved and opened again: still in view mode.

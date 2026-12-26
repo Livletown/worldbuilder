@@ -26,8 +26,8 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>The "Names from" drop-down list (see the file header).</summary>
 public sealed class NameListChooser : DockPanel
 {
-    private const string Tip = "The name list Generate uses. Automatic: the list of the culture (or another value), else of the lineage, else the default list. "
-        + "Children may still get a parent's or grandparent's name (Map > Name lists...).";
+    private const string Tip = "The name list Generate uses. Automatic: the list of the culture (or another value), else of the dynasty, else the default list. "
+        + "Children may still get a parent's or grandparent's name (World > Name lists...).";
 
     private readonly NameListKeeper names;
     private readonly ComboBox box = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };

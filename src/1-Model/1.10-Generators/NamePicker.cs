@@ -217,7 +217,7 @@ public static class NamePicker
             case NameKind.FemaleFirstName:
                 return "female first names";
             case NameKind.LineageName:
-                return "lineage names";
+                return "dynasty names";
             case NameKind.StateName:
                 return "state names";
             default:

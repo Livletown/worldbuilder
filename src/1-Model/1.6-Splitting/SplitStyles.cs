@@ -41,7 +41,7 @@ public static class SplitStyles
     /// <param name="first">The first province's own style, or null when it has none.</param>
     /// <param name="second">The second province's own style, or null when it has none.</param>
     /// <param name="all">The style of all new borders (null: straight borders).</param>
-    /// <returns>The style to use (null: straight). Example: (null, Rough steps, Clean steps) gives Rough steps.</returns>
+    /// <returns>The style to use (null: straight). Example: (null, Rugged, Angular) gives Rugged.</returns>
     public static TerrainStyle? Choose(TerrainStyle? first, TerrainStyle? second, TerrainStyle? all)
     {
         if (first == null && second == null)
@@ -96,7 +96,7 @@ public static class SplitStyles
     /// <summary>The softening factor of spec 4.5 for a style on a border of small provinces.</summary>
     /// <param name="style">The style (only walk styles are softened).</param>
     /// <param name="smallerArea">The area of the smaller of the border's two provinces, in km².</param>
-    /// <returns>From 0.1 to 1; 1 means "unchanged". Example: Clean steps (max distance 27 km) next to a 2,916 km² province gives 0.5.</returns>
+    /// <returns>From 0.1 to 1; 1 means "unchanged". Example: Angular (max distance 27 km) next to a 2,916 km² province gives 0.5.</returns>
     public static double SofteningOf(TerrainStyle? style, double smallerArea)
     {
         if (style is not WalkStyle walk || !(walk.Settings.Big.MaxDistance > 0))

@@ -61,7 +61,7 @@ public sealed partial class ParliamentWindow
     {
         ComboBox box = list switch
         {
-            "Function" => functionBox,
+            "Office" => functionBox,
             "Colour by" => modeBox,
             "Layout" => layoutBox,
             "Rows" => rowsBox,
@@ -91,7 +91,7 @@ public sealed partial class ParliamentWindow
             }
         };
         StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        line.Children.Add(new TextBlock { Text = "Function", VerticalAlignment = VerticalAlignment.Center });
+        line.Children.Add(new TextBlock { Text = "Office", VerticalAlignment = VerticalAlignment.Center });
         line.Children.Add(functionBox);
         summary.Margin = new Thickness(10, 0, 0, 0);
         line.Children.Add(summary);
@@ -112,7 +112,7 @@ public sealed partial class ParliamentWindow
             };
         }
 
-        ToolTip.SetTip(modeBox, "What colours the seats: each member, their lineage, or one of their character attributes (like a map mode)");
+        ToolTip.SetTip(modeBox, "What colours the seats: each member, their dynasty, or one of their character attributes (like a map mode)");
         ToolTip.SetTip(rowsBox, "How many rows of seats (Automatic: as few as fit)");
         WrapPanel line = new WrapPanel { Orientation = Orientation.Horizontal };
         AddLabelled(line, "Colour by", modeBox);

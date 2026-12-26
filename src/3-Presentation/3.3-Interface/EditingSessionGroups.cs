@@ -20,6 +20,7 @@ using Avalonia.Controls;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -87,7 +88,7 @@ public sealed partial class EditingSession
 
         Selection.SelectOnly(provinces);
         view.FitArea(BoundingBox.Around(corners));
-        StatusMessage?.Invoke(this, provinces.Count + " province(s) of the group selected.");
+        StatusMessage?.Invoke(this, CountWords.Of(provinces.Count, "province") + " of the group selected.");
         return provinces.Count;
     }
 

@@ -46,7 +46,7 @@ public sealed partial class NameListsWindow : Window
     {
         (NameKind.MaleFirstName, "Male first names"),
         (NameKind.FemaleFirstName, "Female first names"),
-        (NameKind.LineageName, "Lineage names (dynasties, houses)"),
+        (NameKind.LineageName, "Dynasty names"),
         (NameKind.StateName, "State names"),
         (NameKind.ProvinceName, "Province and city names"),
     };
@@ -122,7 +122,7 @@ public sealed partial class NameListsWindow : Window
 
         DockPanel left = new DockPanel { Width = 360 };
         Control title = InfoButton.Beside(new TextBlock { Text = "Lists", FontWeight = FontWeight.Bold },
-            "Lists are kept on this computer for every map. Give a culture value or a lineage a list in its window. One name per line in the boxes on the right.");
+            "Lists are kept on this computer for every map. Give a culture value or a dynasty a list in its window. One name per line in the boxes on the right.");
         title.Margin = new Thickness(0, 0, 0, 6);
         DockPanel.SetDock(title, Dock.Top);
         left.Children.Add(title);

@@ -19,6 +19,7 @@ using Avalonia;
 using Avalonia.Media;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.Rendering;
 
 namespace Worldbuilder.Presentation.EditingTools;
@@ -146,8 +147,8 @@ public sealed partial class EraserTool
         }
 
         string message = result.WasDone
-            ? "Erased " + provinces.Count + " provinces, " + cities.Count + " cities, " + lines.Count + " lone lines and "
-                + rivers.Count + " rivers (Ctrl+Z brings them back)."
+            ? "Erased " + CountWords.Of(provinces.Count, "province") + ", " + CountWords.Of(cities.Count, "city") + ", " + CountWords.Of(lines.Count, "lone line") + " and "
+                + CountWords.Of(rivers.Count, "river") + " (Ctrl+Z brings them back)."
             : "Not erased: " + result.RefusalReason;
         if (result.WasDone && command.KeptShape != null)
         {

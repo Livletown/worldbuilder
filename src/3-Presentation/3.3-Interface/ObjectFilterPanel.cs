@@ -251,7 +251,7 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
             return;
         }
 
-        List<string> names = new List<string> { "Everyone", "No lineage" };
+        List<string> names = new List<string> { "Everyone", "No dynasty" };
         List<string> ids = new List<string>();
         foreach (ObjectRow row in LineageListing.RowsOf(session.Editor.Characters))
         {

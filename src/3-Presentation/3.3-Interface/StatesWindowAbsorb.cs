@@ -28,6 +28,7 @@ using Avalonia.Media;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 

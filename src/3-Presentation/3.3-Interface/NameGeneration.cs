@@ -30,7 +30,7 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>Generate buttons for name boxes (see the file header).</summary>
 internal static class NameGeneration
 {
-    private const string Tip = "Pick a name from your name lists (Map > Name lists...)";
+    private const string Tip = "Pick a name from your name lists (World > Name lists...)";
 
     /// <summary>A name box with a Generate button on its right and "Names from" under it; the name goes into the box.</summary>
     /// <param name="names">The name lists of this computer.</param>

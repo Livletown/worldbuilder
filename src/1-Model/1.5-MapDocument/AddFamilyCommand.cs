@@ -74,7 +74,7 @@ public sealed class AddFamilyCommand : ICharacterCommand
         {
             if (book.FindLineage(lineage.Id) != null)
             {
-                return CharacterEdit.Refused("A lineage with the ID '" + lineage.Id + "' already exists.");
+                return CharacterEdit.Refused("A dynasty with the ID '" + lineage.Id + "' already exists.");
             }
         }
 

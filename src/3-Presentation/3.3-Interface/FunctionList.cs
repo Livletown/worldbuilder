@@ -28,9 +28,9 @@ public static class FunctionList
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(stateId);
         string key = FolderLists.Functions(stateId);
-        ObjectListKind kind = new ObjectListKind("function", () => Rows(session.Editor.Characters, stateId))
+        ObjectListKind kind = new ObjectListKind("office", () => Rows(session.Editor.Characters, stateId))
         {
-            SearchHint = "Search a function or one of its holders...",
+            SearchHint = "Search an office or one of its holders...",
             Several = true,
             HasTags = false,
             Orders = new[] { ListOrder.Made, ListOrder.NameAToZ, ListOrder.NameZToA, ListOrder.ByDate("First holder") },
@@ -174,7 +174,7 @@ public sealed class FunctionFilterSubject : IFilterSubject
     public string DateLabel => "Held";
 
     /// <inheritdoc />
-    public string DateTip => "Keeps the functions that someone alive holds at this date.";
+    public string DateTip => "Keeps the offices that someone alive holds at this date.";
 
     /// <inheritdoc />
     public IReadOnlyList<AttributeDefinition>? Attributes => null;

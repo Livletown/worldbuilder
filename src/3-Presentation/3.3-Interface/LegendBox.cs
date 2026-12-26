@@ -15,11 +15,8 @@
 // draws it. "(no value)" uses the same neutral grey as the map
 // (AttributeColouring.NoValueColour), so its square matches the provinces.
 //
-// WHY A FIXED TEXT COLOUR (step 10b): the box is always nearly white, but
-// text takes the computer's theme colour by default. With a dark theme
-// (macOS or Windows "dark mode") the text was white on white: only the
-// coloured squares could be seen, not the names beside them. The box now
-// sets its own dark text colour, which every line inside inherits.
+// ITS COLOURS are those of a "card" (3.7 Look): a background and a text
+// colour chosen together per theme, so the text can always be read.
 //
 // FLAGS (format 1.20): in a map mode of states, a line whose state has a
 // flag at the date shown shows it after the colour square (FlagOfState,
@@ -39,6 +36,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.Rendering;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -49,9 +47,6 @@ public sealed class LegendBox : UserControl
     /// <summary>Most coloured lines shown; the rest are summed up in one last line.</summary>
     public const int MostLines = 20;
 
-    /// <summary>The colour of all text in the box: dark grey, readable on its nearly white background in any theme.</summary>
-    public static readonly Color TextColour = Color.FromRgb(0x1E, 0x22, 0x26);
-
     private readonly StackPanel content = new StackPanel { Spacing = 3 };
 
     /// <summary>Creates an empty legend box.</summary>
@@ -59,12 +54,12 @@ public sealed class LegendBox : UserControl
     {
         IsHitTestVisible = false;
 
-        // Inherited by every TextBlock inside (see "WHY A FIXED TEXT COLOUR").
-        Foreground = new SolidColorBrush(TextColour);
+        // Inherited by every TextBlock inside.
+        UiColours.Paint(this, ForegroundProperty, UiColours.CardTextBrush);
         Content = new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(0xC8, 0xCD, 0xD2)),
+            [!Border.BackgroundProperty] = UiColours.Live(UiColours.CardBrush),
+            [!Border.BorderBrushProperty] = UiColours.Live(UiColours.CardLineBrush),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4),
             Padding = new Thickness(8, 6),
@@ -161,7 +156,7 @@ public sealed class LegendBox : UserControl
         string found = legend.SmallestValue == null
             ? "No province has a number yet."
             : "On the map: " + AttributeColours.FormatNumber(legend.SmallestValue.Value) + " to "
-                + AttributeColours.FormatNumber(legend.LargestValue!.Value) + " (" + legend.NumberCount + " provinces)";
+                + AttributeColours.FormatNumber(legend.LargestValue!.Value) + " (" + CountWords.Of(legend.NumberCount, "province") + ")";
         content.Children.Add(new TextBlock { Text = found, Opacity = 0.75 });
     }
 

@@ -7,7 +7,7 @@
 //     group on the new level (FamilyDraft.cs);
 //   - a group can be renamed and removed from the side panel; removing it
 //     puts its provinces in the larger group it was in, and Ctrl+Z undoes it;
-//   - the Paint row says "Select a map mode" when nothing is shown.
+//   - the Paint row says "Choose a map mode first" when nothing is shown.
 
 using System.Collections.Generic;
 using Avalonia.Controls;
@@ -19,6 +19,7 @@ using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.EditingTools;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Presentation.Rendering;
+using Worldbuilder.Presentation.Tests.LookTests;
 using Xunit;
 
 namespace Worldbuilder.Presentation.Tests.InterfaceTests;
@@ -143,7 +144,7 @@ public sealed class GroupEditTests
             string westId = session.Editor.Map.FindProvinceAt(West)!;
 
             // The panel shows the buttons for the group shown.
-            Assert.Contains(AllButtons(panel), button => button.Content as string == "Remove group");
+            Assert.Contains(AllButtons(panel), button => ButtonWords.Of(button) == "Remove group");
 
             Assert.True(panel.RenameGroup(draft.Id, leon, "  Léon ")!.WasDone);
             Assert.Equal("Léon", session.Editor.Attributes.Find(draft.Id)!.FindGroup(leon)!.Name);
@@ -193,7 +194,7 @@ public sealed class GroupEditTests
             window.ShowMapMode(null);
             Dispatcher.UIThread.RunJobs();
 
-            Assert.Equal("Select a map mode", window.FindControl<TextBlock>("PaintHint")!.Text);
+            Assert.Equal("Choose a map mode first", window.FindControl<TextBlock>("PaintHint")!.Text);
             Assert.False(window.FindControl<ComboBox>("PaintValueBox")!.IsVisible);
         }
         finally

@@ -11,13 +11,14 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The Export and Import buttons of the presets (see the file header).</summary>
 public sealed partial class LineageNumbersPanel
 {
-    private static readonly FilePickerFileType PresetsType = new FilePickerFileType("Worldbuilder lineage presets") { Patterns = new[] { "*.json" } };
+    private static readonly FilePickerFileType PresetsType = new FilePickerFileType("Worldbuilder dynasty presets") { Patterns = new[] { "*.json" } };
 
     /// <summary>Writes every preset to a file (Export without the file dialog; used by tests).</summary>
     /// <param name="path">The file to write.</param>
@@ -25,7 +26,7 @@ public sealed partial class LineageNumbersPanel
     internal string ExportTo(string path)
     {
         string? problem = session.Presets.Export(path, session.Presets.Presets);
-        return Say(problem ?? session.Presets.Presets.Presets.Count + " presets exported.");
+        return Say(problem ?? CountWords.Of(session.Presets.Presets.Presets.Count, "preset") + " exported.");
     }
 
     /// <summary>Adds the presets of a file (Import without the file dialog; used by tests).</summary>
@@ -44,7 +45,7 @@ public sealed partial class LineageNumbersPanel
     {
         FilePickerSaveOptions options = new FilePickerSaveOptions
         {
-            Title = "Export the lineage presets",
+            Title = "Export the dynasty presets",
             SuggestedFileName = "presets.worldbuilder-lineage-presets.json",
             DefaultExtension = "json",
             FileTypeChoices = new List<FilePickerFileType> { PresetsType },
@@ -66,7 +67,7 @@ public sealed partial class LineageNumbersPanel
     {
         FilePickerOpenOptions options = new FilePickerOpenOptions
         {
-            Title = "Import lineage presets",
+            Title = "Import dynasty presets",
             AllowMultiple = false,
             FileTypeFilter = new List<FilePickerFileType> { PresetsType, FilePickerFileTypes.All },
         };

@@ -22,6 +22,7 @@ using Avalonia.Styling;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Chronicle;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -35,7 +36,6 @@ public sealed record TimelineMapDate(string Id, string Label, double Position);
 public sealed partial class TimelineCanvas : Control
 {
     private const double FontSize = 12;
-    private static readonly IBrush SelectedBrush = new SolidColorBrush(Color.FromRgb(30, 120, 255));
 
     private TimelineBook timeline = TimelineBook.Empty;
     private IReadOnlyList<Reign> reigns = new List<Reign>();
@@ -47,6 +47,7 @@ public sealed partial class TimelineCanvas : Control
     {
         Focusable = true;
         ClipToBounds = true;
+        ActualThemeVariantChanged += (sender, e) => InvalidateVisual();  // its colours are read while painting
     }
 
     /// <summary>Which years are shown.</summary>
@@ -138,7 +139,7 @@ public sealed partial class TimelineCanvas : Control
     /// <returns>Its width in pixels.</returns>
     public static double Measure(string text)
     {
-        return Words(text, FontSize, FontWeight.Normal, Brushes.Black).Width;
+        return Words(text, FontSize, FontWeight.Normal, UiColours.DarkInk).Width;
     }
 
     /// <inheritdoc />
@@ -154,8 +155,7 @@ public sealed partial class TimelineCanvas : Control
     {
         layout = MakeLayout(Bounds.Width);
         context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));  // the empty parts take clicks too
-        bool dark = ActualThemeVariant == ThemeVariant.Dark;
-        IBrush ink = dark ? new SolidColorBrush(Color.FromRgb(220, 220, 220)) : new SolidColorBrush(Color.FromRgb(50, 50, 50));
+        IBrush ink = UiColours.BrushOf(this, UiColours.CardTextBrush);
         foreach (TimelineBox box in layout.Boxes)
         {
             if (box.Kind != TimelinePart.Event)
@@ -191,9 +191,9 @@ public sealed partial class TimelineCanvas : Control
         Color colour = TimelineColours.Of(box.Colour);
         IBrush fill = new SolidColorBrush(colour, box.Kind == TimelinePart.Reign ? 0.75 : 1);
         bool selected = box.Id == SelectedId;
-        IPen outline = selected ? new Pen(SelectedBrush, 2.5) : new Pen(new SolidColorBrush(TimelineColours.Darker(colour)), 1);
+        IPen outline = selected ? new Pen(UiColours.BrushOf(this, UiColours.ChosenLineBrush), 3) : new Pen(new SolidColorBrush(TimelineColours.Darker(colour)), 1);
         context.DrawRectangle(fill, outline, box.Area, 3, 3);
-        IBrush textBrush = TimelineColours.IsLight(colour) ? Brushes.Black : Brushes.White;
+        IBrush textBrush = TimelineColours.IsLight(colour) ? UiColours.DarkInk : UiColours.LightInk;
         using (context.PushClip(box.Area.Deflate(2)))
         {
             bool tall = box.Area.Height >= TimelineLayout.MainRowHeight;
@@ -222,11 +222,11 @@ public sealed partial class TimelineCanvas : Control
         context.DrawLine(link, new Point(box.AxisFrom, layout!.AxisY), new Point(box.AxisFrom, box.Area.Top));
         context.DrawEllipse(new SolidColorBrush(colour), null, new Point(box.AxisFrom, layout.AxisY), 3.5, 3.5);
         bool selected = box.Id == SelectedId;
-        IPen outline = selected ? new Pen(SelectedBrush, 2.5) : new Pen(new SolidColorBrush(colour), 1.5);
+        IPen outline = selected ? new Pen(UiColours.BrushOf(this, UiColours.ChosenLineBrush), 3) : new Pen(new SolidColorBrush(colour), 1.5);
         context.DrawRectangle(new SolidColorBrush(TimelineColours.Lighter(colour)), outline, box.Area, 3, 3);
         using (context.PushClip(box.Area.Deflate(1)))
         {
-            context.DrawText(Words(box.Title, FontSize, FontWeight.Normal, Brushes.Black), new Point(box.Area.Left + 6, box.Area.Top + 3));
+            context.DrawText(Words(box.Title, FontSize, FontWeight.Normal, UiColours.DarkInk), new Point(box.Area.Left + 6, box.Area.Top + 3));
         }
     }
 
@@ -269,7 +269,7 @@ public sealed partial class TimelineCanvas : Control
         {
             double x = View.X(date.Position);
             bool shown = date.Id == ShownDateId;
-            IBrush brush = shown ? SelectedBrush : ink;
+            IBrush brush = shown ? UiColours.BrushOf(this, UiColours.ChosenLineBrush) : ink;
             StreamGeometry mark = new StreamGeometry();
             using (StreamGeometryContext pen = mark.Open())
             {
@@ -282,9 +282,9 @@ public sealed partial class TimelineCanvas : Control
             context.DrawGeometry(brush, null, mark);
             if (shown)
             {
-                IPen across = new Pen(SelectedBrush, 1.2, new DashStyle(new double[] { 4, 3 }, 0));
+                IPen across = new Pen(UiColours.BrushOf(this, UiColours.ChosenLineBrush), 1.2, new DashStyle(new double[] { 4, 3 }, 0));
                 context.DrawLine(across, new Point(x, 0), new Point(x, Math.Max(Bounds.Height, layout!.Height)));
-                FormattedText label = Words(date.Label, FontSize - 1, FontWeight.SemiBold, SelectedBrush);
+                FormattedText label = Words(date.Label, FontSize - 1, FontWeight.SemiBold, UiColours.BrushOf(this, UiColours.ChosenLineBrush));
                 context.DrawText(label, new Point(x + 4, y - 9 - label.Height));
             }
         }

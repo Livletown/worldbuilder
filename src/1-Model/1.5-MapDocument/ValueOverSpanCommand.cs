@@ -64,7 +64,7 @@ public sealed class ValueOverSpanCommand : ITimeCommand
     /// <inheritdoc/>
     public string Name
     {
-        get { return "Set value over dates"; }
+        get { return "Set between dates"; }
     }
 
     /// <inheritdoc/>
@@ -91,7 +91,7 @@ public sealed class ValueOverSpanCommand : ITimeCommand
 
         if (attribute.Kind == AttributeKind.Groups)
         {
-            return "Group families cannot be set over a span of dates; change them at one date instead.";
+            return "Nested groups cannot be set over a span of dates; change them at one date instead.";
         }
 
         if (attribute.Kind == AttributeKind.FromNewerApp)

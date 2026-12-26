@@ -42,7 +42,7 @@ public sealed class SplitStylesAndMathTests
     [Fact]
     public void Small_provinces_get_softer_bends_and_rule_keeps_its_km_between_turns()
     {
-        // Clean steps: big max distance 27 km; sqrt(2916) = 54 = 0.5 x 4 x 27.
+        // Angular: big max distance 27 km; sqrt(2916) = 54 = 0.5 x 4 x 27.
         Assert.Equal(0.5, SplitStyles.SofteningOf(Clean, 2916), 12);
         Assert.Equal(1, SplitStyles.SofteningOf(Clean, 1e6));
         Assert.Equal(0.1, SplitStyles.SofteningOf(Clean, 1));

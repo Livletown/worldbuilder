@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.ListFolders;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -17,7 +18,7 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>Makes the lists of lineages (see the file header).</summary>
 public static class LineageList
 {
-    private const string Hint = "Search a name, a tag, an older lineage or a word of the notes...";
+    private const string Hint = "Search a name, a tag, a parent dynasty or a word of the notes...";
 
     private static readonly ListOrder[] Orders = { ListOrder.NameAToZ, ListOrder.NameZToA, ListOrder.ByDate("Founded") };
 
@@ -30,7 +31,7 @@ public static class LineageList
     public static ObjectBrowser Make(EditingSession session, Action<string> report, Action beforeChange, Action afterChange)
     {
         ArgumentNullException.ThrowIfNull(session);
-        ObjectListKind kind = new ObjectListKind("lineage", () => LineageListing.RowsOf(session.Editor.Characters))
+        ObjectListKind kind = new ObjectListKind("dynasty", () => LineageListing.RowsOf(session.Editor.Characters))
         {
             SearchHint = Hint,
             Several = true,
@@ -52,7 +53,7 @@ public static class LineageList
     public static ObjectBrowser MakeChooser(EditingSession session, params string?[] leftOut)
     {
         ArgumentNullException.ThrowIfNull(session);
-        ObjectListKind kind = new ObjectListKind("lineage", () => LineageListing.RowsWithout(session.Editor.Characters, leftOut))
+        ObjectListKind kind = new ObjectListKind("dynasty", () => LineageListing.RowsWithout(session.Editor.Characters, leftOut))
         {
             SearchHint = Hint,
             Orders = Orders,
@@ -92,7 +93,7 @@ public static class LineageList
                 () =>
                 {
                     List<Lineage> lineages = CharacterCopies.OfLineages(from.Book, from.Ids, Session.Editor.Characters, out newIds);
-                    return Session.Editor.Execute(new AddFamilyCommand(new List<Character>(), new List<Marriage>(), "Paste " + lineages.Count + " lineage(s)", lineages));
+                    return Session.Editor.Execute(new AddFamilyCommand(new List<Character>(), new List<Marriage>(), "Paste " + CountWords.Of(lineages.Count, "dynasty"), lineages));
                 },
                 () => newIds,
                 folderId);

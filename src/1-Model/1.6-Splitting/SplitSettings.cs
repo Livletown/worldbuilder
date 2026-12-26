@@ -7,7 +7,7 @@
 // WHY: the planner (SplitPlanner.cs) and the window both need the same
 // list of choices. The default values are the project owner's favourite
 // settings from the slider gallery (spec, section 3.2): evenness 1,
-// irregular borders 1, size variation 1, stretch 0, style "Clean steps".
+// irregular borders 1, size variation 1, stretch 0, style "Angular".
 //
 // Every setting from 0 to 1 is a plain-word slider in the window.
 
@@ -100,7 +100,7 @@ public sealed record SplitSettings
     /// <summary>The centres the user pinned (only used by "Grow from centres"). Empty by default.</summary>
     public IReadOnlyList<PinnedCentre> Pins { get; init; } = new List<PinnedCentre>();
 
-    /// <summary>The style of all new borders, or null for straight borders. Default: "Clean steps".</summary>
+    /// <summary>The style of all new borders, or null for straight borders. Default: "Angular".</summary>
     public TerrainStyle? Style { get; init; } = StyleRegistry.FindNewest("smooth-fractured");
 
     /// <summary>The roughness given to the styles, from 0 to 1 (0.5 is the approved look).</summary>

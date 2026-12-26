@@ -43,13 +43,13 @@ public static class FunctionRules
         {
             if (!functionIds.Add(function.Id))
             {
-                problems.Add("Two functions have the same ID '" + function.Id + "'.");
+                problems.Add("Two offices have the same ID '" + function.Id + "'.");
             }
 
             if (function.IsHeadOfState && !headByState.TryAdd(function.StateId, function))
             {
-                problems.Add("Functions '" + headByState[function.StateId].ShownName + "' and '" + function.ShownName
-                    + "' are both head of the same state; a state has one head-of-state function.");
+                problems.Add("Offices '" + headByState[function.StateId].ShownName + "' and '" + function.ShownName
+                    + "' are both head of the same state; a state has one head-of-state office.");
             }
         }
 
