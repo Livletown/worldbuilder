@@ -191,8 +191,8 @@ public sealed class CartographyWindowTests
         editor.SetCartographyLook(editor.Cartography.Look with { Shown = true, Coast = CoastChoice.Ripples, Frame = FrameChoice.Ornate });
         string on = SvgMapWriter.Write(SceneOf(editor), settings, null);
         new XmlDocument().LoadXml(on);  // well-formed
-        Assert.Equal(2, on.Split("<g id=\"wb-castle-3\"").Length);  // written once...
-        Assert.Equal(3, on.Split("xlink:href=\"#wb-castle-3\"").Length);  // ...used twice
+        Assert.Equal(2, on.Split("<g id=\"wb-castle-3-").Length);  // written once...
+        Assert.Equal(3, on.Split("xlink:href=\"#wb-castle-3-").Length);  // ...used twice
         Assert.Contains("Sea &lt;of&gt; Mist", on);
         Assert.Contains("@font-face", on);
         Assert.InRange(Encoding.UTF8.GetByteCount(on), 1000, 6_000_000);
@@ -210,7 +210,7 @@ public sealed class CartographyWindowTests
         return new ExportScene(editor.Map, new ProvinceShapes(editor.Map), editor.Features, editor.Timed, null, null) { Cartography = editor.Cartography };
     }
 
-    private static MainWindow OpenWindow()
+    internal static MainWindow OpenWindow()
     {
         MainWindow window = new MainWindow(new PretendFiles(), null) { Width = 1400, Height = 900 };
         window.AskToSaveChanges = name => Task.FromResult(UnsavedChoice.DontSave);  // closing at the end
@@ -227,7 +227,7 @@ public sealed class CartographyWindowTests
         return window;
     }
 
-    private static CartographyPanel StartDrawing(MainWindow window)
+    internal static CartographyPanel StartDrawing(MainWindow window)
     {
         window.PickTool(ToolChoice.Cartography);
         Dispatcher.UIThread.RunJobs();

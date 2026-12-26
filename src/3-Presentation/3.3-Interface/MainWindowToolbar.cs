@@ -64,6 +64,12 @@ public sealed partial class MainWindow
         ShowPicture(editor.Background, picture);
         ForgetFile();
         session.Selection.SelectionChanged += (sender, e) => UpdateButtons();
+        if (SelectedTool() == ToolChoice.Cartography)
+        {
+            // This tool switches its layer on, which would change a map just opened.
+            PickTool(ToolChoice.Select);
+        }
+
         session.UseTool(SelectedTool());
         ApplyToolOptions();
         ConnectPaint(editor);

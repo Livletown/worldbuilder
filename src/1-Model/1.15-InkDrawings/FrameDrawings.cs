@@ -71,8 +71,9 @@ public static class FrameDrawings
         double band = mountainSize * 0.1;
         double width = inner.MaxX - inner.MinX;
         double height = inner.MaxY - inner.MinY;
-        int across = Math.Max(3, (2 * (int)(width / (mountainSize * 2.4))) + 1);
-        int down = Math.Max(3, (2 * (int)(height / (mountainSize * 2.4))) + 1);
+        // Limited, for a drawing very far from the land makes a huge frame.
+        int across = Math.Clamp((2 * (int)Math.Min(1e6, width / (mountainSize * 2.4))) + 1, 3, 401);
+        int down = Math.Clamp((2 * (int)Math.Min(1e6, height / (mountainSize * 2.4))) + 1, 3, 401);
         for (int i = 0; i < across; i += 2)
         {
             double left = inner.MinX + (width * i / across);
@@ -119,7 +120,7 @@ public static class FrameDrawings
         }
 
         // A whole number of waves, so that each side ends as it begins.
-        int waves = Math.Max(1, (int)Math.Round(length / (mountainSize * 1.1)));
+        int waves = (int)Math.Clamp(Math.Round(length / (mountainSize * 1.1)), 1, 400);
         double wave = length / waves;
         double swing = mountainSize * 0.1;
         Position At(double along, double aside)

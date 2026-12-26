@@ -233,7 +233,17 @@ public sealed partial class MapView : Control
     {
         underLayer.InvalidateVisual();
         mapLayer.InvalidateVisual();
-        overLayer.InvalidateVisual();
+        overLayer.Redraw();
+        highlightLayer.InvalidateVisual();
+    }
+
+    // The same after a pan or a zoom only, many times a second: hundreds of
+    // symbols are then slid, and drawn again when the movement stops.
+    private void RedrawMoved()
+    {
+        underLayer.InvalidateVisual();
+        mapLayer.InvalidateVisual();
+        overLayer.Follow();
         highlightLayer.InvalidateVisual();
     }
 

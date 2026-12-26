@@ -36,6 +36,22 @@ public sealed partial class CartographyPanel
         densityRow.Changed += (sender, e) => GiveOptions();
         brushRow.Changed += (sender, e) => GiveOptions();
 
+        AddSymbolTiles();
+        AddLineTiles();
+        fillInfo = InfoButton.Line("Shift+click: all alike",
+            "Shift+click fills every province with the same value in the map mode shown. Example: show your terrain map mode, pick the trees, and Shift+click one forest: all the forests are filled.", 0.75);
+        StackPanel part = new StackPanel { Spacing = 6 };
+        part.Children.Add(sizeRow);
+        part.Children.Add(densityRow);
+        part.Children.Add(brushRow);
+        part.Children.Add(fillInfo);
+        part.Children.Add(symbolPart);
+        part.Children.Add(linePart);
+        return part;
+    }
+
+    private void AddSymbolTiles()
+    {
         symbolPart.Children.Add(InfoButton.Beside(Title("Symbols"), "Ctrl+click (Cmd+click on a Mac) takes several symbols: the brush and Fill then mix them, for example trees and firs."));
         (SymbolGroup Group, string Name)[] groups =
         {
@@ -57,7 +73,10 @@ public sealed partial class CartographyPanel
 
             symbolPart.Children.Add(tiles);
         }
+    }
 
+    private void AddLineTiles()
+    {
         linePart.Children.Add(Title("Lines"));
         WrapPanel lines = new WrapPanel();
         foreach (LineKind kind in LineKind.All)
@@ -73,16 +92,6 @@ public sealed partial class CartographyPanel
         }
 
         linePart.Children.Add(lines);
-        fillInfo = InfoButton.Line("Shift+click: all alike",
-            "Shift+click fills every province with the same value in the map mode shown. Example: show your terrain map mode, pick the trees, and Shift+click one forest: all the forests are filled.", 0.75);
-        StackPanel part = new StackPanel { Spacing = 6 };
-        part.Children.Add(sizeRow);
-        part.Children.Add(densityRow);
-        part.Children.Add(brushRow);
-        part.Children.Add(fillInfo);
-        part.Children.Add(symbolPart);
-        part.Children.Add(linePart);
-        return part;
     }
 
     private void ShowDrawPart(CartographyAction action)

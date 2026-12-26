@@ -60,6 +60,17 @@ Model: changes and undo, every symbol, spreading, decorating, coasts, frames.
 Storage: reading, saving, refusing wrong fields, one stored file of format 1.31.
 Windows: the tool with the real mouse, the panel, Shift+C, view mode, exports.
 
+## Review
+A separate review found ten faults, all fixed, with tests in
+`CartographyReviewTests.cs` and `CartographyModelTests.cs`: opening another map
+with the tool in hand switched its layer on; the panel overwrote sizes and text
+settings its sliders cannot show; Ctrl+A, C, X, V and M reached the provinces;
+a new text took the style of the one selected before; exported pictures kept
+the names at 0 % map colours; the first view cut the frame; moving a map with
+over 300 symbols was slow (the drawn symbols now slide, and are drawn again when
+the movement stops, so the parts that come into view are empty until then);
+undo steps kept needless tables; odd numbers in a file could freeze the app.
+
 ## What to try in the app
 1. Press A, then "Decorate all": Land, then Sea.
 2. Brush: pick Mountain, Ctrl+click Hill, drag over a border.

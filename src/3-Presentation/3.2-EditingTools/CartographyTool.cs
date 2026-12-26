@@ -67,11 +67,13 @@ public sealed partial class CartographyTool : IMapTool
     /// <summary>The usual width of a mountain on this map, in map units.</summary>
     public double Unit
     {
-        get
-        {
-            double chosen = editor.Cartography.Look.UnitSize;
-            return chosen > 0 ? chosen : view.CartographySheet().Unit;
-        }
+        get { return view.CartographySheet().Unit; }
+    }
+
+    /// <summary>The width a mountain has when no size was chosen: it follows the size of the land.</summary>
+    public double UsualUnit
+    {
+        get { return view.CartographySheet().UsualUnit; }
     }
 
     /// <summary>Redraws the tool's marks after its options changed; another action drops the selection.</summary>

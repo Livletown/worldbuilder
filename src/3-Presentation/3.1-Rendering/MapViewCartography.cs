@@ -34,6 +34,12 @@ public sealed partial class MapView
         get { return Cartography.Look.Shown; }
     }
 
+    /// <summary>True while the symbols already drawn follow a pan or a zoom (for tests).</summary>
+    internal bool CartographyIsSliding
+    {
+        get { return overLayer.RenderTransform != null; }
+    }
+
     /// <summary>Shows another state of the Cartography layer (after a change, an undo, a new map or another date).</summary>
     /// <param name="book">The layer.</param>
     /// <param name="water">The provinces that are water, or null for none.</param>

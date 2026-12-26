@@ -4,7 +4,9 @@
 //
 // NEVER CHANGED IN PLACE: each change gives a new book that shares the
 // drawings with the old one, so an undo step only costs a list of
-// references (8 bytes per drawing). The commands are in subset 1.5.
+// references (8 bytes per drawing). The table of IDs is
+// made only when something is searched, so old undo steps do not each keep one.
+// The commands are in subset 1.5.
 
 using System;
 using System.Collections.Generic;
@@ -18,7 +20,7 @@ public sealed class CartographyBook
     public static readonly CartographyBook Empty = new CartographyBook(CartographyLook.Default, new List<Drawing>());
 
     private readonly List<Drawing> drawings;
-    private readonly Dictionary<string, Drawing> byId = new Dictionary<string, Drawing>(StringComparer.Ordinal);
+    private Dictionary<string, Drawing>? byId;
 
     /// <summary>Creates a layer (the list is copied).</summary>
     /// <param name="look">Its look.</param>
@@ -30,9 +32,10 @@ public sealed class CartographyBook
         ArgumentNullException.ThrowIfNull(drawings);
         Look = look.Checked();
         this.drawings = new List<Drawing>(drawings);
+        HashSet<string> ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (Drawing drawing in this.drawings)
         {
-            if (!byId.TryAdd(drawing.Id, drawing))
+            if (!ids.Add(drawing.Id))
             {
                 throw new ArgumentException("Two drawings have the ID '" + drawing.Id + "'.", nameof(drawings));
             }
@@ -59,6 +62,15 @@ public sealed class CartographyBook
     /// <returns>The drawing, or null.</returns>
     public Drawing? Find(string id)
     {
+        if (byId == null)
+        {
+            byId = new Dictionary<string, Drawing>(StringComparer.Ordinal);
+            foreach (Drawing drawing in drawings)
+            {
+                byId.Add(drawing.Id, drawing);
+            }
+        }
+
         return byId.GetValueOrDefault(id);
     }
 

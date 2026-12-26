@@ -29,28 +29,40 @@ public sealed partial class CartographyPanel
         get { return wordsBox; }
     }
 
+    /// <summary>The slider of the bend (for tests).</summary>
+    internal SliderRow BendRow
+    {
+        get { return bendRow; }
+    }
+
     private Control MakeTextPart()
     {
         textPart.Children.Add(wordsBox);
         textPart.Children.Add(letteringBox);
-        wordsBox.TextChanged += (sender, e) => OnTextOption(false);
-        wordsBox.LostFocus += (sender, e) => OnTextOption(true);
+        wordsBox.TextChanged += (sender, e) => GiveOptions();
+        wordsBox.LostFocus += (sender, e) => GiveWords();
         wordsBox.KeyDown += (sender, e) =>
         {
             if (e.Key == Avalonia.Input.Key.Enter)
             {
-                OnTextOption(true);
+                GiveWords();
             }
         };
-        letteringBox.SelectionChanged += (sender, e) => OnTextOption(true);
-        foreach (SliderRow row in new[] { textSizeRow, spacingRow, angleRow, bendRow })
-        {
-            textPart.Children.Add(row);
-            row.Changed += (sender, e) => OnTextOption(false);
-            row.Settled += (sender, e) => OnTextOption(true);
-        }
-
+        letteringBox.SelectionChanged += (sender, e) => OnTextOption(text => text with { Style = (LetterStyle)Math.Max(0, letteringBox.SelectedIndex) });
+        AddTextRow(textSizeRow, text => text with { Size = textSizeRow.Value * Tool!.Unit });
+        AddTextRow(spacingRow, text => text with { Spacing = spacingRow.Value });
+        AddTextRow(angleRow, text => text with { Angle = angleRow.Value });
+        AddTextRow(bendRow, text => text with { Bend = bendRow.Value });
         return textPart;
+    }
+
+    // The next text follows the slider at once; a selected text only when the
+    // slider is let go, as one undo step.
+    private void AddTextRow(SliderRow row, Func<DrawnText, DrawnText> change)
+    {
+        textPart.Children.Add(row);
+        row.Changed += (sender, e) => GiveOptions();
+        row.Settled += (sender, e) => OnTextOption(change);
     }
 
     private void GiveTextOptions(CartographyOptions options)
@@ -79,7 +91,7 @@ public sealed partial class CartographyPanel
     {
         DrawnText? text = SelectedText();
         textPart.IsVisible = action == CartographyAction.Text || text != null;
-        if (Tool == null || !textPart.IsVisible)
+        if (Tool == null)
         {
             return;
         }
@@ -95,34 +107,31 @@ public sealed partial class CartographyPanel
         filling = false;
     }
 
-    // A box or slider changed. The next text follows at once; a selected
-    // text only when the change is finished, as one undo step.
-    private void OnTextOption(bool finished)
+    // One setting was changed by the user. In a selected text ONLY that
+    // property changes: the others may hold values the sliders cannot show
+    // (made by hand in the file, or by "Larger").
+    private void OnTextOption(Func<DrawnText, DrawnText> change)
     {
         if (filling || Tool == null)
         {
             return;
         }
 
-        if (SelectedText() is not DrawnText before)
+        if (SelectedText() == null)
         {
             GiveOptions();
             return;
         }
 
+        Tool.ChangeSelected("Change text", drawing => change((DrawnText)drawing));
+    }
+
+    private void GiveWords()
+    {
         string words = (wordsBox.Text ?? "").Trim();
-        if (finished && words.Length > 0)
+        if (words.Length > 0)
         {
-            double unit = Tool.Unit;
-            Tool.ChangeSelected("Change text", drawing => before with
-            {
-                Text = words,
-                Style = (LetterStyle)Math.Max(0, letteringBox.SelectedIndex),
-                Size = Math.Abs(textSizeRow.Value - (before.Size / unit)) < 0.051 ? before.Size : textSizeRow.Value * unit,
-                Spacing = spacingRow.Value,
-                Angle = angleRow.Value,
-                Bend = bendRow.Value,
-            });
+            OnTextOption(text => text with { Text = words });
         }
     }
 }

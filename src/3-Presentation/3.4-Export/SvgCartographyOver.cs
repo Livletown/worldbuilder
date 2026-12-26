@@ -92,11 +92,19 @@ internal sealed partial class SvgCartographyWriter
                 continue;  // a kind of a newer app
             }
 
-            string id = "wb-" + symbol.Kind + "-" + Whole(SymbolDrawings.VariantOf(symbol.Variant));
+            double pixels = symbol.Size * layout.Viewport.Scale;
+            if (pixels < CartographyPainter.SmallestPixels)
+            {
+                continue;  // too small to see: left out, as on screen
+            }
+
+            // One drawing for symbols of about the same size: twice as small, its lines must be bolder.
+            int sizeClass = (int)Math.Floor(Math.Log2(pixels));
+            pixels = Math.Pow(2, sizeClass + 0.5);
+            string id = "wb-" + symbol.Kind + "-" + Whole(SymbolDrawings.VariantOf(symbol.Variant)) + "-" + Whole(sizeClass);
             if (written.Add(id))
             {
                 // Lines as thick as on screen for a symbol of this size (CartographyPainter.PaintSymbol).
-                double pixels = symbol.Size * layout.Viewport.Scale;
                 double finest = InkPainter.FinestLine * Math.Clamp(pixels / 30, 0.45, 1) / pixels;
                 svg.Append("<defs><g id=\"").Append(id).Append("\">\n");
                 WriteStrokes(strokes, finest, 4);

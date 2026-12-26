@@ -116,7 +116,7 @@ public sealed partial class MapView
         {
             Viewport.Pan(here.X - dragFrom.Value.X, here.Y - dragFrom.Value.Y);
             dragFrom = here;
-            RedrawMap();
+            RedrawMoved();
             return;
         }
 
@@ -274,7 +274,7 @@ public sealed partial class MapView
         if (factor > 0 && !double.IsInfinity(factor))
         {
             Viewport.ZoomAt(new Position(here.X, here.Y), factor);
-            RedrawMap();
+            RedrawMoved();
             PickAgain();
         }
 

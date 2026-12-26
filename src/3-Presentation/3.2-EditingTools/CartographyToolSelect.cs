@@ -84,24 +84,6 @@ public sealed partial class CartographyTool
         }
     }
 
-    /// <summary>Adds a copy of the selected drawings a little beside them, and selects the copies.</summary>
-    public void CopySelected()
-    {
-        List<Drawing> copies = new List<Drawing>();
-        List<string> ids = new List<string>();
-        foreach (Drawing drawing in Selected())
-        {
-            Drawing copy = drawing.MovedBy(Unit * 0.5, Unit * 0.5) with { Id = StableIds.NewDrawingId() };
-            copies.Add(copy);
-            ids.Add(copy.Id);
-        }
-
-        if (copies.Count > 0 && Change("Copy drawings", copies, null, "Copied."))
-        {
-            Select(ids);
-        }
-    }
-
     // The drawing under a place: the last drawn that covers it, texts first (they lie on top).
     private string? DrawingAt(Position where)
     {

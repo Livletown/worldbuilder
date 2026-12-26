@@ -25,6 +25,7 @@
 // Ctrl+V...). Keys typed in a text box stay there: a name being typed
 // must never pick a tool or delete provinces.
 
+using System;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -101,7 +102,11 @@ public sealed partial class MainWindow
 
         if (key == Key.A)
         {
-            if (shift)
+            if (shift && session.CurrentTool == ToolChoice.Cartography)
+            {
+                session.Cartographer.Select(Array.Empty<string>());
+            }
+            else if (shift)
             {
                 session.Selection.ClearSelection();
             }
@@ -124,7 +129,10 @@ public sealed partial class MainWindow
         }
         else if (key == Key.M)
         {
-            session.Selection.MergeSelected();
+            if (session.CurrentTool != ToolChoice.Cartography)
+            {
+                session.Selection.MergeSelected();  // its provinces are not shown with that tool
+            }
         }
         else
         {

@@ -1,8 +1,8 @@
 // CartographyPanelSheet.cs
 //
 // WHAT: the part of the Cartography panel for the whole layer: paper, ink,
-// coasts, sea, how strongly the map mode shows, frame, wind lines, size of
-// everything, and which provinces are water.
+// coasts, sea, how strongly the map mode shows, frame, wind lines, usual
+// size, and which provinces are water.
 
 using System;
 using System.Collections.Generic;
@@ -35,6 +35,12 @@ public sealed partial class CartographyPanel
     // The usual size of symbols on this map: "Scale" is compared with it.
     private double usualUnit = 25;
 
+    /// <summary>The choice of paper (for tests).</summary>
+    internal ComboBox PaperBox
+    {
+        get { return paperBox; }
+    }
+
     private static ComboBox Choice(params string[] names)
     {
         return new ComboBox { ItemsSource = names, SelectedIndex = names.Length > 0 ? 0 : -1, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
@@ -46,7 +52,7 @@ public sealed partial class CartographyPanel
         part.Children.Add(new Avalonia.Controls.Border { Height = 1, Background = Avalonia.Media.Brushes.Gray, Opacity = 0.4 });
         part.Children.Add(Title("Whole layer"));
         part.Children.Add(strengthRow);
-        part.Children.Add(scaleRow);
+        part.Children.Add(InfoButton.Beside(scaleRow, "The size of coasts, frame, towns and of what you draw next. What is already drawn keeps its size."));
         part.Children.Add(Line("Paper", paperBox));
         part.Children.Add(Line("Ink", inkBox));
         part.Children.Add(Line("Coasts", coastBox));
@@ -79,8 +85,8 @@ public sealed partial class CartographyPanel
                 GiveLook();
             }
         };
-        strengthRow.Changed += (sender, e) => GiveLook();
-        scaleRow.Changed += (sender, e) => GiveLook();
+        strengthRow.Changed += (sender, e) => session?.Editor.SetCartographyLook(session.Editor.Cartography.Look with { MapStrength = strengthRow.Value });
+        scaleRow.Changed += (sender, e) => session?.Editor.SetCartographyLook(session.Editor.Cartography.Look with { UnitSize = scaleRow.Value * usualUnit });
         return part;
     }
 
@@ -93,17 +99,18 @@ public sealed partial class CartographyPanel
         return line;
     }
 
-    // Shows the layer's present look. Skipped while the layer is off: its size would have to be worked out.
+    // Shows the layer's present look. Skipped while the panel is hidden or the
+    // layer off: the size of the land would have to be worked out for nothing.
     private void FillSheet()
     {
-        if (session == null || !session.ShowsCartography)
+        if (session == null || !IsVisible || !session.ShowsCartography)
         {
             return;
         }
 
         CartographyLook look = session.Editor.Cartography.Look;
         filling = true;
-        usualUnit = UsualUnit();
+        usualUnit = session.Cartographer.UsualUnit;
         paperBox.SelectedIndex = (int)look.Paper;
         inkBox.SelectedIndex = (int)look.Ink;
         coastBox.SelectedIndex = (int)look.Coast;
@@ -117,20 +124,6 @@ public sealed partial class CartographyPanel
         FillWaterAttributes(look.WaterAttributeId);
         FillWaterValues(look.WaterValueId);
         filling = false;
-    }
-
-    private double UsualUnit()
-    {
-        Model.Geometry.BoundingBox? box = null;
-        foreach (Model.Geometry.MapPoint point in session!.Editor.Map.Points)
-        {
-            Model.Geometry.Position at = point.Position;
-            box = box == null
-                ? new Model.Geometry.BoundingBox(at.X, at.Y, at.X, at.Y)
-                : new Model.Geometry.BoundingBox(Math.Min(box.Value.MinX, at.X), Math.Min(box.Value.MinY, at.Y), Math.Max(box.Value.MaxX, at.X), Math.Max(box.Value.MaxY, at.Y));
-        }
-
-        return CartographyLook.UnitSizeFor(box ?? new Model.Geometry.BoundingBox(0, 0, 0, 0));
     }
 
     private void FillWaterAttributes(string? chosen)
@@ -183,7 +176,8 @@ public sealed partial class CartographyPanel
         return box.SelectedIndex >= 0 && box.SelectedIndex < ids.Count ? ids[box.SelectedIndex] : null;
     }
 
-    // Writes the boxes into the map's look.
+    // Writes the boxes into the map's look. The two sliders write their own
+    // value only: a file may hold one they cannot show, and it must stay.
     private void GiveLook()
     {
         if (filling || session == null)
@@ -191,21 +185,12 @@ public sealed partial class CartographyPanel
             return;
         }
 
-        CartographyLook before = session.Editor.Cartography.Look;
-        double unit = before.UnitSize;
-        if (Math.Abs(scaleRow.Value - (unit > 0 ? unit / usualUnit : 1)) > 0.051)
-        {
-            unit = scaleRow.Value * usualUnit;
-        }
-
-        session.Editor.SetCartographyLook(before with
+        session.Editor.SetCartographyLook(session.Editor.Cartography.Look with
         {
             Paper = (PaperChoice)paperBox.SelectedIndex,
             Ink = (InkChoice)inkBox.SelectedIndex,
             Coast = (CoastChoice)coastBox.SelectedIndex,
             Sea = (SeaChoice)seaBox.SelectedIndex,
-            MapStrength = strengthRow.Value,
-            UnitSize = unit,
             Coloured = colouredCheck.IsChecked == true,
             Frame = (FrameChoice)frameBox.SelectedIndex,
             WindLines = windCheck.IsChecked == true,

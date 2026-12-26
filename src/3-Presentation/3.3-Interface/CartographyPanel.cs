@@ -48,6 +48,16 @@ public sealed partial class CartographyPanel : UserControl
         KeepPicked("mountain", false);
     }
 
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == IsVisibleProperty)
+        {
+            FillSheet();  // nothing was filled in while it was hidden
+        }
+    }
+
     private CartographyTool? Tool
     {
         get { return session?.Cartographer; }
@@ -107,9 +117,11 @@ public sealed partial class CartographyPanel : UserControl
             {
                 if (button.IsChecked == true)
                 {
+                    // Shown first: the boxes may describe a selected text, and
+                    // must hold the tool's own settings again before they are read.
                     pickedAction = action;
-                    GiveOptions();
                     ShowAction();
+                    GiveOptions();
                 }
             };
             actionButtons.Add(action, button);

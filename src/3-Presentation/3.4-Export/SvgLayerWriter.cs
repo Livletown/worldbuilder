@@ -145,7 +145,8 @@ public static class SvgLayerWriter
             svg.Append("<g transform=\"").Append(SvgMapWriter.MapTransform(layout)).Append("\">\n");
         }
 
-        if (naming != null)
+        // Without the map's colours, its names go too, as on screen.
+        if (naming != null && (cartography == null || cartography.Look.MapStrength > 0))
         {
             // As on screen (MapPainterSubstates.cs): the map mode's names, paler when substates are named over them.
             MapLook substateLook = MapPainter.SubstateLookOf(scene.Look);

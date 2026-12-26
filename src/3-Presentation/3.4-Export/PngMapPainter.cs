@@ -95,7 +95,12 @@ public static class PngMapPainter
                 cartography.PaintOver(context, layout.Viewport, screen, colouring as ICityColouring, settings.ShowCityNames);
             }
 
-            painter.PaintNames(context, scene.Shapes, layout.Viewport, screen);
+            // Without the map's colours, its names go too, as on screen.
+            if (sheet == null || sheet.Look.MapStrength > 0)
+            {
+                painter.PaintNames(context, scene.Shapes, layout.Viewport, screen);
+            }
+
             if (settings.ShowLegend)
             {
                 LegendLayout legend = LegendLayout.For(scene.LegendAt(dateId), scene.DateLabel(dateId), layout.ScreenPixelsHigh);

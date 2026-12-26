@@ -29,6 +29,9 @@ public static class CoastDrawings
     private const double RowStep = 0.09;
     private const double LineWidth = 0.011;
 
+    // Never more points than this along all the coasts: a very long coast gets fewer strokes, not a frozen app.
+    private const double MostPoints = 200000;
+
     /// <summary>The width of the coastline itself, compared with a mountain.</summary>
     public const double CoastWidth = 0.032;
 
@@ -39,6 +42,16 @@ public static class CoastDrawings
     public static List<(Position Place, Position Along)> PointsAlong(IReadOnlyList<List<Position>> rings, double step)
     {
         ArgumentNullException.ThrowIfNull(rings);
+        double total = 0;
+        foreach (List<Position> ring in rings)
+        {
+            for (int i = 0; i < ring.Count; i++)
+            {
+                total += SegmentMath.Distance(ring[i], ring[(i + 1) % ring.Count]);
+            }
+        }
+
+        step = Math.Max(step, total / MostPoints);
         List<(Position Place, Position Along)> points = new List<(Position Place, Position Along)>();
         foreach (List<Position> ring in rings)
         {

@@ -131,6 +131,10 @@ public sealed partial class EditingSession
         view.ShowFeatures(editor.Features);
         ConnectFlags();  // EditingSessionFlags.cs
         ConnectCartography();  // EditingSessionCartography.cs
+        if (view.ShowsCartography)
+        {
+            view.FitWholeMap();  // again: with the frame and the drawings at sea
+        }
     }
 
     /// <summary>Raised with a short message for the status line.</summary>

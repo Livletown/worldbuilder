@@ -192,4 +192,21 @@ public sealed class CartographyModelTests
         Assert.Equal(100, look.MapStrength);
         Assert.Equal(0, look.UnitSize);
     }
+
+    [Fact]
+    public void Odd_numbers_in_a_file_never_make_millions_of_strokes()
+    {
+        // A size of nearly nothing, and a ship a million times further than the land.
+        MapEditor editor = SquareMap();
+        CartographyBook book = new CartographyBook(CartographyLook.Default with { Shown = true, UnitSize = 1e-6, Frame = FrameChoice.Ornate, Sea = SeaChoice.Dots, WindLines = true },
+            new Drawing[] { Symbol("far", "ship", 1e9, 1e9) });
+        CartographySheet sheet = new CartographySheet();
+        sheet.Update(editor.Map, book, MapFeatures.Empty, null);
+        Assert.Equal(sheet.UsualUnit / 50, sheet.Unit, 9);
+        Assert.InRange(sheet.CoastStrokes.Count, 0, 300000);
+        Assert.InRange(sheet.Frame.Count, 1, 20000);
+
+        DrawnLine thin = new DrawnLine("w", "wall", new List<Position> { new Position(0, 0), new Position(1e6, 0) }, 1e-6, ExtraFields.None);
+        Assert.InRange(LineDrawings.For(thin).Count, 1, 11000);
+    }
 }

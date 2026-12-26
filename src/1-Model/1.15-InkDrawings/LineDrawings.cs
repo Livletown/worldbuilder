@@ -16,6 +16,9 @@ namespace Worldbuilder.Model.InkDrawings;
 /// <summary>Draws lines (see the file header).</summary>
 public static class LineDrawings
 {
+    // Never more marks than this along one line (a tiny size on a very long line).
+    private const double MostMarks = 5000;
+
     /// <summary>The strokes of a line.</summary>
     /// <param name="line">The line.</param>
     /// <returns>The strokes in map units; empty for a kind this app does not know.</returns>
@@ -160,6 +163,13 @@ public static class LineDrawings
     // Points every "step" along an open line, with the line's direction there.
     private static List<(Position Place, Position Along)> PointsAt(List<Position> line, double step)
     {
+        double total = 0;
+        for (int i = 0; i + 1 < line.Count; i++)
+        {
+            total += SegmentMath.Distance(line[i], line[i + 1]);
+        }
+
+        step = Math.Max(step, total / MostMarks);
         List<(Position Place, Position Along)> points = new List<(Position Place, Position Along)>();
         double at = 0;
         for (int i = 0; i + 1 < line.Count; i++)

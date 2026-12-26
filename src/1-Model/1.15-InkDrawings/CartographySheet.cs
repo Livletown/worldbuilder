@@ -43,6 +43,9 @@ public sealed class CartographySheet
     /// <summary>The usual width of a mountain, in map units.</summary>
     public double Unit { get; private set; } = 25;
 
+    /// <summary>The width a mountain has when the user chose no size: it follows the size of the land.</summary>
+    public double UsualUnit { get; private set; } = 25;
+
     /// <summary>The closed coastlines, exact. A new list each time they change.</summary>
     public IReadOnlyList<List<Position>> Coastlines { get; private set; } = new List<List<Position>>();
 
@@ -99,7 +102,8 @@ public sealed class CartographySheet
         ArgumentNullException.ThrowIfNull(features);
         Look = book.Look;
         UpdateCoastlines(map, waterIds);
-        Unit = Look.UnitSize > 0 ? Look.UnitSize : UnitOfLand();
+        // A tiny size (a damaged file) would mean millions of strokes along the coasts.
+        Unit = Look.UnitSize > 0 ? Math.Max(Look.UnitSize, UsualUnit / 50) : UsualUnit;
         UpdateCoastStrokes();
         UpdateDrawings(book, features);
         UpdateSheetParts(book);
@@ -123,6 +127,7 @@ public sealed class CartographySheet
         water = new HashSet<string>(now, StringComparer.Ordinal);
         mapChanged = false;
         Coastlines = LandOutline.Of(map, id => !water.Contains(id));
+        UsualUnit = UnitOfLand();
         coastUnit = 0;  // the strokes along them are out of date
     }
 
