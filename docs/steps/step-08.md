@@ -9,7 +9,7 @@ speed on large maps". Step 7 already made every attribute the user creates
 (and every level of a group family) its own map mode in the "Map mode"
 list, so step 8 adds the keys, the legend and the speed check.
 
-## Decision taken with Alban (5 December 2026, decision card)
+## Decision taken with the project owner (5 December 2026, decision card)
 | Question | Answer |
 |---|---|
 | How modes are switched, where the legend sits | "Keys and a floating legend": the drop-down list stays, keys 1 to 9 switch modes, the legend floats over the map and L hides it. |

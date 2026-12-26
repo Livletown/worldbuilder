@@ -27,7 +27,7 @@ public static class AttributeList
         ArgumentNullException.ThrowIfNull(session);
         ObjectListKind kind = new ObjectListKind("attribute", () => Rows(session.Editor.Attributes))
         {
-            SearchHint = "Search an attribute or a tag...",
+            SearchHint = "An attribute or a tag",
             Several = true,
             Compact = true,
             Orders = new[] { ListOrder.Made, ListOrder.NameAToZ, ListOrder.NameZToA },

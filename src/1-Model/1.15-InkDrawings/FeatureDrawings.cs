@@ -21,8 +21,9 @@ public static class FeatureDrawings
     /// <summary>A city as a symbol. The same city always gets the same drawing.</summary>
     /// <param name="city">The city.</param>
     /// <param name="mountainSize">The usual width of a mountain, in map units.</param>
+    /// <param name="medieval">True for the town of the Medieval style, false for the town of the 1600s.</param>
     /// <returns>A little town, with the city's ID.</returns>
-    public static DrawnSymbol TownOf(City city, double mountainSize)
+    public static DrawnSymbol TownOf(City city, double mountainSize, bool medieval = false)
     {
         ArgumentNullException.ThrowIfNull(city);
         int variant = 0;
@@ -34,7 +35,29 @@ public static class FeatureDrawings
         // The symbol stands ON its place; a little lower, the city's point is in the middle of the houses.
         double size = mountainSize * TownSize;
         Position foot = new Position(city.Position.X, city.Position.Y + (size * 0.15));
-        return new DrawnSymbol(city.Id, "town", foot, size, variant, false, ExtraFields.None);
+        return new DrawnSymbol(city.Id, medieval ? "old-town" : "town", foot, size, variant, false, ExtraFields.None);
+    }
+
+    /// <summary>
+    /// True when most symbols of the layer are medieval: the map's cities are
+    /// then drawn in that style too, so that no town of 1650 stands among the
+    /// heaps of scales. Nothing about it is saved in the file.
+    /// </summary>
+    /// <param name="drawings">The layer's drawings.</param>
+    /// <returns>True for the Medieval style; false for the 1600s, and for a layer without symbols.</returns>
+    public static bool AreMedieval(IEnumerable<Drawing> drawings)
+    {
+        ArgumentNullException.ThrowIfNull(drawings);
+        int medieval = 0;
+        int engraved = 0;
+        foreach (Drawing drawing in drawings)
+        {
+            SymbolStyle? style = drawing is DrawnSymbol symbol ? SymbolKind.Find(symbol.Kind)?.Style : null;
+            medieval += style == SymbolStyle.Medieval ? 1 : 0;
+            engraved += style == SymbolStyle.Engraved ? 1 : 0;
+        }
+
+        return medieval > engraved;
     }
 
     /// <summary>

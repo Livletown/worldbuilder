@@ -33,7 +33,7 @@ public sealed class SpanDialog : Window
     private readonly List<AttributeDefinition> attributes;
     private readonly ComboBox attributeBox = new ComboBox { MinWidth = 260 };
     private readonly ComboBox pickedValueBox = new ComboBox { MinWidth = 260 };
-    private readonly TextBox typedValueBox = new TextBox { PlaceholderText = "(empty: no value)" };
+    private readonly TextBox typedValueBox = new TextBox { PlaceholderText = "no value" };
     private readonly ComboBox fromBox = new ComboBox { MinWidth = 260 };
     private readonly ComboBox untilBox = new ComboBox { MinWidth = 260 };
     private readonly TextBlock summaryText = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -118,14 +118,14 @@ public sealed class SpanDialog : Window
     private Control MakeContent()
     {
         StackPanel content = new StackPanel { Margin = new Thickness(16), Spacing = 8 };
-        content.Children.Add(new TextBlock { Text = "Attribute:" });
+        content.Children.Add(new TextBlock { Text = "Attribute" });
         content.Children.Add(attributeBox);
-        content.Children.Add(new TextBlock { Text = "Value:" });
+        content.Children.Add(new TextBlock { Text = "Value" });
         content.Children.Add(pickedValueBox);
         content.Children.Add(typedValueBox);
-        content.Children.Add(new TextBlock { Text = "From the date:" });
+        content.Children.Add(new TextBlock { Text = "From the date" });
         content.Children.Add(fromBox);
-        content.Children.Add(InfoButton.Line("Until the date:", "From this date on, the old values come back."));
+        content.Children.Add(InfoButton.Line("Until the date", "From this date on, the old values come back."));
         content.Children.Add(untilBox);
         content.Children.Add(summaryText);
         content.Children.Add(problemText);

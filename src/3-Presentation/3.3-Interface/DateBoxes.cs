@@ -32,11 +32,12 @@ public sealed class DateBoxes
             Width = 90,
         };
         ToolTip.SetTip(number, "A number on the same scale as the history's dates (for example 1032). It tells who is alive at the date shown.");
-        text = new TextBox { Text = date.Text, PlaceholderText = "text shown instead (optional)", Width = 190 };
+        text = new TextBox { Text = date.Text, PlaceholderText = "shown as", Width = 140 };
         ToolTip.SetTip(text, "Shown instead of the number, for example \"c. 1032\" or \"spring 1032\".");
         Row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         Row.Children.Add(number);
         Row.Children.Add(text);
+        Row.Children.Add(new InfoButton("First box: a number on the scale of the history's dates, such as 1032. It tells who is alive at the date shown.\n\nSecond box: words shown instead of the number, such as \"c. 1032\". It can stay empty."));
     }
 
     /// <summary>The two boxes side by side, to put in a window.</summary>

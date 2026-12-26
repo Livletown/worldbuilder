@@ -1,7 +1,7 @@
 // CartographyPanelStyles.cs
 //
-// WHAT: the symbols of the Cartography panel: a choice of style (printed maps
-// of the 1600s, medieval maps, the user's own pictures) and the symbols of
+// WHAT: the symbols of the Cartography panel: a choice of style (medieval maps,
+// printed maps of the 1600s, the user's own pictures) and the symbols of
 // that style.
 //
 // WHICH OWN PICTURES ARE LISTED: those the map already uses, and those added
@@ -29,7 +29,7 @@ public sealed partial class CartographyPanel
     private readonly StackPanel tileHost = new StackPanel { Spacing = 4 };
     private readonly StackPanel ownPart = new StackPanel { Spacing = 4, IsVisible = false };
     private readonly TextBlock ownProblem = new TextBlock { TextWrapping = TextWrapping.Wrap, IsVisible = false };
-    private SymbolStyle shownStyle = SymbolStyle.Engraved;
+    private SymbolStyle shownStyle = SymbolStyle.Medieval;
 
     /// <summary>Chooses a style of symbols (also used by tests).</summary>
     /// <param name="style">The style.</param>
@@ -83,13 +83,13 @@ public sealed partial class CartographyPanel
         UniformGrid row = new UniformGrid { Columns = 3 };
         (SymbolStyle Style, string Name, string Tip)[] styles =
         {
-            (SymbolStyle.Engraved, "1600s", "As on printed maps"),
-            (SymbolStyle.Medieval, "Medieval", "As on painted maps of about 1300 to 1450"),
+            (SymbolStyle.Medieval, "Medieval", "As on maps of about 1300 to 1500"),
+            (SymbolStyle.Engraved, "1600s", "As on printed maps of that time"),
             (SymbolStyle.Own, "My own", "Your pictures"),
         };
         foreach ((SymbolStyle style, string name, string tip) in styles)
         {
-            RadioButton button = PressedButton(name, "CartographyStyles", tip, style == SymbolStyle.Engraved);
+            RadioButton button = PressedButton(name, "CartographyStyles", tip, style == SymbolStyle.Medieval);
             button.IsCheckedChanged += (sender, e) =>
             {
                 if (button.IsChecked == true)

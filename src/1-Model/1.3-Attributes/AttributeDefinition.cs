@@ -5,7 +5,7 @@
 // "Notes" (text) or "Coastal" (yes/no). It says what the attribute is,
 // not which province has which value (that is in AttributeBook.cs).
 //
-// WHY THE USER CREATES THEM: Alban's rule (5 December 2026): no attribute
+// WHY THE USER CREATES THEM: the project owner's rule (5 December 2026): no attribute
 // is built in; each one the user creates becomes its own map mode.
 //
 // WHY ONE CLASS FOR ALL KINDS: a list of attributes in the file and on

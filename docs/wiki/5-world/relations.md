@@ -19,7 +19,7 @@ The last year is not counted: a war from 1200 to 1250 no longer holds in 1250.
 ## Leagues
 
 1. **New league's name**, a kind, a first year, then **Create league**. The state is its first member.
-2. For another state: open its own Relations part, choose the league, type the year in **joins at (empty: unknown)**, then **Join**.
+2. For another state: open its own Relations part, choose the league, type the year in **joins at**, then **Join**.
 3. To leave: type the year in **leaves at**, then **Leave**. It can join again later.
 
 ## On the map

@@ -113,7 +113,7 @@ public sealed partial class StatePanel : UserControl
     /// <summary>The state shown now, or null (a hint is shown, or the panel is hidden).</summary>
     public string? ShownStateId { get; private set; }
 
-    /// <summary>Shows only a short hint, such as "Select a province to see its state."</summary>
+    /// <summary>Shows only a short hint, such as "In no state of Realms."</summary>
     /// <param name="hint">The hint.</param>
     public void ShowHint(string hint)
     {

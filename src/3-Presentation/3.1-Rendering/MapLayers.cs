@@ -16,6 +16,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Media;
 
 namespace Worldbuilder.Presentation.Rendering;
@@ -47,7 +48,8 @@ internal sealed class MapLayer : Control
         owner.Painter.PaintLoneLines(context, owner.Lone, owner.Viewport, Bounds.Size);
         if (!owner.ShowsCartography || !owner.Cartography.Look.InkFeatures)
         {
-            FeaturePainter.Paint(context, owner.Features, owner.Viewport, Bounds.Size, owner.Painter.Colouring as ICityColouring, riverColour: owner.Painter.RiverInk);
+            FeaturePainter.Paint(context, owner.Features, owner.Viewport, Bounds.Size, owner.Painter.Colouring as ICityColouring, riverColour: owner.Painter.RiverInk,
+                letters: TextElement.GetFontFamily(owner));
         }
 
         owner.Painter.PaintReferenceNames(context, owner.Shapes, owner.Viewport, Bounds.Size);  // under the shown mode's names

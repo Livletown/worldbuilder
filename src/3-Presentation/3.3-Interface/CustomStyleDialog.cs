@@ -21,18 +21,16 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
-using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.TerrainStyles;
 using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>Makes or changes a custom border style (see the file header). Example: <c>await CustomStyleDialog.AskAsync(window, draft, false)</c>.</summary>
-public sealed class CustomStyleDialog : Window
+public sealed partial class CustomStyleDialog : Window
 {
     private const double PreviewWidth = 520;
     private const double PreviewHeight = 170;
@@ -51,6 +49,9 @@ public sealed class CustomStyleDialog : Window
     private readonly CustomStyleDraft draft;
     private readonly Canvas preview = new Canvas { Width = PreviewWidth, Height = PreviewHeight, [!Canvas.BackgroundProperty] = UiColours.Live(UiColours.CardBrush) };
     private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
+
+    // The lines that only some shapes use: they are hidden with the others.
+    private readonly List<(Control Row, Func<bool> Applies)> choosyRows = new List<(Control Row, Func<bool> Applies)>();
 
     // The preview is redrawn 200 ms after the last change, not on every
     // slider tick: a detailed style can take most of a second to draw, and
@@ -71,11 +72,11 @@ public sealed class CustomStyleDialog : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         StackPanel content = new StackPanel { Margin = new Thickness(16), Spacing = 6 };
-        content.Children.Add(new TextBlock { Text = "Name of the style:" });
+        content.Children.Add(new TextBlock { Text = "Name of the style" });
         TextBox nameBox = new TextBox { Text = draft.DisplayName, PlaceholderText = "For example Desert border" };
         nameBox.TextChanged += (sender, e) => draft.DisplayName = nameBox.Text ?? "";
         content.Children.Add(nameBox);
-        content.Children.Add(InfoButton.Line("Preview:", "The straighter line is your stroke, the other the border made from it. The bar is 100 km long."));
+        content.Children.Add(InfoButton.Line("Preview", "The straighter line is your stroke, the other the border made from it. The bar is 100 km long."));
         content.Children.Add(new Avalonia.Controls.Border { [!Avalonia.Controls.Border.BorderBrushProperty] = UiColours.Live(UiColours.CardLineBrush), BorderThickness = new Thickness(1), Child = preview, HorizontalAlignment = HorizontalAlignment.Left });
 
         AddHeading(content, "Large bends", "They follow your stroke.");
@@ -88,16 +89,16 @@ public sealed class CustomStyleDialog : Window
 
         AddHeading(content, "Extras", "");
         AddSwitch(content, "Round corners", "Rounds every corner into a curve, like a river.", draft.RoundCorners, on => draft.RoundCorners = on);
-        AddSwitch(content, "River twist (with Square)", "Needs Square large bends.", draft.UseTwist, on => draft.UseTwist = on);
-        AddSlider(content, "Twist", "0 = straight river, 1 = very winding (meanders).", 0, 1, draft.Twist.Twist, v => draft.Twist = draft.Twist with { Twist = v });
-        AddSlider(content, "Twist change along one river", "0 = the same twist from the source to the sea.", 0, 1, draft.Twist.ChangeAlongRiver, v => draft.Twist = draft.Twist with { ChangeAlongRiver = v });
-        AddSlider(content, "Twist change between rivers", "0 = every river has the same twist.", 0, 1, draft.Twist.ChangeBetweenRivers, v => draft.Twist = draft.Twist with { ChangeBetweenRivers = v });
-        AddSwitch(content, "Fjords (with Square)", "They cut into the land on the RIGHT of your stroke. Needs Square large bends.", draft.UseFjords, on => draft.UseFjords = on);
-        AddSlider(content, "How often a fjord starts", "Where the coast is far enough out: 0 = never, 1 = always.", 0, 1, draft.Fjords.Chance, v => draft.Fjords = draft.Fjords with { Chance = v });
-        AddSlider(content, "How far out it starts", "How far out to sea the coast must be before a fjord starts, as a share of the farthest distance of the large bends.", 0, 1, draft.Fjords.StartsFrom, v => draft.Fjords = draft.Fjords with { StartsFrom = v });
-        AddSlider(content, "Fjord length", "In times the farthest distance of the large bends.", 0.2, 6, draft.Fjords.Length, v => draft.Fjords = draft.Fjords with { Length = v });
-        AddSlider(content, "Fjord mouth width (km)", "", 3, 60, draft.Fjords.MouthWidth, v => draft.Fjords = draft.Fjords with { MouthWidth = v });
-        AddSlider(content, "Fjord bends (degrees)", "How much a fjord bends at each turn.", 0, 70, draft.Fjords.Bend, v => draft.Fjords = draft.Fjords with { Bend = v });
+        AddSwitch(content, "River twist", "Only for Square large bends.", draft.UseTwist, on => draft.UseTwist = on, IsSquare);
+        AddSlider(content, "Twist", "0 = straight river, 1 = very winding (meanders).", 0, 1, draft.Twist.Twist, v => draft.Twist = draft.Twist with { Twist = v }, HasTwist);
+        AddSlider(content, "Twist change along one river", "0 = the same twist from the source to the sea.", 0, 1, draft.Twist.ChangeAlongRiver, v => draft.Twist = draft.Twist with { ChangeAlongRiver = v }, HasTwist);
+        AddSlider(content, "Twist change between rivers", "0 = every river has the same twist.", 0, 1, draft.Twist.ChangeBetweenRivers, v => draft.Twist = draft.Twist with { ChangeBetweenRivers = v }, HasTwist);
+        AddSwitch(content, "Fjords", "They cut into the land on the RIGHT of your stroke. Only for Square large bends.", draft.UseFjords, on => draft.UseFjords = on, IsSquare);
+        AddSlider(content, "How often a fjord starts", "Where the coast is far enough out: 0 = never, 1 = always.", 0, 1, draft.Fjords.Chance, v => draft.Fjords = draft.Fjords with { Chance = v }, HasFjords);
+        AddSlider(content, "How far out it starts", "How far out to sea the coast must be before a fjord starts, as a share of the farthest distance of the large bends.", 0, 1, draft.Fjords.StartsFrom, v => draft.Fjords = draft.Fjords with { StartsFrom = v }, HasFjords);
+        AddSlider(content, "Fjord length", "In times the farthest distance of the large bends.", 0.2, 6, draft.Fjords.Length, v => draft.Fjords = draft.Fjords with { Length = v }, HasFjords);
+        AddSlider(content, "Fjord mouth width (km)", "", 3, 60, draft.Fjords.MouthWidth, v => draft.Fjords = draft.Fjords with { MouthWidth = v }, HasFjords);
+        AddSlider(content, "Fjord bends (degrees)", "How much a fjord bends at each turn.", 0, 70, draft.Fjords.Bend, v => draft.Fjords = draft.Fjords with { Bend = v }, HasFjords);
 
         content.Children.Add(problemText);
         content.Children.Add(MakeButtons());
@@ -151,18 +152,38 @@ public sealed class CustomStyleDialog : Window
     // The sliders of one layer.
     private void AddLayerSliders(StackPanel content, bool big)
     {
-        LayerSettings layer = big ? draft.Big : draft.Small;
+        LayerSettings layer = LayerOf(big);
         string follows = big ? "your stroke" : "the large bends";
         AddSlider(content, "Piece length (km)", "The length of one straight piece; with a shape of few turns, the distance between two turns.", big ? 1 : 0.5, big ? 1000 : 100, layer.PieceLength,
-            v => SetLayer(big, l => l with { PieceLength = v }));
+            v => SetLayer(big, l => l with { PieceLength = v }), () => LayerOf(big).Shape != LayerShape.None);
         AddSlider(content, "Farthest distance (km)", "How far the line may stray from " + follows + ".", 0, big ? 200 : 30, layer.MaxDistance,
-            v => SetLayer(big, l => l with { MaxDistance = v }));
+            v => SetLayer(big, l => l with { MaxDistance = v }), () => LayerOf(big).Shape != LayerShape.None);
         AddSlider(content, "Corner variety (degrees)", "Square: how much corners may differ from 90°. Smooth: how much each piece may turn.", 0, 80, layer.CornerVariety,
-            v => SetLayer(big, l => l with { CornerVariety = v }));
-        AddSlider(content, "Sharp corners (Square only)", "Their share, from 0 (none) to 1 (all of them) below 90°.", 0, 1, layer.AcuteShare,
-            v => SetLayer(big, l => l with { AcuteShare = v }));
-        AddSlider(content, "Widest turn (Smooth only)", "The widest turn from one piece to the next, in degrees.", 0, 80, layer.WidestTurn,
-            v => SetLayer(big, l => l with { WidestTurn = v }));
+            v => SetLayer(big, l => l with { CornerVariety = v }), () => LayerOf(big).Shape is LayerShape.Square or LayerShape.Smooth);
+        AddSlider(content, "Sharp corners", "Their share, from 0 (none) to 1 (all of them) below 90°.", 0, 1, layer.AcuteShare,
+            v => SetLayer(big, l => l with { AcuteShare = v }), () => LayerOf(big).Shape == LayerShape.Square);
+        AddSlider(content, "Widest turn", "The widest turn from one piece to the next, in degrees.", 0, 80, layer.WidestTurn,
+            v => SetLayer(big, l => l with { WidestTurn = v }), () => LayerOf(big).Shape == LayerShape.Smooth);
+    }
+
+    private LayerSettings LayerOf(bool big)
+    {
+        return big ? draft.Big : draft.Small;
+    }
+
+    private bool IsSquare()
+    {
+        return draft.Big.Shape == LayerShape.Square;
+    }
+
+    private bool HasTwist()
+    {
+        return IsSquare() && draft.UseTwist;
+    }
+
+    private bool HasFjords()
+    {
+        return IsSquare() && draft.UseFjords;
     }
 
     private void SetLayer(bool big, Func<LayerSettings, LayerSettings> change)
@@ -195,7 +216,7 @@ public sealed class CustomStyleDialog : Window
         content.Children.Add(box);
     }
 
-    private void AddSwitch(StackPanel content, string text, string info, bool current, Action<bool> set)
+    private void AddSwitch(StackPanel content, string text, string info, bool current, Action<bool> set, Func<bool>? applies = null)
     {
         CheckBox box = new CheckBox { Content = text, IsChecked = current };
         box.IsCheckedChanged += (sender, e) =>
@@ -203,11 +224,11 @@ public sealed class CustomStyleDialog : Window
             set(box.IsChecked == true);
             RefreshPreview();
         };
-        content.Children.Add(InfoButton.Beside(box, info));
+        AddRow(content, InfoButton.Beside(box, info), applies);
     }
 
     // One row: the label with its "i" (none for ""), the slider, and its value.
-    private void AddSlider(StackPanel content, string label, string info, double minimum, double maximum, double value, Action<double> set)
+    private void AddSlider(StackPanel content, string label, string info, double minimum, double maximum, double value, Action<double> set, Func<bool> applies)
     {
         TextBlock valueText = new TextBlock { Text = Show(value), Width = 50, VerticalAlignment = VerticalAlignment.Center };
         Slider slider = new Slider { Minimum = minimum, Maximum = maximum, Value = Math.Clamp(value, minimum, maximum), Width = 200 };
@@ -228,7 +249,18 @@ public sealed class CustomStyleDialog : Window
         row.Children.Add(labelled);
         row.Children.Add(slider);
         row.Children.Add(valueText);
+        AddRow(content, row, applies);
+    }
+
+    // Adds a line; "applies" says whether it has an effect with the choices made now (null: always).
+    private void AddRow(StackPanel content, Control row, Func<bool>? applies)
+    {
         content.Children.Add(row);
+        if (applies != null)
+        {
+            row.IsVisible = applies();
+            choosyRows.Add((row, applies));
+        }
     }
 
     private static string Show(double value)
@@ -239,54 +271,14 @@ public sealed class CustomStyleDialog : Window
     // After a change: show the problem at once, redraw the preview a little later.
     private void RefreshPreview()
     {
+        foreach ((Control row, Func<bool> applies) in choosyRows)
+        {
+            row.IsVisible = applies();
+        }
+
         problemText.Text = Problem(draft) ?? "";
         previewDelay.Stop();
         previewDelay.Start();
-    }
-
-    // Draws a 700 km and a 140 km line with the current values.
-    private void DrawPreview()
-    {
-        preview.Children.Clear();
-        problemText.Text = Problem(draft) ?? "";
-        List<Position> longStroke = new List<Position>();
-        for (int i = 0; i <= 14; i++)
-        {
-            double x = i * 50;
-            longStroke.Add(new Position(x, 40 * Math.Sin((x / 170) + 0.4)));
-        }
-
-        List<Position> shortStroke = new List<Position> { new Position(780, 0), new Position(920, 0) };
-        double scale = PreviewWidth / 960;
-        DrawLine(longStroke, UiColours.BrushOf(this, UiColours.MarriageBrush), scale);
-        DrawLine(shortStroke, UiColours.BrushOf(this, UiColours.MarriageBrush), scale);
-        preview.Children.Add(new Rectangle { Width = 100 * scale, Height = 3, Fill = UiColours.BrushOf(this, UiColours.CardTextBrush), [Canvas.LeftProperty] = 8.0, [Canvas.TopProperty] = PreviewHeight - 10 });
-        // The preview is drawn whenever the settings themselves are valid
-        // (a missing name does not stop it).
-        WalkSettings settings = draft.ToSettings();
-        try
-        {
-            settings.Check();
-        }
-        catch (ArgumentException)
-        {
-            return; // The problem text already says what is wrong.
-        }
-
-        WalkStyle style = new WalkStyle("custom-preview", 1, "Preview", settings);
-        DrawLine(style.Generate(longStroke, 0.5, 11), UiColours.BrushOf(this, UiColours.CardTextBrush), scale);
-        DrawLine(style.Generate(shortStroke, 0.5, 12), UiColours.BrushOf(this, UiColours.CardTextBrush), scale);
-    }
-
-    private void DrawLine(List<Position> line, IBrush colour, double scale)
-    {
-        List<Point> points = new List<Point>();
-        foreach (Position p in line)
-        {
-            points.Add(new Point(((p.X + 20) * scale), (PreviewHeight / 2) + (p.Y * scale)));
-        }
-
-        preview.Children.Add(new Polyline { Points = points, Stroke = colour, StrokeThickness = 1.2 });
     }
 
     private Control MakeButtons()

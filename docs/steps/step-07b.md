@@ -1,9 +1,9 @@
 # Step 7b report: rivers and cities (5 December 2026)
 
-Rivers and cities are drawn on the map but are not provinces (Alban's wish,
+Rivers and cities are drawn on the map but are not provinces (the project owner's wish,
 5 December 2026). File format 1.4, app version 0.4.0.
 
-## Decisions taken with Alban (5 December 2026)
+## Decisions taken with the project owner (5 December 2026)
 | Question | Answer |
 |---|---|
 | How a river reshapes provinces | A water channel (option B of the decision card), for fjords. |

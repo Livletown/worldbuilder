@@ -85,16 +85,22 @@ public sealed class StatePanelTests
             window.ShowMapModeAt(0);  // plain provinces
             Dispatcher.UIThread.RunJobs();
 
-            // Nothing selected: a hint.
+            // Nothing selected: no empty card over the map.
             window.MakeStatePanel();
-            Assert.True(panel.IsVisible);
-            Assert.Null(panel.ShownStateId);
-            Assert.Contains(CharactersWindowTests.Texts(panel), text => text.StartsWith("Select a province"));
+            Assert.False(panel.IsVisible);
 
             // The eastern province: Westmarch, its flag, Duke Aldric.
             session.Selection.Pressed(view.Viewport.ToScreen(East), false);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal("st-west", panel.ShownStateId);
+
+            // The Cartography tool takes the card off the map; the next tool brings it back.
+            window.PickTool(ToolChoice.Cartography);
+            window.MakeStatePanel();
+            Assert.False(panel.IsVisible);
+            window.PickTool(ToolChoice.Select);
+            window.MakeStatePanel();
+            Assert.True(panel.IsVisible);
             List<string> texts = CharactersWindowTests.Texts(panel);
             Assert.Contains("Duchy of Westmarch", texts);
             Assert.Contains("Substate of ", texts);
@@ -173,7 +179,7 @@ public sealed class StatePanelTests
             session.Selection.Pressed(view.Viewport.ToScreen(new Position(300, 500)), false);
             Dispatcher.UIThread.RunJobs();
             Assert.Null(panel.ShownStateId);
-            Assert.Contains("The selected province is in no state of Realms.", CharactersWindowTests.Texts(panel));
+            Assert.Contains("In no state of Realms.", CharactersWindowTests.Texts(panel));
             session.Selection.Pressed(view.Viewport.ToScreen(East), false);
             Dispatcher.UIThread.RunJobs();
 

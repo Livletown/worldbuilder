@@ -5,7 +5,7 @@
 // generated, then the same style at four roughness values, with the
 // roughness measures of both (LineMeasures).
 //
-// WHY: design document, step 5: Alban approves each style by comparing it
+// WHY: design document, step 5: the project owner approves each style by comparing it
 // with real coastlines and borders. The page is made by a test, so it
 // always shows what the code really draws.
 //

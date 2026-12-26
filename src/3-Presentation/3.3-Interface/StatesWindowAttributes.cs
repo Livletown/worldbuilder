@@ -49,7 +49,7 @@ public sealed partial class StatesWindow
     private Control MakeStateAttributesArea(PoliticalState state)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
-        area.Children.Add(InfoButton.Beside(new TextBlock { Text = "Attributes:", FontWeight = FontWeight.SemiBold }, "Laws, political system... Each one is shared by every state of this map and shown as a map mode."));
+        area.Children.Add(InfoButton.Beside(new TextBlock { Text = "Attributes", FontWeight = FontWeight.SemiBold }, "Laws, political system... Each one is shared by every state of this map and shown as a map mode."));
         CharacterBook book = session.Editor.Characters;
         double? shown = CharactersWindow.ShownNumber(session.Editor);
         foreach (AttributeDefinition attribute in book.StateAttributes)
@@ -135,7 +135,7 @@ public sealed partial class StatesWindow
         List<string> names = offered.ConvertAll(attribute => attribute.Name.Length > 0 ? attribute.Name : "(no name)");
         ComboBox attributeBox = new ComboBox { ItemsSource = names, MinWidth = 110, Margin = new Thickness(0, 0, 6, 4) };
         attributeBox.SelectedIndex = offered.FindIndex(attribute => attribute.Id == chosenStateAttributeId);
-        TextBox fromBox = new TextBox { PlaceholderText = "from (empty: start)", Width = 130, Margin = new Thickness(0, 0, 6, 4) };
+        TextBox fromBox = new TextBox { PlaceholderText = "from", Width = 90, Margin = new Thickness(0, 0, 6, 4) };
         ToolTip.SetTip(fromBox, "The number from which the value holds, on the history's scale (1300). Empty: the value the state has from the start.");
         ContentControl valueSlot = new ContentControl { Margin = new Thickness(0, 0, 6, 4) };
         Func<AttributeValue?>? readValue = ValueReaderFor(offered.Find(known => known.Id == chosenStateAttributeId), valueSlot);

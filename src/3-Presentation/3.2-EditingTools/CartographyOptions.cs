@@ -47,10 +47,10 @@ public sealed class CartographyOptions
     public CartographyAction Action { get; set; } = CartographyAction.Stamp;
 
     /// <summary>The symbols drawn; the brush and Fill mix them. Empty only while the user's own pictures are chosen and there is none yet.</summary>
-    public IReadOnlyList<SymbolKind> Kinds { get; set; } = new[] { SymbolKind.Find("mountain")! };
+    public IReadOnlyList<SymbolKind> Kinds { get; set; } = new[] { SymbolKind.Find("old-mountain")! };
 
     /// <summary>The style "Decorate all" draws in; the user's own pictures have none, so it then uses the 1600s.</summary>
-    public SymbolStyle Symbols { get; set; } = SymbolStyle.Engraved;
+    public SymbolStyle Symbols { get; set; } = SymbolStyle.Medieval;
 
     /// <summary>The colour of the pen (PenColour.cs).</summary>
     public string PenColourId { get; set; } = PenColour.All[0].Id;

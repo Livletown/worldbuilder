@@ -58,7 +58,7 @@ public sealed class MapModeSpeedTests
 
     private static void Measure(int columns, int rows, StringBuilder report)
     {
-        ProvinceMap map = DemoMap.Build(columns, rows);
+        ProvinceMap map = GridMap.Build(columns, rows);
         ProvinceShapes shapes = new ProvinceShapes(map);
         AttributeBook book = BuildBook(map);
         List<string> ids = new List<string>();

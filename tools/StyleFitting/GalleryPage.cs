@@ -1,6 +1,6 @@
 // GalleryPage.cs
 //
-// WHAT: writes the gallery page Alban checks the fitted styles with: for
+// WHAT: writes the gallery page the project owner checks the fitted styles with: for
 // each fitted style, three rows, one per coarseness of guide (12 pieces:
 // the guide follows the big shape; 4 pieces; 1 piece: a straight line).
 // Each row has 2 real borders (orange frame, labelled) and 6 borders the
@@ -8,7 +8,7 @@
 // guide in light grey. 5 styles x 18 = 90 generated borders.
 //
 // WHY: statistics say the borders are "on average" like real ones; only a
-// person can say whether they look real. Alban approves (or not) the
+// person can say whether they look real. The project owner approves (or not) the
 // fitted styles from this page before they are merged.
 
 using System;
@@ -66,7 +66,7 @@ public static class GalleryPage
             TerrainStyle style = StyleRegistry.FindNewest(entry.Key) ?? throw new InvalidOperationException(entry.Key);
             html.Append($"<h2>{entry.Value.DisplayName} (version {style.Version})</h2><div class=\"grid\">");
             // Rows: guides of 12, 4 and 1 pieces, then (styles with squareness)
-            // a "squarer" variant on 4-piece guides, for Alban to compare.
+            // a "squarer" variant on 4-piece guides, for the project owner to compare.
             FittedSettings settings = FittedStyles.SettingsOf(entry.Key)!;
             TerrainStyle squarer = new FittedStyle(entry.Key, style.Version, style.DisplayName, settings with { Squareness = (settings.Squareness * 3) + 2 });
             int[] rows = settings.Squareness > 0 ? new[] { 12, 4, 1, 4 } : new[] { 12, 4, 1 };

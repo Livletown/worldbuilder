@@ -3,7 +3,7 @@
 // WHAT: a city (step 7b): a named place on the map, drawn as a small
 // square. It is not a province and changes no province.
 //
-// WHY SO LITTLE: Alban's wish (5 December 2026): "cities are just squares on
+// WHY SO LITTLE: the project owner's wish (5 December 2026): "cities are just squares on
 // the map (for now)". Sizes, icons or a link to a province can be added
 // later as new fields; a file field this version does not know is kept
 // (Extras).

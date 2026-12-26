@@ -5,7 +5,7 @@
 //                               and prints them, ready to paste into
 //                               src/1-Model/1.2-TerrainStyles/FittedStyles.cs;
 //   compare <style>             prints real, version 1 and fitted moments;
-//   gallery <output.html>       draws the gallery of fitted borders for Alban;
+//   gallery <output.html>       draws the gallery of fitted borders for the project owner;
 //   fallbacks <style>           counts generated lines that fell back to the guide;
 //   bends <style>               counts how many pieces (GuideFrame.Bends) the
 //                               real windows' guides of 12, 4 and 1 pieces get.
@@ -74,13 +74,13 @@ public static class Program
                 start = start with { CoarseAmount = 0.3, CoarseInletGain = start.InletDepth > 0 ? 0.2 : 0 };
             }
 
-            // Guide rounding (added after Alban's second marks) starts at 0.5.
+            // Guide rounding (added after the project owner's second marks) starts at 0.5.
             if (start.GuideRounding <= 0 && plan.Free.Exists(f => f.Name == "GuideRounding"))
             {
                 start = start with { GuideRounding = 0.5 };
             }
 
-            // Squareness (added after Alban's gallery marks) starts at 1.
+            // Squareness (added after the project owner's gallery marks) starts at 1.
             if (start.Squareness <= 0 && plan.Free.Exists(f => f.Name == "Squareness"))
             {
                 start = start with { Squareness = 1 };

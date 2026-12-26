@@ -64,13 +64,15 @@ public sealed class CustomStyleDraft
     /// <returns>The settings.</returns>
     public WalkSettings ToSettings()
     {
+        // The window hides twist and fjords for the other shapes, so they must do nothing there.
+        bool onSquare = Big.Shape == LayerShape.Square;
         return new WalkSettings
         {
             Big = Big,
             Small = Small,
             RoundCorners = RoundCorners,
-            Twist = UseTwist ? Twist : null,
-            Fjords = UseFjords ? Fjords : null,
+            Twist = UseTwist && onSquare ? Twist : null,
+            Fjords = UseFjords && onSquare ? Fjords : null,
         };
     }
 }

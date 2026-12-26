@@ -31,7 +31,7 @@ public sealed partial class StatesWindow
     private Control MakeLinksArea(AttributeDefinition attribute, PoliticalState state)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
-        area.Children.Add(new TextBlock { Text = "Overlords:", FontWeight = FontWeight.SemiBold });
+        area.Children.Add(new TextBlock { Text = "Overlords", FontWeight = FontWeight.SemiBold });
         AttributeDefinition? stored = session.Editor.Timed.Starting.Find(attributeId);
         Timeline timeline = session.Editor.Timed.Timeline;
         if (stored != null)
@@ -67,7 +67,7 @@ public sealed partial class StatesWindow
     private Control MakeLinkRow(AttributeDefinition attribute, PoliticalState state, Timeline timeline)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
-        area.Children.Add(new TextBlock { Text = "New overlord:", Opacity = 0.8 });
+        area.Children.Add(new TextBlock { Text = "New overlord", Opacity = 0.8 });
         if (attribute.LinkKinds.Count == 0)
         {
             area.Children.Add(InfoButton.Line("No kind of link yet: add some with Edit... in the attribute list.", "For example Substate or Vassal."));

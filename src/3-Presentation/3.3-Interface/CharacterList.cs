@@ -39,7 +39,7 @@ public static class CharacterList
         Func<List<ObjectRow>> rows = () => CharacterListing.RowsOf(session.Editor.Characters, filter.Date ?? CharactersWindow.ShownNumber(session.Editor));
         ObjectListKind kind = new ObjectListKind("character", rows)
         {
-            SearchHint = "Search a name, a year, a tag or a word of the notes...",
+            SearchHint = "A name, a year, a tag or a word of the notes",
             Several = true,
             Orders = Orders,
             Groupings = () => Groupings(session),
@@ -68,7 +68,7 @@ public static class CharacterList
             return CharacterListing.RowsOf(session.Editor.Characters, at).FindAll(row => mayBeChosen == null || mayBeChosen(row.Id));
         })
         {
-            SearchHint = "Search a name, a year, a tag or a word of the notes...",
+            SearchHint = "A name, a year, a tag or a word of the notes",
             Orders = Orders,
             Groupings = () => Groupings(session),
             Folders = new MapFolders(session),

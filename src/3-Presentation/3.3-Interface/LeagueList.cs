@@ -39,7 +39,7 @@ public static class LeagueList
         });
         ObjectListKind kind = new ObjectListKind("league", () => Rows(session.Editor.Characters, stateId()))
         {
-            SearchHint = "Search a league or a kind of relation...",
+            SearchHint = "A league or a kind of relation",
             Several = true,
             HasTags = false,
             Compact = true,

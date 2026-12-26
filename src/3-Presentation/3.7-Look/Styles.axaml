@@ -9,6 +9,17 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:look="using:Worldbuilder.Presentation.Look">
+  <!-- A line to unfold is as high as a line of the list under it, not twice as high. -->
+  <Style Selector="Expander">
+    <Style.Resources>
+      <x:Double x:Key="ExpanderMinHeight">30</x:Double>
+    </Style.Resources>
+    <Setter Property="MinHeight" Value="30" />
+  </Style>
+  <!-- One line of text stands at the middle of its box, level with the buttons beside it. -->
+  <Style Selector="TextBox[AcceptsReturn=False]">
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
   <!-- A text that says what is wrong. -->
   <Style Selector="TextBlock.problem">
     <Setter Property="Foreground" Value="{DynamicResource ProblemTextBrush}" />

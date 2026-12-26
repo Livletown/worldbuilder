@@ -20,7 +20,7 @@ namespace Worldbuilder.Presentation.Interface;
 public sealed class SliderRow : Grid
 {
     private readonly Slider slider;
-    private readonly TextBlock number = new TextBlock { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
+    private readonly TextBlock number = new TextBlock { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 6, 0) };
     private readonly Func<double, string> write;
     private bool filling;
     private bool moved;
@@ -34,7 +34,7 @@ public sealed class SliderRow : Grid
     public SliderRow(string word, double low, double high, double step, Func<double, string> write)
     {
         this.write = write;
-        ColumnDefinitions = new ColumnDefinitions("88,*,48");
+        ColumnDefinitions = new ColumnDefinitions("88,*,52");
         slider = new Slider { Margin = new Thickness(0, -8), VerticalAlignment = VerticalAlignment.Center, Minimum = low, Maximum = high, TickFrequency = step, IsSnapToTickEnabled = true, SmallChange = step, LargeChange = step * 5 };
         TextBlock label = new TextBlock { Text = word, VerticalAlignment = VerticalAlignment.Center };
         SetColumn(slider, 1);

@@ -4,7 +4,7 @@
 // line with its big shapes is resampled at equal steps, and each position
 // is pushed sideways from that line (not from the guide) by fractal noise.
 //
-// WHY: Alban (5 December 2026) asked to keep big shapes and small noise
+// WHY: the project owner (5 December 2026) asked to keep big shapes and small noise
 // apart, with the small noise "in" the big one. Added along the guide, as
 // before, the detail of a steep headland side was pushed along the side
 // and nearly vanished; added along the big line, every side gets its own

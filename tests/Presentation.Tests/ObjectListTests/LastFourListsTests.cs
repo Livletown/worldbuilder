@@ -51,6 +51,7 @@ public sealed class LastFourListsTests
             Dispatcher.UIThread.RunJobs();
             Assert.Equal("▾Vacant at the date shown (3)", Lines(browser)[0]);
 
+            browser.GetLogicalDescendants().OfType<Expander>().First().IsExpanded = true;  // the choices are folded at first
             FilterByNumber(browser, "1100");
             Assert.Equal("fn-king", Assert.Single(browser.ShownRows).Id);
             Click(window, ButtonOf(browser, "Clear"));
@@ -95,7 +96,7 @@ public sealed class LastFourListsTests
 
             // Typing kept while the list is used, and France joins the league picked.
             Select(browser, "lg-rhone");
-            CharactersWindowTests.FindBox(window, "joins at (empty: unknown)").Text = "1150";
+            CharactersWindowTests.FindBox(window, "joins at").Text = "1150";
             CharactersWindowTests.Press(window, "Join");
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(1150, Assert.Single(session.Editor.Characters.FindLeague("lg-rhone")!.Members).Span.Start);
@@ -300,7 +301,7 @@ public sealed class LastFourListsTests
     internal static ObjectBrowser LeaguesOf(Window window)
     {
         return window.GetLogicalDescendants().OfType<ObjectBrowser>().Single(browser => browser.GetLogicalDescendants().OfType<TextBox>()
-            .Any(box => box.PlaceholderText == "Search a league or a kind of relation..."));
+            .Any(box => ToolTip.GetTip(box) as string == "A league or a kind of relation"));
     }
 
     internal static void GroupBy(ObjectBrowser browser, string name)

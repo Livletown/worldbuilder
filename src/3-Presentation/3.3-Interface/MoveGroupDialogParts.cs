@@ -27,7 +27,7 @@ public sealed partial class MoveGroupDialog
             return list;
         }
 
-        list.Children.Add(new TextBlock { Text = "Its dated moves:" });
+        list.Children.Add(new TextBlock { Text = "Its dated moves" });
         foreach (ParentChange change in group.ParentChanges)
         {
             string dateLabel = history.Timeline.Find(change.DateId)?.Label ?? change.DateId;

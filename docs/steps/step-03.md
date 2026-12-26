@@ -89,7 +89,7 @@ cached levels after 60 random edits). Its 9 findings:
   the map; files are not opened in the window yet (step 6).
 - Panning with the whole 10,000-province map in view may feel less smooth
   than zoomed in; a pre-drawn picture of the whole map could fix it if
-  Alban finds it slow.
+  the project owner finds it slow.
 
 ## What to try
 Install 0.0.5 once released. The window shows a demo map of 5,000

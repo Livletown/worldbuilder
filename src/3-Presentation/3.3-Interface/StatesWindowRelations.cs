@@ -43,7 +43,7 @@ public sealed partial class StatesWindow
     private Control MakeRelationsArea(AttributeDefinition attribute, PoliticalState state)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
-        area.Children.Add(new TextBlock { Text = "Relations with other states:", FontWeight = FontWeight.SemiBold });
+        area.Children.Add(new TextBlock { Text = "Relations with other states", FontWeight = FontWeight.SemiBold });
         CharacterBook book = session.Editor.Characters;
         double? shown = CharactersWindow.ShownNumber(session.Editor);
         foreach (StateRelation relation in book.RelationsOf(state.Id))
@@ -113,8 +113,8 @@ public sealed partial class StatesWindow
             PlaceholderText = "(choose a state)",
             Margin = new Thickness(0, 0, 6, 4),
         };
-        TextBox startBox = new TextBox { PlaceholderText = "from (empty: unknown)", Width = 130, Margin = new Thickness(0, 0, 6, 4) };
-        TextBox endBox = new TextBox { PlaceholderText = "to (empty: still going)", Width = 130, Margin = new Thickness(0, 0, 6, 4) };
+        TextBox startBox = new TextBox { PlaceholderText = "from", Width = 90, Margin = new Thickness(0, 0, 6, 4) };
+        TextBox endBox = new TextBox { PlaceholderText = "to", Width = 90, Margin = new Thickness(0, 0, 6, 4) };
         ToolTip.SetTip(endBox, "The first number at which it no longer holds: a relation from 1200 to 1250 holds in 1249, not in 1250.");
         Button add = new Button { Content = "Add relation", Margin = new Thickness(0, 0, 0, 4) };
         add.Click += (sender, e) =>
@@ -128,6 +128,7 @@ public sealed partial class StatesWindow
         row.Children.Add(partnerBox);
         row.Children.Add(startBox);
         row.Children.Add(endBox);
+        row.Children.Add(new InfoButton("Numbers on the history's scale. From: empty when unknown. To: the first number at which it no longer holds; empty when it still goes on.") { Margin = new Thickness(0, 0, 6, 4) });
         row.Children.Add(add);
         return row;
     }
@@ -161,7 +162,7 @@ public sealed partial class StatesWindow
     private Control MakeRelationKindsRow(CharacterBook book)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
-        area.Children.Add(InfoButton.Line("Kinds of relation:", "Shared by every state of the map.", 0.8));
+        area.Children.Add(InfoButton.Line("Kinds of relation", "Shared by every state of the map.", 0.8));
         WrapPanel row = new WrapPanel { Orientation = Orientation.Horizontal };
         List<RelationKind> kinds = new List<RelationKind>(book.RelationKinds);
         List<string> names = new List<string> { "(new kind)" };

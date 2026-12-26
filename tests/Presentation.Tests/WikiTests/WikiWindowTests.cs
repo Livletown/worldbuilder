@@ -152,6 +152,7 @@ public sealed class WikiWindowTests
         MainWindow main = new MainWindow { Width = 1200, Height = 800 };
         main.Show();
         GroupPanelTests.WaitForDemoMap(main);
+        main.StartEmptyMap();  // the menus of a map add their own entries (attributes of its states)
         return main;
     }
 }

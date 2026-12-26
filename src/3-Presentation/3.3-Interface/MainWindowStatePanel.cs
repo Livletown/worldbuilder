@@ -16,7 +16,9 @@
 //     is shown is part of the map's look (MapLook.ShowStatePanel, saved with
 //     the map, inferred from the owner's choice to save the panel's ticks
 //     in the map).
-// A map without any States attribute shows no panel at all.
+// A map without any States attribute shows no panel at all; nor does a map
+// with nothing selected, or the Cartography tool: an empty card would only hide
+// a part of the map.
 
 using System;
 using System.Collections.Generic;
@@ -106,7 +108,7 @@ public sealed partial class MainWindow
         bool wanted = session != null && session.Editor.Look.ShowStatePanel;
         StatePanelMenuCheck.IsChecked = wanted;
         AttributeDefinition? states = session == null ? null : StatesForPanel(session.Editor.Attributes);
-        if (!wanted || states == null)
+        if (!wanted || states == null || SelectedTool() == ToolChoice.Cartography)
         {
             MapStatePanel.HidePanel();
             return;
@@ -120,10 +122,13 @@ public sealed partial class MainWindow
         StateSummary? summary = stateId == null ? null : StateSummary.Make(states, stateId, book, at, session.Editor.Look.StatePanelAttributes);
         if (summary == null)
         {
-            bool anySelected = session.Selection.Selected.Count > 0 || session.Selection.SelectedCities.Count > 0;
-            MapStatePanel.ShowHint(anySelected
-                ? "The selected province is in no state of " + (states.Name.Length > 0 ? states.Name : "(no name)") + "."
-                : "Select a province to see its state, its flag and its ruler here.");
+            if (session.Selection.Selected.Count == 0 && session.Selection.SelectedCities.Count == 0)
+            {
+                MapStatePanel.HidePanel();
+                return;
+            }
+
+            MapStatePanel.ShowHint("In no state of " + (states.Name.Length > 0 ? states.Name : "(no name)") + ".");
             return;
         }
 
@@ -197,6 +202,10 @@ public sealed partial class MainWindow
             if (!session.Editor.Look.ShowStatePanel)  // still shown when a read-only map refused
             {
                 MessageText.Text = "State card hidden: View > State card brings it back.";
+            }
+            else if (SelectedTool() == ToolChoice.Cartography || (session.Selection.Selected.Count == 0 && session.Selection.SelectedCities.Count == 0))
+            {
+                MessageText.Text = "State card on: it appears when a province is selected.";
             }
         }
     }

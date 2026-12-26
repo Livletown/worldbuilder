@@ -34,8 +34,8 @@ The buttons above the symbols choose their style:
 
 | Style | What it holds |
 |---|---|
-| **1600s** | As on printed maps: mountains, trees, towns, ships... |
-| **Medieval** | As on painted maps of about 1300 to 1450: mountains like heaps of scales, fronts of towers, a siren, a king |
+| **Medieval** | As on maps of about 1300 to 1500: mountains like heaps of scales, fronts of towers, a siren, a king |
+| **1600s** | As on printed maps of that time: shaded mountains, trees, towns, ships... |
 | **My own** | Your pictures: **Add a picture...** takes a PNG or JPEG, up to 10 MB. Best is a PNG with a transparent background |
 
 **Decorate all** draws in the style chosen. Your pictures are saved with the map once you have drawn them.
@@ -57,7 +57,7 @@ Example: show your terrain map mode, choose **Fill** and the trees, then Shift +
 | **Wind lines** | Lines leaving each compass |
 | **Coloured** | Drawings in watercolour, or in ink only |
 | **Scale** | The size of coasts, frame, towns and of what you draw next |
-| **Cities and rivers in ink** | Drawn as on an old map |
+| **Cities and rivers in ink** | Drawn as on an old map, in the style of most of your symbols |
 
 If your seas are provinces, **Water provinces** says which value means water. Otherwise every province is land.
 

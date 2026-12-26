@@ -59,7 +59,7 @@ public sealed partial class NameListsWindow
         };
 
         StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        row.Children.Add(new TextBlock { Text = "Named after a parent (%):", VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = "Named after a parent (%)", VerticalAlignment = VerticalAlignment.Center });
         row.Children.Add(parentShareBox);
         row.Children.Add(new TextBlock { Text = "after a grandparent (%):", VerticalAlignment = VerticalAlignment.Center });
         row.Children.Add(grandparentShareBox);

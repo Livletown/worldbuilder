@@ -220,4 +220,14 @@ public sealed class CartographyModelTests
         DrawnLine thin = new DrawnLine("w", "wall", new List<Position> { new Position(0, 0), new Position(1e6, 0) }, 1e-6, ExtraFields.None);
         Assert.InRange(LineDrawings.For(thin).Count, 1, 11000);
     }
+
+    [Fact]
+    public void Cities_follow_the_style_of_most_symbols()
+    {
+        DrawnSymbol old = new DrawnSymbol("dr-1", "old-mountain", new Position(0, 0), 10, 0, false, ExtraFields.None);
+        DrawnSymbol engraved = new DrawnSymbol("dr-2", "mountain", new Position(20, 0), 10, 0, false, ExtraFields.None);
+        Assert.True(FeatureDrawings.AreMedieval(new[] { old }));
+        Assert.False(FeatureDrawings.AreMedieval(new[] { old, engraved }));
+        Assert.False(FeatureDrawings.AreMedieval(Array.Empty<Drawing>()));
+    }
 }

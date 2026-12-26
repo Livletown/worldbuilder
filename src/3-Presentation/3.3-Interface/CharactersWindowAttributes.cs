@@ -134,7 +134,7 @@ public sealed partial class CharactersWindow
         List<string> names = offered.ConvertAll(attribute => attribute.Name.Length > 0 ? attribute.Name : "(no name)");
         ComboBox attributeBox = new ComboBox { ItemsSource = names, MinWidth = 110, Margin = new Thickness(0, 0, 6, 4) };
         attributeBox.SelectedIndex = offered.FindIndex(attribute => attribute.Id == chosenAttributeId);
-        TextBox fromBox = new TextBox { PlaceholderText = "from (empty: start)", Width = 130, Margin = new Thickness(0, 0, 6, 4) };
+        TextBox fromBox = new TextBox { PlaceholderText = "from", Width = 90, Margin = new Thickness(0, 0, 6, 4) };
         ToolTip.SetTip(fromBox, "The number from which the value holds, on the history's scale (1080). Empty: the value the person has from the start.");
         ContentControl valueSlot = new ContentControl { Margin = new Thickness(0, 0, 6, 4) };
         Func<AttributeValue?>? readValue = null;  // reads the value control (null: none, or a typing problem shown)

@@ -5,7 +5,7 @@
 // passes over in one undo step; the move tool drags a province and fits
 // it; lone lines are listed with their loose ends and drawn in orange.
 //
-// WHY: these tools are how Alban will correct his maps; their rules must
+// WHY: these tools are how the project owner will correct his maps; their rules must
 // hold without a person checking by eye. The view's zoom is 1 pixel per
 // map unit, so screen and map positions are the same numbers here.
 

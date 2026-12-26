@@ -6,7 +6,7 @@
 //   - a click on a city selects it;
 //   - dragging a city moves it (one undo step, on release).
 //
-// WHY: Alban's wish (5 December 2026): cities are squares on the map, for
+// WHY: the project owner's wish (5 December 2026): cities are squares on the map, for
 // now. The map changes only through city commands (subset 1.5).
 
 using System;

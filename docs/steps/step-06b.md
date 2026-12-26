@@ -1,9 +1,9 @@
 # Step 6b report: drawing tools v2 (5 December 2026)
 
-Step 6b is a step Alban added on 5 December 2026, before step 7. It has two
+Step 6b is a step the project owner added on 5 December 2026, before step 7. It has two
 parts: **A**, new drawing tools (this report, first PR), and **B**, more
 realistic terrain styles fitted to real borders (added to this report by
-its own PR, after Alban's visual approval).
+its own PR, after the project owner's visual approval).
 
 ## Part A: what was built
 1. **Lone lines are shown.** A line that belongs to no province (for
@@ -130,7 +130,7 @@ Merge selected works).
   `visuals/fitted-styles-step-6b.html`.
 
 ## Why it is built this way
-Alban chose fitting by simulated moments (not a learned model) for cost.
+The project owner chose fitting by simulated moments (not a learned model) for cost.
 The first fit used only guides of 12 pieces and matched them well, but the
 step-5 checks (straight guide against whole real coasts) showed those
 styles 3 to 6 times too tame on a straight guide: what a border should add
@@ -150,7 +150,7 @@ too much large-scale wander for guides of 12 pieces. All step-5 roughness
 bands (straight guide against Natural Earth references) now pass for the new
 versions too, except rocky coast, which has no step-5 references.
 
-## Data quality (Alban asked)
+## Data quality (the project owner asked)
 - GSHHG full resolution (coasts) is good, about 100 to 200 m between points:
   measurable down to 1/256 of a window.
 - WDBII rivers and borders are coarser: rivers and political borders are
@@ -186,7 +186,7 @@ line) for all new versions, fjords on the right side (version 1 and the inlet
 cutter).
 
 ## Not done (part B)
-- Alban's visual approval of the gallery (required before merging).
+- The project owner's visual approval of the gallery (required before merging).
 - Statistics say nothing about taste: some generated rocky coasts have long
   thin inlets that Brittany lacks; tell me and they can be refitted.
 - Rivers: meander bends are fitted, braided channels and deltas are not.
@@ -197,8 +197,8 @@ Draw with each style both a straight line and a line that follows the shape
 you want: the straight line gets big bays and headlands, the detailed one
 mostly small detail. Old maps still look the same (version 1 kept).
 
-## Part B, round 2 (after Alban's marks on the gallery, 5 December 2026)
-Alban marked 19 generated borders as real and 68 as wrong: too many
+## Part B, round 2 (after the project owner's marks on the gallery, 5 December 2026)
+The project owner marked 19 generated borders as real and 68 as wrong: too many
 "triangles", not enough "squares"; big shapes and small noise should be
 separate, with the small noise in the big one; Norway not jagged enough.
 Changes (fitted styles only, version 1 unchanged):
@@ -209,7 +209,7 @@ Changes (fitted styles only, version 1 unchanged):
   The fit chose about 1 for coasts and less for mountains and borders: by
   these measures the real borders are not much squarer (established for the
   measures, contested for the eye). The gallery shows a squarer variant
-  (not fitted) so Alban can compare.
+  (not fitted) so the project owner can compare.
 - Fjord coast fitted to Norway only (it was 55 % Baffin Island). Still
   smoother than Norway at the finest scales (length at 1/256: 0.39 against
   0.57); finer sampling did not help (tried 2,400 samples: worse).
@@ -217,10 +217,10 @@ Changes (fitted styles only, version 1 unchanged):
   could not be untangled and fell back to the straight guide. A fitted
   style now tries three other patterns first; measured fallbacks: 0.
 
-## Round 3 (Alban's questionnaire, 2026-12-05)
+## Round 3 (the project owner's questionnaire, 2026-12-05)
 What changed, and why:
 - **Guide rounding** (`GuideRounding`, moving average over part of a guide piece): sharp guide corners no longer show as triangle tips.
-- **Taste over statistics** (agreed with Alban): rocky coast (Squareness 5.3), mountain (Squareness 4.2) and fragmented political are set by hand from his answers, not by the fit. Political: fewer small zigzags, bigger and squarer bulges, straight runs.
+- **Taste over statistics** (agreed with the project owner): rocky coast (Squareness 5.3), mountain (Squareness 4.2) and fragmented political are set by hand from his answers, not by the fit. Political: fewer small zigzags, bigger and squarer bulges, straight runs.
 - **Straight runs** (`StraightRuns`, Douglas-Peucker on the big shapes): ruler-like stretches, for political borders.
 - **Coarse detail cut** (`CoarseDetailCut`): on rough guides (few pieces) the small detail is weaker, so mountain borders on a straight guide are not covered in tiny zigzags.
 - **Uneven waves** in `CoarseOffset`: the big waves no longer have one regular wavelength.
@@ -228,4 +228,4 @@ What changed, and why:
 - Merged main (step 7, groups), version 0.3.1. Fingerprints refreshed (all changed styles are unreleased version 2 or new).
 - Known: rare small spike clusters on political lines; fjord at the finest scale is still smoother than Norway.
 - Tests: 334 + 109 + 80 + 22 pass locally (Model suite run before the merge of main).
-Merged 2026-12-05 at Alban's request ("not it yet, but merge it as it is"): the styles are NOT visually approved. He will give better feedback after testing them in the app; tuning then means new style versions (keep the merged ones in StyleRegistry).
+Merged 2026-12-05 at the project owner's request ("not it yet, but merge it as it is"): the styles are NOT visually approved. He will give better feedback after testing them in the app; tuning then means new style versions (keep the merged ones in StyleRegistry).

@@ -27,7 +27,9 @@ public sealed class ExportWindowTests
     {
         ExportChoices start = new ExportChoices(true, 2500, true, false, true, false, true, false, true);
         ExportDialog dialog = new ExportDialog(start, "Map mode: Culture.");
-        Assert.Equal(start, dialog.ReadChoices());
+        Assert.Equal(start with { Width = ExportChoices.Default.Width }, dialog.ReadChoices());  // an SVG has the usual width, its box is hidden
+        dialog.ShowChoices(start with { Svg = false });
+        Assert.Equal(start with { Svg = false }, dialog.ReadChoices());
         dialog.ShowChoices(ExportChoices.Default);
         Assert.Equal(ExportChoices.Default, dialog.ReadChoices());
 

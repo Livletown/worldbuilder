@@ -98,6 +98,8 @@ public sealed class CartographyOwnDrawingsTests
         window.AskToSaveChanges = name => Task.FromResult(UnsavedChoice.DontSave);
         window.Show();
         GroupPanelTests.WaitForDemoMap(window);
+        window.StartEmptyMap();  // the demo map has its own drawings
+        Dispatcher.UIThread.RunJobs();
         CartographyPanel panel = CartographyWindowTests.StartDrawing(window);
         panel.PickStyle(SymbolStyle.Own);
         Assert.True(panel.AddOwnPicture("Oracle.PNG", Picture(40, 60)));

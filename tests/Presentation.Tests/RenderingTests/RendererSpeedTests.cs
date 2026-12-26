@@ -5,7 +5,7 @@
 // (whole map, then zoomed in), picking and updating after an edit.
 // The numbers are written to artifacts/visual-tests/renderer-speed.txt and
 // to the test output.
-// WHY: Alban needs fast drawing on a map of about 5,000 provinces. The limits
+// WHY: the project owner needs fast drawing on a map of about 5,000 provinces. The limits
 // asserted here are generous (build machines are slow and busy); they only
 // catch a disaster. The real numbers go in the step report.
 //
@@ -53,7 +53,7 @@ public sealed class RendererSpeedTests
     private static void Measure(int columns, int rows, StringBuilder report)
     {
         Stopwatch watch = Stopwatch.StartNew();
-        ProvinceMap map = DemoMap.Build(columns, rows);
+        ProvinceMap map = GridMap.Build(columns, rows);
         double openMs = Lap(watch);
 
         ProvinceShapes shapes = new ProvinceShapes(map);
@@ -88,7 +88,7 @@ public sealed class RendererSpeedTests
         int found = 0;
         for (int i = 0; i < 10000; i++)
         {
-            Position p = new Position((i * 7.31) % (columns * DemoMap.CellSize), (i * 3.17) % (rows * DemoMap.CellSize));
+            Position p = new Position((i * 7.31) % (columns * GridMap.CellSize), (i * 3.17) % (rows * GridMap.CellSize));
             found += picker.FindAt(p) == null ? 0 : 1;
         }
 

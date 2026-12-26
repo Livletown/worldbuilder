@@ -41,18 +41,28 @@ public sealed partial class MainWindow
     {
         StartSession(new MapEditor(), null);
         MapArea.FitArea(EmptyMapArea);
-        StatusText.Text = "New map: draw closed shapes to make provinces.";
+        StatusText.Text = EmptyMapHint;
     }
 
+    // Shown until the map has its first province.
+    private const string EmptyMapHint = "New map: draw closed shapes to make provinces.";
+
     // Starts editing a map: a new session, its background image (or none),
-    // and "no unsaved changes, no file yet" (the caller sets the file).
-    private void StartSession(MapEditor editor, byte[]? imageBytes, IReadOnlyList<byte[]?>? otherImageBytes = null)
+    // and "no unsaved changes, no file yet" (the caller sets the file; tests call it too).
+    internal void StartSession(MapEditor editor, byte[]? imageBytes, IReadOnlyList<byte[]?>? otherImageBytes = null)
     {
         ToolWindows.CloseMapWindows(this);  // the open Characters, States... windows show the map that goes
         session?.Close();
         session = new EditingSession(MapArea, editor) { Names = names, Presets = presets };  // the app's name lists and presets (MainWindowNames.cs)
         session.StatusMessage += (sender, message) => MessageText.Text = message;
-        session.MapChanged += (sender, e) => UpdateButtons();
+        session.MapChanged += (sender, e) =>
+        {
+            UpdateButtons();
+            if (StatusText.Text == EmptyMapHint && editor.Map.ProvinceCount > 0)
+            {
+                StatusText.Text = "";  // the first province is there: the hint has done its work
+            }
+        };
         editor.BackgroundChanged += (sender, e) => OnBackgroundChanged(editor);
         // The bytes are kept only when they really are a picture: a map file
         // from someone else could name any file in its folder, and keeping
@@ -239,6 +249,7 @@ public sealed partial class MainWindow
 
         session?.UseTool(choice);
         ShowToolControls(choice);
+        UpdateStatePanel();  // the Cartography tool hides it
         MessageText.Text = ToolHelp.Find(choice).Hint;
     }
 

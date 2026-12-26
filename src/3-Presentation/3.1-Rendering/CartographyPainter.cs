@@ -27,7 +27,7 @@ namespace Worldbuilder.Presentation.Rendering;
 public sealed partial class CartographyPainter
 {
     /// <summary>The side of a repeated piece of paper, compared with a mountain.</summary>
-    public const double PaperTile = 14;
+    public const double PaperTile = 30;
 
     /// <summary>The many close lines of the sea may be this much thinner than any other, or together they would look black.</summary>
     public const double SeaLines = 0.6;

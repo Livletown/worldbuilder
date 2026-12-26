@@ -79,7 +79,7 @@ public sealed class ExportSpeedTests
     // The demo map, a 5-choice culture, 100 dates; at each date 50 provinces change culture.
     private static MapEditor BuildLargeMap()
     {
-        MapEditor editor = new MapEditor(DemoMap.Build(100, 50));
+        MapEditor editor = new MapEditor(GridMap.Build(100, 50));
         List<CategoryChoice> choices = new List<CategoryChoice>();
         for (int i = 0; i < 5; i++)
         {

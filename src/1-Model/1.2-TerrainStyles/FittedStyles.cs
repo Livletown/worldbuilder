@@ -3,7 +3,7 @@
 // WHAT: the terrain styles fitted to real borders in step 6b, with their
 // settings: fjord coast 2, rocky coast 1 (new), mountain border 2,
 // fragmented political border 2, river 2. The smooth coast keeps version 1
-// (Alban, 5 December 2026: "more noise in all styles except Smooth").
+// (the project owner, 5 December 2026: "more noise in all styles except Smooth").
 //
 // WHY: the numbers were not chosen by hand. The tool in tools/StyleFitting
 // changed each style's free settings until the averages of eleven shape
@@ -102,7 +102,7 @@ public static class FittedStyles
         CoarseAmount = 0.2818,
         CoarseFrequency = 1.584,
         CoarseInletGain = 0.25,
-        Squareness = 5.285,  // chosen by Alban from the gallery (the "squarer" variant), not fitted
+        Squareness = 5.285,  // chosen by the project owner from the gallery (the "squarer" variant), not fitted
 
         // Rounding of the guide corners
         GuideRounding = 0.5511,
@@ -145,7 +145,7 @@ public static class FittedStyles
         CoarseAmount = 0.3417,
         CoarseFrequency = 2.054,
         CoarseInletGain = 0,
-        Squareness = 4.23,  // Alban's choice from the gallery, not fitted
+        Squareness = 4.23,  // the project owner's choice from the gallery, not fitted
         CoarseDetailCut = 0.6,
     };
 
@@ -196,12 +196,12 @@ public static class FittedStyles
         SampleCount = 800,
 
         // Wander: slow sideways drift
-        WanderAmount = 0.011,  // Alban's choice from the gallery, not fitted
+        WanderAmount = 0.011,  // the project owner's choice from the gallery, not fitted
         WanderFrequency = 3,
         WanderPersistence = 0.8475,
 
         // Detail: small wiggles, laid along the big shapes
-        DetailAmount = 0.006,  // Alban's choice from the gallery, not fitted
+        DetailAmount = 0.006,  // the project owner's choice from the gallery, not fitted
         DetailFrequency = 25,
         DetailPersistence = 0.8747,
 
@@ -210,7 +210,7 @@ public static class FittedStyles
         WarpWavelength = 0.1,
         WarpAmount = 0.01114,
         SalientCount = 4.5,
-        SalientHeight = 0.03,  // Alban's choice from the gallery, not fitted
+        SalientHeight = 0.03,  // the project owner's choice from the gallery, not fitted
 
         // Inlets (fjords, coves)
         InletsPerLine = 0,
@@ -223,12 +223,12 @@ public static class FittedStyles
         MeanderBends = 6,
 
         // Big shapes added to coarse guides, and their squareness
-        CoarseAmount = 0.45,  // Alban's choice from the gallery, not fitted
+        CoarseAmount = 0.45,  // the project owner's choice from the gallery, not fitted
         CoarseFrequency = 1.837,
         CoarseInletGain = 0,
-        Squareness = 3,  // Alban's choice from the gallery, not fitted
+        Squareness = 3,  // the project owner's choice from the gallery, not fitted
 
-        // Chosen by Alban's eye (gallery, 5 December 2026), not fitted
+        // Chosen by the project owner's eye (gallery, 5 December 2026), not fitted
         StraightRuns = 0.008,
         CoarseDetailCut = 0.5,
     };

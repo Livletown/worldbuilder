@@ -2,7 +2,7 @@
 
 Draw a land, give it cultures, save it. Seven steps, about ten minutes.
 
-1. An empty map. **File** > **New map** (<kbd>Ctrl+N</kbd>). To look at a finished map first: **File** > **Demo map**.
+1. An empty map. **File** > **New map** (<kbd>Ctrl+N</kbd>). To look at a finished world first: **File** > **Demo map**.
 2. A coast. Pick **Draw freehand** in the toolbox (<kbd>D</kbd>). Hold the left button and draw a closed shape, roughly. When you release the button, your rough line becomes a coast. This is your first province.
 3. Borders. Draw a line across the province, from one side to the other: it cuts it in two. Or let the app do it: pick **Split** (<kbd>P</kbd>), click the province, choose the number of provinces, then **Apply**.
 4. An attribute. **Map** > **New attribute...**. Call it "Culture", leave the kind "Category", add two or three choices with their colours, then OK. A new map mode appears: the map now shows cultures.

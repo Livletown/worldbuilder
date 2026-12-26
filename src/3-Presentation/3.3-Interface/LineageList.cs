@@ -18,7 +18,7 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>Makes the lists of lineages (see the file header).</summary>
 public static class LineageList
 {
-    private const string Hint = "Search a name, a tag, a parent dynasty or a word of the notes...";
+    private const string Hint = "A name, a tag, a parent dynasty or a word of the notes";
 
     private static readonly ListOrder[] Orders = { ListOrder.NameAToZ, ListOrder.NameZToA, ListOrder.ByDate("Founded") };
 

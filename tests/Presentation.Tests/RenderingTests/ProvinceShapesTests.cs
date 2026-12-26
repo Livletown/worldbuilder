@@ -24,7 +24,7 @@ public sealed class ProvinceShapesTests
     [AvaloniaFact]
     public void Every_province_is_prepared_with_its_outline()
     {
-        ProvinceMap map = DemoMap.Build(6, 4);
+        ProvinceMap map = GridMap.Build(6, 4);
         ProvinceShapes shapes = new ProvinceShapes(map);
         Assert.Equal(24, shapes.Count);
         foreach (Province province in map.Provinces)
@@ -43,7 +43,7 @@ public sealed class ProvinceShapesTests
     [AvaloniaFact]
     public void Picking_agrees_with_the_model()
     {
-        ProvinceMap map = DemoMap.Build(10, 8);
+        ProvinceMap map = GridMap.Build(10, 8);
         ProvincePicker picker = new ProvincePicker(new ProvinceShapes(map));
         AssertPickingAgrees(map, picker, new Random(3), 2000);
     }
@@ -51,7 +51,7 @@ public sealed class ProvinceShapesTests
     [AvaloniaFact]
     public void Simplified_outlines_use_only_positions_of_the_full_outline()
     {
-        ProvinceMap map = DemoMap.Build(3, 3);
+        ProvinceMap map = GridMap.Build(3, 3);
         ProvinceShapes shapes = new ProvinceShapes(map);
         foreach (Province province in map.Provinces)
         {
@@ -68,7 +68,7 @@ public sealed class ProvinceShapesTests
     [AvaloniaFact]
     public void After_random_edits_the_partial_rebuild_matches_a_full_rebuild()
     {
-        ProvinceMap map = DemoMap.Build(8, 6);
+        ProvinceMap map = GridMap.Build(8, 6);
         ProvinceShapes shapes = new ProvinceShapes(map);
         Random random = new Random(5);
         int[] levels = { -2, 0, 3, 5 };
@@ -95,7 +95,7 @@ public sealed class ProvinceShapesTests
     {
         // Step 4: undo and redo send their own change reports; the shapes
         // must follow them exactly as they follow ordinary edits.
-        MapEditor editor = new MapEditor(DemoMap.Build(8, 6));
+        MapEditor editor = new MapEditor(GridMap.Build(8, 6));
         ProvinceShapes shapes = new ProvinceShapes(editor.Map);
         editor.Changed += (sender, changes) => shapes.Update(changes);
         Random random = new Random(9);
@@ -138,7 +138,7 @@ public sealed class ProvinceShapesTests
     [AvaloniaFact]
     public void Island_is_picked_instead_of_the_province_around_it()
     {
-        ProvinceMap map = DemoMap.Build(2, 1);
+        ProvinceMap map = GridMap.Build(2, 1);
         ProvinceShapes shapes = new ProvinceShapes(map);
         string outer = map.FindProvinceAt(new Position(50, 50))!;
         ProvinceChanges changes = map.AddLine(Square(40, 40, 20), 0.5);

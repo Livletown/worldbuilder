@@ -101,7 +101,7 @@ public sealed partial class FittedStyle
         // Persistence 0.5: each finer layer half as strong, so the big
         // shapes stay big and do not crumple the line.
         // The place along the line is itself wobbled a little, so the waves
-        // are of uneven lengths (Alban found them "too regular").
+        // are of uneven lengths (the project owner found them "too regular").
         double uneven = u + (0.35 / frequency * SmoothNoise.Line(key + 7, u * frequency * 0.7));
         return settings.CoarseAmount / pieces * fade * SmoothNoise.FractalLine(key, uneven * frequency, layers, 0.5);
     }

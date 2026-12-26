@@ -33,16 +33,16 @@ public static class PaperTexture
     /// <returns>A square picture that can be repeated in both directions.</returns>
     public static Bitmap Make(Color paper, double strength)
     {
-        double[] wide = Grid(4, 1);
-        double[] middle = Grid(11, 2);
-        double[] small = Grid(37, 3);
+        double[] wide = Grid(9, 1);
+        double[] middle = Grid(23, 2);
+        double[] small = Grid(75, 3);
         SeededRandom grain = new SeededRandom(4, 4);
         byte[] pixels = new byte[Side * Side * 4];
         for (int y = 0; y < Side; y++)
         {
             for (int x = 0; x < Side; x++)
             {
-                double stain = (0.55 * At(wide, 4, x, y)) + (0.3 * At(middle, 11, x, y)) + (0.15 * At(small, 37, x, y));
+                double stain = (0.55 * At(wide, 9, x, y)) + (0.3 * At(middle, 23, x, y)) + (0.15 * At(small, 75, x, y));
                 double light = strength * (((stain - 0.5) * 0.17) + grain.NextBetween(-0.014, 0.014));
                 int at = ((y * Side) + x) * 4;
 

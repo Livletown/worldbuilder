@@ -35,7 +35,7 @@ public static class DateList
         ArgumentNullException.ThrowIfNull(session);
         ObjectListKind kind = new ObjectListKind("date", () => Rows(session.Editor))
         {
-            SearchHint = "Search a date's words or its number...",
+            SearchHint = "A date's words or its number",
             Several = true,
             HasTags = false,
             Orders = new[]

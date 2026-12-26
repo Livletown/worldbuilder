@@ -41,7 +41,7 @@ public sealed partial class StatesWindow
     private Control MakeAbsorbArea(AttributeDefinition attribute, PoliticalState state)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
-        area.Children.Add(new TextBlock { Text = "Absorb and release:", FontWeight = FontWeight.SemiBold });
+        area.Children.Add(new TextBlock { Text = "Absorb and release", FontWeight = FontWeight.SemiBold });
         area.Children.Add(MakeAbsorbRow(attribute, state));
         area.Children.Add(MakeReleaseRow(attribute, state));
         return area;
@@ -51,7 +51,7 @@ public sealed partial class StatesWindow
     private Control MakeAbsorbRow(AttributeDefinition attribute, PoliticalState state)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
-        area.Children.Add(InfoButton.Line("Absorb another state:", "The states under it come under " + Named(state) + ".", 0.8));
+        area.Children.Add(InfoButton.Line("Absorb another state", "The states under it come under " + Named(state) + ".", 0.8));
 
         Timeline timeline = session.Editor.Timed.Timeline;
         if (timeline.Dates.Count == 0)
@@ -118,7 +118,7 @@ public sealed partial class StatesWindow
         (ComboBox releaseBox, List<string> dateIds) = MakeDatesOnlyBox(timeline);
         StackPanel offer = new StackPanel { Spacing = 4 };
         releaseBox.SelectionChanged += (sender, e) => FillReleaseOffer(offer, attribute, state, dateIds[releaseBox.SelectedIndex]);
-        area.Children.Add(InfoButton.Line("Release " + Named(state) + ":", "It becomes independent and gets back what it lost.", 0.8));
+        area.Children.Add(InfoButton.Line("Release " + Named(state), "It becomes independent and gets back what it lost.", 0.8));
         area.Children.Add(Pair("at", releaseBox));
         area.Children.Add(offer);
         FillReleaseOffer(offer, attribute, state, dateIds[releaseBox.SelectedIndex]);

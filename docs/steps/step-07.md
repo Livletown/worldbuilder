@@ -1,11 +1,11 @@
 # Step 7 report: attributes the user creates (5 December 2026)
 
 Step 7 has two parts: **A**, attributes (this report, PR 10), and **B**,
-province groups (added to this report by its own PR). Both follow Alban's
+province groups (added to this report by its own PR). Both follow the project owner's
 rule of 5 December 2026: **nothing is built in**; the user creates every
 attribute and every group family, and each one becomes a map mode at once.
 
-## Decisions taken with Alban (5 December 2026)
+## Decisions taken with the project owner (5 December 2026)
 | Question | Answer |
 |---|---|
 | Kinds of attribute | Category (choices with colours), number (colour scale), text, yes/no. No links to other entities yet. |
@@ -63,7 +63,7 @@ attribute and every group family, and each one becomes a map mode at once.
 - Architecture change: subset 1.3 may now use 1.1, only for IDs and
   `ExtraFields` (fields from newer versions, kept). Checked by the tests.
 - The file's design keeps the later features open: groups (part B), dated
-  values (step 9) and links (after Alban's choice) can be added as new
+  values (step 9) and links (after the project owner's choice) can be added as new
   fields or kinds, which 1.2 apps keep.
 
 ## Independent review
@@ -130,7 +130,7 @@ the colour. Save, close, reopen: everything is back.
    Select click selects the whole group (Shift-click adds or removes it).
 
 ### Why it was built this way
-- Alban's rules: families and levels are named by the user; provinces are
+- The project owner's rules: families and levels are named by the user; provinces are
   never split; families overlap (a diocese across two regions), groups
   inside one family nest.
 - A family is one more attribute kind, so it reuses the book, undo, saving,

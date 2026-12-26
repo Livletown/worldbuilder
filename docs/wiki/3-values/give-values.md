@@ -22,7 +22,7 @@ If the map has [dates](../4-time/dates.md), the value holds from the date shown 
 | **All** | With more than ten values, the list shows only the favourites; ticked, it shows all |
 
 - For numbers: **Set to**, **Add** or **Subtract**.
-- Shift + click a province picks up its value (not for nested groups: choose the group in the bar).
+- Shift + click a province picks up its value, or its group.
 - To see another attribute while you paint: [second map mode](map-modes.md).
 
 ## The Selection tab

@@ -9,12 +9,14 @@
 // The version is in Help > About and in the settings window. WHY: friends
 // can check that they all run the same release. The demo map is built
 // on a background thread (Task.Run) so the window appears at once instead of
-// freezing for the second or so that 5,000 provinces take.
+// freezing while the world is made.
 
 using System;
+using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Worldbuilder.Model.Examples;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Music;
@@ -27,12 +29,6 @@ namespace Worldbuilder.Presentation.Interface;
 public sealed partial class MainWindow : Window
 {
     private EditingSession? session;
-
-    /// <summary>Provinces across in the demo map.</summary>
-    public const int DemoColumns = 100;
-
-    /// <summary>Provinces down in the demo map (100 x 50 = 5,000 provinces).</summary>
-    public const int DemoRows = 50;
 
     private string? startupFile;
     private bool started;
@@ -112,12 +108,15 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            ProvinceMap map = await Task.Run(() => DemoMap.Build(DemoColumns, DemoRows));
+            MapEditor world = await Task.Run(ExampleWorld.Build);
 
             // After "await", we are back on the window's thread, the only one
             // allowed to change what is on screen.
-            StartSession(new MapEditor(map), null);
-            StatusText.Text = $"Demo map: {map.ProvinceCount:N0} provinces";
+            StartSession(world, null);
+            session!.ImportFlag(ExampleWorld.Flag.ToArray(), ".svg");
+            session.Editor.ShowDate(ExampleWorld.BestDateId);
+            ShowMapModeAt(MapModeList.PositionOf(modes, ExampleWorld.StatesId, null));
+            StatusText.Text = "Demo map";
         }
         catch (Exception problem)
         {

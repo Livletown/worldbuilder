@@ -10,7 +10,7 @@
 //   - deviation: the largest distance from the straight line between the
 //     ends, as a part of that straight distance.
 //
-// WHY: a style "looks real" is a judgement for Alban; these numbers are an
+// WHY: a style "looks real" is a judgement for the project owner; these numbers are an
 // automatic first check that it is at least as rough as its references.
 // Test code only, so it may use Math.Log freely.
 

@@ -201,8 +201,10 @@ internal static class MedievalPlaceDrawings
         }
     }
 
+    // The parts below are shared with MedievalWoodcutDrawings.cs.
+
     // The front of a house: a wall and a pointed gable.
-    private static void House(InkPen pen, double x, double y, double width, double wall)
+    internal static void House(InkPen pen, double x, double y, double width, double wall)
     {
         double half = width / 2;
         pen.Shape(Line, InkTone.Paper, x - half, y, x - half, y - wall, x + half, y - wall, x + half, y);
@@ -211,7 +213,7 @@ internal static class MedievalPlaceDrawings
     }
 
     // A slim tower with a long pointed roof, and a cross or a ball on it.
-    private static void Spire(InkPen pen, double x, double y, double width, double wall, bool cross)
+    internal static void Spire(InkPen pen, double x, double y, double width, double wall, bool cross)
     {
         double half = width / 2;
         double top = y - wall - (width * 1.9);
@@ -229,7 +231,7 @@ internal static class MedievalPlaceDrawings
     }
 
     // A tower with three teeth and one window.
-    private static void Tower(InkPen pen, double x, double y, double width, double height, InkTone tone)
+    internal static void Tower(InkPen pen, double x, double y, double width, double height, InkTone tone)
     {
         double half = width / 2;
         double head = half * 1.2;
@@ -242,7 +244,7 @@ internal static class MedievalPlaceDrawings
     }
 
     // A round tower under a dome that swells and ends in a point.
-    private static void Dome(InkPen pen, double x, double y, double width, double wall, InkTone tone)
+    internal static void Dome(InkPen pen, double x, double y, double width, double wall, InkTone tone)
     {
         double half = width / 2;
         double foot = y - wall;
@@ -256,7 +258,7 @@ internal static class MedievalPlaceDrawings
         }
     }
 
-    private static void Wall(InkPen pen, double left, double right, double y, double height)
+    internal static void Wall(InkPen pen, double left, double right, double y, double height)
     {
         int teeth = (int)((right - left) / 0.09);
         double step = (right - left) / teeth;
@@ -271,7 +273,7 @@ internal static class MedievalPlaceDrawings
     }
 
     // Rows of stones, all drawn: a scribe is more patient than an engraver.
-    private static void Courses(InkPen pen, double left, double right, double top, double bottom)
+    internal static void Courses(InkPen pen, double left, double right, double top, double bottom)
     {
         for (int row = 0; row < 3; row++)
         {
@@ -283,7 +285,7 @@ internal static class MedievalPlaceDrawings
         }
     }
 
-    private static void Gate(InkPen pen, double x, double y, double width, double height)
+    internal static void Gate(InkPen pen, double x, double y, double width, double height)
     {
         double half = width / 2;
         pen.Blob(InkPen.Thin * 0.6, InkTone.Ink, x - half, y, x - half, y - (height * 0.6), x, y - height, x + half, y - (height * 0.6), x + half, y, x, y);

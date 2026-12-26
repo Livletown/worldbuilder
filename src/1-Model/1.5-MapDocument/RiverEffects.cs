@@ -1,7 +1,7 @@
 // RiverEffects.cs
 //
 // WHAT: what a river does to the provinces around it (step 7b). Three
-// separate on/off choices, all the user's (Alban, 5 December 2026: "the user
+// separate on/off choices, all the user's (the project owner, 5 December 2026: "the user
 // could toggle the three"), plus the width of the water channel:
 //   - Magnet: lines drawn with the pen near the river snap onto it and
 //     follow its course, so a border can run along the river exactly;

@@ -14,6 +14,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Worldbuilder.Model.Examples;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
@@ -197,7 +198,7 @@ public sealed class MapModeTests
         window.Show();
         try
         {
-            GroupPanelTests.WaitForDemoMap(window);
+            GroupPanelTests.ShowLargeMap(window);
             EditingSession session = window.Session!;
             MapView view = window.FindControl<MapView>("MapArea")!;
             AttributeDefinition family = GroupPanelTests.DemoFamily(session, view);
@@ -209,6 +210,29 @@ public sealed class MapModeTests
             Assert.Equal("Geography: Region", legend.Shown!.Title);
             Assert.Equal(12, legend.Shown.Entries.Count); // 12 regions, every province placed
             MapImages.Save(window.CaptureRenderedFrame()!, "map-modes-step-8.png");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // On a map mode of regions, Shift+click takes the region of the province, not its county.
+    [AvaloniaFact]
+    public void Shift_click_with_Paint_picks_up_a_group_of_the_level_shown()
+    {
+        MainWindow window = new MainWindow();
+        window.Show();
+        try
+        {
+            GroupPanelTests.WaitForDemoMap(window);  // the example world: counties in regions
+            EditingSession session = window.Session!;
+            MapView view = window.FindControl<MapView>("MapArea")!;
+            window.ShowMapModeAt(MapModeList.PositionOf(window.MapModes, "at-lands", "lv-region"));
+            window.PickTool(ToolChoice.Paint);
+            session.Painter.Pressed(view.Viewport.ToScreen(ExampleWorld.Middle), true);
+            Assert.True(session.Painter.ValueChosen);
+            Assert.Equal("gr-west", session.Painter.Value?.ChoiceId);
         }
         finally
         {

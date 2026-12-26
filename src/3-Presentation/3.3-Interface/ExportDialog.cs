@@ -50,6 +50,7 @@ public sealed class ExportDialog : Window
     private readonly CheckBox namesCheck = new CheckBox { Content = "City names" };
     private readonly CheckBox allDatesCheck = new CheckBox { Content = "Every date as its own layer" };
     private readonly CheckBox valuesCheck = new CheckBox { Content = "Store the attribute values" };
+    private readonly StackPanel widthRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
     private readonly StackPanel svgPanel = new StackPanel { Spacing = 4, Margin = new Thickness(20, 0, 0, 0) };
 
     /// <summary>Creates the window with some choices already made (used by AskAsync and by tests).</summary>
@@ -75,8 +76,7 @@ public sealed class ExportDialog : Window
         svgPanel.Children.Add(InfoButton.Beside(valuesCheck, "Writes the attribute values of each province and city in the file."));
         content.Children.Add(svgPanel);
         content.Children.Add(Heading("Size and area"));
-        StackPanel widthRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        widthRow.Children.Add(new TextBlock { Text = "Width in pixels:", VerticalAlignment = VerticalAlignment.Center });
+        widthRow.Children.Add(new TextBlock { Text = "Width in pixels", VerticalAlignment = VerticalAlignment.Center });
         widthRow.Children.Add(widthBox);
         content.Children.Add(widthRow);
         content.Children.Add(wholeMapButton);
@@ -108,14 +108,15 @@ public sealed class ExportDialog : Window
     }
 
     /// <summary>The choices as the boxes show them now.</summary>
-    /// <returns>The choices (the width is kept between ExportChoices.SmallestWidth and LargestWidth).</returns>
+    /// <returns>The choices (the width is kept between ExportChoices.SmallestWidth and LargestWidth; an SVG always has the usual one, because the box is hidden).</returns>
     public ExportChoices ReadChoices()
     {
         decimal typed = widthBox.Value ?? ExportChoices.Default.Width;
         int width = (int)Math.Round(Math.Clamp(typed, ExportChoices.SmallestWidth, ExportChoices.LargestWidth));
+        bool svg = svgButton.IsChecked == true;
         return new ExportChoices(
-            svgButton.IsChecked == true,
-            width,
+            svg,
+            svg ? ExportChoices.Default.Width : width,
             shownAreaButton.IsChecked == true,
             legendCheck.IsChecked == true,
             riversCheck.IsChecked == true,
@@ -145,9 +146,8 @@ public sealed class ExportDialog : Window
 
     private void UpdateEnabled()
     {
-        // The boxes, not their panel: their "i" can still be read before choosing SVG.
-        allDatesCheck.IsEnabled = svgButton.IsChecked == true;
-        valuesCheck.IsEnabled = svgButton.IsChecked == true;
+        svgPanel.IsVisible = svgButton.IsChecked == true;
+        widthRow.IsVisible = !svgPanel.IsVisible;  // an SVG is as sharp at any size: ReadChoices takes the usual width
         namesCheck.IsEnabled = citiesCheck.IsChecked == true;
     }
 

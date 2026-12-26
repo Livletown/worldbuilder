@@ -50,14 +50,16 @@ public static class FeaturePainter
     /// <param name="cityColours">The map mode's city colours, or null to draw every city as usual.</param>
     /// <param name="showNames">False to leave out the cities' names (an export setting, step 11).</param>
     /// <param name="riverColour">The theme's colour of rivers, or null for <see cref="RiverColour"/> (pictures of the map).</param>
+    /// <param name="letters">The theme's letters for the names of cities, or null for the usual ones (pictures of the map).</param>
     public static void Paint(DrawingContext context, MapFeatures features, Viewport viewport, Size size,
-        ICityColouring? cityColours = null, bool showNames = true, Color? riverColour = null)
+        ICityColouring? cityColours = null, bool showNames = true, Color? riverColour = null, FontFamily? letters = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(features);
         ArgumentNullException.ThrowIfNull(viewport);
         Pen riverPen = new Pen(new SolidColorBrush(riverColour ?? RiverColour), RiverPixels, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
         IBrush cityBrush = new SolidColorBrush(CityColour);
+        Typeface nameFace = letters == null ? Typeface.Default : new Typeface(letters);
         Pen cityEdge = new Pen(Brushes.White, 1.5);
         Pen colouredEdge = new Pen(new SolidColorBrush(CityColour), 1.5);
         using (context.PushClip(new Rect(size)))
@@ -83,7 +85,7 @@ public static class FeaturePainter
                 if (showNames && city.Name.Length > 0)
                 {
                     FormattedText name = new FormattedText(city.Name, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-                        Typeface.Default, NamePixels, cityBrush);
+                        nameFace, NamePixels, cityBrush);
                     context.DrawText(name, new Point(centre.X + CityHalfPixels + 3, centre.Y - NamePixels * 0.7));
                 }
             }

@@ -91,7 +91,7 @@ public sealed record FittedSettings
     public double CoarseInletGain { get; init; }
 
     /// <summary>
-    /// How "square" the big shapes are (Alban, 5 December 2026: real coasts
+    /// How "square" the big shapes are (the project owner, 5 December 2026: real coasts
     /// have more block-shaped headlands and bays than pointed ones). 0: the
     /// smooth noise as it is (rounded, pointed bumps); more: flatter tops and
     /// steeper sides. See FittedStyle.Squared.
@@ -101,14 +101,14 @@ public sealed record FittedSettings
     /// <summary>
     /// How much the guide's corners are rounded before shaping, as a part of
     /// the length of one guide piece (GuideFrame.Bends): 0 keeps the corners
-    /// sharp; 0.5 averages the guide over half a piece. Alban (5 December
+    /// sharp; 0.5 averages the guide over half a piece. The project owner (5 December
     /// 2026) saw the straight pieces and sharp corners of detailed guides
     /// show through as "triangles". See FittedStyle.RoundedFrame.
     /// </summary>
     public double GuideRounding { get; init; }
 
     /// <summary>
-    /// Straight stretches (Alban, 5 December 2026: political borders "as if
+    /// Straight stretches (the project owner, 5 December 2026: political borders "as if
     /// drawn with a ruler"): the big shapes are simplified with this
     /// tolerance, as a part of the guide length, before the detail is laid
     /// on them, so they become straight runs between sharp corners. 0: off.
@@ -118,7 +118,7 @@ public sealed record FittedSettings
     /// <summary>
     /// How much of the small detail is removed on a straight guide (1 piece),
     /// from 0 (none) to 1 (all); less on finer guides, none from 12 pieces.
-    /// Alban found straight-line mountains too full of small zigzags.
+    /// The project owner found straight-line mountains too full of small zigzags.
     /// </summary>
     public double CoarseDetailCut { get; init; }
 }

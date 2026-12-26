@@ -145,7 +145,7 @@ public sealed partial class TimelinePanel : UserControl
         bar.Children.Add(BarButton("Add period", "A coloured band from a date to a date; sub-periods go in rows under the main band", async () => await AddAsync(TimelineFormKind.Period, null)));
         bar.Children.Add(BarButton("Add event", "An event on one day, month or year (double-click an empty place of the timeline does the same)", async () => await AddAsync(TimelineFormKind.EventAt, null)));
         bar.Children.Add(BarButton("Add long event", "An event that lasts, from a date to a date", async () => await AddAsync(TimelineFormKind.EventSpan, null)));
-        bar.Children.Add(new TextBlock { Text = "Rulers row:", VerticalAlignment = VerticalAlignment.Center, Margin = new Avalonia.Thickness(12, 0, 4, 0) });
+        bar.Children.Add(new TextBlock { Text = "Rulers row", VerticalAlignment = VerticalAlignment.Center, Margin = new Avalonia.Thickness(12, 0, 4, 0) });
         bar.Children.Add(rulersBox);
         bar.Children.Add(BarButton("Fit", "Show every period, event and map date", FitAll));
         bar.Children.Add(new InfoButton("Wheel: zoom.\nDrag: move.\nDouble-click: change; on an empty place, a new event.\nDelete: remove.") { Margin = new Avalonia.Thickness(12, 0, 0, 0) });

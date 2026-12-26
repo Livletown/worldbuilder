@@ -71,8 +71,8 @@ On a Mac, Ctrl is the Cmd key.
 
 | Command | Keys |
 |---|---|
-| **Zoom in** | <kbd>+</kbd> |
-| **Zoom out** | <kbd>-</kbd> |
+| **Zoom in** | <kbd>Ctrl++</kbd> |
+| **Zoom out** | <kbd>Ctrl+-</kbd> |
 | **Whole map** | <kbd>Ctrl+0</kbd> |
 | **Previous date** | <kbd>Page Up</kbd> |
 | **Next date** | <kbd>Page Down</kbd> |
@@ -103,7 +103,7 @@ On a Mac, Ctrl is the Cmd key.
 | Esc | Drops what is being drawn, a preview, or the selection |
 | Ctrl+Shift+Z | Also makes again (as long as you have not changed the keys of **Redo**) |
 | Backspace | Also deletes; while drawing by clicks, takes back the last point |
-| Ctrl and +, Ctrl and - | Also zoom |
+| + and - alone | Also zoom (on a French keyboard, only the + ; the - there is a map mode) |
 | Space + drag | Moves the view |
 
 ## Mouse, on the map

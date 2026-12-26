@@ -58,7 +58,7 @@ public sealed class StateAbsorptionWindowTests
 
             // Arles absorbs Burgundy in 1400: Dijon comes under Arles.
             Window states = Open(window, "st-a");
-            Assert.Contains("Absorb and release:", CharactersWindowTests.Texts(states));
+            Assert.Contains("Absorb and release", CharactersWindowTests.Texts(states));
             CharactersWindowTests.Press(states, "Absorb");
             Assert.Contains("Choose the state to absorb.", CharactersWindowTests.Texts(states));
             Assert.Equal("st-b", UpperAt(editor, "dt-1400", "st-c"));

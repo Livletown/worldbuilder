@@ -1,7 +1,7 @@
 // WikiPictures.cs (for docs/wiki)
 //
 // WHAT: takes the pictures of the wiki: opens the real windows on the example
-// world (WikiExampleWorld.cs) and saves them in artifacts/wiki-pictures.
+// world (ExampleWorld, subset 1.16) and saves them in artifacts/wiki-pictures.
 // WHY: the pictures always show the app as it is. After a change of the
 // interface, run these tests and copy the new pictures over those of
 // docs/wiki/pictures (docs/wiki-guide.md says how).
@@ -20,6 +20,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Worldbuilder.Model.Generators;
+using Worldbuilder.Model.Examples;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.TerrainStyles;
@@ -196,7 +197,7 @@ public sealed class WikiPictures
         SaveAndClose<AttributeDialog>(window, "attribute");
         _ = AttributeDialog.AskAsync(window, session.Editor.Attributes.Find("at-lands"));
         SaveAndClose<AttributeDialog>(window, "nested-groups");
-        List<string> west = WikiExampleWorld.Where(session.Editor, p => p.X < 480);
+        List<string> west = ExampleWorld.Where(session.Editor, p => p.X < 480);
         _ = SpanDialog.AskAsync(window, session.Editor.Timed, west, "dt-1066");
         SaveAndClose<SpanDialog>(window, "set-between-dates");
         _ = DatesWindow.ShowAsync(window, session, message => { });
@@ -235,7 +236,8 @@ public sealed class WikiPictures
             .With(NameKind.MaleFirstName, new[] { "Aldric", "Edwin", "Osric", "Godric", "Leofric", "Harold", "Cedric", "Wulfstan" })
             .With(NameKind.FemaleFirstName, new[] { "Matilda", "Wenna", "Edith", "Godiva", "Hilda", "Mildred", "Rowena" })
             .With(NameKind.LineageName, new[] { "Alding", "Beorning", "Carrow", "Dunmore", "Estmere" })));
-        WikiExampleWorld.Fill(session);
+        session.ImportFlag(ExampleWorld.Flag.ToArray(), ".svg");
+        ExampleWorld.Fill(session.Editor);
         session.Editor.ShowDate("dt-1066");
         window.FindControl<MapView>("MapArea")!.FitWholeMap();
         Dispatcher.UIThread.RunJobs();
