@@ -31,4 +31,6 @@ A copy of the unsaved map is kept apart, every 2 minutes. At the next start, the
 
 **File** > **Open...** (<kbd>Ctrl+O</kbd>), or **Open recent**. **Demo map** shows a finished example.
 
+A double-click on a `.worldmap` file opens it too, on a Mac, and on Windows if you used the installer (not the zip file).
+
 [All pages](../README.md)

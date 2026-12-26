@@ -17,7 +17,7 @@ First select, then act on the selection. The tool is **Select** (<kbd>S</kbd>).
 
 ## Move
 
-Drag a selected province: the whole selection moves. **Fit when moved**, in the bar: on arrival, the provinces take the borders of those they touch, so no gap is left. Selected rivers and lone lines move too; cities do not.
+Drag a selected province: the whole selection moves. **Fit when moved**, in the bar: on arrival, the provinces take the borders of those they touch, so no gap is left. Selected cities, rivers and lone lines move with them.
 
 ## Copy, cut, paste
 
