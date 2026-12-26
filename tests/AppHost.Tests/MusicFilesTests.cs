@@ -34,10 +34,11 @@ public sealed class MusicFilesTests
         string credits = File.ReadAllText(Path.Combine(AppFolders.Music(), "README.md"));
         foreach (MusicTrack track in MusicTracks.All)
         {
-            string line = "\"" + track.Title + "\" " + track.Author + " (incompetech.com)";
-            Assert.Contains(line, credits);
-            Assert.Contains(line, MusicTracks.CreditsText);
-            Assert.Contains("`" + track.FileName + "`", credits);
+            // One line of the table holds the file, the title and the author.
+            string line = Assert.Single(credits.Split('\n'), text => text.StartsWith("| `" + track.FileName + "` |", StringComparison.Ordinal));
+            Assert.Contains(track.Title, line);
+            Assert.Contains(track.Author.Name, line);
+            Assert.Contains(track.Credit, MusicTracks.CreditsText);
         }
     }
 

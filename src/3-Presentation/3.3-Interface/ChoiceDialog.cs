@@ -32,7 +32,11 @@ public sealed class ChoiceDialog : Window
         }
 
         StackPanel content = new StackPanel { Margin = new Avalonia.Thickness(20), Spacing = 16, MaxWidth = 460 };
-        content.Children.Add(new TextBlock { Text = question, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
+        TextBlock words = new TextBlock { Text = question, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Avalonia.Thickness(0, 0, 12, 0) };
+
+        // A long text (the music credits) scrolls, so the buttons stay on the screen;
+        // the margin at its right leaves room for the scroll bar.
+        content.Children.Add(new ScrollViewer { Content = words, MaxHeight = 420 });
         content.Children.Add(row);
         Content = content;
     }
