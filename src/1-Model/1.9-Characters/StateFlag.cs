@@ -8,14 +8,15 @@
 //   - From: the number from which the flag is used (on the same scale as
 //     births and the history dates' order numbers), or null for "from the
 //     start" (the flag the state has before any dated change);
-//   - FileName: the picture's file name, a plain name in the map file's own
-//     folder, such as "flag-3f9a0c1d2e4b.svg".
+//   - FileName: the picture's file name, a plain name inside the .worldmap
+//     file, or in the folder of a text map, such as "flag-3f9a0c1d2e4b.svg".
 // A flag holds until the next flag of the same state takes over.
 //
-// WHY ONLY A FILE NAME: the spec (decision 8c) keeps pictures BESIDE the map
-// file, like background images, so the map file stays small plain text and
-// each flag stays an ordinary picture anyone can open. The storage set
-// (2.2, PictureFiles.cs) writes and reads the files; the model never looks
+// WHY ONLY A FILE NAME: the spec (decision 8c) keeps pictures apart from the
+// map's text, like background images, so the text stays small and each flag
+// stays an ordinary picture anyone can open. The storage set (2.2) writes
+// and reads them, in the same file (MapPackage.cs) or beside a text map
+// (PictureFiles.cs); the model never looks
 // inside a picture.
 //
 // WHY THE NAME COMES FROM THE PICTURE'S CONTENT (NameFor): the same picture

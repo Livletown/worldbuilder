@@ -30,13 +30,16 @@ unzip it anywhere, and open `Worldbuilder.exe`.
    Applications to the Bin; a zip cannot remove it for you.
 
 ## Saving, opening and sharing maps (since 0.1.0)
-- **Save** (Ctrl+S, Cmd+S on Mac) keeps your map in one file ending in
-  `.map.json`: plain text, readable in any text editor.
-- **Save as...** can also make a **compressed** file (`.map.json.gz`), about
-  3 to 10 times smaller: the best choice for sending a map by e-mail.
-  Worldbuilder opens both kinds.
-- A **background image** you trace over is saved as a second file next to
-  the map, named after it: `Europe.map.json` and `Europe.background.png`.
+- **Save** (Ctrl+S, Cmd+S on Mac) keeps your map in **one file** ending in
+  `.worldmap` (since 0.65.0), with its background images, flags and
+  portraits inside. To share a map, send that file.
+- Maps made before 0.65.0 (`.map.json`, `.map.json.gz`) open as before, and
+  Save keeps them as they are. **Save as...** turns one into a `.worldmap`.
+- **Save as...** also offers the two older kinds, for a friend whose app is
+  older than 0.65.0, or to read the map in a text editor. With those kinds,
+  the pictures are files next to the map:
+- A **background image** is named after the map: `Europe.map.json` and
+  `Europe.background.png`.
   **To share a map with its image, send both files** (or zip the folder).
   Without the image, the map still opens.
 - **Flags of states** (since 0.32.0) are saved the same way: one picture

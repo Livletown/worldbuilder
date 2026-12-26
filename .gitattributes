@@ -4,3 +4,5 @@
 *.sh text eol=lf
 # Music is never text: no line-ending changes, no text differences.
 *.mp3 binary
+# One-file maps are zip files.
+*.worldmap binary

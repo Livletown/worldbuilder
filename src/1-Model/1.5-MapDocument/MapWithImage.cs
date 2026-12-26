@@ -103,6 +103,13 @@ public sealed class MapWithImage
     /// <summary>The flags' and portraits' bytes by file name (formats 1.20 and 1.29): only pictures the map names; a missing name has no known picture.</summary>
     public IReadOnlyDictionary<string, byte[]> PictureBytes { get; } = new Dictionary<string, byte[]>(StringComparer.Ordinal);
 
+    /// <summary>
+    /// The parts of the one-file map this map was opened from, by name
+    /// (MapPackage, subset 2.2), given back when saving: a part the app does
+    /// not know, or a picture it could not show, is then not lost.
+    /// </summary>
+    public IReadOnlyDictionary<string, byte[]> KeptParts { get; init; } = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+
     /// <summary>True when the map names a background image whose bytes are missing (the file was not found).</summary>
     public bool IsImageMissing
     {

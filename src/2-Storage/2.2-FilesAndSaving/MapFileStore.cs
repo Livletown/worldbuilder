@@ -13,6 +13,10 @@
 // only replaced). So the file holds the map exactly as it was when "Save"
 // was pressed, even if the user draws meanwhile.
 //
+// ONE FILE FOR EVERYTHING (0.65.0): a path ending in ".worldmap" holds the
+// map and all its pictures (MapPackage.cs). It is what the app offers first;
+// the kinds below are still read and written.
+//
 // COMPRESSED FILES: a path ending in ".gz" (for example "europe.map.json.gz")
 // is written as the same text, compressed with gzip, the standard used by
 // .svgz files: often 5 to 10 times smaller for text [established range], so
@@ -70,7 +74,8 @@ public static class MapFileStore
     }
 
     /// <summary>
-    /// Saves a map and its background image: the image is copied beside the map
+    /// Saves a map and its pictures: all in one file when the path ends with
+    /// ".worldmap" (MapPackage). Otherwise the image is copied beside the map
     /// file first (named after the map, see BackgroundFiles), then the map,
     /// which names that copy. When the image bytes are missing, the map keeps
     /// its old image name and no image is written. The flags' pictures
@@ -87,6 +92,12 @@ public static class MapFileStore
         ArgumentNullException.ThrowIfNull(filePath);
         return Task.Run(() =>
         {
+            if (MapPackage.IsPackageName(filePath) || IsRenamedPackage(filePath))
+            {
+                MapPackage.Write(content, filePath);
+                return;
+            }
+
             PictureFiles.WriteBeside(content, filePath, replaceOthers: privateFolder);  // flags and portraits keep their names
             MapDocument map = BackgroundFiles.WriteBeside(content, filePath);
             Save(map, filePath);
@@ -107,7 +118,8 @@ public static class MapFileStore
     }
 
     /// <summary>
-    /// Opens a map file and the background image beside it, and its flags'
+    /// Opens a map with its pictures: a one-file map (MapPackage), or
+    /// a map file and the background image beside it, and its flags'
     /// pictures (format 1.20) and portraits (format 1.29). A missing image does not stop the map from
     /// opening: its bytes are then null (see MapWithImage.IsImageMissing);
     /// a missing flag or portrait is left out of MapWithImage.PictureBytes.
@@ -123,17 +135,45 @@ public static class MapFileStore
         ArgumentNullException.ThrowIfNull(filePath);
         return Task.Run(() =>
         {
+            if (MapPackage.IsPackage(filePath))
+            {
+                return MapPackage.Read(filePath, upgrades);
+            }
+
             MapDocument map = Load(filePath, upgrades);
             byte[]? image = BackgroundFiles.ReadBeside(map, filePath);
             return new MapWithImage(map, image, BackgroundFiles.ReadOthersBeside(map, filePath), PictureFiles.ReadBeside(map, filePath));
         });
     }
 
+    // A one-file map renamed "Europe.zip" stays one file when it is saved. A
+    // name ending in ".json" or ".gz" asks for a text map, whatever was there.
+    private static bool IsRenamedPackage(string filePath)
+    {
+        return !filePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase) && !IsCompressedName(filePath)
+            && File.Exists(filePath) && MapPackage.IsPackage(filePath);
+    }
+
+    /// <summary>A map as the bytes of its text; the map is checked.</summary>
+    /// <param name="map">The map.</param>
+    /// <returns>The bytes (UTF-8).</returns>
+    /// <exception cref="MapFileException">The map is not consistent.</exception>
+    internal static byte[] ToBytes(MapDocument map)
+    {
+        return Utf8WithoutMark.GetBytes(MapJsonWriter.Write(map));
+    }
+
     private static void Save(MapDocument map, string filePath)
     {
+        if (MapPackage.IsPackageName(filePath))
+        {
+            MapPackage.Write(new MapWithImage(map, null), filePath);
+            return;
+        }
+
         // The text is made (and the map checked) BEFORE the file is opened:
         // a map that fails the checks leaves the old file untouched.
-        byte[] bytes = Utf8WithoutMark.GetBytes(MapJsonWriter.Write(map));
+        byte[] bytes = ToBytes(map);
         bool compress = IsCompressedName(filePath);
         SafeFileWriter.Write(filePath, stream =>
         {
@@ -154,12 +194,27 @@ public static class MapFileStore
 
     private static MapDocument Load(string filePath, MigrationChain? upgrades)
     {
+        if (MapPackage.IsPackage(filePath))
+        {
+            return MapPackage.Read(filePath, upgrades).Map;
+        }
+
         byte[] bytes = File.ReadAllBytes(filePath);
         if (bytes.Length >= 2 && bytes[0] == 0x1F && bytes[1] == 0x8B)
         {
             bytes = Decompress(bytes);
         }
 
+        return FromBytes(bytes, upgrades);
+    }
+
+    /// <summary>Reads a map from the bytes of its text.</summary>
+    /// <param name="bytes">The bytes (UTF-8), not compressed.</param>
+    /// <param name="upgrades">Upgrades files of older major versions, or null for none.</param>
+    /// <returns>The map.</returns>
+    /// <exception cref="MapFileException">The text is not a valid map.</exception>
+    internal static MapDocument FromBytes(byte[] bytes, MigrationChain? upgrades)
+    {
         string text;
         try
         {

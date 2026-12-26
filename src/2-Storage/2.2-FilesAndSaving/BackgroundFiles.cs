@@ -39,7 +39,7 @@ namespace Worldbuilder.Storage.FilesAndSaving;
 public static class BackgroundFiles
 {
     // Endings removed from a map's name to get its base name, longest first.
-    private static readonly string[] MapEndings = { ".map.json.gz", ".map.json", ".json.gz", ".json", ".gz" };
+    private static readonly string[] MapEndings = { MapPackage.Extension, ".map.json.gz", ".map.json", ".json.gz", ".json", ".gz" };
 
     /// <summary>
     /// The name of the image file that goes with a map file.
@@ -134,7 +134,7 @@ public static class BackgroundFiles
     // 12 lowercase letters and digits from the SHA-256 fingerprint of the
     // bytes (a standard fingerprint: two different pictures practically
     // never share one; 12 letters keep the name short).
-    private static string ContentTag(byte[] bytes)
+    internal static string ContentTag(byte[] bytes)
     {
         byte[] hash = SHA256.HashData(bytes);
         return Convert.ToHexString(hash, 0, 6).ToLowerInvariant();
