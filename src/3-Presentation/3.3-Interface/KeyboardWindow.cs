@@ -1,6 +1,6 @@
 // KeyboardWindow.cs (subset 3.3 Interface)
 //
-// WHAT: Help > "Keyboard and mouse..." (F1): every shortcut, in groups, and
+// WHAT: Help > "Keyboard and mouse...": every shortcut, in groups, and
 // what the mouse does. The shortcuts are read from the table (Shortcuts.cs)
 // with the user's own keys, so the window is always right. To CHANGE them:
 // the settings window.

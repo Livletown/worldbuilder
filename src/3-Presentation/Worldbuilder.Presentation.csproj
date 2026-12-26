@@ -34,6 +34,8 @@
     <AvaloniaResource Include="..\..\packaging\fonts\*.*" Link="Assets\Fonts\%(Filename)%(Extension)" />
     <!-- The parchment and the wooden table of the "Cartographer" theme. -->
     <AvaloniaResource Include="..\..\packaging\textures\*.jpg" Link="Assets\Textures\%(Filename)%(Extension)" />
+    <!-- The wiki (docs/wiki, also read on GitHub), shown by Help > Wiki. -->
+    <AvaloniaResource Include="..\..\docs\wiki\**\*.md;..\..\docs\wiki\**\*.jpg" Link="Assets\Wiki\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <!-- Lets the Presentation tests see "internal" members. -->

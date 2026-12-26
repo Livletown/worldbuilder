@@ -58,6 +58,7 @@ public static class ArchitectureTree
     public const string ObjectLists = "Worldbuilder.Presentation.ObjectLists";
     public const string Music = "Worldbuilder.Presentation.Music";
     public const string Look = "Worldbuilder.Presentation.Look";
+    public const string Wiki = "Worldbuilder.Presentation.Wiki";
     public const string StartupAndWiring = "Worldbuilder.AppHost.StartupAndWiring";
     public const string OsServices = "Worldbuilder.AppHost.OsServices";
     public const string Settings = "Worldbuilder.AppHost.Settings";
@@ -65,7 +66,7 @@ public static class ArchitectureTree
 
     private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings };
     private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving, OldFileUpgrades };
-    private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export, ObjectLists, Music, Look };
+    private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export, ObjectLists, Music, Look, Wiki };
 
     /// <summary>Every subset of the tree, in tree order.</summary>
     public static readonly IReadOnlyList<Subset> Subsets = new List<Subset>
@@ -142,7 +143,7 @@ public static class ArchitectureTree
         // 3 Presentation: uses set 1, NEVER set 2.
         new("3-Presentation/3.1-Rendering", Rendering, AllOfModel),
         new("3-Presentation/3.2-EditingTools", EditingTools, AllOfModel.Concat(new[] { Rendering, Look }).ToArray()),
-        new("3-Presentation/3.3-Interface", Interface, AllOfModel.Concat(new[] { Rendering, EditingTools, ObjectLists, Music, Look }).ToArray()),
+        new("3-Presentation/3.3-Interface", Interface, AllOfModel.Concat(new[] { Rendering, EditingTools, ObjectLists, Music, Look, Wiki }).ToArray()),
         new("3-Presentation/3.4-Export", Export, AllOfModel.Append(Rendering).ToArray()),
         new("3-Presentation/3.5-ObjectLists", ObjectLists, AllOfModel.Append(Look).ToArray()),
         // 3.6 (music player) knows nothing of maps: it uses no other subset.
@@ -150,6 +151,8 @@ public static class ArchitectureTree
         // 3.7 (colours, icons and themes of the interface) uses nothing of the
         // app, so that any window or control may use it.
         new("3-Presentation/3.7-Look", Look, new string[0]),
+        // 3.8 (the pages of docs/wiki) only reads texts and pictures.
+        new("3-Presentation/3.8-Wiki", Wiki, new string[0]),
 
         // 4 Application host: uses sets 1, 2, 3. Startup (4.1) wires everything,
         // so it may also use 4.2 and 4.3; those two must not use 4.1.

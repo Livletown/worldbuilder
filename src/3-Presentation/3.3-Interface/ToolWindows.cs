@@ -148,7 +148,8 @@ public static class ToolWindows
     // those own (the Functions window belongs to the States window);
     // returns those that were usable before, so only they are unblocked
     // afterwards (a window that a question asked earlier still blocks
-    // stays blocked).
+    // stays blocked). The wiki stays usable: it changes nothing, and it
+    // may be needed to answer.
     private static List<Window> BlockAll(Window main)
     {
         List<Window> blocked = new List<Window>();
@@ -160,7 +161,7 @@ public static class ToolWindows
 
         foreach (Window window in all)
         {
-            if (window.IsEnabled)
+            if (window.IsEnabled && window is not WikiWindow)
             {
                 window.IsEnabled = false;
                 blocked.Add(window);
@@ -289,8 +290,8 @@ public static class ToolWindows
     /// another map is opened: States, Characters, Dynasties, Family tree,
     /// Hide by tag, and also the Look window, Order of map modes and
     /// the state panel's "⚙" (their own closing code then finds them closed
-    /// already, which is harmless). The Name lists, Settings and
-    /// Keyboard windows stay: they belong to the app, not to a map.
+    /// already, which is harmless). The Name lists, Settings,
+    /// Keyboard and Wiki windows stay: they belong to the app, not to a map.
     /// </summary>
     /// <param name="main">The main window.</param>
     public static void CloseMapWindows(Window main)
@@ -301,7 +302,7 @@ public static class ToolWindows
         List<Window> open = new List<Window>(main.OwnedWindows);
         foreach (Window window in open)
         {
-            if (window is not NameListsWindow && window is not SettingsWindow && window is not KeyboardWindow)
+            if (window is not NameListsWindow && window is not SettingsWindow && window is not KeyboardWindow && window is not WikiWindow)
             {
                 window.Close();
             }

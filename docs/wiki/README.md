@@ -1,0 +1,80 @@
+# Worldbuilder wiki
+
+Worldbuilder draws province maps of imaginary worlds and gives them a history. This wiki explains every feature, one page per subject.
+
+- New here: [Your first map](1-start/first-map.md), about ten minutes.
+- You look for one command: [Every command](8-app/commands.md), in the order of the menus.
+- Something does not work as you expect: [Problems and limits](8-app/limits.md).
+
+![The main window](pictures/window.jpg)
+
+## All pages
+
+### 1. Start
+
+- [Your first map](1-start/first-map.md): draw, paint, save
+- [The window](1-start/window.md): where everything is
+- [Words](1-start/words.md): province, attribute, map mode...
+
+### 2. Provinces
+
+- [Draw and erase](2-provinces/draw.md)
+- [Line styles](2-provinces/line-styles.md): how rough lines become coasts and borders
+- [Select, move, copy](2-provinces/select-and-move.md): also merge, mirror, resize
+- [Reshape](2-provinces/reshape.md): move the points of a border
+- [Split](2-provinces/split.md): cut a province into several
+- [Islands](2-provinces/islands.md)
+- [Rivers and cities](2-provinces/rivers-and-cities.md)
+- [Background image](2-provinces/background-image.md): trace over a picture
+
+### 3. Values
+
+- [Attributes](3-values/attributes.md): what a province can have
+- [Give values](3-values/give-values.md): paint, or type them
+- [Nested groups](3-values/nested-groups.md): counties inside regions
+- [Map modes](3-values/map-modes.md): what the colours show
+
+### 4. Time
+
+- [Dates](4-time/dates.md): a map that changes
+- [History text](4-time/history-text.md)
+- [Timeline](4-time/timeline.md)
+
+### 5. World
+
+- [States](5-world/states.md)
+- [Overlords](5-world/overlords.md): vassals, absorb and release
+- [Offices and parliament](5-world/offices.md): who rules
+- [Relations and leagues](5-world/relations.md): alliances, wars
+- [Characters](5-world/characters.md)
+- [Dynasties](5-world/dynasties.md)
+- [Family trees](5-world/family-trees.md)
+- [Generate families](5-world/generate-families.md)
+- [Name lists](5-world/name-lists.md)
+
+### 6. Look
+
+- [Display](6-look/display.md): names, flags, borders, legend
+- [Cartography](6-look/cartography.md): the drawings of an old map
+
+### 7. Files
+
+- [Save and share](7-files/save-and-share.md)
+- [Export a picture](7-files/export-picture.md)
+- [Export characters and states](7-files/export-people.md)
+
+### 8. The app
+
+- [Settings](8-app/settings.md): theme, start, recovery
+- [Keyboard and mouse](8-app/shortcuts.md)
+- [Lists](8-app/lists.md): search, folders, several at once
+- [Music](8-app/music.md)
+- [Every command](8-app/commands.md)
+- [Problems and limits](8-app/limits.md)
+
+## How to read it
+
+- Words in bold, such as **Save**, are written exactly so in the app.
+- "**File** > **Save**" means: open the menu File, then click Save.
+- <kbd>Ctrl+S</kbd> is a key, or keys pressed together. On a Mac, Ctrl is the Cmd key.
+- In the app, the wiki shows your own keys if you changed them.

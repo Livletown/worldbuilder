@@ -15,17 +15,19 @@
                     xmlns:look="using:Worldbuilder.Presentation.Look">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="{x:Static look:UiThemes.CartographerVariant}">
-      <!-- What lies under everything, and the sheets. "Tile": the picture is repeated. -->
+      <!-- What lies under everything, and the sheets. "Tile": the picture is repeated.
+           Always Stretch="Fill": with "None", Avalonia 12.2.1 leaves holes between the
+           tiles as soon as the computer enlarges its screen (125 %, 150 %, Retina). -->
       <ImageBrush x:Key="TableBrush" Source="avares://Worldbuilder.Presentation/Assets/Textures/wood.jpg"
-                  TileMode="Tile" Stretch="None" AlignmentX="Left" AlignmentY="Top" DestinationRect="0,0,1024,512" />
+                  TileMode="Tile" Stretch="Fill" DestinationRect="0,0,1024,512" />
       <ImageBrush x:Key="BarBrush" Source="avares://Worldbuilder.Presentation/Assets/Textures/parchment.jpg"
-                  TileMode="Tile" Stretch="None" AlignmentX="Left" AlignmentY="Top" DestinationRect="0,0,512,512" />
+                  TileMode="Tile" Stretch="Fill" DestinationRect="0,0,512,512" />
       <ImageBrush x:Key="PanelBrush" Source="avares://Worldbuilder.Presentation/Assets/Textures/parchment.jpg"
-                  TileMode="Tile" Stretch="None" AlignmentX="Left" AlignmentY="Top" DestinationRect="0,0,512,512" />
+                  TileMode="Tile" Stretch="Fill" DestinationRect="0,0,512,512" />
       <ImageBrush x:Key="WindowSheetBrush" Source="avares://Worldbuilder.Presentation/Assets/Textures/parchment.jpg"
-                  TileMode="Tile" Stretch="None" AlignmentX="Left" AlignmentY="Top" DestinationRect="0,0,512,512" />
+                  TileMode="Tile" Stretch="Fill" DestinationRect="0,0,512,512" />
       <ImageBrush x:Key="MapBrush" Source="avares://Worldbuilder.Presentation/Assets/Textures/parchment.jpg"
-                  TileMode="Tile" Stretch="None" AlignmentX="Left" AlignmentY="Top" DestinationRect="0,0,512,512" />
+                  TileMode="Tile" Stretch="Fill" DestinationRect="0,0,512,512" />
       <SolidColorBrush x:Key="LineBrush" Color="#B8965F" />
       <!-- The line that is dragged to resize a panel is the table itself. -->
       <SolidColorBrush x:Key="SplitterBrush" Color="Transparent" />
@@ -133,11 +135,11 @@
 
       <!-- Menus, lists that open, hover texts and the bubbles of the "i": sheets too. -->
       <ImageBrush x:Key="MenuFlyoutPresenterBackground" Source="avares://Worldbuilder.Presentation/Assets/Textures/parchment.jpg"
-                  TileMode="Tile" Stretch="None" AlignmentX="Left" AlignmentY="Top" DestinationRect="0,0,512,512" />
+                  TileMode="Tile" Stretch="Fill" DestinationRect="0,0,512,512" />
       <ImageBrush x:Key="FlyoutPresenterBackground" Source="avares://Worldbuilder.Presentation/Assets/Textures/parchment.jpg"
-                  TileMode="Tile" Stretch="None" AlignmentX="Left" AlignmentY="Top" DestinationRect="0,0,512,512" />
+                  TileMode="Tile" Stretch="Fill" DestinationRect="0,0,512,512" />
       <ImageBrush x:Key="ComboBoxDropDownBackground" Source="avares://Worldbuilder.Presentation/Assets/Textures/parchment.jpg"
-                  TileMode="Tile" Stretch="None" AlignmentX="Left" AlignmentY="Top" DestinationRect="0,0,512,512" />
+                  TileMode="Tile" Stretch="Fill" DestinationRect="0,0,512,512" />
       <SolidColorBrush x:Key="ToolTipBackground" Color="#FBF3DC" />
       <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#7A5427" />
       <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="#7A5427" />

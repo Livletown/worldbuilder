@@ -100,7 +100,7 @@ public sealed partial class MainWindow
         }
 
         fillingSplit = true;
-        List<string> names = new List<string> { "Straight" };
+        List<string> names = new List<string> { "No style" };
         List<string> pinNames = new List<string> { "Same as the others" };
         int index = 0;
         for (int i = 0; i < listedStyles.Count; i++)
@@ -247,7 +247,7 @@ public sealed partial class MainWindow
         }
 
         SplitHint.Text = string.Format(CultureInfo.InvariantCulture,
-            "{0} provinces: smallest {1:N0} km², average {2:N0}, largest {3:N0}. {4} centres placed by hand.",
+            "{0} provinces: smallest {1:N0} km², average {2:N0}, largest {3:N0}. Centres placed by hand: {4}.",
             plan.ProvinceCount, smallest, total / plan.ProvinceCount, largest, tool!.Pins.Count);
     }
 

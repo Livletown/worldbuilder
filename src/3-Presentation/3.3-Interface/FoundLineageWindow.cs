@@ -54,7 +54,7 @@ public sealed class FoundLineageWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         StackPanel form = new StackPanel { Spacing = 6 };
         form.Children.Add(nameBox);
-        form.Children.Add(Line("Label", labelBox));
+        form.Children.Add(Line("Title", labelBox));
         form.Children.Add(Line("Comes from", new TextBlock { Text = first.FullName, VerticalAlignment = VerticalAlignment.Center }));
         form.Children.Add(secondLine);
         form.Children.Add(new TextBlock { Text = "People who move into it", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 8, 0, 0) });

@@ -62,7 +62,7 @@ public static class ListGroupings
                 bool hasBranches = lineage != null && book.BranchesOf(row.Id).Count > 0;
                 return LineagePath(book, hasBranches ? row.Id : lineage?.FirstParentId);
             }),
-            new ListGrouping("Label", row => OneStep(book.FindLineage(row.Id)?.Label ?? "")),
+            new ListGrouping("Title", row => OneStep(book.FindLineage(row.Id)?.Label ?? "")),
             ObjectTree.ByTag(),
         };
     }

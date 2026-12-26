@@ -126,7 +126,7 @@ public sealed partial class LookWindow : Window
         body.Children.Clear();
         body.Children.Add(Heading("Names of regions"));
         body.Children.Add(Check("Show names on the map", look.ShowNames, value => look with { ShowNames = value },
-            "Each area of touching provinces with the same value gets its name (also View > Show names, key K)"));
+            "Each area of touching provinces with the same value gets its name (also View > Region names)"));
         body.Children.Add(Row("Font", FontBox()));
         WrapPanel styles = new WrapPanel { Orientation = Orientation.Horizontal };
         styles.Children.Add(Check("Bold", look.Bold, value => look with { Bold = value }, null));

@@ -70,6 +70,32 @@ public sealed class CartographerThemeTests
         Assert.NotEqual(parchment, ColourOf(name, ThemeVariant.Light));
     }
 
+    /// <summary>The sheets of parchment have no holes when the computer enlarges its screen: the dark table must not show through.</summary>
+    /// <param name="scale">How much the screen is enlarged. 2: a Mac's fine screen.</param>
+    [AvaloniaTheory]
+    [InlineData(1.25)]
+    [InlineData(1.5)]
+    [InlineData(2)]
+    public void Parchment_has_no_holes_on_an_enlarged_screen(double scale)
+    {
+        Window window = new Window { Width = 800, Height = 700, Background = Brushes.Black, Content = new Border { [!Border.BackgroundProperty] = UiColours.Live(UiColours.PanelBrush) }, RequestedThemeVariant = UiThemes.CartographerVariant };
+        window.Classes.Add("table");
+        window.Show();
+        window.SetRenderScaling(scale);
+        Dispatcher.UIThread.RunJobs();
+        using WriteableBitmap picture = window.CaptureRenderedFrame()!;
+        for (int y = 20; y < picture.PixelSize.Height - 20; y += 10)
+        {
+            for (int x = 20; x < picture.PixelSize.Width - 20; x += 10)
+            {
+                Color point = MapImages.PixelAt(picture, x, y);
+                Assert.True(point.R > 180, "At " + x + ", " + y + " the sheet is " + point);
+            }
+        }
+
+        window.Close();
+    }
+
     /// <summary>The main window with each of its menus open.</summary>
     [AvaloniaFact]
     public void No_menu_shows_a_cold_colour()

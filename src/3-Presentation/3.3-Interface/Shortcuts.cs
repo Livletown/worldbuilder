@@ -102,7 +102,8 @@ public static class Shortcuts
 
         new ShortcutCommand("Find", Windows, "Find a command", "Ctrl+F", WhileTyping: true),
         new ShortcutCommand("Settings", Windows, "Settings", "Ctrl+OemComma", WhileTyping: true),
-        new ShortcutCommand("Help", Windows, "Keyboard and mouse", "F1", WhileTyping: true),
+        new ShortcutCommand("Wiki", Windows, "Wiki", "F1", WhileTyping: true),
+        new ShortcutCommand("Help", Windows, "Keyboard and mouse", "Shift+F1", WhileTyping: true),
         new ShortcutCommand("States", Windows, "States", "F2", WhileTyping: true),
         new ShortcutCommand("Characters", Windows, "Characters", "F3", WhileTyping: true),
         new ShortcutCommand("HistoryText", Windows, "History text", "F4", WhileTyping: true),

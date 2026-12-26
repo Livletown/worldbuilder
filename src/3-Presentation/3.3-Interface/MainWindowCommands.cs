@@ -63,6 +63,7 @@ public sealed partial class MainWindow
             ("ZoomAll", ZoomAllMenuItem, ZoomAllButton),
             ("Find", FindCommandMenuItem, FindCommandButton),
             ("Settings", SettingsMenuItem, SettingsButton),
+            ("Wiki", WikiMenuItem, null),
             ("Help", ShortcutsMenuItem, null),
             ("States", StatesMenuItem, null),
             ("Characters", CharactersMenuItem, null),

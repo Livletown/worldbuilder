@@ -5,13 +5,15 @@ strategy games: draw rough borders quickly, let the app turn them into
 natural-looking coasts, mountains and rivers, then give provinces owners and
 attributes that change over time, and view them through map modes.
 
-For Windows and macOS. Maps are plain text files that stay on your computer
-and can be shared with friends.
+For Windows and macOS. Maps stay on your computer, one file each, and
+can be shared with friends.
 
-**Status:** step 1 of the plan (data model and file format). The app opens an
-empty window; nothing can be drawn yet. Sample map files are in
-[samples/](samples/) and the file format is described in
-[docs/file-format.md](docs/file-format.md).
+![The main window](docs/wiki/pictures/window.jpg)
+
+**Every feature is explained in the [wiki](docs/wiki/README.md)**, which is also
+in the app (Help > Wiki). The file format is described in
+[docs/file-format.md](docs/file-format.md); sample files are in
+[samples/](samples/).
 
 ## Downloading
 See the [Releases](https://github.com/Livletown/worldbuilder/releases) page and
@@ -41,6 +43,8 @@ src/
     3.4-Export          SVG and PNG
     3.5-ObjectLists     the list used for characters, states, groups...
     3.6-Music           the ambient music player's rules
+    3.7-Look            colours, icons and themes
+    3.8-Wiki            reads the pages of docs/wiki
   4-AppHost/          4  Runs everything (uses 1, 2, 3)
     4.1-StartupAndWiring  program start, connects screens to storage
     4.2-OsServices        file dialogs, folders
@@ -48,7 +52,7 @@ src/
 tests/                automatic checks (architecture rules, windows)
 packaging/            installers for Windows and macOS
 music/                the ambient music, with its credits and licence
-docs/                 install guide, release steps, step reports
+docs/                 the wiki, install guide, release steps, step reports
 ```
 
 ## Building it yourself
