@@ -42,6 +42,8 @@ public static class ToolHelp
             "City: click to add a city; click or drag a city to select or move it. Delete removes the selected one."),
         (ToolChoice.Island, "Island", "I",
             "Island: press where the island's centre goes and drag outwards (size and direction). Shift+drag places another one. Re-roll for another shape, then Apply."),
+        (ToolChoice.Cartography, "Cartography", "A",
+            "Cartography: draws an old-style map on its own layer. The provinces and their values never change. Shift+C shows or hides the layer."),
         (ToolChoice.Background, "Move image", "G",
             "Move image: drag the image to move it; a corner square resizes it (Shift: free stretch), a side square stretches it one way, the round handle turns it (Shift: 15 degree steps)."),
         (ToolChoice.Pan, "Move the view", "H",

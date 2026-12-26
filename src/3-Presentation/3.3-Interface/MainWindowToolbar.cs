@@ -84,6 +84,7 @@ public sealed partial class MainWindow
         ConnectCustomStyles(editor);
         ConnectSplit();
         ConnectIslands();
+        ConnectCartography(session);  // MainWindowCartography.cs
         UpdateButtons();
     }
 
@@ -142,6 +143,11 @@ public sealed partial class MainWindow
         if (IslandToolButton.IsChecked == true)
         {
             return ToolChoice.Island;
+        }
+
+        if (CartographyToolButton.IsChecked == true)
+        {
+            return ToolChoice.Cartography;
         }
 
         if (BackgroundToolButton.IsChecked == true)

@@ -36,10 +36,15 @@ internal sealed class LabelLetters
     /// <summary>Prepares the letters of a look's font (nothing is made until asked).</summary>
     /// <param name="look">The look: font name, bold, italic.</param>
     public LabelLetters(MapLook look)
+        : this(TypefaceOf(look))
     {
-        ArgumentNullException.ThrowIfNull(look);
-        FontFamily family = new FontFamily(look.FontFamily);
-        typeface = new Typeface(family, look.Italic ? FontStyle.Italic : FontStyle.Normal, look.Bold ? FontWeight.Bold : FontWeight.Normal);
+    }
+
+    /// <summary>Prepares the letters of a font (nothing is made until asked).</summary>
+    /// <param name="typeface">The font.</param>
+    public LabelLetters(Typeface typeface)
+    {
+        this.typeface = typeface;
 
         // Half the height of the capitals above the baseline: letters are
         // moved up by it, so the name's path runs through their middle.
@@ -53,6 +58,13 @@ internal sealed class LabelLetters
         }
 
         capitalMiddle = capitalHeight / 2;
+    }
+
+    private static Typeface TypefaceOf(MapLook look)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        FontFamily family = new FontFamily(look.FontFamily);
+        return new Typeface(family, look.Italic ? FontStyle.Italic : FontStyle.Normal, look.Bold ? FontWeight.Bold : FontWeight.Normal);
     }
 
     /// <summary>One letter: its outline at size 100, centred on its middle, and its width.</summary>

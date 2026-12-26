@@ -764,6 +764,49 @@ owner's request). They only arrange the lists: the map does not change.
   is kept and not used.
 - Unknown fields inside a folder are kept.
 
+### `cartography` (optional, format 1.31)
+
+The Cartography layer: drawings in old-map style laid over the map. They
+belong to no province and have no values. The field is left out while the
+layer was never used.
+
+```json
+"cartography": {
+  "shown": true, "paper": "parchment", "ink": "brown", "coloured": true,
+  "coast": "levelLines", "sea": "plain", "mapStrength": 40, "frame": true,
+  "windLines": false, "inkFeatures": true, "unitSize": 25,
+  "drawings": [
+    { "id": "dw-1", "type": "symbol", "kind": "mountain", "x": 100, "y": 80, "size": 25, "variant": 3 },
+    { "id": "dw-2", "type": "line", "kind": "road", "size": 25, "points": [0, 0, 60, 40] },
+    { "id": "dw-3", "type": "text", "text": "The Sunken Sea", "style": "italic", "x": 300, "y": 90, "size": 18 }
+  ]
+}
+```
+
+- The look: every field may be left out, which means the value shown above
+  (`shown`: false). `paper`: `parchment` or `white`. `ink`: `brown` or
+  `black`. `coast`: `plain`, `levelLines`, `strokes` or `ripples`. `sea`:
+  `plain`, `waves` or `dots`. `mapStrength`: 0 (the map mode's colours are
+  not drawn) to 100. `inkFeatures`: the map's rivers and cities are drawn in
+  ink. `unitSize`: the usual width of a mountain, in map units (0: not chosen yet).
+- `waterAttribute` and `waterValue` (optional): the provinces with this value
+  are sea or lakes. IDs that name nothing are kept and not used.
+- `drawings`, each with an `id` (`"dw-..."`, unique among drawings), a `type`
+  and a `size` greater than 0:
+  - `symbol`: `kind` (`mountain`, `tree`, `castle`...: the list is
+    `SymbolKind.cs` in subset 1.14), `x`, `y` (the middle of its foot; an
+    ornament's centre), `size` (its width), `variant` (which of the drawings
+    of its kind), `mirrored` (`true`, or left out);
+  - `line`: `kind` (`road`, `path`, `river`, `route`, `wall`, `cliff`),
+    `points` (x, y pairs, at least 2), `size` (the width of a mountain when it
+    was drawn: its thickness follows);
+  - `text`: `text`, `style` (`roman`, `italic` or `gothic`), `x`, `y` (its
+    middle), `size` (the height of its letters), and, unless 0, `angle` (degrees,
+    clockwise), `bend` (1: half a circle upwards, -1: downwards) and `spacing`
+    (extra space between letters, compared with their height).
+- A `kind` this app does not know is kept and not drawn. Unknown fields are
+  kept, in the look and in each drawing.
+
 ## 3. Versions and compatibility
 
 - **Minor** version (1.0 to 1.1): only adds optional fields. Older apps open
@@ -771,7 +814,7 @@ owner's request). They only arrange the lists: the map does not change.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.30`), even after opening
+- An app always saves in its own version (today `1.31`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -862,11 +905,13 @@ owner's request). They only arrange the lists: the map does not change.
   missing there (the map still opens, without them).
   1.30 (0.58.0) adds the optional `listFolders` and the `tags` of characters
   and lineages; a 1.29 app keeps them as unknown fields, unchanged.
+  1.31 (0.60.0) adds the optional `cartography`; a 1.30 app keeps it as an
+  unknown field, unchanged, and shows the map without its drawings.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.30) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.31) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists
@@ -886,7 +931,9 @@ understand.
 to points, borders, recipes and provinces. They may NOT be added inside ring
 steps (`{"border", "reversed"}`) or inside number lists: those are refused
 by version 1.0 apps, so such a change needs a major version. The same holds
-inside `background` (refused by 1.1 apps). New fields MAY be added to
+inside `background` (refused by 1.1 apps), and a new `type` of drawing or a
+new word of the look of `cartography` (refused by 1.31 apps; a new `kind` is
+fine). New fields MAY be added to
 attributes and choices (kept by 1.2 apps), to levels and groups (kept by
 1.3 apps), to rivers and cities (kept by 1.4 apps), to dates (kept by 1.5
 apps) and to history changes (kept by 1.5 apps), and new

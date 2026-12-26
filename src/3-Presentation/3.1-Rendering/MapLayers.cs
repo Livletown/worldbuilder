@@ -40,9 +40,17 @@ internal sealed class MapLayer : Control
     {
         owner.Painter.PaintMap(context, owner.Shapes, owner.Viewport, Bounds.Size);
         owner.Painter.PaintLoneLines(context, owner.Lone, owner.Viewport, Bounds.Size);
-        FeaturePainter.Paint(context, owner.Features, owner.Viewport, Bounds.Size, owner.Painter.Colouring as ICityColouring);
+        if (!owner.ShowsCartography || !owner.Cartography.Look.InkFeatures)
+        {
+            FeaturePainter.Paint(context, owner.Features, owner.Viewport, Bounds.Size, owner.Painter.Colouring as ICityColouring);
+        }
+
         owner.Painter.PaintReferenceNames(context, owner.Shapes, owner.Viewport, Bounds.Size);  // under the shown mode's names
-        owner.Painter.PaintNames(context, owner.Shapes, owner.Viewport, Bounds.Size);
+        if (!owner.ShowsCartography)
+        {
+            // Otherwise the names are written above the symbols (CartographyOverLayer).
+            owner.Painter.PaintNames(context, owner.Shapes, owner.Viewport, Bounds.Size);
+        }
     }
 }
 
@@ -79,6 +87,64 @@ internal sealed class HighlightLayer : Control
             {
                 owner.RightButtonTool.PaintOverlay(context, owner.Viewport);
             }
+        }
+    }
+}
+
+/// <summary>
+/// The Cartography layer's sheet UNDER the map: paper, sea and coasts. Kept
+/// as a picture, like the map, and invisible when the layer is off.
+/// </summary>
+internal sealed class CartographyUnderLayer : Control
+{
+    private readonly MapView owner;
+
+    /// <summary>Creates the sheet for a map view.</summary>
+    /// <param name="owner">The map view.</param>
+    public CartographyUnderLayer(MapView owner)
+    {
+        this.owner = owner;
+        IsHitTestVisible = false;
+        IsVisible = false;
+        CacheMode = new BitmapCache();
+    }
+
+    /// <summary>Draws the sheet.</summary>
+    /// <param name="context">Where to draw.</param>
+    public override void Render(DrawingContext context)
+    {
+        owner.CartographySheet();
+        owner.CartographyPainter.PaintUnder(context, owner.Viewport, Bounds.Size);
+    }
+}
+
+/// <summary>
+/// The Cartography layer's sheet ABOVE the map: symbols and texts, then the
+/// names of regions, which stay readable whatever the map's strength.
+/// </summary>
+internal sealed class CartographyOverLayer : Control
+{
+    private readonly MapView owner;
+
+    /// <summary>Creates the sheet for a map view.</summary>
+    /// <param name="owner">The map view.</param>
+    public CartographyOverLayer(MapView owner)
+    {
+        this.owner = owner;
+        IsHitTestVisible = false;
+        IsVisible = false;
+        CacheMode = new BitmapCache();
+    }
+
+    /// <summary>Draws the sheet.</summary>
+    /// <param name="context">Where to draw.</param>
+    public override void Render(DrawingContext context)
+    {
+        owner.CartographySheet();
+        owner.CartographyPainter.PaintOver(context, owner.Viewport, Bounds.Size, owner.Painter.Colouring as ICityColouring);
+        if (owner.Cartography.Look.MapStrength > 0)
+        {
+            owner.Painter.PaintNames(context, owner.Shapes, owner.Viewport, Bounds.Size);
         }
     }
 }

@@ -51,6 +51,8 @@
     <StreamGeometry x:Key="RiverIcon">M3,4 C8,5 5,9 9,11 C13,13 12,16 17,17</StreamGeometry>
     <StreamGeometry x:Key="CityIcon">M6,6 h8 v8 h-8 z</StreamGeometry>
     <StreamGeometry x:Key="IslandIcon">M4,11 C3,6 8,3 12,4 C17,5 18,10 15,13 C12,16 6,16 4,11 Z M1,18 C4,17 6,19 9,18 C12,17 14,19 19,18</StreamGeometry>
+    <!-- Two mountains and the sea: the Cartography layer. -->
+    <StreamGeometry x:Key="CartographyIcon">M1.5,14 L7,4 L10,9.5 L12.5,6 L18.5,14 M7,4 L8,8 L6.5,11 M1,17 C3.5,15.5 5,18.5 7.5,17 C10,15.5 11.5,18.5 14,17 C16,15.8 17.5,17.5 19,17</StreamGeometry>
     <StreamGeometry x:Key="BackgroundIcon">M2,4 h16 v12 h-16 z M2,14 L7,9 L11,13 L14,10 L18,14</StreamGeometry>
     <StreamGeometry x:Key="PanIcon">M10,2 V18 M2,10 H18 M10,2 L8,4 M10,2 L12,4 M10,18 L8,16 M10,18 L12,16 M2,10 L4,8 M2,10 L4,12 M18,10 L16,8 M18,10 L16,12</StreamGeometry>
   </Window.Resources>
@@ -188,6 +190,12 @@
           <MenuItem x:Name="ShowImageMenuItem" Header="Show the _background image" Click="OnShowImageMenuClick">
             <MenuItem.Icon>
               <CheckBox x:Name="ShowImageMenuCheck" IsChecked="True" IsHitTestVisible="False" />
+            </MenuItem.Icon>
+          </MenuItem>
+          <!-- Format 1.31: the layer of drawings (MainWindowCartography.cs). -->
+          <MenuItem x:Name="CartographyMenuItem" Header="Show _Cartography" InputGesture="Shift+C" Click="OnCartographyMenuClick">
+            <MenuItem.Icon>
+              <CheckBox x:Name="CartographyMenuCheck" IsChecked="False" IsHitTestVisible="False" />
             </MenuItem.Icon>
           </MenuItem>
           <MenuItem x:Name="FlagsMenuItem" Header="Fill states with their fla_gs" Click="OnFlagsMenuClick"
@@ -525,6 +533,8 @@
         <RadioButton x:Name="CityToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="City (C): click to add a city, click or drag one to select or move it"><Path Data="{StaticResource CityIcon}" /></RadioButton>
         <RadioButton x:Name="IslandToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="Island (I): drag from an island's centre outwards; Re-roll, then Apply"><Path Data="{StaticResource IslandIcon}" /></RadioButton>
         <Border Classes="toolSeparator" />
+        <RadioButton x:Name="CartographyToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="Cartography (A): draw mountains, trees, coasts... on their own layer"><Path Data="{StaticResource CartographyIcon}" /></RadioButton>
+        <Border Classes="toolSeparator" />
         <RadioButton x:Name="BackgroundToolButton" Classes="tool" GroupName="Tools" Click="OnToolClick" ToolTip.Tip="Move image (G): move or resize the background image you trace over"><Path Data="{StaticResource BackgroundIcon}" /></RadioButton>
         <RadioButton x:Name="PanToolButton" Classes="tool" GroupName="Tools" IsChecked="True" Click="OnToolClick" ToolTip.Tip="Move the view (H). With any tool: right-drag moves the view, the wheel zooms"><Path Data="{StaticResource PanIcon}" /></RadioButton>
       </StackPanel>
@@ -532,6 +542,9 @@
 
     <!-- 5. The dock: tabbed panels. -->
     <Border DockPanel.Dock="Right" Width="300" BorderBrush="#80808080" BorderThickness="1,0,0,0">
+      <Panel>
+      <!-- The Cartography tool's panel takes the place of the tabs while the tool is in use. -->
+      <interface:CartographyPanel x:Name="CartographySidePanel" IsVisible="False" />
       <TabControl x:Name="DockTabs" Padding="0">
         <TabItem Header="Attributes" FontSize="14">
           <DockPanel>
@@ -581,6 +594,7 @@
           </StackPanel>
         </TabItem>
       </TabControl>
+      </Panel>
     </Border>
 
     <!-- 6. The map, and under it the history panel (0.46.0, MainWindowHistoryPanel.cs): hidden until

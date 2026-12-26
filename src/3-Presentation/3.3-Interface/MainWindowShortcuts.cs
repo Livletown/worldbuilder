@@ -54,7 +54,7 @@ public sealed partial class MainWindow
                 return;
             }
 
-            if (!typing && (TryDeleteKey(e) || TryInsertKey(e) || TryMapModeKey(e) || TryNamesKey(e) || TrySubstatesKey(e) || TryDateKey(e) || TryToolKey(e)))
+            if (!typing && (TryDeleteKey(e) || TryInsertKey(e) || TryMapModeKey(e) || TryNamesKey(e) || TrySubstatesKey(e) || TryDateKey(e) || TryCartographyKey(e) || TryToolKey(e)))
             {
                 e.Handled = true;
             }
@@ -170,6 +170,12 @@ public sealed partial class MainWindow
         if (tool == ToolChoice.River || tool == ToolChoice.City)
         {
             session.DeleteSelectedFeature();
+            return true;
+        }
+
+        if (tool == ToolChoice.Cartography)
+        {
+            session.Cartographer.DeleteSelected();
             return true;
         }
 

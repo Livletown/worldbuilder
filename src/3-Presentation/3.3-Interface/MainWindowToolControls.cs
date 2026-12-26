@@ -41,6 +41,7 @@ public sealed partial class MainWindow
         RiverControls.IsVisible = tool == ToolChoice.River;
         SplitRow.IsVisible = tool == ToolChoice.Split;
         IslandControls.IsVisible = tool == ToolChoice.Island;
+        ShowCartographyPanel(tool == ToolChoice.Cartography);  // MainWindowCartography.cs
 
         ToolInfo.Info = ToolHelp.Describe(tool);
 
@@ -105,6 +106,7 @@ public sealed partial class MainWindow
             ToolChoice.River => RiverToolButton,
             ToolChoice.City => CityToolButton,
             ToolChoice.Island => IslandToolButton,
+            ToolChoice.Cartography => CartographyToolButton,
             ToolChoice.Background => BackgroundToolButton,
             _ => PanToolButton,
         };
