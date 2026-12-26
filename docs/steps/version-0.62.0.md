@@ -1,4 +1,4 @@
-# Report: version 0.61.0, the whole interface reworked (26 December 2026)
+# Report: version 0.62.0, the whole interface reworked (26 December 2026)
 
 The project owner's request: rethink the place, the name and the description
 of every feature, so that a newcomer finds each tool without knowing how the
