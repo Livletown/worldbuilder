@@ -4,7 +4,7 @@ The project owner's request: "Create an exhaustive wiki about every feature of
 the app." No change of the map file format.
 
 ## What was built
-- **The wiki**: 40 pages in `docs/wiki`, in eight parts (Start, Provinces,
+- **The wiki**: 39 pages in `docs/wiki`, in eight parts (Start, Provinces,
   Values, Time, World, Look, Files, The app), with 34 pictures of the real
   windows. GitHub shows it: open `docs/wiki/README.md`.
 - **In the app**: Help > Wiki (F1), beside the map, without the Internet: the
