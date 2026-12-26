@@ -85,7 +85,7 @@ public sealed class FunctionsWindowTests
             CharactersWindowTests.Press(functions, "Holder");
             Assert.StartsWith("Ruler 1  ", Lines(functions)[0]);
             Assert.StartsWith("Ruler 10  ", Lines(functions)[1]);
-            CharactersWindowTests.Press(functions, "Holder ▲");
+            CharactersWindowTests.Press(functions, "Holder");
             Assert.StartsWith("Ruler 99  ", Lines(functions)[0]);
 
             // "Generate all dates", until death: each reign ends at the death, the next starts there.

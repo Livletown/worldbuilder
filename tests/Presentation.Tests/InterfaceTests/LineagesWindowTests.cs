@@ -187,8 +187,8 @@ public sealed class LineagesWindowTests
             Dispatcher.UIThread.RunJobs();
             FamilyTreeWindow tree = Assert.IsType<FamilyTreeWindow>(Assert.Single(window.OwnedWindows));
 
-            // "Houses": the view around Philip's lineage, Valois.
-            CharactersWindowTests.Press(tree, "Houses");
+            // "Dynasties": the view around Philip's lineage, Valois.
+            CharactersWindowTests.Press(tree, "Dynasties");
             Assert.True(tree.ShowingHouses);
             Assert.Equal("ln-valois", tree.HouseFocusId);
             Assert.Equal("Dynasty tree: House Valois", tree.Title);

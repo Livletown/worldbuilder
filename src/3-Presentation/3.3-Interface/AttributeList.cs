@@ -69,12 +69,12 @@ public static class AttributeList
     {
         return attribute.Kind switch
         {
-            AttributeKind.Category => "category, " + CountWords.Of(attribute.Choices.Count, "choice"),
+            AttributeKind.Category => CountWords.Of(attribute.Choices.Count, "choice"),
             AttributeKind.Number => "number",
             AttributeKind.Text => "text",
             AttributeKind.YesNo => "yes / no",
-            AttributeKind.Groups => "groups: " + CountWords.Of(attribute.Levels.Count, "level") + ", " + CountWords.Of(attribute.Groups.Count, "group"),
-            AttributeKind.States => "states: " + CountWords.Of(attribute.States.Count, "state") + ", " + attribute.LinkKinds.Count + " kinds of link",
+            AttributeKind.Groups => CountWords.Of(attribute.Groups.Count, "group"),
+            AttributeKind.States => CountWords.Of(attribute.States.Count, "state"),
             _ => "from a newer app version",
         };
     }

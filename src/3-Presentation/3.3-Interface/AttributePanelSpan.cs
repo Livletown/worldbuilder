@@ -41,16 +41,14 @@ public sealed partial class AttributePanel
         StackPanel area = new StackPanel { Spacing = 4, Margin = new Avalonia.Thickness(0, 8, 0, 0) };
         bool hasDates = session!.Editor.Timed.Timeline.Dates.Count > 0;
         bool hasAttribute = SpanDraft.Attributes(session.Editor.Timed.Starting).Count > 0;
-        Button button = new Button { Content = "Set between dates...", IsEnabled = hasDates && hasAttribute };
-        button.Click += async (sender, e) => await AskSpanAsync(selected);
-        area.Children.Add(button);
         if (!hasDates || !hasAttribute)
         {
-            area.Children.Add(!hasDates
-                ? InfoButton.Line("Add dates first, with New date...", "A value can then hold from one date until another.", 0.7)
-                : InfoButton.Line("Not for nested groups.", "Nested groups cannot be set between dates. Create a category, number, text or yes/no attribute to use this.", 0.7));
+            return area;  // nothing could be set: a button that never works would only puzzle
         }
 
+        Button button = new Button { Content = "Set between dates..." };
+        button.Click += async (sender, e) => await AskSpanAsync(selected);
+        area.Children.Add(button);
         return area;
     }
 

@@ -109,12 +109,13 @@ public sealed class UiIcon : Path
 
     /// <summary>Words followed by a small arrow, for a button that opens a list of actions.</summary>
     /// <param name="words">The words.</param>
+    /// <param name="arrow">The arrow: "Down", or "Up" for a column sorted upwards.</param>
     /// <returns>Both, side by side.</returns>
-    public static StackPanel WordsWithArrow(string words)
+    public static StackPanel WordsWithArrow(string words, string arrow = "Down")
     {
         StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
         line.Children.Add(new TextBlock { Text = words, VerticalAlignment = VerticalAlignment.Center });
-        line.Children.Add(Small("Down", 9));
+        line.Children.Add(Small(arrow, 9));
         return line;
     }
 

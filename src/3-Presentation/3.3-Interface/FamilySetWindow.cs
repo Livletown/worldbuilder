@@ -207,7 +207,7 @@ public sealed partial class FamilySetWindow : Window
             }
         };
         StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(0, 8, 0, 0) };
-        line.Children.Add(new TextBlock { Text = "Seed", Width = 40, VerticalAlignment = VerticalAlignment.Center });
+        line.Children.Add(InfoButton.Beside(new TextBlock { Text = "Seed", VerticalAlignment = VerticalAlignment.Center }, "The same seed with the same settings gives the same family again."));
         line.Children.Add(seedBox);
         line.Children.Add(generate);
         line.Children.Add(again);

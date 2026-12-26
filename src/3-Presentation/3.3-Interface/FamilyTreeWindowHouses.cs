@@ -6,7 +6,7 @@
 // the branches and houses that come from them; a house born of two
 // lineages has a line from each. Laid out by LineageTreeLayout (subset
 // 1.9), drawn by LineageTreeDrawing.cs.
-//   - "Houses" switches the window to it, around the lineage of the person
+//   - "Dynasties" switches the window to it, around the lineage of the person
 //     shown; "People" switches back to the family tree;
 //   - a click on a box draws the view around that lineage; "Back" and
 //     "Go to..." work on lineages while the house view is shown.

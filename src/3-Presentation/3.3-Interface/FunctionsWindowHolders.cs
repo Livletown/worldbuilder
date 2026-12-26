@@ -165,10 +165,9 @@ public sealed partial class FunctionsWindow
 
     private void AddTitle(Grid titles, int column, string text, HolderOrder sortBy)
     {
-        string arrow = order != sortBy ? "" : reversed ? " ▼" : " ▲";
         Button title = new Button
         {
-            Content = text + arrow,
+            Content = order == sortBy ? UiIcon.WordsWithArrow(text, reversed ? "Down" : "Up") : text,
             FontWeight = FontWeight.SemiBold,
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
@@ -207,7 +206,7 @@ public sealed partial class FunctionsWindow
 
         TextBox start = NumberBox(holding.Start, "from");
         TextBox end = NumberBox(holding.End, "to");
-        Button generate = UiIcon.ButtonWith("Dice", "Generate the end year");
+        Button generate = UiIcon.ButtonWith("Dice", "Generate the end year", 18);
         ToolTip.SetTip(generate, "Generate the end year: a random year between the start (the previous holder's last year) and this person's death, or the death itself when \"until death\" is ticked below.");
         generate.Click += (sender, e) => GenerateOne(holding, start.Text ?? "");  // FunctionsWindowDates.cs
         Button save = new Button { Content = "Save", Padding = new Thickness(6, 0) };

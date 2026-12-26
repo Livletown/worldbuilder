@@ -71,7 +71,7 @@ public sealed class FamilyTreeLookTests
             Assert.Equal("ch-son", tree.FocusId);
             Assert.Equal(0.8, tree.Zoom);
 
-            CharactersWindowTests.Press(tree, "Houses");
+            CharactersWindowTests.Press(tree, "Dynasties");
             Assert.True(tree.ShowingHouses);
             Assert.Equal(0.8, tree.Zoom);
             Assert.True(CheckBoxTexts(tree, new[] { "Aldric" }) >= 1);

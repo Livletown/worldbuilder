@@ -11,7 +11,7 @@
 // date the ages are given at.
 // Ctrl+Z and Ctrl+Y work here too; the tree follows any change.
 // The same window also shows the HOUSE VIEW (format 1.14, spec 4): boxes
-// are lineages instead of people; "Houses" and "People" switch between the
+// are lineages instead of people; "Dynasties" and "People" switch between the
 // two (FamilyTreeWindowHouses.cs).
 //
 // WHY ITS OWN WINDOW (the project owner's choice D1): a tree needs room;
@@ -230,7 +230,7 @@ public sealed partial class FamilyTreeWindow : Window
 
     private void Redraw()
     {
-        modeButton.Content = ShowingHouses ? "People" : "Houses";
+        modeButton.Content = ShowingHouses ? "People" : "Dynasties";
         generationsPanel.IsVisible = !ShowingHouses;
         if (ShowingHouses)
         {
