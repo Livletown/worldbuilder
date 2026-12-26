@@ -141,7 +141,7 @@ public sealed partial class TimelinePanel : UserControl
     private Control BuildLayout()
     {
         WrapPanel bar = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Avalonia.Thickness(6, 4) };
-        bar.Children.Add(new TextBlock { Text = "Timeline", FontWeight = FontWeight.SemiBold, FontSize = 15, VerticalAlignment = VerticalAlignment.Center, Margin = new Avalonia.Thickness(0, 0, 10, 0) });
+        bar.Children.Add(new TextBlock { Text = "Timeline", Classes = { "name" }, VerticalAlignment = VerticalAlignment.Center, Margin = new Avalonia.Thickness(0, 0, 10, 0) });
         bar.Children.Add(BarButton("Add period", "A coloured band from a date to a date; sub-periods go in rows under the main band", async () => await AddAsync(TimelineFormKind.Period, null)));
         bar.Children.Add(BarButton("Add event", "An event on one day, month or year (double-click an empty place of the timeline does the same)", async () => await AddAsync(TimelineFormKind.EventAt, null)));
         bar.Children.Add(BarButton("Add long event", "An event that lasts, from a date to a date", async () => await AddAsync(TimelineFormKind.EventSpan, null)));

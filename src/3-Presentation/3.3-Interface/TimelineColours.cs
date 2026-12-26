@@ -34,9 +34,16 @@ internal static class TimelineColours
         return Color.FromRgb((byte)(colour.R * 0.6), (byte)(colour.G * 0.6), (byte)(colour.B * 0.6));
     }
 
-    // An event box is a pale shade of its colour, so its black title stays readable.
-    internal static Color Lighter(Color colour)
+    // An event box is a pale shade of its colour: 3 parts of it in 10, the rest being the paper of the theme.
+    // On the dark theme's paper it is made from white, because its title is always dark.
+    internal static Color Lighter(Color colour, Color paper)
     {
-        return Color.FromRgb((byte)(colour.R + (255 - colour.R) * 0.7), (byte)(colour.G + (255 - colour.G) * 0.7), (byte)(colour.B + (255 - colour.B) * 0.7));
+        Color light = IsLight(paper) ? paper : Colors.White;
+        return Color.FromRgb(Between(light.R, colour.R), Between(light.G, colour.G), Between(light.B, colour.B));
+    }
+
+    private static byte Between(byte paper, byte colour)
+    {
+        return (byte)(paper + (colour - paper) * 0.3);
     }
 }

@@ -103,6 +103,12 @@ public sealed partial class MapPainter
     /// </summary>
     public bool ShowBackgroundImage { get; set; } = true;
 
+    /// <summary>What the parts without a province are painted with on the screen, or null for <see cref="BackgroundColour"/> (pictures of the map).</summary>
+    public IBrush? EmptyBrush { get; set; }
+
+    /// <summary>The colour of provinces without a value on the screen, or null for <see cref="AttributeColouring.NoValueColour"/> (pictures of the map).</summary>
+    public Color? NoValueColour { get; set; }
+
     /// <summary>
     /// How opaque province fills are, from 0 (invisible, only borders) to 1
     /// (solid, the default). Lower it to see a background image through the map.
@@ -152,7 +158,7 @@ public sealed partial class MapPainter
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(viewport);
-        context.FillRectangle(BrushOf(BackgroundColour), new Rect(size));
+        context.FillRectangle(EmptyBrush ?? BrushOf(BackgroundColour), new Rect(size));
         LastDrawnCount = 0;
         if (BackgroundImage != null && ShowBackgroundImage)
         {
@@ -206,6 +212,12 @@ public sealed partial class MapPainter
         }
     }
 
+    // A colour of the map mode as the screen shows it: only "no value" follows the theme.
+    private Color Shown(Color colour)
+    {
+        return colour == AttributeColouring.NoValueColour ? NoValueColour ?? colour : colour;
+    }
+
     // Draws one province: its fill (colour, stripes, second map mode's
     // colour) and its border. A flag, if any, is already there (PaintFlags).
     private void PaintProvince(DrawingContext context, ProvinceShapes shapes, string provinceId, Pen? borderPen,
@@ -223,7 +235,7 @@ public sealed partial class MapPainter
             return;
         }
 
-        Color colour = WithOpacity(Colouring.ColourOf(province));
+        Color colour = WithOpacity(Shown(Colouring.ColourOf(province)));
         IBrush fill = BrushOf(colour);
         Pen? pen = borderPen ?? SeamPen(colour, viewport);
         IReadOnlyList<Color>? stripes = (Colouring as IStripedColouring)?.StripesOf(province);

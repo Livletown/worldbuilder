@@ -33,7 +33,7 @@ public sealed partial class LookWindow
 
     private static TextBlock Heading(string text)
     {
-        return new TextBlock { Text = text, FontWeight = FontWeight.SemiBold, FontSize = 15, Margin = new Thickness(0, 8, 0, 0) };
+        return new TextBlock { Text = text, Classes = { "name" }, Margin = new Thickness(0, 8, 0, 0) };
     }
 
     private static Control Row(string label, Control control)

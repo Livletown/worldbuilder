@@ -29,6 +29,7 @@
         xmlns:interface="using:Worldbuilder.Presentation.Interface"
         xmlns:look="using:Worldbuilder.Presentation.Look"
         x:Class="Worldbuilder.Presentation.Interface.MainWindow"
+        Classes="table"
         Title="Worldbuilder"
         Icon="avares://Worldbuilder.Presentation/Assets/worldbuilder.ico"
         Width="1280" Height="800" MinWidth="760" MinHeight="480"
@@ -72,7 +73,7 @@
 
   <DockPanel>
     <!-- 1. The menu bar (MainWindowMenu.cs, MainWindowCommands.cs). -->
-    <Border Classes="bar" DockPanel.Dock="Top" BorderThickness="0,0,0,1">
+    <Border Classes="bar sheet" DockPanel.Dock="Top" BorderThickness="{DynamicResource LineBelow}">
       <Grid ColumnDefinitions="*,Auto">
       <Menu x:Name="MainMenu">
         <MenuItem Header="_File">
@@ -229,7 +230,7 @@
     </Border>
 
     <!-- 2. The command bar. -->
-    <Border x:Name="CommandBar" Classes="bar" DockPanel.Dock="Top" BorderThickness="0,0,0,1" Padding="6,3">
+    <Border x:Name="CommandBar" Classes="bar sheet" DockPanel.Dock="Top" BorderThickness="{DynamicResource LineBelow}" Padding="6,3">
       <DockPanel LastChildFill="False">
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="2">
           <Button x:Name="NewQuickButton" Classes="icon" Click="OnNewMapClick"><look:UiIcon Kind="New" /></Button>
@@ -263,11 +264,11 @@
     </Border>
 
     <!-- 3. The tool bar: one group per tool, only the group of the tool in use is shown (MainWindowToolControls.cs). -->
-    <Border x:Name="ToolControlsBar" Classes="bar" DockPanel.Dock="Top" BorderThickness="0,0,0,1" Padding="10,2" MinHeight="40">
+    <Border x:Name="ToolControlsBar" Classes="bar sheet" DockPanel.Dock="Top" BorderThickness="{DynamicResource LineBelow}" Padding="10,2" MinHeight="40">
       <DockPanel VerticalAlignment="Center">
         <!-- A fixed least width, so that the settings do not move when another tool is picked. -->
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6" MinWidth="142">
-          <TextBlock x:Name="ToolNameText" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock x:Name="ToolNameText" Classes="heading" Margin="0" VerticalAlignment="Center" />
           <interface:InfoButton x:Name="ToolInfo" />
         </StackPanel>
         <WrapPanel Orientation="Horizontal">
@@ -412,7 +413,7 @@
     </Border>
 
     <!-- 7. The status bar. -->
-    <Border x:Name="StatusBar" Classes="bar" DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" Padding="10,2,6,2">
+    <Border x:Name="StatusBar" Classes="bar sheet" DockPanel.Dock="Bottom" BorderThickness="{DynamicResource LineAbove}" Padding="10,2,6,2">
       <Grid ColumnDefinitions="*,Auto,Auto">
         <TextBlock x:Name="MessageText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding #MessageText.Text}" />
         <TextBlock x:Name="StatusText" Grid.Column="1" VerticalAlignment="Center" Margin="12,0" MaxWidth="520" TextTrimming="CharacterEllipsis" Text="Preparing the demo map..." />
@@ -425,7 +426,7 @@
     </Border>
 
     <!-- 4. The toolbox: icons, names and hover texts are filled in by FillToolbox (MainWindowToolControls.cs). -->
-    <Border x:Name="ToolboxBar" Classes="bar" DockPanel.Dock="Left" BorderThickness="0,0,1,0" Padding="4,6">
+    <Border x:Name="ToolboxBar" Classes="bar sheet" DockPanel.Dock="Left" BorderThickness="{DynamicResource LineOnRight}" Padding="4,6">
       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel x:Name="Toolbox">
           <!-- Provinces that exist. -->
@@ -455,7 +456,7 @@
     </Border>
 
     <!-- 5. The side panel. -->
-    <Border x:Name="SidePanel" Classes="panel" DockPanel.Dock="Right" Width="300" BorderThickness="1,0,0,0">
+    <Border x:Name="SidePanel" Classes="panel sheet" DockPanel.Dock="Right" Width="300" BorderThickness="{DynamicResource LineOnLeft}">
       <TabControl x:Name="DockTabs" Padding="0">
         <TabItem x:Name="SelectionTab" Header="Selection" FontSize="14">
           <DockPanel>
@@ -510,18 +511,19 @@
          (MainWindowTimelinePanel.cs), each with a line that can be dragged; both hidden at first. -->
     <Grid x:Name="MapHistoryAndTimeline" RowDefinitions="*,Auto,Auto">
       <Grid x:Name="MapAndHistory" Grid.Row="0" RowDefinitions="*,Auto,Auto">
-        <Panel Grid.Row="0">
-          <rendering:MapView x:Name="MapArea" />
+        <!-- The frame is drawn only in the themes that have one (MapFrame.cs). -->
+        <look:MapFrame Grid.Row="0" Margin="{DynamicResource SheetMargin}"><Panel>
+          <rendering:MapView x:Name="MapArea" EmptyBrush="{DynamicResource MapBrush}" NoValueBrush="{DynamicResource NoValueBrush}" />
           <interface:LegendBox x:Name="Legend" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" />
           <interface:StatePanel x:Name="MapStatePanel" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" />
-        </Panel>
+        </Panel></look:MapFrame>
         <GridSplitter x:Name="HistorySplitter" Grid.Row="1" Height="5" ResizeDirection="Rows" IsVisible="False"
-                      Background="{DynamicResource LineBrush}" />
-        <Border Grid.Row="2" Classes="panel"><interface:HistoryPanel x:Name="HistoryPane" IsVisible="False" MinHeight="80" /></Border>
+                      Background="{DynamicResource SplitterBrush}" />
+        <Border Grid.Row="2" Classes="panel sheet" IsVisible="{Binding #HistoryPane.IsVisible}"><interface:HistoryPanel x:Name="HistoryPane" IsVisible="False" MinHeight="80" /></Border>
       </Grid>
       <GridSplitter x:Name="TimelineSplitter" Grid.Row="1" Height="5" ResizeDirection="Rows" IsVisible="False"
-                    Background="{DynamicResource LineBrush}" />
-      <Border Grid.Row="2" Classes="panel"><interface:TimelinePanel x:Name="TimelinePane" IsVisible="False" MinHeight="120" /></Border>
+                    Background="{DynamicResource SplitterBrush}" />
+      <Border Grid.Row="2" Classes="panel sheet" IsVisible="{Binding #TimelinePane.IsVisible}"><interface:TimelinePanel x:Name="TimelinePane" IsVisible="False" MinHeight="120" /></Border>
     </Grid>
   </DockPanel>
 </Window>

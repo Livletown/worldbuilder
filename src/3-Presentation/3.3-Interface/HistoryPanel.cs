@@ -48,7 +48,7 @@ public sealed partial class HistoryPanel : UserControl
 
     private readonly HistoryEditorBox box = new HistoryEditorBox();
     private readonly HistoryChronicleView chronicle = new HistoryChronicleView();
-    private readonly TextBlock dateName = new TextBlock { FontWeight = FontWeight.SemiBold, FontSize = 15, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock dateName = new TextBlock { Classes = { "name" }, VerticalAlignment = VerticalAlignment.Center };
     private readonly ToggleButton boldButton = StyleButton("B", "Bold (Ctrl+B)");
     private readonly ToggleButton italicButton = StyleButton("I", "Italic (Ctrl+I)");
     private readonly ToggleButton underlineButton = StyleButton("U", "Underline (Ctrl+U)");

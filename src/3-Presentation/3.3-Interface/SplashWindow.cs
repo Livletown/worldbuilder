@@ -3,6 +3,8 @@
 // WHAT: the small window shown for a few seconds when the app starts: the
 // app's icon, the name "Worldbuilder", a short motto and the version, on
 // a parchment-coloured card with a double frame, like an old map.
+// In the "Cartographer" theme the card is a map on a wooden table instead
+// (SplashWindowTable.cs).
 // StartupSplash.cs decides when it opens and closes; this file only
 // decides how it looks.
 //
@@ -26,6 +28,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -33,7 +36,7 @@ namespace Worldbuilder.Presentation.Interface;
 /// The start-up picture: icon, name, motto and version (see the file header).
 /// Example: <c>new SplashWindow().Show();</c>; StartupSplash closes it.
 /// </summary>
-public sealed class SplashWindow : Window
+public sealed partial class SplashWindow : Window
 {
     /// <summary>The window's width in pixels (at 100 % screen scale).</summary>
     public const double CardWidth = 560;
@@ -74,10 +77,16 @@ public sealed class SplashWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ShowInTaskbar = true;                          // so the user sees the app is starting
         Topmost = false;                               // never hide other programs' windows
-        Background = new SolidColorBrush(Parchment);
+        Classes.Add("picture");   // no sheet of parchment around it, as other windows have (Styles.axaml in 3.7)
+        bool onTable = Application.Current?.ActualThemeVariant == UiThemes.CartographerVariant;
+        if (!onTable)
+        {
+            Background = new SolidColorBrush(Parchment);  // else the table, from the theme
+        }
+
         icon = LoadIcon();
         Icon = new WindowIcon(AssetLoader.Open(new Uri(WindowIconAddress)));   // the same small icon as the main window
-        card = BuildCard();
+        card = onTable ? BuildSheetOnTable(BuildWords()) : BuildCard(BuildWords());
         Content = card;
 
         // The card's drawing fades in over half a second, on the window's
@@ -119,9 +128,8 @@ public sealed class SplashWindow : Window
         return "Version " + MainWindow.DescribeVersion();
     }
 
-    // The card: an outer dark frame, a thin golden line inside it, then
-    // the icon, the name, a small ornament, the motto and the version.
-    private Control BuildCard()
+    // The icon, the name, a small ornament, the motto and the version.
+    private Grid BuildWords()
     {
         StackPanel middle = new StackPanel
         {
@@ -144,6 +152,7 @@ public sealed class SplashWindow : Window
         {
             Text = "Worldbuilder",
             FontSize = 46,
+            [!TextBlock.FontFamilyProperty] = UiColours.Live(UiLetters.TitleFont),
             FontWeight = FontWeight.Bold,
             LetterSpacing = 1.5,
             Foreground = new SolidColorBrush(DarkBrown),
@@ -172,7 +181,12 @@ public sealed class SplashWindow : Window
         Grid inside = new Grid();
         inside.Children.Add(middle);
         inside.Children.Add(version);
+        return inside;
+    }
 
+    // The card of the sober themes: an outer dark frame, a thin golden line inside it, then the words.
+    private static Border BuildCard(Control inside)
+    {
         // The golden line, 6 pixels inside the dark frame, as on old maps.
         Border goldenLine = new Border
         {

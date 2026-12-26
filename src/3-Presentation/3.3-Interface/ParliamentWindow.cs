@@ -198,7 +198,7 @@ public sealed partial class ParliamentWindow : Window
         }
     }
 
-    private static Control MakeLegendLine(string label, Model.Attributes.MapColour colour, int count, bool empty)
+    private Control MakeLegendLine(string label, Model.Attributes.MapColour colour, int count, bool empty)
     {
         DockPanel line = new DockPanel { Tag = label + ": " + count };
         TextBlock number = new TextBlock { Text = count.ToString(System.Globalization.CultureInfo.CurrentCulture), [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Margin = new Thickness(8, 0, 0, 0) };
@@ -209,7 +209,7 @@ public sealed partial class ParliamentWindow : Window
             Width = 12,
             Height = 12,
             CornerRadius = new CornerRadius(empty ? 6 : 2),
-            Background = new SolidColorBrush(Color.FromRgb(colour.Red, colour.Green, colour.Blue)),
+            Background = ParliamentCanvas.SeatBrush(this, colour),
             [!Border.BorderBrushProperty] = UiColours.Live(UiColours.SwatchLineBrush),
             BorderThickness = new Thickness(0.8),
             Margin = new Thickness(0, 0, 8, 0),

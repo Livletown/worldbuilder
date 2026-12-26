@@ -1,7 +1,8 @@
 // UiIcon.cs (subset 3.7 Look)
 //
 // WHAT: one icon of the interface, drawn from its name. The shapes are in
-// Icons.axaml, on a 20 x 20 square.
+// Icons.axaml, on a 20 x 20 square; the "Cartographer" theme has its own, in
+// ink and colours (CartographerIcons.axaml).
 //   In a layout:  <look:UiIcon Kind="Save" />
 //   In code:      new UiIcon("Save")   or   UiIcon.ButtonWith("Save", "Save the map")
 //
@@ -10,13 +11,15 @@
 // changed by a theme. A shape of our own can.
 //
 // THE COLOUR is the colour of the text around it, so an icon is greyed out
-// with its button and follows light and dark themes without more code.
+// with its button and follows light and dark themes without more code. The
+// tints of the "Cartographer" icons fade when their button is greyed out.
+//
+// WHY IT DRAWS ITSELF: Avalonia's own Path shows one shape in one colour.
 
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
-using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
@@ -24,7 +27,7 @@ using Avalonia.Media;
 namespace Worldbuilder.Presentation.Look;
 
 /// <summary>One icon of the interface (see the file header).</summary>
-public sealed class UiIcon : Path
+public sealed class UiIcon : Control
 {
     /// <summary>The side of the square the icons are drawn on.</summary>
     public const double FullSize = 20;
@@ -38,16 +41,27 @@ public sealed class UiIcon : Path
     /// <summary>The property behind <see cref="IsFilled"/>.</summary>
     public static readonly StyledProperty<bool> IsFilledProperty = AvaloniaProperty.Register<UiIcon, bool>(nameof(IsFilled));
 
+    // What the theme gives for the icon's name: a Geometry, an InkIcon, or nothing.
+    private static readonly StyledProperty<object?> ShapeProperty = AvaloniaProperty.Register<UiIcon, object?>("Shape");
+
+    // The colour of the text around the icon.
+    private static readonly StyledProperty<IBrush?> ForegroundProperty = TextElement.ForegroundProperty.AddOwner<UiIcon>();
+
+    private const double LineWidth = 1.5;
+    private const double InkWidth = 1.1;        // thinner: the ink icons have more lines
+    private const double GreyedOutTint = 0.35;  // how strong the tints stay when the button cannot be used
+
+    static UiIcon()
+    {
+        AffectsRender<UiIcon>(ShapeProperty, ForegroundProperty, IsFilledProperty);
+    }
+
     /// <summary>Creates an icon without a shape yet (used by the layout files).</summary>
     public UiIcon()
     {
         Width = FullSize;
         Height = FullSize;
-        Stretch = Stretch.None;
-        StrokeThickness = 1.5;
-        StrokeJoin = PenLineJoin.Round;
-        StrokeLineCap = PenLineCap.Round;
-        this[!StrokeProperty] = this[!TextElement.ForegroundProperty];
+        ActualThemeVariantChanged += (sender, e) => InvalidateVisual();  // the tints are read while drawing
     }
 
     /// <summary>Creates an icon.</summary>
@@ -130,7 +144,40 @@ public sealed class UiIcon : Path
         return button;
     }
 
-    /// <summary>Follows its two properties: the shape, and whether it is filled.</summary>
+    /// <summary>Draws the icon.</summary>
+    /// <param name="context">Where to draw.</param>
+    public override void Render(DrawingContext context)
+    {
+        System.ArgumentNullException.ThrowIfNull(context);
+        IBrush colour = GetValue(ForegroundProperty) ?? Brushes.Gray;
+        object? shape = GetValue(ShapeProperty);
+        if (shape is Geometry line)
+        {
+            context.DrawGeometry(IsFilled ? colour : null, RoundPen(colour, LineWidth), line);
+        }
+        else if (shape is InkIcon drawing)
+        {
+            using (context.PushOpacity(IsEffectivelyEnabled ? 1 : GreyedOutTint))
+            {
+                foreach ((Geometry part, string tint) in drawing.Washes())
+                {
+                    context.DrawGeometry(UiColours.BrushOf(this, tint), null, part);
+                }
+            }
+
+            if (drawing.Solid != null)
+            {
+                context.DrawGeometry(colour, null, drawing.Solid);
+            }
+
+            if (drawing.Ink != null)
+            {
+                context.DrawGeometry(IsFilled ? colour : null, RoundPen(colour, InkWidth), drawing.Ink);
+            }
+        }
+    }
+
+    /// <summary>Follows its properties: the shape of its name, and whether its button can be used.</summary>
     /// <param name="change">The property that changed.</param>
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -138,18 +185,16 @@ public sealed class UiIcon : Path
         base.OnPropertyChanged(change);
         if (change.Property == KindProperty)
         {
-            this[!DataProperty] = new DynamicResourceExtension(KeyStart + Kind);
+            this[!ShapeProperty] = new DynamicResourceExtension(KeyStart + Kind);
         }
-        else if (change.Property == IsFilledProperty)
+        else if (change.Property == IsEffectivelyEnabledProperty)
         {
-            if (IsFilled)
-            {
-                this[!FillProperty] = this[!TextElement.ForegroundProperty];
-            }
-            else
-            {
-                Fill = null;
-            }
+            InvalidateVisual();
         }
+    }
+
+    private static Pen RoundPen(IBrush colour, double width)
+    {
+        return new Pen(colour, width, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
     }
 }

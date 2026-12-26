@@ -8,6 +8,7 @@
 // converts them to map units by dividing by the zoom (Viewport.Scale).
 
 using Avalonia.Media;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.EditingTools;
 
@@ -46,6 +47,9 @@ public static class ToolSettings
     /// <summary>The colour of a stroke being drawn and of snap markers.</summary>
     public static readonly Color StrokeColour = Color.FromRgb(0xC0, 0x39, 0x2B);
 
-    /// <summary>The colour of the outline round selected provinces.</summary>
-    public static readonly Color SelectionColour = Color.FromRgb(0x1F, 0x6F, 0xD1);
+    /// <summary>The colour of the outline round selected provinces: a blue chosen by the theme (3.7 Look).</summary>
+    public static Color SelectionColour
+    {
+        get { return UiColours.ColourNow(UiColours.MapSelectionBrush, Color.FromRgb(0x1F, 0x6F, 0xD1)); }
+    }
 }

@@ -31,6 +31,7 @@ using System;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Worldbuilder.Presentation.Look;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using Worldbuilder.Model.Chronicle;
@@ -60,7 +61,7 @@ public sealed partial class HistoryEditorBox : UserControl
     {
         editor.WordWrap = true;
         editor.ShowLineNumbers = false;
-        editor.FontFamily = FontFamily.Default;
+        editor[!TextEditor.FontFamilyProperty] = UiColours.Live(UiLetters.Font);  // the letters of the theme
         editor.FontSize = 14;
         editor.Padding = new Avalonia.Thickness(8, 6);
         editor.Options.EnableHyperlinks = false;

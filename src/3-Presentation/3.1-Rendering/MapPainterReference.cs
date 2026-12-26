@@ -94,7 +94,7 @@ public sealed partial class MapPainter
     private void PaintBlendedProvince(DrawingContext context, Province province, Geometry outline, Color colour, Pen? borderPen,
         IReadOnlyList<Color>? stripes, BoundingBox visible, Viewport viewport)
     {
-        Color other = WithOpacity(Reference!.ColourOf(province));
+        Color other = WithOpacity(Shown(Reference!.ColourOf(province)));
         double strength = Math.Clamp(ReferenceOpacity, 0.0, 1.0);
         if (stripes == null)
         {

@@ -153,7 +153,7 @@ public sealed class HistoryChronicleView : UserControl
     {
         Button nameButton = new Button
         {
-            Content = new TextBlock { Text = name, FontWeight = FontWeight.SemiBold, FontSize = 15 },
+            Content = new TextBlock { Text = name, Classes = { "name" } },
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
             Padding = new Thickness(2, 1),

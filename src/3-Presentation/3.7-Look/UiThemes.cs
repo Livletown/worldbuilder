@@ -4,8 +4,12 @@
 // name saved in the settings file, the name shown, and the "theme variant"
 // Avalonia uses to pick the right colours in Colours.axaml.
 //
-// WHY A LIST: a new theme is one more line here and one more dictionary in
-// Colours.axaml; the settings window and the app read this list.
+// "Cartographer" is the first one, so the one of a new computer: the project
+// owner's choice (26 December 2026). The three sober ones are the look the
+// app had before.
+//
+// WHY A LIST: a new theme is one more line here and one more dictionary of
+// colours; the settings window and the app read this list.
 
 using System.Collections.Generic;
 using Avalonia;
@@ -22,12 +26,19 @@ public sealed record UiTheme(string Id, string Name, ThemeVariant Variant);
 /// <summary>The themes of the interface (see the file header).</summary>
 public static class UiThemes
 {
+    /// <summary>
+    /// The name of the "Cartographer" theme's colours: a parchment map on a
+    /// wooden table. What it does not say itself, it takes from the light theme.
+    /// </summary>
+    public static readonly ThemeVariant CartographerVariant = new ThemeVariant("Cartographer", ThemeVariant.Light);
+
     /// <summary>Every theme, in the order shown. The first one is used when nothing was chosen.</summary>
     public static readonly IReadOnlyList<UiTheme> All = new List<UiTheme>
     {
-        new UiTheme("system", "Like the computer", ThemeVariant.Default),
-        new UiTheme("light", "Light", ThemeVariant.Light),
-        new UiTheme("dark", "Dark", ThemeVariant.Dark),
+        new UiTheme("cartographer", "Cartographer", CartographerVariant),
+        new UiTheme("system", "Sober, like the computer", ThemeVariant.Default),
+        new UiTheme("light", "Sober light", ThemeVariant.Light),
+        new UiTheme("dark", "Sober dark", ThemeVariant.Dark),
     };
 
     /// <summary>The theme of a name.</summary>

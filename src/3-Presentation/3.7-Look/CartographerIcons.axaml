@@ -1,0 +1,183 @@
+<!--
+  CartographerIcons.axaml (subset 3.7 Look)
+  WHAT: the icons of the "Cartographer" theme, with the same names as those
+  of Icons.axaml: pen drawings on a 20 x 20 square, tinted by hand as the
+  engraved maps of the 1500s were. Drawn for this app (no icon pack).
+  Each icon is an InkIcon (InkIcon.cs): "Ink" is the pen line, "Solid" what
+  is filled with ink, and the others are touches of watercolour under it.
+  The path letters are explained in Icons.axaml.
+  WHY THE SAME NAMES: windows ask for "Save"; the theme decides whether
+  that is a floppy disk or a letter with a wax seal.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:look="using:Worldbuilder.Presentation.Look">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="{x:Static look:UiThemes.CartographerVariant}">
+      <!-- The tools of the toolbox. -->
+      <!-- A pointing hand, as scribes drew in the margins. -->
+      <look:InkIcon x:Key="Icon.Select"
+        Paper="M7,10.5 V3.2 A1.4,1.4 0 0 1 9.8,3.2 V8.5 L15,9.6 Q16.8,10.2 16.5,12 L15.6,16 H8 L4,11.8 Q3.6,10.2 5.2,10 Z"
+        Red="M7.6,16 H16 V18.6 H7.6 Z"
+        Ink="M8,16 L4,11.8 Q3.6,10.2 5.2,10 L7,11.4 V3.2 A1.4,1.4 0 0 1 9.8,3.2 V8.5 L15,9.6 Q16.8,10.2 16.5,12 L15.6,16 M7.6,16 H16 V18.6 H7.6 Z M9.8,8.6 V11 M12,9 V11.3 M14.2,9.5 V11.6" />
+      <look:InkIcon x:Key="Icon.Reshape"
+        Red="M1.4,13.4 h3.6 v3.6 h-3.6 z M7.2,2.4 h3.6 v3.6 h-3.6 z M15,11.4 h3.6 v3.6 h-3.6 z"
+        Ink="M3.8,13.4 Q4.4,7.6 7.2,5 M10.8,5 Q14.6,6.6 16.2,11.4 M1.4,13.4 h3.6 v3.6 h-3.6 z M7.2,2.4 h3.6 v3.6 h-3.6 z M15,11.4 h3.6 v3.6 h-3.6 z" />
+      <!-- A sheet being turned by its corner. -->
+      <look:InkIcon x:Key="Icon.Transform"
+        Paper="M3,8 H12 V17 H3 Z"
+        Gold="M1.8,6.8 h2.6 v2.6 h-2.6 z M10.7,15.7 h2.6 v2.6 h-2.6 z"
+        Ink="M3,8 H12 V17 H3 Z M1.8,6.8 h2.6 v2.6 h-2.6 z M10.7,15.7 h2.6 v2.6 h-2.6 z M8.5,3 C13.5,2 17,5.5 17,10.4 M14.6,8.4 L17,11 L19.2,8.2" />
+      <!-- A quill and its line. -->
+      <look:InkIcon x:Key="Icon.Draw"
+        Paper="M5.4,14.4 C5.4,8 10,3 18,1.6 C18,8.5 13.5,13.6 7,14.2 Z"
+        Ink="M2.6,17.6 L6.2,13.6 C5.4,8 10,3 18,1.6 C18,8.5 13.5,13.6 7,13.4 L6.2,13.6 M6.2,13.6 L14.5,5 M9.2,10.5 L8.4,6.6 M11.4,8.2 L15.6,8.4 M2.6,18.2 C6,17 9,19.4 12.4,18 C14.4,17.2 16,18.4 17.8,17.8" />
+      <!-- Pins and a thread. -->
+      <look:InkIcon x:Key="Icon.DrawByClicks"
+        Red="M1.4,14.6 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 M5.6,5.6 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 M10.4,13 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 M14.6,4 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0"
+        Ink="M4.2,12.9 L6.8,7.4 M8.8,7.2 L11.2,11.4 M13.2,11.2 L15.8,5.8 M1.4,14.6 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 M5.6,5.6 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 M10.4,13 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 M14.6,4 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0" />
+      <!-- The scraping knife that took ink off parchment. -->
+      <look:InkIcon x:Key="Icon.Erase"
+        Paper="M2.6,15 C3.4,11.4 6,8.6 10,6.8 L12.8,9.6 C10.8,13 7.2,15.4 2.6,15 Z"
+        Wood="M10.6,6.2 L15.4,1.6 L18.4,4.6 L13.6,9.2 Z"
+        Ink="M2.6,15 C3.4,11.4 6,8.6 10,6.8 L12.8,9.6 C10.8,13 7.2,15.4 2.6,15 Z M10.6,6.2 L15.4,1.6 L18.4,4.6 L13.6,9.2 Z M9.4,6.4 L13.4,10.4 M2,18 H8 M10.4,18 H12 M14.4,18 H15.4" />
+      <!-- A land cut in parts by a dashed line. -->
+      <look:InkIcon x:Key="Icon.Split"
+        Green="M3,5 L9.6,2.8 L9.2,8 L10.4,12 L9.4,17.4 L3.6,16.4 L2.4,11 Z"
+        Gold="M9.6,2.8 L16.8,4 L17.6,10 L16.4,16.4 L9.4,17.4 L10.4,12 L9.2,8 Z"
+        Ink="M3,5 L9.6,2.8 L16.8,4 L17.6,10 L16.4,16.4 L9.4,17.4 L3.6,16.4 L2.4,11 Z M9.5,4.6 L9.3,6.8 M9.6,9.4 L10.2,11.4 M10.2,13.6 L9.8,15.6" />
+      <!-- An island with its hill, and the waves. -->
+      <look:InkIcon x:Key="Icon.Island"
+        Green="M2.4,12.6 C4,10.6 5.6,10.8 7,8 C8,5.6 9,3.4 10.6,3.4 C12.4,3.4 13,7 14.4,9 C15.6,10.6 17,11 17.8,12.6 Z"
+        Blue="M1.4,13.4 H18.6 V18.4 H1.4 Z"
+        Ink="M2.4,12.6 C4,10.6 5.6,10.8 7,8 C8,5.6 9,3.4 10.6,3.4 C12.4,3.4 13,7 14.4,9 C15.6,10.6 17,11 17.8,12.6 Z M11.4,5.4 L12,9.6 M12.8,8 L13.4,10.8 M1.2,15.2 Q3,13.8 4.8,15.2 T8.4,15.2 T12,15.2 T15.6,15.2 T19,15 M3.2,18 Q5,16.6 6.8,18 T10.4,18 T14,18 T17,18" />
+      <!-- A brush full of red. -->
+      <look:InkIcon x:Key="Icon.Paint"
+        Wood="M10.8,8.4 L17,1.6 L18.8,3.2 L12.8,10.2 Z"
+        Gold="M8.8,10.4 L10.8,8.4 L12.8,10.2 L11,12.4 Z"
+        Red="M2,17.4 C4.6,16.4 4,12.6 6.4,10.8 C8,9.8 10.4,11 11,12.4 C11.4,16 6.6,19 2,17.4 Z"
+        Ink="M10.8,8.4 L17,1.6 L18.8,3.2 L12.8,10.2 M8.8,10.4 L10.8,8.4 L12.8,10.2 L11,12.4 M2,17.4 C4.6,16.4 4,12.6 6.4,10.8 C8,9.8 10.4,11 11,12.4 C11.4,16 6.6,19 2,17.4 Z M5,15.6 C6.6,15.2 7.6,14 8,12.8" />
+      <look:InkIcon x:Key="Icon.River"
+        Blue="M2.4,2.6 C8.4,4 4.4,8.6 8.8,10.8 C13.2,13 11.4,15.8 15,18 H18.8 C16.4,15 17.4,12 13.2,9.6 C9.4,7.4 12,4.4 6.8,2.6 Z"
+        Ink="M2.4,2.6 C8.4,4 4.4,8.6 8.8,10.8 C13.2,13 11.4,15.8 15,18 M6.8,2.6 C12,4.4 9.4,7.4 13.2,9.6 C17.4,12 16.4,15 18.8,18 M7,5.4 L8,7.6 M11.6,10.6 L13.4,12.4 M14.2,14.6 L15.4,16.6" />
+      <!-- A walled town with red roofs. -->
+      <look:InkIcon x:Key="Icon.City"
+        Paper="M2,17 V10.4 H6.4 V12 H13.4 V9 H18 V17 Z M7.8,12 V6.6 H12 V12 Z"
+        Red="M1.4,10.4 L4.2,6 L7,10.4 Z M7.2,6.6 L9.9,1.6 L12.6,6.6 Z M12.8,9 L15.7,4.6 L18.6,9 Z"
+        Ink="M2,17 V10.4 M6.4,10.4 V17 M1.4,10.4 L4.2,6 L7,10.4 Z M7.8,12 V6.6 M12,6.6 V12 M7.2,6.6 L9.9,1.6 L12.6,6.6 Z M13.4,9 V17 M18,9 V17 M12.8,9 L15.7,4.6 L18.6,9 Z M6.4,12 H13.4 M1,17 H19 M15.7,11 V12.8 M4.2,12.4 V14"
+        Solid="M8.4,17 V15 A1.5,1.5 0 0 1 11.4,15 V17 Z" />
+      <!-- Mountains and trees of an old map. -->
+      <look:InkIcon x:Key="Icon.Cartography"
+        Gold="M1.2,12.6 L6.6,3.6 L10,9 L12.4,5.8 L17.4,12.6 Z"
+        Green="M12,16 a2.2,2.4 0 1 0 4.4,0 a2.2,2.4 0 1 0 -4.4,0 M3.4,16 a2,2.2 0 1 0 4,0 a2,2.2 0 1 0 -4,0"
+        Ink="M1.2,12.6 L6.6,3.6 L11.6,12.6 M9.6,8.8 L12.4,5.8 L17.4,12.6 M6.6,3.6 L7.6,8 L6.8,10.8 M8.2,6.8 L9,10.4 M12.4,5.8 L13.2,9.2 M14,8.2 L14.8,11 M12,16 a2.2,2.4 0 1 0 4.4,0 a2.2,2.4 0 1 0 -4.4,0 M3.4,16 a2,2.2 0 1 0 4,0 a2,2.2 0 1 0 -4,0 M14.2,17 V19.4 M5.4,17 V19.4" />
+      <!-- A small landscape in a gilt frame. -->
+      <look:InkIcon x:Key="Icon.Image"
+        Gold="M1.6,3 H18.4 V17 H1.6 Z"
+        Paper="M4,5.4 H16 V14.6 H4 Z"
+        Green="M4,14.6 V12.6 L8,8.6 L11,11.6 L13,9.8 L16,12.6 V14.6 Z"
+        Ink="M1.6,3 H18.4 V17 H1.6 Z M4,5.4 H16 V14.6 H4 Z M4,12.6 L8,8.6 L11,11.6 L13,9.8 L16,12.6 M1.6,3 L4,5.4 M18.4,3 L16,5.4 M1.6,17 L4,14.6 M18.4,17 L16,14.6" />
+      <!-- A compass rose: half of each point is dark. -->
+      <look:InkIcon x:Key="Icon.MoveView"
+        Paper="M10,1 L12.2,7.8 L19,10 L12.2,12.2 L10,19 L7.8,12.2 L1,10 L7.8,7.8 Z"
+        Gold="M10,10 L14.6,5.4 L12.2,7.8 Z M4.6,4.6 L7.8,7.8 L10,10 Z"
+        Ink="M10,1 L12.2,7.8 L19,10 L12.2,12.2 L10,19 L7.8,12.2 L1,10 L7.8,7.8 Z M13,7 L15.4,4.6 M13,13 L15.4,15.4 M7,13 L4.6,15.4 M7,7 L4.6,4.6"
+        Solid="M10,1 L10,10 L7.8,7.8 Z M19,10 L10,10 L12.2,7.8 Z M10,19 L10,10 L12.2,12.2 Z M1,10 L10,10 L7.8,12.2 Z" />
+      <!-- Commands. -->
+      <!-- A blank sheet, its foot rolled up. -->
+      <look:InkIcon x:Key="Icon.New"
+        Paper="M4.6,2.4 H15.4 V15 H17 A1.8,1.8 0 0 1 15.2,17.6 H5 A2,2 0 0 1 3,15.6 V15 H4.6 Z"
+        Gold="M3,14.8 H13.2 V15.6 A2,2 0 0 0 15,17.6 H5 A2,2 0 0 1 3,15.6 Z"
+        Ink="M4.6,14.8 V2.4 H15.4 V14 M3,14.8 H13.2 V15.6 A2,2 0 0 0 17,15.6 V14.2 H15.4 M3,14.8 V15.6 A2,2 0 0 0 5,17.6 H15.2" />
+      <!-- An open book. -->
+      <look:InkIcon x:Key="Icon.Open"
+        Paper="M10,5.4 C8,3.6 5,3.2 2.6,3.8 V14.6 C5,14 8,14.4 10,16.2 C12,14.4 15,14 17.4,14.6 V3.8 C15,3.2 12,3.6 10,5.4 Z"
+        Red="M1,5.6 H2.6 V14.6 C5,14 8,14.4 10,16.2 C12,14.4 15,14 17.4,14.6 V5.6 H19 V17 H11.4 Q10,18.4 8.6,17 H1 Z"
+        Ink="M10,5.4 C8,3.6 5,3.2 2.6,3.8 V14.6 C5,14 8,14.4 10,16.2 C12,14.4 15,14 17.4,14.6 V3.8 C15,3.2 12,3.6 10,5.4 V16.2 M2.6,5.6 H1 V17 H8.6 Q10,18.4 11.4,17 H19 V5.6 H17.4 M4.6,7 Q6.6,6.8 8.2,7.8 M4.6,9.8 Q6.6,9.6 8.2,10.6 M15.4,7 Q13.4,6.8 11.8,7.8 M15.4,9.8 Q13.4,9.6 11.8,10.6" />
+      <!-- A letter closed with a wax seal: safely put away. -->
+      <look:InkIcon x:Key="Icon.Save"
+        Paper="M1.8,4 H18.2 V16 H1.8 Z"
+        Red="M10,8.2 C11.6,7.4 13.4,8.6 13.2,10.4 C14.2,12 12.8,13.8 11.2,13.8 C9.8,15 7.6,14.4 7.2,12.8 C5.8,11.6 6.4,9.4 8,9 C8.4,8.2 9.4,7.8 10,8.2 Z"
+        Ink="M1.8,4 H18.2 V16 H1.8 Z M1.8,4 L8,8.8 M18.2,4 L12,8.6 M1.8,16 L7,12 M18.2,16 L13.2,12 M10,8.2 C11.6,7.4 13.4,8.6 13.2,10.4 C14.2,12 12.8,13.8 11.2,13.8 C9.8,15 7.6,14.4 7.2,12.8 C5.8,11.6 6.4,9.4 8,9 C8.4,8.2 9.4,7.8 10,8.2 Z M8.8,11.2 L9.9,12.4 L11.8,10" />
+      <look:InkIcon x:Key="Icon.Undo"
+        Gold="M2.2,7.4 L8.2,2.6 L7.8,12 Z"
+        Ink="M2.2,7.4 L8.2,2.6 L7.8,12 Z M8,7 C13.4,5.6 17.4,8.6 17,12.4 C16.6,15.8 13,17.6 8.6,16.8 M8,8.6 C12.4,7.6 15.2,9.4 15,12.2 C14.8,14.8 12.4,16.4 8.6,16.8" />
+      <look:InkIcon x:Key="Icon.Redo"
+        Gold="M17.8,7.4 L11.8,2.6 L12.2,12 Z"
+        Ink="M17.8,7.4 L11.8,2.6 L12.2,12 Z M12,7 C6.6,5.6 2.6,8.6 3,12.4 C3.4,15.8 7,17.6 11.4,16.8 M12,8.6 C7.6,7.6 4.8,9.4 5,12.2 C5.2,14.8 7.6,16.4 11.4,16.8" />
+      <look:InkIcon x:Key="Icon.Previous" Solid="M13,3.4 Q11.4,10 13,16.6 L5.6,10 Z" />
+      <look:InkIcon x:Key="Icon.Next" Solid="M7,3.4 Q8.6,10 7,16.6 L14.4,10 Z" />
+      <look:InkIcon x:Key="Icon.Down" Solid="M3.4,7 Q10,8.6 16.6,7 L10,14.4 Z" />
+      <look:InkIcon x:Key="Icon.Up" Solid="M3.4,13 Q10,11.4 16.6,13 L10,5.6 Z" />
+      <!-- A cross with widening arms, as on the banner of the app's icon. -->
+      <look:InkIcon x:Key="Icon.Add" Solid="M8,2.6 H12 Q10.9,6 11,9 Q14,9.1 17.4,8 V12 Q14,10.9 11,11 Q10.9,14 12,17.4 H8 Q9.1,14 9,11 Q6,10.9 2.6,12 V8 Q6,9.1 9,9 Q9.1,6 8,2.6 Z" />
+      <look:InkIcon x:Key="Icon.Close" Solid="M3.6,5.8 L5.8,3.6 Q7.4,7 10,8.9 Q12.6,7 14.2,3.6 L16.4,5.8 Q13,7.4 11.1,10 Q13,12.6 16.4,14.2 L14.2,16.4 Q12.6,13 10,11.1 Q7.4,13 5.8,16.4 L3.6,14.2 Q7,12.6 8.9,10 Q7,7.4 3.6,5.8 Z" />
+      <look:InkIcon x:Key="Icon.List"
+        Red="M3.4,3.2 L5.2,5 L3.4,6.8 L1.6,5 Z M3.4,8.2 L5.2,10 L3.4,11.8 L1.6,10 Z M3.4,13.2 L5.2,15 L3.4,16.8 L1.6,15 Z"
+        Ink="M3.4,3.2 L5.2,5 L3.4,6.8 L1.6,5 Z M3.4,8.2 L5.2,10 L3.4,11.8 L1.6,10 Z M3.4,13.2 L5.2,15 L3.4,16.8 L1.6,15 Z M8,5 Q12,4.2 18,5 M8,10 Q13,9.2 17,10 M8,15 Q12,14.2 18,15" />
+      <!-- A reading glass with a brass rim. -->
+      <look:InkIcon x:Key="Icon.Search"
+        Blue="M3.6,8 a4.6,4.6 0 1 0 9.2,0 a4.6,4.6 0 1 0 -9.2,0"
+        Wood="M11.6,13 L13.2,11.4 L18.4,16.6 L16.8,18.2 Z"
+        Ink="M2.2,8 a6,6 0 1 0 12,0 a6,6 0 1 0 -12,0 M3.8,8 a4.4,4.4 0 1 0 8.8,0 a4.4,4.4 0 1 0 -8.8,0 M11.6,13 L13.2,11.4 L18.4,16.6 L16.8,18.2 Z M5.8,8 A2.6,2.6 0 0 1 7.8,5.6" />
+      <!-- A clockmaker's brass wheel. -->
+      <look:InkIcon x:Key="Icon.Settings"
+        Gold="M8.6,1.6 H11.4 L11.9,3.9 L13.4,4.5 L15.3,3.2 L17.1,5 L15.7,7 L16.3,8.4 L18.6,8.8 V11.4 L16.3,11.8 L15.7,13.2 L17,15.2 L15.2,17 L13.2,15.7 L11.8,16.2 L11.4,18.4 H8.6 L8.2,16.2 L6.8,15.7 L4.8,17 L3,15.2 L4.3,13.2 L3.7,11.8 L1.4,11.4 V8.8 L3.7,8.4 L4.3,7 L2.9,5 L4.7,3.2 L6.6,4.5 L8.1,3.9 Z"
+        Paper="M7,10.1 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0"
+        Ink="M8.6,1.6 H11.4 L11.9,3.9 L13.4,4.5 L15.3,3.2 L17.1,5 L15.7,7 L16.3,8.4 L18.6,8.8 V11.4 L16.3,11.8 L15.7,13.2 L17,15.2 L15.2,17 L13.2,15.7 L11.8,16.2 L11.4,18.4 H8.6 L8.2,16.2 L6.8,15.7 L4.8,17 L3,15.2 L4.3,13.2 L3.7,11.8 L1.4,11.4 V8.8 L3.7,8.4 L4.3,7 L2.9,5 L4.7,3.2 L6.6,4.5 L8.1,3.9 Z M7,10.1 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0" />
+      <look:InkIcon x:Key="Icon.ZoomIn"
+        Blue="M3.6,8 a4.6,4.6 0 1 0 9.2,0 a4.6,4.6 0 1 0 -9.2,0"
+        Wood="M11.6,13 L13.2,11.4 L18.4,16.6 L16.8,18.2 Z"
+        Ink="M2.2,8 a6,6 0 1 0 12,0 a6,6 0 1 0 -12,0 M11.6,13 L13.2,11.4 L18.4,16.6 L16.8,18.2 Z M8.2,5 V11 M5.2,8 H11.2" />
+      <look:InkIcon x:Key="Icon.ZoomOut"
+        Blue="M3.6,8 a4.6,4.6 0 1 0 9.2,0 a4.6,4.6 0 1 0 -9.2,0"
+        Wood="M11.6,13 L13.2,11.4 L18.4,16.6 L16.8,18.2 Z"
+        Ink="M2.2,8 a6,6 0 1 0 12,0 a6,6 0 1 0 -12,0 M11.6,13 L13.2,11.4 L18.4,16.6 L16.8,18.2 Z M5.2,8 H11.2" />
+      <!-- The whole map in the corners of its frame. -->
+      <look:InkIcon x:Key="Icon.ZoomAll"
+        Green="M6,9 L8.4,6.4 L12.6,7 L14,10 L12.4,13.4 L8,13.2 Z"
+        Ink="M2.4,6.4 V2.4 H6.4 M13.6,2.4 H17.6 V6.4 M17.6,13.6 V17.6 H13.6 M6.4,17.6 H2.4 V13.6 M6,9 L8.4,6.4 L12.6,7 L14,10 L12.4,13.4 L8,13.2 Z" />
+      <!-- A written scroll. -->
+      <look:InkIcon x:Key="Icon.History"
+        Paper="M5,3 H15 V17 H5 Z"
+        Gold="M2.6,1.8 H17.4 V4.6 H2.6 Z M2.6,15.4 H17.4 V18.2 H2.6 Z"
+        Ink="M5,4.6 V15.4 M15,4.6 V15.4 M2.6,1.8 H17.4 V4.6 H2.6 Z M2.6,15.4 H17.4 V18.2 H2.6 Z M7.2,7.4 Q10,6.8 12.8,7.4 M7.2,10 Q10,9.4 12.8,10 M7.2,12.6 Q9,12 11,12.6" />
+      <!-- An hourglass. -->
+      <look:InkIcon x:Key="Icon.Timeline"
+        Wood="M4,1.4 H16 V3.6 H4 Z M4,16.4 H16 V18.6 H4 Z"
+        Paper="M5.4,3.6 H14.6 C14.6,7.4 11,8.6 11,10 C11,11.4 14.6,12.6 14.6,16.4 H5.4 C5.4,12.6 9,11.4 9,10 C9,8.6 5.4,7.4 5.4,3.6 Z"
+        Gold="M6.6,6.4 H13.4 L10,9.6 Z M6,16.4 C6.6,14 8.6,13 10,12.4 C11.4,13 13.4,14 14,16.4 Z"
+        Ink="M4,1.4 H16 V3.6 H4 Z M4,16.4 H16 V18.6 H4 Z M5.4,3.6 C5.4,7.4 9,8.6 9,10 C9,11.4 5.4,12.6 5.4,16.4 M14.6,3.6 C14.6,7.4 11,8.6 11,10 C11,11.4 14.6,12.6 14.6,16.4 M10,9.6 V12.4" />
+      <look:InkIcon x:Key="Icon.Star" Ink="M10,2.2 L12.3,7.5 L18,8.1 L13.7,11.8 L15,17.5 L10,14.5 L5,17.5 L6.3,11.8 L2,8.1 L7.7,7.5 Z" />
+      <!-- A bone die. -->
+      <look:InkIcon x:Key="Icon.Dice"
+        Paper="M10,1.8 L17.4,5.6 V14 L10,18.2 L2.6,14 V5.6 Z"
+        Gold="M10,9.6 L17.4,5.6 V14 L10,18.2 Z"
+        Ink="M10,1.8 L17.4,5.6 V14 L10,18.2 L2.6,14 V5.6 Z M2.6,5.6 L10,9.6 L17.4,5.6 M10,9.6 V18.2"
+        Solid="M9,5.6 a1.1,0.8 0 1 0 2.2,0 a1.1,0.8 0 1 0 -2.2,0 M4,8.8 a0.8,1.1 0 1 0 1.6,0 a0.8,1.1 0 1 0 -1.6,0 M6.8,14 a0.8,1.1 0 1 0 1.6,0 a0.8,1.1 0 1 0 -1.6,0 M12.9,11.8 a0.8,1.1 0 1 0 1.6,0 a0.8,1.1 0 1 0 -1.6,0" />
+      <look:InkIcon x:Key="Icon.MirrorLeftRight"
+        Red="M7.6,4.4 L2,15.6 H7.6 Z" Paper="M12.4,4.4 L18,15.6 H12.4 Z"
+        Ink="M10,1.8 V4 M10,6 V8.2 M10,10.2 V12.4 M10,14.4 V18.2 M7.6,4.4 L2,15.6 H7.6 Z M12.4,4.4 L18,15.6 H12.4 Z" />
+      <look:InkIcon x:Key="Icon.MirrorUpDown"
+        Red="M4.4,7.6 L15.6,2 V7.6 Z" Paper="M4.4,12.4 L15.6,18 V12.4 Z"
+        Ink="M1.8,10 H4 M6,10 H8.2 M10.2,10 H12.4 M14.4,10 H18.2 M4.4,7.6 L15.6,2 V7.6 Z M4.4,12.4 L15.6,18 V12.4 Z" />
+      <!-- The music player. -->
+      <!-- A lute. -->
+      <look:InkIcon x:Key="Icon.MusicNotes"
+        Wood="M9.4,8.8 C6.6,7.6 3.2,9.4 2.4,12.6 C1.6,16 4,18.4 7.4,17.6 C10.6,16.8 12.4,13.4 11.2,10.6 Z"
+        Gold="M9.4,8.8 L15,3.2 L16.8,5 L11.2,10.6 Z"
+        Ink="M9.4,8.8 C6.6,7.6 3.2,9.4 2.4,12.6 C1.6,16 4,18.4 7.4,17.6 C10.6,16.8 12.4,13.4 11.2,10.6 M9.4,8.8 L15,3.2 L16.8,5 L11.2,10.6 M15,3.2 L17.6,1.4 L18.6,2.4 L16.8,5 M4.6,13.6 L6.4,15.4 M14.6,1.8 L16,2.6 M18.2,5.4 L17.4,4"
+        Solid="M6.2,12.4 a1.3,1.3 0 1 0 2.6,0 a1.3,1.3 0 1 0 -2.6,0" />
+      <look:InkIcon x:Key="Icon.MusicPlay" Solid="M4.6,2.2 Q6.4,10 4.6,17.8 Q10.4,12.6 17.4,10 Q10.4,7.4 4.6,2.2 Z" />
+      <look:InkIcon x:Key="Icon.MusicPause" Solid="M4,2.8 H8.4 Q7.4,10 8.4,17.2 H4 Q5,10 4,2.8 Z M11.6,2.8 H16 Q15,10 16,17.2 H11.6 Q12.6,10 11.6,2.8 Z" />
+      <look:InkIcon x:Key="Icon.MusicPrevious" Solid="M16.4,3 Q14.8,10 16.4,17 Q12,12.4 6.4,10 Q12,7.6 16.4,3 Z M3,3 H5.8 Q5,10 5.8,17 H3 Q3.8,10 3,3 Z" />
+      <look:InkIcon x:Key="Icon.MusicNext" Solid="M3.6,3 Q5.2,10 3.6,17 Q8,12.4 13.6,10 Q8,7.6 3.6,3 Z M17,3 H14.2 Q15,10 14.2,17 H17 Q16.2,10 17,3 Z" />
+      <look:InkIcon x:Key="Icon.MusicShuffle"
+        Ink="M2,5 H4.6 C8.4,5 10,15 14.6,15 M2,15 H4.6 C6.4,15 7.6,13 8.6,11 M10.4,8.4 C11.4,6.4 12.6,5 14.6,5"
+        Solid="M14.2,2 L19,5 L14.2,8 Q15.2,5 14.2,2 Z M14.2,12 L19,15 L14.2,18 Q15.2,15 14.2,12 Z" />
+      <look:InkIcon x:Key="Icon.MusicRepeat"
+        Ink="M3,9.4 C3,6.4 4.6,5 7,5 H13 M17,10.6 C17,13.6 15.4,15 13,15 H7 M8.8,8.8 L10.4,7.8 V12.4"
+        Solid="M12.6,2 L17.4,5 L12.6,8 Q13.6,5 12.6,2 Z M7.4,12 L2.6,15 L7.4,18 Q6.4,15 7.4,12 Z" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

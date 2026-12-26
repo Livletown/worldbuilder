@@ -147,7 +147,7 @@ public sealed partial class SettingsWindow : Window
     private static StackPanel MakePage(string title)
     {
         StackPanel page = new StackPanel { Spacing = 10 };
-        page.Children.Add(new TextBlock { Text = title, FontSize = 18, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 6) });
+        page.Children.Add(new TextBlock { Text = title, Classes = { "title" }, Margin = new Thickness(0, 0, 0, 6) });
         return page;
     }
 

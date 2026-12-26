@@ -106,7 +106,7 @@ public sealed class LookTests
             foreach (Match match in used.Matches(File.ReadAllText(file)))
             {
                 string kind = match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value;
-                Assert.True(Application.Current!.TryGetResource(UiIcon.KeyStart + kind, null, out object? shape) && shape is Geometry, kind + " (" + Path.GetFileName(file) + ") has no shape");
+                Assert.True(Application.Current!.TryGetResource(UiIcon.KeyStart + kind, null, out object? shape) && shape is Geometry or InkIcon, kind + " (" + Path.GetFileName(file) + ") has no shape");
                 count++;
             }
         }

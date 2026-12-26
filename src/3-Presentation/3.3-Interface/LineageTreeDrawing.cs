@@ -41,10 +41,10 @@ public sealed class LineageTreeDrawing
     public const double BoxWidth = 190;
 
     /// <summary>Height of a box, in pixels.</summary>
-    public const double BoxHeight = 64;
+    public const double BoxHeight = 72;
 
     private const double SlotWidth = 215;    // box width plus the gap between boxes
-    private const double RowHeight = 120;    // box height plus the room for lines
+    private const double RowHeight = 128;    // box height plus the room for lines
     private const double Margin = 30;
 
     private readonly Dictionary<string, Point> topLeft = new Dictionary<string, Point>(StringComparer.Ordinal);
@@ -117,10 +117,10 @@ public sealed class LineageTreeDrawing
         text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = lineage.FullName, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
         if (!lineage.Founded.IsUnknown)
         {
-            text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = "founded " + lineage.Founded.Shown, FontSize = 11, Opacity = 0.75 });
+            text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = "founded " + lineage.Founded.Shown, [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.TinySize), Opacity = 0.75 });
         }
 
-        text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = members == 1 ? "1 member" : members + " members", FontSize = 11, Opacity = 0.75 });
+        text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = members == 1 ? "1 member" : members + " members", [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.TinySize), Opacity = 0.75 });
         Border band = new Border
         {
             Width = 10,

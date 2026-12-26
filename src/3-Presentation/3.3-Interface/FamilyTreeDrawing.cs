@@ -41,13 +41,13 @@ public sealed class FamilyTreeDrawing
     public const double BoxWidth = 160;
 
     /// <summary>Height of a box, in pixels.</summary>
-    public const double BoxHeight = 62;
+    public const double BoxHeight = 70;
 
     /// <summary>Width of a portrait in a box, in pixels.</summary>
     public const double PortraitWidth = 42;
 
     private const double SlotWidth = 180;    // box width plus the gap between boxes
-    private const double RowHeight = 110;    // box height plus the room for lines
+    private const double RowHeight = 118;    // box height plus the room for lines
     private const double Margin = 30;
 
     private readonly Dictionary<string, Point> topLeft = new Dictionary<string, Point>(StringComparer.Ordinal);
@@ -124,13 +124,13 @@ public sealed class FamilyTreeDrawing
         string years = person.YearsText + (person.OutOfWedlock ? (person.YearsText.Length > 0 ? " · " : "") + "out of wedlock" : "");
         if (years.Length > 0)
         {
-            text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = years, FontSize = 11, Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Center });
+            text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = years, [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.TinySize), Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Center });
         }
 
         bool alive = shownNumber == null || LifeSpan.IsAliveAt(person, shownNumber.Value);
         if (shownNumber != null)
         {
-            text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = LifeSpan.InWords(person, shownNumber.Value), FontSize = 11, Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Center });
+            text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = LifeSpan.InWords(person, shownNumber.Value), [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.TinySize), Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Center });
         }
 
         Border frame = new Border

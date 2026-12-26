@@ -41,6 +41,7 @@ using System;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -155,7 +156,7 @@ public sealed partial class StatePanel : UserControl
         string facts = FactsInWords(summary);
         if (facts.Length > 0)
         {
-            content.Children.Add(new TextBlock { Text = facts, TextWrapping = TextWrapping.Wrap, [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), FontSize = 12 });
+            content.Children.Add(new TextBlock { Text = facts, TextWrapping = TextWrapping.Wrap, [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.SmallSize) });
         }
 
         content.Children.Add(MakeRulerPart(summary, numberText));  // StatePanelRuler.cs
@@ -212,7 +213,7 @@ public sealed partial class StatePanel : UserControl
         words.Children.Add(new TextBlock
         {
             Text = state.Name.Length > 0 ? state.Name : "(no name)",
-            FontFamily = new FontFamily("Georgia, Times New Roman, serif"),
+            [!TextBlock.FontFamilyProperty] = UiColours.Live(UiLetters.CardTitleFont),
             FontSize = 20,
             FontWeight = FontWeight.SemiBold,
             TextWrapping = TextWrapping.Wrap,
@@ -249,22 +250,22 @@ public sealed partial class StatePanel : UserControl
     {
         if (upperStates.Count == 0)
         {
-            return new TextBlock { Text = "Top state", [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), FontSize = 12 };
+            return new TextBlock { Text = "Top state", [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.SmallSize) };
         }
 
         WrapPanel line = new WrapPanel { Orientation = Orientation.Horizontal };
         string kind = string.IsNullOrWhiteSpace(linkName) ? "Under" : linkName.Trim() + " of";
-        line.Children.Add(new TextBlock { Text = kind + " ", [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), FontSize = 12, VerticalAlignment = VerticalAlignment.Center });
+        line.Children.Add(new TextBlock { Text = kind + " ", [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.SmallSize), VerticalAlignment = VerticalAlignment.Center });
         for (int i = 0; i < upperStates.Count; i++)
         {
             string id = upperStates[i].Id;
             Button name = MakeLink(upperStates[i].Name.Length > 0 ? upperStates[i].Name : "(no name)", "Show this state in the panel",
                 () => StateRequested?.Invoke(this, id));
-            name.FontSize = 12;
+            name[!TemplatedControl.FontSizeProperty] = UiColours.Live(UiLetters.SmallSize);
             line.Children.Add(name);
             if (i < upperStates.Count - 1)
             {
-                line.Children.Add(new TextBlock { Text = " › ", [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), FontSize = 12, VerticalAlignment = VerticalAlignment.Center });
+                line.Children.Add(new TextBlock { Text = " › ", [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.SmallSize), VerticalAlignment = VerticalAlignment.Center });
             }
         }
 

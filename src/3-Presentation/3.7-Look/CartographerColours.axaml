@@ -1,0 +1,178 @@
+<!--
+  CartographerColours.axaml (subset 3.7 Look)
+  WHAT: the "Cartographer" theme, the one of a new computer: sheets of
+  parchment on a wooden table, brown ink, red wax and brass. Same names as
+  Colours.axaml (explained in UiColours.cs), then the sizes, the fonts and
+  the names of Avalonia's own controls that need more than one flat colour.
+  WHY THESE COLOURS: they come from the app's icon (parchment, brown pole,
+  red banner, gold cross). Brown ink on parchment has a contrast above 10
+  to 1 (7 to 1 is the strictest advice for reading, WCAG level AAA).
+  The other colours of Avalonia's controls: CartographerControls.cs.
+  The two pictures are made by packaging/textures/make-textures.py.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:look="using:Worldbuilder.Presentation.Look">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="{x:Static look:UiThemes.CartographerVariant}">
+      <!-- What lies under everything, and the sheets. "Tile": the picture is repeated. -->
+      <ImageBrush x:Key="TableBrush" Source="avares://Worldbuilder.Presentation/Assets/Textures/wood.jpg"
+                  TileMode="Tile" Stretch="None" AlignmentX="Left" AlignmentY="Top" DestinationRect="0,0,1024,512" />
+      <ImageBrush x:Key="BarBrush" Source="avares://Worldbuilder.Presentation/Assets/Textures/parchment.jpg"
+                  TileMode="Tile" Stretch="None" AlignmentX="Left" AlignmentY="Top" DestinationRect="0,0,512,512" />
+      <ImageBrush x:Key="PanelBrush" Source="avares://Worldbuilder.Presentation/Assets/Textures/parchment.jpg"
+                  TileMode="Tile" Stretch="None" AlignmentX="Left" AlignmentY="Top" DestinationRect="0,0,512,512" />
+      <ImageBrush x:Key="WindowSheetBrush" Source="avares://Worldbuilder.Presentation/Assets/Textures/parchment.jpg"
+                  TileMode="Tile" Stretch="None" AlignmentX="Left" AlignmentY="Top" DestinationRect="0,0,512,512" />
+      <ImageBrush x:Key="MapBrush" Source="avares://Worldbuilder.Presentation/Assets/Textures/parchment.jpg"
+                  TileMode="Tile" Stretch="None" AlignmentX="Left" AlignmentY="Top" DestinationRect="0,0,512,512" />
+      <SolidColorBrush x:Key="LineBrush" Color="#B8965F" />
+      <!-- The line that is dragged to resize a panel is the table itself. -->
+      <SolidColorBrush x:Key="SplitterBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="HoverBrush" Color="#E6D0A0" />
+      <SolidColorBrush x:Key="ChosenBrush" Color="#DDBB76" />
+      <SolidColorBrush x:Key="ChosenLineBrush" Color="#8A5A24" />
+      <SolidColorBrush x:Key="CardBrush" Color="#F9F0D9" />
+      <SolidColorBrush x:Key="CardLineBrush" Color="#A07A45" />
+      <SolidColorBrush x:Key="CardTextBrush" Color="#33200F" />
+      <SolidColorBrush x:Key="CardSoftTextBrush" Color="#6A4F33" />
+      <SolidColorBrush x:Key="CardLinkBrush" Color="#86301F" />
+      <SolidColorBrush x:Key="LinkBrush" Color="#86301F" />
+      <SolidColorBrush x:Key="ProblemTextBrush" Color="#A51C14" />
+      <SolidColorBrush x:Key="StarBrush" Color="#A87412" />
+      <SolidColorBrush x:Key="TreeLineBrush" Color="#8A6B45" />
+      <SolidColorBrush x:Key="MarriageBrush" Color="#A3392B" />
+      <SolidColorBrush x:Key="SecondLineBrush" Color="#4F6B3A" />
+      <SolidColorBrush x:Key="FocusLineBrush" Color="#A87412" />
+      <SolidColorBrush x:Key="SwatchLineBrush" Color="#905A3A1C" />
+      <!-- On the map: provinces without a value, what is selected (lapis lazuli, the blue of old manuscripts), empty seats of a parliament. -->
+      <SolidColorBrush x:Key="NoValueBrush" Color="#E4D6B4" />
+      <SolidColorBrush x:Key="MapSelectionBrush" Color="#24517E" />
+      <SolidColorBrush x:Key="EmptySeatBrush" Color="#EFE3C6" />
+      <SolidColorBrush x:Key="NoAnswerSeatBrush" Color="#BBA67E" />
+      <!-- The paints of the icons (InkIcon.cs). -->
+      <SolidColorBrush x:Key="WashPaperBrush" Color="#FDF7E6" />
+      <SolidColorBrush x:Key="WashWoodBrush" Color="#9A6A40" />
+      <SolidColorBrush x:Key="WashGoldBrush" Color="#D2A045" />
+      <SolidColorBrush x:Key="WashRedBrush" Color="#B2402F" />
+      <SolidColorBrush x:Key="WashBlueBrush" Color="#86AEC2" />
+      <SolidColorBrush x:Key="WashGreenBrush" Color="#8FA763" />
+
+      <!-- Separate sheets with the table showing between them, instead of bars that touch. -->
+      <Thickness x:Key="LineBelow">1</Thickness>
+      <Thickness x:Key="LineAbove">1</Thickness>
+      <Thickness x:Key="LineOnRight">1</Thickness>
+      <Thickness x:Key="LineOnLeft">1</Thickness>
+      <Thickness x:Key="SheetMargin">4,2</Thickness>
+      <CornerRadius x:Key="SheetCorner">2</CornerRadius>
+      <BoxShadows x:Key="SheetShadow">0 1 4 0 #A0000000</BoxShadows>
+      <Thickness x:Key="WindowSheetMargin">7</Thickness>
+      <Thickness x:Key="WindowSheetLine">1</Thickness>
+
+      <x:Double x:Key="MapFrameWidth">11</x:Double>
+
+      <!-- Alegreya: drawn for long reading, with the pen strokes of old books. IM Fell English: type of the 1600s. -->
+      <FontFamily x:Key="ContentControlThemeFontFamily">avares://Worldbuilder.Presentation/Assets/Fonts#Alegreya</FontFamily>
+      <FontFamily x:Key="TitleFont">avares://Worldbuilder.Presentation/Assets/Fonts#IM FELL English</FontFamily>
+      <FontFamily x:Key="CardTitleFont">avares://Worldbuilder.Presentation/Assets/Fonts#IM FELL English</FontFamily>
+      <FontWeight x:Key="TitleWeight">Normal</FontWeight>
+      <x:Double x:Key="HeadingSize">17</x:Double>
+      <x:Double x:Key="NameSize">20</x:Double>
+      <x:Double x:Key="SmallSize">13.5</x:Double>
+      <x:Double x:Key="TinySize">12.5</x:Double>
+      <x:Double x:Key="TitleSize">23</x:Double>
+      <x:Double x:Key="ControlContentThemeFontSize">15</x:Double>
+
+      <!-- Buttons: small labels of thicker parchment, lit from above. -->
+      <LinearGradientBrush x:Key="ButtonBackground" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Offset="0" Color="#FBF3DC" /><GradientStop Offset="1" Color="#E4CF9F" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ButtonBackgroundPointerOver" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Offset="0" Color="#FBEFCB" /><GradientStop Offset="1" Color="#DDBB76" />
+      </LinearGradientBrush>
+      <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#CFA95F" />
+      <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#60E4CF9F" />
+      <SolidColorBrush x:Key="ButtonBorderBrush" Color="#A07A45" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#7A4E20" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#7A4E20" />
+      <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="#C9B083" />
+      <LinearGradientBrush x:Key="RepeatButtonBackground" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Offset="0" Color="#FBF3DC" /><GradientStop Offset="1" Color="#E4CF9F" />
+      </LinearGradientBrush>
+      <SolidColorBrush x:Key="RepeatButtonBackgroundPointerOver" Color="#DDBB76" />
+      <LinearGradientBrush x:Key="ToggleButtonBackground" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Offset="0" Color="#FBF3DC" /><GradientStop Offset="1" Color="#E4CF9F" />
+      </LinearGradientBrush>
+      <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#DDBB76" />
+      <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#D2AC62" />
+      <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#33200F" />
+      <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#33200F" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="#A07A45" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#8A5A24" />
+
+      <!-- Boxes to write in: clean paper. -->
+      <SolidColorBrush x:Key="TextControlBackground" Color="#FCF6E4" />
+      <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FFFBEE" />
+      <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFBEE" />
+      <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#80EBDBB6" />
+      <SolidColorBrush x:Key="TextControlBorderBrush" Color="#A98A5A" />
+      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#7A4E20" />
+      <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#C89A48" />
+      <SolidColorBrush x:Key="TextAreaSelectionBrush" Color="#A0C89A48" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#8A6D48" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#8A6D48" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#8A6D48" />
+      <SolidColorBrush x:Key="ComboBoxBackground" Color="#FCF6E4" />
+      <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#FFFBEE" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#A98A5A" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#7A4E20" />
+
+      <!-- Menus, lists that open, hover texts and the bubbles of the "i": sheets too. -->
+      <ImageBrush x:Key="MenuFlyoutPresenterBackground" Source="avares://Worldbuilder.Presentation/Assets/Textures/parchment.jpg"
+                  TileMode="Tile" Stretch="None" AlignmentX="Left" AlignmentY="Top" DestinationRect="0,0,512,512" />
+      <ImageBrush x:Key="FlyoutPresenterBackground" Source="avares://Worldbuilder.Presentation/Assets/Textures/parchment.jpg"
+                  TileMode="Tile" Stretch="None" AlignmentX="Left" AlignmentY="Top" DestinationRect="0,0,512,512" />
+      <ImageBrush x:Key="ComboBoxDropDownBackground" Source="avares://Worldbuilder.Presentation/Assets/Textures/parchment.jpg"
+                  TileMode="Tile" Stretch="None" AlignmentX="Left" AlignmentY="Top" DestinationRect="0,0,512,512" />
+      <SolidColorBrush x:Key="ToolTipBackground" Color="#FBF3DC" />
+      <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#7A5427" />
+      <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="#7A5427" />
+      <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#7A5427" />
+      <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#7A5427" />
+      <SolidColorBrush x:Key="SystemControlTransientBorderBrush" Color="#7A5427" />
+      <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="#E2C88F" />
+      <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed" Color="#D2AC62" />
+
+      <!-- The marked line of a list: a stroke of ochre. -->
+      <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#DDBB76" />
+      <SolidColorBrush x:Key="SystemControlHighlightListAccentMediumBrush" Color="#D2AC62" />
+      <SolidColorBrush x:Key="SystemControlHighlightListAccentHighBrush" Color="#CFA95F" />
+      <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#DDBB76" />
+      <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#D2AC62" />
+      <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#DDBB76" />
+      <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPressed" Color="#CFA95F" />
+
+      <!-- Sliders: a wax seal on a groove. -->
+      <RadialGradientBrush x:Key="SliderThumbBackground" Center="50%,50%" GradientOrigin="35%,30%" RadiusX="55%" RadiusY="55%">
+        <GradientStop Offset="0" Color="#D0614C" /><GradientStop Offset="0.62" Color="#9C2F21" /><GradientStop Offset="0.7" Color="#74190F" /><GradientStop Offset="1" Color="#8C281B" />
+      </RadialGradientBrush>
+      <RadialGradientBrush x:Key="SliderThumbBackgroundPointerOver" Center="50%,50%" GradientOrigin="35%,30%" RadiusX="55%" RadiusY="55%">
+        <GradientStop Offset="0" Color="#DE7A64" /><GradientStop Offset="0.62" Color="#AE3A2A" /><GradientStop Offset="0.7" Color="#74190F" /><GradientStop Offset="1" Color="#9C3222" />
+      </RadialGradientBrush>
+      <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#74190F" />
+      <SolidColorBrush x:Key="SliderTrackFill" Color="#B8965F" />
+      <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#9C7842" />
+
+      <!-- Scroll bars: a wooden rod. -->
+      <SolidColorBrush x:Key="ScrollBarTrackFill" Color="#50B8965F" />
+      <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="#70B8965F" />
+      <SolidColorBrush x:Key="ScrollBarPanningThumbBackground" Color="#8A6238" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#74491F" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#5A361E" />
+
+      <!-- The title bar of windows (WindowTitleBars.cs in 4.2; Avalonia draws it itself on Linux). -->
+      <SolidColorBrush x:Key="TitleBarBackgroundBrush" Color="#4A2F1D" />
+      <SolidColorBrush x:Key="TitleBarTextBrush" Color="#F3E6C8" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

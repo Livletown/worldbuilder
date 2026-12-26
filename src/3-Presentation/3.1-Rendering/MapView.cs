@@ -37,6 +37,12 @@ public sealed partial class MapView : Control
     /// <summary>How much one wheel notch zooms (1.2 = 20 % per notch).</summary>
     public const double ZoomPerNotch = 1.2;
 
+    /// <summary>The property behind <see cref="EmptyBrush"/>.</summary>
+    public static readonly StyledProperty<IBrush?> EmptyBrushProperty = AvaloniaProperty.Register<MapView, IBrush?>(nameof(EmptyBrush));
+
+    /// <summary>The property behind <see cref="NoValueBrush"/>.</summary>
+    public static readonly StyledProperty<IBrush?> NoValueBrushProperty = AvaloniaProperty.Register<MapView, IBrush?>(nameof(NoValueBrush));
+
     private readonly MapPainter painter = new MapPainter();
     private ProvinceShapes? shapes;
     private ProvincePicker? picker;
@@ -79,6 +85,20 @@ public sealed partial class MapView : Control
     public ProvinceShapes? Shapes
     {
         get { return shapes; }
+    }
+
+    /// <summary>What the parts of the view without a province look like; the interface gives the theme's (null: a pale grey).</summary>
+    public IBrush? EmptyBrush
+    {
+        get { return GetValue(EmptyBrushProperty); }
+        set { SetValue(EmptyBrushProperty, value); }
+    }
+
+    /// <summary>The flat colour of provinces without a value; the interface gives the theme's (null: a light grey).</summary>
+    public IBrush? NoValueBrush
+    {
+        get { return GetValue(NoValueBrushProperty); }
+        set { SetValue(NoValueBrushProperty, value); }
     }
 
     /// <summary>The lines of the shown map that belong to no province (drawn in their own colour).</summary>
@@ -224,6 +244,20 @@ public sealed partial class MapView : Control
     {
         mapLayer.InvalidateVisual();
         highlightLayer.InvalidateVisual();
+    }
+
+    /// <summary>Paints again when the theme changes the empty parts.</summary>
+    /// <param name="change">The property that changed.</param>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        base.OnPropertyChanged(change);
+        if (change.Property == EmptyBrushProperty || change.Property == NoValueBrushProperty)
+        {
+            painter.EmptyBrush = EmptyBrush;
+            painter.NoValueColour = (NoValueBrush as ISolidColorBrush)?.Color;
+            RedrawMap();
+        }
     }
 
     /// <inheritdoc/>

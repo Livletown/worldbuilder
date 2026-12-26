@@ -224,7 +224,7 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
             return;
         }
 
-        details.Children.Add(new TextBlock { Text = lineage.FullName, FontWeight = FontWeight.SemiBold, FontSize = 16 });
+        details.Children.Add(new TextBlock { Text = lineage.FullName, Classes = { "name" } });
         SectionTabs sections = new SectionTabs(shownSection);
         sections.Add("Dynasty", MakeFieldsArea(lineage));   // LineagesWindowFields.cs
         sections.Add("Family and members", MakeFamilyArea(lineage));   // LineagesWindowFamily.cs

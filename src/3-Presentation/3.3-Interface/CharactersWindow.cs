@@ -240,7 +240,7 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
             return;
         }
 
-        details.Children.Add(new TextBlock { Text = person.ShownName, FontWeight = FontWeight.SemiBold, FontSize = 16 });
+        details.Children.Add(new TextBlock { Text = person.ShownName, Classes = { "name" } });
         string? when = WhenShown(person);
         if (when != null)
         {
