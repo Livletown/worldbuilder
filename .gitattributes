@@ -2,3 +2,5 @@
 # LF even on Windows or macOS refuses to run them.
 * text=auto
 *.sh text eol=lf
+# Music is never text: no line-ending changes, no text differences.
+*.mp3 binary
