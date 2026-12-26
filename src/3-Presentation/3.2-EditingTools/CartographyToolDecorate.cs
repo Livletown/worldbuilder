@@ -24,7 +24,7 @@ public sealed partial class CartographyTool
             return;
         }
 
-        IReadOnlyList<DrawnSymbol> added = MapDecorator.Land(land, IsLand, Unit, AllDrawings(), random.Next());
+        IReadOnlyList<DrawnSymbol> added = MapDecorator.Land(land, IsLand, Unit, AllDrawings(), random.Next(), Options.Symbols);
         PutDecoration("Decorate the land", added);
     }
 
@@ -37,7 +37,7 @@ public sealed partial class CartographyTool
             return;
         }
 
-        IReadOnlyList<DrawnSymbol> added = MapDecorator.Sea(sheet, IsLand, Unit, AllDrawings(), random.Next());
+        IReadOnlyList<DrawnSymbol> added = MapDecorator.Sea(sheet, IsLand, Unit, AllDrawings(), random.Next(), Options.Symbols);
         PutDecoration("Decorate the sea", added);
     }
 

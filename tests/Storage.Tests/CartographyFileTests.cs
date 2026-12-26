@@ -43,6 +43,24 @@ public sealed class CartographyFileTests
     }
 
     [Fact]
+    public void Own_pictures_and_pen_lines_are_read_and_saved_back_the_same()
+    {
+        Map map = MapJsonReader.Read(Triangle("""
+            { "drawings": [
+              { "id": "a", "type": "symbol", "kind": "picture", "x": 1, "y": 2, "size": 3, "variant": 0, "picture": "symbol-1.png", "height": 2.5 },
+              { "id": "b", "type": "line", "kind": "pen", "size": 3, "points": [0, 0, 5, 5], "colour": "a newer colour", "filled": true } ] }
+            """));
+        DrawnSymbol own = Assert.IsType<DrawnSymbol>(map.Cartography.Find("a"));
+        Assert.Equal(("symbol-1.png", 2.5), (own.PictureFile, own.PictureHeight));
+        Assert.Equal("symbol-1.png", Assert.Single(map.PictureFileNames()));
+        DrawnLine line = Assert.IsType<DrawnLine>(map.Cartography.Find("b"));
+        Assert.Equal(("a newer colour", true), (line.Colour, line.Filled));
+        string saved = MapJsonWriter.Write(map);
+        Assert.Equal(saved, MapJsonWriter.Write(MapJsonReader.Read(saved)));
+        Assert.Equal(own, MapJsonReader.Read(saved).Cartography.Find("a"));
+    }
+
+    [Fact]
     public void A_map_that_never_used_the_layer_has_no_cartography_field()
     {
         Map map = MapJsonReader.Read(MinimalFiles.Triangle);
@@ -58,6 +76,8 @@ public sealed class CartographyFileTests
     [InlineData("""{ "drawings": [ { "id": "", "type": "symbol", "kind": "tree", "x": 1, "y": 1, "size": 1, "variant": 0 } ] }""", "cartography.drawings[0].id")]
     [InlineData("""{ "drawings": [ { "id": "a", "type": "line", "kind": "road", "size": 1, "points": [1, 2] } ] }""", "cartography.drawings[0]")]
     [InlineData("""{ "drawings": [ { "id": "a", "type": "line", "kind": "road", "size": 1, "points": [1, 2, 3, 4] }, { "id": "a", "type": "line", "kind": "road", "size": 1, "points": [1, 2, 3, 4] } ] }""", "used twice")]
+    [InlineData("""{ "drawings": [ { "id": "a", "type": "symbol", "kind": "picture", "x": 1, "y": 1, "size": 1, "variant": 0, "picture": "../secret.png" } ] }""", "cartography.drawings[0].picture")]
+    [InlineData("""{ "drawings": [ { "id": "a", "type": "symbol", "kind": "picture", "x": 1, "y": 1, "size": 1, "variant": 0, "picture": "a.png", "height": 0 } ] }""", "cartography.drawings[0].height")]
     [InlineData("""{ "drawings": [ 5 ] }""", "cartography.drawings[0]")]
     [InlineData("""[]""", "cartography")]
     public void Wrong_layers_are_refused_with_their_place(string layer, string place)

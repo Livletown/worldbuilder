@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Worldbuilder.Model.Cartography;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.InkDrawings;
@@ -89,10 +90,33 @@ public sealed partial class CartographyPainter
 
         PrepareColours();
         LastSymbolCount++;
+        if (symbol.PictureFile != null)
+        {
+            PaintPicture(context, symbol);
+            return;
+        }
 
         // On a small symbol the thinnest line gets thinner still, or a wood would become a black patch.
         double thinnest = InkPainter.FinestLine * Math.Clamp(pixels / 30, 0.45, 1);
         ink.PaintSymbol(context, symbol.Kind, symbol.Variant, new Point(symbol.Place.X, symbol.Place.Y), symbol.Size, symbol.Mirrored, thinnest / viewport.Scale);
+    }
+
+    // The user's own picture, standing on the symbol's place. One that was not found leaves the place empty.
+    private void PaintPicture(DrawingContext context, DrawnSymbol symbol)
+    {
+        Bitmap? picture = OwnPictures?.Find(symbol.PictureFile);
+        if (picture == null)
+        {
+            return;
+        }
+
+        double height = symbol.Size * symbol.PictureHeight;
+        Matrix place = new Matrix(symbol.Mirrored ? -1 : 1, 0, 0, 1, symbol.Place.X, symbol.Place.Y);
+        using (context.PushTransform(place))
+        using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality }))
+        {
+            context.DrawImage(picture, new Rect(-symbol.Size / 2, -height, symbol.Size, height));
+        }
     }
 
     /// <summary>Paints one drawn line, in map units.</summary>

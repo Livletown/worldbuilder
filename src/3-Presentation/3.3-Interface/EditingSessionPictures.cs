@@ -2,10 +2,10 @@
 //
 // WHAT: another part of the EditingSession class ("partial class"): the
 // characters' portraits (format 1.29), and all the pictures of the open map
-// together (flags and portraits), as the files need them:
+// together (flags, portraits, own symbols), as the files need them:
 //   - PortraitOf: the portrait of a character, for the Characters window,
 //     the family tree and the state panel;
-//   - ImportPortrait: keeps a picture the user chose;
+//   - ImportPortrait, ImportOwnPicture: keep a picture the user chose;
 //   - PictureBytes and KeepPictures: every picture's bytes, to save a map
 //     and after opening one.
 //
@@ -15,7 +15,9 @@
 using System;
 using System.Collections.Generic;
 using Avalonia.Media.Imaging;
+using Worldbuilder.Model.Cartography;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Rendering;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -25,6 +27,9 @@ public sealed partial class EditingSession
 {
     /// <summary>The portraits known in this session, by file name.</summary>
     public PortraitPictures Portraits { get; } = new PortraitPictures();
+
+    /// <summary>The user's own pictures for the Cartography layer known in this session, by file name (format 1.32).</summary>
+    public PortraitPictures OwnPictures { get; } = new PortraitPictures(CartographyPainter.LargestOwnPicture);
 
     /// <summary>The portrait of a character.</summary>
     /// <param name="characterId">The character's ID.</param>
@@ -57,7 +62,24 @@ public sealed partial class EditingSession
         return Portraits.TryAdd(name, bytes) && Portraits.Find(name) != null ? name : null;
     }
 
-    /// <summary>The bytes of every picture known in this session (flags and portraits), by file name, for a save.</summary>
+    /// <summary>Keeps a picture chosen by the user as a symbol, under the name made from its content (OwnPicture.NameFor).</summary>
+    /// <param name="bytes">The picture file's bytes.</param>
+    /// <param name="ending">Its ending with the dot, such as ".png" (any letter case).</param>
+    /// <returns>The picture's file name, or null when it is not a PNG or JPEG picture this app can show.</returns>
+    public string? ImportOwnPicture(byte[] bytes, string ending)
+    {
+        ArgumentNullException.ThrowIfNull(bytes);
+        ArgumentNullException.ThrowIfNull(ending);
+        if (!OwnPicture.IsFileName("symbol" + ending))
+        {
+            return null;
+        }
+
+        string name = OwnPicture.NameFor(bytes, ending);
+        return OwnPictures.TryAdd(name, bytes) && OwnPictures.Find(name) != null ? name : null;
+    }
+
+    /// <summary>The bytes of every picture known in this session (flags, portraits, own symbols), by file name, for a save.</summary>
     /// <returns>A new dictionary.</returns>
     public Dictionary<string, byte[]> PictureBytes()
     {
@@ -67,16 +89,22 @@ public sealed partial class EditingSession
             all[portrait.Key] = portrait.Value;
         }
 
+        foreach (KeyValuePair<string, byte[]> own in OwnPictures.Bytes)
+        {
+            all[own.Key] = own.Value;
+        }
+
         return all;
     }
 
-    /// <summary>Keeps the pictures read from a file, each as what the file's book uses it for (a flag, a portrait).</summary>
-    /// <param name="book">The characters and flags read with the pictures.</param>
+    /// <summary>Keeps the pictures read from a file, each as what the file uses it for (a flag, a portrait, a symbol).</summary>
+    /// <param name="map">The map read with the pictures.</param>
     /// <param name="pictures">File name to bytes.</param>
-    public void KeepPictures(CharacterBook book, IReadOnlyDictionary<string, byte[]> pictures)
+    public void KeepPictures(MapDocument map, IReadOnlyDictionary<string, byte[]> pictures)
     {
-        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(pictures);
+        CharacterBook book = map.Characters;
         Dictionary<string, byte[]> flagPictures = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         foreach (string name in book.FlagFileNames())
         {
@@ -94,6 +122,20 @@ public sealed partial class EditingSession
                 Portraits.TryAdd(name, bytes);
             }
         }
+
+        foreach (string name in map.Cartography.PictureFileNames())
+        {
+            if (pictures.TryGetValue(name, out byte[]? bytes))
+            {
+                OwnPictures.TryAdd(name, bytes);
+            }
+        }
+
+        // The layer and its panel were shown before the pictures were known.
+        if (OwnPictures.Bytes.Count > 0)
+        {
+            RefreshCartography();
+        }
     }
 
     /// <summary>How many different pictures the map names that this session does not know (file missing, or not a picture). A portrait damaged further on is not counted: that shows only when it is drawn.</summary>
@@ -102,6 +144,7 @@ public sealed partial class EditingSession
     {
         CharacterBook book = Editor.Characters;
         return book.FlagFileNames().FindAll(name => Flags.Find(name) == null).Count
-            + book.PortraitFileNames().FindAll(name => !Portraits.Bytes.ContainsKey(name)).Count;
+            + book.PortraitFileNames().FindAll(name => !Portraits.Bytes.ContainsKey(name)).Count
+            + Editor.Cartography.PictureFileNames().FindAll(name => !OwnPictures.Bytes.ContainsKey(name)).Count;
     }
 }

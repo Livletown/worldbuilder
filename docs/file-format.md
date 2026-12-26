@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.31
+# Worldbuilder map file format, version 1.32
 
 A map is a JSON text, readable in any text editor (design decision 8). It is
 kept in one of three kinds of files (section 5): alone in a `.map.json` file,
@@ -801,8 +801,14 @@ layer was never used.
   - `symbol`: `kind` (`mountain`, `tree`, `castle`...: the list is
     `SymbolKind.cs` in subset 1.14), `x`, `y` (the middle of its foot; an
     ornament's centre), `size` (its width), `variant` (which of the drawings
-    of its kind), `mirrored` (`true`, or left out);
-  - `line`: `kind` (`road`, `path`, `river`, `route`, `wall`, `cliff`),
+    of its kind), `mirrored` (`true`, or left out). Since 1.32, the kind
+    `picture` shows the user's own picture: `picture` is its file name
+    (`symbol-` and 12 letters, `.png`, `.jpg` or `.jpeg`; kept like a
+    portrait, 2.13), `height` its height compared with its width;
+  - `line`: `kind` (`road`, `path`, `river`, `route`, `wall`, `cliff` and,
+    since 1.32, `pen`: exactly what the hand drew, with the optional `colour`
+    (`ink`, `red`, `green`, `blue`, `gold`, `brown`; an unknown one is drawn
+    in ink) and `filled` (`true` for a closed, coloured shape)),
     `points` (x, y pairs, at least 2), `size` (the width of a mountain when it
     was drawn: its thickness follows);
   - `text`: `text`, `style` (`roman`, `italic` or `gothic`), `x`, `y` (its
@@ -819,7 +825,7 @@ layer was never used.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.31`), even after opening
+- An app always saves in its own version (today `1.32`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -912,11 +918,15 @@ layer was never used.
   and lineages; a 1.29 app keeps them as unknown fields, unchanged.
   1.31 (0.64.0) adds the optional `cartography`; a 1.30 app keeps it as an
   unknown field, unchanged, and shows the map without its drawings.
+  1.32 (0.67.0) adds the optional `picture` and `height` of symbols, `colour`
+  and `filled` of lines, and new kinds; a 1.31 app keeps them unchanged and
+  does not draw them. Known limit: "Save as" of a text map into another
+  folder in a 1.31 app does not copy the pictures (a `.worldmap` keeps them).
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.31) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.32) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists
@@ -984,7 +994,7 @@ be written clockwise or anticlockwise.
 **One-file maps (`.worldmap`, since 0.65.0).** An ordinary zip file holding
 `map.json` (the text described here, unchanged) and every picture the map
 names, under the name the map gives it: `background-` and 12 letters of the
-picture's fingerprint for background images, `flag-...` and `portrait-...`
+picture's fingerprint for background images, `flag-...`, `portrait-...` and `symbol-...`
 as before. There are no folders inside. PNG and JPEG pictures are stored as
 they are, texts are compressed. The app recognises the file by its first four
 bytes (`50 4B 03 04`), whatever its name; renamed to `.zip`, any computer
@@ -992,7 +1002,7 @@ opens it. Every part is compared with its checksum: a damaged `map.json` is
 refused, a damaged or missing picture does not stop the map from opening.
 A part the app does not know is kept as it is when the map is saved, so a
 later version may add new kinds of parts, under names that do not begin with
-`background-`, `flag-` or `portrait-` (such a part is dropped once the map no
+`background-`, `flag-`, `portrait-` or `symbol-` (such a part is dropped once the map no
 longer names it). Parts inside folders are ignored. Limit: 1.5 GB in all once
 unpacked; a flag or portrait over 10 MB is kept but not shown.
 Apps before 0.65.0 refuse these files; "Save as" still writes the two older

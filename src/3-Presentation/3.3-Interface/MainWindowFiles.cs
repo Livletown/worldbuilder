@@ -239,8 +239,8 @@ public sealed partial class MainWindow
         StartSession(editor, content.ImageBytes, content.OtherImageBytes);
         keptParts = content.KeptParts;
 
-        // The flags (format 1.20) and portraits (format 1.29); bytes that are not a picture are not kept.
-        session!.KeepPictures(content.Map.Characters, content.PictureBytes);
+        // The flags (format 1.20), portraits (format 1.29) and own symbols (format 1.32); bytes that are not a picture are not kept.
+        session!.KeepPictures(content.Map, content.PictureBytes);
         if (editor.Map.ProvinceCount == 0)
         {
             // Nothing to fit the view on: show the background, or the usual area.
@@ -252,13 +252,13 @@ public sealed partial class MainWindow
         StatusText.Text = $"{editor.Map.ProvinceCount:N0} provinces";
     }
 
-    // " 2 pictures (flags or portraits) were not found..." (or "" when the map has all its pictures).
+    // " 2 pictures were not found..." (or "" when the map has all its pictures).
     private string MissingPicturesNote()
     {
         int missing = session == null ? 0 : session.CountMissingPictures();
         return missing == 0
             ? ""
-            : " " + missing + (missing == 1 ? " picture (flag or portrait) was" : " pictures (flags or portraits) were") + " not found or could not be shown.";
+            : " " + missing + (missing == 1 ? " picture was" : " pictures were") + " not found or could not be shown.";
     }
 
     // A new map in the window: no file yet, nothing unsaved, nothing to

@@ -40,11 +40,15 @@ internal static class CartographyJson
     private const string AngleField = "angle";
     private const string Bend = "bend";
     private const string Spacing = "spacing";
+    private const string Picture = "picture";
+    private const string HeightField = "height";
+    private const string Colour = "colour";
+    private const string Filled = "filled";
     private const string Symbol = "symbol";
     private const string Line = "line";
 
-    private static readonly string[] KnownInSymbol = { FieldNames.Id, TypeField, KindField, FieldNames.X, FieldNames.Y, SizeField, Variant, Mirrored };
-    private static readonly string[] KnownInLine = { FieldNames.Id, TypeField, KindField, SizeField, PointsField };
+    private static readonly string[] KnownInSymbol = { FieldNames.Id, TypeField, KindField, FieldNames.X, FieldNames.Y, SizeField, Variant, Mirrored, Picture, HeightField };
+    private static readonly string[] KnownInLine = { FieldNames.Id, TypeField, KindField, SizeField, PointsField, Colour, Filled };
     private static readonly string[] KnownInText = { FieldNames.Id, TypeField, TextField, StyleField, FieldNames.X, FieldNames.Y, SizeField, AngleField, Bend, Spacing };
     private static readonly string[] LetterWords = { "roman", "italic", "gothic" };
 
@@ -134,12 +138,28 @@ internal static class CartographyJson
                         writer.WriteBoolean(Mirrored, true);
                     }
 
+                    if (symbol.PictureFile != null)
+                    {
+                        writer.WriteString(Picture, symbol.PictureFile);  // format 1.32
+                        writer.WriteNumber(HeightField, symbol.PictureHeight);
+                    }
+
                     break;
                 case DrawnLine line:
                     writer.WriteString(TypeField, Line);
                     writer.WriteString(KindField, line.Kind);
                     writer.WriteNumber(SizeField, line.Size);
                     MapJsonWriter.WritePositions(writer, PointsField, line.Points);
+                    if (line.Colour != null)
+                    {
+                        writer.WriteString(Colour, line.Colour);  // format 1.32
+                    }
+
+                    if (line.Filled)
+                    {
+                        writer.WriteBoolean(Filled, true);
+                    }
+
                     break;
                 case DrawnText text:
                     writer.WriteString(TypeField, TextField);
@@ -194,8 +214,7 @@ internal static class CartographyJson
         switch (type)
         {
             case Symbol:
-                return new DrawnSymbol(id, entry.Text(KindField), ReadPlace(entry), size, entry.WholeNumber(Variant),
-                    entry.Has(Mirrored) && entry.TrueOrFalse(Mirrored), entry.Extras(KnownInSymbol));
+                return ReadSymbol(entry, id, size);
             case Line:
                 List<Position> points = entry.Positions(PointsField);
                 if (points.Count < 2)
@@ -204,7 +223,11 @@ internal static class CartographyJson
                     return null;
                 }
 
-                return new DrawnLine(id, entry.Text(KindField), points, size, entry.Extras(KnownInLine));
+                return new DrawnLine(id, entry.Text(KindField), points, size, entry.Extras(KnownInLine))
+                {
+                    Colour = entry.Has(Colour) ? entry.Text(Colour) : null,
+                    Filled = entry.Has(Filled) && entry.TrueOrFalse(Filled),
+                };
             case TextField:
                 int style = CartographyLookJson.WordAt(entry, StyleField, LetterWords, 0);
                 return new DrawnText(id, entry.Text(TextField), (LetterStyle)style, ReadPlace(entry), size,
@@ -213,6 +236,31 @@ internal static class CartographyJson
                 problems.Add(entry.Path + ": \"type\" must be \"symbol\", \"line\" or \"text\"");
                 return null;
         }
+    }
+
+    private static DrawnSymbol ReadSymbol(JsonFieldReader entry, string id, double size)
+    {
+        DrawnSymbol symbol = new DrawnSymbol(id, entry.Text(KindField), ReadPlace(entry), size, entry.WholeNumber(Variant),
+            entry.Has(Mirrored) && entry.TrueOrFalse(Mirrored), entry.Extras(KnownInSymbol));
+        if (!entry.Has(Picture))
+        {
+            return symbol;
+        }
+
+        // The user's own picture (format 1.32). Its name becomes part of a path, so it is checked.
+        string file = entry.Text(Picture);
+        double height = entry.Has(HeightField) ? entry.Number(HeightField) : 1;
+        if (!OwnPicture.IsFileName(file))
+        {
+            entry.AddProblem(Picture, "must be the name of a .png, .jpg or .jpeg file, without a folder");
+        }
+
+        if (!(height > 0))
+        {
+            entry.AddProblem(HeightField, "must be greater than 0");
+        }
+
+        return symbol with { PictureFile = file, PictureHeight = height };
     }
 
     private static Position ReadPlace(JsonFieldReader entry)

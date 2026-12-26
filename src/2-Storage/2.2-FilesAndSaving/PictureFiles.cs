@@ -5,7 +5,9 @@
 // each under the name the map gives it, such as "flag-3f9a0c1d2e4b.svg" or
 // "portrait-0b1c2d3e4f5a.png" (StateFlag.NameFor and
 // CharacterPortrait.NameFor, subset 1.9: the kind and 12 letters of the
-// picture's SHA-256 fingerprint). Both kinds follow the same rules.
+// picture's SHA-256 fingerprint). Both kinds follow the same rules, and so do
+// the user's own symbols on the Cartography layer (format 1.32,
+// "symbol-...", OwnPicture.NameFor, subset 1.14).
 //
 // WHY BESIDE: the spec (decision 8c) handles flags like background images
 // (BackgroundFiles.cs): the map file stays small plain text and each picture
@@ -51,11 +53,11 @@ namespace Worldbuilder.Storage.FilesAndSaving;
 /// <summary>Writes and reads flag pictures and portraits beside map files (see the file header).</summary>
 public static class PictureFiles
 {
-    // A picture's file name as the app makes it (StateFlag.NameFor, CharacterPortrait.NameFor).
-    private static readonly Regex AppMadeName = new Regex(@"(?:flag|portrait)-[0-9a-f]{12}\.(?:svg|png|jpg|jpeg)", RegexOptions.CultureInvariant);
+    // A picture's file name as the app makes it (StateFlag.NameFor, CharacterPortrait.NameFor, OwnPicture.NameFor).
+    private static readonly Regex AppMadeName = new Regex(@"(?:flag|portrait|symbol)-[0-9a-f]{12}\.(?:svg|png|jpg|jpeg)", RegexOptions.CultureInvariant);
 
     /// <summary>
-    /// Writes beside the map file every flag and portrait whose bytes are known
+    /// Writes beside the map file every flag, portrait and own symbol whose bytes are known
     /// (one whose picture was not found when opening is left as it is).
     /// </summary>
     /// <param name="content">The map and its pictures' bytes.</param>
@@ -125,6 +127,7 @@ public static class PictureFiles
 
         List<string> pictures = new List<string>(Directory.GetFiles(folder, "flag-*"));
         pictures.AddRange(Directory.GetFiles(folder, "portrait-*"));
+        pictures.AddRange(Directory.GetFiles(folder, "symbol-*"));
         foreach (string path in pictures)
         {
             string name = Path.GetFileName(path);
@@ -175,7 +178,7 @@ public static class PictureFiles
         }
     }
 
-    /// <summary>Reads, from the map file's folder, the picture of every flag and portrait the map names.</summary>
+    /// <summary>Reads, from the map file's folder, the picture of every flag, portrait and own symbol the map names.</summary>
     /// <param name="map">The map, just opened.</param>
     /// <param name="mapFilePath">The map file's path.</param>
     /// <returns>File name to the bytes read; a file that cannot be read is left out (the map opens without that picture).</returns>
@@ -185,7 +188,7 @@ public static class PictureFiles
         ArgumentNullException.ThrowIfNull(mapFilePath);
         Dictionary<string, byte[]> found = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         string folder = FolderOf(mapFilePath);
-        foreach (string name in map.Characters.PictureFileNames())
+        foreach (string name in map.PictureFileNames())
         {
             byte[]? bytes = ReadOne(Path.Combine(folder, name));
             if (bytes != null)

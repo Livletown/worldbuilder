@@ -31,5 +31,45 @@
   <string>12.0</string>
   <key>NSHighResolutionCapable</key>
   <true/>
+  <!-- Double-clicking a .worldmap file opens it in the app (0.67.0). First,
+       what such a file is; then, that this app edits it. "Owner" = the app
+       that made the kind of file. The app receives the file in App.axaml.cs. -->
+  <key>UTExportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>io.github.livletown.worldbuilder.worldmap</string>
+      <key>UTTypeDescription</key>
+      <string>Worldbuilder map</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.data</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>worldmap</string>
+        </array>
+      </dict>
+    </dict>
+  </array>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Worldbuilder map</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Owner</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>worldbuilder</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>io.github.livletown.worldbuilder.worldmap</string>
+      </array>
+    </dict>
+  </array>
 </dict>
 </plist>

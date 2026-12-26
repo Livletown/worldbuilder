@@ -24,6 +24,7 @@ internal sealed partial class SvgCartographyWriter
 
     // The drawings of symbols already written in the file.
     private readonly HashSet<string> written = new HashSet<string>(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> pictureIds = new Dictionary<string, string>(StringComparer.Ordinal);
     private int bentTexts;
 
     private ICityColouring? cityColours;
@@ -86,6 +87,12 @@ internal sealed partial class SvgCartographyWriter
     {
         foreach (DrawnSymbol symbol in symbols)
         {
+            if (symbol.PictureFile != null)
+            {
+                WritePicture(symbol);
+                continue;
+            }
+
             IReadOnlyList<InkStroke> strokes = SymbolDrawings.For(symbol.Kind, symbol.Variant);
             if (strokes.Count == 0)
             {
@@ -116,6 +123,29 @@ internal sealed partial class SvgCartographyWriter
                 .Append(" 0 0 ").Append(size).Append(' ').Append(SvgText.Number(symbol.Place.X, decimals)).Append(' ')
                 .Append(SvgText.Number(symbol.Place.Y, decimals)).Append(")\"/>\n");
         }
+    }
+
+    // The user's own picture: written once at width 1, standing on (0, 0), then copied.
+    private void WritePicture(DrawnSymbol symbol)
+    {
+        string file = symbol.PictureFile!;
+        if (ownPictures == null || !ownPictures.Bytes.TryGetValue(file, out byte[]? bytes))
+        {
+            return;  // its file was not found: nothing to show, as on screen
+        }
+
+        if (!pictureIds.TryGetValue(file, out string? id))
+        {
+            id = "wb-own-" + Whole(pictureIds.Count);
+            pictureIds.Add(file, id);
+            string type = file.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "png" : "jpeg";
+            svg.Append("<defs><image id=\"").Append(id).Append("\" x=\"-0.5\" y=\"-1\" width=\"1\" height=\"1\" preserveAspectRatio=\"none\" xlink:href=\"data:image/")
+                .Append(type).Append(";base64,").Append(Convert.ToBase64String(bytes)).Append("\"/></defs>\n");
+        }
+
+        svg.Append("<use xlink:href=\"#").Append(id).Append("\" transform=\"matrix(").Append(symbol.Mirrored ? "-" : "").Append(SvgText.Number6(symbol.Size))
+            .Append(" 0 0 ").Append(SvgText.Number6(symbol.Size * symbol.PictureHeight)).Append(' ').Append(SvgText.Number(symbol.Place.X, decimals)).Append(' ')
+            .Append(SvgText.Number(symbol.Place.Y, decimals)).Append(")\"/>\n");
     }
 
     // A dot and a name, as CartographyPainter.PaintCity.
@@ -184,9 +214,14 @@ internal sealed partial class SvgCartographyWriter
     }
 
     // The fonts the texts use, inside the file (their free licence, the OFL, allows it).
-    private void WriteFonts()
+    private void WriteFonts(bool legendShown)
     {
         HashSet<LetterStyle> used = new HashSet<LetterStyle>();
+        if (legendShown)
+        {
+            used.Add(LetterStyle.Roman);  // LegendStyle.cs
+        }
+
         foreach (DrawnText text in sheet.Texts)
         {
             used.Add(text.Style);

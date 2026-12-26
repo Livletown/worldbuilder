@@ -103,6 +103,7 @@ public sealed partial class CartographyTool
                 DrawnText => double.MaxValue,
                 DrawnSymbol { IsCentred: true } => double.MinValue / 2,
                 DrawnSymbol symbol => symbol.Place.Y,
+                DrawnLine { Filled: true } => double.MinValue / 3,  // a road across a lake can still be clicked
                 _ => double.MinValue / 4,
             };
             if (rank >= bestRank)
@@ -128,6 +129,11 @@ public sealed partial class CartographyTool
         }
 
         if (drawing is not DrawnLine line)
+        {
+            return true;
+        }
+
+        if (line.Filled && PolygonMath.Contains(new[] { line.Points }, where))
         {
             return true;
         }

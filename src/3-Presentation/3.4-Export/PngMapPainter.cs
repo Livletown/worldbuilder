@@ -32,18 +32,6 @@ namespace Worldbuilder.Presentation.Export;
 /// <summary>Makes PNG pictures of the map (see the file header).</summary>
 public static class PngMapPainter
 {
-    /// <summary>The colour of the legend's text: the same dark grey as the window's legend box.</summary>
-    public static readonly Color TextColour = Color.FromRgb(0x1E, 0x22, 0x26);
-
-    /// <summary>The paler colour of the legend's notes and counts.</summary>
-    public static readonly Color FaintTextColour = Color.FromRgb(0x6A, 0x6E, 0x72);
-
-    /// <summary>The legend box's background: nearly opaque white, as on screen.</summary>
-    public static readonly Color LegendBackground = Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF);
-
-    /// <summary>The legend box's edge.</summary>
-    public static readonly Color LegendEdge = Color.FromRgb(0xC8, 0xCD, 0xD2);
-
     /// <summary>Makes the bytes of a .png file of the map at one date.</summary>
     /// <param name="scene">What the picture is made from.</param>
     /// <param name="settings">The width, the area and the extras (the SVG-only settings are ignored).</param>
@@ -84,7 +72,7 @@ public static class PngMapPainter
             else
             {
                 // The same order as on screen: paper, the pale map, drawings, names.
-                CartographyPainter cartography = new CartographyPainter(sheet);
+                CartographyPainter cartography = new CartographyPainter(sheet) { OwnPictures = scene.OwnPictures };
                 cartography.PaintUnder(context, layout.Viewport, screen);
                 painter.OnPaper = true;
                 using (context.PushOpacity(sheet.Look.MapStrength / 100))
@@ -103,8 +91,8 @@ public static class PngMapPainter
 
             if (settings.ShowLegend)
             {
-                LegendLayout legend = LegendLayout.For(scene.LegendAt(dateId), scene.DateLabel(dateId), layout.ScreenPixelsHigh);
-                PaintLegend(context, legend);
+                LegendLayout legend = LegendLayout.For(scene.LegendAt(dateId), scene.DateLabel(dateId), LegendStyle.RoomIn(layout, sheet), LegendStyle.For(sheet));
+                LegendPainter.Paint(context, legend);
             }
         }
 
@@ -134,44 +122,5 @@ public static class PngMapPainter
         return new MapFeatures(
             settings.ShowRivers ? features.Rivers : new River[0],
             settings.ShowCities ? features.Cities : new City[0]);
-    }
-
-    // Draws a laid-out legend: the box, the gradient, the squares, then the texts.
-    private static void PaintLegend(DrawingContext context, LegendLayout legend)
-    {
-        Rect box = new Rect(legend.BoxX, legend.BoxY, legend.BoxWidth, legend.BoxHeight);
-        context.DrawRectangle(new SolidColorBrush(LegendBackground), new Pen(new SolidColorBrush(LegendEdge), 1), box, 4, 4);
-        if (legend.Gradient != null)
-        {
-            LinearGradientBrush gradient = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(1, 0.5, RelativeUnit.Relative),
-            };
-            gradient.GradientStops.Add(new GradientStop(ToColour(legend.Gradient.Low), 0));
-            gradient.GradientStops.Add(new GradientStop(ToColour(legend.Gradient.High), 1));
-            context.DrawRectangle(gradient, null, new Rect(legend.Gradient.X, legend.Gradient.Y, LegendLayout.GradientWidth, LegendLayout.GradientHeight));
-        }
-
-        Pen squareEdge = new Pen(new SolidColorBrush(MapPainter.BorderColour), 1);
-        foreach (LegendSquare square in legend.Squares)
-        {
-            Color fill = square.Colour == null ? AttributeColouring.NoValueColour : ToColour(square.Colour.Value);
-            context.DrawRectangle(new SolidColorBrush(fill), squareEdge, new Rect(square.X, square.Y, LegendLayout.SquareSide, LegendLayout.SquareSide));
-        }
-
-        IBrush ink = new SolidColorBrush(TextColour);
-        IBrush faintInk = new SolidColorBrush(FaintTextColour);
-        foreach (LegendText text in legend.Texts)
-        {
-            FormattedText drawn = LegendLayout.MakeText(text.Text, text.Size, text.Bold, text.Faint ? faintInk : ink);
-            double left = text.Anchor == TextAnchor.End ? text.X - drawn.Width : text.X;
-            context.DrawText(drawn, new Point(left, text.Top));
-        }
-    }
-
-    private static Color ToColour(MapColour colour)
-    {
-        return Color.FromRgb(colour.Red, colour.Green, colour.Blue);
     }
 }

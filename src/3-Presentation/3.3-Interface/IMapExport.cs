@@ -18,6 +18,7 @@ using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.Labels;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
+using Worldbuilder.Presentation.Rendering;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -85,6 +86,9 @@ public sealed record MapExportRequest(
 
     /// <summary>The Cartography layer as shown on screen (format 1.31); drawn only when its look says "shown".</summary>
     public CartographyBook Cartography { get; init; } = CartographyBook.Empty;
+
+    /// <summary>The user's own pictures the layer's symbols may show, or null for none.</summary>
+    public PortraitPictures? OwnPictures { get; init; }
 }
 
 /// <summary>Exports the map as an SVG or PNG file (see the file header).</summary>

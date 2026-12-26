@@ -14,6 +14,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Worldbuilder.Model.Cartography;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
@@ -180,6 +181,30 @@ public sealed class MapPackageTests : IDisposable
         await MapFileStore.SaveWithImageAsync(none, path);
         using ZipArchive last = ZipFile.OpenRead(path);
         Assert.Equal(new[] { "map.json", "seal-1.png" }, last.Entries.Select(part => part.FullName));
+    }
+
+    [Fact]
+    public async Task An_own_symbol_is_kept_in_one_file_and_beside_a_text_map()
+    {
+        string name = OwnPicture.NameFor(Face, ".png");
+        MapEditor editor = new MapEditor(TestMaps.Triangle());
+        editor.Execute(new ChangeDrawingsCommand("Draw", new Drawing[] { SymbolKind.OfPicture(name, "Oracle", 1.5).At(new Position(1, 1), 5, 0) }));
+        MapWithImage content = new MapWithImage(editor.ToDocument(), null, null, new Dictionary<string, byte[]> { [name] = Face, ["symbol-unused.png"] = Cross });
+        foreach (string file in new[] { "a.worldmap", "b.map.json" })
+        {
+            string path = Path.Combine(folder, file);
+            await MapFileStore.SaveWithImageAsync(content, path);
+            MapWithImage opened = await MapFileStore.LoadWithImageAsync(path);
+            Assert.Equal(Face, Assert.Single(opened.PictureBytes).Value);
+
+            // The symbol erased: its picture leaves the one file.
+            MapWithImage erased = new MapWithImage(TestMaps.Triangle(), null) { KeptParts = opened.KeptParts };
+            await MapFileStore.SaveWithImageAsync(erased, path);
+            Assert.Empty((await MapFileStore.LoadWithImageAsync(path)).PictureBytes);
+        }
+
+        using ZipArchive zip = ZipFile.OpenRead(Path.Combine(folder, "a.worldmap"));
+        Assert.Single(zip.Entries);
     }
 
     [Fact]

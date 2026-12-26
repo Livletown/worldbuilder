@@ -27,6 +27,9 @@ public enum CartographyAction
     /// <summary>A line while dragging: a road, a wall...</summary>
     Line,
 
+    /// <summary>Exactly what the hand draws while dragging.</summary>
+    Pen,
+
     /// <summary>A text where one clicks.</summary>
     Text,
 
@@ -43,8 +46,17 @@ public sealed class CartographyOptions
     /// <summary>What a click does.</summary>
     public CartographyAction Action { get; set; } = CartographyAction.Stamp;
 
-    /// <summary>The symbols drawn, at least one; the brush and Fill mix them.</summary>
+    /// <summary>The symbols drawn; the brush and Fill mix them. Empty only while the user's own pictures are chosen and there is none yet.</summary>
     public IReadOnlyList<SymbolKind> Kinds { get; set; } = new[] { SymbolKind.Find("mountain")! };
+
+    /// <summary>The style "Decorate all" draws in; the user's own pictures have none, so it then uses the 1600s.</summary>
+    public SymbolStyle Symbols { get; set; } = SymbolStyle.Engraved;
+
+    /// <summary>The colour of the pen (PenColour.cs).</summary>
+    public string PenColourId { get; set; } = PenColour.All[0].Id;
+
+    /// <summary>True when what the pen draws is closed and filled with its colour.</summary>
+    public bool PenFilled { get; set; }
 
     /// <summary>The kind of line.</summary>
     public string LineKindId { get; set; } = "road";

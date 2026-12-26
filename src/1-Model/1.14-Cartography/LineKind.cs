@@ -26,6 +26,9 @@ public sealed record LineKind(string Id, string Name)
         new("cliff", "Cliff"),
     };
 
+    /// <summary>The line of the pen: exactly what the hand drew. It is not in <see cref="All"/>, since it has an action of its own.</summary>
+    public static readonly LineKind Pen = new LineKind("pen", "Pen line");
+
     /// <summary>Finds a kind by its ID.</summary>
     /// <param name="id">For example "road".</param>
     /// <returns>The kind, or null when this app does not know it.</returns>
@@ -39,6 +42,6 @@ public sealed record LineKind(string Id, string Name)
             }
         }
 
-        return null;
+        return string.Equals(Pen.Id, id, StringComparison.Ordinal) ? Pen : null;
     }
 }

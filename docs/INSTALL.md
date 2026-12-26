@@ -33,6 +33,9 @@ unzip it anywhere, and open `Worldbuilder.exe`.
 - **Save** (Ctrl+S, Cmd+S on Mac) keeps your map in **one file** ending in
   `.worldmap` (since 0.65.0), with its background images, flags and
   portraits inside. To share a map, send that file.
+- **Double-click** a `.worldmap` file to open it (since 0.67.0; on Windows,
+  only with the installer, not with the portable zip). On Windows the map
+  opens in a new window; on a Mac, in the open one.
 - Maps made before 0.65.0 (`.map.json`, `.map.json.gz`) open as before, and
   Save keeps them as they are. **Save as...** turns one into a `.worldmap`.
 - **Save as...** also offers the two older kinds, for a friend whose app is

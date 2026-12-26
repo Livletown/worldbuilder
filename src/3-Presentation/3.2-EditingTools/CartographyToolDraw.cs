@@ -36,7 +36,7 @@ public sealed partial class CartographyTool
         if (nextStamp == null)
         {
             SymbolKind kind = Options.Kinds[random.Next(Options.Kinds.Count)];
-            nextStamp = new DrawnSymbol(StableIds.NewDrawingId(), kind.Id, where, kind.Size * Options.Size * Unit, random.Next(1000), false, ExtraFields.None);
+            nextStamp = kind.At(where, kind.Size * Options.Size * Unit, random.Next(1000));
         }
 
         // An ornament has its centre under the cursor; a symbol, its middle.
