@@ -4,7 +4,7 @@
 // and one button per track (title, author, length). A click plays it.
 //
 // WHY IT SCROLLS BY ITSELF: with dozens of tracks, the one that plays would
-// often be out of sight when the player is opened.
+// often be out of sight when the player is opened or the track changes.
 
 using System;
 using System.Collections.Generic;

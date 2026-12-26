@@ -30,13 +30,18 @@ or CC0 (all the others: public domain, credited anyway).
 ## What is not done
 - Playing one heading only, or one's own MP3 files.
 - Alexander Nakarada's music (also CC BY 4.0): his files could not be reached.
-- Four pieces (Lord of the Land, for example) stay a little quieter:
+- Four pieces (Lord of the Land, for example) stay up to 4.6 decibels quieter:
   louder, their peaks would crackle.
 
 ## Tests
 The tests of 0.60.0 now cover the 48 files (present, credited, read to the
 end at the right speed). New: the list opens at the track that plays; the
 credits name every author and fit on a small screen.
+
+## Review (separate session, without the writer's context)
+11 findings, no blocking bug, all fixed: the credits now say which pieces were
+changed; long texts scroll with the keyboard and can be copied; the list
+follows the track that plays; stricter tests of credits, licences and moods.
 
 ## What to try in the app
 1. "Music": scroll the list, click a track of each heading.

@@ -9,7 +9,8 @@
 // broadcasting standard EBU R128, in LUFS). All tracks are brought down to
 // the level of Ethereal Relaxation, -18.4 LUFS: a track at -13.0 is 5.4
 // decibels louder, so its factor is 10 to the power (-5.4 / 20) = 0.54.
-// Quieter tracks were made louder in the file itself, as far as possible.
+// Tracks more than 1 decibel quieter were made louder in the file itself, as
+// far as their loudest moment allows (Lord of the Land stays 4.6 lower).
 
 using System;
 using System.Collections.Generic;
@@ -69,7 +70,7 @@ public static class MusicTracks
         new MusicTrack("hymn-to-the-dawn.mp3", "Hymn To The Dawn", MusicAuthors.ScottBuckley, Adventure, new TimeSpan(0, 6, 58), 0.65),
         new MusicTrack("exploration.mp3", "Exploration", MusicAuthors.RandomMind, Adventure, new TimeSpan(0, 3, 56), 1),
         new MusicTrack("skye-cuillin.mp3", "Skye Cuillin", MusicAuthors.KevinMacLeod, Adventure, new TimeSpan(0, 3, 13), 0.60),
-        new MusicTrack("echoes-of-home.mp3", "Echoes of Home", MusicAuthors.ScottBuckley, Adventure, new TimeSpan(0, 4, 52), 0.68),
+        new MusicTrack("echoes-of-home.mp3", "Echoes Of Home", MusicAuthors.ScottBuckley, Adventure, new TimeSpan(0, 4, 52), 0.68),
         new MusicTrack("forest-exploration.mp3", "Forest Exploration", MusicAuthors.TsorthanGrove, Adventure, new TimeSpan(0, 1, 35), 0.74),
         new MusicTrack("a-dragons-lullaby.mp3", "A Dragon's Lullaby", MusicAuthors.ScottBuckley, Adventure, new TimeSpan(0, 2, 48), 0.67),
         new MusicTrack("balance.mp3", "Balance", MusicAuthors.Komiku, Adventure, new TimeSpan(0, 3, 26), 1),
@@ -94,10 +95,9 @@ public static class MusicTracks
                     .Where(track => track.Author.Licence == licence)
                     .OrderBy(track => track.Author.Name, StringComparer.Ordinal)
                     .Select(track => track.Credit);
-                parts.Add(licence + "\n\n" + string.Join("\n", credits));
+                parts.Add(licence + "\n" + MusicLicences.ChangesText(licence) + "\n\n" + string.Join("\n", credits));
             }
 
-            parts.Add("Most files were made smaller, and the quietest louder.");
             return string.Join("\n\n", parts);
         }
     }

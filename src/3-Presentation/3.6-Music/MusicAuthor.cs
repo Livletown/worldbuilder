@@ -1,6 +1,6 @@
 // MusicAuthor.cs (subset 3.6 Music)
 //
-// WHAT: a composer: the name shown in the player, the credit to write for
+// WHAT: a composer or performer: the name shown in the player, the credit to write for
 // each piece, and the licence of the pieces.
 //
 // WHY A PATTERN FOR THE CREDIT: composers ask for different words. In the

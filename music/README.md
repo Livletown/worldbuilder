@@ -44,7 +44,7 @@ Licence: https://creativecommons.org/licenses/by/4.0/
 | `memories-of-stone.mp3` | 'Memories Of Stone' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au | made smaller |
 | `path-through-the-mountains.mp3` | 'Path Through The Mountains' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au | made smaller |
 | `hymn-to-the-dawn.mp3` | 'Hymn To The Dawn' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au | made smaller |
-| `echoes-of-home.mp3` | 'Echoes of Home' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au | made smaller |
+| `echoes-of-home.mp3` | 'Echoes Of Home' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au | made smaller |
 | `a-dragons-lullaby.mp3` | 'A Dragon's Lullaby' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au | made smaller |
 | `wanderlust.mp3` | 'Wanderlust' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au | made smaller |
 | `winter-waltz.mp3` | 'Winter Waltz' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au | made smaller |
@@ -68,7 +68,7 @@ the licence is written.
 | `the-bards-tale.mp3` | "The Bard's Tale" by RandomMind ([page](https://opengameart.org/content/medieval-the-bards-tale)) | unchanged |
 | `a-new-town.mp3` | "A New Town" by The Cynic Project ([page](https://opengameart.org/content/a-new-town-rpg-theme)) | unchanged |
 | `minstrel-dance.mp3` | "Minstrel Dance" by RandomMind ([page](https://opengameart.org/content/medieval-minstrel-dance)) | made smaller |
-| `if-my-complaints.mp3` | "If My Complaints Could Passions Move" by Of Far Different Nature ([page](https://opengameart.org/content/historic-renaissance-music-from-1597-if-my-complaints-could-passions-move-by-john-dowland)) | made smaller |
+| `if-my-complaints.mp3` | "If My Complaints Could Passions Move" by John Dowland, played by Of Far Different Nature ([page](https://opengameart.org/content/historic-renaissance-music-from-1597-if-my-complaints-could-passions-move-by-john-dowland)) | made smaller |
 | `market-day.mp3` | "Market Day" by RandomMind ([page](https://opengameart.org/content/medieval-market-day)) | made smaller |
 | `town-theme.mp3` | "Town Theme" by The Cynic Project ([page](https://opengameart.org/content/town-theme-rpg)) | unchanged |
 | `kings-feast.mp3` | "King's Feast" by RandomMind ([page](https://opengameart.org/content/medieval-kings-feast)) | made smaller |

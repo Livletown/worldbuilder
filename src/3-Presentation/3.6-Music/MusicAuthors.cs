@@ -1,6 +1,8 @@
 // MusicAuthors.cs (subset 3.6 Music)
 //
-// WHAT: the composers of the app's music.
+// WHAT: the composers of the app's music. Two old works are by others: the
+// Canon in D (Johann Pachelbel) and If My Complaints (John Dowland, 1597);
+// the author here is the one who made the recording.
 //
 // WHERE THE LICENCES WERE READ (December 2026): Kevin MacLeod's FAQ,
 // https://incompetech.com/music/royalty-free/faq.html; the page of each
@@ -53,7 +55,8 @@ public static class MusicAuthors
     public static readonly MusicAuthor Nene = FromOpenGameArt("nene");
 
     /// <summary>Of Far Different Nature.</summary>
-    public static readonly MusicAuthor OfFarDifferentNature = FromOpenGameArt("Of Far Different Nature");
+    public static readonly MusicAuthor OfFarDifferentNature = new MusicAuthor(
+        "Of Far Different Nature", "\"{0}\" by John Dowland, played by Of Far Different Nature (opengameart.org)", MusicLicences.PublicDomain);
 
     /// <summary>pauliuw.</summary>
     public static readonly MusicAuthor Pauliuw = FromOpenGameArt("pauliuw");

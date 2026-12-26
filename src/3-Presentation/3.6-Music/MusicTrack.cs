@@ -18,7 +18,7 @@ namespace Worldbuilder.Presentation.Music;
 /// <param name="Loudness">Multiplies the sound so that all tracks are about equally loud: 1 = as in the file, 0.5 = half.</param>
 public sealed record MusicTrack(string FileName, string Title, MusicAuthor Author, string Mood, TimeSpan Length, double Loudness)
 {
-    /// <summary>The credit in the author's words, for example "\"Angevin\" Kevin MacLeod (incompetech.com)".</summary>
+    /// <summary>The credit in the author's words, for example: "Angevin" Kevin MacLeod (incompetech.com).</summary>
     public string Credit
     {
         get { return string.Format(System.Globalization.CultureInfo.InvariantCulture, Author.CreditPattern, Title); }

@@ -5,6 +5,7 @@
 // (artifacts/visual-tests/music-player.png).
 
 using System;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -132,6 +133,13 @@ public sealed class MusicControlTests
             Assert.NotEqual(MusicTracks.All[last], player.Current);
             Click(control.Panel!.TrackButtons[last]);
             Assert.Equal(MusicTracks.All[last], player.Current);
+
+            // The first track, far above, becomes visible when it plays.
+            player.Next();
+            Lay(window);
+            Assert.Equal(MusicTracks.All[0], player.Current);
+            Click(control.Panel!.TrackButtons[1]);
+            Assert.Equal(MusicTracks.All[1], player.Current);
         }
         finally
         {
@@ -151,7 +159,17 @@ public sealed class MusicControlTests
             Lay(credits);
             MapImages.Save(credits.CaptureRenderedFrame()!, "music-credits.png");
             Assert.True(credits.Bounds.Height < 600, "too tall for a small screen: " + credits.Bounds.Height);
-            Assert.All(MusicTracks.All, track => Assert.Contains(track.Author.Name, MusicTracks.CreditsText));
+
+            // The whole text is there, and its end can be reached with the keyboard.
+            ScrollViewer area = credits.GetVisualDescendants().OfType<ScrollViewer>().First();
+            Assert.Equal(MusicTracks.CreditsText, ((TextBlock)area.Content!).Text);
+            Assert.True(area.Extent.Height > area.Viewport.Height);
+            Assert.True(area.Focus());
+            credits.KeyPressQwerty(PhysicalKey.End, RawInputModifiers.Control);
+            credits.KeyPressQwerty(PhysicalKey.PageDown, RawInputModifiers.None);
+            Lay(credits);
+            Assert.True(area.Offset.Y > 0);
+            Assert.All(MusicTracks.All, track => Assert.Contains(track.Credit, MusicTracks.CreditsText));
             credits.Close();
         }
         finally

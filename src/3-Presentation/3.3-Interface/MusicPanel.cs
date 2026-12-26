@@ -221,6 +221,7 @@ internal sealed class MusicPanel : StackPanel
         {
             shownTrack = player.Current;
             seekSoon.Stop();  // the slider was moved for the track before
+            tracks.ScrollToCurrent();
         }
 
         isShowing = true;

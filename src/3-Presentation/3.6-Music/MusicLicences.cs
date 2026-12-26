@@ -22,6 +22,21 @@ public static class MusicLicences
     public const string PublicDomain =
         "Public domain (CC0)\nhttps://creativecommons.org/publicdomain/zero/1.0/";
 
+    /// <summary>Which pieces under a licence were changed: the first licence asks to say so.</summary>
+    /// <param name="licence">One of the licences.</param>
+    /// <returns>One or two sentences.</returns>
+    public static string ChangesText(string licence)
+    {
+        string details = " Details: README.md in the app's music folder.";
+        if (licence == Attribution)
+        {
+            return "Changes: the files were made smaller, and the quietest louder, except Ethereal Relaxation, "
+                + "Adventures in Adventureland and Journey To Ascend, whose sound is unchanged." + details;
+        }
+
+        return "Changes: most files were made smaller, and the quietest louder." + details;
+    }
+
     /// <summary>Both, in the order of the credits.</summary>
     public static readonly IReadOnlyList<string> All = new[] { Attribution, PublicDomain };
 }
