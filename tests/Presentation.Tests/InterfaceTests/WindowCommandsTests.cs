@@ -134,6 +134,10 @@ public sealed class WindowCommandsTests
         Assert.Equal("ZoomIn", usual.CommandOf(Key.OemPlus, KeyModifiers.Control)?.Id);
         Assert.Equal("ZoomIn", usual.CommandOf(Key.OemPlus, KeyModifiers.Shift)?.Id);
 
+        // Ctrl and + chosen for Timeline in an older app, where it was only a second key of Zoom in.
+        ShortcutKeys older = new ShortcutKeys(new Dictionary<string, string> { ["Timeline"] = "Ctrl+OemPlus" });
+        Assert.Equal("Timeline", older.CommandOf(Key.OemPlus, KeyModifiers.Control)?.Id);
+
         ShortcutKeys chosen = new ShortcutKeys(new Dictionary<string, string> { ["Delete"] = "" });
         Assert.Null(chosen.CommandOf(Key.Back, KeyModifiers.None));
         Assert.Null(chosen.CommandOf(Key.Delete, KeyModifiers.None));

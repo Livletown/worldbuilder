@@ -50,7 +50,7 @@ public sealed partial class StatesWindow
     private Control MakeLeaguesArea(PoliticalState state)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
-        area.Children.Add(InfoButton.Line("Leagues:", "Every league of the map, this state's first. Pick one to join it, leave it or remove it.", 0.8));
+        area.Children.Add(InfoButton.Line("Leagues", "Every league of the map, this state's first. Pick one to join it, leave it or remove it.", 0.8));
         CharacterBook book = session.Editor.Characters;
         bool otherState = leagueStateId != state.Id;
         leagueStateId = state.Id;
@@ -237,7 +237,7 @@ public sealed partial class StatesWindow
     private Control MakeJoinRow(League league, string stateId)
     {
         WrapPanel row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, 0, 0) };
-        TextBox fromBox = new TextBox { PlaceholderText = "joins at (empty: unknown)", Width = 190, Margin = new Thickness(0, 0, 6, 4) };
+        TextBox fromBox = new TextBox { PlaceholderText = "joins at", Width = 110, Margin = new Thickness(0, 0, 6, 4) };
         Button join = new Button { Content = "Join", Margin = new Thickness(0, 0, 0, 4) };
         join.Click += (sender, e) =>
         {

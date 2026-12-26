@@ -65,7 +65,7 @@ public sealed partial class AttributeDialog : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         StackPanel content = new StackPanel { Margin = new Thickness(16), Spacing = 10 };
-        content.Children.Add(new TextBlock { Text = "Name:" });
+        content.Children.Add(new TextBlock { Text = "Name" });
         TextBox nameBox = new TextBox
         {
             Text = draft.Name,
@@ -112,7 +112,7 @@ public sealed partial class AttributeDialog : Window
     private Control MakeKindRow()
     {
         StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        row.Children.Add(new TextBlock { Text = "Kind:", VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = "Kind", VerticalAlignment = VerticalAlignment.Center });
         // People and states get the first four kinds only (groups and states gather provinces).
         int offered = forCharacters || forStates ? 4 : Kinds.Length;
         ComboBox kindBox = new ComboBox { ItemsSource = KindNames[..offered], SelectedIndex = System.Array.IndexOf(Kinds, draft.Kind) };
@@ -160,7 +160,7 @@ public sealed partial class AttributeDialog : Window
         kindArea.Children.Clear();
         if (draft.Kind == AttributeKind.Category)
         {
-            kindArea.Children.Add(InfoButton.Line("Choices (name and colour):", "Removing a choice also clears it from the "
+            kindArea.Children.Add(InfoButton.Line("Choices (name and colour)", "Removing a choice also clears it from the "
                 + (forCharacters ? "people" : forStates ? "states" : "provinces") + " that have it (Ctrl+Z brings it back)."));
             foreach (ChoiceDraft choice in draft.Choices)
             {
@@ -177,16 +177,16 @@ public sealed partial class AttributeDialog : Window
         }
         else if (draft.Kind == AttributeKind.Number)
         {
-            kindArea.Children.Add(InfoButton.Line("Colours from low to high:", "Values at or below the low end get the low colour; at or above the high end, the high colour; between them, a mix."));
-            kindArea.Children.Add(MakeTextRow("Low end:", draft.LowText, text => draft.LowText = text));
-            kindArea.Children.Add(MakeColourRow("Low colour:", draft.LowColourText, text => draft.LowColourText = text));
-            kindArea.Children.Add(MakeTextRow("High end:", draft.HighText, text => draft.HighText = text));
-            kindArea.Children.Add(MakeColourRow("High colour:", draft.HighColourText, text => draft.HighColourText = text));
+            kindArea.Children.Add(InfoButton.Line("Colours from low to high", "Values at or below the low end get the low colour; at or above the high end, the high colour; between them, a mix."));
+            kindArea.Children.Add(MakeTextRow("Low end", draft.LowText, text => draft.LowText = text));
+            kindArea.Children.Add(MakeColourRow("Low colour", draft.LowColourText, text => draft.LowColourText = text));
+            kindArea.Children.Add(MakeTextRow("High end", draft.HighText, text => draft.HighText = text));
+            kindArea.Children.Add(MakeColourRow("High colour", draft.HighColourText, text => draft.HighColourText = text));
         }
         else if (draft.Kind == AttributeKind.YesNo)
         {
-            kindArea.Children.Add(MakeColourRow("Yes colour:", draft.YesColourText, text => draft.YesColourText = text));
-            kindArea.Children.Add(MakeColourRow("No colour:", draft.NoColourText, text => draft.NoColourText = text));
+            kindArea.Children.Add(MakeColourRow("Yes colour", draft.YesColourText, text => draft.YesColourText = text));
+            kindArea.Children.Add(MakeColourRow("No colour", draft.NoColourText, text => draft.NoColourText = text));
         }
         else if (draft.Kind == AttributeKind.Groups)
         {
@@ -281,7 +281,7 @@ public sealed partial class AttributeDialog : Window
     private StackPanel MakeLabelsRow()
     {
         StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        row.Children.Add(new TextBlock { Text = "Tags:", VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = "Tags", VerticalAlignment = VerticalAlignment.Center });
         TextBox tagsBox = new TextBox { Text = draft.TagsText, Width = 220, PlaceholderText = "for example religion, draft" };
         tagsBox.TextChanged += (sender, e) => draft.TagsText = tagsBox.Text ?? "";
         ToolTip.SetTip(tagsBox, "Words separated by commas. The Tag list next to the map modes shows only one tag; View > Hide by tag... hides a whole tag.");

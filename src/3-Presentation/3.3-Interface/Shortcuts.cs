@@ -94,8 +94,8 @@ public static class Shortcuts
         new ShortcutCommand("Image", Showing, "Background image", "Shift+B"),
 
         // "+" needs Shift on many keyboards. On a French one, "-" is on the key 6, which alone is a map mode: Ctrl and that key.
-        new ShortcutCommand("ZoomIn", Moving, "Zoom in", "OemPlus", "Add Shift+OemPlus Ctrl+OemPlus Ctrl+Shift+OemPlus Ctrl+Add"),
-        new ShortcutCommand("ZoomOut", Moving, "Zoom out", "OemMinus", "Subtract Ctrl+OemMinus Ctrl+Subtract Ctrl+D6"),
+        new ShortcutCommand("ZoomIn", Moving, "Zoom in", "Ctrl+OemPlus", "OemPlus Add Shift+OemPlus Ctrl+Shift+OemPlus Ctrl+Add"),
+        new ShortcutCommand("ZoomOut", Moving, "Zoom out", "Ctrl+OemMinus", "OemMinus Subtract Ctrl+Subtract Ctrl+D6"),
         new ShortcutCommand("ZoomAll", Moving, "Whole map", "Ctrl+D0", "Ctrl+NumPad0", WhileTyping: true),
         new ShortcutCommand("PreviousDate", Moving, "Previous date", "PageUp"),
         new ShortcutCommand("NextDate", Moving, "Next date", "PageDown"),
@@ -214,10 +214,20 @@ public sealed class ShortcutKeys
     /// <summary>The command that keys belong to.</summary>
     /// <param name="key">The key pressed.</param>
     /// <param name="modifiers">Ctrl, Shift... held with it.</param>
-    /// <returns>The command, or null. A user's choice wins over a second key of the table.</returns>
+    /// <returns>The command, or null. A user's choice wins over the keys of the table.</returns>
     public ShortcutCommand? CommandOf(Key key, KeyModifiers modifiers)
     {
         KeyGesture pressed = KeyText.Normal(key, modifiers);
+
+        // First the keys the user chose: a newer app may use the same ones for something else.
+        foreach (ShortcutCommand command in Shortcuts.All)
+        {
+            if (KeysOf(command.Id) != command.Keys && pressed.Equals(GestureOf(command.Id)))
+            {
+                return command;
+            }
+        }
+
         foreach (ShortcutCommand command in Shortcuts.All)
         {
             if (pressed.Equals(GestureOf(command.Id)))

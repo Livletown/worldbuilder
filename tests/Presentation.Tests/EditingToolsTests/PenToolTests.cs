@@ -4,7 +4,7 @@
 // map, closed strokes make provinces, the snap marker says what a line end
 // will join, a click or an Escape changes nothing.
 //
-// WHY: the pen is how Alban will draw every province; its rules (closing,
+// WHY: the pen is how the project owner will draw every province; its rules (closing,
 // snapping, simplifying) must hold without a person checking by eye.
 // The view's zoom is 1 pixel per map unit (a new Viewport), so screen and
 // map positions are the same numbers here.

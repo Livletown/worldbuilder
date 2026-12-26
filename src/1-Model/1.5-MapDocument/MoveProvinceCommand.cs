@@ -6,7 +6,7 @@
 // the command "fit province to neighbours": the province stays where it is
 // and only closes its thin gaps and overlaps.
 //
-// WHY: Alban asked to move provinces and to "fit" them to their neighbours'
+// WHY: the project owner asked to move provinces and to "fit" them to their neighbours'
 // borders. How the move works (lift out, shift, neighbours win, fill gaps)
 // is explained in ProvinceMover.cs (1.1).
 

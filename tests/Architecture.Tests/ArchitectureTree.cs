@@ -31,7 +31,7 @@ public sealed record Subset(string Folder, string Namespace, IReadOnlyList<strin
 /// <summary>The whole tree, as a list of subsets.</summary>
 public static class ArchitectureTree
 {
-    // Namespaces of the 27 subsets, named once so the table below stays readable.
+    // Namespaces of the subsets, named once so the table below stays readable.
 #pragma warning disable CS1591 // the names explain themselves
     public const string Geometry = "Worldbuilder.Model.Geometry";
     public const string TerrainStyles = "Worldbuilder.Model.TerrainStyles";
@@ -48,6 +48,7 @@ public static class ArchitectureTree
     public const string ListFolders = "Worldbuilder.Model.ListFolders";
     public const string Cartography = "Worldbuilder.Model.Cartography";
     public const string InkDrawings = "Worldbuilder.Model.InkDrawings";
+    public const string Examples = "Worldbuilder.Model.Examples";
     public const string FormatAndVersions = "Worldbuilder.Storage.FormatAndVersions";
     public const string FilesAndSaving = "Worldbuilder.Storage.FilesAndSaving";
     public const string OldFileUpgrades = "Worldbuilder.Storage.OldFileUpgrades";
@@ -64,7 +65,7 @@ public static class ArchitectureTree
     public const string Settings = "Worldbuilder.AppHost.Settings";
 #pragma warning restore CS1591
 
-    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings };
+    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings, Examples };
     private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving, OldFileUpgrades };
     private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export, ObjectLists, Music, Look, Wiki };
 
@@ -132,6 +133,9 @@ public static class ArchitectureTree
         // 1.15 (how those drawings look) turns them into ink strokes; from
         // 1.5 it only reads the map's cities and rivers. It changes nothing.
         new("1-Model/1.15-InkDrawings", InkDrawings, new[] { Geometry, TerrainStyles, Cartography, MapDocument }),
+        // 1.16 (the example world of File > Demo map) is made with the same
+        // commands as the user's maps, so it uses all their subsets.
+        new("1-Model/1.16-Examples", Examples, new[] { Geometry, Attributes, Time, MapDocument, Islands, Characters, Chronicle, Cartography, InkDrawings }),
 
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),

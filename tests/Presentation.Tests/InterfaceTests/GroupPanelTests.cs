@@ -110,7 +110,7 @@ public sealed class GroupPanelTests
         window.Show();
         try
         {
-            WaitForDemoMap(window);
+            ShowLargeMap(window);
             EditingSession session = window.Session!;
             MapView view = window.FindControl<MapView>("MapArea")!;
             AttributeDefinition family = DemoFamily(session, view);
@@ -217,6 +217,14 @@ public sealed class GroupPanelTests
         Assert.True(session.Editor.Execute(new DrawLineCommand(east, 1)).WasDone);
         session.UseTool(ToolChoice.Select);
         return window;
+    }
+
+    // Shows a grid of 5,000 provinces: a map of the size planned for the app.
+    internal static void ShowLargeMap(MainWindow window)
+    {
+        WaitForDemoMap(window);
+        window.StartSession(new MapEditor(GridMap.Build(100, 50)), null);
+        Dispatcher.UIThread.RunJobs();
     }
 
     internal static void WaitForDemoMap(MainWindow window)

@@ -8,7 +8,7 @@
 // fact about the map, the same on screen and, later, in exported pictures
 // (subset 3.4). The screen (3.1) only turns the MapColour into pixels.
 //
-// Rules, per kind (Alban's choice of kinds, 5 December 2026):
+// Rules, per kind (the project owner's choice of kinds, 5 December 2026):
 //   - category: the chosen choice's colour;
 //   - number: a blend between the scale's two colours (NumberScale.cs);
 //   - yes/no: the yes or the no colour;

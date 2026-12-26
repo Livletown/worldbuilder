@@ -33,7 +33,7 @@ public static class MapDecorator
 
     // What sails or swims in the open sea, in each style. Listed twice = twice as frequent.
     private static readonly string[] SeaKinds = { "ship", "ship", "boat", "serpent", "whale", "kraken", "fish" };
-    private static readonly string[] MedievalSeaKinds = { "old-ship", "old-siren", "old-fish", "old-waves", "old-waves", "old-waves" };
+    private static readonly string[] MedievalSeaKinds = { "old-ship", "old-ship", "old-siren", "old-serpent", "old-fish", "old-waves", "old-waves" };
 
     /// <summary>Drawings for the land: mountains, hills, woods, trees.</summary>
     /// <param name="land">The box round the land.</param>
@@ -96,9 +96,9 @@ public static class MapDecorator
 
         bool old = style == SymbolStyle.Medieval;
         Spread(new[] { old ? "old-mountain" : "mountain" }, 1.1, place => FromCrest(place) < 0.1, 0.5);
-        Spread(new[] { old ? "old-hills" : "hill" }, 0.8, place => FromCrest(place) < 0.24, 0.4);
+        Spread(old ? new[] { "old-hills", "old-hill" } : new[] { "hill" }, 0.8, place => FromCrest(place) < 0.24, 0.4);
         Spread(old ? new[] { "old-wood" } : new[] { "wood", "wood", "fir-wood" }, 0.9, place => Wood(place) > 0.3, 0.45);
-        Spread(old ? new[] { "old-tree" } : new[] { "tree", "tree", "fir" }, 0.12, place => Wood(place) > -0.1, 0.2);
+        Spread(old ? new[] { "old-tree", "old-tree", "old-fir" } : new[] { "tree", "tree", "fir" }, 0.12, place => Wood(place) > -0.1, 0.2);
         return added;
     }
 

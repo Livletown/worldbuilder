@@ -27,7 +27,7 @@ internal sealed class ExportTestMap
 
     public ExportTestMap()
     {
-        Editor = new MapEditor(DemoMap.Build(4, 3));
+        Editor = new MapEditor(GridMap.Build(4, 3));
         FirstProvince = Editor.Map.Provinces[0].Id;
         Culture = AttributeDefinition.MakeCategory("at-culture", "Culture", new[]
         {

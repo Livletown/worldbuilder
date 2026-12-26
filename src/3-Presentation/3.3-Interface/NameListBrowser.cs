@@ -38,7 +38,7 @@ public static class NameListBrowser
         ArgumentNullException.ThrowIfNull(parts);
         ObjectListKind kind = new ObjectListKind("list", () => Rows(owner.Lists, parts))
         {
-            SearchHint = "Search a list or a name in it...",
+            SearchHint = "A list or a name in it",
             Several = true,
             HasTags = false,
             Orders = new[] { ListOrder.Made, ListOrder.NameAToZ, ListOrder.NameZToA },

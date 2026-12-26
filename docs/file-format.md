@@ -1010,7 +1010,7 @@ kinds for them. The format version does not change, since the text does not.
 
 **Compressed files.** A file whose name ends in `.gz` (the app offers
 `.map.json.gz`) holds exactly the same text, compressed with gzip (like
-`.svgz` for SVG). The demo map of 5,000 provinces: 9.3 MB plain, 2.8 MB
+`.svgz` for SVG). A test map of 5,000 provinces: 9.3 MB plain, 2.8 MB
 compressed (measured in step 6). The app recognises a compressed file by its
 first two bytes (`1F 8B`), whatever its name. Any gzip tool can unpack it.
 

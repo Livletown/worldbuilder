@@ -34,7 +34,7 @@ public sealed class LookWindowTests
         window.Show();
         try
         {
-            GroupPanelTests.WaitForDemoMap(window);
+            GroupPanelTests.ShowLargeMap(window);
             EditingSession session = window.Session!;
             MapView view = window.FindControl<MapView>("MapArea")!;
             AttributeDefinition family = GroupPanelTests.DemoFamily(session, view);
@@ -81,7 +81,7 @@ public sealed class LookWindowTests
         window.Show();
         try
         {
-            GroupPanelTests.WaitForDemoMap(window);
+            GroupPanelTests.ShowLargeMap(window);
             EditingSession session = window.Session!;
             MapView view = window.FindControl<MapView>("MapArea")!;
             AttributeDefinition family = GroupPanelTests.DemoFamily(session, view);
@@ -158,11 +158,11 @@ public sealed class LookWindowTests
 
             MapImages.Save(look.CaptureRenderedFrame()!, "look-window-0.19.0.png");
 
-            // "Default look" keeps the state panel's settings, which this window does not show (format 1.22).
+            // "Reset" keeps the state panel's settings, which this window does not show (format 1.22).
             Button reset = null!;
             foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(look))
             {
-                if (item is Button button && ButtonWords.Of(button) == "Default look")
+                if (item is Button button && ButtonWords.Of(button) == "Reset")
                 {
                     reset = button;
                 }

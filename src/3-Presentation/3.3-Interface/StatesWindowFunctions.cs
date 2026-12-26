@@ -37,7 +37,7 @@ public sealed partial class StatesWindow
     private Control MakeFunctionsArea(PoliticalState state)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
-        area.Children.Add(new TextBlock { Text = "Offices and their holders:", FontWeight = FontWeight.SemiBold });
+        area.Children.Add(new TextBlock { Text = "Offices and their holders", FontWeight = FontWeight.SemiBold });
         CharacterBook book = session.Editor.Characters;
         List<StateFunction> functions = book.FunctionsOf(state.Id);
         if (functions.Count == 0)
@@ -71,7 +71,11 @@ public sealed partial class StatesWindow
         return area;
     }
 
-    // "King of Runios (head of state), 100 holders: Hugh now"; a click opens the Functions window on it.
+    // A council of forty would fill the window with names: above this, only their number is written.
+    private const int MostNamesInSummary = 3;
+
+    // "King of Runios (head of state), 100 holders, now Hugh"; a click opens the Functions window on it.
+    // "Now" is the date shown.
     private Button MakeFunctionSummary(PoliticalState state, StateFunction function, CharacterBook book, double? shown)
     {
         int count = book.HoldingsOf(function.Id).Count;
@@ -80,7 +84,9 @@ public sealed partial class StatesWindow
         if (shown != null)
         {
             List<Character> now = book.HoldersAt(function.Id, shown.Value);
-            text += now.Count == 0 ? ": nobody at the date shown" : ": " + string.Join(", ", now.ConvertAll(person => person.ShownName)) + " at the date shown";
+            text += now.Count == 0 ? ", nobody now"
+                : now.Count > MostNamesInSummary ? ", " + now.Count + " now"
+                : ", now " + string.Join(", ", now.ConvertAll(person => person.ShownName));
         }
 
         Button line = new Button

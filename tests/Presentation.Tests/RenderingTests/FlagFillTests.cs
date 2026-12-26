@@ -44,7 +44,7 @@ public sealed class FlagFillTests
     // state A's, the third state B's.
     private sealed class Scene
     {
-        public ProvinceMap Map { get; } = DemoMap.Build(3, 1);
+        public ProvinceMap Map { get; } = GridMap.Build(3, 1);
 
         public AttributeBook Book { get; set; }
 
@@ -257,7 +257,7 @@ public sealed class FlagFillTests
     {
         using (SpeedTestLock.Take())
         {
-            ProvinceMap map = DemoMap.Build(100, 50);
+            ProvinceMap map = GridMap.Build(100, 50);
             ProvinceShapes shapes = new ProvinceShapes(map);
             List<PoliticalState> states = new List<PoliticalState>();
             for (int i = 0; i < 50; i++)

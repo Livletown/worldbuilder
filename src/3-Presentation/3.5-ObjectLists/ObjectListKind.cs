@@ -128,6 +128,9 @@ public sealed class ListMemory
     /// <summary>True when hidden folders and objects are shown.</summary>
     public bool ShowHidden { get; set; }
 
+    /// <summary>True when "Group, sort and filter" is unfolded.</summary>
+    public bool ShowChoices { get; set; }
+
     /// <summary>The keys of the folded headings (<see cref="ListEntry.Key"/>).</summary>
     public HashSet<string> Folded { get; } = new HashSet<string>(StringComparer.Ordinal);
 }
@@ -158,8 +161,8 @@ public sealed class ObjectListKind
     /// <summary>Returns every row.</summary>
     public Func<List<ObjectRow>> Rows { get; }
 
-    /// <summary>The grey hint in the empty search box.</summary>
-    public string SearchHint { get; init; } = "Search a name, a tag or a word of the notes...";
+    /// <summary>What the search looks into: shown when the mouse rests on the search box.</summary>
+    public string SearchHint { get; init; } = "A name, a tag or a word of the notes";
 
     /// <summary>True when several rows can be selected.</summary>
     public bool Several { get; init; }
@@ -170,7 +173,7 @@ public sealed class ObjectListKind
     /// <summary>True when the objects can have tags (functions, leagues, dates and name lists have none): the menu then offers them.</summary>
     public bool HasTags { get; init; } = true;
 
-    /// <summary>True for a narrow place: grouping, sorting and the filter are then folded away under one line.</summary>
+    /// <summary>True for a narrow place: the list is then lower.</summary>
     public bool Compact { get; init; }
 
     /// <summary>The orders offered (at least one; the first is used at first).</summary>

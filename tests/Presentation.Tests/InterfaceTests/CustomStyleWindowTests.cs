@@ -6,6 +6,10 @@
 // without a name or with impossible values; a picture of the style window
 // is saved for people (artifacts/visual-tests/custom-style-window-step-6c.png).
 
+using Avalonia.LogicalTree;
+using Avalonia.Controls;
+using System.Linq;
+using System.Collections.Generic;
 using System;
 using System.Threading.Tasks;
 using Avalonia.Headless;
@@ -83,5 +87,32 @@ public sealed class CustomStyleWindowTests
         {
             dialog.Close();
         }
+    }
+
+    [AvaloniaFact]
+    public void The_style_window_shows_only_the_sliders_of_the_shape_chosen()
+    {
+        CustomStyleDraft draft = CustomStyleDraft.From(WalkStyles.Fjords, "My fjords");
+        CustomStyleDialog dialog = new CustomStyleDialog(draft, false);
+        dialog.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            Assert.Contains("Fjord length", ShownWords(dialog));
+            dialog.GetLogicalDescendants().OfType<ComboBox>().First().SelectedIndex = 1;  // Smooth
+            Dispatcher.UIThread.RunJobs();
+            Assert.Contains("Widest turn", ShownWords(dialog));
+            Assert.DoesNotContain("Fjord length", ShownWords(dialog));  // fjords need Square bends
+            Assert.Null(draft.ToSettings().Fjords);
+        }
+        finally
+        {
+            dialog.Close();
+        }
+    }
+
+    private static List<string> ShownWords(Window window)
+    {
+        return window.GetLogicalDescendants().OfType<TextBlock>().Where(block => block.IsEffectivelyVisible).Select(block => block.Text ?? "").ToList();
     }
 }

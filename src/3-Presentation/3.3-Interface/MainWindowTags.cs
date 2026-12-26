@@ -168,7 +168,7 @@ public sealed partial class MainWindow
         StackPanel rows = new StackPanel { Margin = new Avalonia.Thickness(14), Spacing = 6 };
         rows.Children.Add(tags.Count == 0
             ? InfoButton.Line("Nothing is tagged yet: give tags in Attributes > Edit...", "An attribute can have tags, and each group in its list too.")
-            : InfoButton.Line("Untick a tag to hide it:", "Hidden attributes and groups are left out of the lists; they stay on the map and in the file."));
+            : InfoButton.Line("Untick a tag to hide it", "Hidden attributes and groups are left out of the lists; they stay on the map and in the file."));
         foreach (string tag in tags)
         {
             StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };

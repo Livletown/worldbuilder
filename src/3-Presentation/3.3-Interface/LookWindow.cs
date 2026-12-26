@@ -11,7 +11,7 @@
 //     colour and width of the borders between values.
 // Every change is shown on the map at once (no "OK" button): the window
 // hands each new look to the main window, which gives it to the map.
-// "Default look" puts every setting back as it was for a new map.
+// "Reset" puts every setting back as it was for a new map.
 //
 // WHY LIVE: choosing a font or a colour is a matter of taste; seeing the
 // map change while trying is the quickest way to decide (the project
@@ -56,8 +56,8 @@ public sealed partial class LookWindow : Window
         Height = 720;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        Button reset = new Button { Content = "Default look" };
-        ToolTip.SetTip(reset, "Puts every setting back as for a new map (names stay shown or hidden as they are; the order of map modes, the state card's and the substates' settings and those of newer app versions are kept)");
+        Button reset = new Button { Content = "Reset" };
+        ToolTip.SetTip(reset, "Every setting of this window as for a new map; names stay shown or hidden");
         reset.Click += (sender, e) =>
         {
             // The order of map modes, the state panel's and the substates' settings are not shown in this window, so they are kept.
@@ -144,7 +144,7 @@ public sealed partial class LookWindow : Window
         body.Children.Add(Row("Outline colour", Colour(look.OutlineColour, value => look with { OutlineColour = value })));
         body.Children.Add(Row("Outline width", Slide(0, 0.3, look.OutlineWidth, value => look with { OutlineWidth = value },
             "0 = no outline; an outline keeps names readable on dark and light colours")));
-        body.Children.Add(new TextBlock { Text = "Show names in these map modes:", Margin = new Thickness(0, 6, 0, 0) });
+        body.Children.Add(new TextBlock { Text = "Show names in these map modes", Margin = new Thickness(0, 6, 0, 0) });
         body.Children.Add(ModeChecks());
 
         body.Children.Add(Heading("Borders"));

@@ -47,7 +47,7 @@ public sealed partial class StatesWindow
     private Control MakeFlagsArea(PoliticalState state)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
-        area.Children.Add(InfoButton.Beside(new TextBlock { Text = "Flags:", FontWeight = FontWeight.SemiBold }, "A flag fills the state's provinces on the map, and is shown in the legend and in the Selection tab."));
+        area.Children.Add(InfoButton.Beside(new TextBlock { Text = "Flags", FontWeight = FontWeight.SemiBold }, "A flag fills the state's provinces on the map, and is shown in the legend and in the Selection tab."));
         CharacterBook book = session.Editor.Characters;
         List<StateFlag> flags = book.FlagsOf(state.Id);
         double at = FunctionMapModes.NumberLookedAt(CharactersWindow.ShownNumber(session.Editor));
@@ -101,11 +101,11 @@ public sealed partial class StatesWindow
         return line;
     }
 
-    // [from (empty: start)] [Choose picture...]
+    // [from] [Choose picture...]
     private Control MakeAddFlagRow(PoliticalState state)
     {
         WrapPanel row = new WrapPanel { Orientation = Orientation.Horizontal };
-        TextBox fromBox = new TextBox { PlaceholderText = "flag from (empty: start)", Width = 150, Margin = new Thickness(0, 0, 6, 4) };
+        TextBox fromBox = new TextBox { PlaceholderText = "from", Width = 90, Margin = new Thickness(0, 0, 6, 4) };
         ToolTip.SetTip(fromBox, "The number from which the flag is used, on the history's scale (1205). Empty: the flag the state has from the start.");
         Button choose = new Button { Content = "Choose picture...", Margin = new Thickness(0, 0, 0, 4) };
         ToolTip.SetTip(choose, "An SVG, PNG or JPEG picture");

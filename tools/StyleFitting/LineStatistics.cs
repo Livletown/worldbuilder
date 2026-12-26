@@ -13,7 +13,7 @@
 //        at the tips of fjords and meanders);
 //   8-10 distance from the guide: the median, the 90th percentile and the
 //        largest distance of the line from its guide (inlet depth, lobes);
-//   11   flat tops ("square" shapes, Alban, 5 Dec 2026): the share of the
+//   11   flat tops ("square" shapes, the project owner, 5 Dec 2026): the share of the
 //        line that is more than half as far from the guide as its farthest
 //        point; a pointed bump (a "triangle") has little, a block-shaped
 //        headland much;

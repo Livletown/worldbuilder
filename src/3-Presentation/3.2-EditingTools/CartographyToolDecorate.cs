@@ -58,7 +58,7 @@ public sealed partial class CartographyTool
         List<Drawing> all = new List<Drawing>(editor.Cartography.Drawings);
         foreach (Model.MapDocument.City city in view.CartographySheet().Towns)
         {
-            all.Add(FeatureDrawings.TownOf(city, Unit));
+            all.Add(FeatureDrawings.TownOf(city, Unit, view.CartographySheet().TownsAreMedieval));
         }
 
         return all;

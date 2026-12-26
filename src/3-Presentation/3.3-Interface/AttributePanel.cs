@@ -12,7 +12,7 @@
 // commands. WHY TWO TABS: what is selected changes at every click; the list
 // of attributes is set up once and then left alone.
 //
-// WHY: Alban's rule (5 December 2026): attributes are created by the user,
+// WHY: the project owner's rule (5 December 2026): attributes are created by the user,
 // and each one becomes a map mode at once. This panel is where they are
 // created; the window then shows the new attribute's map mode.
 //

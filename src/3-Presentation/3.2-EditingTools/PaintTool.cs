@@ -273,13 +273,19 @@ public sealed partial class PaintTool : IMapTool
 
         if (GroupLevelId != null)
         {
-            StatusMessage?.Invoke(this, "For groups, pick the group in the paint row (picking up is for other attributes).");
-            return;
+            // A province holds its smallest group; the one wanted is the group of the level painted, round it.
+            string? smallest = editor.Attributes.ValueOf(AttributeId, under)?.ChoiceId;
+            ProvinceGroup? group = smallest == null ? null : editor.Attributes.Find(AttributeId)?.GroupAtLevel(smallest, GroupLevelId);
+            Value = group == null ? null : AttributeValue.FromGroup(group.Id);
+        }
+        else
+        {
+            Value = editor.Attributes.ValueOf(AttributeId, under);
         }
 
-        Value = editor.Attributes.ValueOf(AttributeId, under);
         ValueChosen = true;
         ValuePicked?.Invoke(this, EventArgs.Empty);
-        StatusMessage?.Invoke(this, editor.Features.FindCity(under) != null ? "Value picked up from the city." : "Value picked up from the province.");
+        StatusMessage?.Invoke(this, Value == null ? "No value here: Paint now takes values away."
+            : editor.Features.FindCity(under) != null ? "Value picked up from the city." : "Value picked up from the province.");
     }
 }

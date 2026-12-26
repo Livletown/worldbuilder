@@ -11,7 +11,7 @@ All the menus, from left to right. To look for one in the app, by any word of it
 | **New map** | <kbd>Ctrl+N</kbd> | An empty map |
 | **Open...** | <kbd>Ctrl+O</kbd> | [Opens a map](../7-files/save-and-share.md) |
 | **Open recent** | | The last maps |
-| **Demo map** | | A finished example |
+| **Demo map** | | A small finished world: two islands, their states and people, old-map drawings |
 | **Save** | <kbd>Ctrl+S</kbd> | Saves in the same file |
 | **Save as...** | <kbd>Ctrl+Shift+S</kbd> | Saves in another file, or another [kind of file](../7-files/save-and-share.md) |
 | **Read-only map** | | The map can be looked at but not changed |
@@ -59,7 +59,7 @@ All the menus, from left to right. To look for one in the app, by any word of it
 | **Toolbox and side panel** | <kbd>F12</kbd> | Hides both, for a larger map |
 | **Full screen** | <kbd>F11</kbd> | The app fills the screen |
 | **Play music** | <kbd>F8</kbd> | [Music while you work](music.md) |
-| **Zoom in**, **Zoom out** | <kbd>+</kbd>, <kbd>-</kbd> | Also the mouse wheel |
+| **Zoom in**, **Zoom out** | <kbd>Ctrl++</kbd>, <kbd>Ctrl+-</kbd> | Also the mouse wheel |
 | **Whole map** | <kbd>Ctrl+0</kbd> | Shows it all |
 
 ## Map

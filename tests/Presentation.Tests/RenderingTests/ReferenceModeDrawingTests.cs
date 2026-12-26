@@ -65,7 +65,7 @@ public sealed class ReferenceModeDrawingTests
     [AvaloniaFact]
     public void Borders_of_the_second_mode_are_drawn_only_between_its_values()
     {
-        ProvinceMap map = DemoMap.Build(3, 1);
+        ProvinceMap map = GridMap.Build(3, 1);
         ProvinceShapes shapes = new ProvinceShapes(map);
         Viewport viewport = new Viewport();
         viewport.FitTo(shapes.MapBox()!.Value, 600, 200, 10);
@@ -100,7 +100,7 @@ public sealed class ReferenceModeDrawingTests
     [AvaloniaFact]
     public void The_second_mode_colours_are_laid_over_at_the_chosen_strength()
     {
-        ProvinceMap map = DemoMap.Build(3, 1);
+        ProvinceMap map = GridMap.Build(3, 1);
         ProvinceShapes shapes = new ProvinceShapes(map);
         Viewport viewport = new Viewport();
         viewport.FitTo(shapes.MapBox()!.Value, 600, 200, 10);
@@ -124,7 +124,7 @@ public sealed class ReferenceModeDrawingTests
     [AvaloniaFact]
     public void The_names_of_the_second_mode_are_placed()
     {
-        ProvinceMap map = DemoMap.Build(3, 1);
+        ProvinceMap map = GridMap.Build(3, 1);
         ProvinceShapes shapes = new ProvinceShapes(map);
         Viewport viewport = new Viewport();
         viewport.FitTo(shapes.MapBox()!.Value, 600, 200, 10);

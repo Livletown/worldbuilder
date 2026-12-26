@@ -1,13 +1,12 @@
-// DemoMap.cs
+// GridMap.cs (for the tests)
 //
 // WHAT: builds a made-up map of many provinces: a grid of cells whose
 // corners are shifted a little and whose borders wiggle, so it looks
 // roughly like a real province map.
 //
-// WHY: until files can be opened (step 6) and drawn (step 4), the window
-// needs something to show, so that panning and zooming can be tried on a
-// map as large as the one planned (5,000 provinces). The renderer's speed
-// tests use the same map at 5,000 and 10,000 provinces.
+// WHY: the tests of the drawing and of its speed need maps of any size, up to
+// 10,000 provinces. (Until version 0.68.0 the app showed this map as its demo
+// map; it now shows an example world, subset 1.16.)
 //
 // The wiggles come from a fixed formula (a "hash" of the numbers), not
 // from a random generator, so the map is the same at every start and on
@@ -18,10 +17,10 @@ using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Geometry;
 
-namespace Worldbuilder.Presentation.Interface;
+namespace Worldbuilder.Presentation.Tests;
 
-/// <summary>Builds the demo map shown at start (see the file header).</summary>
-public static class DemoMap
+/// <summary>Builds a grid of provinces (see the file header).</summary>
+internal static class GridMap
 {
     /// <summary>The side of one grid cell, in map units.</summary>
     public const double CellSize = 100;
@@ -35,7 +34,7 @@ public static class DemoMap
     // Positions inside each border (besides its two ends).
     private const int InnerPositions = 14;
 
-    /// <summary>Builds a demo map of <paramref name="columns"/> x <paramref name="rows"/> provinces.</summary>
+    /// <summary>Builds a map of <paramref name="columns"/> x <paramref name="rows"/> provinces.</summary>
     /// <param name="columns">Provinces across, at least 1.</param>
     /// <param name="rows">Provinces down, at least 1.</param>
     /// <returns>A checked map. Example: Build(100, 50) gives 5,000 provinces.</returns>
@@ -43,7 +42,7 @@ public static class DemoMap
     {
         if (columns < 1 || rows < 1)
         {
-            throw new ArgumentException("A demo map needs at least one row and one column.");
+            throw new ArgumentException("A grid needs at least one row and one column.");
         }
 
         List<MapPoint> points = new List<MapPoint>();

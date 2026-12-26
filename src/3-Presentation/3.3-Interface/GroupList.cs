@@ -96,7 +96,7 @@ public sealed class DraftFolders : IListFolders
 /// <summary>Makes the lists of groups (see the file header).</summary>
 public static class GroupList
 {
-    private const string Hint = "Search a group, a tag or a larger group...";
+    private const string Hint = "A group, a tag or a larger group";
 
     private static readonly ListOrder[] Orders =
     {

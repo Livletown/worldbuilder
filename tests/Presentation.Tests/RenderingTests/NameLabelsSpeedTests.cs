@@ -30,7 +30,7 @@ public sealed class NameLabelsSpeedTests
     {
         using (SpeedTestLock.Take())
         {
-            MapEditor editor = new MapEditor(DemoMap.Build(100, 50));
+            MapEditor editor = new MapEditor(GridMap.Build(100, 50));
             ProvinceShapes shapes = new ProvinceShapes(editor.Map);
             MapPainter painter = new MapPainter { Look = MapLook.Default with { ShowNames = true } };
             Viewport viewport = new Viewport();

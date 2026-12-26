@@ -55,7 +55,7 @@
 Reading (inferred): the stroke itself follows the mouse at once; the map
 updates about a tenth of a second after the button is released. That delay
 is the model's search for areas over the whole map (known since step 2b),
-not the new code. A local-only search could cut it if Alban finds it slow.
+not the new code. A local-only search could cut it if the project owner finds it slow.
 
 ## Why it was built this way
 - Undo keeps only what a command touched, not a copy of the map, so undo
@@ -86,7 +86,7 @@ pressed mid-stroke) and found no bug that can break the map. Its findings:
 ## Not done yet
 - The background image is not saved: it is shown only while the app runs,
   and it cannot be moved or resized after loading. Saving it (inside the map
-  file or beside it) is an open choice for Alban.
+  file or beside it) is an open choice for the project owner.
 - Opening and saving files (step 6); province names (step 7); the style and
   roughness brush (after the style lab, step 5). Recipes of borders cut by a
   line are set aside (and come back on undo); step 5 decides how a cut

@@ -44,7 +44,7 @@ public enum SymbolStyle
     /// <summary>As engraved on printed maps of the 1600s.</summary>
     Engraved,
 
-    /// <summary>As painted on maps of about 1300 to 1450.</summary>
+    /// <summary>As on painted and first printed maps, about 1300 to 1500.</summary>
     Medieval,
 
     /// <summary>The user's own pictures.</summary>

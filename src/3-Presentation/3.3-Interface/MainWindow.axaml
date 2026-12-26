@@ -331,7 +331,7 @@
               <ComboBoxItem Content="Add" />
               <ComboBoxItem Content="Subtract" />
             </ComboBox>
-            <TextBox x:Name="PaintTextBox" Width="160" IsVisible="False" PlaceholderText="value (empty: none)" />
+            <TextBox x:Name="PaintTextBox" Width="160" IsVisible="False" PlaceholderText="value" ToolTip.Tip="Empty: takes the value away" />
             <Button x:Name="PaintNewValueButton" Content="New value..." Click="OnPaintNewValueClick" IsVisible="False" />
             <Button x:Name="PaintNewAttributeButton" Content="New attribute..." Click="OnPaintNewAttributeClick" />
             <Border Classes="separator" />
@@ -343,7 +343,7 @@
             <CheckBox x:Name="RiverMagnetCheck" Content="Borders follow it" Click="OnRiverChoiceClick" ToolTip.Tip="Borders drawn later along the river take its exact line" />
             <CheckBox x:Name="RiverSplitCheck" Content="Cut provinces" Click="OnRiverChoiceClick" ToolTip.Tip="The river becomes a border of the provinces it crosses" />
             <CheckBox x:Name="RiverChannelCheck" Content="Water channel" Click="OnRiverChoiceClick" ToolTip.Tip="The river gets a width and pushes the provinces apart" />
-            <StackPanel Classes="field" IsVisible="{Binding #RiverChannelCheck.IsChecked}"><TextBlock Text="Width" /><Slider x:Name="RiverWidthSlider" Minimum="2" Maximum="60" Value="12" Width="110" /></StackPanel>
+            <StackPanel Classes="field" IsVisible="{Binding #RiverChannelCheck.IsChecked}"><TextBlock Text="Width on screen" /><Slider x:Name="RiverWidthSlider" Minimum="2" Maximum="60" Value="12" Width="110" /></StackPanel>
             <interface:InfoButton x:Name="RiverHint" />
           </WrapPanel>
           <!-- Split. The settings used least are under "More". -->

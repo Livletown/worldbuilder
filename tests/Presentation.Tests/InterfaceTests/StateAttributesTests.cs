@@ -76,12 +76,12 @@ public sealed class StateAttributesTests
             Assert.Contains("Change 'Political system'...", StatesPanelTestsAccess.ButtonTexts(states));
 
             // A wrong start is refused; "1300" with the first choice (Monarchy) is set.
-            TextBox from = CharactersWindowTests.FindBox(states, "from (empty: start)");
+            TextBox from = CharactersWindowTests.FindBoxBeside(states, "from", "Set value");
             from.Text = "soon";
             CharactersWindowTests.Press(states, "Set value");
             Assert.Contains(CharactersWindowTests.Texts(states), text => text.StartsWith("'soon' is not a number"));
             Assert.Empty(editor.Characters.StateValues);
-            from = CharactersWindowTests.FindBox(states, "from (empty: start)");
+            from = CharactersWindowTests.FindBoxBeside(states, "from", "Set value");
             from.Text = "1300";
             CharactersWindowTests.Press(states, "Set value");
             Assert.Equal("cs-monarchy", editor.Characters.StateValueAt("st-a", "at-system", 1300)!.ChoiceId);

@@ -53,7 +53,7 @@ public sealed partial class CartographyPanel
         brushRow.Changed += (sender, e) => GiveOptions();
 
         AddSymbolPart();
-        ShowStyle(SymbolStyle.Engraved);
+        ShowStyle(SymbolStyle.Medieval);
         AddLineTiles();
         AddPenPart();
         fillInfo = InfoButton.Line("Shift+click: all alike",

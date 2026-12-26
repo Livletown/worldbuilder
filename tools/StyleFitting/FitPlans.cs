@@ -31,7 +31,7 @@ public sealed record FitPlan(string Name, int Version, string DisplayName, Fitte
 {
     /// <summary>
     /// When set, only real windows whose source contains this text are used
-    /// (for example "Norway": Alban wants the fjord coast to look like Norway).
+    /// (for example "Norway": the project owner wants the fjord coast to look like Norway).
     /// </summary>
     public string? SourceFilter { get; init; }
 

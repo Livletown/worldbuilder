@@ -120,7 +120,7 @@ public sealed class CharacterSelectionTests
             Assert.Equal(6, Shown(characters).Length);
             CharactersWindowTests.Press(characters, "Select all shown");
             Assert.Equal(6, Browser(characters).SelectedIds.Count);
-            CharactersWindowTests.FindBox(characters, "Search a name, a year, a tag or a word of the notes...").Text = "o";
+            CharactersWindowTests.FindBox(characters, "Search...").Text = "o";
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(new[] { "odo" }, Browser(characters).SelectedIds);
         });
@@ -161,7 +161,7 @@ public sealed class CharacterSelectionTests
             Assert.Equal(6, Shown(characters).Length);
 
             // Someone hidden is asked for (a click on a parent's name, for example): the filter is cleared.
-            CharactersWindowTests.FindBox(characters, "Search a name, a year, a tag or a word of the notes...").Text = "emil";
+            CharactersWindowTests.FindBox(characters, "Search...").Text = "emil";
             Dispatcher.UIThread.RunJobs();
             characters.Select("odo");
             Assert.Equal("odo", characters.SelectedId);
@@ -514,6 +514,30 @@ public sealed class CharacterSelectionTests
         {
             window.Close();
         }
+    }
+
+    [AvaloniaFact]
+    public void The_folded_choices_say_when_a_filter_is_on_and_stay_as_left()
+    {
+        WithWindow("odo", (editor, characters) =>
+        {
+            Expander choices = Browser(characters).GetLogicalDescendants().OfType<Expander>().First();
+            Assert.False(choices.IsExpanded);
+            Assert.Equal("Group, sort and filter", choices.Header);
+            choices.IsExpanded = true;
+            Boxes(characters)[0].SelectedIndex = 2;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("Group, sort and filter (filter on)", choices.Header);
+
+            // Opened again, the window has the part unfolded as it was left.
+            MainWindow owner = (MainWindow)characters.Owner!;
+            characters.Close();
+            _ = CharactersWindow.ShowAsync(owner, owner.Session!, "odo", message => { });
+            Dispatcher.UIThread.RunJobs();
+            CharactersWindow again = Assert.IsType<CharactersWindow>(Assert.Single(owner.OwnedWindows));
+            Assert.True(Browser(again).GetLogicalDescendants().OfType<Expander>().First().IsExpanded);
+            again.Close();
+        });
     }
 
     private static EditingSession OpenSession(CharactersWindow characters)

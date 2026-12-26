@@ -51,23 +51,23 @@ public sealed class TimelineItemDialog : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         StackPanel content = new StackPanel { Margin = new Thickness(16), Spacing = 8 };
         bool period = draft.Kind == TimelineFormKind.Period;
-        content.Children.Add(Row(period ? "Name:" : "Title:", Box(draft.Name, text => draft.Name = text, "")));
-        string startLabel = draft.Kind == TimelineFormKind.EventAt ? "Date:" : "From:";
+        content.Children.Add(Row(period ? "Name" : "Title", Box(draft.Name, text => draft.Name = text, "")));
+        string startLabel = draft.Kind == TimelineFormKind.EventAt ? "Date" : "From";
         content.Children.Add(Row(startLabel, Box(draft.StartText, text => draft.StartText = text, "day/month/year, month/year or year")));
         if (draft.HasEnd)
         {
-            content.Children.Add(Row("To:", Box(draft.EndText, text => draft.EndText = text, "day/month/year, month/year or year")));
+            content.Children.Add(Row("To", Box(draft.EndText, text => draft.EndText = text, "day/month/year, month/year or year")));
         }
 
         if (period)
         {
-            content.Children.Add(Row("Row:", MakeRowChooser()));
+            content.Children.Add(Row("Row", MakeRowChooser()));
         }
 
-        content.Children.Add(Row("Colour:", AttributeDialog.MakeColourEditor(draft.ColourText, text => draft.ColourText = text)));
+        content.Children.Add(Row("Colour", AttributeDialog.MakeColourEditor(draft.ColourText, text => draft.ColourText = text)));
         TextBox textBox = new TextBox { Text = draft.Text, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 70 };
         textBox.TextChanged += (sender, e) => draft.Text = textBox.Text ?? "";
-        content.Children.Add(new TextBlock { Text = period ? "Text written in the band (optional):" : "Text (optional):" });
+        content.Children.Add(new TextBlock { Text = "Text" });
         content.Children.Add(textBox);
         content.Children.Add(problemText);
         content.Children.Add(MakeButtons(existing));

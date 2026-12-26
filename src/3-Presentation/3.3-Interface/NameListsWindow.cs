@@ -156,7 +156,7 @@ public sealed partial class NameListsWindow : Window
     private Control MakeSettingsRow()
     {
         StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        row.Children.Add(new TextBlock { Text = "Default list:", VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = "Default list", VerticalAlignment = VerticalAlignment.Center });
         row.Children.Add(defaultBox);
         StackPanel rows = new StackPanel { Spacing = 6 };
         rows.Children.Add(row);

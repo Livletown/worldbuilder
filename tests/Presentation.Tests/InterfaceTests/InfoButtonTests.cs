@@ -4,6 +4,7 @@
 // mouse and the keys going through the window; and pictures of windows that
 // use it, for the project owner (artifacts/visual-tests).
 
+using Avalonia.LogicalTree;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
@@ -14,6 +15,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Worldbuilder.Model.TerrainStyles;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Presentation.Tests.RenderingTests;
 using Xunit;
@@ -67,11 +69,11 @@ public sealed class InfoButtonTests
     [AvaloniaFact]
     public void A_click_on_another_i_opens_it_at_once_and_a_second_click_closes_it()
     {
-        CustomStyleDialog dialog = new CustomStyleDialog(new CustomStyleDraft(), false);
+        CustomStyleDialog dialog = new CustomStyleDialog(CustomStyleDraft.From(WalkStyles.Fjords, "Coast"), false);
         dialog.Show();
         Dispatcher.UIThread.RunJobs();
         MapImages.Save(dialog.CaptureRenderedFrame()!, "info-line-style.png");
-        List<InfoButton> all = dialog.GetVisualDescendants().OfType<InfoButton>().Where(info => info.IsVisible).ToList();
+        List<InfoButton> all = dialog.GetVisualDescendants().OfType<InfoButton>().Where(info => info.IsEffectivelyVisible).ToList();
         Assert.True(all.Count >= 10);
         InfoButton first = all[1];
         InfoButton second = all[6];
@@ -86,13 +88,21 @@ public sealed class InfoButtonTests
     }
 
     [AvaloniaFact]
-    public void The_SVG_explanations_can_be_read_before_choosing_SVG()
+    public void The_export_window_shows_only_the_choices_of_the_format()
     {
-        ExportDialog dialog = new ExportDialog(new ExportChoices(false, 2500, true, false, true, false, true, false, true), "Map mode: Culture.");
+        ExportDialog dialog = new ExportDialog(new ExportChoices(false, 500, true, false, true, false, true, false, true), "Map mode: Culture.");
         dialog.Show();
         Dispatcher.UIThread.RunJobs();
-        dialog.CaptureRenderedFrame()?.Dispose();
-        Assert.All(dialog.GetVisualDescendants().OfType<InfoButton>(), info => Assert.True(info.IsEffectivelyEnabled));
+        Control width = dialog.GetLogicalDescendants().OfType<NumericUpDown>().Single();
+        Control dates = dialog.GetLogicalDescendants().OfType<CheckBox>().Single(box => box.Content as string == "Every date as its own layer");
+        Assert.True(width.IsEffectivelyVisible);
+        Assert.False(dates.IsEffectivelyVisible);
+
+        dialog.GetLogicalDescendants().OfType<RadioButton>().Single(button => button.Content as string == "SVG").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(width.IsEffectivelyVisible);
+        Assert.Equal(ExportChoices.Default.Width, dialog.ReadChoices().Width);  // not the hidden 500: letters would be too large
+        Assert.True(dates.IsEffectivelyVisible);
         dialog.Close();
     }
 

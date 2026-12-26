@@ -69,7 +69,7 @@ public sealed class MapModeOrderWindow : Window
         row.Children.Add(list);
         row.Children.Add(buttons);
         StackPanel content = new StackPanel { Margin = new Thickness(16), Spacing = 10 };
-        content.Children.Add(InfoButton.Line("Order of map modes:", "The keys 1 to 9 and 0, and Ctrl+click with the Select tool, follow this order. It is saved in the map."));
+        content.Children.Add(InfoButton.Line("Order of map modes", "The keys 1 to 9 and 0, and Ctrl+click with the Select tool, follow this order. It is saved in the map."));
         content.Children.Add(row);
         Content = content;
         Refill(0);

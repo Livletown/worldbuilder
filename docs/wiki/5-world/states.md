@@ -38,11 +38,11 @@ On the left the list of states, on the right the chosen one, in five parts:
 
 ## Flags
 
-In the part State: **Choose picture...** (SVG, PNG or JPEG, up to 10 MB). A state can have several flags: the box **flag from (empty: start)** gives the year each one begins. **View** > **Flags** (<kbd>Shift+F</kbd>) fills the states with their flags.
+In the part State: **Choose picture...** (SVG, PNG or JPEG, up to 10 MB). A state can have several flags: the box **from** gives the year each one begins (empty: the start). **View** > **Flags** (<kbd>Shift+F</kbd>) fills the states with their flags.
 
 ## The state card
 
-The card in the corner of the map shows the state of the selected province: flag, ruler, councils. Its buttons open the windows of the state, the person and the family. Its settings button chooses which attributes it shows. **View** > **State card** (<kbd>Shift+S</kbd>) hides it or brings it back.
+Once a province is selected, the card in the corner of the map shows its state: flag, ruler, councils. Its buttons open the windows of the state, the person and the family. Its settings button chooses which attributes it shows. **View** > **State card** (<kbd>Shift+S</kbd>) hides it or brings it back.
 
 ## Remove a state
 

@@ -244,10 +244,10 @@ public sealed partial class MoveGroupDialog : Window
         content.Children.Add(underRadio);
         content.Children.Add(Indented(largerBox));
         content.Children.Add(familyRadio);
-        content.Children.Add(Indented(Labelled("Family:", familyBox)));
-        content.Children.Add(Indented(Labelled("Level:", levelBox)));
-        content.Children.Add(Indented(Labelled("Inside:", targetParentBox)));
-        content.Children.Add(InfoButton.Beside(Labelled("From:", dateBox), "Before that date nothing changes. Into another family from the start, the old groups are removed; "
+        content.Children.Add(Indented(Labelled("Family", familyBox)));
+        content.Children.Add(Indented(Labelled("Level", levelBox)));
+        content.Children.Add(Indented(Labelled("Inside", targetParentBox)));
+        content.Children.Add(InfoButton.Beside(Labelled("From", dateBox), "Before that date nothing changes. Into another family from the start, the old groups are removed; "
             + "from a date, they stay and keep the provinces before it."));
         content.Children.Add(new TextBlock { Text = "A group with no level left in the other family gives its provinces to the nearest larger group.", TextWrapping = TextWrapping.Wrap, Opacity = 0.8 });
         content.Children.Add(removeOldCheck);

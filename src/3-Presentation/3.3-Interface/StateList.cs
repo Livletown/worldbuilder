@@ -30,7 +30,7 @@ public static class StateList
         string key = FolderLists.States(attributeId);
         ObjectListKind kind = new ObjectListKind("state", () => Rows(session, attributeId))
         {
-            SearchHint = "Search a state, a tag or the state it lies under...",
+            SearchHint = "A state, a tag or the state it lies under",
             Several = true,
             HasStars = true,
             LeavesOutHidden = true,

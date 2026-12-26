@@ -11,7 +11,7 @@ Hold the left button and draw, from the source to the sea or the other way. The 
 | **Follow borders** | Drawn along a border, the river takes its exact line. Without effect when **Cut provinces** is ticked |
 | **Borders follow it** | Borders drawn later along the river take its exact line |
 | **Cut provinces** | The river becomes a border of the provinces it crosses |
-| **Water channel** | The river gets a width and pushes the provinces apart, like a fjord. An end on land is pointed, an end at sea stays open. **Width**, in the bar, is the width on the screen while you draw; the side panel then gives it in km |
+| **Water channel** | The river gets a width and pushes the provinces apart, like a fjord. An end on land is pointed, an end at sea stays open. **Width on screen**, in the bar, is for the river you draw next: seen from farther, the same number gives a wider river. The side panel then gives it in km |
 
 The line style and the roughness of the bar also count for rivers.
 

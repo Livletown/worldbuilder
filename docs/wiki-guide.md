@@ -29,4 +29,4 @@ tests/Presentation.Tests/bin/Debug/net10.0/Worldbuilder.Presentation.Tests -clas
 cp artifacts/wiki-pictures/*.jpg docs/wiki/pictures/
 ```
 
-The pictures show the real windows on an invented world (`WikiExampleWorld.cs`).
+The pictures show the real windows on an invented world (`ExampleWorld.cs`, subset 1.16; also File > Demo map).

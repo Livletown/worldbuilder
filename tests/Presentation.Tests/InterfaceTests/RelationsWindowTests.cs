@@ -63,13 +63,13 @@ public sealed class RelationsWindowTests
             // A relation with Westmarch from 1200; a wrong number first.
             ComboBox partner = FindCombo(states, "(choose a state)");
             partner.SelectedIndex = 0;
-            CharactersWindowTests.FindBox(states, "from (empty: unknown)").Text = "soon";
+            CharactersWindowTests.FindBoxBeside(states, "from", "Add relation").Text = "soon";
             CharactersWindowTests.Press(states, "Add relation");
             Assert.Contains(CharactersWindowTests.Texts(states), text => text.StartsWith("'soon' in \"from\" is not a number"));
             Assert.Empty(editor.Characters.Relations);
             partner = FindCombo(states, "(choose a state)");
             partner.SelectedIndex = 0;
-            CharactersWindowTests.FindBox(states, "from (empty: unknown)").Text = "1200";
+            CharactersWindowTests.FindBoxBeside(states, "from", "Add relation").Text = "1200";
             CharactersWindowTests.Press(states, "Add relation");
             StateRelation relation = Assert.Single(editor.Characters.Relations);
             Assert.Equal("st-b", relation.PartnerOf("st-a"));
@@ -87,10 +87,10 @@ public sealed class RelationsWindowTests
             Assert.Equal(1300, Assert.Single(editor.Characters.Leagues[0].Members).Span.End);
 
             // Joining again from 1250 overlaps the first stay: refused; from 1300 it is a second stay.
-            CharactersWindowTests.FindBox(states, "joins at (empty: unknown)").Text = "1250";
+            CharactersWindowTests.FindBox(states, "joins at").Text = "1250";
             CharactersWindowTests.Press(states, "Join");
             Assert.Contains(CharactersWindowTests.Texts(states), text => text.Contains("is a member twice at once"));
-            CharactersWindowTests.FindBox(states, "joins at (empty: unknown)").Text = "1300";
+            CharactersWindowTests.FindBox(states, "joins at").Text = "1300";
             CharactersWindowTests.Press(states, "Join");
             Assert.Equal(2, editor.Characters.Leagues[0].Members.Count);
             Assert.Equal("Join league", editor.Undo());

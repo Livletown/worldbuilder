@@ -70,12 +70,12 @@ public sealed class CharacterAttributesTests
             Assert.Contains("Change 'Faith'...", StatesPanelTestsAccess.ButtonTexts(characters));
 
             // A wrong start is refused; "1080" with the first choice (Pagan) is set.
-            TextBox from = CharactersWindowTests.FindBox(characters, "from (empty: start)");
+            TextBox from = CharactersWindowTests.FindBoxBeside(characters, "from", "Set");
             from.Text = "soon";
             CharactersWindowTests.Press(characters, "Set");
             Assert.Contains(CharactersWindowTests.Texts(characters), text => text.StartsWith("'soon' is not a number"));
             Assert.Empty(editor.Characters.Find("ch-robert")!.Values);
-            from = CharactersWindowTests.FindBox(characters, "from (empty: start)");
+            from = CharactersWindowTests.FindBoxBeside(characters, "from", "Set");
             from.Text = "1080";
             CharactersWindowTests.Press(characters, "Set");
             Assert.Equal("cf-pagan", editor.Characters.Find("ch-robert")!.ValueAt("at-faith", 1080)!.ChoiceId);

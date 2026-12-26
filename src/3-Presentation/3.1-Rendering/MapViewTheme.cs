@@ -10,6 +10,7 @@
 
 using System;
 using Avalonia;
+using Avalonia.Controls.Documents;
 using Avalonia.Media;
 
 namespace Worldbuilder.Presentation.Rendering;
@@ -62,6 +63,11 @@ public sealed partial class MapView
     {
         ArgumentNullException.ThrowIfNull(change);
         base.OnPropertyChanged(change);
+        if (change.Property == TextElement.FontFamilyProperty)
+        {
+            RedrawMap();  // the names of cities follow the theme's letters
+        }
+
         if (change.Property == EmptyBrushProperty || change.Property == NoValueBrushProperty
             || change.Property == RiverBrushProperty || change.Property == ReferenceBrushProperty)
         {

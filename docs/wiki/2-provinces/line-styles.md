@@ -31,7 +31,7 @@ You draw roughly; the style turns your line into a coast or a border. The list *
 1. Give a name.
 2. **Large bends**: the shape, the length of one piece, how far it may stray.
 3. **Fine detail**: the same, for the small bends that follow the large ones.
-4. **Extras**: round corners, river twist, fjords.
+4. **Extras**: round corners; with large bends that are Square, also river twist and fjords.
 5. **Preview** shows your stroke and the border made from it. The bar is 100 km long.
 
 - The style is saved in the map, so friends get it with the file.

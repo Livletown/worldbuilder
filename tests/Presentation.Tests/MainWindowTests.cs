@@ -9,6 +9,7 @@ using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Worldbuilder.Model.Examples;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Presentation.Rendering;
 using Xunit;
@@ -52,9 +53,9 @@ public sealed class MainWindowTests
             MapView? mapView = window.FindControl<MapView>("MapArea");
             Assert.NotNull(mapView);
             Assert.NotNull(mapView!.Shapes);
-            Assert.Equal(MainWindow.DemoColumns * MainWindow.DemoRows, mapView.Shapes!.Count);
+            Assert.Equal(ExampleWorld.Build().Map.ProvinceCount, mapView.Shapes!.Count);
             TextBlock? status = window.FindControl<TextBlock>("StatusText");
-            Assert.StartsWith("Demo map: ", status!.Text);
+            Assert.Equal("Demo map", status!.Text);
 
             // The map really appears in the window (both drawing sheets work):
             // the middle of the map area shows a province, not the background.

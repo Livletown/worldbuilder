@@ -46,11 +46,11 @@ public sealed class NewValueDialog : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         StackPanel content = new StackPanel { Margin = new Thickness(16), Spacing = 8 };
-        content.Children.Add(InfoButton.Line("Name:", "After OK, Paint paints with it at once (Ctrl+Z takes it away)."));
+        content.Children.Add(InfoButton.Line("Name", "After OK, Paint paints with it at once (Ctrl+Z takes it away)."));
         nameBox.Text = draft.Name;
         nameBox.TextChanged += (sender, e) => draft.Name = nameBox.Text ?? "";
         content.Children.Add(nameBox);
-        content.Children.Add(MakeRow("Colour:", AttributeDialog.MakeColourEditor(draft.ColourText, text => draft.ColourText = text)));
+        content.Children.Add(MakeRow("Colour", AttributeDialog.MakeColourEditor(draft.ColourText, text => draft.ColourText = text)));
         if (draft.LargerLevel != null)
         {
             content.Children.Add(MakeLargerRow(draft.LargerLevel));
@@ -116,7 +116,7 @@ public sealed class NewValueDialog : Window
         }
 
         StackPanel all = new StackPanel { Spacing = 2 };
-        all.Children.Add(MakeRow("Inside:", controls));
+        all.Children.Add(MakeRow("Inside", controls));
         string larger = largerLevel.Name.Trim().Length > 0 ? largerLevel.Name.Trim().ToLowerInvariant() : "larger group";
         all.Children.Add(new TextBlock { Text = "The " + larger + " it lies in, or (none).", Opacity = 0.75 });
         return all;

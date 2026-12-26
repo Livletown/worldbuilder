@@ -46,10 +46,11 @@ public sealed class CartographyWindowTests
     {
         MainWindow window = OpenWindow();
         MapView view = window.FindControl<MapView>("MapArea")!;
+        object coastsOfDemoMap = view.CartographyPainter.Sheet.Coastlines;  // the demo map shows the layer
         view.FitWholeMap();
         window.CaptureRenderedFrame()?.Dispose();
         Assert.False(view.ShowsCartography);
-        Assert.Empty(view.CartographyPainter.Sheet.Coastlines);
+        Assert.Same(coastsOfDemoMap, view.CartographyPainter.Sheet.Coastlines);  // not worked out again
 
         window.PickTool(ToolChoice.Cartography);
         window.CaptureRenderedFrame()?.Dispose();
@@ -73,7 +74,7 @@ public sealed class CartographyWindowTests
         EditingSession session = window.Session!;
 
         Drag(window, (800, 500));
-        Assert.Equal("mountain", Assert.IsType<DrawnSymbol>(Assert.Single(session.Editor.Cartography.Drawings)).Kind);
+        Assert.Equal("old-mountain", Assert.IsType<DrawnSymbol>(Assert.Single(session.Editor.Cartography.Drawings)).Kind);
 
         panel.Pick(CartographyAction.Brush);
         Drag(window, (450, 350), (600, 350), (700, 380), (1190, 320), (1400, 320));

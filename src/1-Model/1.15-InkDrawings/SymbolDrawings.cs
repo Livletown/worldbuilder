@@ -108,6 +108,12 @@ public static class SymbolDrawings
         ["old-waves"] = MedievalSeaDrawings.Waves,
         ["old-rose"] = MedievalSeaDrawings.WindRose,
         ["old-shield"] = MedievalSeaDrawings.Shield,
+        ["old-hill"] = MedievalWoodcutDrawings.Hill,
+        ["old-fir"] = MedievalWoodcutDrawings.Fir,
+        ["old-tower"] = MedievalWoodcutDrawings.Tower,
+        ["old-church"] = MedievalWoodcutDrawings.Church,
+        ["old-great-city"] = MedievalWoodcutDrawings.GreatCity,
+        ["old-serpent"] = MedievalWoodcutDrawings.Serpent,
     };
 
     /// <summary>The strokes of one symbol, 1 unit wide, standing on (0, 0) (InkPen.cs explains the units).</summary>

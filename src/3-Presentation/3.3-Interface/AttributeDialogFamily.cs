@@ -31,7 +31,7 @@ public sealed partial class AttributeDialog
 {
     private void FillFamilyArea()
     {
-        kindArea.Children.Add(InfoButton.Line("Levels, largest at the top:", "Name the levels yourself, for example Empire, Region, Area. Each level is a map mode. "
+        kindArea.Children.Add(InfoButton.Line("Levels, largest at the top", "Name the levels yourself, for example Empire, Region, Area. Each level is a map mode. "
             + "Put provinces in groups in the Selection tab. Removing a group moves its provinces to the larger group it was in (Ctrl+Z brings it back)."));
 
         // Format 1.11 (the project owner's choice after 0.18.0): a group may

@@ -2,10 +2,10 @@
 //
 // WHAT: the part of the right-hand side panel for the selected river or
 // city (step 7b), shown only while one is selected (River or City tool):
-//   - its name (applied with Enter or when leaving the box);
+//   - for a river: its name (applied with Enter or when leaving the box);
 //   - for a river: its three effects, each on or off (magnet, split, water
 //     channel), and the channel's width in map units;
-//   - for a city (step 10c): a reminder that its values are in the
+//   - for a city: only a title and "Delete". Its name and values are in the
 //     attribute panel below (picking a city also selects it there);
 //   - for a river (December 2026): an "Edit shape" button, which picks
 //     the Edit shape tool with this river's nodes shown (the window does
@@ -123,21 +123,16 @@ public sealed class FeaturePanel : UserControl
         }
 
         string id = river != null ? river.Id : city!.Id;
-        string name = river != null ? river.Name : city!.Name;
         content.Children.Add(new TextBlock { Text = river != null ? "Selected river" : "Selected city", FontWeight = FontWeight.Bold });
-        nameBox = new TypedValueBox(name, "Name", text => Rename(id, text), UndoOrRedo);
-        content.Children.Add(nameBox.Box);
         if (river != null)
         {
+            nameBox = new TypedValueBox(river.Name, "Name", text => Rename(id, text), UndoOrRedo);
+            content.Children.Add(nameBox.Box);
             AddRiverSettings(river);
             Button shape = new Button { Content = "Reshape" };
             ToolTip.SetTip(shape, "Shows the river's nodes in the Reshape tool. To move the whole river, drag its square handle on the map.");
             shape.Click += (sender, e) => EditShapeAsked?.Invoke(this, id);
             content.Children.Add(shape);
-        }
-        else
-        {
-            content.Children.Add(InfoButton.Line("Values and groups: below", "They are under \"Selected provinces and cities\" in the attribute panel.", 0.7));
         }
 
         Button delete = new Button { Content = river != null ? "Delete river" : "Delete city" };
@@ -152,7 +147,7 @@ public sealed class FeaturePanel : UserControl
         content.Children.Add(MakeCheck("Borders follow it", "Borders drawn near the river follow it.", effects.Magnet, (now, on) => now with { Magnet = on }));
         content.Children.Add(MakeCheck("Cut provinces", "The provinces it crosses are split along it.", effects.Split, (now, on) => now with { Split = on }));
         content.Children.Add(MakeCheck("Water channel", "The river becomes a fjord of water. \"Cut provinces\" then adds nothing, since the river runs through water. A channel end on land is pointed; an end at sea stays open.", effects.Channel, (now, on) => now with { Channel = on }));
-        content.Children.Add(new TextBlock { Text = "Width of the water (km):", Opacity = 0.8 });
+        content.Children.Add(new TextBlock { Text = "Width of the water (km)", Opacity = 0.8 });
         widthBox = new TypedValueBox(effects.ChannelWidth.ToString("0.###", CultureInfo.InvariantCulture), "Width", SetWidth, UndoOrRedo);
         content.Children.Add(widthBox.Box);
     }

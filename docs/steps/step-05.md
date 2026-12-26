@@ -70,8 +70,8 @@ undo/redo, recipe attachment or cross-platform arithmetic. Findings:
   is added).
 
 ## Not done yet
-- **Alban's visual approval** of the five styles. Correction (5 December
-  2026): Alban chose "merge now, tune later", and the step was merged
+- **The project owner's visual approval** of the five styles. Correction (5 December
+  2026): the project owner chose "merge now, tune later", and the step was merged
   without that approval. The styles stay version 1 as they are; any tuning
   after his feedback becomes style version 2 (version 1 is kept in
   `StyleRegistry`, so borders already drawn do not change).

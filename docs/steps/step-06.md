@@ -11,7 +11,7 @@
   plain, 2.8 MB compressed; saving takes about 0.8 s and opening about
   0.5 s, in the background (measured on the cloud test machine, Release
   build). A compressed file is recognised by its first bytes, whatever its name.
-- **Background image beside the map file** (Alban's choice, 5 December):
+- **Background image beside the map file** (the project owner's choice, 5 December):
   `Europe.map.json` gets `Europe.background.png`; the map file names it and
   stores its place. "Save as" elsewhere takes the image along. A missing
   image does not stop the map from opening (a message says so).
@@ -73,7 +73,7 @@ throwaway tests). All fixed, with tests:
 - No test runs the real system dialogs or a real crash (inferred safe from
   the slot tests). Known since step 2b: each edit takes about 0.1 s at
   5,000 provinces.
-- Step 5's terrain styles are merged without Alban's visual approval
+- Step 5's terrain styles are merged without the project owner's visual approval
   ("merge now, tune later"); tuning becomes style version 2.
 
 ## What to try

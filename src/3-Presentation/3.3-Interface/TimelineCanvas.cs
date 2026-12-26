@@ -291,7 +291,10 @@ public sealed partial class TimelineCanvas : Control
                 IPen across = new Pen(UiColours.BrushOf(this, UiColours.ChosenLineBrush), 1.2, new DashStyle(new double[] { 4, 3 }, 0));
                 context.DrawLine(across, new Point(x, 0), new Point(x, Math.Max(Bounds.Height, layout!.Height)));
                 FormattedText label = Words(date.Label, LetterSize - 1, FontWeight.SemiBold, UiColours.BrushOf(this, UiColours.ChosenLineBrush));
-                context.DrawText(label, new Point(x + 4, y - 9 - label.Height));
+                Point corner = new Point(x + 4, y - 9 - label.Height);
+                // On paper, not on the bars above the axis: the words stay readable.
+                context.DrawRectangle(UiColours.BrushOf(this, UiColours.CardBrush), null, new Rect(corner, new Size(label.Width + 6, label.Height)).Inflate(new Thickness(2, 0)), 3, 3);
+                context.DrawText(label, corner);
             }
         }
     }

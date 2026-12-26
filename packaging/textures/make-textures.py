@@ -40,8 +40,8 @@ def save(name, picture, quality):
 def make_parchment():
     """Pale animal skin: large faint stains, small mottling, fine fibres. Kept faint: people read text on it."""
     random = numpy.random.default_rng(1492)
-    size = 512
-    light = 2.2 * smooth_noise(random, size, size, 150, 150)
+    size = 1024  # a smaller tile shows: the eye finds the same stain again and again
+    light = 1.8 * smooth_noise(random, size, size, 170, 170)
     light += 1.5 * smooth_noise(random, size, size, 34, 34)
     light += 0.8 * smooth_noise(random, size, size, 3, 14)
     light += 0.9 * smooth_noise(random, size, size, 1.5, 1.5)

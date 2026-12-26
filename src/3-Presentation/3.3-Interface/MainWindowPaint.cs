@@ -53,7 +53,7 @@ public sealed partial class MainWindow
 
         if (session != null)
         {
-            session.Painter.ValuePicked += (sender, e) => ShowPaintValue();
+            session.Painter.ValuePicked += (sender, e) => RefreshPaintRow();  // also lists a value that was not a favourite
         }
 
         // A group used or starred moves in the short list (0.18.0). Only the

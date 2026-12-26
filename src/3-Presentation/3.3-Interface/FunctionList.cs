@@ -30,7 +30,7 @@ public static class FunctionList
         string key = FolderLists.Functions(stateId);
         ObjectListKind kind = new ObjectListKind("office", () => Rows(session.Editor.Characters, stateId))
         {
-            SearchHint = "Search an office or one of its holders...",
+            SearchHint = "An office or one of its holders",
             Several = true,
             HasTags = false,
             Orders = new[] { ListOrder.Made, ListOrder.NameAToZ, ListOrder.NameZToA, ListOrder.ByDate("First holder") },

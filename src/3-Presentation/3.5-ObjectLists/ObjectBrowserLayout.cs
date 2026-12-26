@@ -4,8 +4,9 @@
 // controls, and how one line looks:
 //   ▾ France (12)                      a heading: click ▾ to fold it
 //       ☆ ■ Brittany  in France        an object: star, colour, words
-// In a narrow place (ObjectListKind.Compact), the grouping, the order and
-// the filter stand under one line, "Group, sort and filter", to unfold.
+// The grouping, the order and the filter stand under one line, "Group, sort
+// and filter", to unfold: most of the time only the list is wanted. That line
+// says when a filter or "Hide" leaves rows out, so that nobody looks for a hidden row.
 
 using System;
 using System.Collections.Generic;
@@ -40,10 +41,13 @@ public sealed partial class ObjectBrowser
     private readonly TextBlock countText = new TextBlock { Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel nameLine = new StackPanel { IsVisible = false, Spacing = 4, Margin = new Thickness(0, 4, 0, 0) };  // ObjectBrowserFolders.cs
 
+    private readonly Expander choicesPart = new Expander { HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 4) };
+
     // Makes the controls and connects them.
     private void MakeControls()
     {
-        searchBox.PlaceholderText = kind.SearchHint;
+        searchBox.PlaceholderText = "Search...";
+        ToolTip.SetTip(searchBox, kind.SearchHint);
         searchBox.TextChanged += (sender, e) => Show();
         searchBox.KeyDown += OnSearchKey;
         list.MaxHeight = kind.Compact ? CompactHeight : double.PositiveInfinity;
@@ -103,11 +107,17 @@ public sealed partial class ObjectBrowser
             choices.Children.Add(filterControl);
         }
 
-        Control top = kind.Compact
-            ? new Expander { Header = "Group, sort and filter", Content = choices, HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 4) }
-            : choices;
-        DockPanel.SetDock(top, Dock.Top);
-        layout.Children.Add(top);
+        choicesPart.Content = choices;
+        choicesPart.IsExpanded = kind.Memory.ShowChoices || filter?.IsUsed == true;
+        choicesPart.PropertyChanged += (sender, e) =>
+        {
+            if (e.Property == Expander.IsExpandedProperty)
+            {
+                kind.Memory.ShowChoices = choicesPart.IsExpanded;
+            }
+        };
+        DockPanel.SetDock(choicesPart, Dock.Top);
+        layout.Children.Add(choicesPart);
 
         StackPanel bottom = new StackPanel();
         bottom.Children.Add(nameLine);
@@ -270,6 +280,8 @@ public sealed partial class ObjectBrowser
     {
         bool anyHidden = allRows.Exists(IsHidden) || kind.Folders?.Folders.FoldersOf(kind.FolderKey).Exists(folder => folder.Hidden) == true;
         showHidden.IsVisible = !kind.AppShowsHidden() && (anyHidden || kind.Memory.ShowHidden);
+        string state = filter?.IsUsed == true ? " (filter on)" : showHidden.IsVisible && !kind.Memory.ShowHidden ? " (some hidden)" : "";
+        choicesPart.Header = "Group, sort and filter" + state;
         secondBox.IsEnabled = firstBox.SelectedItem as string != ObjectListKind.NoGrouping;
     }
 }

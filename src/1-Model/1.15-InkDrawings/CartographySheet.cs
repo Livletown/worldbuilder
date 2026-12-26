@@ -79,6 +79,9 @@ public sealed class CartographySheet
     /// <summary>The map's cities shown as little towns (empty when the look leaves them as squares).</summary>
     public IReadOnlyList<City> Towns { get; private set; } = new List<City>();
 
+    /// <summary>True when those towns are drawn in the Medieval style, as most of the layer.</summary>
+    public bool TownsAreMedieval { get; private set; }
+
     /// <summary>The texts.</summary>
     public IReadOnlyList<DrawnText> Texts { get; private set; } = new List<DrawnText>();
 
@@ -178,9 +181,10 @@ public sealed class CartographySheet
             }
         }
 
+        TownsAreMedieval = FeatureDrawings.AreMedieval(symbols);
         foreach (City city in Towns)
         {
-            symbols.Add(FeatureDrawings.TownOf(city, Unit));
+            symbols.Add(FeatureDrawings.TownOf(city, Unit, TownsAreMedieval));
         }
 
         // Ornaments lie flat on the paper, behind everything that stands on

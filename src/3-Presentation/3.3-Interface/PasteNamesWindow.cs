@@ -191,13 +191,13 @@ public sealed class PasteNamesWindow : Window
     private Control MakeLayout()
     {
         StackPanel form = new StackPanel { Spacing = 8 };
-        form.Children.Add(InfoButton.Line("Names:", "Separated by commas, semicolons, tabs or line breaks."));
+        form.Children.Add(InfoButton.Line("Names", "Separated by commas, semicolons, tabs or line breaks."));
         form.Children.Add(pasteBox);
         StackPanel targetRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        targetRow.Children.Add(new TextBlock { Text = "These names are:", Width = 120, VerticalAlignment = VerticalAlignment.Center });
+        targetRow.Children.Add(new TextBlock { Text = "These names are", Width = 120, VerticalAlignment = VerticalAlignment.Center });
         targetRow.Children.Add(targetBox);
         form.Children.Add(targetRow);
-        columnRow.Children.Add(new TextBlock { Text = "Take the column:", Width = 120, VerticalAlignment = VerticalAlignment.Center });
+        columnRow.Children.Add(new TextBlock { Text = "Take the column", Width = 120, VerticalAlignment = VerticalAlignment.Center });
         columnRow.Children.Add(columnBox);
         form.Children.Add(columnRow);
         form.Children.Add(InfoButton.Beside(headingBox, "For a first line that is a heading, not names."));

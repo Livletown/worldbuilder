@@ -9,6 +9,7 @@
 // window-free parts: the list's search (accents and capitals ignored).
 
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -246,6 +247,15 @@ public sealed class CharactersWindowTests
         }
 
         throw new Xunit.Sdk.XunitException("No box for '" + characterId + "'.");
+    }
+
+    // The box in the same row as a button: several rows of a window can have a "from".
+    internal static TextBox FindBoxBeside(Control root, string placeholder, string button)
+    {
+        return Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(root).OfType<Panel>()
+            .Where(row => row.Children.OfType<Button>().Any(item => ButtonWords.Of(item) == button))
+            .SelectMany(row => row.Children.OfType<TextBox>())
+            .First(box => box.PlaceholderText == placeholder);
     }
 
     internal static TextBox FindBox(Control root, string placeholder)

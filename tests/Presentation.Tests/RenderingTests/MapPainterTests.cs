@@ -23,7 +23,7 @@ public sealed class MapPainterTests
     [AvaloniaFact]
     public void Each_province_is_filled_with_its_colour()
     {
-        ProvinceMap map = DemoMap.Build(6, 4);
+        ProvinceMap map = GridMap.Build(6, 4);
         ProvinceShapes shapes = new ProvinceShapes(map);
         MapPainter painter = new MapPainter();
         Viewport viewport = new Viewport();
@@ -48,7 +48,7 @@ public sealed class MapPainterTests
     [AvaloniaFact]
     public void Borders_are_drawn_between_provinces()
     {
-        ProvinceMap map = DemoMap.Build(2, 1);
+        ProvinceMap map = GridMap.Build(2, 1);
         ProvinceShapes shapes = new ProvinceShapes(map);
         Viewport viewport = new Viewport();
         viewport.FitTo(shapes.MapBox()!.Value, 400, 200, 10);
@@ -71,7 +71,7 @@ public sealed class MapPainterTests
     [AvaloniaFact]
     public void Zoomed_in_only_visible_provinces_are_drawn()
     {
-        ProvinceMap map = DemoMap.Build(20, 20);
+        ProvinceMap map = GridMap.Build(20, 20);
         ProvinceShapes shapes = new ProvinceShapes(map);
         MapPainter painter = new MapPainter();
         Viewport viewport = new Viewport();
@@ -83,7 +83,7 @@ public sealed class MapPainterTests
     [AvaloniaFact]
     public void An_edit_shows_up_after_the_update()
     {
-        ProvinceMap map = DemoMap.Build(2, 1);
+        ProvinceMap map = GridMap.Build(2, 1);
         ProvinceShapes shapes = new ProvinceShapes(map);
         MapPainter painter = new MapPainter();
         Viewport viewport = new Viewport();
@@ -114,7 +114,7 @@ public sealed class MapPainterTests
         Assert.Equal(colouring.ColourOf(a), colouring.ColourOf(sameId));
 
         HashSet<Color> colours = new HashSet<Color>();
-        foreach (Province province in DemoMap.Build(10, 10).Provinces)
+        foreach (Province province in GridMap.Build(10, 10).Provinces)
         {
             colours.Add(colouring.ColourOf(province));
         }

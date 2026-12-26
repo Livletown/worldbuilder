@@ -16,5 +16,5 @@ created when that set gets its first code.
 - `AppHost.Tests`: the music settings file, and the music files with the
   native library that reads them.
 
-**Why.** Alban does not read the code while it is written; these checks are
+**Why.** The project owner does not read the code while it is written; these checks are
 how a broken rule or feature gets noticed.

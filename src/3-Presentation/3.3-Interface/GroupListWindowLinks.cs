@@ -52,7 +52,7 @@ public sealed partial class GroupListWindow
     private StackPanel MakeLabelsLine(GroupDraft group)
     {
         StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        line.Children.Add(new TextBlock { Text = "Tags:", VerticalAlignment = VerticalAlignment.Center });
+        line.Children.Add(new TextBlock { Text = "Tags", VerticalAlignment = VerticalAlignment.Center });
         TextBox tagsBox = new TextBox { Text = group.TagsText, Width = 220, PlaceholderText = "for example coast, draft" };
         tagsBox.TextChanged += (sender, e) => group.TagsText = tagsBox.Text ?? "";
         tagsBox.LostFocus += (sender, e) => ReloadLater();
@@ -74,7 +74,7 @@ public sealed partial class GroupListWindow
     private WrapPanel MakeAlsoInLine(GroupDraft group)
     {
         WrapPanel line = new WrapPanel { Orientation = Orientation.Horizontal };
-        line.Children.Add(new TextBlock { Text = "Also in:", VerticalAlignment = VerticalAlignment.Center, Margin = new Avalonia.Thickness(0, 0, 6, 0) });
+        line.Children.Add(new TextBlock { Text = "Also in", VerticalAlignment = VerticalAlignment.Center, Margin = new Avalonia.Thickness(0, 0, 6, 0) });
         List<GroupDraft> above = GroupsOfLevelAbove();
         if (above.Count == 0)
         {

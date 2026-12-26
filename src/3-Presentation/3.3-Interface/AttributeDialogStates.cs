@@ -25,7 +25,7 @@ public sealed partial class AttributeDialog
         kindArea.Children.Add(InfoButton.Line("States inside states", "States can lie inside other states, at any depth. Each link between two states has a kind that you create here, "
             + "for example Substate, Vassal or Tributary. States are made in the Selection tab (select provinces, type a new state's name) "
             + "and in the States window, under World."));
-        kindArea.Children.Add(new TextBlock { Text = "Kinds of link:", FontWeight = FontWeight.SemiBold });
+        kindArea.Children.Add(new TextBlock { Text = "Kinds of link", FontWeight = FontWeight.SemiBold });
         foreach (LinkKindDraft kind in draft.LinkKinds)
         {
             kindArea.Children.Add(MakeLinkKindRow(kind));
