@@ -92,7 +92,7 @@ public sealed partial class CharactersWindow
     {
         StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         line.Children.Add(new TextBlock { Text = role, Width = 70, VerticalAlignment = VerticalAlignment.Center });
-        line.Children.Add(parentId == null ? new TextBlock { Text = "none", Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center } : NameLink(parentId));
+        line.Children.Add(parentId == null ? new TextBlock { Text = "none", Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center } : NameLink(parentId));
         Button choose = new Button { Content = "Choose..." };
         choose.Click += async (sender, e) =>
         {
@@ -152,7 +152,7 @@ public sealed partial class CharactersWindow
         {
             StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             line.Children.Add(NameLink(child.Id));
-            line.Children.Add(new TextBlock { Text = "(adopted)", Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center });
+            line.Children.Add(new TextBlock { Text = "(adopted)", Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center });
             area.Children.Add(line);
         }
 

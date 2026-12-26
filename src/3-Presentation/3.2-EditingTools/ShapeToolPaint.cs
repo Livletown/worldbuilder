@@ -86,7 +86,7 @@ public sealed partial class ShapeTool
             Position map = isSelected ? new Position(entry.Value.X + offset.X, entry.Value.Y + offset.Y) : entry.Value;
             Position at = viewport.ToScreen(map);
             double half = entry.Key.IsJunction ? JunctionHalf : InnerHalf;
-            IBrush fill = isSelected ? blue : Brushes.White;
+            IBrush fill = isSelected ? blue : ToolSettings.HandleBrush;
             context.DrawRectangle(fill, outline, new Rect(at.X - half, at.Y - half, 2 * half, 2 * half));
         }
     }

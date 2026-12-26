@@ -39,8 +39,7 @@ public sealed partial class AttributePanel
             selectionArea.Children.Add(new TextBlock
             {
                 Text = name.Length > 0 ? name : "(no name)",
-                FontSize = 16,
-                FontWeight = FontWeight.SemiBold,
+                Classes = { "name" },
                 TextWrapping = TextWrapping.Wrap,
             });
         }

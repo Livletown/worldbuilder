@@ -1,12 +1,13 @@
 // MapPainterTheme.cs (subset 3.1 Rendering)
 //
-// WHAT: the two things of the map that follow the theme of the interface:
-// what the empty parts and the provinces without a value look like.
+// WHAT: what follows the theme of the interface on the map: the empty parts,
+// the provinces without a value, the rivers and the second map mode.
 //
 // WHY ONLY ON THE SCREEN: an exported picture belongs to the map, not to the
-// computer it is made on, so there both stay null and the first colours hold.
+// computer it is made on, so nobody sets these there and the first colours hold.
 
 using Avalonia.Media;
+using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Presentation.Rendering;
 
@@ -18,9 +19,15 @@ public sealed partial class MapPainter
     /// <summary>The colour of provinces without a value on the screen, or null for <see cref="AttributeColouring.NoValueColour"/> (pictures of the map).</summary>
     public Color? NoValueColour { get; set; }
 
-    // A colour of the map mode as the screen shows it: only "no value" follows the theme.
-    private Color Shown(Color colour)
+    /// <summary>The colour of rivers on the screen.</summary>
+    public Color RiverInk { get; set; } = FeaturePainter.RiverColour;
+
+    /// <summary>The colour of the second map mode's borders and names.</summary>
+    public Color ReferenceInk { get; set; } = ReferenceColour;
+
+    // The colour of a province on the screen: its value's, or the theme's for "no value".
+    private Color ScreenColourOf(IProvinceColouring colouring, Province province)
     {
-        return colour == AttributeColouring.NoValueColour ? NoValueColour ?? colour : colour;
+        return colouring.ValueColourOf(province) ?? NoValueColour ?? AttributeColouring.NoValueColour;
     }
 }

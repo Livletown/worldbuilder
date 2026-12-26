@@ -44,7 +44,7 @@ public sealed partial class FamilyTreeWindow : Window
     private readonly NumericUpDown downBox = MakeGenerationBox();
     private readonly Button backButton = new Button { Content = "Back", IsEnabled = false };
     private readonly StackPanel generationsPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-    private readonly TextBlock dateText = new TextBlock { Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock dateText = new TextBlock { Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center };
     private readonly ScrollViewer scroller = new ScrollViewer
     {
         HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,

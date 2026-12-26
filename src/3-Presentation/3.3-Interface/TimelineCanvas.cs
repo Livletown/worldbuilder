@@ -36,7 +36,6 @@ public sealed record TimelineMapDate(string Id, string Label, double Position);
 /// <summary>The painted timeline (see the file header).</summary>
 public sealed partial class TimelineCanvas : Control
 {
-
     private TimelineBook timeline = TimelineBook.Empty;
     private IReadOnlyList<Reign> reigns = new List<Reign>();
     private IReadOnlyList<TimelineMapDate> mapDates = new List<TimelineMapDate>();

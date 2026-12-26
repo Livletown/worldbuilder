@@ -32,6 +32,9 @@ public static class UiLetters
     /// <summary>The font of titles.</summary>
     public const string TitleFont = "TitleFont";
 
+    /// <summary>How bold titles are: IM Fell English has no bold drawing.</summary>
+    public const string TitleWeight = "TitleWeight";
+
     /// <summary>What a size is now, for controls that draw their text themselves.</summary>
     /// <param name="control">The control that draws.</param>
     /// <param name="name">One of the sizes above.</param>

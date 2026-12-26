@@ -37,7 +37,7 @@ public sealed partial class ObjectBrowser
     private readonly ComboBox secondBox = new ComboBox { MinWidth = 100, MaxWidth = 180 };
     private readonly ComboBox orderBox = new ComboBox { MinWidth = 120, MaxWidth = 180 };
     private readonly CheckBox showHidden = new CheckBox { Content = "Show hidden" };
-    private readonly TextBlock countText = new TextBlock { Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock countText = new TextBlock { Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel nameLine = new StackPanel { IsVisible = false, Spacing = 4, Margin = new Thickness(0, 4, 0, 0) };  // ObjectBrowserFolders.cs
 
     // Makes the controls and connects them.

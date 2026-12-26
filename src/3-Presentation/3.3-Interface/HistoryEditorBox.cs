@@ -62,7 +62,6 @@ public sealed partial class HistoryEditorBox : UserControl
         editor.WordWrap = true;
         editor.ShowLineNumbers = false;
         editor[!TextEditor.FontFamilyProperty] = UiColours.Live(UiLetters.Font);  // the letters of the theme
-        editor.FontSize = 14;
         editor.Padding = new Avalonia.Thickness(8, 6);
         editor.Options.EnableHyperlinks = false;
         editor.Options.EnableEmailHyperlinks = false;

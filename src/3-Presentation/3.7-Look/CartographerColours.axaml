@@ -45,9 +45,12 @@
       <SolidColorBrush x:Key="SecondLineBrush" Color="#4F6B3A" />
       <SolidColorBrush x:Key="FocusLineBrush" Color="#A87412" />
       <SolidColorBrush x:Key="SwatchLineBrush" Color="#905A3A1C" />
-      <!-- On the map: provinces without a value, what is selected (lapis lazuli, the blue of old manuscripts), empty seats of a parliament. -->
+      <!-- On the map: provinces without a value, what is selected (lapis lazuli, the blue of old manuscripts), rivers, remarks (Tyrian purple), handles to drag, empty seats of a parliament. -->
       <SolidColorBrush x:Key="NoValueBrush" Color="#E4D6B4" />
       <SolidColorBrush x:Key="MapSelectionBrush" Color="#24517E" />
+      <SolidColorBrush x:Key="RiverBrush" Color="#3F7391" />
+      <SolidColorBrush x:Key="ReferenceBrush" Color="#7B2D55" />
+      <SolidColorBrush x:Key="MapHandleBrush" Color="#FDF7E6" />
       <SolidColorBrush x:Key="EmptySeatBrush" Color="#EFE3C6" />
       <SolidColorBrush x:Key="NoAnswerSeatBrush" Color="#BBA67E" />
       <!-- The paints of the icons (InkIcon.cs). -->
@@ -119,9 +122,10 @@
       <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#7A4E20" />
       <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#C89A48" />
       <SolidColorBrush x:Key="TextAreaSelectionBrush" Color="#A0C89A48" />
-      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#8A6D48" />
-      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#8A6D48" />
-      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#8A6D48" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#7A5F3C" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#7A5F3C" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#7A5F3C" />
+      <x:Double x:Key="TextControlPlaceholderOpacity">1</x:Double>
       <SolidColorBrush x:Key="ComboBoxBackground" Color="#FCF6E4" />
       <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#FFFBEE" />
       <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#A98A5A" />

@@ -215,7 +215,7 @@ public sealed partial class StatePanel : UserControl
             Text = state.Name.Length > 0 ? state.Name : "(no name)",
             [!TextBlock.FontFamilyProperty] = UiColours.Live(UiLetters.CardTitleFont),
             FontSize = 20,
-            FontWeight = FontWeight.SemiBold,
+            [!TextBlock.FontWeightProperty] = UiColours.Live(UiLetters.TitleWeight),
             TextWrapping = TextWrapping.Wrap,
         });
         words.Children.Add(placeLine);

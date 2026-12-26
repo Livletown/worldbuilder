@@ -137,7 +137,7 @@ public sealed partial class RiverTool
 
         Position at = viewport.ToScreen(Shifted(handle.Value));
         Rect square = new Rect(at.X - HandleHalfPixels, at.Y - HandleHalfPixels, 2 * HandleHalfPixels, 2 * HandleHalfPixels);
-        context.DrawRectangle(Brushes.White, pen, square);
+        context.DrawRectangle(ToolSettings.HandleBrush, pen, square);
 
         // A small cross with four arms says "move".
         context.DrawLine(pen, new Point(at.X - HandleHalfPixels + 2, at.Y), new Point(at.X + HandleHalfPixels - 2, at.Y));

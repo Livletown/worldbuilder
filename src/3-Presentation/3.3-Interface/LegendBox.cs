@@ -120,7 +120,7 @@ public sealed class LegendBox : UserControl
             AddCell(lines, new TextBlock
             {
                 Text = entry.ProvinceCount.ToString(CultureInfo.InvariantCulture),
-                Opacity = 0.7,
+                Opacity = 0.75,
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center,
             }, row, 2);

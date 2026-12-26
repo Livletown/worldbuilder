@@ -230,7 +230,7 @@ public sealed partial class MapPainter
             return;
         }
 
-        Color colour = WithOpacity(Shown(Colouring.ColourOf(province)));
+        Color colour = WithOpacity(ScreenColourOf(Colouring, province));
         IBrush fill = BrushOf(colour);
         Pen? pen = borderPen ?? SeamPen(colour, viewport);
         IReadOnlyList<Color>? stripes = (Colouring as IStripedColouring)?.StripesOf(province);

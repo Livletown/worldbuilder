@@ -32,6 +32,14 @@ public interface IProvinceColouring
     /// <param name="province">The province.</param>
     /// <returns>Its colour.</returns>
     Color ColourOf(Province province);
+
+    /// <summary>
+    /// The colour of the province's value in this map mode, or null when it
+    /// has none: the screen then shows the "no value" colour of the theme.
+    /// </summary>
+    /// <param name="province">The province.</param>
+    /// <returns>The colour, or null.</returns>
+    Color? ValueColourOf(Province province);
 }
 
 /// <summary>
@@ -109,6 +117,12 @@ public sealed class DistinctColouring : IProvinceColouring, IRegionNaming
         double saturation = 0.35 + (((hash / 360) % 25) / 100.0);
         double lightness = 0.68 + (((hash / 9000) % 14) / 100.0);
         return new HslColor(1, hue, saturation, lightness).ToRgb();
+    }
+
+    /// <inheritdoc/>
+    public Color? ValueColourOf(Province province)
+    {
+        return ColourOf(province);  // every province has a colour of its own
     }
 
     /// <summary>

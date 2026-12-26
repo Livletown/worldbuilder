@@ -52,4 +52,22 @@ public static class ToolSettings
     {
         get { return UiColours.ColourNow(UiColours.MapSelectionBrush, Color.FromRgb(0x1F, 0x6F, 0xD1)); }
     }
+
+    /// <summary>The inside of handles, points and pins: white, or paper, as the theme says.</summary>
+    public static Color HandleColour
+    {
+        get { return UiColours.ColourNow(UiColours.MapHandleBrush, Colors.White); }
+    }
+
+    /// <summary>The same colour, ready to paint with.</summary>
+    public static IBrush HandleBrush
+    {
+        get { return new SolidColorBrush(HandleColour); }
+    }
+
+    /// <summary>The colour of the Split tool's pins whose province has its own border style.</summary>
+    public static Color OwnStyleColour
+    {
+        get { return UiColours.ColourNow(UiColours.ReferenceBrush, Color.FromRgb(0x8E, 0x1F, 0xA8)); }
+    }
 }

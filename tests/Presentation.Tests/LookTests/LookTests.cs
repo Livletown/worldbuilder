@@ -29,7 +29,7 @@ public sealed class LookTests
     // Files allowed to name a colour, and why.
     private static readonly string[] Exceptions =
     {
-        "SplashWindow.cs",     // the picture shown at start is a painting: the same in every theme
+        "SplashWindow.cs",     // the picture shown at start is a painting, with the colours of the app's icon
         "TimelineColours.cs",  // lighter and darker versions of the user's own colours
     };
 
@@ -42,7 +42,10 @@ public sealed class LookTests
     private static readonly Regex TypedSymbol = new Regex(
         "(Content|Text|Header) = [^;]*\"[^\"]*[×✕★☆⚄⚙◀▶▸▾−↔↕●✓✎]", RegexOptions.None, TimeSpan.FromSeconds(5));
 
-    /// <summary>No window or control writes a colour or a symbol itself.</summary>
+    // A text drawn so pale that it is hard to read: on parchment, brown ink at 0.65 has a contrast under 4.5 to 1.
+    private static readonly Regex PaleText = new Regex(@"new TextBlock.*Opacity = 0?\.[0-6]", RegexOptions.None, TimeSpan.FromSeconds(5));
+
+    /// <summary>No window or control writes a colour or a symbol itself, nor a text too pale to read.</summary>
     [Fact]
     public void Windows_take_their_colours_and_symbols_from_the_theme()
     {
@@ -61,7 +64,7 @@ public sealed class LookTests
                 for (int i = 0; i < lines.Length; i++)
                 {
                     bool isComment = lines[i].TrimStart().StartsWith("//", StringComparison.Ordinal);
-                    if (!isComment && (WrittenColour.IsMatch(lines[i]) || TypedSymbol.IsMatch(lines[i])))
+                    if (!isComment && (WrittenColour.IsMatch(lines[i]) || TypedSymbol.IsMatch(lines[i]) || PaleText.IsMatch(lines[i])))
                     {
                         problems.Add(Path.GetFileName(file) + ":" + (i + 1) + " " + lines[i].Trim());
                     }

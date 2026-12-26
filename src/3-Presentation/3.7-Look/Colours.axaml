@@ -36,6 +36,9 @@
       <SolidColorBrush x:Key="FocusLineBrush" Color="#B8860B" />
       <SolidColorBrush x:Key="NoValueBrush" Color="#D9D9D9" />
       <SolidColorBrush x:Key="MapSelectionBrush" Color="#1F6FD1" />
+      <SolidColorBrush x:Key="RiverBrush" Color="#1F6FC5" />
+      <SolidColorBrush x:Key="ReferenceBrush" Color="#8E1FA8" />
+      <SolidColorBrush x:Key="MapHandleBrush" Color="#FFFFFF" />
       <SolidColorBrush x:Key="EmptySeatBrush" Color="#E3E6EA" />
       <SolidColorBrush x:Key="NoAnswerSeatBrush" Color="#A4ABB3" />
       <SolidColorBrush x:Key="SwatchLineBrush" Color="#70404040" />
@@ -85,6 +88,9 @@
       <SolidColorBrush x:Key="FocusLineBrush" Color="#E0B040" />
       <SolidColorBrush x:Key="NoValueBrush" Color="#D9D9D9" />
       <SolidColorBrush x:Key="MapSelectionBrush" Color="#1F6FD1" />
+      <SolidColorBrush x:Key="RiverBrush" Color="#1F6FC5" />
+      <SolidColorBrush x:Key="ReferenceBrush" Color="#8E1FA8" />
+      <SolidColorBrush x:Key="MapHandleBrush" Color="#FFFFFF" />
       <SolidColorBrush x:Key="EmptySeatBrush" Color="#E3E6EA" />
       <SolidColorBrush x:Key="NoAnswerSeatBrush" Color="#A4ABB3" />
       <SolidColorBrush x:Key="SwatchLineBrush" Color="#90C0C0C0" />

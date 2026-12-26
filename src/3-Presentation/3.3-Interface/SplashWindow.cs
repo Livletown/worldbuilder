@@ -153,7 +153,7 @@ public sealed partial class SplashWindow : Window
             Text = "Worldbuilder",
             FontSize = 46,
             [!TextBlock.FontFamilyProperty] = UiColours.Live(UiLetters.TitleFont),
-            FontWeight = FontWeight.Bold,
+            [!TextBlock.FontWeightProperty] = UiColours.Live(UiLetters.TitleWeight),
             LetterSpacing = 1.5,
             Foreground = new SolidColorBrush(DarkBrown),
             HorizontalAlignment = HorizontalAlignment.Center,
@@ -171,8 +171,8 @@ public sealed partial class SplashWindow : Window
         TextBlock version = new TextBlock
         {
             Text = VersionLine(),
-            FontSize = 11,
-            Foreground = new SolidColorBrush(Brown),
+            FontSize = 12.5,
+            Foreground = new SolidColorBrush(DarkBrown),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Bottom,
             Margin = new Thickness(0, 0, 0, 14),

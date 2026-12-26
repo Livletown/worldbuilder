@@ -78,7 +78,7 @@ public sealed partial class GroupListWindow
         List<GroupDraft> above = GroupsOfLevelAbove();
         if (above.Count == 0)
         {
-            line.Children.Add(new TextBlock { Text = "(this is the largest level)", Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center });
+            line.Children.Add(new TextBlock { Text = "(this is the largest level)", Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center });
             return line;
         }
 

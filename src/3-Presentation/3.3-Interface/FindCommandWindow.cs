@@ -169,12 +169,12 @@ public sealed class FindCommandWindow : Window
     {
         DockPanel line = new DockPanel();
         string keys = command.Item.InputGesture == null ? "" : KeyText.Describe(KeyText.Write(command.Item.InputGesture));
-        TextBlock keyText = new TextBlock { Text = keys, Opacity = 0.7, Margin = new Thickness(12, 0, 0, 0) };
+        TextBlock keyText = new TextBlock { Text = keys, Opacity = 0.75, Margin = new Thickness(12, 0, 0, 0) };
         DockPanel.SetDock(keyText, Dock.Right);
         line.Children.Add(keyText);
         StackPanel words = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8 };
         words.Children.Add(new TextBlock { Text = command.Name });
-        words.Children.Add(new TextBlock { Text = command.Place, Opacity = 0.55, TextTrimming = TextTrimming.CharacterEllipsis });
+        words.Children.Add(new TextBlock { Text = command.Place, Opacity = 0.75, TextTrimming = TextTrimming.CharacterEllipsis });
         line.Children.Add(words);
         return line;
     }

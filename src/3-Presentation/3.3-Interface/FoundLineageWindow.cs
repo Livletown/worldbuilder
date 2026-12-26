@@ -226,7 +226,7 @@ public sealed class FoundLineageWindow : Window
         peopleList.Children.Clear();
         if (memberIds.Count == 0)
         {
-            peopleList.Children.Add(new TextBlock { Text = "nobody yet (people can also join later)", Opacity = 0.6 });
+            peopleList.Children.Add(new TextBlock { Text = "nobody yet (people can also join later)", Opacity = 0.75 });
         }
 
         foreach (string id in memberIds)

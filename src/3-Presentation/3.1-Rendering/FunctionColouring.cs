@@ -100,9 +100,15 @@ public sealed class FunctionColouring : IProvinceColouring, ICityColouring, IReg
     /// <inheritdoc/>
     public Color ColourOf(Province province)
     {
+        return ValueColourOf(province) ?? AttributeColouring.NoValueColour;
+    }
+
+    /// <inheritdoc/>
+    public Color? ValueColourOf(Province province)
+    {
         ArgumentNullException.ThrowIfNull(province);
         List<(string Key, MapColour Colour, string Label)> meaning = MeaningOf(province.Id);
-        return meaning.Count == 0 ? AttributeColouring.NoValueColour : ScreenColour(meaning[0].Colour);
+        return meaning.Count == 0 ? null : ScreenColour(meaning[0].Colour);
     }
 
     /// <inheritdoc/>

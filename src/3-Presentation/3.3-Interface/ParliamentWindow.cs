@@ -184,12 +184,12 @@ public sealed partial class ParliamentWindow : Window
         legend.Children.Add(new TextBlock { Text = picture.ModeName, [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
         foreach (SeatGroup group in picture.Groups)
         {
-            legend.Children.Add(MakeLegendLine(group.Label, group.Colour, group.Members.Count, false));
+            legend.Children.Add(MakeLegendLine(group.Label, group.Colour, group.Members.Count, ParliamentCanvas.ThemeColourOf(false, group.Key == ParliamentPicture.NoValueKey)));
         }
 
         if (picture.EmptySeats > 0)
         {
-            legend.Children.Add(MakeLegendLine("Empty seats", ParliamentPicture.EmptyColour, picture.EmptySeats, true));
+            legend.Children.Add(MakeLegendLine("Empty seats", ParliamentPicture.EmptyColour, picture.EmptySeats, UiColours.EmptySeatBrush));
         }
 
         if (picture.Seats.Count == 0)
@@ -198,7 +198,8 @@ public sealed partial class ParliamentWindow : Window
         }
     }
 
-    private Control MakeLegendLine(string label, Model.Attributes.MapColour colour, int count, bool empty)
+    // One line of the legend. themeColour: the theme's colour instead of the group's, for empty seats and "no value".
+    private Control MakeLegendLine(string label, Model.Attributes.MapColour colour, int count, string? themeColour)
     {
         DockPanel line = new DockPanel { Tag = label + ": " + count };
         TextBlock number = new TextBlock { Text = count.ToString(System.Globalization.CultureInfo.CurrentCulture), [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Margin = new Thickness(8, 0, 0, 0) };
@@ -208,13 +209,18 @@ public sealed partial class ParliamentWindow : Window
         {
             Width = 12,
             Height = 12,
-            CornerRadius = new CornerRadius(empty ? 6 : 2),
-            Background = ParliamentCanvas.SeatBrush(this, colour),
+            CornerRadius = new CornerRadius(themeColour == UiColours.EmptySeatBrush ? 6 : 2),
+            Background = new SolidColorBrush(Color.FromRgb(colour.Red, colour.Green, colour.Blue)),
             [!Border.BorderBrushProperty] = UiColours.Live(UiColours.SwatchLineBrush),
             BorderThickness = new Thickness(0.8),
             Margin = new Thickness(0, 0, 8, 0),
             VerticalAlignment = VerticalAlignment.Center,
         };
+        if (themeColour != null)
+        {
+            UiColours.Paint(square, Border.BackgroundProperty, themeColour);  // follows a change of theme, as the seats do
+        }
+
         DockPanel.SetDock(square, Dock.Left);
         line.Children.Add(square);
         line.Children.Add(new TextBlock { Text = label, [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), TextWrapping = TextWrapping.Wrap });

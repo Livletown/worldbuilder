@@ -13,7 +13,7 @@
   <Style Selector="TextBlock.problem">
     <Setter Property="Foreground" Value="{DynamicResource ProblemTextBrush}" />
   </Style>
-  <!-- The title of a group of settings. -->
+  <!-- The title of a group of settings, or of the tool in use. -->
   <Style Selector="TextBlock.heading">
     <Setter Property="FontWeight" Value="{DynamicResource TitleWeight}" />
     <Setter Property="FontFamily" Value="{DynamicResource TitleFont}" />
@@ -26,7 +26,7 @@
     <Setter Property="FontFamily" Value="{DynamicResource TitleFont}" />
     <Setter Property="FontSize" Value="{DynamicResource NameSize}" />
   </Style>
-  <!-- The title of a page or of the tool in use. -->
+  <!-- The title of a page of settings. -->
   <Style Selector="TextBlock.title">
     <Setter Property="FontWeight" Value="{DynamicResource TitleWeight}" />
     <Setter Property="FontFamily" Value="{DynamicResource TitleFont}" />

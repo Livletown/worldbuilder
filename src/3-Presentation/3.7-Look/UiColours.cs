@@ -88,6 +88,15 @@ public static class UiColours
     /// <summary>The outline of what is selected on the map.</summary>
     public const string MapSelectionBrush = "MapSelectionBrush";
 
+    /// <summary>Rivers on the map.</summary>
+    public const string RiverBrush = "RiverBrush";
+
+    /// <summary>What is laid over the map as a remark: the second map mode, pins with their own style.</summary>
+    public const string ReferenceBrush = "ReferenceBrush";
+
+    /// <summary>The inside of the points and handles to drag on the map.</summary>
+    public const string MapHandleBrush = "MapHandleBrush";
+
     /// <summary>An empty seat of a parliament.</summary>
     public const string EmptySeatBrush = "EmptySeatBrush";
 

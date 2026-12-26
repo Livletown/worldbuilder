@@ -11,6 +11,6 @@
 - a colour of the interface is a name of `Colours.axaml`, used as `{DynamicResource CardBrush}` in .axaml files and `UiColours.Paint(control, property, UiColours.CardBrush)` in code;
 - an icon is a `UiIcon` with a name of `Icons.axaml`; it takes the colour of the text around it. No symbol typed as text ("★", "×", "▶").
 
-**To add a theme:** add a `ThemeVariant` and a line in `UiThemes.cs`, then a dictionary with that key giving the names of `Colours.axaml` again. A theme based on Light needs only the names it changes. `CartographerThemeTests` opens every menu, tool and small window and refuses cold colours, so nothing can look out of place in the parchment theme without a test failing.
+**To add a theme:** add a `ThemeVariant` and a line in `UiThemes.cs`, then a dictionary with that key giving the names of `Colours.axaml` again. A theme based on Light needs only the names it changes. `CartographerThemeTests` opens every menu, tool and small window and refuses cold colours. It does not open the large windows (States, Characters, trees...): look at them yourself in this theme.
 
 **A new icon** is drawn twice, under the same name: a line in `Icons.axaml`, an ink drawing in `CartographerIcons.axaml` (a test checks it).

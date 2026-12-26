@@ -71,7 +71,7 @@ public sealed partial class SettingsWindow : Window
         Border left = new Border { Child = pageList, BorderThickness = new Thickness(0, 0, 1, 0), Padding = new Thickness(4) };
         left.Classes.Add("bar");
         DockPanel.SetDock(left, Dock.Left);
-        TextBlock version = new TextBlock { Text = "Worldbuilder " + MainWindow.DescribeVersion(), Opacity = 0.6, Margin = new Thickness(18, 6), HorizontalAlignment = HorizontalAlignment.Right };
+        TextBlock version = new TextBlock { Text = "Worldbuilder " + MainWindow.DescribeVersion(), Opacity = 0.75, Margin = new Thickness(18, 6), HorizontalAlignment = HorizontalAlignment.Right };
         DockPanel.SetDock(version, Dock.Bottom);
         DockPanel content = new DockPanel();
         content.Children.Add(left);

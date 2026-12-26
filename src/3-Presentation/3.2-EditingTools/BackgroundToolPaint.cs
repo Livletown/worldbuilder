@@ -65,7 +65,7 @@ public sealed partial class BackgroundTool
         Position top = viewport.ToScreen(frame.SideMiddles()[0]);
         Position handle = TurnHandle(frame, viewport);
         Line(context, solid, top, handle);
-        context.DrawEllipse(Brushes.White, solid, new Point(handle.X, handle.Y), HandlePixels, HandlePixels);
+        context.DrawEllipse(ToolSettings.HandleBrush, solid, new Point(handle.X, handle.Y), HandlePixels, HandlePixels);
     }
 
     // The round turning handle, in screen pixels: beyond the middle of the
@@ -101,7 +101,7 @@ public sealed partial class BackgroundTool
 
     private static void Square(DrawingContext context, Pen pen, Position at, double half)
     {
-        context.DrawRectangle(Brushes.White, pen, new Rect(at.X - half, at.Y - half, 2 * half, 2 * half));
+        context.DrawRectangle(ToolSettings.HandleBrush, pen, new Rect(at.X - half, at.Y - half, 2 * half, 2 * half));
     }
 
     private static void Line(DrawingContext context, Pen pen, Position a, Position b)

@@ -320,7 +320,7 @@
           <!-- Paint: the value to paint, for the map mode shown. -->
           <WrapPanel x:Name="PaintControls" Classes="controls" IsVisible="False">
             <TextBlock Text="Value" />
-            <TextBlock x:Name="PaintHint" Opacity="0.7" />
+            <TextBlock x:Name="PaintHint" Opacity="0.75" />
             <ComboBox x:Name="PaintValueBox" Width="200" />
             <Button x:Name="PaintFindButton" Content="Find..." Click="OnPaintFindClick" IsVisible="False" ToolTip.Tip="Search among all the groups of this level" />
             <Button x:Name="PaintStarButton" Classes="icon" Click="OnPaintStarClick" IsVisible="False" ToolTip.Tip="Favourite"><look:UiIcon x:Name="PaintStar" Kind="Star" /></Button>
@@ -375,7 +375,7 @@
             <Border Classes="separator" />
             <Button x:Name="SplitRerollButton" Content="Shuffle" Click="OnSplitRerollClick" ToolTip.Tip="Another result with the same settings" />
             <Button x:Name="SplitApplyButton" Classes="accent" Content="Apply" Click="OnSplitApplyClick" />
-            <TextBlock x:Name="SplitHint" Opacity="0.7" />
+            <TextBlock x:Name="SplitHint" Opacity="0.75" />
           </WrapPanel>
           <!-- Island. -->
           <WrapPanel x:Name="IslandControls" Classes="controls" IsVisible="False">
@@ -400,7 +400,7 @@
             <Border Classes="separator" />
             <Button x:Name="IslandRerollButton" Content="Shuffle" Click="OnIslandRerollClick" ToolTip.Tip="Another shape with the same settings" />
             <Button x:Name="IslandApplyButton" Classes="accent" Content="Apply" Click="OnIslandApplyClick" />
-            <TextBlock x:Name="IslandHint" Opacity="0.7" />
+            <TextBlock x:Name="IslandHint" Opacity="0.75" />
           </WrapPanel>
           <!-- Background image. -->
           <WrapPanel x:Name="ImageControls" Classes="controls" IsVisible="False">
@@ -409,7 +409,7 @@
             <Button x:Name="NextImageButton" Content="Show next" Click="OnNextImageClick" />
             <Button x:Name="RemoveImageButton" Content="Remove" Click="OnRemoveImageClick" />
             <CheckBox x:Name="ShowImageCheck" Content="Shown" IsChecked="True" />
-            <TextBlock x:Name="ImagesText" Opacity="0.7" />
+            <TextBlock x:Name="ImagesText" Opacity="0.75" />
           </WrapPanel>
         </WrapPanel>
       </DockPanel>
@@ -467,7 +467,7 @@
       <TabControl x:Name="DockTabs" Padding="0">
         <TabItem x:Name="SelectionTab" Header="Selection" FontSize="14">
           <DockPanel>
-            <TextBlock x:Name="DateHint" DockPanel.Dock="Top" Margin="8,8,8,0" TextWrapping="Wrap" Opacity="0.7" />
+            <TextBlock x:Name="DateHint" DockPanel.Dock="Top" Margin="8,8,8,0" TextWrapping="Wrap" Opacity="0.75" />
             <interface:FeaturePanel x:Name="FeatureSidePanel" DockPanel.Dock="Top" />
             <interface:AttributePanel x:Name="AttributeSidePanel" />
           </DockPanel>
@@ -524,7 +524,8 @@
       <Grid x:Name="MapAndHistory" Grid.Row="0" RowDefinitions="*,Auto,Auto">
         <!-- The frame is drawn only in the themes that have one (MapFrame.cs). -->
         <look:MapFrame Grid.Row="0" Margin="{DynamicResource SheetMargin}"><Panel>
-          <rendering:MapView x:Name="MapArea" EmptyBrush="{DynamicResource MapBrush}" NoValueBrush="{DynamicResource NoValueBrush}" />
+          <rendering:MapView x:Name="MapArea" EmptyBrush="{DynamicResource MapBrush}" NoValueBrush="{DynamicResource NoValueBrush}"
+                             RiverBrush="{DynamicResource RiverBrush}" ReferenceBrush="{DynamicResource ReferenceBrush}" />
           <interface:LegendBox x:Name="Legend" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" />
           <interface:StatePanel x:Name="MapStatePanel" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" />
         </Panel></look:MapFrame>

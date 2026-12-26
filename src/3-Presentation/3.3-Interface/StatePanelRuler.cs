@@ -91,7 +91,7 @@ public sealed partial class StatePanel
         block.Children.Add(badge);
 
         StackPanel words = new StackPanel { Spacing = 1 };
-        words.Children.Add(new TextBlock { Text = ruler.Name, FontWeight = FontWeight.Bold, FontSize = 14, TextWrapping = TextWrapping.Wrap });
+        words.Children.Add(new TextBlock { Text = ruler.Name, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap });
         string life = ruler.Since == null ? ruler.LifeInWords : ruler.LifeInWords + " · since " + numberText(ruler.Since.Value);
         words.Children.Add(new TextBlock { Text = life, [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.SmallSize), TextWrapping = TextWrapping.Wrap });
         if (ruler.LineageName != null)
