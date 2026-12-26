@@ -60,6 +60,12 @@ internal sealed class LabelLetters
         capitalMiddle = capitalHeight / 2;
     }
 
+    /// <summary>Half the height of the capitals, for letters of size 100.</summary>
+    public double CapitalMiddle
+    {
+        get { return capitalMiddle; }
+    }
+
     private static Typeface TypefaceOf(MapLook look)
     {
         ArgumentNullException.ThrowIfNull(look);

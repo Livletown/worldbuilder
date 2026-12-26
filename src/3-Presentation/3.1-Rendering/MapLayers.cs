@@ -71,7 +71,11 @@ internal sealed class HighlightLayer : Control
     /// <param name="context">Where to draw.</param>
     public override void Render(DrawingContext context)
     {
-        owner.Painter.PaintHighlight(context, owner.Shapes, owner.Viewport, Bounds.Size, owner.HoveredProvinceId);
+        if (owner.Tool == null || owner.Tool.OutlinesProvince)
+        {
+            owner.Painter.PaintHighlight(context, owner.Shapes, owner.Viewport, Bounds.Size, owner.HoveredProvinceId);
+        }
+
         if (owner.Tool != null)
         {
             using (context.PushClip(new Rect(Bounds.Size)))

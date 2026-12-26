@@ -23,6 +23,7 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.InkDrawings;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Rendering;
 
@@ -67,7 +68,8 @@ public static class PngMapPainter
     {
         ArgumentNullException.ThrowIfNull(scene);
         ArgumentNullException.ThrowIfNull(settings);
-        ExportLayout layout = ExportLayout.For(scene, settings);
+        CartographySheet? sheet = scene.CartographyAt(settings, dateId);
+        ExportLayout layout = ExportLayout.For(scene, settings, sheet);
         IProvinceColouring colouring = scene.ColouringAt(dateId);
         RenderTargetBitmap picture = new RenderTargetBitmap(new PixelSize(layout.Width, layout.Height));
         Size screen = new Size(layout.ScreenPixelsWide, layout.ScreenPixelsHigh);
@@ -75,9 +77,24 @@ public static class PngMapPainter
         using (context.PushTransform(Matrix.CreateScale(layout.Zoom, layout.Zoom)))
         {
             MapPainter painter = new MapPainter { Colouring = colouring, PixelRatio = layout.Zoom, Look = scene.Look, Substates = scene.SubstatesAt(dateId) };
-            painter.PaintMap(context, scene.Shapes, layout.Viewport, screen);
-            FeaturePainter.Paint(context, ShownFeatures(scene.Features, settings), layout.Viewport, screen,
-                colouring as ICityColouring, settings.ShowCityNames);
+            if (sheet == null)
+            {
+                PaintMapAndFeatures(context, painter, scene, settings, layout);
+            }
+            else
+            {
+                // The same order as on screen: paper, the pale map, drawings, names.
+                CartographyPainter cartography = new CartographyPainter(sheet);
+                cartography.PaintUnder(context, layout.Viewport, screen);
+                painter.OnPaper = true;
+                using (context.PushOpacity(sheet.Look.MapStrength / 100))
+                {
+                    PaintMapAndFeatures(context, painter, scene, settings, layout);
+                }
+
+                cartography.PaintOver(context, layout.Viewport, screen, colouring as ICityColouring, settings.ShowCityNames);
+            }
+
             painter.PaintNames(context, scene.Shapes, layout.Viewport, screen);
             if (settings.ShowLegend)
             {
@@ -87,6 +104,18 @@ public static class PngMapPainter
         }
 
         return picture;
+    }
+
+    // Provinces, then rivers and cities, unless the Cartography layer draws those in ink.
+    private static void PaintMapAndFeatures(DrawingContext context, MapPainter painter, ExportScene scene, ExportSettings settings, ExportLayout layout)
+    {
+        Size screen = new Size(layout.ScreenPixelsWide, layout.ScreenPixelsHigh);
+        painter.PaintMap(context, scene.Shapes, layout.Viewport, screen);
+        if (!painter.OnPaper || !scene.Cartography.Look.InkFeatures)
+        {
+            FeaturePainter.Paint(context, ShownFeatures(scene.Features, settings), layout.Viewport, screen,
+                painter.Colouring as ICityColouring, settings.ShowCityNames);
+        }
     }
 
     /// <summary>The rivers and cities the settings ask for (the others are left out).</summary>

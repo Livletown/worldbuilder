@@ -9,11 +9,9 @@
 // remembered by this session.
 
 using System;
-using System.Collections.Generic;
-using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Cartography;
-using Worldbuilder.Model.Geometry;
 using Worldbuilder.Presentation.EditingTools;
+using Worldbuilder.Presentation.Rendering;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -97,34 +95,7 @@ public sealed partial class EditingSession
             book = book.WithLook(book.Look with { Shown = shownForReader.Value });
         }
 
-        view.ShowCartography(book, book.Look.Shown ? WaterProvinces(Editor.Attributes, book.Look, Editor.Map) : null);
+        view.ShowCartography(book, book.Look.Shown ? CartographyWater.Of(Editor.Attributes, book.Look, Editor.Map) : null);
         CartographyShown?.Invoke(this, EventArgs.Empty);
-    }
-
-    /// <summary>The provinces that the look says are water.</summary>
-    /// <param name="attributes">The values at the date shown.</param>
-    /// <param name="look">The look of the layer.</param>
-    /// <param name="map">The provinces.</param>
-    /// <returns>Their IDs, or null when the look names no water.</returns>
-    public static HashSet<string>? WaterProvinces(AttributeBook attributes, CartographyLook look, ProvinceMap map)
-    {
-        ArgumentNullException.ThrowIfNull(attributes);
-        ArgumentNullException.ThrowIfNull(look);
-        ArgumentNullException.ThrowIfNull(map);
-        if (look.WaterAttributeId == null || look.WaterValueId == null || attributes.Find(look.WaterAttributeId) == null)
-        {
-            return null;
-        }
-
-        HashSet<string> water = new HashSet<string>(StringComparer.Ordinal);
-        foreach (KeyValuePair<string, AttributeValue> value in attributes.ValuesOf(look.WaterAttributeId))
-        {
-            if (value.Value.ChoiceId == look.WaterValueId && map.HasProvince(value.Key))
-            {
-                water.Add(value.Key);
-            }
-        }
-
-        return water;
     }
 }

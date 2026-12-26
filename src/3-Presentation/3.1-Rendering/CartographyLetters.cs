@@ -38,6 +38,20 @@ public sealed class CartographyLetters
         };
     }
 
+    /// <summary>The file of a lettering's font, inside the app.</summary>
+    /// <param name="style">The lettering.</param>
+    /// <returns>The address, for AssetLoader.</returns>
+    public static Uri FileOf(LetterStyle style)
+    {
+        string name = style switch
+        {
+            LetterStyle.Gothic => "UnifrakturMaguntia-Book.ttf",
+            LetterStyle.Italic => "IMFellEnglish-Italic.ttf",
+            _ => "IMFellEnglish-Regular.ttf",
+        };
+        return new Uri(FontFolder + "/" + name);
+    }
+
     /// <summary>Lays out a text at size 1, with its middle at (0, 0), not turned.</summary>
     /// <param name="text">The words.</param>
     /// <param name="style">The lettering.</param>
@@ -106,7 +120,7 @@ public sealed class CartographyLetters
             along += width + spacing;
         }
 
-        return new LaidText(placed, length);
+        return new LaidText(placed, length, letters.CapitalMiddle / LabelLetters.MadeSize);
     }
 }
 
@@ -116,14 +130,19 @@ public sealed class LaidText
     /// <summary>Keeps the letters of a text.</summary>
     /// <param name="letters">The letters, each with its place.</param>
     /// <param name="length">The text's length.</param>
-    internal LaidText(IReadOnlyList<PlacedLetter> letters, double length)
+    /// <param name="capitalMiddle">Half the height of its capitals.</param>
+    internal LaidText(IReadOnlyList<PlacedLetter> letters, double length, double capitalMiddle)
     {
+        CapitalMiddle = capitalMiddle;
         Letters = letters;
         Length = length;
     }
 
     /// <summary>The letters, each with its place.</summary>
     internal IReadOnlyList<PlacedLetter> Letters { get; }
+
+    /// <summary>Half the height of its capitals at size 1: how far the letters' foot lies under the text's line.</summary>
+    public double CapitalMiddle { get; }
 
     /// <summary>The text's length at size 1.</summary>
     public double Length { get; }

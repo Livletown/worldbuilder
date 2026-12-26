@@ -26,11 +26,11 @@ namespace Worldbuilder.Presentation.Rendering;
 /// <summary>Paints the Cartography layer (see the file header).</summary>
 public sealed partial class CartographyPainter
 {
-    // The side of a repeated piece of paper, compared with a mountain.
-    private const double PaperTile = 14;
+    /// <summary>The side of a repeated piece of paper, compared with a mountain.</summary>
+    public const double PaperTile = 14;
 
-    // The many close lines of the sea may be thinner than any other, or together they would look black.
-    private const double SeaLines = 0.6;
+    /// <summary>The many close lines of the sea may be this much thinner than any other, or together they would look black.</summary>
+    public const double SeaLines = 0.6;
 
     private readonly InkPainter ink = new InkPainter();
     private readonly CartographyLetters letters = new CartographyLetters();
@@ -49,8 +49,22 @@ public sealed partial class CartographyPainter
     private StreamGeometry exactLand = new StreamGeometry();
     private StreamGeometry coarseLand = new StreamGeometry();
 
+    /// <summary>Creates a painter with a sheet of its own (for the screen).</summary>
+    public CartographyPainter()
+        : this(new CartographySheet())
+    {
+    }
+
+    /// <summary>Creates a painter for a sheet already worked out (for an exported picture).</summary>
+    /// <param name="sheet">The sheet.</param>
+    public CartographyPainter(CartographySheet sheet)
+    {
+        ArgumentNullException.ThrowIfNull(sheet);
+        Sheet = sheet;
+    }
+
     /// <summary>What is painted.</summary>
-    public CartographySheet Sheet { get; } = new CartographySheet();
+    public CartographySheet Sheet { get; }
 
     /// <summary>How many symbols the last picture drew (for tests and speed reports).</summary>
     public int LastSymbolCount { get; private set; }
@@ -140,8 +154,17 @@ public sealed partial class CartographyPainter
         {
             // Not disposed at once: a cached sheet of the screen may still use the old one.
             paperColour = palette.Paper;
-            paperPicture = PaperTexture.Make(palette.Paper, Sheet.Look.Paper == PaperChoice.Parchment ? 0.8 : 0.2);
+            paperPicture = PaperTexture.Make(palette.Paper, PaperStrength(Sheet.Look));
         }
+    }
+
+    /// <summary>How strongly the paper is stained.</summary>
+    /// <param name="look">The layer's look.</param>
+    /// <returns>From 0 (one colour) to 1.</returns>
+    public static double PaperStrength(CartographyLook look)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        return look.Paper == PaperChoice.Parchment ? 0.8 : 0.2;
     }
 
     private void PrepareLand()

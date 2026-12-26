@@ -16,8 +16,10 @@
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Cartography;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.InkDrawings;
 using Worldbuilder.Model.Labels;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
@@ -69,6 +71,9 @@ public sealed class ExportScene
     /// <summary>The characters and the functions they hold (format 1.15), for the "Rulers" and "holders" map modes.</summary>
     public CharacterBook Characters { get; init; } = CharacterBook.Empty;
 
+    /// <summary>The Cartography layer (format 1.31): pictures show it when its look says "shown".</summary>
+    public CartographyBook Cartography { get; init; } = CartographyBook.Empty;
+
     /// <summary>The provinces' prepared shapes.</summary>
     public ProvinceShapes Shapes { get; }
 
@@ -97,6 +102,23 @@ public sealed class ExportScene
         }
 
         return book;
+    }
+
+    /// <summary>The Cartography layer worked out for a picture.</summary>
+    /// <param name="settings">Which rivers and cities are drawn.</param>
+    /// <param name="dateId">The date (provinces may be water at one date and land at another), or null.</param>
+    /// <returns>What it shows, or null when it is switched off: nothing is computed then.</returns>
+    public CartographySheet? CartographyAt(ExportSettings settings, string? dateId)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (!Cartography.Look.Shown)
+        {
+            return null;
+        }
+
+        CartographySheet sheet = new CartographySheet();
+        sheet.Update(Map, Cartography, PngMapPainter.ShownFeatures(Features, settings), CartographyWater.Of(BookAt(dateId), Cartography.Look, Map));
+        return sheet;
     }
 
     /// <summary>The colours of the map mode at a date.</summary>

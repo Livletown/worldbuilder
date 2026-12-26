@@ -58,6 +58,12 @@ public sealed partial class CartographyTool : IMapTool
     /// <summary>What the tool is set to. After changing it, call <see cref="OptionsChanged"/>.</summary>
     public CartographyOptions Options { get; } = new CartographyOptions();
 
+    /// <summary>Only Fill acts on a province.</summary>
+    public bool OutlinesProvince
+    {
+        get { return Options.Action == CartographyAction.Fill; }
+    }
+
     /// <summary>The usual width of a mountain on this map, in map units.</summary>
     public double Unit
     {

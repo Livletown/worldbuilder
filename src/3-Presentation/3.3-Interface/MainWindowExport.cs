@@ -57,6 +57,7 @@ public sealed partial class MainWindow
         {
             Look = session.Editor.Look,
             Characters = session.Editor.Characters,
+            Cartography = MapArea.Cartography,
         };
         try
         {

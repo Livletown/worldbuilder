@@ -17,6 +17,7 @@
 
 using System;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.InkDrawings;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Rendering;
 
@@ -86,14 +87,15 @@ public sealed class ExportLayout
     /// <summary>Works out the layout of a picture.</summary>
     /// <param name="scene">What the picture is made from.</param>
     /// <param name="settings">The width, the area, and which extras are drawn.</param>
+    /// <param name="sheet">The Cartography layer in the picture (its frame needs room), or null.</param>
     /// <returns>The layout. A map with nothing on it gives a square of the asked width.</returns>
-    public static ExportLayout For(ExportScene scene, ExportSettings settings)
+    public static ExportLayout For(ExportScene scene, ExportSettings settings, CartographySheet? sheet = null)
     {
         ArgumentNullException.ThrowIfNull(scene);
         ArgumentNullException.ThrowIfNull(settings);
         int width = Math.Clamp(settings.Width, ExportSettings.SmallestWidth, ExportSettings.LargestWidth);
         double zoom = Math.Max(1.0, width / ScreenWidth);
-        BoundingBox area = settings.Area ?? WholeMap(scene, settings);
+        BoundingBox area = settings.Area ?? WholeSheet(sheet) ?? WholeMap(scene, settings);
         double areaWidth = Math.Max(area.MaxX - area.MinX, 1e-6);
         double areaHeight = Math.Max(area.MaxY - area.MinY, 1e-6);
 
@@ -116,6 +118,12 @@ public sealed class ExportLayout
         Viewport viewport = new Viewport();
         viewport.FitTo(area, width / zoom, height / zoom, MarginPixels);
         return new ExportLayout(width, height, zoom, area, viewport);
+    }
+
+    // The Cartography layer with its frame, or null without one.
+    private static BoundingBox? WholeSheet(CartographySheet? sheet)
+    {
+        return sheet?.Inner?.Grow(FrameDrawings.RoomOf(sheet.Look.Frame) * sheet.Unit);
     }
 
     /// <summary>The box round every province, and the rivers and cities that will be drawn.</summary>
