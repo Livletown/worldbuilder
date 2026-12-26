@@ -38,7 +38,7 @@ public static class LineageRules
         {
             if (!byId.TryAdd(lineage.Id, lineage))
             {
-                problems.Add("Two lineages have the same ID '" + lineage.Id + "'.");
+                problems.Add("Two dynasties have the same ID '" + lineage.Id + "'.");
             }
         }
 
@@ -52,7 +52,7 @@ public static class LineageRules
         {
             if (character.LineageId != null && !byId.ContainsKey(character.LineageId))
             {
-                problems.Add("Character '" + character.ShownName + "' belongs to a lineage '" + character.LineageId + "' that does not exist.");
+                problems.Add("Character '" + character.ShownName + "' belongs to a dynasty '" + character.LineageId + "' that does not exist.");
             }
         }
 
@@ -69,15 +69,15 @@ public static class LineageRules
     // Rules 2 and 3 for one lineage.
     private static void CheckParents(Lineage lineage, Dictionary<string, Lineage> byId, List<string> problems)
     {
-        string what = "Lineage '" + lineage.ShownName + "'";
+        string what = "Dynasty '" + lineage.ShownName + "'";
         if (lineage.FirstParentId == null && lineage.SecondParentId != null)
         {
-            problems.Add(what + " has a second older lineage but no first one.");
+            problems.Add(what + " has a second parent dynasty but no first one.");
         }
 
         if (lineage.FirstParentId != null && lineage.FirstParentId == lineage.SecondParentId)
         {
-            problems.Add(what + " names the same older lineage twice.");
+            problems.Add(what + " names the same parent dynasty twice.");
         }
 
         foreach (string parentId in lineage.ParentIds())
@@ -88,7 +88,7 @@ public static class LineageRules
             }
             else if (!byId.ContainsKey(parentId))
             {
-                problems.Add(what + " names an older lineage '" + parentId + "' that does not exist.");
+                problems.Add(what + " names a parent dynasty '" + parentId + "' that does not exist.");
             }
         }
     }
@@ -124,7 +124,7 @@ public static class LineageRules
                 colour.TryGetValue(parent.Id, out int parentColour);
                 if (parentColour == 1)
                 {
-                    return "Lineage '" + parent.ShownName + "' would come from itself.";
+                    return "Dynasty '" + parent.ShownName + "' would come from itself.";
                 }
 
                 if (parentColour == 0)

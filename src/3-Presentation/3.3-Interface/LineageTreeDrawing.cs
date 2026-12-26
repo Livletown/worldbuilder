@@ -32,6 +32,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -48,11 +49,7 @@ public sealed class LineageTreeDrawing
     private const double RowHeight = 120;    // box height plus the room for lines
     private const double Margin = 30;
 
-    /// <summary>The colour of all text in the boxes: dark, whatever the theme (see the file header).</summary>
-    public static readonly IBrush TextBrush = new SolidColorBrush(LegendBox.TextColour);
 
-    private static readonly IBrush LineBrush = new SolidColorBrush(Color.FromRgb(0x80, 0x80, 0x88));
-    private static readonly IBrush TwoParentsBrush = new SolidColorBrush(Color.FromRgb(0xA0, 0x40, 0xC0));
 
     private readonly Dictionary<string, Point> topLeft = new Dictionary<string, Point>(StringComparer.Ordinal);
 
@@ -121,13 +118,13 @@ public sealed class LineageTreeDrawing
     private void DrawBox(LineageBox box, Lineage lineage, int members, Action<string> clicked)
     {
         StackPanel text = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 4, 0) };
-        text.Children.Add(new TextBlock { Foreground = TextBrush, Text = lineage.FullName, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+        text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = lineage.FullName, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
         if (!lineage.Founded.IsUnknown)
         {
-            text.Children.Add(new TextBlock { Foreground = TextBrush, Text = "founded " + lineage.Founded.Shown, FontSize = 11, Opacity = 0.75 });
+            text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = "founded " + lineage.Founded.Shown, FontSize = 11, Opacity = 0.75 });
         }
 
-        text.Children.Add(new TextBlock { Foreground = TextBrush, Text = members == 1 ? "1 member" : members + " members", FontSize = 11, Opacity = 0.75 });
+        text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = members == 1 ? "1 member" : members + " members", FontSize = 11, Opacity = 0.75 });
         Border band = new Border
         {
             Width = 10,
@@ -143,8 +140,8 @@ public sealed class LineageTreeDrawing
         {
             Width = BoxWidth,
             Height = BoxHeight,
-            Background = Brushes.White,
-            BorderBrush = box.Role == LineageRole.Focus ? Brushes.DarkGoldenrod : LineBrush,
+            [!Border.BackgroundProperty] = UiColours.Live(UiColours.CardBrush),
+            [!Border.BorderBrushProperty] = UiColours.Live(box.Role == LineageRole.Focus ? UiColours.FocusLineBrush : UiColours.TreeLineBrush),
             BorderThickness = new Thickness(box.Role == LineageRole.Focus ? 3 : 1),
             CornerRadius = new CornerRadius(6),
             Opacity = box.Role == LineageRole.Partner ? 0.75 : 1,
@@ -153,7 +150,7 @@ public sealed class LineageTreeDrawing
             Tag = lineage.Id,
         };
         ToolTip.SetTip(frame, box.Role == LineageRole.Partner
-            ? "The other lineage this house comes from. Click to draw the view around " + lineage.FullName
+            ? "The other dynasty this one comes from. Click to draw the view around " + lineage.FullName
             : "Click to draw the view around " + lineage.FullName);
 
         // After the click: the view (this box included) is replaced, which
@@ -179,7 +176,7 @@ public sealed class LineageTreeDrawing
         Polyline elbow = new Polyline
         {
             Points = new List<Point> { start, new Point(start.X, middleY), new Point(end.X, middleY), end },
-            Stroke = line.FromTwo ? TwoParentsBrush : LineBrush,
+            [!Shape.StrokeProperty] = UiColours.Live(line.FromTwo ? UiColours.SecondLineBrush : UiColours.TreeLineBrush),
             StrokeThickness = line.FromTwo ? 2 : 1.5,
         };
         if (line.FromTwo)

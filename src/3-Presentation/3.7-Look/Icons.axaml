@@ -1,0 +1,50 @@
+<!--
+  Icons.axaml (subset 3.7 Look)
+  WHAT: every icon of the interface, by name: lines on a 20 x 20 square,
+  drawn for this app (no icon pack, so no licence question). UiIcon.cs
+  shows them. The letters are Avalonia's path language: M = move to, L =
+  line to, H and V = horizontal and vertical line, C = curve, A = arc,
+  Z = close; small letters count from the last point.
+  WHY: a theme can replace any icon by giving its name another shape.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- The tools of the toolbox. -->
+  <StreamGeometry x:Key="Icon.Select">M5,2.5 V15.5 L8.4,12.4 L10.6,17.3 L12.9,16.3 L10.7,11.5 L15.2,11.2 Z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Reshape">M3,15 L9,4 L17,13 M1.5,13.5 h3 v3 h-3 z M7.5,2.5 h3 v3 h-3 z M15.5,11.5 h3 v3 h-3 z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Transform">M4,8.5 h8.5 v8.5 h-8.5 z M2.8,7.3 h2.4 v2.4 h-2.4 z M11.3,15.8 h2.4 v2.4 h-2.4 z M9,3 A7.5,7.5 0 0 1 17,10.5 M14.8,8.6 L17,10.8 L19,8.4</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Draw">M3,17 L5,12 L14,3 L17,6 L8,15 Z M12,5 L15,8</StreamGeometry>
+  <StreamGeometry x:Key="Icon.DrawByClicks">M3,16 L7.5,6 L12.5,12 L16.5,4 M1.8,16 a1.2,1.2 0 1 0 2.4,0 a1.2,1.2 0 1 0 -2.4,0 M15.3,4 a1.2,1.2 0 1 0 2.4,0 a1.2,1.2 0 1 0 -2.4,0</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Erase">M4,13 L11,5 L17,10 L11,17 L7,17 Z M7.5,9 L13.5,14.2 M3,17 H17</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Split">M3,3 h14 v14 h-14 z M3,9 L10,10 L17,7 M10,10 V17</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Island">M4,11 C3,6 8,3 12,4 C17,5 18,10 15,13 C12,16 6,16 4,11 Z M1,18 C4,17 6,19 9,18 C12,17 14,19 19,18</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Paint">M17.5,2.5 L9,10.5 M17.5,2.5 L19,4 L11.5,12.5 L9,10.5 M9,10.5 C5.5,10.5 6.5,15 2.5,16.5 C6,18.5 11.5,17 11.5,12.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.River">M3,4 C8,5 5,9 9,11 C13,13 12,16 17,17 M6,3 C10,4.5 8.5,7.5 11.5,9.3 C15,11.5 15,13.5 18,14.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.City">M2.5,17 V10.5 L6.5,7 L10.5,10.5 V17 M10.5,17 V5.5 L13.5,2 L16.5,5.5 V17 M1.5,17 H18.5 M5.5,17 V13.5 H7.5 V17 M13.5,8 V10</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Image">M2,4 h16 v12 h-16 z M2,14 L7,9 L11,13 L14,10 L18,14 M13,7 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0</StreamGeometry>
+  <StreamGeometry x:Key="Icon.MoveView">M10,2 V18 M2,10 H18 M10,2 L8,4 M10,2 L12,4 M10,18 L8,16 M10,18 L12,16 M2,10 L4,8 M2,10 L4,12 M18,10 L16,8 M18,10 L16,12</StreamGeometry>
+  <!-- Commands. -->
+  <StreamGeometry x:Key="Icon.New">M5,2.5 H12 L16,6.5 V17.5 H5 Z M12,2.5 V6.5 H16</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Open">M2,16.5 V4 H7.5 L9.5,6 H16 V8.5 M2,16.5 L5,8.5 H19 L16,16.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Save">M3,3 H14.5 L17,5.5 V17 H3 Z M6,3 V7.5 H13 V3 M6,17 V11.5 H14 V17</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Undo">M6.5,3.5 L3,7 L6.5,10.5 M3,7 H12 A4.7,4.7 0 0 1 12,16.4 H7</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Redo">M13.5,3.5 L17,7 L13.5,10.5 M17,7 H8 A4.7,4.7 0 0 0 8,16.4 H13</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Previous">M12.5,4 L6.5,10 L12.5,16</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Next">M7.5,4 L13.5,10 L7.5,16</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Down">M4,7 L10,13 L16,7</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Up">M4,13 L10,7 L16,13</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Add">M10,3.5 V16.5 M3.5,10 H16.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Close">M4.5,4.5 L15.5,15.5 M15.5,4.5 L4.5,15.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.List">M7,5 H17 M7,10 H17 M7,15 H17 M3,5 H3.6 M3,10 H3.6 M3,15 H3.6</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Search">M3,8.5 a5.5,5.5 0 1 0 11,0 a5.5,5.5 0 1 0 -11,0 M12.6,12.6 L17.5,17.5</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Settings">M3,5 H8 M12,5 H17 M3,10 H5 M9,10 H17 M3,15 H11 M15,15 H17 M8,5 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 M5,10 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 M11,15 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0</StreamGeometry>
+  <StreamGeometry x:Key="Icon.ZoomIn">M3,8.5 a5.5,5.5 0 1 0 11,0 a5.5,5.5 0 1 0 -11,0 M12.6,12.6 L17.5,17.5 M8.5,6 V11 M6,8.5 H11</StreamGeometry>
+  <StreamGeometry x:Key="Icon.ZoomOut">M3,8.5 a5.5,5.5 0 1 0 11,0 a5.5,5.5 0 1 0 -11,0 M12.6,12.6 L17.5,17.5 M6,8.5 H11</StreamGeometry>
+  <StreamGeometry x:Key="Icon.ZoomAll">M3,7 V3 H7 M13,3 H17 V7 M17,13 V17 H13 M7,17 H3 V13 M7,8 H13 V12 H7 Z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.History">M4,3 H14 A2,2 0 0 1 16,5 V17 H6 A2,2 0 0 1 4,15 Z M7,7 H13 M7,10 H13 M7,13 H11</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Timeline">M2,10 H18 M5,8 V12 M10,8 V12 M15,8 V12 M3,4 H9 V6 H3 Z M11,14 H17 V16 H11 Z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Star">M10,2.5 L12.3,7.5 L17.7,8.1 L13.7,11.8 L14.8,17.2 L10,14.5 L5.2,17.2 L6.3,11.8 L2.3,8.1 L7.7,7.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Dice">M3.5,3.5 H16.5 V16.5 H3.5 Z M7,7 H7.4 M12.7,7 H13.1 M9.8,10 H10.2 M7,13 H7.4 M12.7,13 H13.1</StreamGeometry>
+  <StreamGeometry x:Key="Icon.MirrorLeftRight">M10,2.5 V17.5 M7.5,5 L2.5,15 H7.5 Z M12.5,5 L17.5,15 H12.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.MirrorUpDown">M2.5,10 H17.5 M5,7.5 L15,2.5 V7.5 Z M5,12.5 L15,17.5 V12.5 Z</StreamGeometry>
+</ResourceDictionary>

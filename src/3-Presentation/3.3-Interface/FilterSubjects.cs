@@ -158,7 +158,7 @@ public sealed class LineageFilterSubject : IFilterSubject
     public string DateLabel => "Founded by";
 
     /// <inheritdoc />
-    public string DateTip => "Keeps the lineages founded at this date or before. One without a founding number is always kept.";
+    public string DateTip => "Keeps the dynasties founded at this date or before. One without a founding number is always kept.";
 
     /// <inheritdoc />
     public IReadOnlyList<AttributeDefinition>? Attributes => null;

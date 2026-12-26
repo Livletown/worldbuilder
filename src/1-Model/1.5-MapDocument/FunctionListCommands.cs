@@ -33,7 +33,7 @@ public sealed class RemoveFunctionsCommand : ICharacterCommand
     }
 
     /// <inheritdoc />
-    public string Name => functionIds.Count == 1 ? "Remove function" : "Remove " + functionIds.Count + " functions";
+    public string Name => functionIds.Count == 1 ? "Remove office" : "Remove " + functionIds.Count + " offices";
 
     /// <inheritdoc />
     public CharacterEdit Apply(CharacterBook book)
@@ -45,7 +45,7 @@ public sealed class RemoveFunctionsCommand : ICharacterCommand
             result = result.FindFunction(id) == null ? result : result.WithoutFunction(id);
         }
 
-        return ReferenceEquals(result, book) ? CharacterEdit.Refused("These functions no longer exist.") : CharacterEdit.Done(result);
+        return ReferenceEquals(result, book) ? CharacterEdit.Refused("These offices no longer exist.") : CharacterEdit.Done(result);
     }
 }
 
@@ -72,7 +72,7 @@ public sealed class PasteFunctionsCommand : ICharacterCommand
     }
 
     /// <inheritdoc />
-    public string Name => "Paste functions";
+    public string Name => "Paste offices";
 
     /// <summary>Each copied function's ID, and the ID of its copy.</summary>
     public IReadOnlyDictionary<string, string> NewIds
@@ -86,7 +86,7 @@ public sealed class PasteFunctionsCommand : ICharacterCommand
         ArgumentNullException.ThrowIfNull(book);
         if (copied.Count == 0)
         {
-            return CharacterEdit.Refused("There is no copied function.");
+            return CharacterEdit.Refused("There is no copied office.");
         }
 
         HashSet<string> taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

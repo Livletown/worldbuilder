@@ -3,8 +3,8 @@
 // WHAT: the fifth part of the MainWindow class: what the Open, Save and
 // "Save as" buttons, their shortcuts, and closing the window do; the two
 // questions (unsaved changes, recovery after a crash) as dialogs; and what
-// happens at start-up (a file given to the app, else the demo map, then the
-// recovery offer).
+// happens at start-up (a file given to the app, else what the settings say,
+// then the recovery offer).
 //
 // WHY SEPARATE FROM MainWindowFiles.cs: that file holds the rules (when to
 // save, what is unsaved); this one holds the dialogs and buttons around
@@ -171,12 +171,23 @@ public sealed partial class MainWindow
         Close();
     }
 
-    // Start-up: the file given to the app, else the demo map; then the offer
+    // Start-up: the file given to the app, else the map the settings choose; then the offer
     // to recover a map left by a crash.
     private async Task StartUpAsync(string? startupFile)
     {
         bool opened = startupFile != null && await OpenFileAsync(startupFile);
-        if (!opened)
+        AppPreferences now = preferences.Current;
+        if (!opened && now.StartWith == StartMap.LastMap && now.RecentMaps.Count > 0 && System.IO.File.Exists(now.RecentMaps[0]))
+        {
+            opened = await OpenFileAsync(now.RecentMaps[0]);
+        }
+
+        if (!opened && now.StartWith == StartMap.EmptyMap)
+        {
+            StartEmptyMap();
+            PickTool(ToolChoice.Draw);
+        }
+        else if (!opened)
         {
             await ShowDemoMapAsync();
         }

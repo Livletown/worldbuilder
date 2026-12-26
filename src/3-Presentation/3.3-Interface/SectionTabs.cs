@@ -1,0 +1,95 @@
+// SectionTabs.cs (subset 3.3 Interface)
+//
+// WHAT: a row of names ("Family", "Attributes"...) with one part of a
+// window under it at a time. The States, Characters and Dynasties windows
+// show what they know about the selected object this way.
+// WHY: all the parts one under the other made a very long page, in which a
+// newcomer had to scroll to find anything. The other parts are only
+// hidden, not removed: what was typed in them stays. The windows make their
+// details again after every change, so the chosen name is kept in a
+// SectionChoice, given again each time.
+
+using System;
+using System.Collections.Generic;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+
+namespace Worldbuilder.Presentation.Interface;
+
+/// <summary>Remembers which part a window shows (see the file header).</summary>
+public sealed class SectionChoice
+{
+    /// <summary>The name of the part shown; "" for the first one.</summary>
+    public string Name { get; set; } = "";
+}
+
+/// <summary>Parts of a window, one shown at a time (see the file header).</summary>
+public sealed class SectionTabs : StackPanel
+{
+    private readonly SectionChoice choice;
+    private readonly TabStrip names = new TabStrip();
+    private readonly List<StackPanel> parts = new List<StackPanel>();
+
+    /// <summary>Creates the row of names, without parts yet.</summary>
+    /// <param name="choice">Which part is shown; the same object each time the window makes its details again.</param>
+    public SectionTabs(SectionChoice choice)
+    {
+        ArgumentNullException.ThrowIfNull(choice);
+        this.choice = choice;
+        Children.Add(names);
+        names.SelectionChanged += (sender, e) => ShowChosen();
+    }
+
+    /// <summary>Adds a part.</summary>
+    /// <param name="name">Its name, one word when possible.</param>
+    /// <param name="content">What it shows, from top to bottom.</param>
+    public void Add(string name, params Control[] content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        StackPanel part = new StackPanel { Spacing = 8, Margin = new Thickness(0, 10, 0, 0), IsVisible = false };
+        part.Children.AddRange(content);
+        parts.Add(part);
+        Children.Add(part);
+        names.Items.Add(new TabStripItem { Content = name, FontSize = 14, MinHeight = 32, Padding = new Thickness(9, 0) });
+        if (parts.Count == 1 || name == choice.Name)
+        {
+            names.SelectedIndex = parts.Count - 1;
+        }
+    }
+
+    /// <summary>Shows a part, as a click on its name does.</summary>
+    /// <param name="name">Its name; nothing happens for an unknown one.</param>
+    public void Select(string name)
+    {
+        for (int i = 0; i < parts.Count; i++)
+        {
+            if (NameOf(i) == name)
+            {
+                choice.Name = name;
+                names.SelectedIndex = i;
+            }
+        }
+    }
+
+    // Adding the first part selects it before the remembered one is there:
+    // only a choice made once every part exists is remembered, by the click.
+    private void ShowChosen()
+    {
+        int chosen = names.SelectedIndex;
+        for (int i = 0; i < parts.Count; i++)
+        {
+            parts[i].IsVisible = i == chosen;
+        }
+
+        if (IsLoaded && chosen >= 0)
+        {
+            choice.Name = NameOf(chosen);
+        }
+    }
+
+    private string NameOf(int index)
+    {
+        return (string)((TabStripItem)names.Items[index]!).Content!;
+    }
+}

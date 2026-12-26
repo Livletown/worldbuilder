@@ -31,15 +31,13 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Worldbuilder.Model.Chronicle;
 using Worldbuilder.Model.Time;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>Every date's text one after the other (see the file header).</summary>
 public sealed class HistoryChronicleView : UserControl
 {
-    // The pale blue behind the date the map shows.
-    private static readonly IBrush MarkedBackground = new SolidColorBrush(Color.FromArgb(0x40, 0x3D, 0x7B, 0xD0));
-
     private readonly StackPanel list = new StackPanel { Margin = new Thickness(10, 6), Spacing = 2 };
 
     /// <summary>Creates an empty view.</summary>
@@ -175,7 +173,7 @@ public sealed class HistoryChronicleView : UserControl
         return new Border
         {
             Child = entry,
-            Background = isMarked ? MarkedBackground : Brushes.Transparent,
+            [!Border.BackgroundProperty] = UiColours.Live(isMarked ? UiColours.ChosenBrush : UiColours.PanelBrush),
             CornerRadius = new CornerRadius(4),
             Padding = new Thickness(4, 2, 4, 8),
         };

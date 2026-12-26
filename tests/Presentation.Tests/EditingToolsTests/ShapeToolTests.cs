@@ -56,7 +56,7 @@ public sealed class ShapeToolTests
         Drag(tool, new Position(200, 100), new Position(240, 100));
 
         Assert.Equal(steps + 1, editor.History.UndoCount);
-        Assert.Equal("Edit shape", editor.History.NextUndoName);
+        Assert.Equal("Reshape", editor.History.NextUndoName);
         Assert.Equal(left, editor.Map.FindProvinceAt(new Position(215, 110)));
         Assert.Equal(2, editor.Map.ProvinceCount);
         editor.Undo();
@@ -183,7 +183,7 @@ public sealed class ShapeToolTests
             // The island's junction is where its stroke began.
             Window.Stroke(window, new Position(400, 300), new Position(360, 260));
             Assert.Equal(steps + 1, session.Editor.History.UndoCount);
-            Assert.Equal("Edit shape", session.Editor.History.NextUndoName);
+            Assert.Equal("Reshape", session.Editor.History.NextUndoName);
             Dispatcher.UIThread.RunJobs();
             RenderingTests.MapImages.Save(window.CaptureRenderedFrame()!, "edit-shape-step-10e.png");
 

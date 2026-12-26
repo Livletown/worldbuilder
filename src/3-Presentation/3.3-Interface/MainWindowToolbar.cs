@@ -41,7 +41,7 @@ public sealed partial class MainWindow
     {
         StartSession(new MapEditor(), null);
         MapArea.FitArea(EmptyMapArea);
-        StatusText.Text = "New empty map. Pick Draw and draw closed shapes to make provinces.";
+        StatusText.Text = "New map: draw closed shapes to make provinces.";
     }
 
     // Starts editing a map: a new session, its background image (or none),
@@ -162,10 +162,11 @@ public sealed partial class MainWindow
         FitSelectedButton.IsEnabled = FitButton.IsEnabled;
         string? undoName = session?.Editor.History.NextUndoName;
         string? redoName = session?.Editor.History.NextRedoName;
+        UndoQuickButton.IsEnabled = UndoButton.IsEnabled;
+        RedoQuickButton.IsEnabled = RedoButton.IsEnabled;
         UndoButton.Header = undoName == null ? "_Undo" : "_Undo " + undoName.ToLowerInvariant();
         RedoButton.Header = redoName == null ? "_Redo" : "_Redo " + redoName.ToLowerInvariant();
         RemoveImageButton.IsEnabled = MapArea.Painter.BackgroundImage != null;
-        MoveImageButton.IsEnabled = RemoveImageButton.IsEnabled;
         AddImageButton.IsEnabled = session != null;
         UpdateImageList();
         ImageButton.IsEnabled = session != null;
@@ -177,12 +178,15 @@ public sealed partial class MainWindow
             item.IsEnabled = session != null;
         }
         SaveButton.IsEnabled = files != null && session != null;
+        SaveQuickButton.IsEnabled = SaveButton.IsEnabled;
         SaveAsButton.IsEnabled = files != null && session != null;
         ExportButton.IsEnabled = exporter != null && session != null;
         ExportSharedMenuItem.IsEnabled = files != null && session != null;
         ImportSharedMenuItem.IsEnabled = files != null && session != null;
         MakeStatesMenuItem.IsEnabled = session != null;
         OpenButton.IsEnabled = files != null;
+        OpenQuickButton.IsEnabled = files != null;
+        NewAttributeMenuItem.IsEnabled = session != null;
         LockForViewMode();  // MainWindowViewMode.cs: last, so it wins in view mode
         UpdateTitle();
     }
@@ -223,7 +227,7 @@ public sealed partial class MainWindow
 
         session?.UseTool(choice);
         ShowToolControls(choice);
-        MessageText.Text = ToolHelp.Describe(choice);
+        MessageText.Text = ToolHelp.Find(choice).Hint;
     }
 
     private void OnFitCheckClick(object? sender, RoutedEventArgs e)
@@ -265,13 +269,13 @@ public sealed partial class MainWindow
         session?.FitSelected();
     }
 
-    // The Edit shape tool's buttons (0.18.0).
+    // The Reshape tool's buttons (0.18.0).
     private void OnRestyleClick(object? sender, RoutedEventArgs e)
     {
         session?.RestyleShapeBorders();
     }
 
-    // "Freeze routes" (Edit menu and Edit shape tool bar, after 0.18.0).
+    // "Reset sketch" (Edit menu and the Reshape tool's bar).
     private void OnFreezeClick(object? sender, RoutedEventArgs e)
     {
         session?.FreezeRoutes();

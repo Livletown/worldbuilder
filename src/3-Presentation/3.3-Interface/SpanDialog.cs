@@ -48,7 +48,7 @@ public sealed class SpanDialog : Window
         this.history = history;
         this.provinceIds = provinceIds;
         attributes = SpanDraft.Attributes(history.Starting);
-        Title = "Set a value over dates";
+        Title = "Set between dates";
         Width = 460;
         SizeToContent = SizeToContent.Height;
         CanResize = false;

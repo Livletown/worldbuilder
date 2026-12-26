@@ -175,7 +175,7 @@ public sealed partial class FamilyTreeWindow : Window
     {
         if (ShowingHouses)
         {
-            string? lineage = await CharacterChooserWindow.ChooseAsync(this, "Show the house view of...", LineageList.MakeChooser(session));
+            string? lineage = await CharacterChooserWindow.ChooseAsync(this, "Show the dynasty tree of...", LineageList.MakeChooser(session));
             if (lineage != null)
             {
                 CentreOnHouse(lineage);
@@ -243,7 +243,7 @@ public sealed partial class FamilyTreeWindow : Window
         Title = "Family tree" + (focus == null ? "" : ": " + focus.ShownName);
         backButton.IsEnabled = visited.Count > 0;
         HistoryDate? shown = session.Editor.Timed.Timeline.Find(session.Editor.ShownDateId);
-        dateText.Text = shown == null ? "Show a history date in the main window to see ages." : "Ages in " + shown.Label + ".";
+        dateText.Text = shown == null ? "Show a date in the main window to see ages." : "Ages in " + shown.Label + ".";
         int up = (int)(upBox.Value ?? StartGenerations);
         int down = (int)(downBox.Value ?? StartGenerations);
         Tree = FamilyTreeLayout.Build(book, FocusId, up, down);

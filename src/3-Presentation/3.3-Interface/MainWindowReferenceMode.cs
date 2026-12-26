@@ -1,13 +1,13 @@
 // MainWindowReferenceMode.cs (subset 3.3 Interface)
 //
 // WHAT: another part of the MainWindow class ("partial class"): the
-// "Also show" controls of the status bar (0.45.0). They choose a SECOND map
+// "Second map mode" controls of the Display tab (0.45.0). They choose a SECOND map
 // mode, looked at while the shown one is painted, for example the terrain
 // while cultures are painted (the project owner's request of 8 December
 // 2026). Two ways of showing it, which can be used together (his choice):
-//   - "Borders and names" (on by default): the second mode's borders,
+//   - "Its borders and names" (on by default): the second mode's borders,
 //     purple and dashed, and the names of its regions in italics;
-//   - "See-through": a slider that lays the second mode's colours over the
+//   - "Strength of its colours": a slider that lays the second mode's colours over the
 //     shown ones (0 = not at all).
 // The drawing itself is MapPainterReference.cs (subset 3.1). The hovered
 // province's value in the second mode is added to the status line.
@@ -21,7 +21,7 @@
 //
 // The list holds every map mode, whatever tag is chosen for the "Map mode"
 // list, so a reference never vanishes because of a tag filter. A chosen
-// mode whose attribute (or level) is deleted falls back to "(nothing)".
+// mode whose attribute (or level) is deleted falls back to "(none)".
 
 using System;
 using System.Collections.Generic;
@@ -35,10 +35,10 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>The second map mode looked at while painting (see the file header).</summary>
 public sealed partial class MainWindow
 {
-    /// <summary>The first line of the "Also show" list: no second map mode.</summary>
-    public const string NoReferenceLabel = "(nothing)";
+    /// <summary>The first line of the "Second map mode" list: no second map mode.</summary>
+    public const string NoReferenceLabel = "(none)";
 
-    // The modes of the "Also show" list, after its first line "(nothing)".
+    // The modes of the "Second map mode" list, after its first line "(none)".
     private List<MapModeEntry> referenceModes = new List<MapModeEntry>();
     private bool fillingReference;
 
@@ -48,7 +48,7 @@ public sealed partial class MainWindow
     // compares the colouring by reference).
     private (EditingSession? Session, bool Has, string? AttributeId, string? LevelId) referenceMadeFor;
 
-    /// <summary>True while a second map mode is chosen in "Also show".</summary>
+    /// <summary>True while a second map mode is chosen in "Second map mode".</summary>
     public bool HasReferenceMode { get; private set; }
 
     /// <summary>The attribute of the second map mode, or null (plain provinces, or none: see HasReferenceMode).</summary>
@@ -77,7 +77,7 @@ public sealed partial class MainWindow
         ReferenceBlendSlider.ValueChanged += (sender, e) => ApplyReferenceLook();
     }
 
-    // Rebuilds the "Also show" list (names may have changed) and applies the choice.
+    // Rebuilds the "Second map mode" list (names may have changed) and applies the choice.
     private void FillReferenceModes()
     {
         AttributeBook book = session == null ? AttributeBook.Empty : session.Editor.Attributes;
@@ -123,7 +123,7 @@ public sealed partial class MainWindow
         return -1;
     }
 
-    // A line picked in the "Also show" list (not while it is being filled).
+    // A line picked in the "Second map mode" list (not while it is being filled).
     private void OnReferenceModePicked()
     {
         int index = ReferenceModeBox.SelectedIndex;
@@ -155,6 +155,8 @@ public sealed partial class MainWindow
     // Gives the painter the check box and the slider, and redraws.
     private void ApplyReferenceLook()
     {
+        ReferenceBordersCheck.IsEnabled = HasReferenceMode;
+        ReferenceBlendGroup.IsEnabled = HasReferenceMode;
         MapArea.Painter.ReferenceBorders = ReferenceBordersCheck.IsChecked == true;
         MapArea.Painter.ReferenceOpacity = ReferenceBlendSlider.Value / 100.0;
         MapArea.RedrawMap();

@@ -27,6 +27,7 @@ using Avalonia.Layout;
 using Avalonia.Threading;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -136,7 +137,7 @@ public sealed partial class AttributePanel
         // The editor's change notice refreshes the panel (OnMapOrSelectionChanged).
         CommandResult result = session.Editor.Execute(command);
         string replaced = command is MoveGroupToFamilyCommand toFamily && toFamily.OverwrittenCount > 0
-            ? " " + toFamily.OverwrittenCount + " provinces had another group in that family; it was replaced from that date."
+            ? " " + CountWords.Of(toFamily.OverwrittenCount, "province") + " had another group in that family; it was replaced from that date."
             : "";
         StatusMessage?.Invoke(this, result.WasDone
             ? command.Name + ": done (Ctrl+Z to undo)." + replaced
@@ -195,8 +196,7 @@ public sealed partial class AttributePanel
         Button move = new Button { Content = "Move..." };
         ToolTip.SetTip(move, "Move it under another larger group, or into another family, from a date on");
         move.Click += (sender, e) => OnMoveGroupClick(family.Id, group.Id);
-        Button star = new Button { Content = group.Favourite ? "★" : "☆" };
-        ToolTip.SetTip(star, group.Favourite ? "Favourite: click to take the star away" : "Make it a favourite: it comes first in the lists");
+        Button star = UiIcon.StarButton(group.Favourite);
         star.Click += (sender, e) =>
         {
             // As in ChangeAndRefresh: the button must not be removed while its click runs.

@@ -25,6 +25,7 @@ using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Presentation.Rendering;
+using Worldbuilder.Presentation.Tests.LookTests;
 using Xunit;
 
 namespace Worldbuilder.Presentation.Tests.InterfaceTests;
@@ -88,7 +89,7 @@ public sealed class ParliamentWindowTests
             // Coloured by faith (the first character attribute): the order of the choices, then the empty seats.
             Assert.Equal(new[] { "Old Gods: 10", "Sun Church: 20", "Empty seats: 10" }, parliament.LegendLines);
             Assert.Equal(40, parliament.Canvas.Seats.Count);
-            Assert.Equal("30 of 40 seats filled, at the starting values", parliament.SummaryText);
+            Assert.Equal("30 of 40 seats filled, at the start", parliament.SummaryText);
 
             // Straight rows: saved in the function as one undo step; Ctrl+Z puts the half circle back.
             long before = editor.ChangeCount;
@@ -103,12 +104,12 @@ public sealed class ParliamentWindowTests
             // Colour by lineage: House Varro, then those without one.
             Assert.True(parliament.Choose("Colour by", ParliamentLook.ByLineage));
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(new[] { "House Varro: 10", "(no lineage): 20", "Empty seats: 10" }, parliament.LegendLines);
+            Assert.Equal(new[] { "House Varro: 10", "(no dynasty): 20", "Empty seats: 10" }, parliament.LegendLines);
 
             // A senator leaving (changed elsewhere) is followed.
             Assert.True(editor.Execute(new RemoveHoldingCommand("hd-30")).WasDone);
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(new[] { "House Varro: 10", "(no lineage): 19", "Empty seats: 11" }, parliament.LegendLines);
+            Assert.Equal(new[] { "House Varro: 10", "(no dynasty): 19", "Empty seats: 11" }, parliament.LegendLines);
 
             // A picture for people, by faith in a half circle (artifacts/visual-tests/parliament-window.png).
             Assert.True(parliament.Choose("Colour by", "value:at-faith"));
@@ -143,7 +144,7 @@ public sealed class ParliamentWindowTests
             Assert.Same(parliament, ParliamentWindow.Open(window, window.Session!, "fn-senate", message => { }));  // one at a time
             Assert.True(editor.Execute(new RemoveFunctionCommand("fn-senate")).WasDone);
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal("This function no longer exists.", parliament.SummaryText);
+            Assert.Equal("This office no longer exists.", parliament.SummaryText);
             Assert.Empty(parliament.LegendLines);
             parliament.Close();
         }
@@ -190,7 +191,7 @@ public sealed class ParliamentWindowTests
     {
         foreach (ILogical item in root.GetLogicalDescendants())
         {
-            if (item is Button button && Equals(button.Content, text))
+            if (item is Button button && ButtonWords.Of(button) == text)
             {
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Dispatcher.UIThread.RunJobs();

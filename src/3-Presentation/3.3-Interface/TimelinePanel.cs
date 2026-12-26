@@ -34,6 +34,7 @@ using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Chronicle;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -43,7 +44,7 @@ public sealed partial class TimelinePanel : UserControl
     private readonly TimelineCanvas canvas = new TimelineCanvas();
     private readonly ComboBox rulersBox = new ComboBox { Width = 200, Focusable = false };
     private readonly List<string?> rulersStateIds = new List<string?>();  // one per line of rulersBox
-    private readonly Button closeButton = new Button { Content = "×", Focusable = false, Padding = new Avalonia.Thickness(8, 2) };
+    private readonly Button closeButton = UiIcon.ButtonWith("Close", "Close the timeline (F5)");
 
     private MapEditor? editor;
     private bool fillingRulers;     // true while the rulers list is refilled (its changes are not the author's)
@@ -54,8 +55,7 @@ public sealed partial class TimelinePanel : UserControl
     {
         rulersBox.SelectionChanged += (sender, e) => OnRulersChosen();
         closeButton.Click += (sender, e) => CloseRequested?.Invoke(this, EventArgs.Empty);
-        ToolTip.SetTip(closeButton, "Hide the timeline (View > Show the timeline, F5)");
-        ToolTip.SetTip(rulersBox, "A row under the periods with the reigns of a state's rulers (the holders of its head-of-state function, in the States window)");
+        ToolTip.SetTip(rulersBox, "A row under the periods with the reigns of a state's rulers (the holders of its head-of-state office, in the States window)");
         canvas.AxisClicked += (sender, position) => ShowNearestMapDate(position);
         canvas.PeriodMoved += (sender, moved) => editor?.Execute(new PutPeriodCommand(moved.Period, moved.Name));
         canvas.EventMoved += (sender, item) => editor?.Execute(new PutEventCommand(item, "Move event"));
@@ -142,9 +142,9 @@ public sealed partial class TimelinePanel : UserControl
     {
         WrapPanel bar = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Avalonia.Thickness(6, 4) };
         bar.Children.Add(new TextBlock { Text = "Timeline", FontWeight = FontWeight.SemiBold, FontSize = 15, VerticalAlignment = VerticalAlignment.Center, Margin = new Avalonia.Thickness(0, 0, 10, 0) });
-        bar.Children.Add(BarButton("+ Period", "A coloured band from a date to a date; sub-periods go in rows under the main band", async () => await AddAsync(TimelineFormKind.Period, null)));
-        bar.Children.Add(BarButton("+ Event at a date", "An event on one day, month or year (double-click an empty place of the timeline does the same)", async () => await AddAsync(TimelineFormKind.EventAt, null)));
-        bar.Children.Add(BarButton("+ Event from… to…", "An event that lasts, from a date to a date", async () => await AddAsync(TimelineFormKind.EventSpan, null)));
+        bar.Children.Add(BarButton("Add period", "A coloured band from a date to a date; sub-periods go in rows under the main band", async () => await AddAsync(TimelineFormKind.Period, null)));
+        bar.Children.Add(BarButton("Add event", "An event on one day, month or year (double-click an empty place of the timeline does the same)", async () => await AddAsync(TimelineFormKind.EventAt, null)));
+        bar.Children.Add(BarButton("Add long event", "An event that lasts, from a date to a date", async () => await AddAsync(TimelineFormKind.EventSpan, null)));
         bar.Children.Add(new TextBlock { Text = "Rulers row:", VerticalAlignment = VerticalAlignment.Center, Margin = new Avalonia.Thickness(12, 0, 4, 0) });
         bar.Children.Add(rulersBox);
         bar.Children.Add(BarButton("Fit", "Show every period, event and map date", FitAll));
@@ -165,7 +165,7 @@ public sealed partial class TimelinePanel : UserControl
         DockPanel.SetDock(top, Dock.Top);
         whole.Children.Add(top);
         whole.Children.Add(scroller);
-        return new Border { Child = whole, BorderBrush = Brushes.Gray, BorderThickness = new Avalonia.Thickness(0, 1, 0, 0) };
+        return new Border { Child = whole, [!Border.BorderBrushProperty] = UiColours.Live(UiColours.LineBrush), BorderThickness = new Avalonia.Thickness(0, 1, 0, 0) };
     }
 
     private static Button BarButton(string text, string tip, Action click)

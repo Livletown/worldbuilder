@@ -42,7 +42,7 @@ public sealed class AddFunctionCommand : ICharacterCommand
     /// <inheritdoc />
     public string Name
     {
-        get { return "Add function"; }
+        get { return "Add office"; }
     }
 
     /// <inheritdoc />
@@ -51,7 +51,7 @@ public sealed class AddFunctionCommand : ICharacterCommand
         ArgumentNullException.ThrowIfNull(book);
         if (book.FindFunction(function.Id) != null)
         {
-            return CharacterEdit.Refused("A function with this ID already exists.");
+            return CharacterEdit.Refused("An office with this ID already exists.");
         }
 
         StateFunction? head = book.HeadOf(function.StateId);
@@ -72,7 +72,7 @@ public sealed class ChangeFunctionCommand : ICharacterCommand
     /// <summary>Creates the command.</summary>
     /// <param name="function">The function as it should be (same ID and state as an existing one).</param>
     /// <param name="name">The step's name, "Change function" unless given.</param>
-    public ChangeFunctionCommand(StateFunction function, string name = "Change function")
+    public ChangeFunctionCommand(StateFunction function, string name = "Change office")
     {
         ArgumentNullException.ThrowIfNull(function);
         ArgumentNullException.ThrowIfNull(name);
@@ -90,7 +90,7 @@ public sealed class ChangeFunctionCommand : ICharacterCommand
         StateFunction? old = book.FindFunction(function.Id);
         if (old == null)
         {
-            return CharacterEdit.Refused("This function no longer exists.");
+            return CharacterEdit.Refused("This office no longer exists.");
         }
 
         if (old == function)
@@ -100,7 +100,7 @@ public sealed class ChangeFunctionCommand : ICharacterCommand
 
         if (old.StateId != function.StateId)
         {
-            return CharacterEdit.Refused("A function cannot move to another state.");
+            return CharacterEdit.Refused("An office cannot move to another state.");
         }
 
         return CharacterEdit.Try(() =>
@@ -140,7 +140,7 @@ public sealed class RemoveFunctionCommand : ICharacterCommand
     /// <inheritdoc />
     public string Name
     {
-        get { return "Remove function"; }
+        get { return "Remove office"; }
     }
 
     /// <inheritdoc />
@@ -149,7 +149,7 @@ public sealed class RemoveFunctionCommand : ICharacterCommand
         ArgumentNullException.ThrowIfNull(book);
         if (book.FindFunction(functionId) == null)
         {
-            return CharacterEdit.Refused("This function no longer exists.");
+            return CharacterEdit.Refused("This office no longer exists.");
         }
 
         return CharacterEdit.Try(() => book.WithoutFunction(functionId));
@@ -186,7 +186,7 @@ public sealed class AddHoldingCommand : ICharacterCommand
 
         if (book.Find(holding.CharacterId) == null || book.FindFunction(holding.FunctionId) == null)
         {
-            return CharacterEdit.Refused("This person or this function no longer exists.");
+            return CharacterEdit.Refused("This person or this office no longer exists.");
         }
 
         return CharacterEdit.Try(() => SeatProblem.Checked(book, book.WithHolding(holding), holding.FunctionId));
@@ -229,7 +229,7 @@ public sealed class ChangeHoldingCommand : ICharacterCommand
 
         if (old.CharacterId != holding.CharacterId || old.FunctionId != holding.FunctionId)
         {
-            return CharacterEdit.Refused("A holding keeps its person and its function; remove it and add another.");
+            return CharacterEdit.Refused("A holding keeps its person and its office; remove it and add another.");
         }
 
         return CharacterEdit.Try(() => SeatProblem.Checked(book, book.WithHoldingChanged(holding), holding.FunctionId));

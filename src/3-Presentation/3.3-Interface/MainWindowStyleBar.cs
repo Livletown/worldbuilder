@@ -97,7 +97,7 @@ public sealed partial class MainWindow
             listedCustomStyles = session.Editor.Features.CustomStyles;
         }
 
-        List<string> names = new List<string> { "Exact (as drawn)" };
+        List<string> names = new List<string> { "As drawn" };
         int chosenIndex = 0;
         for (int i = 0; i < listedStyles.Count; i++)
         {

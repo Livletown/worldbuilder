@@ -107,7 +107,7 @@ public sealed partial class FamilyTreeWindow
 
             if (lineageId == null)
             {
-                dateText.Text = "This map has no lineages yet: add some with Map > Lineages...";
+                dateText.Text = "This map has no dynasties yet: add some with World > Dynasties...";
                 return;
             }
 
@@ -130,7 +130,7 @@ public sealed partial class FamilyTreeWindow
 
             if (personId == null)
             {
-                dateText.Text = "This map has no characters yet: add some with Map > Characters...";
+                dateText.Text = "This map has no characters yet: add some with World > Characters...";
                 return;
             }
 
@@ -146,17 +146,17 @@ public sealed partial class FamilyTreeWindow
     {
         CharacterBook book = session.Editor.Characters;
         Lineage? focus = book.FindLineage(HouseFocusId);
-        Title = "House view" + (focus == null ? "" : ": " + focus.FullName);
+        Title = "Dynasty tree" + (focus == null ? "" : ": " + focus.FullName);
         backButton.IsEnabled = visitedHouses.Count > 0;
         HouseTree = focus == null ? LineageTree.Empty : LineageTreeLayout.Build(book, focus.Id);
         LineageTreeDrawing drawing = new LineageTreeDrawing(book, HouseTree, CentreOnHouse);
         ShowDrawing(drawing.Canvas);  // FamilyTreeWindowZoom.cs
         dateText.Text = focus == null
-            ? "This lineage no longer exists: use Go to... to pick another."
-            : "Older lineages above, younger ones below. Click a lineage to draw the view around it.";
+            ? "This dynasty no longer exists: use Go to... to pick another."
+            : "Parents above, branches below. Click a dynasty to draw the tree around it.";
         if (HouseTree.CutShort)
         {
-            dateText.Text += " The view is too large: some lineages are left out.";
+            dateText.Text += " The view is too large: some dynasties are left out.";
         }
 
         ScrollToCentre(drawing.FocusCentre);

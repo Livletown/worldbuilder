@@ -195,7 +195,7 @@ public sealed partial class MainWindow
             SetLook(session.Editor.Look with { ShowStatePanel = shown });  // MainWindowLook.cs
             if (!shown)
             {
-                MessageText.Text = "The state panel is hidden: View > Show the state panel brings it back.";
+                MessageText.Text = "State card hidden: View > State card brings it back.";
             }
         }
     }

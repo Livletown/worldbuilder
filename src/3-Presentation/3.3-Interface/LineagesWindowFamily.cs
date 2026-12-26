@@ -20,6 +20,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -34,7 +35,7 @@ public sealed partial class LineagesWindow
     private Control MakeFamilyArea(Lineage lineage)
     {
         StackPanel area = new StackPanel { Spacing = 4, Margin = new Thickness(0, 8, 0, 0) };
-        area.Children.Add(Heading("Older lineages it comes from"));
+        area.Children.Add(Heading("Parent dynasties"));
         area.Children.Add(MakeParentLine(lineage, "First", lineage.FirstParentId, (now, chosen) => WithFirst(now, chosen)));
         if (lineage.FirstParentId != null)
         {
@@ -43,7 +44,7 @@ public sealed partial class LineagesWindow
 
         CharacterBook book = session.Editor.Characters;
         List<Lineage> branches = book.BranchesOf(lineage.Id);
-        area.Children.Add(Heading("Younger lineages from it"));
+        area.Children.Add(Heading("Branches"));
         if (branches.Count == 0)
         {
             area.Children.Add(new TextBlock { Text = "none", Opacity = 0.6 });
@@ -79,17 +80,17 @@ public sealed partial class LineagesWindow
         choose.Click += async (sender, e) =>
         {
             ObjectBrowser list = LineageList.MakeChooser(session, NotChoosableAsOlder(lineage).ToArray());
-            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose the older lineage " + lineage.FullName + " comes from", list);
+            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose the parent dynasty " + lineage.FullName + " comes from", list);
             if (chosen != null)
             {
-                RunOnCurrent(lineage.Id, now => new ChangeLineageCommand(withParent(now, chosen), "Set older lineage"));
+                RunOnCurrent(lineage.Id, now => new ChangeLineageCommand(withParent(now, chosen), "Set parent dynasty"));
             }
         };
         line.Children.Add(choose);
         if (parentId != null)
         {
             Button none = new Button { Content = "None" };
-            none.Click += (sender, e) => RunOnCurrent(lineage.Id, now => new ChangeLineageCommand(withParent(now, null), "Remove older lineage"));
+            none.Click += (sender, e) => RunOnCurrent(lineage.Id, now => new ChangeLineageCommand(withParent(now, null), "Remove parent dynasty"));
             line.Children.Add(none);
         }
 
@@ -132,26 +133,26 @@ public sealed partial class LineagesWindow
             StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             line.Children.Add(PersonLink(members[i]));
             Button leave = new Button { Content = "Leave" };
-            ToolTip.SetTip(leave, "This person then belongs to no lineage.");
-            leave.Click += (sender, e) => RunOnCharacter(memberId, now => now with { LineageId = null }, "Leave lineage");
+            ToolTip.SetTip(leave, "This person then belongs to no dynasty.");
+            leave.Click += (sender, e) => RunOnCharacter(memberId, now => now with { LineageId = null }, "Leave dynasty");
             line.Children.Add(leave);
             area.Children.Add(line);
         }
 
         if (members.Count > MembersShown)
         {
-            area.Children.Add(new TextBlock { Text = "and " + (members.Count - MembersShown) + " more (search them in Map > Characters...)", Opacity = 0.7 });
+            area.Children.Add(new TextBlock { Text = "and " + (members.Count - MembersShown) + " more (search them in World > Characters...)", Opacity = 0.7 });
         }
 
         Button add = new Button { Content = "Add member..." };
-        ToolTip.SetTip(add, "A person joins this lineage (and leaves their lineage before, if any).");
+        ToolTip.SetTip(add, "A person joins this dynasty (and leaves their dynasty before, if any).");
         add.Click += async (sender, e) =>
         {
             ObjectBrowser list = CharacterList.MakeChooser(session, id => !members.Exists(member => member.Id == id));
             string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Who joins " + lineage.FullName + "?", list);
             if (chosen != null)
             {
-                RunOnCharacter(chosen, now => now with { LineageId = lineage.Id }, "Join lineage");
+                RunOnCharacter(chosen, now => now with { LineageId = lineage.Id }, "Join dynasty");
             }
         };
         area.Children.Add(add);
@@ -199,7 +200,7 @@ public sealed partial class LineagesWindow
             Content = text,
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
-            Foreground = Brushes.SteelBlue,
+            [!Button.ForegroundProperty] = UiColours.Live(UiColours.LinkBrush),
             Padding = new Thickness(2, 0),
             VerticalAlignment = VerticalAlignment.Center,
         };

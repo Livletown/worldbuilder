@@ -55,6 +55,7 @@ public sealed partial class StatesWindow : Window
     private readonly string attributeId;
     private readonly Action<string> status;
     private readonly ObjectBrowser browser;
+    private readonly SectionChoice shownSection = new SectionChoice();
     private readonly StackPanel details = new StackPanel { Spacing = 8, Width = 360 };
     private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
 
@@ -214,15 +215,14 @@ public sealed partial class StatesWindow : Window
         }
 
         details.Children.Add(new TextBlock { Text = StateListing.PlaceInWords(attribute, state.Id), TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.SemiBold });
-        details.Children.Add(MakeLooksArea(state));
-        details.Children.Add(MakeFlagsArea(state));  // StatesWindowFlags.cs
-        details.Children.Add(putButton);  // StatesWindowOpen.cs
-
-        details.Children.Add(MakeLinksArea(attribute, state));  // StatesWindowLinks.cs
-        details.Children.Add(MakeAbsorbArea(attribute, state));  // StatesWindowAbsorb.cs
-        details.Children.Add(MakeFunctionsArea(state));  // StatesWindowFunctions.cs
-        details.Children.Add(MakeStateAttributesArea(state));  // StatesWindowAttributes.cs
-        details.Children.Add(MakeRelationsArea(attribute, state));  // StatesWindowRelations.cs
+        (putButton.Parent as Panel)?.Children.Remove(putButton);  // it was in the details shown before
+        SectionTabs sections = new SectionTabs(shownSection);
+        sections.Add("State", MakeLooksArea(state), MakeFlagsArea(state), putButton);  // ...Flags.cs, ...Open.cs
+        sections.Add("Overlords", MakeLinksArea(attribute, state), MakeAbsorbArea(attribute, state));  // ...Links.cs, ...Absorb.cs
+        sections.Add("Offices", MakeFunctionsArea(state));  // StatesWindowFunctions.cs
+        sections.Add("Attributes", MakeStateAttributesArea(state));  // StatesWindowAttributes.cs
+        sections.Add("Relations", MakeRelationsArea(attribute, state));  // StatesWindowRelations.cs
+        details.Children.Add(sections);
         if (leaguesHadKeyboard)
         {
             leagueBrowser?.FocusList();  // so that Delete after Ctrl+V reaches the pasted leagues

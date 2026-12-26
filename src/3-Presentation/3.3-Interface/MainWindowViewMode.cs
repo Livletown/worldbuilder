@@ -1,14 +1,15 @@
 // MainWindowViewMode.cs
 //
 // WHAT: another part of the MainWindow class ("partial class"): view mode
-// on the screen (0.48.0, format 1.27). File > "View mode (no changes)"
-// ticks it on or off; while it is on, a "View mode" label shows at the
-// top right, beside the app's name (a click on it unticks view mode), the window's title says
+// on the screen (0.48.0, format 1.27), called "read-only map" on screen
+// since the rework of the interface. File > "Read-only map"
+// ticks it on or off; while it is on, a label shows at the
+// top right (a click on it unticks it), the window's title says
 // so, and (0.48.1, the project owner's wish: "I shouldn't see the
 // different tools and the usual UI in view mode") the editing interface is
 // HIDDEN: the toolbox, the tool controls bar, the Edit and Tools menus,
-// the menu items that change the map, the History and Background tabs,
-// and the attribute list (the side panel shows the selection's values as
+// the menu items that change the map, the Attributes tab,
+// and the boxes to set values (the side panel shows the selection's values as
 // lines to read, AttributePanelReading.cs). The Select tool is used, so a
 // click on a province shows its values. Map modes, dates, the legend, the
 // history text, the timeline and every window (characters, states,
@@ -79,8 +80,8 @@ public sealed partial class MainWindow
 
         session.Editor.SetViewMode(turningOn);
         MessageText.Text = session.Editor.ViewMode
-            ? "View mode: the map can be looked at but not changed. Save to keep it so for whoever opens the file."
-            : "View mode is off: the map can be changed again.";
+            ? "Read-only: the map can be looked at but not changed. Save to keep it so for whoever opens the file."
+            : "The map can be changed again.";
     }
 
     private void OnViewModeChanged(object? sender, EventArgs e)
@@ -136,20 +137,21 @@ public sealed partial class MainWindow
     {
         Control[] editingParts =
         {
-            ToolboxBar, ToolControlsBar, EditMenu, ToolsMenu, HistoryTab, BackgroundTab,
+            ToolControlsBar, UndoRedoGroup, NewDateButton, EditMenu, ToolsMenu, AttributesTab, NamesCheck, SubstatesCheck, BordersGroup,
             ImportSharedMenuItem,                                                        // File menu
             NamesMenuItem, SubstatesMenuItem, BordersMenu, LookMenuItem, ModeOrderMenuItem, TagsMenuItem,  // View menu: the saved look
-            NewDateMenuItem, ChangeDateMenuItem, DeleteDateMenuItem, MapDatesSeparator,  // Map menu
-            NewStyleMenuItem, MapStyleSeparator, MakeStatesMenuItem, NameListsMenuItem, MapImageSeparator, ImageMenuItem,
+            NewAttributeMenuItem, NewStyleMenuItem, ImageMenuItem, MapDatesSeparator, NewDateMenuItem, ChangeDateMenuItem, DeleteDateMenuItem,  // Map menu
+            WorldMakeSeparator, MakeStatesMenuItem, NameListsMenuItem,                   // World menu
         };
         foreach (Control part in editingParts)
         {
             part.IsVisible = !on;
         }
 
-        if (on)
+        ShowSidePanels();  // the toolbox (MainWindowMenu.cs)
+        if (on && DockTabs.SelectedItem == AttributesTab)
         {
-            DockTabs.SelectedIndex = 0;  // the Attributes tab, the only one left
+            DockTabs.SelectedItem = SelectionTab;
         }
     }
 
@@ -190,7 +192,7 @@ public sealed partial class MainWindow
         {
             FreezeMenuItem, NamesMenuItem, SubstatesMenuItem, AllBordersMenuItem, FaintBordersMenuItem, ValueBordersMenuItem,
             LookMenuItem, ModeOrderMenuItem, TagsMenuItem,  // View menu: the look is saved with the map
-            NewDateButton, MirrorLeftRightButton, MirrorUpDownButton,
+            NewDateButton, MirrorLeftRightButton, MirrorUpDownButton, MirrorLeftRightMenuItem, MirrorUpDownMenuItem,
         };
         foreach (Control control in onlyGreyedHere)
         {
@@ -206,8 +208,8 @@ public sealed partial class MainWindow
         {
             ImportSharedMenuItem, UndoButton, RedoButton, CutMenuItem, PasteMenuItem, DeleteMenuItem, MergeButton, FitButton,
             NewDateMenuItem, ChangeDateMenuItem, DeleteDateMenuItem, NewStyleMenuItem, MakeStatesMenuItem, ImageMenuItem,
-            ChangeDateButton, DeleteDateButton,
-            ImageButton, MoveImageButton, RemoveImageButton, AddImageButton, NextImageButton,
+            NewAttributeMenuItem, UndoQuickButton, RedoQuickButton,
+            ImageButton, RemoveImageButton, AddImageButton, NextImageButton,
             MergeSelectedButton, FitSelectedButton,
         };
         foreach (Control control in alsoGreyedElsewhere)

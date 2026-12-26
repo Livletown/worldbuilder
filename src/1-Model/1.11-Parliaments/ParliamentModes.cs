@@ -111,7 +111,7 @@ public static class ParliamentModes
 
         if (key == ParliamentLook.ByLineage)
         {
-            return "Lineages";
+            return "Dynasties";
         }
 
         AttributeDefinition? attribute = AttributeOf(book, key);

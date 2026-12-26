@@ -18,6 +18,7 @@ using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.Tests.LookTests;
 using Xunit;
 
 namespace Worldbuilder.Presentation.Tests.InterfaceTests;
@@ -64,7 +65,7 @@ public sealed class FamilyTreeLookTests
             RenderingTests.MapImages.Save(tree.CaptureRenderedFrame()!, "family-tree-dark-mode.png");
 
             // "−" zooms out one step; a click on someone keeps the zoom.
-            CharactersWindowTests.Press(tree, "−");
+            CharactersWindowTests.Press(tree, "ZoomOut");
             Assert.Equal(0.8, tree.Zoom);
             CharactersWindowTests.ClickBox(tree, "ch-son");
             Assert.Equal("ch-son", tree.FocusId);
@@ -108,7 +109,7 @@ public sealed class FamilyTreeLookTests
         }
     }
 
-    // Checks that every text inside a white box is dark, and that the
+    // Checks that every text inside a box can be read on it, and that the
     // expected names are there; returns how many box texts were checked.
     private static int CheckBoxTexts(Window tree, IEnumerable<string> names)
     {
@@ -116,7 +117,7 @@ public sealed class FamilyTreeLookTests
         int checkedTexts = 0;
         foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(tree))
         {
-            if (item is Border box && box.Tag is string && box.Background == Brushes.White)
+            if (item is Border box && box.Tag is string)
             {
                 foreach (Avalonia.LogicalTree.ILogical inside in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(box))
                 {
@@ -124,7 +125,7 @@ public sealed class FamilyTreeLookTests
                     {
                         ISolidColorBrush? brush = text.Foreground as ISolidColorBrush;
                         Assert.NotNull(brush);
-                        Assert.Equal(LegendBox.TextColour, brush!.Color);
+                        Assert.True(Contrast.Between(brush, box.Background) >= Contrast.Readable, text.Text + " cannot be read on its box");
                         seen.Add(text.Text ?? "");
                         checkedTexts++;
                     }

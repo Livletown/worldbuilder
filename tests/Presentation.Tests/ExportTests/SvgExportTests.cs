@@ -31,7 +31,7 @@ public sealed class SvgExportTests
         ExportTestMap test = new ExportTestMap();
         XDocument file = Parse(SvgMapWriter.Write(test.Scene(), ExportTestMap.Settings(ExportFormat.Svg), "dt-1066"));
         List<XElement> layers = Layers(file);
-        Assert.Equal(new[] { "Starting values", "Year 1066", "Year 1204" }, layers.Select(l => (string?)l.Attribute(Inkscape + "label")));
+        Assert.Equal(new[] { "Start", "Year 1066", "Year 1204" }, layers.Select(l => (string?)l.Attribute(Inkscape + "label")));
         Assert.Equal(new[] { "display:none", "display:inline", "display:none" }, layers.Select(l => (string?)l.Attribute("style")));
         Assert.Equal("dt-1066", (string?)layers[1].Attribute("data-wb-date-id"));
     }
@@ -114,7 +114,7 @@ public sealed class SvgExportTests
         XElement legend = file.Descendants(Svg + "g").Single(g => (string?)g.Attribute("class") == "wb-legend");
         List<string> words = legend.Elements(Svg + "text").Select(t => t.Value).ToList();
         Assert.Equal("Culture", words[0]);
-        Assert.Equal("Starting values", words[1]);
+        Assert.Equal("Start", words[1]);
 
         // Breton: the first province and the city (cities count since step 10c).
         int breton = words.IndexOf("Breton");

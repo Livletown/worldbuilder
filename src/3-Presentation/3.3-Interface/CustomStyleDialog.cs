@@ -27,6 +27,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.TerrainStyles;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -48,7 +49,7 @@ public sealed class CustomStyleDialog : Window
     private static readonly LayerShape[] SmallShapes = { LayerShape.Square, LayerShape.Smooth, LayerShape.None };
 
     private readonly CustomStyleDraft draft;
-    private readonly Canvas preview = new Canvas { Width = PreviewWidth, Height = PreviewHeight, Background = Brushes.White };
+    private readonly Canvas preview = new Canvas { Width = PreviewWidth, Height = PreviewHeight, [!Canvas.BackgroundProperty] = UiColours.Live(UiColours.CardBrush) };
     private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
 
     // The preview is redrawn 200 ms after the last change, not on every
@@ -75,26 +76,26 @@ public sealed class CustomStyleDialog : Window
         nameBox.TextChanged += (sender, e) => draft.DisplayName = nameBox.Text ?? "";
         content.Children.Add(nameBox);
         content.Children.Add(InfoButton.Line("Preview:", "Red: a rough stroke. Black: the border made from it. The bar is 100 km long."));
-        content.Children.Add(new Avalonia.Controls.Border { BorderBrush = Brushes.LightGray, BorderThickness = new Thickness(1), Child = preview, HorizontalAlignment = HorizontalAlignment.Left });
+        content.Children.Add(new Avalonia.Controls.Border { [!Avalonia.Controls.Border.BorderBrushProperty] = UiColours.Live(UiColours.CardLineBrush), BorderThickness = new Thickness(1), Child = preview, HorizontalAlignment = HorizontalAlignment.Left });
 
-        AddHeading(content, "Big layer", "The large bends, which follow your stroke.");
+        AddHeading(content, "Large bends", "They follow your stroke.");
         AddShapeChoice(content, BigShapeNames, BigShapes, draft.Big.Shape, shape => draft.Big = draft.Big with { Shape = shape });
         AddLayerSliders(content, true);
 
-        AddHeading(content, "Small layer", "The fine detail, which follows the big layer.");
+        AddHeading(content, "Fine detail", "It follows the large bends.");
         AddShapeChoice(content, SmallShapeNames, SmallShapes, draft.Small.Shape, shape => draft.Small = draft.Small with { Shape = shape });
         AddLayerSliders(content, false);
 
         AddHeading(content, "Extras", "");
         AddSwitch(content, "Round corners", "Rounds every corner into a curve, like a river.", draft.RoundCorners, on => draft.RoundCorners = on);
-        AddSwitch(content, "River twist (with Square)", "Needs a Square big layer.", draft.UseTwist, on => draft.UseTwist = on);
+        AddSwitch(content, "River twist (with Square)", "Needs Square large bends.", draft.UseTwist, on => draft.UseTwist = on);
         AddSlider(content, "Twist", "0 = straight river, 1 = very winding (meanders).", 0, 1, draft.Twist.Twist, v => draft.Twist = draft.Twist with { Twist = v });
         AddSlider(content, "Twist change along one river", "0 = the same twist from the source to the sea.", 0, 1, draft.Twist.ChangeAlongRiver, v => draft.Twist = draft.Twist with { ChangeAlongRiver = v });
         AddSlider(content, "Twist change between rivers", "0 = every river has the same twist.", 0, 1, draft.Twist.ChangeBetweenRivers, v => draft.Twist = draft.Twist with { ChangeBetweenRivers = v });
-        AddSwitch(content, "Fjords (with Square)", "They cut into the land on the RIGHT of your stroke. Needs a Square big layer.", draft.UseFjords, on => draft.UseFjords = on);
+        AddSwitch(content, "Fjords (with Square)", "They cut into the land on the RIGHT of your stroke. Needs Square large bends.", draft.UseFjords, on => draft.UseFjords = on);
         AddSlider(content, "How often a fjord starts", "Where the coast is far enough out: 0 = never, 1 = always.", 0, 1, draft.Fjords.Chance, v => draft.Fjords = draft.Fjords with { Chance = v });
-        AddSlider(content, "How far out it starts", "How far out to sea the coast must be before a fjord starts, as a share of the big layer's farthest distance.", 0, 1, draft.Fjords.StartsFrom, v => draft.Fjords = draft.Fjords with { StartsFrom = v });
-        AddSlider(content, "Fjord length", "In times the big layer's farthest distance.", 0.2, 6, draft.Fjords.Length, v => draft.Fjords = draft.Fjords with { Length = v });
+        AddSlider(content, "How far out it starts", "How far out to sea the coast must be before a fjord starts, as a share of the farthest distance of the large bends.", 0, 1, draft.Fjords.StartsFrom, v => draft.Fjords = draft.Fjords with { StartsFrom = v });
+        AddSlider(content, "Fjord length", "In times the farthest distance of the large bends.", 0.2, 6, draft.Fjords.Length, v => draft.Fjords = draft.Fjords with { Length = v });
         AddSlider(content, "Fjord mouth width (km)", "", 3, 60, draft.Fjords.MouthWidth, v => draft.Fjords = draft.Fjords with { MouthWidth = v });
         AddSlider(content, "Fjord bends (degrees)", "How much a fjord bends at each turn.", 0, 70, draft.Fjords.Bend, v => draft.Fjords = draft.Fjords with { Bend = v });
 
@@ -151,7 +152,7 @@ public sealed class CustomStyleDialog : Window
     private void AddLayerSliders(StackPanel content, bool big)
     {
         LayerSettings layer = big ? draft.Big : draft.Small;
-        string follows = big ? "your stroke" : "the big layer";
+        string follows = big ? "your stroke" : "the large bends";
         AddSlider(content, "Piece length (km)", "The length of one straight piece; with a shape of few turns, the distance between two turns.", big ? 1 : 0.5, big ? 1000 : 100, layer.PieceLength,
             v => SetLayer(big, l => l with { PieceLength = v }));
         AddSlider(content, "Farthest distance (km)", "How far the line may stray from " + follows + ".", 0, big ? 200 : 30, layer.MaxDistance,
@@ -257,9 +258,9 @@ public sealed class CustomStyleDialog : Window
 
         List<Position> shortStroke = new List<Position> { new Position(780, 0), new Position(920, 0) };
         double scale = PreviewWidth / 960;
-        DrawLine(longStroke, Brushes.IndianRed, scale);
-        DrawLine(shortStroke, Brushes.IndianRed, scale);
-        preview.Children.Add(new Rectangle { Width = 100 * scale, Height = 3, Fill = Brushes.Black, [Canvas.LeftProperty] = 8.0, [Canvas.TopProperty] = PreviewHeight - 10 });
+        DrawLine(longStroke, UiColours.BrushOf(this, UiColours.MarriageBrush), scale);
+        DrawLine(shortStroke, UiColours.BrushOf(this, UiColours.MarriageBrush), scale);
+        preview.Children.Add(new Rectangle { Width = 100 * scale, Height = 3, Fill = UiColours.BrushOf(this, UiColours.CardTextBrush), [Canvas.LeftProperty] = 8.0, [Canvas.TopProperty] = PreviewHeight - 10 });
         // The preview is drawn whenever the settings themselves are valid
         // (a missing name does not stop it).
         WalkSettings settings = draft.ToSettings();
@@ -273,8 +274,8 @@ public sealed class CustomStyleDialog : Window
         }
 
         WalkStyle style = new WalkStyle("custom-preview", 1, "Preview", settings);
-        DrawLine(style.Generate(longStroke, 0.5, 11), Brushes.Black, scale);
-        DrawLine(style.Generate(shortStroke, 0.5, 12), Brushes.Black, scale);
+        DrawLine(style.Generate(longStroke, 0.5, 11), UiColours.BrushOf(this, UiColours.CardTextBrush), scale);
+        DrawLine(style.Generate(shortStroke, 0.5, 12), UiColours.BrushOf(this, UiColours.CardTextBrush), scale);
     }
 
     private void DrawLine(List<Position> line, IBrush colour, double scale)

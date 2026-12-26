@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using Avalonia.Input;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.EditingTools;
 
@@ -227,7 +228,7 @@ public sealed partial class ShapeTool
             }
         }
 
-        StatusMessage?.Invoke(this, selected.Count + " node(s) selected. Drag one of them to move them all; Delete removes them.");
+        StatusMessage?.Invoke(this, CountWords.Of(selected.Count, "node") + " selected. Drag one of them to move them all; Delete removes them.");
         view.RedrawOverlay();
     }
 }

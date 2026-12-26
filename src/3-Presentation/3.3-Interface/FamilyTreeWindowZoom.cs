@@ -25,6 +25,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -107,14 +108,11 @@ public sealed partial class FamilyTreeWindow
     // Builds the "−  100 %  +  Fit" controls (added to the top bar by the constructor).
     private StackPanel MakeZoomControls()
     {
-        Button smaller = new Button { Content = "−" };
-        ToolTip.SetTip(smaller, "Zoom out (Ctrl + mouse wheel also zooms)");
+        Button smaller = UiIcon.ButtonWith("ZoomOut", "Zoom out", 16);
         smaller.Click += (sender, e) => SetZoom(NextZoomStep(Zoom, false));
-        Button larger = new Button { Content = "+" };
-        ToolTip.SetTip(larger, "Zoom in (Ctrl + mouse wheel also zooms)");
+        Button larger = UiIcon.ButtonWith("ZoomIn", "Zoom in", 16);
         larger.Click += (sender, e) => SetZoom(NextZoomStep(Zoom, true));
-        Button fit = new Button { Content = "Fit" };
-        ToolTip.SetTip(fit, "Zoom so the whole tree fits the window");
+        Button fit = UiIcon.ButtonWith("ZoomAll", "Show the whole tree", 16);
         fit.Click += (sender, e) => FitZoom();
 
         // The wheel is caught before the scroller uses it to scroll ("tunnel").

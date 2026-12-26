@@ -19,6 +19,7 @@ using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.Tests.LookTests;
 using Xunit;
 using Worldbuilder.Presentation.ObjectLists;
 
@@ -167,7 +168,7 @@ public sealed class FunctionsWindowTests
             Assert.Equal("alive, 25", FindRow(browser, "ch-heir").Note);  // still told in 2005, not at the date shown (1500)
 
             // One row at a time here, although there is a filter.
-            Assert.DoesNotContain(Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(chooser), item => item is Button button && button.Content as string == "Select all shown");
+            Assert.DoesNotContain(Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(chooser), item => item is Button button && ButtonWords.Of(button) == "Select all shown");
 
             browser.Reload("ch-heir");
             CharactersWindowTests.Press(chooser, "Choose");

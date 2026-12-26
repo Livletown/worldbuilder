@@ -205,7 +205,7 @@ public static class HoldingDates
 
         if (start == null)
         {
-            return new GeneratedHolding(null, who + " has no start, and nobody holds the function before: type a \"from\" year first.");
+            return new GeneratedHolding(null, who + " has no start, and nobody holds the office before: type a \"from\" year first.");
         }
 
         // Whole years from the year after the start to the death, both included.
@@ -220,7 +220,7 @@ public static class HoldingDates
     {
         if (start != null && end < start.Value)
         {
-            return new GeneratedHolding(null, who + " dies (" + Year(end) + ") before taking the function (" + Year(start.Value) + ").");
+            return new GeneratedHolding(null, who + " dies (" + Year(end) + ") before taking the office (" + Year(start.Value) + ").");
         }
 
         return new GeneratedHolding(holding with { Start = start, End = end }, null);

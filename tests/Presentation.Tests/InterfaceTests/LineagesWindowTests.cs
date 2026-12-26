@@ -63,7 +63,7 @@ public sealed class LineagesWindowTests
             LineagesWindow lineages = Assert.IsType<LineagesWindow>(Assert.Single(window.OwnedWindows));
 
             // A new lineage typed in the box under the list: a "Dynasty", selected at once.
-            TextBox newBox = CharactersWindowTests.FindBox(lineages, "New lineage: type a name, Enter");
+            TextBox newBox = CharactersWindowTests.FindBox(lineages, "New dynasty: type a name, Enter");
             newBox.Text = "Capet";
             newBox.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
             Dispatcher.UIThread.RunJobs();
@@ -83,7 +83,7 @@ public sealed class LineagesWindowTests
             Assert.Equal("Royal house", editor.Characters.FindLineage(capet.Id)!.Label);
 
             // Found a house of Capet and Iso, with Hugh and his descendants.
-            CharactersWindowTests.Press(lineages, "Found a new lineage...");
+            CharactersWindowTests.Press(lineages, "Found a new dynasty...");
             FoundLineageWindow found = Assert.IsType<FoundLineageWindow>(Assert.Single(lineages.OwnedWindows));
             found.SetSecond("ln-iso");
             found.AddPeople("ch-hugh", true);
@@ -98,7 +98,7 @@ public sealed class LineagesWindowTests
             Assert.Null(editor.Characters.Find("ch-robert")!.LineageId);
 
             // Remove the house: its members belong to none; Ctrl+Z in the window brings it back.
-            CharactersWindowTests.Press(lineages, "Remove lineage");
+            CharactersWindowTests.Press(lineages, "Remove dynasty");
             Assert.Null(editor.Characters.FindLineage(house.Id));
             Assert.Null(editor.Characters.Find("ch-anna")!.LineageId);
             lineages.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Z, KeyModifiers = KeyModifiers.Control });
@@ -137,10 +137,10 @@ public sealed class LineagesWindowTests
             Character child = editor.Characters.Find(characters.SelectedId)!;
             Assert.Equal("ln-f", child.LineageId);
 
-            // Changed by hand, then "By rule" gives it back.
+            // Changed by hand, then "From parents" gives it back.
             editor.Execute(new ChangeCharacterCommand(child with { LineageId = "ln-m" }));
             characters.Select(child.Id);
-            CharactersWindowTests.Press(characters, "By rule");
+            CharactersWindowTests.Press(characters, "From parents");
             Assert.Equal("ln-f", editor.Characters.Find(child.Id)!.LineageId);
             characters.Close();
             Dispatcher.UIThread.RunJobs();
@@ -191,7 +191,7 @@ public sealed class LineagesWindowTests
             CharactersWindowTests.Press(tree, "Houses");
             Assert.True(tree.ShowingHouses);
             Assert.Equal("ln-valois", tree.HouseFocusId);
-            Assert.Equal("House view: House Valois", tree.Title);
+            Assert.Equal("Dynasty tree: House Valois", tree.Title);
             Assert.Equal(6, tree.HouseTree.Boxes.Count);   // all but Bourbon, a cousin
             Dispatcher.UIThread.RunJobs();
             RenderingTests.MapImages.Save(tree.CaptureRenderedFrame()!, "house-view-0.23.0.png");

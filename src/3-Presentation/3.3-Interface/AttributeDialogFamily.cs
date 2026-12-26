@@ -22,6 +22,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -69,7 +70,7 @@ public sealed partial class AttributeDialog
         StackPanel block = new StackPanel { Spacing = 4 };
         Border frame = new Border
         {
-            BorderBrush = Brushes.LightGray,
+            [!Border.BorderBrushProperty] = UiColours.Live(UiColours.LineBrush),
             BorderThickness = new Thickness(1),
             Padding = new Thickness(6),
             Child = block,
@@ -91,7 +92,7 @@ public sealed partial class AttributeDialog
 
         int count = draft.Groups.FindAll(group => group.LevelId == level.Id).Count;
         StackPanel groupsRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(16, 0, 0, 0) };
-        groupsRow.Children.Add(new TextBlock { Text = count + " group(s)", VerticalAlignment = VerticalAlignment.Center });
+        groupsRow.Children.Add(new TextBlock { Text = CountWords.Of(count, "group"), VerticalAlignment = VerticalAlignment.Center });
         Button open = new Button { Content = "Groups..." };
         ToolTip.SetTip(open, "Opens this level's groups in their own window: search, sort, favourites, rename, colour, add and remove.");
         open.Click += async (sender, e) =>

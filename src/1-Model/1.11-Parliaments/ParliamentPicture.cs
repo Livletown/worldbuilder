@@ -178,7 +178,7 @@ public sealed class ParliamentPicture
             Lineage? lineage = book.FindLineage(member.LineageId);
             if (lineage == null)
             {
-                return (NoValueKey, "(no lineage)", NoValueColour, double.PositiveInfinity);
+                return (NoValueKey, "(no dynasty)", NoValueColour, double.PositiveInfinity);
             }
 
             return (lineage.Id, lineage.FullName, lineage.Colour, IndexOfLineage(book, lineage.Id));

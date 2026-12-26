@@ -130,8 +130,8 @@ public sealed class FeaturePanel : UserControl
         if (river != null)
         {
             AddRiverSettings(river);
-            Button shape = new Button { Content = "Edit shape" };
-            ToolTip.SetTip(shape, "Shows the river's nodes in the Edit shape tool. To move the whole river, drag its square handle on the map.");
+            Button shape = new Button { Content = "Reshape" };
+            ToolTip.SetTip(shape, "Shows the river's nodes in the Reshape tool. To move the whole river, drag its square handle on the map.");
             shape.Click += (sender, e) => EditShapeAsked?.Invoke(this, id);
             content.Children.Add(shape);
         }
@@ -149,10 +149,10 @@ public sealed class FeaturePanel : UserControl
     private void AddRiverSettings(River river)
     {
         RiverEffects effects = river.Effects;
-        content.Children.Add(MakeCheck("Magnet", "Lines drawn with the pen near the river follow it.", effects.Magnet, (now, on) => now with { Magnet = on }));
-        content.Children.Add(MakeCheck("Split provinces", "The river cuts the provinces it crosses.", effects.Split, (now, on) => now with { Split = on }));
+        content.Children.Add(MakeCheck("Borders follow it", "Lines drawn with the pen near the river follow it.", effects.Magnet, (now, on) => now with { Magnet = on }));
+        content.Children.Add(MakeCheck("Cut provinces", "The provinces it crosses are split along it.", effects.Split, (now, on) => now with { Split = on }));
         content.Children.Add(MakeCheck("Water channel", "The river becomes a fjord of water. Split then adds nothing, since the river runs through water. A channel end on land is pointed; an end at sea stays open.", effects.Channel, (now, on) => now with { Channel = on }));
-        content.Children.Add(new TextBlock { Text = "Channel width (map units):", Opacity = 0.8 });
+        content.Children.Add(new TextBlock { Text = "Width of the water (km):", Opacity = 0.8 });
         widthBox = new TypedValueBox(effects.ChannelWidth.ToString("0.###", CultureInfo.InvariantCulture), "Width", SetWidth, UndoOrRedo);
         content.Children.Add(widthBox.Box);
     }

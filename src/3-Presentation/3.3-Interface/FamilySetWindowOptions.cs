@@ -40,7 +40,7 @@ public sealed partial class FamilySetWindow
     private readonly TextBox familiesBox = new TextBox { PlaceholderText = "Families", Text = "4", Width = 70 };
     private readonly TextBox startBox = new TextBox { PlaceholderText = "First weddings in", Width = 90 };
     private readonly TextBox betweenBox = new TextBox { PlaceholderText = "Who marry into another family (%)", Text = "50", Width = 70 };
-    private readonly CheckBox avoidBox = new CheckBox { Content = "Avoid consanguinity" };
+    private readonly CheckBox avoidBox = new CheckBox { Content = "No marriages between relatives" };
     private readonly ComboBox kinshipChoice = new ComboBox { Width = 210, IsEnabled = false };
     private readonly ComboBox ruleChoice = new ComboBox { Width = 200, ItemsSource = new[] { "The father's", "The mother's" }, SelectedIndex = 0 };
     private readonly TextBox labelBox = new TextBox { PlaceholderText = "Word before the names", Text = "House", Width = 200 };
@@ -71,7 +71,7 @@ public sealed partial class FamilySetWindow
         area.Children.Add(InfoButton.Beside(avoidBox, avoidInfo));
         area.Children.Add(LineageNumbersPanel.Line("Relatives who may not marry", kinshipChoice));
 
-        string ruleInfo = "The rule of each new lineage. The founder is a man for the father's family, a woman for the mother's. When that parent comes from outside, the children join the other parent's family.";
+        string ruleInfo = "The rule of each new dynasty. The founder is a man for the father's family, a woman for the mother's. When that parent comes from outside, the children join the other parent's family.";
         area.Children.Add(LineageNumbersPanel.Line("Children join the family of", ruleChoice, ruleInfo));
         area.Children.Add(LineageNumbersPanel.Line("Word before the names", labelBox));
         foreach (AttributeDefinition attribute in session.Editor.Characters.CharacterAttributes)

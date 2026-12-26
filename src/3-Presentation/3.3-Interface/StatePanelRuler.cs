@@ -29,6 +29,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -54,8 +55,8 @@ public sealed partial class StatePanel
         {
             part.Children.Add(new TextBlock
             {
-                Text = "No head of state: add a function in the States window.",
-                Foreground = SoftText,
+                Text = "No head of state: add an office in the States window.",
+                [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush),
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -64,7 +65,7 @@ public sealed partial class StatePanel
 
         if (summary.Rulers.Count == 0)
         {
-            part.Children.Add(new TextBlock { Text = "Nobody holds it at this date.", Foreground = SoftText, FontSize = 12 });
+            part.Children.Add(new TextBlock { Text = "Nobody holds it at this date.", [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), FontSize = 12 });
             return part;
         }
 
@@ -75,7 +76,7 @@ public sealed partial class StatePanel
 
         if (summary.MoreRulers > 0)
         {
-            part.Children.Add(new TextBlock { Text = "and " + summary.MoreRulers + " more", Foreground = SoftText, FontSize = 12 });
+            part.Children.Add(new TextBlock { Text = "and " + summary.MoreRulers + " more", [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), FontSize = 12 });
         }
 
         return part;
@@ -92,7 +93,7 @@ public sealed partial class StatePanel
         StackPanel words = new StackPanel { Spacing = 1 };
         words.Children.Add(new TextBlock { Text = ruler.Name, FontWeight = FontWeight.Bold, FontSize = 14, TextWrapping = TextWrapping.Wrap });
         string life = ruler.Since == null ? ruler.LifeInWords : ruler.LifeInWords + " · since " + numberText(ruler.Since.Value);
-        words.Children.Add(new TextBlock { Text = life, Foreground = SoftText, FontSize = 12, TextWrapping = TextWrapping.Wrap });
+        words.Children.Add(new TextBlock { Text = life, [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush), FontSize = 12, TextWrapping = TextWrapping.Wrap });
         if (ruler.LineageName != null)
         {
             words.Children.Add(MakeLineageLine(ruler.LineageName, ruler.LineageColour));
@@ -103,7 +104,7 @@ public sealed partial class StatePanel
             words.Children.Add(new TextBlock
             {
                 Text = "married to " + string.Join(", ", ruler.Spouses),
-                Foreground = SoftText,
+                [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardSoftTextBrush),
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
             });
@@ -131,7 +132,7 @@ public sealed partial class StatePanel
         if (ruler.LineageId != null)
         {
             string lineageId = ruler.LineageId;
-            buttons.Add(("Lineage", "Open the Lineages window on this person's lineage", () => LineageRequested?.Invoke(this, lineageId)));
+            buttons.Add(("Dynasty", "Open the Dynasties window on this person's dynasty", () => LineageRequested?.Invoke(this, lineageId)));
         }
 
         return buttons;
@@ -155,7 +156,7 @@ public sealed partial class StatePanel
     {
         double size = portrait == null ? BadgeSize : PortraitBadgeSize;
         Grid badge = new Grid { Width = size, Height = size, Margin = new Thickness(0, 2, 10, 0), VerticalAlignment = VerticalAlignment.Top };
-        badge.Children.Add(new Ellipse { Fill = portrait == null ? BrushOf(colour) : FamilyTreeDrawing.PortraitBrush(portrait), Stroke = new SolidColorBrush(Color.FromArgb(0x50, 0, 0, 0)), StrokeThickness = 1 });
+        badge.Children.Add(new Ellipse { Fill = portrait == null ? BrushOf(colour) : FamilyTreeDrawing.PortraitBrush(portrait), [!Shape.StrokeProperty] = UiColours.Live(UiColours.SwatchLineBrush), StrokeThickness = 1 });
         if (portrait != null)
         {
             return badge;
@@ -166,7 +167,7 @@ public sealed partial class StatePanel
             Text = InitialsOf(name),
             FontWeight = FontWeight.Bold,
             FontSize = 14,
-            Foreground = IsLight(colour) ? new SolidColorBrush(TextColour) : Brushes.White,
+            Foreground = IsLight(colour) ? UiColours.DarkInk : UiColours.LightInk,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         });

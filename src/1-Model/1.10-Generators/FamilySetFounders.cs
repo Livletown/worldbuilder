@@ -120,7 +120,7 @@ public sealed partial class FamilySetGenerator
         {
             people.AddNote(pick.List == null
                 ? "The families have no name of their own: " + pick.Reason
-                : "Some families are named after their founder: their name list has no unused lineage name.");
+                : "Some families are named after their founder: their name list has no unused dynasty name.");
             string first = founder.Name.Length > 0 ? founder.Name : "the founder";
             if (request.Label.Length > 0)
             {

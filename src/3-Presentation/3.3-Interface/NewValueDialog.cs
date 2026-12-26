@@ -56,7 +56,7 @@ public sealed class NewValueDialog : Window
             content.Children.Add(MakeLargerRow(draft.LargerLevel));
         }
 
-        CheckBox favourite = new CheckBox { Content = "Favourite (★)", IsChecked = draft.Favourite };
+        CheckBox favourite = new CheckBox { Content = "Favourite", IsChecked = draft.Favourite };
         favourite.IsCheckedChanged += (sender, e) => draft.Favourite = favourite.IsChecked == true;
         content.Children.Add(InfoButton.Beside(favourite, "Always listed in the Paint row."));
         content.Children.Add(problemText);

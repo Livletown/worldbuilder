@@ -57,7 +57,7 @@ public sealed partial class LookWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         Button reset = new Button { Content = "Default look" };
-        ToolTip.SetTip(reset, "Puts every setting back as for a new map (names stay shown or hidden as they are; the order of map modes, the state panel's and the substates' settings and those of newer app versions are kept)");
+        ToolTip.SetTip(reset, "Puts every setting back as for a new map (names stay shown or hidden as they are; the order of map modes, the state card's and the substates' settings and those of newer app versions are kept)");
         reset.Click += (sender, e) =>
         {
             // The order of map modes, the state panel's and the substates' settings are not shown in this window, so they are kept.

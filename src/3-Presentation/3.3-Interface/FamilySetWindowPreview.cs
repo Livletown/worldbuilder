@@ -22,6 +22,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Generators;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -64,7 +65,7 @@ public sealed partial class FamilySetWindow
         }
 
         int? closest = set.ClosestKinship();
-        summaryText.Text = set.People.Count + " new people in " + set.Families.Count + " families, " + set.Marriages.Count + " marriages: "
+        summaryText.Text = set.People.Count + " new people in " + CountWords.Of(set.Families.Count, "family") + ", " + CountWords.Of(set.Marriages.Count, "marriage") + ": "
             + set.Between.Count + " between these families, " + set.CountBetweenRelatives() + " of them between relatives"
             + (closest == null ? "" : " (the closest " + Kinship.InWords(closest.Value) + ")") + ". Seed " + set.Seed + "."
             + (previewLines.Children.Count >= MostLinesShown ? " The first " + MostLinesShown + " lines are shown; Keep adds everyone." : "");
@@ -81,7 +82,7 @@ public sealed partial class FamilySetWindow
             Background = new SolidColorBrush(Color.FromRgb(lineage.Colour.Red, lineage.Colour.Green, lineage.Colour.Blue)),
             VerticalAlignment = VerticalAlignment.Center,
         });
-        line.Children.Add(new TextBlock { Text = lineage.FullName + ", " + set.Preview.MembersOf(lineage.Id).Count + " members", FontWeight = FontWeight.SemiBold });
+        line.Children.Add(new TextBlock { Text = lineage.FullName + ", " + CountWords.Of(set.Preview.MembersOf(lineage.Id).Count, "member"), FontWeight = FontWeight.SemiBold });
         return line;
     }
 

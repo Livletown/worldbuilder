@@ -18,6 +18,7 @@ using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.TerrainStyles;
 using Worldbuilder.Presentation.EditingTools;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -80,7 +81,7 @@ public sealed partial class EditingSession
 
         if (style == null)
         {
-            StatusMessage?.Invoke(this, "Choose a style for the Draw tool first (not \"Exact\"): its style is the one given.");
+            StatusMessage?.Invoke(this, "Choose a style for the Draw tool first (not \"As drawn\"): its style is the one given.");
             return null;
         }
 
@@ -89,7 +90,7 @@ public sealed partial class EditingSession
         RestyleBordersCommand command = new RestyleBordersCommand(borders, choice, touch);
         CommandResult result = Editor.Execute(command);
         StatusMessage?.Invoke(this, result.WasDone
-            ? result.CommandName + ": " + borders.Count + " border(s) in " + style.DisplayName
+            ? result.CommandName + ": " + CountWords.Of(borders.Count, "border") + " in " + style.DisplayName
                 + (command.KeptLines > 0 ? " (" + command.KeptLines + " kept their line: the style would touch itself there)" : "")
                 + " (Ctrl+Z to undo)."
             : "Not done: " + result.RefusalReason);
@@ -109,14 +110,14 @@ public sealed partial class EditingSession
         List<string> borders = view.Tool == ShapeEditor ? ShapeEditor.BordersToRestyle() : BordersOfSelection();
         if (borders.Count == 0)
         {
-            StatusMessage?.Invoke(this, "Select provinces first (or show borders in Edit shape).");
+            StatusMessage?.Invoke(this, "Select provinces first (or show borders in Reshape).");
             return null;
         }
 
         FreezeRoutesCommand command = new FreezeRoutesCommand(borders, Editor.FindRecipe);
         CommandResult result = Editor.Execute(command);
         StatusMessage?.Invoke(this, result.WasDone
-            ? "Froze the routes of " + command.FrozenCount + " border(s): each route is now exactly its line (Ctrl+Z to undo)."
+            ? "Reset the sketch of " + CountWords.Of(command.FrozenCount, "border") + ": each sketch is now exactly its line (Ctrl+Z to undo)."
             : "Not done: " + result.RefusalReason);
         return result;
     }
@@ -156,7 +157,7 @@ public sealed partial class EditingSession
         ShapeEditor.Edit(Selection.Selected, Selection.SelectedLoneLines, Selection.SelectedRivers);
         int edited = ShapeEditor.EditedProvinces.Count + ShapeEditor.EditedLoneLines.Count + ShapeEditor.EditedRivers.Count;
         StatusMessage?.Invoke(this, edited == 0
-            ? "Edit shape: click a province, a river or a lone line to show its nodes."
-            : "Edit shape: drag nodes or segments; double-click a segment (or Ctrl+Alt+click) adds a node; Insert halves the selected segments; Delete removes selected nodes.");
+            ? "Reshape: click a province, a river or a lone line to show its nodes."
+            : "Reshape: drag nodes or segments; double-click a segment (or Ctrl+Alt+click) adds a node; Insert halves the selected segments; Delete removes selected nodes.");
     }
 }

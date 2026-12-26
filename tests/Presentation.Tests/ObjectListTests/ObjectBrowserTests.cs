@@ -23,6 +23,7 @@ using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Presentation.ObjectLists;
 using Worldbuilder.Presentation.Tests.InterfaceTests;
+using Worldbuilder.Presentation.Tests.LookTests;
 using Xunit;
 
 namespace Worldbuilder.Presentation.Tests.ObjectListTests;
@@ -35,7 +36,7 @@ public sealed class ObjectBrowserTests
         WithList((session, browser, window) =>
         {
             Select(browser, "hugh", "odo");
-            Do(browser, "New folder with the selected character(s)...");
+            Do(browser, "New folder with the selection...");
             TypeName(browser, "France");
             Assert.Equal(new[] { "▾France (2)", "  Hugh", "  Odo", "Anna", "Berta" }, Lines(browser));
 
@@ -297,7 +298,7 @@ public sealed class ObjectBrowserTests
     // Types a name in the line that asks for one, and presses OK.
     internal static void TypeName(ObjectBrowser browser, string name)
     {
-        Button ok = browser.GetLogicalDescendants().OfType<Button>().Single(button => button.Content as string == "OK");
+        Button ok = browser.GetLogicalDescendants().OfType<Button>().Single(button => ButtonWords.Of(button) == "OK");
         ((Panel)ok.Parent!).Children.OfType<TextBox>().Single().Text = name;
         CharactersWindowTests.Press(browser, "OK");
     }

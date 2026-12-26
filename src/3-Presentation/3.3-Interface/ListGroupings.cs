@@ -41,7 +41,7 @@ public static class ListGroupings
         ArgumentNullException.ThrowIfNull(book);
         List<ListGrouping> groupings = new List<ListGrouping>
         {
-            new ListGrouping("Lineage", row => LineagePath(book, book.Find(row.Id)?.LineageId)),
+            new ListGrouping("Dynasty", row => LineagePath(book, book.Find(row.Id)?.LineageId)),
             ObjectTree.ByTag(),
         };
         AddAttributes(groupings, book.CharacterAttributes, (id, attributeId) => book.Find(id)?.ValueAt(attributeId, at), showHidden);
@@ -56,7 +56,7 @@ public static class ListGroupings
         ArgumentNullException.ThrowIfNull(book);
         return new List<ListGrouping>
         {
-            new ListGrouping("Older lineage", row =>
+            new ListGrouping("Parent dynasty", row =>
             {
                 Lineage? lineage = book.FindLineage(row.Id);
                 bool hasBranches = lineage != null && book.BranchesOf(row.Id).Count > 0;
@@ -138,7 +138,7 @@ public static class ListGroupings
             AttributeKind.Number => "Number",
             AttributeKind.Text => "Text",
             AttributeKind.YesNo => "Yes / no",
-            AttributeKind.Groups => "Group family",
+            AttributeKind.Groups => "Nested groups",
             AttributeKind.States => "States",
             _ => "From a newer app version",
         };

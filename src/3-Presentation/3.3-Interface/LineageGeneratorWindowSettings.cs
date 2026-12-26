@@ -58,7 +58,7 @@ public sealed partial class LineageGeneratorWindow
 
         spouseLineage.ItemsSource = lineageNames;
         spouseLineage.SelectedIndex = 0;
-        return LineageNumbersPanel.Line("New spouses' lineage", spouseLineage);
+        return LineageNumbersPanel.Line("New spouses' dynasty", spouseLineage);
     }
 
     // The founder's birth typed in the box (used only when the founder has

@@ -1,82 +1,120 @@
 // ToolHelp.cs (subset 3.3 Interface)
 //
-// WHAT: the name, key and one-line help of every tool, in one table. The
-// window uses it for the tool controls bar (the tool's name), the Tools
-// menu (name and key), the message line when a tool is picked and the "i"
-// beside the name of the tool in use.
+// WHAT: the words of every tool, in one table: its name, its icon, a hint
+// of one short sentence (the status bar when the tool is picked, and the
+// hover text in the toolbox) and the full explanation (the "i" beside its
+// name in the tool bar). Its key is in the table of Shortcuts.cs.
 //
-// WHY ONE TABLE: before step 13 these texts were spread over a long chain
-// of "if" in the toolbar code; a table keeps each tool's words together,
-// and adding a tool means adding one line.
+// WHY ONE TABLE: the toolbox, the Tools menu, the bar and the shortcuts
+// use the same words, and adding a tool means adding one line.
+//
+// THE RULE FOR NAMES (the project owner, 26 December 2026): short, and
+// clear to someone who never used the app; everything longer goes behind the "i".
 
 using System.Collections.Generic;
 
 namespace Worldbuilder.Presentation.Interface;
 
-/// <summary>Names, keys and help texts of the tools (see the file header).</summary>
+/// <summary>The words of one tool (see the file header).</summary>
+/// <param name="Tool">The tool.</param>
+/// <param name="Name">Its name, one to three words.</param>
+/// <param name="Icon">Its icon's name in subset 3.7.</param>
+/// <param name="Hint">What to do with it, in one short sentence.</param>
+/// <param name="Help">Everything it can do.</param>
+public sealed record ToolWords(ToolChoice Tool, string Name, string Icon, string Hint, string Help);
+
+/// <summary>Names and help texts of the tools (see the file header).</summary>
 public static class ToolHelp
 {
-    /// <summary>Every tool, in the toolbox's order: what it is called, its key, and how to use it.</summary>
-    public static readonly IReadOnlyList<(ToolChoice Tool, string Name, string Key, string Help)> Tools =
-        new List<(ToolChoice Tool, string Name, string Key, string Help)>
+    /// <summary>Every tool, in the toolbox's order.</summary>
+    public static readonly IReadOnlyList<ToolWords> Tools = new List<ToolWords>
     {
-        (ToolChoice.Select, "Select / move", "S",
-            "Select / move: click a province (Shift: add); right click: its whole group or state; Ctrl+click (Cmd+click on a Mac): next map mode (with the right button: previous); drag round provinces to select them; drag a SELECTED province to move the selection."),
-        (ToolChoice.Shape, "Edit shape", "O",
-            "Edit shape: click a province, a river or a lone line; drag nodes (box-select several) or segments; double-click or Ctrl+Alt+click a segment adds a node, Insert or Add nodes halves selected segments; Delete or Ctrl+Alt+click removes nodes. Dashed orange = route."),
-        (ToolChoice.Transform, "Scale and rotate", "T",
-            "Scale and rotate: drag a corner square to resize the selection (Shift: free stretch), a side square to stretch it one way, the round handle to turn it (Shift: 15 degree steps). Mirror buttons flip it."),
-        (ToolChoice.Draw, "Draw", "D",
-            "Draw: hold the left button and draw. A dot or ring shows where the line joins the map."),
-        (ToolChoice.DrawStraight, "Draw straight", "N",
-            "Draw straight: click nodes; click the last node again (or Enter) to finish, the first one to close. The line style makes the border."),
-        (ToolChoice.Erase, "Erase", "E",
-            "Erase: click a border, or drag over several; Rectangle or Lasso erase everything inside. Orange lines belong to no province yet."),
-        (ToolChoice.Split, "Split", "P",
-            "Split: click a province, set the bar above, then Apply. Click inside it to pin a centre; Shift-click a pin removes it."),
-        (ToolChoice.Paint, "Paint", "B",
-            "Paint: sweep over provinces to give them the value chosen above (map mode shown). Shift-click picks up a value."),
-        (ToolChoice.River, "River", "R",
-            "River: draw a river with the left button (effects in the bar above; \"Stick to borders\" puts it exactly on borders it is drawn along); click a river to select it, drag its square handle to move it."),
-        (ToolChoice.City, "City", "C",
-            "City: click to add a city; click or drag a city to select or move it. Delete removes the selected one."),
-        (ToolChoice.Island, "Island", "I",
-            "Island: press where the island's centre goes and drag outwards (size and direction). Shift+drag places another one. Re-roll for another shape, then Apply."),
-        (ToolChoice.Background, "Move image", "G",
-            "Move image: drag the image to move it; a corner square resizes it (Shift: free stretch), a side square stretches it one way, the round handle turns it (Shift: 15 degree steps)."),
-        (ToolChoice.Pan, "Move the view", "H",
-            "Move the view: drag to move it. With every tool, right-drag moves the view and the wheel zooms."),
+        new ToolWords(ToolChoice.Select, "Select", "Select",
+            "Click a province to select it; drag it to move it.",
+            "Click: select a province, city, river or line. Shift+click: add it to the selection.\n"
+            + "Drag round provinces: select them all. Drag a selected province: move the selection.\n"
+            + "Right-click: select its whole group or state.\n"
+            + "Ctrl+click: next map mode; with the right button, the previous one (Cmd on a Mac)."),
+        new ToolWords(ToolChoice.Shape, "Reshape", "Reshape",
+            "Click a province, then drag the points of its border.",
+            "Click a province, a river or a lone line to see its points (nodes).\n"
+            + "Drag a node or a segment to move it; drag a box to select several nodes.\n"
+            + "Double-click a segment, or Ctrl+Alt+click it: add a node. Ctrl+Alt+click a node: remove it.\n"
+            + "The dashed orange line is the sketch a styled border is made from."),
+        new ToolWords(ToolChoice.Transform, "Transform", "Transform",
+            "Drag the handles to resize or turn the selection.",
+            "Corner square: resize (Shift: stretch freely). Side square: stretch one way.\n"
+            + "Round handle: turn (Shift: steps of 15 degrees)."),
+        new ToolWords(ToolChoice.Draw, "Draw freehand", "Draw",
+            "Hold the mouse button and draw a border.",
+            "Hold the left button and draw. A closed shape becomes a province; a line across a province cuts it.\n"
+            + "A dot or a ring shows where the line joins the map.\n"
+            + "Dragging with the right button erases borders."),
+        new ToolWords(ToolChoice.DrawStraight, "Draw by clicks", "DrawByClicks",
+            "Click point after point; click the last one again to finish.",
+            "Click to place points. To finish, click the last point again or press Enter; to close the shape, click the first one. Esc drops it.\n"
+            + "The line style turns the straight line into a border."),
+        new ToolWords(ToolChoice.Erase, "Erase", "Erase",
+            "Click a border, or drag over several.",
+            "One by one or Brush: click or drag over borders. Rectangle or Lasso: everything inside is erased.\n"
+            + "Orange lines belong to no province yet."),
+        new ToolWords(ToolChoice.Split, "Split", "Split",
+            "Click a province, choose how to cut it, then Apply.",
+            "Click a province: a preview shows the cut. Click inside it to place the centre of one part; Shift+click a centre: remove it.\n"
+            + "Shuffle gives another result with the same settings."),
+        new ToolWords(ToolChoice.Island, "Island", "Island",
+            "Drag from the island's centre outwards, then Apply.",
+            "Press where the centre goes and drag: the length gives the size, the direction gives the stretch.\n"
+            + "Shift+drag places one more island. Shuffle gives another shape."),
+        new ToolWords(ToolChoice.Paint, "Paint", "Paint",
+            "Choose a value, then sweep over provinces.",
+            "Paints the map mode shown: each province touched gets the value chosen above.\n"
+            + "Shift+click a province to pick up its value."),
+        new ToolWords(ToolChoice.River, "River", "River",
+            "Draw a river, or click one to select it.",
+            "Hold the left button and draw. Click a river to select it; drag its square handle to move it."),
+        new ToolWords(ToolChoice.City, "City", "City",
+            "Click to add a city, or click one to select it.",
+            "Click an empty place to add a city. Click a city to select it, drag it to move it."),
+        new ToolWords(ToolChoice.Background, "Background image", "Image",
+            "Choose a picture to trace over; drag it to place it.",
+            "The picture is drawn under the map and saved with it.\n"
+            + "Drag it to move it. Corner square: resize (Shift: stretch freely). Side square: stretch one way. Round handle: turn (Shift: steps of 15 degrees)."),
+        new ToolWords(ToolChoice.Pan, "Move view", "MoveView",
+            "Drag to move the view.",
+            "With every tool: the wheel zooms, and dragging with the middle button, or with Space held, moves the view.\n"
+            + "The right button does it too, except with the Draw tools, where it erases."),
     };
 
-    /// <summary>The tool's name, for example "Select / move".</summary>
+    /// <summary>The words of a tool.</summary>
     /// <param name="tool">The tool.</param>
-    /// <returns>Its name; "" for an unknown tool.</returns>
-    public static string NameOf(ToolChoice tool)
+    /// <returns>Its words (those of Move view for an unknown tool).</returns>
+    public static ToolWords Find(ToolChoice tool)
     {
-        foreach ((ToolChoice Tool, string Name, string Key, string Help) entry in Tools)
+        foreach (ToolWords words in Tools)
         {
-            if (entry.Tool == tool)
+            if (words.Tool == tool)
             {
-                return entry.Name;
+                return words;
             }
         }
 
-        return string.Empty;
+        return Tools[Tools.Count - 1];
     }
 
-    /// <summary>The tool's one-line help, shown in the message line when it is picked and by the "i" beside its name.</summary>
+    /// <summary>The tool's name, for example "Select".</summary>
     /// <param name="tool">The tool.</param>
-    /// <returns>The help text; "" for an unknown tool.</returns>
+    /// <returns>Its name.</returns>
+    public static string NameOf(ToolChoice tool)
+    {
+        return Find(tool).Name;
+    }
+
+    /// <summary>The full explanation, shown by the "i" in the tool bar.</summary>
+    /// <param name="tool">The tool.</param>
+    /// <returns>The help text.</returns>
     public static string Describe(ToolChoice tool)
     {
-        foreach ((ToolChoice Tool, string Name, string Key, string Help) entry in Tools)
-        {
-            if (entry.Tool == tool)
-            {
-                return entry.Help;
-            }
-        }
-
-        return string.Empty;
+        return Find(tool).Help;
     }
 }

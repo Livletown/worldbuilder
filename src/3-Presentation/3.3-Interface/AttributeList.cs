@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.ListFolders;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -68,12 +69,12 @@ public static class AttributeList
     {
         return attribute.Kind switch
         {
-            AttributeKind.Category => "category, " + attribute.Choices.Count + " choices",
+            AttributeKind.Category => "category, " + CountWords.Of(attribute.Choices.Count, "choice"),
             AttributeKind.Number => "number",
             AttributeKind.Text => "text",
             AttributeKind.YesNo => "yes / no",
-            AttributeKind.Groups => "groups: " + attribute.Levels.Count + " levels, " + attribute.Groups.Count + " groups",
-            AttributeKind.States => "states: " + attribute.States.Count + " states, " + attribute.LinkKinds.Count + " kinds of link",
+            AttributeKind.Groups => "groups: " + CountWords.Of(attribute.Levels.Count, "level") + ", " + CountWords.Of(attribute.Groups.Count, "group"),
+            AttributeKind.States => "states: " + CountWords.Of(attribute.States.Count, "state") + ", " + attribute.LinkKinds.Count + " kinds of link",
             _ => "from a newer app version",
         };
     }

@@ -22,6 +22,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Threading;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -159,7 +160,7 @@ public sealed partial class GroupListWindow : Window
         if (browser.SelectedIds.Count > 1)
         {
             // Removing, copying and tagging several: the list's "Actions" menu.
-            editor.Children.Add(InfoButton.Line(browser.SelectedIds.Count + " groups selected.", "\"Actions\" (or a right-click) copies, tags or removes them.", 0.7));
+            editor.Children.Add(InfoButton.Line(CountWords.Of(browser.SelectedIds.Count, "group") + " selected.", "\"Actions\" (or a right-click) copies, tags or removes them.", 0.7));
             return;
         }
 

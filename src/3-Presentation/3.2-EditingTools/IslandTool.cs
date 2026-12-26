@@ -29,6 +29,7 @@ using System.Collections.Generic;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.Islands;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.Rendering;
 
 namespace Worldbuilder.Presentation.EditingTools;
@@ -173,9 +174,9 @@ public sealed partial class IslandTool : IMapTool, IUndoesOwnSteps
         }
 
         int islands = command.AddedIslands;
-        string unsplit = command.UnsplitIslands == 0 ? string.Empty : " " + command.UnsplitIslands + " island(s) were too small for their provinces and stayed whole.";
-        string leftOut = command.LeftOut == 0 ? string.Empty : " " + command.LeftOut + " island(s) touched another one and were left out.";
-        StatusMessage?.Invoke(this, "Added " + islands + " island(s), " + command.MadeProvinceIds.Count + " province(s)." + unsplit + leftOut + " Undo takes it back.");
+        string unsplit = command.UnsplitIslands == 0 ? string.Empty : " " + CountWords.Of(command.UnsplitIslands, "island") + " left whole: too small to divide.";
+        string leftOut = command.LeftOut == 0 ? string.Empty : " " + CountWords.Of(command.LeftOut, "island") + " left out: touching another one.";
+        StatusMessage?.Invoke(this, "Added " + CountWords.Of(islands, "island") + ", " + CountWords.Of(command.MadeProvinceIds.Count, "province") + "." + unsplit + leftOut + " Undo takes it back.");
         Cancel();
         return true;
     }

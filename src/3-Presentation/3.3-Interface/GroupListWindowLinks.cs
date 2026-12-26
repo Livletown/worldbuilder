@@ -20,6 +20,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -84,7 +85,7 @@ public sealed partial class GroupListWindow
         foreach (string otherId in new List<string>(group.OtherParentIds))
         {
             GroupDraft? other = Find(otherId);
-            Button take = new Button { Content = (other?.Name ?? "?") + "  ×", Margin = new Avalonia.Thickness(0, 0, 6, 0) };
+            Button take = new Button { Content = UiIcon.WithWords("Close", other?.Name ?? "?"), Margin = new Avalonia.Thickness(0, 0, 6, 0) };
             ToolTip.SetTip(take, "Take this larger group away");
             take.Click += (sender, e) =>
             {

@@ -23,7 +23,7 @@ public sealed partial class CharactersWindow
     private Control MakeLineageLine(Character person)
     {
         WrapPanel line = new WrapPanel();
-        line.Children.Add(new TextBlock { Text = "Lineage", Width = 70, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        line.Children.Add(new TextBlock { Text = "Dynasty", Width = 70, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
         Lineage? lineage = session.Editor.Characters.FindLineage(person.LineageId);
         line.Children.Add(new TextBlock { Text = lineage?.FullName ?? "none", Opacity = lineage == null ? 0.6 : 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
         Button choose = new Button { Content = "Choose...", Margin = new Thickness(0, 0, 6, 0) };
@@ -32,27 +32,27 @@ public sealed partial class CharactersWindow
             if (LineageListing.RowsWithout(session.Editor.Characters, person.LineageId).Count == 0)
             {
                 problemText.Text = session.Editor.Characters.Lineages.Count == 0
-                    ? "There are no lineages yet: add some with Map > Lineages..."
-                    : person.ShownName + " is already in the only lineage there is.";
+                    ? "There are no dynasties yet: add some with World > Dynasties..."
+                    : person.ShownName + " is already in the only dynasty there is.";
                 return;
             }
 
-            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose the lineage of " + person.ShownName, LineageList.MakeChooser(session, person.LineageId));
+            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose the dynasty of " + person.ShownName, LineageList.MakeChooser(session, person.LineageId));
             if (chosen != null)
             {
-                RunOnCurrent(person.Id, now => new ChangeCharacterCommand(now with { LineageId = chosen }, "Set lineage"));
+                RunOnCurrent(person.Id, now => new ChangeCharacterCommand(now with { LineageId = chosen }, "Set dynasty"));
             }
         };
         line.Children.Add(choose);
         if (lineage != null)
         {
             Button none = new Button { Content = "None", Margin = new Thickness(0, 0, 6, 0) };
-            none.Click += (sender, e) => RunOnCurrent(person.Id, now => new ChangeCharacterCommand(now with { LineageId = null }, "Leave lineage"));
+            none.Click += (sender, e) => RunOnCurrent(person.Id, now => new ChangeCharacterCommand(now with { LineageId = null }, "Leave dynasty"));
             line.Children.Add(none);
         }
 
-        Button byRule = new Button { Content = "By rule" };
-        ToolTip.SetTip(byRule, "The lineage this person gets from their father's and mother's lineages and their rules.");
+        Button byRule = new Button { Content = "From parents" };
+        ToolTip.SetTip(byRule, "The dynasty this person gets from their father's and mother's dynasties and their rules.");
         byRule.Click += (sender, e) =>
         {
             SaveTypedFields();
@@ -62,11 +62,11 @@ public sealed partial class CharactersWindow
             if (now != null && byRuleId == null && now.LineageId != null)
             {
                 // A founder: the rule gives nothing, and quietly removing their lineage would surprise.
-                problemText.Text = "Neither parent has a lineage, so the rule gives none: nothing changed.";
+                problemText.Text = "Neither parent has a dynasty.";
                 return;
             }
 
-            RunOnCurrent(person.Id, current => new ChangeCharacterCommand(current with { LineageId = byRuleId }, "Lineage by rule"));
+            RunOnCurrent(person.Id, current => new ChangeCharacterCommand(current with { LineageId = byRuleId }, "Dynasty from parents"));
         };
         line.Children.Add(byRule);
         return line;

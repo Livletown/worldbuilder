@@ -48,7 +48,7 @@ public sealed partial class MainWindow
 
         PickTool(ToolChoice.Shape);
         session.ShapeEditor.Edit(Array.Empty<string>(), Array.Empty<string>(), new[] { riverId });
-        MessageText.Text = "Edit shape: drag the river's nodes; double-click the river adds a node; Delete removes selected nodes. River tool (R) to go back.";
+        MessageText.Text = "Reshape: drag the river's nodes; double-click the river adds a node; Delete removes selected nodes. River tool (R) to go back.";
     }
 
     private void OnRiverChoiceClick(object? sender, RoutedEventArgs e)

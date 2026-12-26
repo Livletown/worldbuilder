@@ -99,7 +99,7 @@ public sealed class LineagePresetFileTests
     }
 
     [Theory]
-    [InlineData("{ \"format\": \"worldbuilder-names\", \"formatVersion\": \"1.0\" }", "not a file of lineage presets")]
+    [InlineData("{ \"format\": \"worldbuilder-names\", \"formatVersion\": \"1.0\" }", "not a file of dynasty presets")]
     [InlineData("{ \"format\": \"worldbuilder-lineage-presets\", \"formatVersion\": \"2.0\" }", "newer version")]
     [InlineData("{ \"format\": \"worldbuilder-lineage-presets\" }", "formatVersion")]
     [InlineData("[1, 2]", "must start with")]

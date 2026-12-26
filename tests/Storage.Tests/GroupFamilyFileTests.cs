@@ -85,7 +85,7 @@ public sealed class GroupFamilyFileTests
         string text = Triangle(Geography, "").Replace(
             "[ { \"id\": \"lv-area\", \"name\": \"Area\" }, { \"id\": \"lv-region\", \"name\": \"Region\", \"plural\": \"Regions\" } ]", "[]");
         MapFileException error = Assert.Throws<MapFileException>(() => MapJsonReader.Read(text));
-        Assert.Contains(error.Problems, problem => problem.Contains("needs at least one level", StringComparison.Ordinal));
+        Assert.Contains(error.Problems, problem => problem.Contains("need at least one level", StringComparison.Ordinal));
     }
 
     // 0.18.0 (format 1.9): stars and "last used" are saved, and written only when set.

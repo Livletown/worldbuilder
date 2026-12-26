@@ -176,7 +176,7 @@ public static partial class FunctionMapModes
 
         if (key == RulersLineageKey)
         {
-            return "rulers' lineages";
+            return "rulers' dynasties";
         }
 
         return "holders of " + FunctionNameOf(key);

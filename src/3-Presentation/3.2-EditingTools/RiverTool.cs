@@ -146,7 +146,7 @@ public sealed partial class RiverTool : IMapTool
             selection.Select(FeaturePicker.NearestRiver(editor.Features, end, pick));
             if (selection.SelectedRiver != null)
             {
-                StatusMessage?.Invoke(this, selection.SelectedRiver.Name + " selected. Drag its square handle to move it; Edit shape (in the panel) moves its nodes; Delete erases it.");
+                StatusMessage?.Invoke(this, selection.SelectedRiver.Name + " selected. Drag its square handle to move it; Reshape (in the panel) moves its nodes; Delete erases it.");
             }
 
             return;
@@ -212,7 +212,7 @@ public sealed partial class RiverTool : IMapTool
             {
                 selection.Select(id);
                 string sticks = stuck ? " It follows the borders it was drawn along." : "";
-                StatusMessage?.Invoke(this, name + " drawn." + sticks + " Drag its square handle to move it; its settings and Edit shape are in the panel on the right.");
+                StatusMessage?.Invoke(this, name + " drawn." + sticks + " Drag its square handle to move it; its settings and Reshape are in the panel on the right.");
             }
             else
             {

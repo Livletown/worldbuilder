@@ -107,7 +107,7 @@ public sealed class FamilySetWindowTests
             Assert.All(free.People, person => Assert.Equal("cu-1", person.ValueAt("at-culture", 2000)!.ChoiceId));
             Assert.All(free.Lineages(), lineage => Assert.Equal(LineageRule.Mother, lineage.Rule));
 
-            CheckBox avoid = generator.GetLogicalDescendants().OfType<CheckBox>().Single(box => box.Content as string == "Avoid consanguinity");
+            CheckBox avoid = generator.GetLogicalDescendants().OfType<CheckBox>().Single(box => box.Content as string == "No marriages between relatives");
             avoid.IsChecked = true;
             Boxes(generator).First(box => box.ItemsSource!.Cast<string>().Contains("Any common ancestor")).SelectedIndex = 3;
             generator.GenerateFromSeedBox();

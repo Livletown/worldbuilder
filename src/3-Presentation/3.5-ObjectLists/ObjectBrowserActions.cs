@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using Avalonia.Controls;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.ObjectLists;
 
@@ -78,13 +79,13 @@ public sealed partial class ObjectBrowser
     // "Remove this character", "Remove these 12 characters".
     private string RemoveWords(int count)
     {
-        return count == 1 ? "Remove this " + kind.Noun : "Remove these " + count + " " + kind.Noun + "s";
+        return count == 1 ? "Remove this " + kind.Noun : "Remove these " + CountWords.Of(count, kind.Noun);
     }
 
     // "Add tag...", and "Take tag away" with the tags the selected objects have.
     private void AddTagActions(List<ListAction> actions, IReadOnlyList<string> ids)
     {
-        actions.Add(new ListAction("Add tag...", () => AskName("Tag for " + ids.Count + " " + kind.Noun + "(s)", "", tag => kind.Actions!.SetTag(ids, tag, true))));
+        actions.Add(new ListAction("Add tag...", () => AskName("Tag for " + CountWords.Of(ids.Count, kind.Noun), "", tag => kind.Actions!.SetTag(ids, tag, true))));
         HashSet<string> selected = new HashSet<string>(ids, StringComparer.Ordinal);
         List<string> tags = new List<string>();
         foreach (ObjectRow row in allRows.FindAll(row => selected.Contains(row.Id)))
@@ -168,7 +169,7 @@ public sealed partial class ObjectBrowser
 
         IReadOnlyList<string> ids = SelectedIds;
         ObjectClipboard.Current = new CopiedObjects(ids, kind.Actions!.Copy(ids), isCut, kind.Actions.Source, kind.FolderKey);
-        kind.Report(ids.Count + " " + kind.Noun + "(s) " + (isCut
+        kind.Report(CountWords.Of(ids.Count, kind.Noun) + " " + (isCut
             ? "cut: select a folder and paste to move them there."
             : "copied: paste adds copies, here or in another map."));
     }

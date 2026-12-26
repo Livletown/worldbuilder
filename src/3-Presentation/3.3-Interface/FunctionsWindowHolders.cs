@@ -10,7 +10,7 @@
 //     the order at first;
 //   - one line per holder: the person (a click opens the family tree),
 //     "from" and "to" boxes, then "⚄" (generate the end year,
-//     FunctionsWindowDates.cs), "Save" and "✕" (remove);
+//     FunctionsWindowDates.cs), "Save" and a cross (remove);
 //   - under it: "Add holder..." and "Generate all dates"
 //     (FunctionsWindowDates.cs).
 // The search, years and order stay while the window is refreshed after a
@@ -30,6 +30,7 @@ using Avalonia.Media;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Generators;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -206,7 +207,7 @@ public sealed partial class FunctionsWindow
 
         TextBox start = NumberBox(holding.Start, "from");
         TextBox end = NumberBox(holding.End, "to");
-        Button generate = new Button { Content = "⚄", Padding = new Thickness(6, 0) };
+        Button generate = UiIcon.ButtonWith("Dice", "Generate the end year");
         ToolTip.SetTip(generate, "Generate the end year: a random year between the start (the previous holder's last year) and this person's death, or the death itself when \"until death\" is ticked below.");
         generate.Click += (sender, e) => GenerateOne(holding, start.Text ?? "");  // FunctionsWindowDates.cs
         Button save = new Button { Content = "Save", Padding = new Thickness(6, 0) };
@@ -220,7 +221,7 @@ public sealed partial class FunctionsWindow
 
             Run(new ChangeHoldingCommand(holding with { Start = from, End = to }));
         };
-        Button remove = new Button { Content = "✕", Padding = new Thickness(6, 0) };
+        Button remove = UiIcon.ButtonWith("Close", "Remove this holder");
         ToolTip.SetTip(remove, "Remove this holder (Ctrl+Z brings them back)");
         remove.Click += (sender, e) => Run(new RemoveHoldingCommand(holding.Id));
 

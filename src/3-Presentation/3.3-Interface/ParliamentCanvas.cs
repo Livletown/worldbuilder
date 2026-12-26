@@ -25,6 +25,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Parliaments;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -32,11 +33,6 @@ namespace Worldbuilder.Presentation.Interface;
 public sealed class ParliamentCanvas : Control
 {
     private const double Padding = 18;
-
-    private static readonly IBrush CardBrush = Brushes.White;
-    private static readonly IPen CardPen = new Pen(new SolidColorBrush(Color.FromRgb(0xC8, 0xCD, 0xD2)), 1);
-    private static readonly IPen SeatPen = new Pen(new SolidColorBrush(Color.FromArgb(0x55, 0, 0, 0)), 0.8);
-    private static readonly IPen PointedPen = new Pen(new SolidColorBrush(Color.FromRgb(0x20, 0x24, 0x28)), 2.2);
 
     private SeatPlan plan = ParliamentSeats.Make(0, ParliamentLook.Hemicycle, 0);
     private IReadOnlyList<FilledSeat> seats = new List<FilledSeat>();
@@ -131,14 +127,17 @@ public sealed class ParliamentCanvas : Control
     public override void Render(DrawingContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        context.DrawRectangle(CardBrush, CardPen, new Rect(Bounds.Size).Deflate(0.5), 8, 8);
+        IPen cardPen = new Pen(UiColours.BrushOf(this, UiColours.CardLineBrush), 1);
+        IPen seatPen = new Pen(UiColours.BrushOf(this, UiColours.SwatchLineBrush), 0.8);
+        IPen pointedPen = new Pen(UiColours.BrushOf(this, UiColours.CardTextBrush), 2.2);
+        context.DrawRectangle(UiColours.BrushOf(this, UiColours.CardBrush), cardPen, new Rect(Bounds.Size).Deflate(0.5), 8, 8);
         (double scale, double left, double top) = Fit();
         double size = plan.SeatSize * scale;
         for (int i = 0; i < plan.Seats.Count && i < seats.Count; i++)
         {
             Point centre = new Point(left + (plan.Seats[i].X * scale), top + (plan.Seats[i].Y * scale));
             IBrush fill = new SolidColorBrush(Color.FromRgb(seats[i].Colour.Red, seats[i].Colour.Green, seats[i].Colour.Blue));
-            IPen pen = i == pointed ? PointedPen : SeatPen;
+            IPen pen = i == pointed ? pointedPen : seatPen;
             if (square)
             {
                 context.DrawRectangle(fill, pen, new Rect(centre.X - (size / 2), centre.Y - (size / 2), size, size), size * 0.12, size * 0.12);
