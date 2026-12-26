@@ -2,7 +2,7 @@
 
 **What it does.** Every window, panel and control of the app, and what they do when used.
 
-**What it may use / must not do.** May use: set 1, and 3.1, 3.2, 3.5, 3.6 and 3.7. Never Storage (set 2) nor Export (3.4): the window asks for files through `IMapFiles` and for pictures through `IMapExport`, and the app host (4.1) connects those. No file here chooses a colour or draws a symbol: they come from 3.7 Look.
+**What it may use / must not do.** May use: set 1, and 3.1, 3.2, 3.5, 3.6, 3.7 and 3.8. Never Storage (set 2) nor Export (3.4): the window asks for files through `IMapFiles` and for pictures through `IMapExport`, and the app host (4.1) connects those. No file here chooses a colour or draws a symbol: they come from 3.7 Look.
 
 **Why it is built this way.** Every place of the window answers one question, so that a newcomer knows where to look:
 
@@ -18,12 +18,13 @@
 | Under the map | History text and timeline, hidden at first | `HistoryPanel*.cs`, `HistoryEditorBox*.cs`, `HistoryChronicleView.cs`, `Timeline*.cs` |
 | Status bar | What just happened, what is under the mouse, zoom | `MainWindow.axaml.cs`, `MainWindowNames.cs` |
 
-Windows beside the map (`ToolWindows.cs`: they never block it, one of each kind, they follow every change): States, Characters, Dynasties, Offices, Dates, Name lists, Family tree, Parliament, Settings. Their long details are cut into tabs by `SectionTabs.cs`; their lists are the `ObjectBrowser` of 3.5, described in `StateList.cs`, `CharacterList.cs`, `LineageList.cs`...; `*Open.cs` opens each one.
+Windows beside the map (`ToolWindows.cs`: they never block it, one of each kind, they follow every change): States, Characters, Dynasties, Offices, Dates, Name lists, Family tree, Parliament, Settings, Wiki (`WikiWindow.cs`, `WikiPageView.cs`; the pages are read by 3.8). Their long details are cut into tabs by `SectionTabs.cs`; their lists are the `ObjectBrowser` of 3.5, described in `StateList.cs`, `CharacterList.cs`, `LineageList.cs`...; `*Open.cs` opens each one.
 
 **Rules for something new.**
 - A command has one entry in a menu ("Find a command" searches the menus, `FindCommandWindow.cs`) and, when it has keys, one line in `Shortcuts.cs`; `MainWindowCommands.cs` joins the two. The user can change the keys (`SettingsWindowShortcuts.cs`).
 - A name says WHAT in one to three plain words. HOW, examples and side effects go behind an `InfoButton`. Problems, results and what a tool waits for stay written.
 - A choice of the computer (theme, keys, start) goes in `AppPreferences.cs` and the settings window; a choice about the map goes in the map.
+- A feature added, renamed or removed is also changed in the wiki (`docs/wiki-guide.md`); tests compare the two.
 - The checks of a window are in a `*Draft.cs` file, testable without a window.
 
 **Words.** The code keeps the first names of some things: lineage = "dynasty", function = "office", view mode = "read-only map", reference mode = "second map mode", state panel = "state card", shape tool = "Reshape", scale tool = "Transform". Map files keep these too, so old maps open.

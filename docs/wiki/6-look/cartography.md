@@ -1,0 +1,55 @@
+# Cartography
+
+Draws like an old map: mountains, forests, ships, a compass, parchment. It is a layer of its own. The provinces and their values never change, and one switch hides it all: **View** > **Cartography** (<kbd>Shift+C</kbd>).
+
+![A map after "Decorate all"](../pictures/cartography.jpg)
+
+Pick the tool **Cartography** (<kbd>A</kbd>). Its panel opens on the right.
+
+## The quick way
+
+Under **Decorate all**:
+
+- **Land** draws mountains, hills and woods all over the land.
+- **Sea** draws a compass, ships and monsters.
+
+It is random. Not good: <kbd>Ctrl+Z</kbd>, then click again. What is already drawn stays.
+
+## By hand
+
+| Way | What it does |
+|---|---|
+| **Stamp** | One symbol per click |
+| **Brush** | Drag to spread symbols |
+| **Fill** | Click a province to cover it. Shift + click: every province with the same value |
+| **Line** | Drag to draw a road, a wall... |
+| **Text** | Click to write, in old letters, straight or bent |
+| **Select** | Click or drag round drawings, then resize, flip, copy, or drag them away |
+| **Erase** | Drag over drawings |
+
+The symbols are in six groups: **Relief**, **Plants**, **Places**, **Beasts**, **Sea**, **Ornaments**. Ctrl + click takes several: the brush then mixes them. **Size** and **Density** set the rest.
+
+Example: show your terrain map mode, choose **Fill** and the trees, then Shift + click one forest. All the forests are filled.
+
+## The sheet
+
+| Setting | Choices |
+|---|---|
+| **Paper** | Parchment, white |
+| **Ink** | Brown, black |
+| **Map colours** | From 0 (only the drawings) to 100 (the full colours of the map mode) |
+| **Coasts** | Coastline only, level lines, short strokes, ripples |
+| **Open sea** | Empty, waves, dots |
+| **Frame** | None, lines, degrees, leaves and flowers |
+| **Wind lines** | Lines leaving each compass |
+| **Cities and rivers in ink** | Drawn as on an old map |
+
+If your seas are provinces, **Water provinces** says which value means water. Otherwise every province is land.
+
+## Good to know
+
+- Drawings belong to no province: when a border moves, they stay.
+- They are the same at every date.
+- [Exported pictures](../7-files/export-picture.md) show the layer when the screen does.
+
+[All pages](../README.md)

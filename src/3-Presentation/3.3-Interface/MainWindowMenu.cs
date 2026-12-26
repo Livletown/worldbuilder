@@ -78,6 +78,11 @@ public sealed partial class MainWindow
         MapArea.FitWholeMap();
     }
 
+    private void OnWikiClick(object? sender, RoutedEventArgs e)
+    {
+        WikiWindow.Open(this, () => shortcutKeys);
+    }
+
     private async void OnShortcutsClick(object? sender, RoutedEventArgs e)
     {
         await KeyboardWindow.ShowAsync(this, shortcutKeys);

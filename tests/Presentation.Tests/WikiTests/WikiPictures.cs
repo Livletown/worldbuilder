@@ -1,0 +1,292 @@
+// WikiPictures.cs (for docs/wiki)
+//
+// WHAT: takes the pictures of the wiki: opens the real windows on the example
+// world (WikiExampleWorld.cs) and saves them in artifacts/wiki-pictures.
+// WHY: the pictures always show the app as it is. After a change of the
+// interface, run these tests and copy the new pictures over those of
+// docs/wiki/pictures (docs/wiki-guide.md says how).
+// They are tests like the others: each window must open and draw.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.LogicalTree;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Worldbuilder.Model.Generators;
+using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.TerrainStyles;
+using Worldbuilder.Presentation.EditingTools;
+using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.Look;
+using Worldbuilder.Presentation.Music;
+using Worldbuilder.Presentation.Rendering;
+using Worldbuilder.Presentation.Tests.InterfaceTests;
+using Worldbuilder.Presentation.Tests.RenderingTests;
+using Xunit;
+
+namespace Worldbuilder.Presentation.Tests.WikiTests;
+
+/// <summary>Takes the pictures of the wiki (see the file header).</summary>
+public sealed class WikiPictures
+{
+    /// <summary>The main window, its tools and what lies on and under the map.</summary>
+    [AvaloniaFact]
+    public void Pictures_of_the_main_window()
+    {
+        MainWindow window = OpenWorld();
+        EditingSession session = window.Session!;
+        MapView view = window.FindControl<MapView>("MapArea")!;
+        window.ShowMapMode("at-states");
+        window.PickTool(ToolChoice.Select);
+        ClickMap(view, session, new Position(560, 480));
+        Save(window, "window");
+
+        window.ShowReferenceMode(true, "at-terrain");
+        window.ShowMapMode("at-culture");
+        Tab(window, "DisplayTab");
+        window.RunCommand("StateCard");  // off: it would hide what the next pictures are about
+        Save(window, "display");
+        window.ShowReferenceMode(false, null);
+        Tab(window, "SelectionTab");
+
+        window.PickTool(ToolChoice.Paint);
+        Save(window, "paint");
+
+        window.ShowMapMode("at-terrain");
+        window.PickTool(ToolChoice.Transform);
+        Save(window, "transform");
+        window.PickTool(ToolChoice.Shape);
+        Save(window, "reshape");
+
+        window.PickTool(ToolChoice.Split);
+        session.Splitter.Pressed(view.Viewport.ToScreen(new Position(560, 480)), false);
+        Save(window, "split");
+
+        window.PickTool(ToolChoice.Island);
+        session.Islands.Pressed(view.Viewport.ToScreen(new Position(1240, 640)), false);
+        session.Islands.Moved(view.Viewport.ToScreen(new Position(1340, 690)), true);
+        session.Islands.Released(view.Viewport.ToScreen(new Position(1340, 690)));
+        Save(window, "island");
+
+        window.PickTool(ToolChoice.City);
+        ClickCity(session, view, new Position(520, 450));
+        Save(window, "city");
+        window.Close();
+    }
+
+    private static void ClickCity(EditingSession session, MapView view, Position where)
+    {
+        session.Cities.Pressed(view.Viewport.ToScreen(where), false);
+        session.Cities.Released(view.Viewport.ToScreen(where));
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    /// <summary>The texts and the timeline under the map, and the map of relations.</summary>
+    [AvaloniaFact]
+    public void Pictures_of_the_panels_under_the_map()
+    {
+        MainWindow window = OpenWorld();
+        window.ShowMapMode("at-states");
+        window.ShowHistoryPanel(true);
+        Save(window, "history-text");
+        window.ShowHistoryPanel(false);
+        window.ShowTimelinePanel(true);
+        Save(window, "timeline");
+        window.ShowTimelinePanel(false);
+        window.RunCommand("StateCard");
+        window.ShowRelationsOf("at-states", "st-valmere");
+        Save(window, "relations-map");
+        window.Close();
+    }
+
+    /// <summary>The Cartography tool, after "Decorate all".</summary>
+    [AvaloniaFact]
+    public void Picture_of_the_cartography_layer()
+    {
+        MainWindow window = OpenWorld();
+        window.ShowMapMode("at-terrain");
+        window.PickTool(ToolChoice.Cartography);
+        window.Session!.Cartographer.DecorateLand();
+        window.Session!.Cartographer.DecorateSea();
+        Save(window, "cartography");
+        window.Close();
+    }
+
+    /// <summary>One island drawn with each line style.</summary>
+    [AvaloniaFact]
+    public void Picture_of_the_line_styles()
+    {
+        MainWindow window = OpenEmpty();
+        int number = 0;
+        foreach (TerrainStyle style in window.ListedStyles)
+        {
+            double y = 120 + (number * 130);
+            Position[] line = { new Position(150, y), new Position(500, y + 30), new Position(900, y - 10), new Position(1450, y + 20) };
+            CommandResult done = window.Session!.Editor.Execute(new DrawLineCommand(line, 6, new BorderStyleChoice(style, 0.5, 7)));
+            Assert.True(done.WasDone, done.RefusalReason);
+            number++;
+        }
+
+        window.PickTool(ToolChoice.Draw);
+        window.FindControl<MapView>("MapArea")!.FitWholeMap();
+        Save(window, "line-styles");
+        window.Close();
+    }
+
+    /// <summary>The windows of states, offices and the parliament.</summary>
+    [AvaloniaFact]
+    public void Pictures_of_the_state_windows()
+    {
+        MainWindow window = OpenWorld();
+        EditingSession session = window.Session!;
+        _ = StatesWindow.ShowAsync(window, session, "at-states", "st-valmere", message => { });
+        StatesWindow states = Opened<StatesWindow>(window);
+        SaveParts(states, "states", "State", "Overlords", "Relations");
+        states.Close();
+        states = null!;
+        FunctionsWindow offices = FunctionsWindow.Open(window, session, "st-valmere", "Kingdom of Valmere", "fn-king", message => { });
+        Save(offices, "offices");
+        offices.Close();
+        ParliamentWindow parliament = ParliamentWindow.Open(window, session, "fn-council", message => { });
+        Save(parliament, "parliament");
+        parliament.Close();
+        window.Close();
+    }
+
+    /// <summary>The windows of people and dynasties.</summary>
+    [AvaloniaFact]
+    public void Pictures_of_the_windows_of_people()
+    {
+        MainWindow window = OpenWorld();
+        EditingSession session = window.Session!;
+        _ = CharactersWindow.ShowAsync(window, session, "ch-6", message => { });
+        CharactersWindow characters = Opened<CharactersWindow>(window);
+        SaveParts(characters, "characters", "Person", "Family", "Attributes");
+        characters.Close();
+        _ = LineagesWindow.ShowAsync(window, session, "ln-val", message => { });
+        LineagesWindow dynasties = Opened<LineagesWindow>(window);
+        Save(dynasties, "dynasties");
+        dynasties.Close();
+        _ = FamilyTreeWindow.ShowAsync(window, session, "ch-3");
+        Save(Opened<FamilyTreeWindow>(window), "family-tree");
+        Opened<FamilyTreeWindow>(window).Close();
+        _ = FamilySetWindow.ShowAsync(window, session, message => { });
+        Save(Opened<FamilySetWindow>(window), "generate-families");
+        Opened<FamilySetWindow>(window).Close();
+        _ = NameListsWindow.ShowAsync(window, session.Names, message => { });
+        Save(Opened<NameListsWindow>(window), "name-lists");
+        window.Close();
+    }
+
+    /// <summary>The windows of attributes, dates, looks and pictures.</summary>
+    [AvaloniaFact]
+    public void Pictures_of_the_other_windows()
+    {
+        MainWindow window = OpenWorld();
+        EditingSession session = window.Session!;
+        _ = AttributeDialog.AskAsync(window, session.Editor.Attributes.Find("at-culture"));
+        SaveAndClose<AttributeDialog>(window, "attribute");
+        _ = AttributeDialog.AskAsync(window, session.Editor.Attributes.Find("at-lands"));
+        SaveAndClose<AttributeDialog>(window, "nested-groups");
+        List<string> west = WikiExampleWorld.Where(session.Editor, p => p.X < 480);
+        _ = SpanDialog.AskAsync(window, session.Editor.Timed, west, "dt-1066");
+        SaveAndClose<SpanDialog>(window, "set-between-dates");
+        _ = DatesWindow.ShowAsync(window, session, message => { });
+        SaveAndClose<DatesWindow>(window, "dates");
+        window.RunCommand("Find");
+        SaveAndClose<FindCommandWindow>(window, "find-a-command");
+        _ = ExportDialog.AskAsync(window, ExportChoices.Default, "Map mode: States. Date: Year 1066.");
+        SaveAndClose<ExportDialog>(window, "export");
+        _ = CustomStyleDialog.AskAsync(window, new CustomStyleDraft { DisplayName = "Old coast" }, false);
+        SaveAndClose<CustomStyleDialog>(window, "line-style-window");
+        _ = SettingsWindow.Show(window, window.Preferences, "Appearance");
+        SaveAndClose<SettingsWindow>(window, "settings");
+        WikiWindow wiki = WikiWindow.Open(window, () => window.ShortcutKeysNow);
+        wiki.Follow("1-start/first-map.md");  // a page without pictures: they would be the ones of before
+        SaveAndClose<WikiWindow>(window, "wiki");
+        window.Close();
+    }
+
+    private static MainWindow OpenEmpty()
+    {
+        Application.Current!.RequestedThemeVariant = UiThemes.CartographerVariant;
+        MainWindow window = new MainWindow { Width = 1200, Height = 760 };
+        window.SetRenderScaling(1.5);
+        window.Show();
+        GroupPanelTests.WaitForDemoMap(window);
+        window.StartEmptyMap();
+        Dispatcher.UIThread.RunJobs();
+        return window;
+    }
+
+    private static MainWindow OpenWorld()
+    {
+        MainWindow window = OpenEmpty();
+        EditingSession session = window.Session!;
+        session.Names.Replace(NameLibrary.Empty.WithList(NameList.Empty("Westron names")
+            .With(NameKind.MaleFirstName, new[] { "Aldric", "Edwin", "Osric", "Godric", "Leofric", "Harold", "Cedric", "Wulfstan" })
+            .With(NameKind.FemaleFirstName, new[] { "Matilda", "Wenna", "Edith", "Godiva", "Hilda", "Mildred", "Rowena" })
+            .With(NameKind.LineageName, new[] { "Alding", "Beorning", "Carrow", "Dunmore", "Estmere" })));
+        WikiExampleWorld.Fill(session);
+        session.Editor.ShowDate("dt-1066");
+        window.FindControl<MapView>("MapArea")!.FitWholeMap();
+        Dispatcher.UIThread.RunJobs();
+        return window;
+    }
+
+    private static void ClickMap(MapView view, EditingSession session, Position where)
+    {
+        session.Selection.Pressed(view.Viewport.ToScreen(where), false);
+        session.Selection.Released(view.Viewport.ToScreen(where));
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void Tab(MainWindow window, string name)
+    {
+        window.FindControl<TabItem>(name)!.IsSelected = true;
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static T Opened<T>(MainWindow window) where T : Window
+    {
+        Dispatcher.UIThread.RunJobs();
+        return window.OwnedWindows.OfType<T>().Single();
+    }
+
+    private static void SaveAndClose<T>(MainWindow window, string name) where T : Window
+    {
+        T opened = Opened<T>(window);
+        Save(opened, name);
+        opened.Close();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    // One picture per part (tab) of a window: "states-overlords".
+    private static void SaveParts(Window window, string name, params string[] parts)
+    {
+        foreach (string part in parts)
+        {
+            window.GetLogicalDescendants().OfType<SectionTabs>().First().Select(part);
+            Dispatcher.UIThread.RunJobs();
+            Save(window, name + "-" + part.ToLowerInvariant());
+        }
+    }
+
+    private static void Save(Window window, string name)
+    {
+        window.SetRenderScaling(1.5);
+        Dispatcher.UIThread.RunJobs();
+        using WriteableBitmap picture = window.CaptureRenderedFrame()!;
+        string folder = Path.Combine(MapImages.RepositoryFolder(), "artifacts", "wiki-pictures");
+        Directory.CreateDirectory(folder);
+        picture.Save(Path.Combine(folder, name + ".jpg"), new JpegBitmapEncoderOptions { Quality = 82 });
+    }
+}

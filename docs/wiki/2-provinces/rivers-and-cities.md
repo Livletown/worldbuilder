@@ -1,0 +1,32 @@
+# Rivers and cities
+
+Both lie on top of the provinces and can have a name.
+
+## Rivers (<kbd>R</kbd>)
+
+Hold the left button and draw, from the source to the sea or the other way. The bar chooses what the river does:
+
+| Setting | What it does |
+|---|---|
+| **Follow borders** | Drawn along a border, the river takes its exact line |
+| **Borders follow it** | Borders drawn later along the river take its exact line |
+| **Cut provinces** | The river becomes a border of the provinces it crosses |
+| **Water channel** | The river gets a width and pushes the provinces apart, like a fjord. An end on land is pointed, an end at sea stays open. **Width** sets it, in km |
+
+To change a river: click it. Its name and settings appear in the side panel.
+
+- Move it: drag its square handle.
+- Change its line: **Reshape** in the side panel.
+- Remove it: **Delete river**, or <kbd>Delete</kbd>.
+
+## Cities (<kbd>C</kbd>)
+
+![A selected city](../pictures/city.jpg)
+
+- Click an empty place: a new city.
+- Click a city: it is selected. Give it a name in the side panel.
+- Drag it: it moves.
+
+A city can have its own values, apart from those of its province: select it, then use the **Selection** tab.
+
+[All pages](../README.md)

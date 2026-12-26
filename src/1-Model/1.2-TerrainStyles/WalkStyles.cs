@@ -83,7 +83,7 @@ public static class WalkStyles
         return new List<TerrainStyle>
         {
             new WalkStyle("smooth", 1, "Smooth", Smooth),
-            new WalkStyle("rule", 1, "Rule (few straight turns)", Rule),
+            new WalkStyle("rule", 1, "Straight", Rule),
             new WalkStyle("river", 3, "Winding", River),
             new WalkStyle("noisy-fractured", 1, "Rugged", NoisyFractured),
             new WalkStyle("smooth-fractured", 1, "Angular", SmoothFractured),

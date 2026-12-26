@@ -215,6 +215,7 @@
         </MenuItem>
         <MenuItem x:Name="ToolsMenu" Header="_Tools" />
         <MenuItem Header="_Help">
+          <MenuItem x:Name="WikiMenuItem" Header="_Wiki" Click="OnWikiClick" ToolTip.Tip="Every feature explained, with pictures" />
           <MenuItem x:Name="FindCommandMenuItem" Header="_Find a command..." Click="OnFindCommandClick" />
           <MenuItem x:Name="ShortcutsMenuItem" Header="_Keyboard and mouse..." Click="OnShortcutsClick" />
           <MenuItem x:Name="CreditsMenuItem" Header="Music _credits..." Click="OnCreditsClick" />
