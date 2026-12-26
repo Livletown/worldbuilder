@@ -40,6 +40,9 @@ rm -f "$WORK"/publish/lib*.pdb
 # 2. Assemble the .app folder.
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -R "$WORK/publish/." "$APP/Contents/MacOS/"
+# The music and the notices are not programs: their place is Resources (AppFolders.cs looks for the music there).
+mv "$APP/Contents/MacOS/music" "$APP/Contents/Resources/music"
+mv "$APP/Contents/MacOS/THIRD-PARTY-NOTICES.md" "$APP/Contents/Resources/"
 sed "s/__VERSION__/$VERSION/g" "$REPO_ROOT/packaging/macos/Info.plist" > "$APP/Contents/Info.plist"
 cp "$REPO_ROOT/packaging/icon/worldbuilder.icns" "$APP/Contents/Resources/worldbuilder.icns"   # the icon Info.plist names
 chmod +x "$APP/Contents/MacOS/Worldbuilder"

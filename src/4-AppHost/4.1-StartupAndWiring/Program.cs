@@ -13,6 +13,7 @@ using Avalonia;
 using Worldbuilder.AppHost.OsServices;
 using Worldbuilder.AppHost.Settings;
 using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.Music;
 
 namespace Worldbuilder.AppHost.StartupAndWiring;
 
@@ -34,7 +35,12 @@ public static class Program
         MapExportConnector exporter = new MapExportConnector();
         NameListSettings nameLists = new NameListSettings(AppFolders.AppData());  // the name lists of this computer (4.3)
         LineagePresetSettings presets = new LineagePresetSettings(AppFolders.AppData());  // the lineage generator's presets (4.3)
-        BuildAvaloniaApp(() => new App(files, startupFile, exporter, nameLists, presets)).StartWithClassicDesktopLifetime(args);
+        using SoundOutput sound = new SoundOutput(AppFolders.Music());  // the loudspeakers (4.2)
+        MusicPlayer music = new MusicPlayer(MusicTracks.All, sound, new MusicSettings(AppFolders.AppData()));
+        using FirstCopyMark firstCopy = new FirstCopyMark(AppFolders.AppData());
+        music.StartsByItself = firstCopy.IsFirst;  // two open copies must not play two pieces at once
+        BuildAvaloniaApp(() => new App(files, startupFile, exporter, nameLists, presets, music)).StartWithClassicDesktopLifetime(args);
+        music.Save();  // a volume changed just before closing
 
         // Reached when the app closes normally ("using" then releases the
         // autosave slot, so nothing is offered for recovery next time).

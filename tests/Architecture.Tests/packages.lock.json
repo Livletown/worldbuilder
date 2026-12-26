@@ -314,9 +314,10 @@
         "type": "Project",
         "dependencies": {
           "Avalonia.Desktop": "[12.2.1, )",
-          "Worldbuilder.Model": "[0.59.0, )",
-          "Worldbuilder.Presentation": "[0.59.0, )",
-          "Worldbuilder.Storage": "[0.59.0, )"
+          "SoundFlow": "[1.4.2, )",
+          "Worldbuilder.Model": "[0.60.0, )",
+          "Worldbuilder.Presentation": "[0.60.0, )",
+          "Worldbuilder.Storage": "[0.60.0, )"
         }
       },
       "worldbuilder.model": {
@@ -329,13 +330,13 @@
           "Avalonia.AvaloniaEdit": "[12.0.0, )",
           "Avalonia.Fonts.Inter": "[12.2.1, )",
           "Avalonia.Themes.Fluent": "[12.2.1, )",
-          "Worldbuilder.Model": "[0.59.0, )"
+          "Worldbuilder.Model": "[0.60.0, )"
         }
       },
       "worldbuilder.storage": {
         "type": "Project",
         "dependencies": {
-          "Worldbuilder.Model": "[0.59.0, )"
+          "Worldbuilder.Model": "[0.60.0, )"
         }
       },
       "Avalonia": {
@@ -401,6 +402,12 @@
         "dependencies": {
           "Avalonia": "12.2.1"
         }
+      },
+      "SoundFlow": {
+        "type": "CentralTransitive",
+        "requested": "[1.4.2, )",
+        "resolved": "1.4.2",
+        "contentHash": "f9rldhD+hKQ+4TsOXHpXQxZdwausqUECGKmfpUCRwhbhXSWwKSR5v5uLulTpHdT8ZQmq/58gKep/wPuO9Qd02A=="
       }
     }
   }
