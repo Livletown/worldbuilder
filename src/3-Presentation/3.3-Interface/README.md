@@ -73,3 +73,5 @@ One way of working for every list (0.58.0, the project owner's request): the lis
 Explanations behind an "i" (0.59.0, the project owner's request): `InfoButton.cs` is a small round "i" that shows its text in a bubble when clicked. A title or a button says WHAT it is in a few words; HOW it works, examples and side effects go in the "i". Problems, results, what a tool waits for now, what would be lost, and the one thing to do in an empty list stay written. Use it in every new window instead of a grey paragraph.
 
 Music: `MusicControl.cs` (the pause and "Music" buttons at the right of the menu bar) and `MusicPanel.cs` (the player that the second one opens: position, previous, next, shuffle, repeat, volume, tracks, credits). The rules are in subset 3.6; the control can be moved by moving its one line in `MainWindow.axaml`.
+
+Cartography (format 1.31): `CartographyPanel*.cs` (the tool's panel, in place of the dock while the tool is in use; `SymbolTile`, `SliderRow`), `EditingSessionCartography.cs` (the layer of a session, also switched on and off in view mode, for this session only), `MainWindowCartography.cs` (View > Show Cartography, Shift+C, key A).

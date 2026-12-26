@@ -38,6 +38,11 @@ internal sealed class MapLayer : Control
     /// <param name="context">Where to draw.</param>
     public override void Render(DrawingContext context)
     {
+        if (owner.ShowsCartography && owner.Cartography.Look.MapStrength <= 0)
+        {
+            return;  // only paper and drawings are wanted
+        }
+
         owner.Painter.PaintMap(context, owner.Shapes, owner.Viewport, Bounds.Size);
         owner.Painter.PaintLoneLines(context, owner.Lone, owner.Viewport, Bounds.Size);
         if (!owner.ShowsCartography || !owner.Cartography.Look.InkFeatures)
@@ -117,6 +122,12 @@ internal sealed class CartographyUnderLayer : Control
     /// <param name="context">Where to draw.</param>
     public override void Render(DrawingContext context)
     {
+        // Avalonia asks even invisible controls to draw (seen in a test).
+        if (!owner.ShowsCartography)
+        {
+            return;
+        }
+
         owner.CartographySheet();
         owner.CartographyPainter.PaintUnder(context, owner.Viewport, Bounds.Size);
     }
@@ -144,6 +155,12 @@ internal sealed class CartographyOverLayer : Control
     /// <param name="context">Where to draw.</param>
     public override void Render(DrawingContext context)
     {
+        // Avalonia asks even invisible controls to draw (seen in a test).
+        if (!owner.ShowsCartography)
+        {
+            return;
+        }
+
         owner.CartographySheet();
         owner.CartographyPainter.PaintOver(context, owner.Viewport, Bounds.Size, owner.Painter.Colouring as ICityColouring);
         if (owner.Cartography.Look.MapStrength > 0)

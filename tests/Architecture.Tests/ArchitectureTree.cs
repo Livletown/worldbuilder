@@ -31,7 +31,7 @@ public sealed record Subset(string Folder, string Namespace, IReadOnlyList<strin
 /// <summary>The whole tree, as a list of subsets.</summary>
 public static class ArchitectureTree
 {
-    // Namespaces of the 25 subsets, named once so the table below stays readable.
+    // Namespaces of the 27 subsets, named once so the table below stays readable.
 #pragma warning disable CS1591 // the names explain themselves
     public const string Geometry = "Worldbuilder.Model.Geometry";
     public const string TerrainStyles = "Worldbuilder.Model.TerrainStyles";
@@ -46,6 +46,8 @@ public static class ArchitectureTree
     public const string Parliaments = "Worldbuilder.Model.Parliaments";
     public const string Chronicle = "Worldbuilder.Model.Chronicle";
     public const string ListFolders = "Worldbuilder.Model.ListFolders";
+    public const string Cartography = "Worldbuilder.Model.Cartography";
+    public const string InkDrawings = "Worldbuilder.Model.InkDrawings";
     public const string FormatAndVersions = "Worldbuilder.Storage.FormatAndVersions";
     public const string FilesAndSaving = "Worldbuilder.Storage.FilesAndSaving";
     public const string OldFileUpgrades = "Worldbuilder.Storage.OldFileUpgrades";
@@ -60,7 +62,7 @@ public static class ArchitectureTree
     public const string Settings = "Worldbuilder.AppHost.Settings";
 #pragma warning restore CS1591
 
-    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders };
+    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings };
     private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving, OldFileUpgrades };
     private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export, ObjectLists, Music };
 
@@ -79,8 +81,9 @@ public static class ArchitectureTree
         // 1.5 uses 1.8 only for MapLook (how names and borders look, saved with the map: format 1.10),
         // and 1.9 for the characters it keeps and changes through commands (format 1.13).
         // and 1.12 for the history texts it keeps and changes through commands (format 1.25),
-        // and 1.13 for the folders of the lists (format 1.30).
-        new("1-Model/1.5-MapDocument", MapDocument, new[] { Geometry, TerrainStyles, Attributes, Time, Labels, Characters, Chronicle, ListFolders }),
+        // and 1.13 for the folders of the lists (format 1.30),
+        // and 1.14 for the drawings of the Cartography layer (format 1.31).
+        new("1-Model/1.5-MapDocument", MapDocument, new[] { Geometry, TerrainStyles, Attributes, Time, Labels, Characters, Chronicle, ListFolders, Cartography }),
         // 1.6 (step 10d) splits a province; its command implements IMapCommand of 1.5.
         new("1-Model/1.6-Splitting", Splitting, new[] { Geometry, TerrainStyles, Attributes, Time, MapDocument }),
         // 1.7 (step 13) draws coasts with 1.5's DrawLineCommand and cuts
@@ -120,6 +123,13 @@ public static class ArchitectureTree
         // names, with ExtraFields from 1.1. It knows nothing of the objects
         // in the lists; 1.5 holds the folders, so it must not use 1.5.
         new("1-Model/1.13-ListFolders", ListFolders, new[] { Geometry }),
+        // 1.14 (drawings of the Cartography layer, format 1.31) stores
+        // positions and IDs (1.1) and places symbols with repeatable random
+        // numbers (1.2). 1.5 holds the drawings, so it must not use 1.5.
+        new("1-Model/1.14-Cartography", Cartography, new[] { Geometry, TerrainStyles }),
+        // 1.15 (how those drawings look) turns them into ink strokes; from
+        // 1.5 it only reads the map's cities and rivers. It changes nothing.
+        new("1-Model/1.15-InkDrawings", InkDrawings, new[] { Geometry, TerrainStyles, Cartography, MapDocument }),
 
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),

@@ -14,3 +14,4 @@ time; see `docs/INSTALL.md`.
 
 - `windows/make-windows.ps1` and `windows/Worldbuilder.iss`: Windows installer (Inno Setup) and zip.
 - `macos/make-macos.sh` and `macos/Info.plist`: macOS `.app`, zipped.
+- `fonts/`: the lettering of the Cartography layer, put inside the app when it is built. IM Fell English and UnifrakturMaguntia, both under the free SIL Open Font License (texts beside them).

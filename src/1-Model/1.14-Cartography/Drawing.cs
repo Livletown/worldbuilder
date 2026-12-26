@@ -53,11 +53,11 @@ public sealed record DrawnSymbol(string Id, string Kind, Position Place, double 
     {
         get
         {
-            // Measured on the drawings: trees and towers reach up to 1.3 times their width.
+            double height = Size * (SymbolKind.Find(Kind)?.Height ?? 1);
             double half = Size / 2;
             return IsCentred
                 ? new BoundingBox(Place.X - half, Place.Y - half, Place.X + half, Place.Y + half)
-                : new BoundingBox(Place.X - half, Place.Y - Size, Place.X + half, Place.Y + (Size * 0.1));
+                : new BoundingBox(Place.X - half, Place.Y - height, Place.X + half, Place.Y + (Size * 0.1));
         }
     }
 

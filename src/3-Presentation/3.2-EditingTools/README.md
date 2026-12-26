@@ -23,3 +23,5 @@
 **0.16.0.** `IUndoesOwnSteps.cs`: Ctrl+Z first takes back a tool's own unfinished steps (Draw straight nodes, an Edit shape drag, image moves, island groups). Edit shape also edits lone lines and rivers (`ShapeLine.cs`, `ShapeToolTargets.cs`); Select moves cities, rivers and lone lines with the selection (`SelectToolMoveFeatures.cs`); the Island tool places several groups with Shift (`IslandToolGroups.cs`).
 
 **0.42.0.** River tool: "Stick to borders" (`RiverTool.StickToBorders`), and a square handle halfway along the selected river that moves it (`RiverToolMove.cs`, with `MoveSelectionCommand`).
+
+**Cartography (format 1.31).** `CartographyTool.cs`: draws on the Cartography layer only, never on the map. `CartographyToolDraw.cs` (stamp, brush, Fill, lines, texts), `CartographyToolSelect.cs` (select, move, resize, erase), `CartographyToolDecorate.cs` (the whole land or sea at once), `CartographyOptions.cs` (what the panel sets). One gesture is one `ChangeDrawingsCommand`.

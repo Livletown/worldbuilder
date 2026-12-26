@@ -30,7 +30,7 @@
     <!-- The lettering of the Cartography layer: two free fonts (SIL Open Font
          License, whose texts lie beside them). IM Fell English is cut after
          type of the 1600s; UnifrakturMaguntia is a Gothic letter. -->
-    <AvaloniaResource Include="Assets\Fonts\*.*" />
+    <AvaloniaResource Include="..\..\packaging\fonts\*.*" Link="Assets\Fonts\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <!-- Lets the Presentation tests see "internal" members. -->

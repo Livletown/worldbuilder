@@ -9,3 +9,5 @@
 **What is here.** `ExportSettings` (format, width, area, extras, SVG options), `ExportScene` (map, values at a date, colouring, legend), `ExportLayout` (size and position), `LegendLayout` (where each legend piece goes, shared by both formats), `PngMapPainter`, `SvgMapWriter` + `SvgLayerWriter` + `SvgValueFields` + `SvgText` (safe numbers and words). 0.19.0: the map's look (`ExportScene.Look`): the PNG draws the names and borders as the screen does; the SVG (`SvgNameWriter`) writes the borders between values per layer and each name as real text along a path (`textPath`), so it stays editable in Inkscape. 0.20.1: provinces in several larger groups are striped in both formats, as on screen (`SvgStripes`: one SVG pattern per mix of colours).
 
 0.50.0: `ExportScene.SubstatesAt` gives the names of substates to write, as on screen, in both formats.
+
+Cartography (format 1.31): a picture shows the layer when the screen does. PNG: the screen's own painter. SVG: `SvgCartographyWriter.cs` (paper, sea, land, frame) and `SvgCartographyOver.cs` (drawings and texts), following that painter step by step; the fonts are inside the file.

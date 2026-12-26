@@ -4,8 +4,8 @@
 // under the ordinary map (paper, sea, coasts) and one above it (symbols, names).
 //
 // SWITCHED OFF, IT COSTS NOTHING (the project owner's demand: it must not
-// slow the rest down): both sheets are invisible, so Avalonia never asks
-// them to draw, and the coasts are searched only when a sheet is drawn.
+// slow the rest down): both sheets draw nothing, and the coasts are searched
+// only when a sheet is drawn.
 
 using System;
 using System.Collections.Generic;

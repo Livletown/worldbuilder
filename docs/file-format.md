@@ -906,7 +906,7 @@ layer was never used.
   missing there (the map still opens, without them).
   1.30 (0.58.0) adds the optional `listFolders` and the `tags` of characters
   and lineages; a 1.29 app keeps them as unknown fields, unchanged.
-  1.31 (0.60.0) adds the optional `cartography`; a 1.30 app keeps it as an
+  1.31 (0.61.0) adds the optional `cartography`; a 1.30 app keeps it as an
   unknown field, unchanged, and shows the map without its drawings.
 
 **Old files always open (the project owner's rule, step 12).** Every file
