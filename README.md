@@ -62,5 +62,5 @@ Rules for anyone (human or AI) changing the code: [CLAUDE.md](CLAUDE.md).
 
 ## Licence
 GPL-3.0-or-later (see [LICENSE](LICENSE)). Maps you make with the app are yours.
-The music in `music/` is by Kevin MacLeod, under its own licence (CC BY 4.0): see
-[music/README.md](music/README.md). Libraries: [docs/THIRD-PARTY-NOTICES.md](docs/THIRD-PARTY-NOTICES.md).
+The music in `music/` is by several composers, under their own licences (CC BY 4.0
+or CC0): see [music/README.md](music/README.md). Libraries: [docs/THIRD-PARTY-NOTICES.md](docs/THIRD-PARTY-NOTICES.md).

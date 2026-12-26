@@ -12,6 +12,22 @@ namespace Worldbuilder.Presentation.Tests.MusicTests;
 
 public sealed class MusicPlayerTests
 {
+    [Fact]
+    public void Tracks_of_one_mood_follow_each_other()
+    {
+        // The list writes a heading each time the mood changes: no heading may come twice.
+        List<string> headings = new List<string>();
+        foreach (MusicTrack track in MusicTracks.All)
+        {
+            if (headings.Count == 0 || headings[^1] != track.Mood)
+            {
+                headings.Add(track.Mood);
+            }
+        }
+
+        Assert.Equal(headings.Distinct(), headings);
+    }
+
     private readonly PretendSound sound = new PretendSound();
     private readonly PretendMusicStore store = new PretendMusicStore();
 
