@@ -10,7 +10,7 @@ A state can lie under another one, at any depth: a barony under a duchy under a 
 2. In **New overlord**, choose the kind of link and the upper state.
 3. Give the date from which it holds, then **Set**.
 
-To make it independent again: the same, with "(none: independent)".
+To make it independent again: the same, with "(none: independent)". **Cancel** beside a dated link takes that change away.
 
 ## Kinds of link
 
@@ -30,7 +30,7 @@ A state takes another one, from a date on. **Absorb another state** asks what be
 - it ends, and its provinces come here;
 - or it becomes a vassal (or another kind of link).
 
-Earlier dates keep the old situation.
+The states that were under it come here too. Earlier dates keep the old situation. If the history already gives the absorbed state something at a later date, it comes back then.
 
 ## Release
 

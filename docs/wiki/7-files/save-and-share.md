@@ -21,7 +21,7 @@ With the last two, also send the pictures that lie beside the file. **Save** kee
 
 ## A map to look at only
 
-**File** > **Read-only map**, then save. The file then opens so for everyone: map modes, dates and windows work, but nothing can be changed. It protects against mistakes, not against people: anyone can untick it.
+**File** > **Read-only map**, then save. The file then opens so for everyone: map modes, dates and windows work, but nothing can be changed. What serves only to change the map is hidden: the menus Edit and Tools, the toolbox, the tool bar. It protects against mistakes, not against people: anyone can untick it.
 
 ## If the app stops by accident
 

@@ -4,7 +4,7 @@ An office is a post in a state: king, chancellor, council of twelve. Its holders
 
 ## The rulers
 
-The first office of a state is its **Head of state**: whoever holds it is the ruler. The state card, the map mode of rulers and the timeline then know who reigned when.
+The first office of a state is its **Head of state**: whoever holds it is the ruler. The state card, the map mode of rulers and the timeline then know who reigned when. Ticking **Head of state** on another office moves it there: a state has one.
 
 ## The window
 
@@ -13,11 +13,14 @@ The first office of a state is its **Head of state**: whoever holds it is the ru
 ![The offices of a state](../pictures/offices.jpg)
 
 1. Type the name of an office and press Enter.
-2. **Seats**: how many people may hold it at once. 2 for co-rulers, 40 for a council.
+2. **Seats**: how many people may hold it at once. 2 for co-rulers, 40 for a council. Press **Save**.
 3. **Add holder...** chooses a person among those alive then.
 4. Type the first and the last year. The last year is not counted: who leaves in 1050 is followed by who starts in 1050.
+5. Press **Save** on that line: a number typed but not saved is lost.
 
-**Generate all dates** gives every holder an end year between the end of the holder before and their own death. Ticked, **until death** makes everyone hold it until they die.
+**Generate all dates** gives every holder an end year between the end of the holder before and their own death. Ticked, **until death** makes everyone hold it until they die. Someone without a year of death gets no date; the app names them. The dice on a line does it for one holder.
+
+A click on the name of a holder opens their family tree.
 
 **Years** and the search above the table find one holder among many. A click on the title of a column sorts.
 

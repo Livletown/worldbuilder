@@ -8,6 +8,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace Worldbuilder.Presentation.Wiki;
 
@@ -92,7 +93,7 @@ public sealed class WikiLibrary
     }
 
     /// <summary>The pages that have every word typed: first those that have them all in their title.</summary>
-    /// <param name="typed">What was typed. Capitals do not count.</param>
+    /// <param name="typed">What was typed. Capitals and accents do not count.</param>
     /// <returns>The pages found, in the order of the wiki; none when nothing was typed.</returns>
     public IReadOnlyList<WikiFound> Search(string typed)
     {
@@ -137,7 +138,7 @@ public sealed class WikiLibrary
 
             foreach (string word in words)
             {
-                if (withOne.Length == 0 && line.Contains(word, StringComparison.OrdinalIgnoreCase))
+                if (withOne.Length == 0 && Has(line, word))
                 {
                     withOne = line;
                 }
@@ -147,11 +148,17 @@ public sealed class WikiLibrary
         return withOne;
     }
 
+    // Capitals and accents do not count, as in the other lists of the app.
+    private static bool Has(string text, string word)
+    {
+        return CultureInfo.InvariantCulture.CompareInfo.IndexOf(text, word, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
+    }
+
     private static bool HasAll(string text, string[] words)
     {
         foreach (string word in words)
         {
-            if (!text.Contains(word, StringComparison.OrdinalIgnoreCase))
+            if (!Has(text, word))
             {
                 return false;
             }

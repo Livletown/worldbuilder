@@ -6,7 +6,7 @@ Cuts one province into several at once. The tool is **Split** (<kbd>P</kbd>).
 
 1. Click the province. A preview shows the cut.
 2. Set the bar (below).
-3. If you wish, click inside the province: each click places the centre of one part. Shift+click a centre removes it.
+3. If you wish, click inside the province: each click places the centre of one part (with **Natural** only). Shift+click a centre removes it.
 4. **Shuffle** gives another result with the same settings.
 5. **Apply**.
 
@@ -14,7 +14,9 @@ Cuts one province into several at once. The tool is **Split** (<kbd>P</kbd>).
 |---|---|
 | Number of provinces, or average size (km²) | How many parts |
 | How the province is cut | **Natural**, **Curved cuts** or **Straight cuts** |
-| **Borders** | The line style of the new borders |
+| **Borders** | The line style of the new borders; **No style** leaves them straight |
+
+**Roughness** counts for the new borders too. Esc drops the preview.
 
 Under **More**:
 

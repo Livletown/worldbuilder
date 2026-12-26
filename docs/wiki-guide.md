@@ -17,7 +17,7 @@ The wiki is in `docs/wiki`. GitHub shows it, and the build puts it inside the ap
 
 - For someone who does not program. Short sentences, one idea each.
 - First what it does, then how. Steps as a numbered list, choices as a table.
-- **Bold** only for a name written on the screen, exactly as there.
+- **Bold** only for a name written on the screen, exactly as there. The test finds invented names, not a real name put in the wrong window: look at the app.
 - `<kbd>Ctrl+S</kbd>` for the usual keys of a command: the app shows the reader's own keys instead. Other keys (Esc, Shift + click) are ordinary words.
 - One paragraph is one line. The marks known by the app are listed at the top of `src/3-Presentation/3.8-Wiki/WikiReader.cs`.
 

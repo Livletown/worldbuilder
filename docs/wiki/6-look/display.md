@@ -28,7 +28,9 @@ In **View** > **Substate names**, choose which ones: **Direct vassals** or **Low
 
 ## Style of names and borders
 
-**View** > **Style of names and borders...** changes the font, the size, the colour and the outline of the names, whether they are curved, in which map modes they appear (**Show names in these map modes**), and the width and colour of the borders. **Default look** puts everything back.
+**View** > **Style of names and borders...** changes the font, the size, the colour and the outline of the names, whether they are curved, in which map modes they appear (**Show names in these map modes**), and the width and colour of the borders. **Default look** puts these back; it does not change whether names are shown, nor the order of map modes, nor the settings of the state card and of substate names.
+
+**Thicker borders for larger groups** draws the borders of a kingdom thicker than those of its counties.
 
 It is saved in the map. A font that a friend does not have is replaced by the usual one of their computer.
 

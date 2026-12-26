@@ -23,8 +23,8 @@ It is random. Not good: <kbd>Ctrl+Z</kbd>, then click again. What is already dra
 | **Brush** | Drag to spread symbols |
 | **Fill** | Click a province to cover it. Shift + click: every province with the same value |
 | **Line** | Drag to draw a road, a wall... |
-| **Text** | Click to write, in old letters, straight or bent |
-| **Select** | Click or drag round drawings, then resize, flip, copy, or drag them away |
+| **Text** | Click to write. Three letterings: **Roman**, **Italic**, **Gothic**. **Turn** and **Bend** place the words along a coast |
+| **Select** | Click or drag round drawings, then drag them, or use **Smaller**, **Larger**, **Flip**, **Copy**. **Vary** gives another drawing of the same thing |
 | **Erase** | Drag over drawings |
 
 The symbols are in six groups: **Relief**, **Plants**, **Places**, **Beasts**, **Sea**, **Ornaments**. Ctrl + click takes several: the brush then mixes them. **Size** and **Density** set the rest.
@@ -42,6 +42,8 @@ Example: show your terrain map mode, choose **Fill** and the trees, then Shift +
 | **Open sea** | Empty, waves, dots |
 | **Frame** | None, lines, degrees, leaves and flowers |
 | **Wind lines** | Lines leaving each compass |
+| **Coloured** | Drawings in watercolour, or in ink only |
+| **Scale** | The size of coasts, frame, towns and of what you draw next |
 | **Cities and rivers in ink** | Drawn as on an old map |
 
 If your seas are provinces, **Water provinces** says which value means water. Otherwise every province is land.

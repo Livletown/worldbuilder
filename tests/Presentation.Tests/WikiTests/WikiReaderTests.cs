@@ -79,7 +79,7 @@ public sealed class WikiReaderTests
             ["b.md"] = "# Colours\n\nNothing about rivers.\n",
         });
         Assert.Equal(new[] { "Rivers", "Colours" }, library.Parts.Single().Pages.Select(page => page.Title));
-        Assert.Equal(new[] { new WikiFound(library.Find("b.md")!, ""), new WikiFound(library.Find("a.md")!, "Colour: Blue") }, library.Search("COLOUR"));
+        Assert.Equal(new[] { new WikiFound(library.Find("b.md")!, ""), new WikiFound(library.Find("a.md")!, "Colour: Blue") }, library.Search("CÓLOUR"));
         Assert.Equal("Nothing about rivers.", library.Search("nothing rivers").Single().Line);
         Assert.Empty(library.Search("  "));
         Assert.Empty(library.Search("castle"));

@@ -100,7 +100,10 @@ On a Mac, Ctrl is the Cmd key.
 | Keys | What they do |
 |---|---|
 | 1 to 9, 0 | The first ten map modes |
-| Esc | Drops what is being drawn, or the selection |
+| Esc | Drops what is being drawn, a preview, or the selection |
+| Ctrl+Shift+Z | Also makes again (as long as you have not changed the keys of **Redo**) |
+| Backspace | Also deletes; while drawing by clicks, takes back the last point |
+| Ctrl and +, Ctrl and - | Also zoom |
 | Space + drag | Moves the view |
 
 ## Mouse, on the map
@@ -110,7 +113,7 @@ On a Mac, Ctrl is the Cmd key.
 | Wheel | Zoom |
 | Drag with the wheel button | Moves the view |
 | Drag with the right button | Moves the view; with the Draw tools, erases |
-| Right-click, with **Select** | Selects the whole group or state |
+| Right-click, with **Select** | Selects the whole group or state, when the map mode shows them |
 | Ctrl + click, with **Select** | The next map mode; with the right button, the previous one |
 
 [All pages](../README.md)

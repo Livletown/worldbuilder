@@ -24,6 +24,6 @@ A person belongs to one dynasty at most.
 
 ## Branches
 
-A dynasty can come from one or two older ones. **Found a new dynasty...** makes the branch and moves people into it, alone (**Add person...**) or with everyone after them (**Add person and their descendants...**). **Dynasty tree...** draws [who comes from whom](family-trees.md).
+A dynasty can come from one or two older ones. **Found a new dynasty...** makes the branch and moves people into it, alone (**Add person...**) or with their descendants by birth, except those who belong to another dynasty (**Add person and their descendants...**). **Dynasty tree...** draws [who comes from whom](family-trees.md).
 
 [All pages](../README.md)

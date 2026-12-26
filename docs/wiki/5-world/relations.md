@@ -6,7 +6,7 @@ A relation joins two states; a league joins many. Both have a kind that you inve
 
 ## Kinds
 
-First make a kind under **Kinds of relation**: a name, a colour, **Add kind**. All the states of the map share them.
+First make a kind under **Kinds of relation**: a name, a colour, **Add kind**. All the states of the map share them. **Remove kind** also removes every relation and league of that kind.
 
 ## Between two states
 
@@ -19,12 +19,12 @@ The last year is not counted: a war from 1200 to 1250 no longer holds in 1250.
 ## Leagues
 
 1. **New league's name**, a kind, a first year, then **Create league**. The state is its first member.
-2. For another state: open its own Relations part, choose the league, then **Join league**.
-3. **Leave league** gives the year it leaves. It can join again later.
+2. For another state: open its own Relations part, choose the league, type the year in **joins at (empty: unknown)**, then **Join**.
+3. To leave: type the year in **leaves at**, then **Leave**. It can join again later.
 
 ## On the map
 
-**Show its relations on the map** colours each partner by the kind of relation, at the date shown. In this map mode, click another state to see its own partners.
+**Show its relations on the map** colours each partner by the kind of relation, at the date shown. The button is there once the map has a relation or a league. In this map mode, click another state to see its own partners.
 
 ![The relations of one state on the map](../pictures/relations-map.jpg)
 

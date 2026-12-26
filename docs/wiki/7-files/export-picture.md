@@ -12,7 +12,7 @@
 | Setting | Meaning |
 |---|---|
 | **Area** | The whole map, or only the part on screen |
-| **Width in pixels** | Larger means finer. PNG only |
+| **Width in pixels** | PNG: larger means finer. SVG: the size at which it first opens |
 | **Legend**, **Rivers**, **Cities**, **City names** | What is on the picture |
 | **Every date as its own layer** | All the dates in one file. SVG only |
 | **Store the attribute values** | The values of each province are written in the file. SVG only |

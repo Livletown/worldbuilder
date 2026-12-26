@@ -9,7 +9,7 @@ First select, then act on the selection. The tool is **Select** (<kbd>S</kbd>).
 | Click a province, a city, a river or a line | It is selected |
 | Shift + click | One more in the selection, or one less |
 | Drag round provinces | All of them |
-| Right-click | The whole group or state of the province |
+| Right-click | The whole group or state of the province, when the [map mode](../3-values/map-modes.md) shows groups or states |
 | <kbd>Ctrl+A</kbd> | Everything |
 | <kbd>Ctrl+Shift+A</kbd> | Nothing |
 
@@ -17,15 +17,15 @@ First select, then act on the selection. The tool is **Select** (<kbd>S</kbd>).
 
 ## Move
 
-Drag a selected province: the whole selection moves. **Fit when moved**, in the bar: on arrival, the provinces take the borders of those they touch, so no gap is left.
+Drag a selected province: the whole selection moves. **Fit when moved**, in the bar: on arrival, the provinces take the borders of those they touch, so no gap is left. Selected rivers and lone lines move too; cities do not.
 
 ## Copy, cut, paste
 
-<kbd>Ctrl+C</kbd>, <kbd>Ctrl+X</kbd> and <kbd>Ctrl+V</kbd>, as in other programs. Pasted provinces keep their values.
+<kbd>Ctrl+C</kbd>, <kbd>Ctrl+X</kbd> and <kbd>Ctrl+V</kbd>, as in other programs. The copies land where the mouse is, only in empty space, and keep their values. Provinces only: not cities, rivers or lone lines.
 
 ## Merge
 
-**Edit** > **Merge provinces** (<kbd>Ctrl+M</kbd>): the selected provinces become one.
+**Edit** > **Merge provinces** (<kbd>Ctrl+M</kbd>): the selected provinces become one. It keeps the name and the values of the first one you selected.
 
 ## Fit to neighbours
 

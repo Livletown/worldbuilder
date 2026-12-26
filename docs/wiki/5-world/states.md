@@ -10,7 +10,7 @@ A state holds provinces, has a flag, a ruler, laws, and can lie under another st
 |---|---|
 | In the window: type a name under the list, press Enter | A few states |
 | With **Paint**: **New state...** in the bar | While you draw the borders |
-| **World** > **Turn a category into states...** | You already have an attribute such as "Owner": each of its values becomes a state, with its name, colour and provinces, at every date |
+| **World** > **Turn a category into states...** | You already have an attribute such as "Owner": each of its values becomes a state, with its name, colour and provinces, at every date. The category stays until you delete it. Do it once: a second time makes the states again |
 
 The first time, the app asks to create the attribute "States". It is a map mode like the others.
 
@@ -46,6 +46,6 @@ The card in the corner of the map shows the state of the selected province: flag
 
 ## Remove a state
 
-**Remove state**: its provinces go to the state above it, or to none.
+**Remove state**: its provinces go to the state above it, or to none. The states under it then lie under no state.
 
 [All pages](../README.md)

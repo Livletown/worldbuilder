@@ -22,7 +22,7 @@ If the map has [dates](../4-time/dates.md), the value holds from the date shown 
 | **All** | With more than ten values, the list shows only the favourites; ticked, it shows all |
 
 - For numbers: **Set to**, **Add** or **Subtract**.
-- Shift + click a province picks up its value.
+- Shift + click a province picks up its value (not for nested groups: choose the group in the bar).
 - To see another attribute while you paint: [second map mode](map-modes.md).
 
 ## The Selection tab
@@ -36,6 +36,6 @@ If the map has [dates](../4-time/dates.md), the value holds from the date shown 
 
 ![Between two dates](../pictures/set-between-dates.jpg)
 
-**Set between dates...**, in the **Selection** tab, gives a value from one date until another. After the second date, the old values come back. The window says beforehand how many provinces change, and which planned changes would be overwritten.
+**Set between dates...**, in the **Selection** tab, is there once the map has a date. It gives a value from one date until another. After the second date, the old values come back. The window says beforehand how many provinces change, and how many planned changes would be overwritten. It does not work for nested groups.
 
 [All pages](../README.md)

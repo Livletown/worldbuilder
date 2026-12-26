@@ -22,11 +22,12 @@ The people of your world: rulers, their families, anyone. **World** > **Characte
 - Births and deaths are numbers, on the same scale as the [dates](../4-time/dates.md) of the map. Beside the number you can type the words shown instead: "c. 1032".
 - **Born out of wedlock** marks a child whose parents were not married; the family tree shows it.
 - After typing: **Save changes**.
-- **Choose portrait...** takes a PNG or JPEG picture, up to 10 MB.
+- **Choose portrait...** takes a PNG or JPEG picture, up to 10 MB. **Remove portrait** takes it away.
 
 ![The family of a person](../pictures/characters-family.jpg)
 
 - **Add spouse...** chooses a husband or a wife. The years of marriage and divorce may stay empty.
+- **Choose...** and **None** beside Father and Mother set or remove a parent.
 - **Add child** makes a new person whose parents are this one and their latest spouse.
 - **Add adoptive parent...** adds one beside the parents by birth.
 
@@ -36,9 +37,9 @@ To change one: choose it, choose the value and the year from which it holds, the
 
 ## Find people
 
-Above the list: search, **Alive** at a date, family, attributes, tag. **With spouses** also keeps the husbands and wives of a family; **Only values at the date shown** leaves out what a person was before or after. See [Lists](../8-app/lists.md), which also explains folders and how to change several people at once.
+Above the list: search, **Alive** at a date, family, attributes, tag. **With spouses** also keeps the husbands and wives of a family, if they have no parents, other marriage or other children on the map; **Only values at the date shown** leaves out what a person was before or after. See [Lists](../8-app/lists.md), which also explains folders and how to change several people at once.
 
-- **Select family** selects a person, all their descendants and their spouses.
+- **Select family** selects a person, all their descendants, and the husbands and wives who have no family of their own on the map.
 - **Family tree...** draws [their tree](family-trees.md).
 
 [All pages](../README.md)

@@ -14,6 +14,6 @@
 | Music | | See [Music](music.md) |
 | Shortcuts | | The keys of every command, see [Keyboard and mouse](shortcuts.md) |
 
-What belongs to one map is not here: it is in the menu **View**, and saved with the map.
+What belongs to one map is not here: the style of names and borders, for example, is in the menu **View** and saved in the map. What you show or hide for the moment, such as flags, is not saved.
 
 [All pages](../README.md)

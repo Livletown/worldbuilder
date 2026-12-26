@@ -15,6 +15,8 @@ Characters, dynasties, states, groups, attributes, offices, leagues, dates and n
 
 The triangle beside a title folds the group.
 
+Offices, leagues, dates and name lists have no tags and fewer filters. **Actions** > **Fold every group** and **Unfold every group** act on all at once.
+
 ## Several at once
 
 - Ctrl + click adds or takes out one line; Shift + click takes all between two lines.
@@ -26,7 +28,7 @@ Then **Actions**, or a right-click:
 | Action | Result |
 |---|---|
 | **Copy**, **Cut**, **Paste** | Also from one map to another |
-| **Add tag...** | The same tag for all |
+| **Add tag...** | The same tag for all. **Take tag away** does the reverse |
 | **Put in folder** | See below |
 | Remove | The window first tells what else would be lost |
 
@@ -34,7 +36,7 @@ Then **Actions**, or a right-click:
 
 Folders are yours: **Actions** > **New folder...**. A folder can lie inside another one.
 
-- Put objects in it by dragging them, or with **Put in folder**.
+- Put objects in it by dragging them (while the list is grouped by **My folders**), or with **Put in folder**.
 - **Hide folder** hides it with everything in it, in the lists only, never on the map. **Show hidden** brings it back.
 - Removing a folder keeps what is in it.
 

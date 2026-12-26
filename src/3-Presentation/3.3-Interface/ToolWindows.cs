@@ -148,7 +148,8 @@ public static class ToolWindows
     // those own (the Functions window belongs to the States window);
     // returns those that were usable before, so only they are unblocked
     // afterwards (a window that a question asked earlier still blocks
-    // stays blocked).
+    // stays blocked). The wiki stays usable: it changes nothing, and it
+    // may be needed to answer.
     private static List<Window> BlockAll(Window main)
     {
         List<Window> blocked = new List<Window>();
@@ -160,7 +161,7 @@ public static class ToolWindows
 
         foreach (Window window in all)
         {
-            if (window.IsEnabled)
+            if (window.IsEnabled && window is not WikiWindow)
             {
                 window.IsEnabled = false;
                 blocked.Add(window);

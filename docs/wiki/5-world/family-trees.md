@@ -11,7 +11,7 @@ Two trees in one window: people, and dynasties.
 
 - Click someone: the tree is drawn round them. **Back** returns to the one before.
 - **Go to...** searches a person or a dynasty.
-- **Generations above** sets how many generations are drawn.
+- **Generations above** and **below**, in the tree of people, set how many generations are drawn.
 - Ctrl + wheel, or the buttons with a magnifying glass: zoom.
 - When a date is shown on the map, the tree gives the ages at that date.
 

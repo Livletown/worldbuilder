@@ -29,7 +29,7 @@ In the **Attributes** tab, choose it, then **Edit...** or **Delete**. Removing a
 
 ## Many attributes: tags and hiding
 
-- **Tags** are words you give to an attribute or a group, separated by commas. The list beside **Map mode** then shows only the map modes with one tag.
+- **Tags** are words you give to an attribute or a group, separated by commas. The list beside **Map mode** then shows only the map modes with one tag; it is there once something has a tag.
 - **View** > **Hide by tag...** hides everything that has a tag.
 - **Hidden**, in the window of an attribute, leaves it out of the lists. Its values stay. **View** > **List hidden items** lists it again.
 

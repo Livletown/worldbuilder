@@ -14,7 +14,7 @@ One text per date, written under the map: what happened, in your words. **View**
 | Bold, italic, underline | Ctrl+B, Ctrl+I, Ctrl+U, or the buttons |
 | A bullet | **Bullets**, or type "-" and a space at the start of a line |
 | Move a bullet right or left | Tab, Shift+Tab |
-| End a list | Enter on an empty bullet |
+| End a list | Enter on an empty bullet; if it was moved right, it first moves back left |
 
 Drag the line between the map and the text to give one of them more room.
 

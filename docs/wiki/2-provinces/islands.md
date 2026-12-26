@@ -23,6 +23,6 @@ Under **More**:
 | **Coast** | The line style of the coast |
 | **Inland borders** | The line style of the borders inside |
 
-Islands that would touch land already drawn are left out; the status bar says how many.
+Islands that would touch land already drawn are left out; the bar says how many before you apply. Esc drops the preview.
 
 [All pages](../README.md)

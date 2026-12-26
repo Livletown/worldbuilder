@@ -8,10 +8,12 @@ Hold the left button and draw, from the source to the sea or the other way. The 
 
 | Setting | What it does |
 |---|---|
-| **Follow borders** | Drawn along a border, the river takes its exact line |
+| **Follow borders** | Drawn along a border, the river takes its exact line. Without effect when **Cut provinces** is ticked |
 | **Borders follow it** | Borders drawn later along the river take its exact line |
 | **Cut provinces** | The river becomes a border of the provinces it crosses |
-| **Water channel** | The river gets a width and pushes the provinces apart, like a fjord. An end on land is pointed, an end at sea stays open. **Width** sets it, in km |
+| **Water channel** | The river gets a width and pushes the provinces apart, like a fjord. An end on land is pointed, an end at sea stays open. **Width**, in the bar, is the width on the screen while you draw; the side panel then gives it in km |
+
+The line style and the roughness of the bar also count for rivers.
 
 To change a river: click it. Its name and settings appear in the side panel.
 
@@ -26,6 +28,8 @@ To change a river: click it. Its name and settings appear in the side panel.
 - Click an empty place: a new city.
 - Click a city: it is selected. Give it a name in the side panel.
 - Drag it: it moves.
+
+A click on a city with **Paint** also gives it the value.
 
 A city can have its own values, apart from those of its province: select it, then use the **Selection** tab.
 

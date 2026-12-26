@@ -25,6 +25,6 @@ A border made with a line style comes from your rough line: its sketch. The sket
 - **Edit sketch** off: you move the points of the border itself. Good for a detail.
 - **Reset sketch**: the sketch becomes the border as it is now. The border does not move.
 
-**Apply line style** makes the selected borders again, in the style and roughness of the Draw tools.
+**Apply line style** makes the selected borders again, in the style and roughness of the Draw tools. With nothing selected, it makes all the borders shown again.
 
 [All pages](../README.md)

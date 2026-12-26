@@ -8,7 +8,9 @@
 //
 // WHY A LINK IS NOT A BUTTON: a button inside a sentence cannot be cut at
 // the end of a line. The words of a link are ordinary words in the colour of
-// links, and a click asks the text which letter is under the mouse.
+// links, and a click asks the text which letter is under the mouse. So
+// links need a mouse; with the keyboard alone, the list of pages leads to
+// every page.
 
 using System;
 using System.Collections.Generic;
@@ -34,6 +36,8 @@ public sealed class WikiPageView : StackPanel
 
     // How wide a column of a table may ask to be, in letters: a long text wraps.
     private const int LongestColumn = 60;
+
+    private static readonly Cursor Hand = new Cursor(StandardCursorType.Hand);
 
     private readonly WikiPage page;
     private readonly Func<string, string> keysNow;
@@ -228,11 +232,13 @@ public sealed class WikiPageView : StackPanel
         if (links.Count > 0)
         {
             text.Background = Brushes.Transparent;  // else the mouse is only noticed on the letters themselves
-            text.PointerMoved += (sender, e) => text.Cursor = LinkAt(text, links, e) == null ? null : new Cursor(StandardCursorType.Hand);
+            string? pressed = null;  // the link the button went down on: only a whole click on it counts
+            text.PointerPressed += (sender, e) => pressed = LinkAt(text, links, e);
+            text.PointerMoved += (sender, e) => text.Cursor = LinkAt(text, links, e) == null ? null : Hand;
             text.PointerReleased += (sender, e) =>
             {
                 string? target = LinkAt(text, links, e);
-                if (target != null && e.InitialPressMouseButton == MouseButton.Left)
+                if (target != null && target == pressed && e.InitialPressMouseButton == MouseButton.Left)
                 {
                     LinkClicked?.Invoke(this, target);
                 }

@@ -22,6 +22,7 @@ Dragging with the right button erases, without changing tool.
 - Click point after point.
 - To finish: click the last point again, or press Enter.
 - To close the shape: click the first point.
+- Backspace takes back the last point.
 - Esc drops the line.
 
 The line style also applies: with "As drawn" the pieces stay straight.
@@ -37,8 +38,8 @@ Choose how in the bar:
 | **Rectangle** | Everything inside: provinces, cities, lines, rivers |
 | **Lasso** | The same, inside a free shape |
 
-- Erasing a border between two provinces joins them.
-- Erasing a coast removes the province.
+- Erasing a border between two provinces joins them: the new province keeps the name and values of the larger one.
+- Erasing a coast removes the province. Its other borders stay, as lone lines in orange.
 
 To remove whole provinces, you can also select them and press <kbd>Delete</kbd>.
 

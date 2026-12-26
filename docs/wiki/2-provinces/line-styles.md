@@ -19,8 +19,8 @@ You draw roughly; the style turns your line into a coast or a border. The list *
 ## Change the style of a border already drawn
 
 1. Pick **Reshape** (<kbd>N</kbd>) and click the province.
-2. Select the border: click it, or drag a box round its nodes.
-3. Choose the style in the Draw tools first, then press **Apply line style**.
+2. Select the border: click it, or drag a box round its nodes. With nothing selected, all the borders of the province change.
+3. Press **Apply line style**: the border takes the style and roughness last chosen in the Draw tools.
 
 ## Make your own style
 
@@ -35,7 +35,7 @@ You draw roughly; the style turns your line into a coast or a border. The list *
 5. **Preview** shows your stroke and the border made from it. The bar is 100 km long.
 
 - The style is saved in the map, so friends get it with the file.
-- **Edit...** changes the chosen style. For a style of the app, it makes your version of it.
+- **Edit...** changes a style of your own. To adapt a style of the app: choose it, then **New...**, which starts from it.
 - **Delete** removes a style of your own. It does not change the lines already drawn with it.
 
 [All pages](../README.md)

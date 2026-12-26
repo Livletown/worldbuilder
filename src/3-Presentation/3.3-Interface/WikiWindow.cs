@@ -104,7 +104,21 @@ public sealed class WikiWindow : Window
         }
     }
 
-    /// <summary>Alt+Left, or the "back" button of a mouse: the page before. Escape empties the search.</summary>
+    /// <summary>The "back" button of a mouse: the page before.</summary>
+    /// <param name="e">The mouse.</param>
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        if (e.GetCurrentPoint(this).Properties.PointerUpdateKind == PointerUpdateKind.XButton1Pressed)
+        {
+            GoBack();
+            e.Handled = true;
+        }
+
+        base.OnPointerPressed(e);
+    }
+
+    /// <summary>Alt+Left, or a keyboard's "back" key: the page before. Escape empties the search.</summary>
     /// <param name="e">The key.</param>
     protected override void OnKeyDown(KeyEventArgs e)
     {

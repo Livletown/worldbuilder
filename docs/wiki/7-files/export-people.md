@@ -4,7 +4,7 @@ Takes people, dynasties, states, offices and relations from one map to another. 
 
 1. In the first map: **File** > **Export characters and states...**. It saves a small file.
 2. In the second map: **File** > **Import characters and states...**. Choose that file, or directly another map.
-3. The app asks where the states go: as new attributes of the kind States, or into one that exists.
+3. If the second map already has states, the app asks where the new ones go: as new attributes of the kind States, or into one that exists.
 
 - What was already in the second map stays.
 - The imported states own no province yet: paint them in.
