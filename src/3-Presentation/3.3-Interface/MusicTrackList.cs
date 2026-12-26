@@ -107,6 +107,7 @@ internal sealed class MusicTrackList : ScrollViewer
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),  // a list, not a column of boxes
         };
         AutomationProperties.SetName(button, "Play " + track.Title + " by " + track.Author.Name);
         ToolTip.SetTip(button, track.Title);  // a long title may be cut
