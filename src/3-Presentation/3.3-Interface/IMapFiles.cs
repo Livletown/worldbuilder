@@ -46,7 +46,7 @@ public interface IMapFiles
     /// <exception cref="Exception">The file cannot be read or is not a valid map; the message says why, in plain words.</exception>
     Task<MapWithImage> OpenForImportAsync(string path, Timeline target);
 
-    /// <summary>Saves a map (compressed when the path ends with ".gz") and its image beside it.</summary>
+    /// <summary>Saves a map and its pictures; the path's ending decides the kind of file (one file, text, compressed text).</summary>
     /// <param name="content">The map (a read-only snapshot) and its image's bytes.</param>
     /// <param name="path">The file to create or replace.</param>
     /// <returns>A task that ends when everything is written.</returns>

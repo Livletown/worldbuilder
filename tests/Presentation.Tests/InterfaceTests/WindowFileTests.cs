@@ -281,15 +281,22 @@ public sealed class WindowFileTests
     }
 
     [Theory]
-    [InlineData("/m/Europe", false, "/m/Europe.map.json")]
-    [InlineData("/m/Europe", true, "/m/Europe.map.json.gz")]
-    [InlineData("/m/Europe.map.json", true, "/m/Europe.map.json.gz")]
-    [InlineData("/m/Europe.map.json", false, "/m/Europe.map.json")]
-    [InlineData("/m/Europe.map.json.gz", false, "/m/Europe.map.json.gz")]
-    [InlineData("/m/Europe.v2", false, "/m/Europe.v2.map.json")]
-    public void Save_as_gives_the_name_the_ending_of_the_kind_picked(string picked, bool compressed, string expected)
+    [InlineData("Europe", ".worldmap", "Europe.worldmap")]
+    [InlineData("Europe.WorldMap", ".worldmap", "Europe.WorldMap")]
+    [InlineData("Europe.map.json", ".worldmap", "Europe.worldmap")]
+    [InlineData("Europe.worldmap", ".map.json", "Europe.map.json")]
+    [InlineData("Europe.worldmap", ".map.json.gz", "Europe.map.json.gz")]
+    [InlineData("Europe.worldmap.map.json", ".map.json", "Europe.map.json")]
+    [InlineData("Europe.map.json", ".map.json.gz", "Europe.map.json.gz")]
+    [InlineData("Europe.map.json.gz", ".map.json", "Europe.map.json")]
+    [InlineData("Europe.v2", ".worldmap", "Europe.v2.worldmap")]
+    [InlineData("Europe", null, "Europe.worldmap")]
+    [InlineData("Europe.map.json", null, "Europe.map.json")]
+    [InlineData("Europe.map.json.gz", null, "Europe.map.json.gz")]
+    public void Save_as_gives_the_name_the_ending_of_the_kind_picked(string picked, string? kind, string expected)
     {
-        Assert.Equal(expected, MainWindow.WithMapEnding(picked, compressed));
+        // In a folder, written as this system writes it.
+        Assert.Equal(System.IO.Path.Combine("maps", expected), MainWindow.WithMapEnding(System.IO.Path.Combine("maps", picked), kind));
     }
 
     // Opens the window with pretend files, waits for the demo map, then

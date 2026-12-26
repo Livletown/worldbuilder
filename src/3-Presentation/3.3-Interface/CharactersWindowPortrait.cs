@@ -67,7 +67,7 @@ public sealed partial class CharactersWindow
         }
 
         Button choose = new Button { Content = has ? "Change portrait..." : "Choose portrait..." };
-        ToolTip.SetTip(choose, "A PNG or JPEG picture. It is saved as a file beside the map file: send it along when you share the map.");
+        ToolTip.SetTip(choose, "A PNG or JPEG picture");
         choose.Click += async (sender, e) =>
         {
             if (session.Editor.ViewMode)

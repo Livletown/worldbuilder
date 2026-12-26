@@ -108,7 +108,7 @@ public sealed partial class StatesWindow
         TextBox fromBox = new TextBox { PlaceholderText = "flag from (empty: start)", Width = 150, Margin = new Thickness(0, 0, 6, 4) };
         ToolTip.SetTip(fromBox, "The number from which the flag is used, on the history's scale (1205). Empty: the flag the state has from the start.");
         Button choose = new Button { Content = "Choose picture...", Margin = new Thickness(0, 0, 0, 4) };
-        ToolTip.SetTip(choose, "An SVG, PNG or JPEG picture. It is saved as a file beside the map file: send it along when you share the map.");
+        ToolTip.SetTip(choose, "An SVG, PNG or JPEG picture");
         choose.Click += async (sender, e) =>
         {
             (string Name, byte[] Bytes)? picked = await PickFlagFileAsync();

@@ -21,5 +21,6 @@
     <None Include="..\..\samples\*.map.json" Link="samples\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="TestFiles\*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="TestFiles\old-versions\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="TestFiles\old-versions\*.worldmap" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

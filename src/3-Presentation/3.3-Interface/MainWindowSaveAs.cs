@@ -1,14 +1,20 @@
 // MainWindowSaveAs.cs (subset 3.3 Interface)
 //
 // WHAT: the sixth part of the MainWindow class: "Save as". It shows the
-// system's save dialog, with two kinds of file (plain map, compressed map),
-// and makes sure the name ends the way the chosen kind needs.
+// system's save dialog, with three kinds of file, and makes sure the name
+// ends the way the chosen kind needs:
+//   .worldmap      everything in one file (0.65.0), offered first;
+//   .map.json      a text anyone can read, the pictures as files beside it;
+//   .map.json.gz   the same, compressed.
 //
-// WHY THE ENDING IS FIXED HERE: whether a file is compressed is decided by
-// its ending (".gz"), and the dialogs of Windows and macOS do not always
-// add the ending of the kind picked. When the name had to be changed, the
-// dialog's own "replace this file?" question was about ANOTHER name, so it
-// is asked again for the new one.
+// "SAVE" KEEPS THE KIND of the file that was opened: an old map is never
+// turned into another kind of file without being asked.
+//
+// WHY THE ENDING IS FIXED HERE: the kind of a file is decided by its ending,
+// and the dialogs of Windows and macOS do not always add the ending of the
+// kind picked. When the name had to be changed, the dialog's own "replace
+// this file?" question was about ANOTHER name, so it is asked again for the
+// new one.
 
 using System;
 using System.Collections.Generic;
@@ -21,41 +27,113 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>"Save as" of the main window (see the file header).</summary>
 public sealed partial class MainWindow
 {
-    // The two kinds of file offered by "Save as" and accepted by "Open".
-    private static readonly FilePickerFileType PlainMapType = new FilePickerFileType("Worldbuilder map")
+    /// <summary>The ending of a map in one file.</summary>
+    public const string OneFileEnding = ".worldmap";
+
+    private const string TextEnding = ".map.json";
+    private const string CompressedEnding = ".map.json.gz";
+
+    // The kinds "Open" accepts, on one line of its dialog.
+    private static readonly FilePickerFileType AnyMapType = new FilePickerFileType("Worldbuilder map")
     {
-        Patterns = new[] { "*.map.json", "*.json" },
+        Patterns = new[] { "*" + OneFileEnding, "*.map.json", "*.json", "*.map.json.gz", "*.gz" },
     };
 
-    private static readonly FilePickerFileType CompressedMapType = new FilePickerFileType("Compressed Worldbuilder map (smaller, to send)")
+    // The kinds "Save as" offers.
+    private static readonly FilePickerFileType OneFileType = new FilePickerFileType("World map: one file")
     {
-        Patterns = new[] { "*.map.json.gz", "*.gz" },
+        Patterns = new[] { "*" + OneFileEnding },
     };
+
+    private static readonly FilePickerFileType TextType = new FilePickerFileType("Text map, pictures beside it")
+    {
+        Patterns = new[] { "*.map.json" },
+    };
+
+    private static readonly FilePickerFileType CompressedType = new FilePickerFileType("Compressed text map, pictures beside it")
+    {
+        Patterns = new[] { "*.map.json.gz" },
+    };
+
+    // Everything a map's file name may end with. ".map" alone is what stays of ".map.json".
+    private static readonly string[] KnownEndings = { OneFileEnding, ".gz", ".json", ".map" };
 
     /// <summary>
-    /// Gives a file name the ending its kind needs. Examples: ("Europe", false)
-    /// gives "Europe.map.json"; ("Europe.map.json", true) gives "Europe.map.json.gz";
-    /// ("Europe.map.json.gz", false) stays as typed (the ending was chosen on purpose).
+    /// Gives a file name the ending its kind needs, in place of any other map
+    /// ending. Examples: ("Europe", ".worldmap") gives "Europe.worldmap";
+    /// ("Europe.worldmap", ".map.json") gives "Europe.map.json"; so does
+    /// ("Europe.worldmap.map.json", ".map.json"), which a dialog may make.
     /// </summary>
     /// <param name="path">The path from the dialog.</param>
-    /// <param name="compressed">True when the compressed kind was picked.</param>
+    /// <param name="kind">The ending of the kind picked, or null when the dialog
+    /// did not say: the name's own ending then decides, and one file without any.</param>
     /// <returns>The path to save to.</returns>
-    public static string WithMapEnding(string path, bool compressed)
+    public static string WithMapEnding(string path, string? kind)
     {
         ArgumentNullException.ThrowIfNull(path);
-        bool endsGz = path.EndsWith(".gz", StringComparison.OrdinalIgnoreCase);
-        bool endsJson = path.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
-        if (compressed && !endsGz)
+        if (kind == null)
         {
-            return endsJson ? path + ".gz" : path + ".map.json.gz";
+            kind = path.EndsWith(".gz", StringComparison.OrdinalIgnoreCase) ? CompressedEnding
+                : path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? TextEnding : OneFileEnding;
         }
 
-        if (!endsGz && !endsJson)
+        string result = Path.Combine(Path.GetDirectoryName(path) ?? "", MapNameOf(Path.GetFileName(path)) + kind);
+
+        // "Europe.WorldMap" is the same file on Windows and macOS: kept as typed.
+        return string.Equals(result, path, StringComparison.OrdinalIgnoreCase) ? path : result;
+    }
+
+    /// <summary>A map file's name without its ending: "my.world.map.json.gz" gives "my.world".</summary>
+    /// <param name="fileName">The name, without folder.</param>
+    /// <returns>The map's name.</returns>
+    public static string MapNameOf(string fileName)
+    {
+        ArgumentNullException.ThrowIfNull(fileName);
+        string name = fileName;
+        bool found = true;
+        while (found)
         {
-            return path + ".map.json";
+            found = false;
+            foreach (string ending in KnownEndings)
+            {
+                if (name.Length > ending.Length && name.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
+                {
+                    name = name.Substring(0, name.Length - ending.Length);
+                    found = true;
+                }
+            }
+        }
+
+        return name;
+    }
+
+    // The path to write to after a save dialog, or null when the user keeps
+    // the file that is there: the dialog asked about the name as typed only.
+    private async Task<string?> CheckedPathAsync(string picked, string? kind)
+    {
+        string path = WithMapEnding(picked, kind);
+        if (path != picked && File.Exists(path))
+        {
+            int choice = await ChoiceDialog.AskAsync(this, "Replace the file?",
+                Path.GetFileName(path) + " already exists. Replace it?", "Replace", "Cancel");
+            if (choice != 0)
+            {
+                return null;
+            }
         }
 
         return path;
+    }
+
+    // The ending of the kind picked, or null on systems that do not report it.
+    private static string? EndingOf(FilePickerFileType? picked)
+    {
+        if (picked == null)
+        {
+            return null;
+        }
+
+        return picked.Name == CompressedType.Name ? CompressedEnding : picked.Name == TextType.Name ? TextEnding : OneFileEnding;
     }
 
     private async Task<bool> SaveAsAsync()
@@ -68,9 +146,9 @@ public sealed partial class MainWindow
         FilePickerSaveOptions options = new FilePickerSaveOptions
         {
             Title = "Save the map",
-            SuggestedFileName = currentPath == null ? "My map.map.json" : Path.GetFileName(currentPath),
-            DefaultExtension = "map.json",
-            FileTypeChoices = new List<FilePickerFileType> { PlainMapType, CompressedMapType },
+            SuggestedFileName = (currentPath == null ? "My map" : MapNameOf(Path.GetFileName(currentPath))) + OneFileEnding,
+            DefaultExtension = "worldmap",
+            FileTypeChoices = new List<FilePickerFileType> { OneFileType, TextType, CompressedType },
             ShowOverwritePrompt = true,
         };
         SaveFilePickerResult result = await StorageProvider.SaveFilePickerWithResultAsync(options);
@@ -86,20 +164,7 @@ public sealed partial class MainWindow
             return false;
         }
 
-        // SelectedFileType is null on systems that do not report it; the
-        // name's own ending then decides.
-        bool compressed = result.SelectedFileType?.Name == CompressedMapType.Name;
-        string path = WithMapEnding(picked, compressed);
-        if (path != picked && File.Exists(path))
-        {
-            int choice = await ChoiceDialog.AskAsync(this, "Replace the file?",
-                Path.GetFileName(path) + " already exists. Replace it?", "Replace", "Cancel");
-            if (choice != 0)
-            {
-                return false;
-            }
-        }
-
-        return await SaveToFileAsync(path);
+        string? path = await CheckedPathAsync(picked, EndingOf(result.SelectedFileType));
+        return path != null && await SaveToFileAsync(path);
     }
 }

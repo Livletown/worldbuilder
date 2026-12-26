@@ -5,8 +5,8 @@
 // name and its place.
 //
 // WHY ONLY A NAME: the project owner chose (5 December 2026) to save the image as a copy
-// BESIDE the map file, not inside it. The map file then stays small, plain
-// text. The storage set (2.2) copies the picture next to the map and writes
+// apart from the map's text: inside the same .worldmap file since 0.65.0
+// (MapPackage.cs, 2.2), or BESIDE a text map. The text then stays small. The storage set (2.2) copies the picture next to the map and writes
 // this name into the map file.
 //
 // WHY "A PLAIN IMAGE FILE NAME" ONLY: a map file can come from a friend. A
