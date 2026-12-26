@@ -84,10 +84,13 @@ public sealed class PretendMusicStore : IMusicChoicesStore
 /// <summary>Three short tracks: a.mp3, b.mp3 (half as loud) and c.mp3.</summary>
 public static class PretendTracks
 {
+    // Must come before the list: C# fills the fields from top to bottom.
+    private static readonly MusicAuthor Someone = new MusicAuthor("Someone", "{0} by Someone", MusicLicences.PublicDomain);
+
     public static readonly MusicTrack[] All =
     {
-        new MusicTrack("a.mp3", "A", "Someone", TimeSpan.FromSeconds(60), 1),
-        new MusicTrack("b.mp3", "B", "Someone", TimeSpan.FromSeconds(90), 0.5),
-        new MusicTrack("c.mp3", "C", "Someone", TimeSpan.FromSeconds(125), 1),
+        new MusicTrack("a.mp3", "A", Someone, "Calm", TimeSpan.FromSeconds(60), 1),
+        new MusicTrack("b.mp3", "B", Someone, "Calm", TimeSpan.FromSeconds(90), 0.5),
+        new MusicTrack("c.mp3", "C", Someone, "Calm", TimeSpan.FromSeconds(125), 1),
     };
 }
