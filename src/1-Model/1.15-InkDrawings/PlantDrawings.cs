@@ -52,6 +52,42 @@ internal static class PlantDrawings
         pen.Curve(InkPen.Thin, -0.17, centreY + 0.14, -0.11, centreY + 0.19, -0.04, centreY + 0.13);
     }
 
+    /// <summary>A dead tree.</summary>
+    /// <param name="pen">The pen.</param>
+    public static void DeadTree(InkPen pen)
+    {
+        pen.Shape(InkPen.Thin * 1.2, InkTone.Stone, -0.08, 0.01, -0.045, -0.4, 0.035, -0.42, 0.08, 0.01);
+        double[] branches =
+        {
+            -0.01, -0.35, -0.22, -0.62, -0.3, -0.88, 0.0, -0.38, 0.02, -0.72, -0.06, -1.02, 0.01, -0.36, 0.22, -0.58, 0.32, -0.82,
+            -0.18, -0.57, -0.33, -0.64, -0.42, -0.62, 0.18, -0.54, 0.34, -0.58, 0.42, -0.68, 0.01, -0.7, 0.1, -0.84, 0.12, -0.98,
+        };
+        for (int i = 0; i + 5 < branches.Length; i += 6)
+        {
+            double bend = pen.Between(-0.04, 0.04);
+            pen.Curve(i < 18 ? InkPen.Thick * 1.7 : InkPen.Thick, branches[i], branches[i + 1], branches[i + 2] + bend, branches[i + 3], branches[i + 4] + bend, branches[i + 5]);
+        }
+
+        BuildingDrawings.Shade(pen, 0.0, 0.05, 0, -0.36, 3);
+        pen.Line(InkPen.Thin, 0.07, 0, 0.3, 0.015);
+    }
+
+    /// <summary>A cypress: tall and narrow.</summary>
+    /// <param name="pen">The pen.</param>
+    public static void Cypress(InkPen pen)
+    {
+        double height = pen.Between(1.15, 1.32);
+        pen.Line(InkPen.Thin, 0.04, 0, 0.26, 0.015);
+        pen.Shape(InkPen.Thin, InkTone.Stone, -0.03, 0.01, -0.03, -0.14, 0.03, -0.14, 0.035, 0.01);
+        pen.Blob(InkPen.Thick, InkTone.Foliage, 0, -0.1, -0.13, -0.18, -0.17, -height * 0.4, -0.1, -height * 0.75, 0, -height, 0.1, -height * 0.75, 0.17, -height * 0.4, 0.13, -0.18);
+        for (int row = 0; row < 9; row++)
+        {
+            double y = -0.2 - (row * height * 0.078);
+            double edge = 0.15 - (Math.Abs(row - 2) * 0.011);
+            pen.Curve(InkPen.Thin, edge * 0.1, y + 0.03, edge * 0.55, y + 0.01, edge * 0.9, y - 0.05);
+        }
+    }
+
     /// <summary>A fir tree.</summary>
     /// <param name="pen">The pen.</param>
     public static void Fir(InkPen pen)

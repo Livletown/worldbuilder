@@ -40,7 +40,7 @@ public sealed partial class CartographyPanel
         (SymbolGroup Group, string Name)[] groups =
         {
             (SymbolGroup.Relief, "Relief"), (SymbolGroup.Plants, "Plants"), (SymbolGroup.Places, "Places"),
-            (SymbolGroup.Sea, "Sea"), (SymbolGroup.Ornaments, "Ornaments"),
+            (SymbolGroup.Beasts, "Beasts"), (SymbolGroup.Sea, "Sea"), (SymbolGroup.Ornaments, "Ornaments"),
         };
         foreach ((SymbolGroup group, string name) in groups)
         {

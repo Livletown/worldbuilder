@@ -218,7 +218,7 @@ internal static class SeaDrawings
     }
 
     // The nest of curved strokes a ship or a monster lies in, denser near the middle.
-    private static void Swell(InkPen pen, double y, double half)
+    internal static void Swell(InkPen pen, double y, double half)
     {
         for (int row = 0; row < 4; row++)
         {

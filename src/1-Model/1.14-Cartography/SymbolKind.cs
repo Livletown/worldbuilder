@@ -26,6 +26,9 @@ public enum SymbolGroup
     /// <summary>Villages, castles, towers.</summary>
     Places,
 
+    /// <summary>Animals and dragons.</summary>
+    Beasts,
+
     /// <summary>Ships, waves, monsters.</summary>
     Sea,
 
@@ -53,6 +56,8 @@ public sealed record SymbolKind(string Id, string Name, SymbolGroup Group, doubl
         new("tree", "Tree", SymbolGroup.Plants, 0.36, 0.8),
         new("fir", "Fir", SymbolGroup.Plants, 0.36, 0.72),
         new("palm", "Palm", SymbolGroup.Plants, 0.42, 1.1),
+        new("cypress", "Cypress", SymbolGroup.Plants, 0.36, 0.7),
+        new("dead-tree", "Dead tree", SymbolGroup.Plants, 0.4, 1.0),
         new("wood", "Wood", SymbolGroup.Plants, 0.9, 0.85),
         new("fir-wood", "Fir wood", SymbolGroup.Plants, 0.9, 0.85),
         new("marsh", "Marsh", SymbolGroup.Plants, 0.7, 1.0),
@@ -67,6 +72,10 @@ public sealed record SymbolKind(string Id, string Name, SymbolGroup Group, doubl
         new("castle", "Castle", SymbolGroup.Places, 0.8, 2.0),
         new("tower", "Tower", SymbolGroup.Places, 0.45, 3.0),
         new("church", "Church", SymbolGroup.Places, 0.55, 3.0),
+        new("abbey", "Abbey", SymbolGroup.Places, 0.85, 2.0),
+        new("temple", "Temple", SymbolGroup.Places, 0.75, 2.0),
+        new("pyramid", "Pyramids", SymbolGroup.Places, 0.9, 1.6),
+        new("port", "Port", SymbolGroup.Places, 0.95, 2.0),
         new("windmill", "Windmill", SymbolGroup.Places, 0.55, 3.0),
         new("lighthouse", "Lighthouse", SymbolGroup.Places, 0.55, 3.0),
         new("bridge", "Bridge", SymbolGroup.Places, 0.55, 3.0),
@@ -76,19 +85,34 @@ public sealed record SymbolKind(string Id, string Name, SymbolGroup Group, doubl
         new("ruins", "Ruins", SymbolGroup.Places, 0.6, 2.0),
         new("stones", "Standing stones", SymbolGroup.Places, 0.6, 2.0),
         new("battle", "Battle", SymbolGroup.Places, 0.5, 3.0),
+        new("cross", "Wayside cross", SymbolGroup.Places, 0.35, 3.0),
+        new("gallows", "Gallows", SymbolGroup.Places, 0.4, 3.0),
+        new("crown", "Crown", SymbolGroup.Places, 0.55, 3.0),
+        new("elephant", "Elephant", SymbolGroup.Beasts, 1.0, 2.5),
+        new("camel", "Camel", SymbolGroup.Beasts, 0.9, 2.5),
+        new("stag", "Stag", SymbolGroup.Beasts, 0.8, 2.5),
+        new("dragon", "Dragon", SymbolGroup.Beasts, 1.5, 3.0),
 
         new("waves", "Waves", SymbolGroup.Sea, 0.6, 1.7),
         new("ship", "Ship", SymbolGroup.Sea, 1.8, 3.0),
         new("boat", "Boat", SymbolGroup.Sea, 0.9, 3.0),
         new("serpent", "Sea serpent", SymbolGroup.Sea, 1.8, 3.0),
         new("whale", "Whale", SymbolGroup.Sea, 1.6, 3.0),
+        new("fish", "Great fish", SymbolGroup.Sea, 1.2, 3.0),
+        new("kraken", "Kraken", SymbolGroup.Sea, 1.7, 3.0),
         new("whirlpool", "Whirlpool", SymbolGroup.Sea, 1.2, 3.0),
         new("rocks", "Rocks", SymbolGroup.Sea, 0.6, 1.6),
 
         new("compass", "Compass rose", SymbolGroup.Ornaments, 4.0, 3.0),
         new("north", "North arrow", SymbolGroup.Ornaments, 2.0, 3.0),
         new("title", "Title frame", SymbolGroup.Ornaments, 8.0, 3.0),
+        new("ribbon", "Ribbon", SymbolGroup.Ornaments, 6.0, 3.0),
+        new("scroll", "Scroll", SymbolGroup.Ornaments, 5.0, 3.0),
+        new("wreath", "Wreath", SymbolGroup.Ornaments, 6.0, 3.0),
         new("shield", "Shield", SymbolGroup.Ornaments, 1.8, 3.0),
+        new("sun", "Sun", SymbolGroup.Ornaments, 2.6, 3.0),
+        new("moon", "Moon", SymbolGroup.Ornaments, 2.4, 3.0),
+        new("wind", "Wind", SymbolGroup.Ornaments, 3.0, 3.0),
         new("scale", "Scale bar", SymbolGroup.Ornaments, 6.0, 3.0),
     };
 
