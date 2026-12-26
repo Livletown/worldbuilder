@@ -58,10 +58,8 @@ internal sealed class CartographyOverLayer : Control
     /// <summary>With more symbols than this, the sheet slides during a movement instead of being drawn at every step.</summary>
     internal const int ManySymbols = 300;
 
-    private static readonly TimeSpan StillFor = TimeSpan.FromMilliseconds(120);
-
     private readonly MapView owner;
-    private readonly DispatcherTimer still = new DispatcherTimer { Interval = StillFor };
+    private readonly DispatcherTimer still = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
 
     // Where the map was when the sheet was last drawn.
     private double drawnScale = 1;
@@ -78,6 +76,16 @@ internal sealed class CartographyOverLayer : Control
         CacheMode = new BitmapCache();
         RenderTransformOrigin = RelativePoint.TopLeft;
         still.Tick += (sender, e) => Redraw();
+    }
+
+    /// <summary>
+    /// How long the map must be still before the sheet is drawn again. Tests
+    /// make it long, so that a slow computer cannot redraw before they look.
+    /// </summary>
+    internal TimeSpan StillFor
+    {
+        get => still.Interval;
+        set => still.Interval = value;
     }
 
     /// <summary>Draws the sheet again, exactly.</summary>

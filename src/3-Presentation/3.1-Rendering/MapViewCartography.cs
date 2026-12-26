@@ -40,6 +40,13 @@ public sealed partial class MapView
         get { return overLayer.RenderTransform != null; }
     }
 
+    /// <summary>How long the map must be still before many symbols are drawn again (tests make it longer).</summary>
+    internal TimeSpan CartographyStillFor
+    {
+        get { return overLayer.StillFor; }
+        set { overLayer.StillFor = value; }
+    }
+
     /// <summary>Shows another state of the Cartography layer (after a change, an undo, a new map or another date).</summary>
     /// <param name="book">The layer.</param>
     /// <param name="water">The provinces that are water, or null for none.</param>
