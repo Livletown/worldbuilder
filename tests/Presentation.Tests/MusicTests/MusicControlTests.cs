@@ -5,8 +5,8 @@
 // (artifacts/visual-tests/music-player.png).
 
 using System;
-using Avalonia;
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -93,12 +93,12 @@ public sealed class MusicControlTests
             MapImages.Save(window.CaptureRenderedFrame()!, "music-player.png");
 
             Click(panel.TrackButtons[1]);
-            Assert.Equal("Adventures in Adventureland", player.Current.Title);
-            Assert.Equal(261, panel.PositionSlider.Maximum);
+            Assert.Equal("Permafrost", player.Current.Title);
+            Assert.Equal(448, panel.PositionSlider.Maximum);
             Click(panel.PreviousButton);
             Assert.Equal("Ethereal Relaxation", player.Current.Title);
             Click(panel.NextButton);
-            Assert.Equal("Adventures in Adventureland", player.Current.Title);
+            Assert.Equal("Permafrost", player.Current.Title);
             Click(panel.PlayButton);
             Assert.False(player.IsPlaying);
             Click(panel.ShuffleButton);
@@ -107,6 +107,70 @@ public sealed class MusicControlTests
             Assert.True(player.RepeatOne);
             panel.VolumeSlider.Value = 30;
             Assert.Equal(0.3, player.Volume, 6);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_list_opens_at_the_track_that_plays()
+    {
+        MusicPlayer player = new MusicPlayer(MusicTracks.All, sound, store);
+        MainWindow window = OpenWindow(player);
+        try
+        {
+            int last = MusicTracks.All.Count - 1;
+            player.PlayTrack(MusicTracks.All[last]);
+            MusicControl control = window.FindControl<MusicControl>("MusicButtons")!;
+            Click(control.OpenButton);
+            Lay(window);
+            MapImages.Save(window.CaptureRenderedFrame()!, "music-player-end-of-list.png");
+
+            // The click works only if the list has scrolled down to the button.
+            player.Previous();
+            Assert.NotEqual(MusicTracks.All[last], player.Current);
+            Click(control.Panel!.TrackButtons[last]);
+            Assert.Equal(MusicTracks.All[last], player.Current);
+
+            // The first track, far above, becomes visible when it plays.
+            player.Next();
+            Lay(window);
+            Assert.Equal(MusicTracks.All[0], player.Current);
+            Click(control.Panel!.TrackButtons[1]);
+            Assert.Equal(MusicTracks.All[1], player.Current);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_credits_name_every_author_and_scroll()
+    {
+        MainWindow window = OpenWindow(new MusicPlayer(MusicTracks.All, sound, store));
+        try
+        {
+            _ = MusicControl.ShowCreditsAsync(window);
+            Dispatcher.UIThread.RunJobs();
+            Window credits = Assert.Single(window.OwnedWindows);
+            Lay(credits);
+            MapImages.Save(credits.CaptureRenderedFrame()!, "music-credits.png");
+            Assert.True(credits.Bounds.Height < 600, "too tall for a small screen: " + credits.Bounds.Height);
+
+            // The whole text is there, and its end can be reached with the keyboard.
+            ScrollViewer area = credits.GetVisualDescendants().OfType<ScrollViewer>().First();
+            Assert.Equal(MusicTracks.CreditsText, ((TextBlock)area.Content!).Text);
+            Assert.True(area.Extent.Height > area.Viewport.Height);
+            Assert.True(area.Focus());
+            credits.KeyPressQwerty(PhysicalKey.End, RawInputModifiers.Control);
+            credits.KeyPressQwerty(PhysicalKey.PageDown, RawInputModifiers.None);
+            Lay(credits);
+            Assert.True(area.Offset.Y > 0);
+            Assert.All(MusicTracks.All, track => Assert.Contains(track.Credit, MusicTracks.CreditsText));
+            credits.Close();
         }
         finally
         {

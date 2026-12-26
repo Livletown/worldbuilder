@@ -1,9 +1,9 @@
 // MusicPanel.cs (subset 3.3 Interface)
 //
 // WHAT: the whole music player, shown in the bubble of MusicControl.cs: the
-// title, the place in the track (a slider to move in it), shuffle,
-// previous, play or pause, next, repeat, the volume, the list of tracks (a
-// click plays one) and the credits.
+// title and author, the place in the track (a slider to move in it),
+// shuffle, previous, play or pause, next, repeat, the volume, the list of
+// tracks (MusicTrackList.cs) and the credits.
 //
 // THE POSITION SLIDER moves for two reasons: the music goes on (the clock
 // sets it) or the user drags it (then the music must follow). "isShowing"
@@ -34,12 +34,13 @@ internal sealed class MusicPanel : StackPanel
     private readonly MusicPlayer player;
     private readonly Action close;
     private readonly TextBlock title = new TextBlock { FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly TextBlock author = new TextBlock { Opacity = 0.7 };
     private readonly TextBlock problem = new TextBlock { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock elapsed = new TextBlock { VerticalAlignment = VerticalAlignment.Center, MinWidth = 36 };
     private readonly TextBlock total = new TextBlock { VerticalAlignment = VerticalAlignment.Center, MinWidth = 36, TextAlignment = TextAlignment.Right };
     private readonly DispatcherTimer clock = new DispatcherTimer { Interval = ClockStep };
     private readonly DispatcherTimer seekSoon = new DispatcherTimer { Interval = RestBeforeSeek };
-    private readonly List<Button> trackButtons = new List<Button>();
+    private readonly MusicTrackList tracks;
     private MusicTrack? shownTrack;
     private bool isShowing;  // true while the panel itself moves the sliders
 
@@ -51,7 +52,8 @@ internal sealed class MusicPanel : StackPanel
     {
         this.player = player;
         this.close = close;
-        Width = 300;
+        tracks = new MusicTrackList(player);
+        Width = 320;
         Spacing = 8;
         problem.Classes.Add("problem");
         PreviousButton = IconButton(MusicIcons.Previous, "Previous track", player.Previous);
@@ -62,15 +64,18 @@ internal sealed class MusicPanel : StackPanel
         AutomationProperties.SetName(PositionSlider, "Position");
         AutomationProperties.SetName(VolumeSlider, "Volume");
 
-        Children.Add(title);
+        StackPanel names = new StackPanel();
+        names.Children.Add(title);
+        names.Children.Add(author);
+        Children.Add(names);
         Children.Add(problem);
         Children.Add(BetweenTexts(elapsed, PositionSlider, total));
         Children.Add(ButtonRow());
         Children.Add(BetweenTexts(new TextBlock { Text = "Volume", VerticalAlignment = VerticalAlignment.Center }, VolumeSlider, new TextBlock()));
         Children.Add(new Separator());
-        AddTracks();
+        Children.Add(tracks);
         Children.Add(new Separator());
-        Children.Add(CreditsLine(showCredits));
+        Children.Add(CreditsButton(showCredits));
 
         player.Changed += ShowState;
         PositionSlider.ValueChanged += OnPositionMoved;
@@ -104,13 +109,14 @@ internal sealed class MusicPanel : StackPanel
     /// <summary>One button per track, in the order of the player's list.</summary>
     public IReadOnlyList<Button> TrackButtons
     {
-        get { return trackButtons; }
+        get { return tracks.Buttons; }
     }
 
     /// <summary>Called when the panel is opened: the time shown follows the music.</summary>
     public void StartFollowing()
     {
         ShowPosition();
+        tracks.ScrollToCurrent();
         clock.Start();
         PlayButton.Focus();  // so that Space plays and pauses
     }
@@ -202,38 +208,11 @@ internal sealed class MusicPanel : StackPanel
         return row;
     }
 
-    private void AddTracks()
+    private static Button CreditsButton(Action showCredits)
     {
-        foreach (MusicTrack track in player.Tracks)
-        {
-            Grid line = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            TextBlock length = new TextBlock { Text = Words(track.Length), Opacity = 0.7, Margin = new Thickness(8, 0, 0, 0) };
-            Grid.SetColumn(length, 1);
-            line.Children.Add(new TextBlock { Text = track.Title, TextTrimming = TextTrimming.CharacterEllipsis });
-            line.Children.Add(length);
-            Button button = new Button
-            {
-                Content = line,
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Background = Brushes.Transparent,
-            };
-            AutomationProperties.SetName(button, "Play " + track.Title);
-            button.Click += (sender, e) => player.PlayTrack(track);
-            trackButtons.Add(button);
-            Children.Add(button);
-        }
-    }
-
-    private static Grid CreditsLine(Action showCredits)
-    {
-        Grid line = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        Button credits = new Button { Content = "Credits..." };
+        Button credits = new Button { Content = "Credits...", HorizontalAlignment = HorizontalAlignment.Right };
         credits.Click += (sender, e) => showCredits();
-        Grid.SetColumn(credits, 1);
-        line.Children.Add(new TextBlock { Text = "Music by Kevin MacLeod", Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center });
-        line.Children.Add(credits);
-        return line;
+        return credits;
     }
 
     private void ShowState()
@@ -242,10 +221,12 @@ internal sealed class MusicPanel : StackPanel
         {
             shownTrack = player.Current;
             seekSoon.Stop();  // the slider was moved for the track before
+            tracks.ScrollToCurrent();
         }
 
         isShowing = true;
         title.Text = player.Current.Title;
+        author.Text = player.Current.Author.Name;
         problem.Text = player.Problem;
         problem.IsVisible = player.Problem != null;
         total.Text = Words(player.Current.Length);
@@ -256,11 +237,7 @@ internal sealed class MusicPanel : StackPanel
         ShuffleButton.IsChecked = player.Shuffle;
         RepeatButton.IsChecked = player.RepeatOne;
         VolumeSlider.Value = player.Volume * 100;
-        for (int i = 0; i < trackButtons.Count; i++)
-        {
-            trackButtons[i].FontWeight = player.Tracks[i] == player.Current ? FontWeight.Bold : FontWeight.Normal;
-        }
-
+        tracks.ShowCurrent();
         isShowing = false;
         ShowPosition();
     }

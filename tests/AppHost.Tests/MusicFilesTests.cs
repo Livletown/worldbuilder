@@ -34,10 +34,15 @@ public sealed class MusicFilesTests
         string credits = File.ReadAllText(Path.Combine(AppFolders.Music(), "README.md"));
         foreach (MusicTrack track in MusicTracks.All)
         {
-            string line = "\"" + track.Title + "\" " + track.Author + " (incompetech.com)";
-            Assert.Contains(line, credits);
-            Assert.Contains(line, MusicTracks.CreditsText);
-            Assert.Contains("`" + track.FileName + "`", credits);
+            // One line of the table holds the file, the title and the author.
+            string line = Assert.Single(credits.Split('\n'), text => text.StartsWith("| `" + track.FileName + "` |", StringComparison.Ordinal));
+            Assert.Contains(track.Title, line);
+            Assert.Contains(track.Credit.Replace(" (opengameart.org)", string.Empty).Replace(" (cynicmusic.com, pixelsphere.org)", string.Empty), line);
+
+            // The heading above that line names the licence.
+            string heading = credits[..credits.IndexOf(line, StringComparison.Ordinal)].Split('\n').Last(text => text.StartsWith("## ", StringComparison.Ordinal));
+            Assert.Contains(track.Author.Licence == MusicLicences.Attribution ? "Attribution 4.0" : "CC0", heading);
+            Assert.Contains(track.Credit, MusicTracks.CreditsText);
         }
     }
 
