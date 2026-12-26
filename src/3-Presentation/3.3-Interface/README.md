@@ -13,6 +13,7 @@
 | Toolbox (left) | What does the mouse do? One icon per tool | `ToolHelp.cs` (name, icon, help of each), `EditingSessionTools.cs` |
 | Tool bar | How does this tool work? Only the settings of the tool in use | `MainWindowToolControls.cs`, `MainWindowStyleBar.cs`, `MainWindowPaint*.cs`, `MainWindowRivers.cs`, `MainWindowSplit.cs`, `MainWindowIslands.cs`, `MainWindowBackground.cs`, `MainWindowSeveralImages.cs` |
 | Side panel (right) | What is selected, which attributes exist, what is drawn: three tabs | `AttributePanel*.cs`, `FeaturePanel.cs`, `MainWindowLook.cs`, `MainWindowFlags.cs`, `MainWindowSubstates.cs`, `MainWindowReferenceMode.cs` |
+| Side panel, with the Cartography tool | What do I draw, and how does the drawn layer look? | `CartographyPanel*.cs`, `SymbolTile.cs`, `SliderRow.cs`, `MainWindowCartography.cs`, `EditingSessionCartography.cs` |
 | On the map | Legend, card of the selected state | `LegendBox.cs`, `StatePanel*.cs` |
 | Under the map | History text and timeline, hidden at first | `HistoryPanel*.cs`, `HistoryEditorBox*.cs`, `HistoryChronicleView.cs`, `Timeline*.cs` |
 | Status bar | What just happened, what is under the mouse, zoom | `MainWindow.axaml.cs`, `MainWindowNames.cs` |

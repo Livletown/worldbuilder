@@ -52,13 +52,13 @@ public sealed class SpanWindowTests
             Assert.True(panel.SetValueOverSpanForSelection(draft.Id, AttributeValue.FromChoice(ash.Id), date1066, date1204)!.WasDone);
 
             // Three periods: no owner, Realm of Ash, no owner again.
-            Assert.True(MapImages.Near(AttributeColouring.NoValueColour, ColourAt(window, view, date1000)));
+            Assert.True(MapImages.Near(view.Painter.NoValueColour!.Value, ColourAt(window, view, date1000)));
             Assert.True(MapImages.Near(Red, ColourAt(window, view, date1066)));
-            Assert.True(MapImages.Near(AttributeColouring.NoValueColour, ColourAt(window, view, date1204)));
+            Assert.True(MapImages.Near(view.Painter.NoValueColour!.Value, ColourAt(window, view, date1204)));
 
             // One undo takes the whole span back.
             window.Session.Undo();
-            Assert.True(MapImages.Near(AttributeColouring.NoValueColour, ColourAt(window, view, date1066)));
+            Assert.True(MapImages.Near(view.Painter.NoValueColour!.Value, ColourAt(window, view, date1066)));
         }
         finally
         {

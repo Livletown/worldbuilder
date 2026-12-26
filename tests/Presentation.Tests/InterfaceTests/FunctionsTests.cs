@@ -89,7 +89,7 @@ public sealed class FunctionsTests
             Dispatcher.UIThread.RunJobs();
             MapColour robert = CharacterColours.Of("ch-robert");
             Assert.True(MapImages.Near(Color.FromRgb(robert.Red, robert.Green, robert.Blue), GroupPanelTests.PixelAt(window, view, East)));
-            Assert.True(MapImages.Near(AttributeColouring.NoValueColour, GroupPanelTests.PixelAt(window, view, West)));
+            Assert.True(MapImages.Near(view.Painter.NoValueColour!.Value, GroupPanelTests.PixelAt(window, view, West)));
 
             // The side panel names the ruler of the clicked province's state.
             Click(session, view, East);

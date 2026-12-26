@@ -19,6 +19,16 @@ namespace Worldbuilder.Presentation.Rendering;
 /// <summary>An editing tool plugged into a <see cref="MapView"/> (see the file header).</summary>
 public interface IMapTool
 {
+    /// <summary>
+    /// True (what every tool gets unless it says otherwise) when the province
+    /// under the cursor is outlined; a tool that does not act on provinces
+    /// answers false.
+    /// </summary>
+    bool OutlinesProvince
+    {
+        get { return true; }
+    }
+
     /// <summary>The left button was pressed over the map.</summary>
     /// <param name="screen">Where, in pixels inside the map view.</param>
     /// <param name="extend">True when Shift (or Ctrl/Cmd) was held, for example to add to a selection.</param>

@@ -11,7 +11,7 @@
 // with a colour, hover. This file only handles input and keeps the pieces
 // together; the drawing itself is MapPainter, the prepared shapes are
 // ProvinceShapes, picking is ProvincePicker, pan and zoom arithmetic is
-// Viewport. The picture is two stacked sheets (MapLayers.cs), so that
+// Viewport. The picture is made of stacked sheets (MapLayers.cs), so that
 // moving the cursor redraws only the highlight.
 //
 // Editing tools (step 4, subset 3.2) plug in through the Tool property
@@ -37,12 +37,6 @@ public sealed partial class MapView : Control
     /// <summary>How much one wheel notch zooms (1.2 = 20 % per notch).</summary>
     public const double ZoomPerNotch = 1.2;
 
-    /// <summary>The property behind <see cref="EmptyBrush"/>.</summary>
-    public static readonly StyledProperty<IBrush?> EmptyBrushProperty = AvaloniaProperty.Register<MapView, IBrush?>(nameof(EmptyBrush));
-
-    /// <summary>The property behind <see cref="NoValueBrush"/>.</summary>
-    public static readonly StyledProperty<IBrush?> NoValueBrushProperty = AvaloniaProperty.Register<MapView, IBrush?>(nameof(NoValueBrush));
-
     private readonly MapPainter painter = new MapPainter();
     private ProvinceShapes? shapes;
     private ProvincePicker? picker;
@@ -50,7 +44,9 @@ public sealed partial class MapView : Control
     private IMapTool? rightButtonTool;
     private bool rightToolDown;  // the right button is held for rightButtonTool
     private bool spaceHeld;      // the Space bar is held: every button drags the map
+    private readonly CartographyUnderLayer underLayer;  // MapViewCartography.cs
     private readonly MapLayer mapLayer;
+    private readonly CartographyOverLayer overLayer;    // MapViewCartography.cs
     private readonly HighlightLayer highlightLayer;
     private bool fittedOnce;
     private Point? dragFrom;
@@ -66,9 +62,13 @@ public sealed partial class MapView : Control
         // ClipToBounds keeps the map inside its rectangle.
         ClipToBounds = true;
         Focusable = true;
+        underLayer = new CartographyUnderLayer(this);
         mapLayer = new MapLayer(this);
+        overLayer = new CartographyOverLayer(this);
         highlightLayer = new HighlightLayer(this);
+        VisualChildren.Add(underLayer);
         VisualChildren.Add(mapLayer);
+        VisualChildren.Add(overLayer);
         VisualChildren.Add(highlightLayer);
     }
 
@@ -85,20 +85,6 @@ public sealed partial class MapView : Control
     public ProvinceShapes? Shapes
     {
         get { return shapes; }
-    }
-
-    /// <summary>What the parts of the view without a province look like; the interface gives the theme's (null: a pale grey).</summary>
-    public IBrush? EmptyBrush
-    {
-        get { return GetValue(EmptyBrushProperty); }
-        set { SetValue(EmptyBrushProperty, value); }
-    }
-
-    /// <summary>The flat colour of provinces without a value; the interface gives the theme's (null: a light grey).</summary>
-    public IBrush? NoValueBrush
-    {
-        get { return GetValue(NoValueBrushProperty); }
-        set { SetValue(NoValueBrushProperty, value); }
     }
 
     /// <summary>The lines of the shown map that belong to no province (drawn in their own colour).</summary>
@@ -166,6 +152,7 @@ public sealed partial class MapView : Control
         shapes = map == null ? null : new ProvinceShapes(map);
         picker = shapes == null ? null : new ProvincePicker(shapes);
         Lone.Refresh(map);
+        CartographyOutdated(true);
         fittedOnce = false;
         SetHovered(null);
         FitIfSized();
@@ -178,6 +165,7 @@ public sealed partial class MapView : Control
     {
         ArgumentNullException.ThrowIfNull(features);
         Features = features;
+        CartographyOutdated(false);
         RedrawMap();
     }
 
@@ -193,6 +181,7 @@ public sealed partial class MapView : Control
 
         shapes.Update(changes);
         Lone.Refresh(Map);
+        CartographyOutdated(true);
         RedrawMap();
         PickAgain();
     }
@@ -200,7 +189,7 @@ public sealed partial class MapView : Control
     /// <summary>Zooms and pans so the whole map is visible.</summary>
     public void FitWholeMap()
     {
-        BoundingBox? box = shapes?.MapBox();
+        BoundingBox? box = WholeBox();
         if (box != null && Bounds.Width > 0 && Bounds.Height > 0)
         {
             Viewport.FitTo(box.Value, Bounds.Width, Bounds.Height, 20);
@@ -242,28 +231,28 @@ public sealed partial class MapView : Control
     /// <summary>Redraws the map sheet and the highlight (after a pan, a zoom or an edit).</summary>
     public void RedrawMap()
     {
+        underLayer.InvalidateVisual();
         mapLayer.InvalidateVisual();
+        overLayer.Redraw();
         highlightLayer.InvalidateVisual();
     }
 
-    /// <summary>Paints again when the theme changes the empty parts.</summary>
-    /// <param name="change">The property that changed.</param>
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    // The same after a pan or a zoom only, many times a second: hundreds of
+    // symbols are then slid, and drawn again when the movement stops.
+    private void RedrawMoved()
     {
-        ArgumentNullException.ThrowIfNull(change);
-        base.OnPropertyChanged(change);
-        if (change.Property == EmptyBrushProperty || change.Property == NoValueBrushProperty)
-        {
-            painter.EmptyBrush = EmptyBrush;
-            painter.NoValueColour = (NoValueBrush as ISolidColorBrush)?.Color;
-            RedrawMap();
-        }
+        underLayer.InvalidateVisual();
+        mapLayer.InvalidateVisual();
+        overLayer.Follow();
+        highlightLayer.InvalidateVisual();
     }
 
     /// <inheritdoc/>
     protected override Size MeasureOverride(Size availableSize)
     {
+        underLayer.Measure(availableSize);
         mapLayer.Measure(availableSize);
+        overLayer.Measure(availableSize);
         highlightLayer.Measure(availableSize);
         return default;
     }
@@ -271,9 +260,11 @@ public sealed partial class MapView : Control
     /// <inheritdoc/>
     protected override Size ArrangeOverride(Size finalSize)
     {
-        // Both sheets cover the whole view.
+        // Every sheet covers the whole view.
         Rect all = new Rect(finalSize);
+        underLayer.Arrange(all);
         mapLayer.Arrange(all);
+        overLayer.Arrange(all);
         highlightLayer.Arrange(all);
         return finalSize;
     }

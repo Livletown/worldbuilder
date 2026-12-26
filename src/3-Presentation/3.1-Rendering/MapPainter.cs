@@ -103,11 +103,8 @@ public sealed partial class MapPainter
     /// </summary>
     public bool ShowBackgroundImage { get; set; } = true;
 
-    /// <summary>What the parts without a province are painted with on the screen, or null for <see cref="BackgroundColour"/> (pictures of the map).</summary>
-    public IBrush? EmptyBrush { get; set; }
-
-    /// <summary>The colour of provinces without a value on the screen, or null for <see cref="AttributeColouring.NoValueColour"/> (pictures of the map).</summary>
-    public Color? NoValueColour { get; set; }
+    /// <summary>True when the map is drawn over the Cartography layer's paper: the plain background is then left out.</summary>
+    public bool OnPaper { get; set; }
 
     /// <summary>
     /// How opaque province fills are, from 0 (invisible, only borders) to 1
@@ -158,7 +155,11 @@ public sealed partial class MapPainter
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(viewport);
-        context.FillRectangle(EmptyBrush ?? BrushOf(BackgroundColour), new Rect(size));
+        if (!OnPaper)
+        {
+            context.FillRectangle(EmptyBrush ?? BrushOf(BackgroundColour), new Rect(size));
+        }
+
         LastDrawnCount = 0;
         if (BackgroundImage != null && ShowBackgroundImage)
         {
@@ -210,12 +211,6 @@ public sealed partial class MapPainter
 
             PaintReferenceBorders(context, shapes, visible, level, viewport);  // a second map mode (MapPainterReference.cs)
         }
-    }
-
-    // A colour of the map mode as the screen shows it: only "no value" follows the theme.
-    private Color Shown(Color colour)
-    {
-        return colour == AttributeColouring.NoValueColour ? NoValueColour ?? colour : colour;
     }
 
     // Draws one province: its fill (colour, stripes, second map mode's

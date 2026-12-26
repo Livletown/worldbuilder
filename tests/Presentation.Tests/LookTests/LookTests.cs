@@ -29,7 +29,7 @@ public sealed class LookTests
     // Files allowed to name a colour, and why.
     private static readonly string[] Exceptions =
     {
-        "SplashWindow.cs",     // the picture shown at start has its own colours in every theme
+        "SplashWindow.cs",     // the picture shown at start is a painting: the same in every theme
         "TimelineColours.cs",  // lighter and darker versions of the user's own colours
     };
 

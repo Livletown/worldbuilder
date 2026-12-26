@@ -120,7 +120,7 @@ public sealed class StateAttributesTests
             window.ShowMapMode("at-s", SystemMode);
             Dispatcher.UIThread.RunJobs();
             Assert.True(MapImages.Near(Color.FromRgb(Monarchy.Red, Monarchy.Green, Monarchy.Blue), GroupPanelTests.PixelAt(window, view, East)));
-            Assert.True(MapImages.Near(AttributeColouring.NoValueColour, GroupPanelTests.PixelAt(window, view, West)));
+            Assert.True(MapImages.Near(view.Painter.NoValueColour!.Value, GroupPanelTests.PixelAt(window, view, West)));
 
             // Removing the attribute: the mode goes.
             Assert.True(editor.Execute(new RemoveStateAttributeCommand("at-system")).WasDone);

@@ -118,7 +118,7 @@ public sealed class CharacterAttributesTests
             window.ShowMapMode("at-s", FaithMode);
             Dispatcher.UIThread.RunJobs();
             Assert.True(MapImages.Near(Color.FromRgb(Pagan.Red, Pagan.Green, Pagan.Blue), GroupPanelTests.PixelAt(window, view, East)));
-            Assert.True(MapImages.Near(AttributeColouring.NoValueColour, GroupPanelTests.PixelAt(window, view, West)));
+            Assert.True(MapImages.Near(view.Painter.NoValueColour!.Value, GroupPanelTests.PixelAt(window, view, West)));
 
             // Removing the attribute: the mode goes.
             Assert.True(editor.Execute(new RemoveCharacterAttributeCommand("at-faith")).WasDone);

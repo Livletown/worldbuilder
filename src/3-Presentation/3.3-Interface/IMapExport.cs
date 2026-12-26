@@ -12,6 +12,7 @@
 // host answers. It also lets the window's tests use a pretend exporter.
 
 using System.Threading.Tasks;
+using Worldbuilder.Model.Cartography;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.Labels;
@@ -81,6 +82,9 @@ public sealed record MapExportRequest(
 
     /// <summary>The characters and the functions they hold (format 1.15), for the "Rulers" and "holders" map modes.</summary>
     public CharacterBook Characters { get; init; } = CharacterBook.Empty;
+
+    /// <summary>The Cartography layer as shown on screen (format 1.31); drawn only when its look says "shown".</summary>
+    public CartographyBook Cartography { get; init; } = CartographyBook.Empty;
 }
 
 /// <summary>Exports the map as an SVG or PNG file (see the file header).</summary>

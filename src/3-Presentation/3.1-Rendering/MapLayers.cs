@@ -38,11 +38,24 @@ internal sealed class MapLayer : Control
     /// <param name="context">Where to draw.</param>
     public override void Render(DrawingContext context)
     {
+        if (owner.ShowsCartography && owner.Cartography.Look.MapStrength <= 0)
+        {
+            return;  // only paper and drawings are wanted
+        }
+
         owner.Painter.PaintMap(context, owner.Shapes, owner.Viewport, Bounds.Size);
         owner.Painter.PaintLoneLines(context, owner.Lone, owner.Viewport, Bounds.Size);
-        FeaturePainter.Paint(context, owner.Features, owner.Viewport, Bounds.Size, owner.Painter.Colouring as ICityColouring);
+        if (!owner.ShowsCartography || !owner.Cartography.Look.InkFeatures)
+        {
+            FeaturePainter.Paint(context, owner.Features, owner.Viewport, Bounds.Size, owner.Painter.Colouring as ICityColouring);
+        }
+
         owner.Painter.PaintReferenceNames(context, owner.Shapes, owner.Viewport, Bounds.Size);  // under the shown mode's names
-        owner.Painter.PaintNames(context, owner.Shapes, owner.Viewport, Bounds.Size);
+        if (!owner.ShowsCartography)
+        {
+            // Otherwise the names are written above the symbols (CartographyOverLayer).
+            owner.Painter.PaintNames(context, owner.Shapes, owner.Viewport, Bounds.Size);
+        }
     }
 }
 
@@ -63,7 +76,11 @@ internal sealed class HighlightLayer : Control
     /// <param name="context">Where to draw.</param>
     public override void Render(DrawingContext context)
     {
-        owner.Painter.PaintHighlight(context, owner.Shapes, owner.Viewport, Bounds.Size, owner.HoveredProvinceId);
+        if (owner.Tool == null || owner.Tool.OutlinesProvince)
+        {
+            owner.Painter.PaintHighlight(context, owner.Shapes, owner.Viewport, Bounds.Size, owner.HoveredProvinceId);
+        }
+
         if (owner.Tool != null)
         {
             using (context.PushClip(new Rect(Bounds.Size)))

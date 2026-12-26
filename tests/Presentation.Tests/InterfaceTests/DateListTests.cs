@@ -69,7 +69,7 @@ public sealed class DateListTests
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(0, dates.SelectedIndex);
             Assert.Null(window.Session!.Editor.ShownDateId);
-            Assert.True(MapImages.Near(AttributeColouring.NoValueColour, AttributePanelTests.PixelAtCentre(window, view)));
+            Assert.True(MapImages.Near(view.Painter.NoValueColour!.Value, AttributePanelTests.PixelAtCentre(window, view)));
 
             // Picking a date in the list shows it.
             dates.SelectedIndex = 1;

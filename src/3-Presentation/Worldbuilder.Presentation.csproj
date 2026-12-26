@@ -27,9 +27,12 @@
     <AvaloniaResource Include="..\..\packaging\icon\worldbuilder.ico" Link="Assets\worldbuilder.ico" />
     <!-- The same icon as a large picture, for the splash window at start (0.37.0). -->
     <AvaloniaResource Include="..\..\packaging\icon\worldbuilder-icon-1024.png" Link="Assets\worldbuilder-icon-1024.png" />
-    <!-- Free fonts (SIL Open Font License, whose texts lie beside them), for the "Cartographer" theme. -->
+    <!-- Free fonts (SIL Open Font License, whose texts lie beside them).
+         Alegreya: the "Cartographer" theme. IM Fell English, cut after type of
+         the 1600s: the titles of that theme and the Cartography layer.
+         UnifrakturMaguntia, a Gothic letter: the Cartography layer. -->
     <AvaloniaResource Include="..\..\packaging\fonts\*.*" Link="Assets\Fonts\%(Filename)%(Extension)" />
-    <!-- The parchment and the wooden table of the same theme. -->
+    <!-- The parchment and the wooden table of the "Cartographer" theme. -->
     <AvaloniaResource Include="..\..\packaging\textures\*.jpg" Link="Assets\Textures\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>

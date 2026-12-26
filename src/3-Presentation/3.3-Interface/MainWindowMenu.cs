@@ -10,6 +10,7 @@
 // MainWindowFileButtons.cs, Export in MainWindowExport.cs, the dates in
 // MainWindowDates.cs; this file has the rest.
 
+using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -35,6 +36,12 @@ public sealed partial class MainWindow
 
     private void OnSelectNoneClick(object? sender, RoutedEventArgs e)
     {
+        if (session?.CurrentTool == ToolChoice.Cartography)
+        {
+            session.Cartographer.Select(Array.Empty<string>());
+            return;
+        }
+
         session?.Selection.ClearSelection();
     }
 
@@ -94,7 +101,7 @@ public sealed partial class MainWindow
     {
         bool wanted = SidePanelsMenuCheck.IsChecked == true;
         ToolboxBar.IsVisible = wanted && !InViewMode;
-        SidePanel.IsVisible = wanted;
+        SidePanel.IsVisible = wanted || CartographySidePanel.IsVisible;
     }
 
     private void OnFullScreenClick(object? sender, RoutedEventArgs e)

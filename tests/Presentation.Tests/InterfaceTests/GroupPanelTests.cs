@@ -59,7 +59,7 @@ public sealed class GroupPanelTests
             Assert.True(panel.PlaceSelectionInNewGroup(draft.Id, region, "Brittany")!.WasDone);
             Dispatcher.UIThread.RunJobs();
             Assert.True(MapImages.Near(Color.FromRgb(0x3A, 0x7B, 0xD5), PixelAt(window, view, West)));
-            Assert.True(MapImages.Near(AttributeColouring.NoValueColour, PixelAt(window, view, East)));
+            Assert.True(MapImages.Near(view.Painter.NoValueColour!.Value, PixelAt(window, view, East)));
             string brittany = session.Editor.Attributes.Find(draft.Id)!.Groups[0].Id;
 
             // In the region map mode, clicking West selects West only (East is in no region yet).

@@ -11,6 +11,8 @@
 //     provinces become the selection, so they can be dragged at once.
 //     Like a move, a paste fills only EMPTY space (sea, blank map, a hole
 //     left by Ctrl+X): pasted over other provinces, it is refused;
+//   - with the Cartography tool, the same shortcuts act on its drawings only
+//     (CartographyToolClipboard.cs);
 //   - Delete: delete everything selected: provinces (their area becomes
 //     empty), cities, lone lines and rivers, in one undo step.
 //
@@ -47,6 +49,12 @@ public sealed partial class EditingSession
     /// <summary>Selects every province, city, lone line and river (Ctrl+A).</summary>
     public void SelectAll()
     {
+        if (CurrentTool == ToolChoice.Cartography)
+        {
+            Cartographer.SelectAll();
+            return;
+        }
+
         Selection.SelectAll();
         StatusMessage?.Invoke(this, CountWords.Of(Selection.Selected.Count, "province") + ", "
             + CountWords.Of(Selection.SelectedCities.Count, "city") + ", "
@@ -55,9 +63,15 @@ public sealed partial class EditingSession
     }
 
     /// <summary>Copies the selected provinces (Ctrl+C).</summary>
-    /// <returns>How many were copied.</returns>
+    /// <returns>How many were copied; 0 with the Cartography tool, whose drawings are copied instead.</returns>
     public int CopySelected()
     {
+        if (CurrentTool == ToolChoice.Cartography)
+        {
+            Cartographer.KeepSelected();
+            return 0;
+        }
+
         if (Selection.Selected.Count == 0)
         {
             // Ctrl+C pressed by mistake must not lose what was copied before.
@@ -95,6 +109,12 @@ public sealed partial class EditingSession
     /// <summary>Copies, then deletes the selected provinces (Ctrl+X).</summary>
     public void CutSelected()
     {
+        if (CurrentTool == ToolChoice.Cartography)
+        {
+            Cartographer.CutSelected();
+            return;
+        }
+
         if (CopySelected() == 0)
         {
             return;
@@ -153,9 +173,15 @@ public sealed partial class EditingSession
     /// <summary>Pastes the copied provinces, centred on the cursor (Ctrl+V).</summary>
     /// <param name="centreAt">Where to centre them, in map units; null for the cursor (or, when the cursor
     /// is not over the map, a little beside where they were copied).</param>
-    /// <returns>What happened, or null when nothing was copied.</returns>
+    /// <returns>What happened, or null when nothing was copied (or with the Cartography tool).</returns>
     public CommandResult? Paste(Position? centreAt = null)
     {
+        if (CurrentTool == ToolChoice.Cartography)
+        {
+            Cartographer.Paste(centreAt ?? view.CursorOnMap);
+            return null;
+        }
+
         if (copied.Count == 0)
         {
             StatusMessage?.Invoke(this, "Nothing to paste: copy provinces first (Ctrl+C).");

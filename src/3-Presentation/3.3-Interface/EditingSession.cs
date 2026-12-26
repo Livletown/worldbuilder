@@ -64,6 +64,9 @@ public enum ToolChoice
     /// <summary>The Island tool: add an island or a group of islands, with a preview (step 13).</summary>
     Island,
 
+    /// <summary>Draw on the Cartography layer: mountains, trees, coasts... (format 1.31).</summary>
+    Cartography,
+
     /// <summary>Move and resize the background image (step 13).</summary>
     Background,
 }
@@ -127,6 +130,11 @@ public sealed partial class EditingSession
         view.ShowMap(editor.Map);
         view.ShowFeatures(editor.Features);
         ConnectFlags();  // EditingSessionFlags.cs
+        ConnectCartography();  // EditingSessionCartography.cs
+        if (view.ShowsCartography)
+        {
+            view.FitWholeMap();  // again: with the frame and the drawings at sea
+        }
     }
 
     /// <summary>Raised with a short message for the status line.</summary>
@@ -272,6 +280,7 @@ public sealed partial class EditingSession
         Selection.Detach();
         Features.Detach();
         ShapeEditor.Detach();
+        DisconnectCartography();
         view.Painter.FlagOfState = null;  // the next session connects its own flags
     }
 

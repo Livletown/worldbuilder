@@ -33,6 +33,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Worldbuilder.Model.Geometry;
+using Worldbuilder.Model.InkDrawings;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Rendering;
 
@@ -64,7 +65,8 @@ public static class SvgMapWriter
     {
         ArgumentNullException.ThrowIfNull(scene);
         ArgumentNullException.ThrowIfNull(settings);
-        ExportLayout layout = ExportLayout.For(scene, settings);
+        CartographySheet? sheet = scene.CartographyAt(settings, shownDateId);
+        ExportLayout layout = ExportLayout.For(scene, settings, sheet);
         List<string> provinceIds = ProvincesShown(scene, layout);
         int decimals = SvgText.DecimalsFor(layout.Viewport.Scale * layout.Zoom);
         StringBuilder svg = new StringBuilder();
@@ -77,13 +79,16 @@ public static class SvgMapWriter
         WriteDefinitions(svg, scene, settings, layout, provinceIds, decimals);
         svg.Append("<rect width=\"").Append(layout.Width).Append("\" height=\"").Append(layout.Height)
             .Append("\" fill=\"").Append(SvgText.Colour(MapPainter.BackgroundColour)).Append("\"/>\n");
+        SvgCartographyWriter? cartography = sheet == null ? null : new SvgCartographyWriter(svg, sheet, layout, decimals);
+        cartography?.WriteUnder();
 
         IReadOnlyList<string?> dates = settings.AllDates ? scene.AllDateIds() : new List<string?> { shownDateId };
+        cartography?.PrepareOver(scene.ColouringAt(shownDateId) as ICityColouring, settings.ShowCityNames, dates.Count > 1);
         IReadOnlyList<SvgValueField> fields = settings.StoreValues ? SvgValueFields.For(scene.BookAt(null)) : new SvgValueField[0];
         for (int i = 0; i < dates.Count; i++)
         {
             bool visible = dates[i] == shownDateId;
-            SvgLayerWriter.WriteLayer(svg, scene, settings, layout, provinceIds, fields, dates[i], i, visible);
+            SvgLayerWriter.WriteLayer(svg, scene, settings, layout, provinceIds, fields, dates[i], i, visible, cartography);
         }
 
         svg.Append("</svg>\n");

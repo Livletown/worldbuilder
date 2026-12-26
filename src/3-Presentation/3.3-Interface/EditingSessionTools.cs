@@ -81,6 +81,12 @@ public sealed partial class EditingSession
         {
             view.Tool = BackgroundMover;
         }
+        else if (choice == ToolChoice.Cartography)
+        {
+            // One cannot draw on a layer one does not see.
+            ShowCartography(true);
+            view.Tool = Cartographer;
+        }
         else if (choice == ToolChoice.Shape)
         {
             StartShapeEditing();
