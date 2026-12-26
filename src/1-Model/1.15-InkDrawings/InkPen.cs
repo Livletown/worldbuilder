@@ -51,6 +51,9 @@ public sealed class InkPen
         random = new SeededRandom(variant, stream);
     }
 
+    /// <summary>The colour of the lines drawn from now on: ink, unless changed.</summary>
+    public InkTone LineTone { get; set; } = InkTone.Ink;
+
     /// <summary>The strokes so far, in painting order.</summary>
     public IReadOnlyList<InkStroke> Strokes
     {
@@ -198,7 +201,7 @@ public sealed class InkPen
             placed.Add(new Position(originX + (point.X * scale), originY + (point.Y * scale)));
         }
 
-        strokes.Add(new InkStroke(placed, width, fill, closed));
+        strokes.Add(new InkStroke(placed, width, fill, closed, LineTone));
     }
 
     /// <summary>

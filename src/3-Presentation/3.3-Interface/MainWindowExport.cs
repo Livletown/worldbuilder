@@ -58,6 +58,7 @@ public sealed partial class MainWindow
             Look = session.Editor.Look,
             Characters = session.Editor.Characters,
             Cartography = MapArea.Cartography,
+            OwnPictures = session.OwnPictures,
         };
         try
         {
@@ -127,7 +128,7 @@ public sealed partial class MainWindow
             FileTypeChoices = new List<FilePickerFileType> { svg ? SvgType : PngType },
             ShowOverwritePrompt = true,
         };
-        IStorageFile? file = await StorageProvider.SaveFilePickerAsync(options);
+        IStorageFile? file = await WhileFileWindowAsync(StorageProvider.SaveFilePickerAsync(options));
         if (file == null)
         {
             return null;

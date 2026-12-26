@@ -5,6 +5,9 @@
 // ("portrait-3f9a0c1d2e4b.png"), the file's bytes (to save them beside the
 // map) and, once it has been shown, the picture made from them.
 //
+// Another store of this class keeps the user's own symbols of the Cartography
+// layer (format 1.32), at a larger size (CartographyPainter.LargestOwnPicture).
+//
 // WHY NOT FlagPictures.cs: a map has a few dozen flags, small and all shown
 // at once, but it can have hundreds of portraits, each a photo-sized
 // picture. So a portrait is
@@ -37,7 +40,7 @@ namespace Worldbuilder.Presentation.Rendering;
 /// <summary>The portraits of a session, by file name (see the file header).</summary>
 public sealed class PortraitPictures
 {
-    /// <summary>The longest side of a portrait kept in memory, in pixels.</summary>
+    /// <summary>The longest side of a portrait kept in memory, in pixels (a store may be given another one).</summary>
     public const int LargestSide = 512;
 
     /// <summary>The most pixels (width times height) a portrait may have: 50 million, more than most cameras give.</summary>
@@ -45,8 +48,17 @@ public sealed class PortraitPictures
 
     private readonly Dictionary<string, byte[]> bytesByName = new Dictionary<string, byte[]>(StringComparer.Ordinal);
 
+    private readonly int largestSide;
+
     // Filled by Find; null for bytes that could not be read as a picture (not tried again).
     private readonly Dictionary<string, Bitmap?> picturesByName = new Dictionary<string, Bitmap?>(StringComparer.Ordinal);
+
+    /// <summary>Creates an empty store.</summary>
+    /// <param name="largestSide">The longest side of a picture kept in memory, in pixels.</param>
+    public PortraitPictures(int largestSide = LargestSide)
+    {
+        this.largestSide = largestSide;
+    }
 
     /// <summary>Every kept portrait's bytes, by file name.</summary>
     public IReadOnlyDictionary<string, byte[]> Bytes
@@ -79,7 +91,7 @@ public sealed class PortraitPictures
 
     /// <summary>The picture of a portrait, made the first time it is asked for.</summary>
     /// <param name="fileName">The portrait's file name, or null.</param>
-    /// <returns>The picture (at most LargestSide pixels wide and high), or null when none is known or it cannot be read.</returns>
+    /// <returns>The picture (at most as wide and high as this store allows), or null when none is known or it cannot be read.</returns>
     public Bitmap? Find(string? fileName)
     {
         if (fileName == null || !bytesByName.TryGetValue(fileName, out byte[]? bytes))
@@ -97,20 +109,20 @@ public sealed class PortraitPictures
     }
 
     // The picture made from the bytes, made smaller when it is large; null when they are not a picture.
-    private static Bitmap? Decode(byte[] bytes, PixelSize size)
+    private Bitmap? Decode(byte[] bytes, PixelSize size)
     {
         try
         {
             using MemoryStream stream = new MemoryStream(bytes);
-            if (Math.Max(size.Width, size.Height) <= LargestSide)
+            if (Math.Max(size.Width, size.Height) <= largestSide)
             {
                 return new Bitmap(stream);
             }
 
             // Read directly at the smaller size (the other side follows, keeping the shape).
             return size.Width >= size.Height
-                ? Bitmap.DecodeToWidth(stream, LargestSide, BitmapInterpolationMode.HighQuality)
-                : Bitmap.DecodeToHeight(stream, LargestSide, BitmapInterpolationMode.HighQuality);
+                ? Bitmap.DecodeToWidth(stream, largestSide, BitmapInterpolationMode.HighQuality)
+                : Bitmap.DecodeToHeight(stream, largestSide, BitmapInterpolationMode.HighQuality);
         }
         catch (Exception)
         {

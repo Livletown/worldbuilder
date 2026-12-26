@@ -11,13 +11,10 @@
 // save writes it as a file beside the map file (subset 2.2,
 // PictureFiles.cs). The character only stores that name.
 
-using System.Collections.Generic;
 using System.IO;
-using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Platform.Storage;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.MapDocument;
 
@@ -28,15 +25,6 @@ public sealed partial class CharactersWindow
 {
     /// <summary>The largest width and height of the portrait in the details, in pixels.</summary>
     public const double PortraitSize = 140;
-
-    // The file window's choice: the kinds of picture the project owner asked for.
-    private static readonly FilePickerFileType PortraitType = new FilePickerFileType("Portrait (PNG, JPEG)")
-    {
-        Patterns = new[] { "*.png", "*.jpg", "*.jpeg" },
-    };
-
-    // A file the user picked: its name and its content.
-    private sealed record PickedPicture(string Name, byte[] Bytes);
 
     // The picture (when there is one), with its buttons beside it.
     private Control MakePortraitArea(Character person)
@@ -76,7 +64,7 @@ public sealed partial class CharactersWindow
                 return;
             }
 
-            PickedPicture? picked = await PickPortraitFileAsync();
+            PickedPicture? picked = await PickedPicture.AskAsync(StorageProvider, "Portrait", TellPortraitProblem);
             if (picked != null)
             {
                 SetPortrait(person.Id, picked.Name, picked.Bytes);
@@ -133,39 +121,5 @@ public sealed partial class CharactersWindow
     {
         problemText.Text = problem;
         statusText.Text = problem;
-    }
-
-    // The file window; null when nothing was chosen or the file could not be read.
-    private async Task<PickedPicture?> PickPortraitFileAsync()
-    {
-        FilePickerOpenOptions options = new FilePickerOpenOptions
-        {
-            Title = "Portrait",
-            AllowMultiple = false,
-            FileTypeFilter = new List<FilePickerFileType> { PortraitType },
-        };
-        IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(options);
-        if (picked.Count == 0)
-        {
-            return null;
-        }
-
-        try
-        {
-            await using Stream stream = await picked[0].OpenReadAsync();
-            using MemoryStream copy = new MemoryStream();
-            await stream.CopyToAsync(copy);
-            return new PickedPicture(picked[0].Name, copy.ToArray());
-        }
-        catch (IOException problem)
-        {
-            TellPortraitProblem("'" + picked[0].Name + "' could not be opened. " + problem.Message);
-            return null;
-        }
-        catch (System.UnauthorizedAccessException problem)
-        {
-            TellPortraitProblem("'" + picked[0].Name + "' could not be opened. " + problem.Message);
-            return null;
-        }
     }
 }

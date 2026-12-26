@@ -237,7 +237,7 @@ public sealed class CartographyWindowTests
     }
 
     // Presses at the first place of the map, passes by the others, and lets go.
-    private static void Drag(MainWindow window, params (double X, double Y)[] places)
+    internal static void Drag(MainWindow window, params (double X, double Y)[] places)
     {
         MapView view = window.FindControl<MapView>("MapArea")!;
         List<Point> points = new List<Point>();

@@ -171,7 +171,8 @@ public static class SvgLayerWriter
 
         if (settings.ShowLegend)
         {
-            WriteLegend(svg, LegendLayout.For(scene.LegendAt(dateId), label, layout.ScreenPixelsHigh), index);
+            LegendLayout legend = LegendLayout.For(scene.LegendAt(dateId), label, LegendStyle.RoomIn(layout, cartography?.Sheet), LegendStyle.For(cartography?.Sheet));
+            SvgLegendWriter.Write(svg, legend, index);
         }
 
         svg.Append("</g>\n</g>\n");
@@ -207,66 +208,9 @@ public static class SvgLayerWriter
             {
                 // Same place as on screen: right of the square, a little above its centre.
                 double top = centre.Y - (FeaturePainter.NamePixels * 0.7);
-                AppendText(svg, centre.X + FeaturePainter.CityHalfPixels + 3, top, city.Name, FeaturePainter.NamePixels,
+                SvgText.AppendLine(svg, centre.X + FeaturePainter.CityHalfPixels + 3, top + (FeaturePainter.NamePixels * 0.8), city.Name, FeaturePainter.NamePixels,
                     false, SvgText.Colour(FeaturePainter.CityColour), TextAnchor.Start);
             }
         }
-    }
-
-    // The laid-out legend: box, gradient, squares, texts (positions from
-    // LegendLayout). The layer's number makes the gradient's ID unique.
-    private static void WriteLegend(StringBuilder svg, LegendLayout legend, int layerIndex)
-    {
-        svg.Append("<g class=\"wb-legend\">\n");
-        svg.Append("<rect x=\"").Append(SvgText.Number(legend.BoxX)).Append("\" y=\"").Append(SvgText.Number(legend.BoxY))
-            .Append("\" width=\"").Append(SvgText.Number(legend.BoxWidth)).Append("\" height=\"").Append(SvgText.Number(legend.BoxHeight))
-            .Append("\" rx=\"4\" fill=\"#FFFFFF\" fill-opacity=\"0.9\" stroke=\"").Append(SvgText.Colour(PngMapPainter.LegendEdge)).Append("\"/>\n");
-        if (legend.Gradient != null)
-        {
-            LegendGradient bar = legend.Gradient;
-            string gradientId = "wb-gradient" + layerIndex.ToString(CultureInfo.InvariantCulture);
-            svg.Append("<linearGradient id=\"").Append(gradientId).Append("\">");
-            svg.Append("<stop offset=\"0\" stop-color=\"").Append(SvgText.Colour(bar.Low)).Append("\"/>");
-            svg.Append("<stop offset=\"1\" stop-color=\"").Append(SvgText.Colour(bar.High)).Append("\"/></linearGradient>\n");
-            svg.Append("<rect x=\"").Append(SvgText.Number(bar.X)).Append("\" y=\"").Append(SvgText.Number(bar.Y))
-                .Append("\" width=\"").Append(SvgText.Number(LegendLayout.GradientWidth)).Append("\" height=\"")
-                .Append(SvgText.Number(LegendLayout.GradientHeight)).Append("\" fill=\"url(#").Append(gradientId).Append(")\"/>\n");
-        }
-
-        foreach (LegendSquare square in legend.Squares)
-        {
-            string fill = square.Colour == null ? SvgText.Colour(AttributeColouring.NoValueColour) : SvgText.Colour(square.Colour.Value);
-            svg.Append("<rect x=\"").Append(SvgText.Number(square.X)).Append("\" y=\"").Append(SvgText.Number(square.Y))
-                .Append("\" width=\"").Append(SvgText.Number(LegendLayout.SquareSide)).Append("\" height=\"")
-                .Append(SvgText.Number(LegendLayout.SquareSide)).Append("\" fill=\"").Append(fill)
-                .Append("\" stroke=\"").Append(SvgText.Colour(MapPainter.BorderColour)).Append("\"/>\n");
-        }
-
-        foreach (LegendText text in legend.Texts)
-        {
-            string colour = SvgText.Colour(text.Faint ? PngMapPainter.FaintTextColour : PngMapPainter.TextColour);
-            AppendText(svg, text.X, text.Top, text.Text, text.Size, text.Bold, colour, text.Anchor);
-        }
-
-        svg.Append("</g>\n");
-    }
-
-    // A line of text whose TOP is given (SVG places text by its baseline,
-    // about 0.8 of the font size below the top for ordinary fonts [inferred]).
-    private static void AppendText(StringBuilder svg, double x, double top, string text, double size, bool bold, string colour, TextAnchor anchor)
-    {
-        svg.Append("<text x=\"").Append(SvgText.Number(x)).Append("\" y=\"").Append(SvgText.Number(top + (size * 0.8)))
-            .Append("\" font-size=\"").Append(SvgText.Number(size)).Append("\" fill=\"").Append(colour).Append('"');
-        if (bold)
-        {
-            svg.Append(" font-weight=\"bold\"");
-        }
-
-        if (anchor == TextAnchor.End)
-        {
-            svg.Append(" text-anchor=\"end\"");
-        }
-
-        svg.Append('>').Append(SvgText.Escape(text)).Append("</text>\n");
     }
 }

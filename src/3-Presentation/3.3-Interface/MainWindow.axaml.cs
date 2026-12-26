@@ -34,7 +34,8 @@ public sealed partial class MainWindow : Window
     /// <summary>Provinces down in the demo map (100 x 50 = 5,000 provinces).</summary>
     public const int DemoRows = 50;
 
-    private readonly string? startupFile;
+    private string? startupFile;
+    private bool started;
 
     /// <summary>A window without file services (Open and Save are off): used by tests.</summary>
     public MainWindow()
@@ -102,6 +103,7 @@ public sealed partial class MainWindow : Window
 
     private void OnOpened(object? sender, EventArgs e)
     {
+        started = true;
         DemoMapShown = StartUpAsync(startupFile);
         MusicButtons.Player?.Start();
     }

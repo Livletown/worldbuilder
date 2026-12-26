@@ -1,7 +1,7 @@
 // LineDrawings.cs
 //
 // WHAT: the strokes of a drawn line (DrawnLine, 1.14): road, path, river,
-// sea route, great wall, cliff.
+// sea route, great wall, cliff, and the free line of the pen.
 //
 // UNITS: map units. Every width follows the line's Size (the usual width of a
 // mountain when it was drawn), so lines and symbols keep their proportions.
@@ -18,6 +18,9 @@ public static class LineDrawings
 {
     // Never more marks than this along one line (a tiny size on a very long line).
     private const double MostMarks = 5000;
+
+    // The width of a pen line, compared with a mountain: a little more than an outline.
+    private const double PenWidth = 0.03;
 
     /// <summary>The strokes of a line.</summary>
     /// <param name="line">The line.</param>
@@ -55,11 +58,45 @@ public static class LineDrawings
             case "cliff":
                 AddCliff(strokes, smooth, unit);
                 break;
+            case "pen":
+                strokes.Add(PenStroke(line, unit * PenWidth));
+                break;
             default:
                 break;
         }
 
         return strokes;
+    }
+
+    // An open line, or a closed shape filled with its colour. A shape in ink
+    // is filled with paper: solid ink would only be a blot.
+    private static InkStroke PenStroke(DrawnLine line, double width)
+    {
+        InkTone tone = ToneOf(line.Colour);
+        List<Position> curve = InkPen.Smooth(line.Points, line.Filled);
+        if (!line.Filled)
+        {
+            return new InkStroke(curve, width, InkTone.None, false, tone);
+        }
+
+        InkTone fill = tone == InkTone.Ink ? InkTone.Paper : tone;
+        return new InkStroke(curve, width, fill, true, tone);
+    }
+
+    /// <summary>What a pen colour is painted with.</summary>
+    /// <param name="colour">The colour's ID (PenColour), or null; one this app does not know gives ink.</param>
+    /// <returns>The tone.</returns>
+    public static InkTone ToneOf(string? colour)
+    {
+        return colour switch
+        {
+            "red" => InkTone.Roof,
+            "green" => InkTone.Foliage,
+            "blue" => InkTone.Water,
+            "gold" => InkTone.Gold,
+            "brown" => InkTone.Stone,
+            _ => InkTone.Ink,
+        };
     }
 
     // A river: thin at its source (the first point), wider towards its mouth.

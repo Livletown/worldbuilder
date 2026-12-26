@@ -79,8 +79,8 @@ public static class SvgMapWriter
         WriteDefinitions(svg, scene, settings, layout, provinceIds, decimals);
         svg.Append("<rect width=\"").Append(layout.Width).Append("\" height=\"").Append(layout.Height)
             .Append("\" fill=\"").Append(SvgText.Colour(MapPainter.BackgroundColour)).Append("\"/>\n");
-        SvgCartographyWriter? cartography = sheet == null ? null : new SvgCartographyWriter(svg, sheet, layout, decimals);
-        cartography?.WriteUnder();
+        SvgCartographyWriter? cartography = sheet == null ? null : new SvgCartographyWriter(svg, sheet, layout, decimals, scene.OwnPictures);
+        cartography?.WriteUnder(settings.ShowLegend);
 
         IReadOnlyList<string?> dates = settings.AllDates ? scene.AllDateIds() : new List<string?> { shownDateId };
         cartography?.PrepareOver(scene.ColouringAt(shownDateId) as ICityColouring, settings.ShowCityNames, dates.Count > 1);

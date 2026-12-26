@@ -191,7 +191,7 @@ public sealed partial class MainWindow
             AllowMultiple = false,
             FileTypeFilter = new List<FilePickerFileType> { FilePickerFileTypes.ImageAll },
         };
-        IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(options);
+        IReadOnlyList<IStorageFile> picked = await WhileFileWindowAsync(StorageProvider.OpenFilePickerAsync(options));
         if (picked.Count == 0)
         {
             return null;

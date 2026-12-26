@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.TerrainStyles;
 
@@ -30,8 +31,9 @@ public static class MapDecorator
     // How far apart ships and monsters are, compared with a mountain.
     private const double SeaSpacing = 5.5;
 
-    // What sails or swims in the open sea. Listed twice = twice as frequent.
+    // What sails or swims in the open sea, in each style. Listed twice = twice as frequent.
     private static readonly string[] SeaKinds = { "ship", "ship", "boat", "serpent", "whale", "kraken", "fish" };
+    private static readonly string[] MedievalSeaKinds = { "old-ship", "old-siren", "old-fish", "old-waves", "old-waves", "old-waves" };
 
     /// <summary>Drawings for the land: mountains, hills, woods, trees.</summary>
     /// <param name="land">The box round the land.</param>
@@ -39,8 +41,10 @@ public static class MapDecorator
     /// <param name="mountainSize">The usual width of a mountain, in map units.</param>
     /// <param name="existing">The drawings already there (cities included): nothing is put on them.</param>
     /// <param name="seed">Any number; the same one gives the same picture.</param>
+    /// <param name="style">The style of the symbols; the user's own pictures say nothing of mountains or ships, so they count as Engraved.</param>
     /// <returns>The new drawings (none when the land is full).</returns>
-    public static IReadOnlyList<DrawnSymbol> Land(BoundingBox land, Func<Position, bool> isLand, double mountainSize, IEnumerable<Drawing> existing, int seed)
+    public static IReadOnlyList<DrawnSymbol> Land(BoundingBox land, Func<Position, bool> isLand, double mountainSize, IEnumerable<Drawing> existing, int seed,
+        SymbolStyle style = SymbolStyle.Engraved)
     {
         ArgumentNullException.ThrowIfNull(isLand);
         ArgumentNullException.ThrowIfNull(existing);
@@ -61,11 +65,18 @@ public static class MapDecorator
             return SmoothNoise.Plane(key + 2, place.X / (swing * 0.6), place.Y / (swing * 0.6));
         }
 
+        // Blue shapes drawn with the pen are lakes: no tree grows in them.
+        List<DrawnLine> lakes = drawn.OfType<DrawnLine>().Where(line => line.Filled && line.Colour == PenColour.Blue).ToList();
+        bool IsDryLand(Position place)
+        {
+            return isLand(place) && !lakes.Exists(lake => PolygonMath.Contains(new[] { lake.Points }, place));
+        }
+
         // A mountain needs land under both ends of its foot; and no symbol hides a text.
         bool Fits(Position place, double half)
         {
-            return isLand(new Position(place.X - half, place.Y)) && isLand(new Position(place.X + half, place.Y))
-                && isLand(new Position(place.X, place.Y - half)) && !IsInside(texts, place);
+            return IsDryLand(new Position(place.X - half, place.Y)) && IsDryLand(new Position(place.X + half, place.Y))
+                && IsDryLand(new Position(place.X, place.Y - half)) && !IsInside(texts, place);
         }
 
         List<DrawnSymbol> added = new List<DrawnSymbol>();
@@ -83,10 +94,11 @@ public static class MapDecorator
             drawn.AddRange(scatter.Placed);
         }
 
-        Spread(new[] { "mountain" }, 1.1, place => FromCrest(place) < 0.1, 0.5);
-        Spread(new[] { "hill" }, 0.8, place => FromCrest(place) < 0.24, 0.4);
-        Spread(new[] { "wood", "wood", "fir-wood" }, 0.9, place => Wood(place) > 0.3, 0.45);
-        Spread(new[] { "tree", "tree", "fir" }, 0.12, place => Wood(place) > -0.1, 0.2);
+        bool old = style == SymbolStyle.Medieval;
+        Spread(new[] { old ? "old-mountain" : "mountain" }, 1.1, place => FromCrest(place) < 0.1, 0.5);
+        Spread(new[] { old ? "old-hills" : "hill" }, 0.8, place => FromCrest(place) < 0.24, 0.4);
+        Spread(old ? new[] { "old-wood" } : new[] { "wood", "wood", "fir-wood" }, 0.9, place => Wood(place) > 0.3, 0.45);
+        Spread(old ? new[] { "old-tree" } : new[] { "tree", "tree", "fir" }, 0.12, place => Wood(place) > -0.1, 0.2);
         return added;
     }
 
@@ -96,17 +108,21 @@ public static class MapDecorator
     /// <param name="mountainSize">The usual width of a mountain, in map units.</param>
     /// <param name="existing">The drawings already there: nothing is put near them, and there is one compass at most.</param>
     /// <param name="seed">Any number; the same one gives the same picture.</param>
+    /// <param name="style">The style of the symbols; the user's own pictures say nothing of mountains or ships, so they count as Engraved.</param>
     /// <returns>The new drawings (none when there is no room).</returns>
-    public static IReadOnlyList<DrawnSymbol> Sea(BoundingBox sheet, Func<Position, bool> isLand, double mountainSize, IEnumerable<Drawing> existing, int seed)
+    public static IReadOnlyList<DrawnSymbol> Sea(BoundingBox sheet, Func<Position, bool> isLand, double mountainSize, IEnumerable<Drawing> existing, int seed,
+        SymbolStyle style = SymbolStyle.Engraved)
     {
         ArgumentNullException.ThrowIfNull(isLand);
         ArgumentNullException.ThrowIfNull(existing);
+        bool old = style == SymbolStyle.Medieval;
+        string[] kinds = old ? MedievalSeaKinds : SeaKinds;
         bool hasCompass = false;
         List<BoundingBox> taken = new List<BoundingBox>();
         foreach (Drawing drawing in existing)
         {
             taken.Add(drawing.Box);
-            hasCompass = hasCompass || (drawing is DrawnSymbol symbol && symbol.Kind == "compass");
+            hasCompass = hasCompass || (drawing is DrawnSymbol symbol && symbol.Kind is "compass" or "old-rose");
         }
 
         List<(Position Place, double Room)> places = FreePlaces(sheet, isLand, taken, mountainSize);
@@ -120,7 +136,7 @@ public static class MapDecorator
                 widest = candidate.Room > widest.Room ? candidate : widest;
             }
 
-            SymbolKind compass = SymbolKind.Find("compass")!;
+            SymbolKind compass = SymbolKind.Find(old ? "old-rose" : "compass")!;
             double size = Math.Min(compass.Size * mountainSize, widest.Room * 1.7);
             if (size > mountainSize * 1.5)
             {
@@ -135,7 +151,7 @@ public static class MapDecorator
             (Position place, double room) = places[index];
             places[index] = places[^1];
             places.RemoveAt(places.Count - 1);
-            SymbolKind kind = SymbolKind.Find(SeaKinds[random.NextInt(SeaKinds.Length)])!;
+            SymbolKind kind = SymbolKind.Find(kinds[random.NextInt(kinds.Length)])!;
             double size = kind.Size * mountainSize * random.NextBetween(0.9, 1.1);
             if (room > size * 0.75 && IsFarFrom(added, place, mountainSize * SeaSpacing))
             {

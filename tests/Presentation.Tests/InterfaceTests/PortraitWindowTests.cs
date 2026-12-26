@@ -187,7 +187,7 @@ public sealed class PortraitWindowTests
             files.Saved["/maps/b.map.json"] = new MapWithImage(files.Saved["/maps/a.map.json"].Map, null);
             Run(window.OpenFileAsync("/maps/b.map.json"));
             Assert.Null(window.Session!.PortraitOf("ch-1"));
-            Assert.Contains("1 picture (flag or portrait) was not found", window.FindControl<TextBlock>("MessageText")!.Text);
+            Assert.Contains("1 picture was not found", window.FindControl<TextBlock>("MessageText")!.Text);
         }
         finally
         {

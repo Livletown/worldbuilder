@@ -68,7 +68,7 @@ public sealed partial class MainWindow
             AllowMultiple = false,
             FileTypeFilter = new List<FilePickerFileType> { AnyMapType, FilePickerFileTypes.All },
         };
-        IReadOnlyList<IStorageFile> picked = await StorageProvider.OpenFilePickerAsync(options);
+        IReadOnlyList<IStorageFile> picked = await WhileFileWindowAsync(StorageProvider.OpenFilePickerAsync(options));
         string? path = picked.Count == 0 ? null : picked[0].TryGetLocalPath();
         if (path != null)
         {

@@ -66,6 +66,12 @@ public sealed partial class CartographyPainter
     /// <summary>What is painted.</summary>
     public CartographySheet Sheet { get; }
 
+    /// <summary>The longest side of the user's own symbol pictures kept in memory, in pixels: a map in a large exported picture needs more than a portrait.</summary>
+    public const int LargestOwnPicture = 1024;
+
+    /// <summary>The user's own pictures, for the symbols that show one; null when there are none.</summary>
+    public PortraitPictures? OwnPictures { get; set; }
+
     /// <summary>How many symbols the last picture drew (for tests and speed reports).</summary>
     public int LastSymbolCount { get; private set; }
 

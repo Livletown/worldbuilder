@@ -220,4 +220,31 @@ public static class SvgText
         taken.Add(unique);
         return unique;
     }
+
+    /// <summary>Writes one line of text.</summary>
+    /// <param name="svg">Where to write.</param>
+    /// <param name="x">Its left end (or right end, see anchor).</param>
+    /// <param name="foot">The line its letters stand on (about 0.8 of the font size below their top for ordinary fonts [inferred]).</param>
+    /// <param name="text">The words.</param>
+    /// <param name="size">The font size.</param>
+    /// <param name="bold">True for bold.</param>
+    /// <param name="colour">The colour, as SVG writes it.</param>
+    /// <param name="anchor">Which end x gives.</param>
+    public static void AppendLine(StringBuilder svg, double x, double foot, string text, double size, bool bold, string colour, TextAnchor anchor)
+    {
+        ArgumentNullException.ThrowIfNull(svg);
+        svg.Append("<text x=\"").Append(Number(x)).Append("\" y=\"").Append(Number(foot))
+            .Append("\" font-size=\"").Append(Number(size)).Append("\" fill=\"").Append(colour).Append('"');
+        if (bold)
+        {
+            svg.Append(" font-weight=\"bold\"");
+        }
+
+        if (anchor == TextAnchor.End)
+        {
+            svg.Append(" text-anchor=\"end\"");
+        }
+
+        svg.Append('>').Append(Escape(text)).Append("</text>\n");
+    }
 }

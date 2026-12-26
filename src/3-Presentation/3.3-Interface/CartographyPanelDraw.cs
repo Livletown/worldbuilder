@@ -1,7 +1,8 @@
 // CartographyPanelDraw.cs
 //
 // WHAT: the part of the Cartography panel for drawing symbols and lines: the
-// symbols in groups, the kinds of lines, and the size, density and brush.
+// kinds of lines, the pen, and the size, density and brush. The symbols
+// themselves are laid out in CartographyPanelStyles.cs.
 
 using System.Collections.Generic;
 using Avalonia.Controls;
@@ -21,12 +22,27 @@ public sealed partial class CartographyPanel
     private readonly SliderRow sizeRow = new SliderRow("Size", 0.3, 3, 0.1, AsPercent) { Value = 1 };
     private readonly SliderRow densityRow = new SliderRow("Density", 0.4, 2, 0.1, AsPercent) { Value = 1 };
     private readonly SliderRow brushRow = new SliderRow("Brush", 10, 200, 5, pixels => pixels.ToString("0"));
+    private readonly List<SymbolTile> colourTiles = new List<SymbolTile>();
+    private readonly StackPanel penPart = new StackPanel { Spacing = 4 };
+    private readonly CheckBox penFilled = new CheckBox { Content = "Filled" };
     private Control fillInfo = null!;
 
     /// <summary>The buttons of the symbols (for tests).</summary>
     internal IReadOnlyList<SymbolTile> SymbolTiles
     {
         get { return symbolTiles; }
+    }
+
+    /// <summary>The colours of the pen (for tests).</summary>
+    internal IReadOnlyList<SymbolTile> PenColours
+    {
+        get { return colourTiles; }
+    }
+
+    /// <summary>The pen's "Filled" box (for tests).</summary>
+    internal CheckBox PenFilled
+    {
+        get { return penFilled; }
     }
 
     private Control MakeDrawPart()
@@ -36,8 +52,10 @@ public sealed partial class CartographyPanel
         densityRow.Changed += (sender, e) => GiveOptions();
         brushRow.Changed += (sender, e) => GiveOptions();
 
-        AddSymbolTiles();
+        AddSymbolPart();
+        ShowStyle(SymbolStyle.Engraved);
         AddLineTiles();
+        AddPenPart();
         fillInfo = InfoButton.Line("Shift+click: all alike",
             "Shift+click fills every province with the same value in the map mode shown. Example: show your terrain map mode, pick the trees, and Shift+click one forest: all the forests are filled.", 0.75);
         StackPanel part = new StackPanel { Spacing = 6 };
@@ -47,32 +65,29 @@ public sealed partial class CartographyPanel
         part.Children.Add(fillInfo);
         part.Children.Add(symbolPart);
         part.Children.Add(linePart);
+        part.Children.Add(penPart);
         return part;
     }
 
-    private void AddSymbolTiles()
+    private void AddPenPart()
     {
-        symbolPart.Children.Add(InfoButton.Beside(Title("Symbols"), "Ctrl+click (Cmd+click on a Mac) takes several symbols: the brush and Fill then mix them, for example trees and firs."));
-        (SymbolGroup Group, string Name)[] groups =
+        penPart.Children.Add(Title("Colour"));
+        WrapPanel colours = new WrapPanel();
+        foreach (PenColour colour in PenColour.All)
         {
-            (SymbolGroup.Relief, "Relief"), (SymbolGroup.Plants, "Plants"), (SymbolGroup.Places, "Places"),
-            (SymbolGroup.Beasts, "Beasts"), (SymbolGroup.Sea, "Sea"), (SymbolGroup.Ornaments, "Ornaments"),
-        };
-        foreach ((SymbolGroup group, string name) in groups)
-        {
-            symbolPart.Children.Add(new TextBlock { Text = name, Opacity = 0.75 });
-            WrapPanel tiles = new WrapPanel();
-            foreach (SymbolKind kind in SymbolKind.Of(group))
+            SymbolTile tile = new SymbolTile(colour, ink) { IsChecked = colour == PenColour.All[0] };
+            tile.Click += (sender, e) =>
             {
-                SymbolTile tile = new SymbolTile(kind, ink);
-                tile.AddHandler(PointerPressedEvent, OnSymbolPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
-                tile.Click += (sender, e) => OnSymbolClick(tile);
-                symbolTiles.Add(tile);
-                tiles.Children.Add(tile);
-            }
-
-            symbolPart.Children.Add(tiles);
+                Check(colourTiles, new HashSet<string> { tile.KindId });
+                GiveOptions();
+            };
+            colourTiles.Add(tile);
+            colours.Children.Add(tile);
         }
+
+        penPart.Children.Add(colours);
+        penFilled.Click += (sender, e) => GiveOptions();
+        penPart.Children.Add(InfoButton.Beside(penFilled, "Closes what you draw and fills it with the colour. With Ink, it is filled with paper and hides the map under it. Symbols and texts always stay on top."));
     }
 
     private void AddLineTiles()
@@ -99,7 +114,8 @@ public sealed partial class CartographyPanel
         bool spreads = action == CartographyAction.Brush || action == CartographyAction.Fill;
         symbolPart.IsVisible = spreads || action == CartographyAction.Stamp;
         linePart.IsVisible = action == CartographyAction.Line;
-        sizeRow.IsVisible = symbolPart.IsVisible || linePart.IsVisible;
+        penPart.IsVisible = action == CartographyAction.Pen;
+        sizeRow.IsVisible = symbolPart.IsVisible || linePart.IsVisible || penPart.IsVisible;
         densityRow.IsVisible = spreads;
         brushRow.IsVisible = action == CartographyAction.Brush || action == CartographyAction.Erase;
         fillInfo.IsVisible = action == CartographyAction.Fill;
@@ -112,14 +128,14 @@ public sealed partial class CartographyPanel
         {
             if (tile.IsChecked == true)
             {
-                kinds.Add(SymbolKind.Find(tile.KindId)!);
+                kinds.Add(tile.Kind!);
             }
         }
 
-        if (kinds.Count > 0)
-        {
-            options.Kinds = kinds;
-        }
+        options.Kinds = kinds;
+        options.Symbols = shownStyle;
+        options.PenColourId = colourTiles.Find(tile => tile.IsChecked == true)?.KindId ?? options.PenColourId;
+        options.PenFilled = penFilled.IsChecked == true;
 
         SymbolTile? line = lineTiles.Find(tile => tile.IsChecked == true);
         options.LineKindId = line?.KindId ?? options.LineKindId;

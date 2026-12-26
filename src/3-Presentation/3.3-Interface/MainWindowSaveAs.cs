@@ -151,7 +151,7 @@ public sealed partial class MainWindow
             FileTypeChoices = new List<FilePickerFileType> { OneFileType, TextType, CompressedType },
             ShowOverwritePrompt = true,
         };
-        SaveFilePickerResult result = await StorageProvider.SaveFilePickerWithResultAsync(options);
+        SaveFilePickerResult result = await WhileFileWindowAsync(StorageProvider.SaveFilePickerWithResultAsync(options));
         if (result.File == null)
         {
             return false; // the user cancelled

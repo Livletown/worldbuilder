@@ -52,4 +52,5 @@ public enum InkTone
 /// <param name="Width">The line's width in the same units; 0 for a shape without a line round it.</param>
 /// <param name="Fill">What the shape is filled with (None: only a line).</param>
 /// <param name="Closed">True when the line goes back to its first point.</param>
-public sealed record InkStroke(IReadOnlyList<Position> Points, double Width, InkTone Fill, bool Closed);
+/// <param name="Line">The colour of the line: ink, unless a scribe took a coloured one.</param>
+public sealed record InkStroke(IReadOnlyList<Position> Points, double Width, InkTone Fill, bool Closed, InkTone Line = InkTone.Ink);
