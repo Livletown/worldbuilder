@@ -17,7 +17,7 @@
 //   - Law: its law of succession (format 1.36, SuccessionLaw.cs), or none.
 //     "Next holder" starts from it, and "Succession risks" judges by it;
 //   - NumbersNames: whether holders of the same name are numbered, Harold I
-//     and Harold II (format 1.39, RegnalNumbers.cs). NumbersNamesChoice is
+//     and Harold II (format 1.38, RegnalNumbers.cs). NumbersNamesChoice is
 //     what the user decided, null for the usual: rulers are, others are not.
 //
 // WHY EACH STATE HAS ITS OWN FUNCTIONS (the project owner's choice A5):
@@ -143,7 +143,7 @@ public sealed record StateFunction
 
     /// <summary>
     /// The user's own choice to number holders of the same name or not
-    /// (format 1.39); null for the usual (see <see cref="NumbersNamesUsually"/>).
+    /// (format 1.38); null for the usual (see <see cref="NumbersNamesUsually"/>).
     /// </summary>
     public bool? NumbersNamesChoice { get; init; }
 

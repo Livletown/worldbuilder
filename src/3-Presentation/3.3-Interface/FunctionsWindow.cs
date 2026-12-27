@@ -10,7 +10,7 @@
 //   - on the right, the chosen function: its name, seats and "Head of
 //     state" ("Parliament view..." too for several seats), its law
 //     of succession (format 1.36), whether holders of the same name are
-//     numbered (format 1.39, FunctionsWindowNumbers.cs), then a
+//     numbered (format 1.38, FunctionsWindowNumbers.cs), then a
 //     TABLE of its holders, one line each, that can be searched by name,
 //     narrowed to the years between two numbers, and sorted by clicking
 //     a column title (FunctionsWindowHolders.cs);

@@ -1,7 +1,7 @@
-# Report: version 0.92.0, numbers of rulers (28 December 2026)
+# Report: version 0.91.0, numbers of rulers (28 December 2026)
 
 The project owner's request: "add a numbering system (Harold I, Harold II etc)".
-File format 1.39.
+File format 1.38.
 
 ## What was built
 - Rulers who share a name are numbered by the app, in the order of time: Harold I,
@@ -30,8 +30,9 @@ File format 1.39.
   lists and on the map.
 - Rulers are numbered, other offices are not until the tick is set. A head of state
   of three seats or more is an assembly, and is not numbered either.
-- Only the name before the dynasty or before a small word ("of", "de", "von"...)
-  must be the same.
+- Only the name before the dynasty, a nickname or a small word ("of", "de",
+  "von"...) must be the same. John Paul is not a John, and Harold Godwinson is a
+  Harold only when Godwinson is his dynasty.
 
 ## What is not done
 - A ruler cannot take another name on the throne (a pope, Edward VII who was
@@ -39,6 +40,15 @@ File format 1.39.
 - The numbers do not go on from one state to the next when an office begins again
   elsewhere: set the first number by hand, the others follow.
 - Generated heirs in a preview have no number before they are appointed.
+
+## Review
+A separate review, without the writer's context, found no lost data and no crash.
+Fixed: the mouse wheel could change a number (the list became a menu); the table
+sorted by the number of another throne; a nickname typed in the name, or a second
+name after a typed number, broke the count; a table of 3,000 holders was slow; a
+number set by hand was lost with the first of two reigns; the ancestors in the
+window of families had no number; the tick did not follow the seats before
+Save; a parliament put Harold IX before Harold V.
 
 ## What to try in the app
 1. File > Demo map, World > States..., Valmere, Offices...: Aldric I “The Old” is

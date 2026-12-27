@@ -1,6 +1,6 @@
 // RegnalNumberFileTests.cs
 //
-// WHAT: the numbers of rulers in map files (format 1.39): "numbersNames" of an
+// WHAT: the numbers of rulers in map files (format 1.38): "numbersNames" of an
 // office and "regnalNumber" of a holding are read and saved back the same, left
 // out while the user has set nothing, and refused when they make no sense.
 
@@ -21,7 +21,7 @@ public sealed class RegnalNumberFileTests
             "functions": [ { "id": "fn-king", "state": "st-france", "name": "King", "head": trueOFFICE } ],
             "holdings": [ { "id": "hd-1", "character": "ch-1", "function": "fn-king", "start": 1000HOLDING } ],
             """.Replace("OFFICE", inOffice).Replace("HOLDING", inHolding);
-        return MinimalFiles.Triangle.Replace("\"formatVersion\": \"1.0\",", "\"formatVersion\": \"1.39\",\n" + body);
+        return MinimalFiles.Triangle.Replace("\"formatVersion\": \"1.0\",", "\"formatVersion\": \"1.38\",\n" + body);
     }
 
     [Fact]

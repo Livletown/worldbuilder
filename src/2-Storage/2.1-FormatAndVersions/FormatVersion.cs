@@ -65,10 +65,12 @@ public readonly record struct FormatVersion(int Major, int Minor)
     /// "longName" of states, and "stateNames" and "overlordNames" of "look",
     /// 0.83.0 (1.35) the optional character "nickname", 0.87.0 (1.36) the
     /// optional function "succession" (its law of succession), 0.90.0 (1.37)
-    /// the optional "societies" (the countries of the election simulator);
+    /// the optional "societies" (the countries of the election simulator),
+    /// 0.91.0 (1.38) the optional function "numbersNames" and holding
+    /// "regnalNumber" (Harold I, Harold II);
     /// older files are read unchanged).
     /// </summary>
-    public static readonly FormatVersion Current = new FormatVersion(1, 37);
+    public static readonly FormatVersion Current = new FormatVersion(1, 38);
 
     /// <summary>Reads a version written as "major.minor".</summary>
     /// <param name="text">For example "1.0". Both parts must be whole numbers, 0 or more.</param>

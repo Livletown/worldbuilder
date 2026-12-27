@@ -13,7 +13,7 @@
 // function may also hold a "parliament" object (format 1.24): how its
 // parliament view looks (ParliamentJson.cs), and a "succession" object
 // (format 1.36): its law of succession (SuccessionJson.cs).
-// Since format 1.39, "numbersNames" (true or false) says whether holders of the
+// Since format 1.38, "numbersNames" (true or false) says whether holders of the
 // same name are numbered, Harold I and Harold II; left out while the user has not
 // chosen. In a holding, "regnalNumber" is the number set by hand: 2 for
 // Harold II, 0 for no number; left out when the app counts (RegnalNumbers.cs).

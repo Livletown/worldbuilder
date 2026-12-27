@@ -90,13 +90,21 @@ public sealed class RegnalNumbersTests
     {
         CharacterBook book = WithNumber(Kings("Harold", "Harold", "Harold"), "hd-1", 4);
         Assert.Equal(new[] { "Harold I", "Harold IV", "Harold V" }, Names(book));
-        Assert.Equal(4, RegnalNumbers.SetByHand(book, "ch-1", King));
+        Assert.Equal(new Dictionary<string, int> { ["ch-1"] = 4 }, RegnalNumbers.SetByHand(book, King));
 
         // 0: a usurper whom nobody counts. A single name may be given its I.
         Assert.Equal(new[] { "Harold I", "Harold", "Harold II" }, Names(WithNumber(book, "hd-1", 0)));
         Assert.Equal(new[] { "Harold I" }, Names(WithNumber(Kings("Harold"), "hd-0", 1)));
         Assert.Equal(new[] { "Harold", "Harold" }, Names(WithNumber(Kings("Harold", "Harold"), "hd-1", 0)));
         Assert.Throws<ArgumentOutOfRangeException>(() => new Holding("hd-1", "ch-1", King) { RegnalNumber = -1 });
+    }
+
+    [Fact]
+    public void A_number_set_by_hand_follows_to_a_second_reign()
+    {
+        CharacterBook book = WithNumber(Kings("Harold", "Edwin"), "hd-0", 6);
+        book = new AddHoldingCommand(Reign("hd-again", "ch-0", 1050)).Apply(book).Book!;
+        Assert.Equal(new[] { "Edwin", "Harold VI" }, Names(book.WithoutHolding("hd-0")));
     }
 
     [Fact]
@@ -126,6 +134,7 @@ public sealed class RegnalNumbersTests
         Assert.Equal("James VI and I", book.WholeNameOf(james));
         Assert.Equal("James II", book.WholeNameOf(book.Find("ch-7")!));
         Assert.Equal("James 6", book.SortNameOf(james));
+        Assert.Equal("James 1", book.SortNameOf(james, "fn-england"));
     }
 
     [Fact]
@@ -167,6 +176,11 @@ public sealed class RegnalNumbersTests
     [InlineData("Abd al-Rahman", "Abd al-Rahman", null, "")]
     [InlineData("Henry C", "Henry C", null, "")]
     [InlineData("X", "X", null, "")]
+    [InlineData("Harold \"The Bold\"", "Harold", null, "\"The Bold\"")]
+    [InlineData("Harold II “The Bold”", "Harold", 2, "“The Bold”")]
+    [InlineData("Harold II Godwinson", "Harold", 2, "Godwinson")]
+    [InlineData("Harold Godwinson", "Harold Godwinson", null, "")]
+    [InlineData("Malcolm X Little", "Malcolm X Little", null, "")]
     [InlineData("The Raven", "The Raven", null, "")]
     [InlineData("Karling", "Karling", null, "")]
     [InlineData("", "", null, "")]

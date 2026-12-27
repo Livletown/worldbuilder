@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.37
+# Worldbuilder map file format, version 1.38
 
 A map is a JSON text, readable in any text editor (design decision 8). It is
 kept in one of three kinds of files (section 5): alone in a `.map.json` file,
@@ -543,11 +543,11 @@ other field is written only when it differs from the usual value.
   function naming a state that does not exist, are kept and ignored (an
   older app may have removed the person or the state).
 - Unknown fields inside a function or a holding are kept.
-- `numbersNames` (since 1.39, optional, in a function): `true` when holders of
+- `numbersNames` (since 1.38, optional, in a function): `true` when holders of
   the same name are numbered (Harold I, Harold II), `false` when not. Left out
   while the user has not chosen: they are for a head of state of one or two
   seats. The numbers themselves are never saved: the app counts them.
-- `regnalNumber` (since 1.39, optional, in a holding): the number set by hand
+- `regnalNumber` (since 1.38, optional, in a holding): the number set by hand
   for this holder's name, from 1 to 3999, or 0 for none (not counted at
   all). For someone with several holdings of one function, the first one that
   has the field decides.
@@ -912,7 +912,7 @@ layer was never used.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.37`), even after opening
+- An app always saves in its own version (today `1.38`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -1021,11 +1021,14 @@ layer was never used.
   succession); a 1.35 app keeps it as an unknown field, unchanged.
   1.37 (0.90.0) adds the optional top-level `societies` (the election
   simulator); a 1.36 app keeps them as an unknown field, unchanged.
+  1.38 (0.91.0) adds the optional function `numbersNames` and the optional
+  holding `regnalNumber` (Harold I, Harold II); a 1.37 app keeps them as unknown
+  fields, unchanged, and shows no numbers.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.37) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.38) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

@@ -7,7 +7,7 @@
 //   - CharacterId, FunctionId: who and what;
 //   - Start, End: numbers on the same scale as the history dates' numbers
 //     (like a birth, CharacterDate.cs); either may be missing;
-//   - RegnalNumber (format 1.39): the number set by hand for the holder's name, 2
+//   - RegnalNumber (format 1.38): the number set by hand for the holder's name, 2
 //     for "Harold II", 0 for none; null when the app counts (RegnalNumbers.cs).
 //
 // THE RULES OF TIME (the same as LifeSpan.cs, so the app is consistent):

@@ -1,7 +1,7 @@
 // FunctionsWindowNumbers.cs (subset 3.3 Interface)
 //
 // WHAT: the part of the Functions window ("partial class") for the numbers of
-// rulers who share a name, Harold I and Harold II (format 1.39,
+// rulers who share a name, Harold I and Harold II (format 1.38,
 // RegnalNumbers.cs in subset 1.9 counts them):
 //   - the tick "Number same names" of an office, saved with its other fields;
 //   - in the table, a button on each line that opens a menu: "Automatic" (the
@@ -83,10 +83,10 @@ public sealed partial class FunctionsWindow
             Content = UiIcon.WordsWithArrow(NumberInWords(set), "Down"),
             Padding = new Thickness(6, 0),
             HorizontalAlignment = HorizontalAlignment.Stretch,
+            Flyout = MakeNumberMenu(function, holder.Id, set),
         };
         ToolTip.SetTip(button, "Automatic: the app counts the holders of the same name, and a name held once has no number. "
             + "Choose a number to correct it: the next ones count on from there. No number: not counted at all.");
-        button.Click += (sender, e) => MakeNumberMenu(function, holder.Id, set).ShowAt(button);
         return button;
     }
 
@@ -95,23 +95,28 @@ public sealed partial class FunctionsWindow
         return number == null ? Automatic : number == 0 ? NoNumber : RomanNumbers.Write(number.Value);
     }
 
+    // The menu of one line, filled each time it opens (see the file header).
     private MenuFlyout MakeNumberMenu(StateFunction function, string characterId, int? now)
     {
-        List<int?> choices = new List<int?> { null };
-        for (int number = 0; number <= Math.Max(LargestOffered, now ?? 0); number++)
-        {
-            choices.Add(number);
-        }
-
         MenuFlyout menu = new MenuFlyout();
-        foreach (int? choice in choices)
+        menu.Opening += (sender, e) =>
         {
-            MenuItem item = new MenuItem { Header = NumberInWords(choice), FontWeight = choice == now ? FontWeight.Bold : FontWeight.Normal };
-            item.Click += (sender, e) => SetNumber(function, characterId, choice);
-            menu.Items.Add(item);
-        }
-
+            menu.Items.Clear();
+            menu.Items.Add(MakeNumberItem(function, characterId, null, now));
+            for (int number = 0; number <= Math.Max(LargestOffered, now ?? 0); number++)
+            {
+                menu.Items.Add(MakeNumberItem(function, characterId, number, now));
+            }
+        };
         return menu;
+    }
+
+    // One choice of the menu; the one in use is in bold.
+    private MenuItem MakeNumberItem(StateFunction function, string characterId, int? choice, int? now)
+    {
+        MenuItem item = new MenuItem { Header = NumberInWords(choice), FontWeight = choice == now ? FontWeight.Bold : FontWeight.Normal };
+        item.Click += (sender, e) => SetNumber(function, characterId, choice);
+        return item;
     }
 
     // Writes a number on every time in office of one person (see the file header).

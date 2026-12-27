@@ -146,7 +146,7 @@ public sealed partial class GenerateFamiliesWindow
     }
 
     // "Edwin (1034 – 1090), married 1055 Wenna (1036 – 1080) of House Beorning (they share a grandparent)".
-    private static string Describe(FamilySet set, Character person, Dictionary<string, int?> kinships, HashSet<string> joined)
+    private string Describe(FamilySet set, Character person, Dictionary<string, int?> kinships, HashSet<string> joined)
     {
         string text = WithYears(person)
             + (person.OutOfWedlock ? ", born out of wedlock" : "")
