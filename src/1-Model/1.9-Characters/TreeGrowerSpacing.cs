@@ -32,6 +32,10 @@ internal sealed partial class TreeGrower
     // few hundred people; most trees settle sooner (SmallMove).
     private const int MaxSweeps = 80;
 
+    // Between two steps, the places only serve to choose where the next
+    // people go: a rough spacing is enough, and keeps a tree of many steps fast.
+    private const int RoughSweeps = 6;
+
     // When nobody moves more than this in a sweep (in box widths), the places have settled.
     private const double SmallMove = 0.002;
 
@@ -75,8 +79,8 @@ internal sealed partial class TreeGrower
         }
     }
 
-    // Spaces every row (see the file header).
-    private void Space()
+    // Spaces every row (see the file header), with at most this many sweeps.
+    private void Space(int maxSweeps)
     {
         List<Family> families = FindFamilies();
         List<List<Person>> down = new List<List<Person>>();
@@ -98,7 +102,7 @@ internal sealed partial class TreeGrower
 
         families.ForEach(family => family.FindMiddles());
         double moved = double.MaxValue;
-        for (int sweep = 0; sweep < MaxSweeps && moved > SmallMove; sweep++)
+        for (int sweep = 0; sweep < maxSweeps && moved > SmallMove; sweep++)
         {
             moved = 0;
             foreach (List<Person> row in down)

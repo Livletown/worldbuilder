@@ -19,7 +19,7 @@ It starts around one person. Then nobody leaves unless you ask:
 | Click the - on a person | The people reached through them are hidden |
 | Click a person | They are selected: their frame and their lines are stronger |
 | Double-click a person | Their [character sheet](characters.md), beside the tree |
-| **Go to...** | The person chosen is added, with the relatives in between. With no family tie, a new tree starts |
+| **Go to...** | The person chosen is added, with the relatives in between. With no family tie, or no room left, a new tree starts |
 | **Start from here** | A new tree around the person selected |
 | **Back** | The tree before the last of these |
 

@@ -58,11 +58,21 @@ public static class DirectRelatives
         }
 
         // Parents and children are noted first, so that a person who is both
-        // (a child of a brother and sister, for example) is not taken twice;
-        // the order of the list is made by the sort at the end.
+        // (a son who also has a child with his mother, for example) is taken as a
+        // parent or a child, from both sides; the order of the list is made by the sort at the end.
         Add(person.FatherId, RelativeKind.Parent);
         Add(person.MotherId, RelativeKind.Parent);
         List<Character> birthChildren = book.ChildrenOf(characterId, false);
+        foreach (Character child in birthChildren)
+        {
+            Add(child.Id, RelativeKind.Child);
+        }
+
+        foreach (Character child in book.ChildrenOf(characterId, true))
+        {
+            Add(child.Id, RelativeKind.Child);
+        }
+
         foreach (Marriage marriage in book.MarriagesOf(characterId))
         {
             Add(marriage.OtherThan(characterId), RelativeKind.Partner);
@@ -72,16 +82,6 @@ public static class DirectRelatives
         {
             Add(child.FatherId, RelativeKind.Partner);
             Add(child.MotherId, RelativeKind.Partner);
-        }
-
-        foreach (Character child in birthChildren)
-        {
-            Add(child.Id, RelativeKind.Child);
-        }
-
-        foreach (Character child in book.ChildrenOf(characterId, true))
-        {
-            Add(child.Id, RelativeKind.Child);
         }
 
         foreach (string adoptiveId in person.AdoptiveParentIds)

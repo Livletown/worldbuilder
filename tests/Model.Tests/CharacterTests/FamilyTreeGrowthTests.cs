@@ -185,6 +185,11 @@ public sealed class FamilyTreeGrowthTests
         GrownTree full = new FamilyTreeGrowth("top").With(TreeStepKind.Open, "top").Build(new CharacterBook(crowd, new List<Marriage>()), 0, 0);
         Assert.True(full.Tree.CutShort);
         Assert.Equal(1000, full.Tree.Boxes.Count);
+
+        // Folded: there is room again, and nothing to warn about.
+        GrownTree folded = new FamilyTreeGrowth("top").With(TreeStepKind.Open, "top").With(TreeStepKind.Fold, "top")
+            .Build(new CharacterBook(crowd, new List<Marriage>()), 0, 0);
+        Assert.False(folded.Tree.CutShort);
     }
 
     // Generations of about 60 people: each one born of a couple of the generation before, and couples between them.

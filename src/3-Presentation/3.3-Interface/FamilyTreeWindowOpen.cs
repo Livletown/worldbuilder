@@ -4,10 +4,10 @@
 // is needed now that the window does not block the main window
 // (ToolWindows.cs):
 //   - FindOpen: the family tree window already open for this map, if any;
-//   - ShowPerson and ShowHouse: the open window asked again for a person
-//     or a lineage switches to the family tree or the house view and is
-//     shows them: a person is added to the tree already drawn when a
-//     family tie leads to them (GoToPerson);
+//   - ShowPerson and ShowHouse: the open window asked for a person or a
+//     lineage switches to the family tree or the house view. A person is
+//     added to the tree already drawn when a family tie leads to them
+//     (GoToPerson); the house view is drawn around the lineage;
 //   - FollowDateShown: the ages are given at the date shown in the main
 //     window, which can now change while the tree is open, so the tree is
 //     drawn again then. (Changes of the characters are followed since the

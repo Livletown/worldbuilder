@@ -10,7 +10,7 @@
 //     (the Characters window);
 //   - "Go to..." (and "Family tree..." in the Characters window) adds the
 //     person with the relatives in between; only someone tied to nobody
-//     shown starts a new tree;
+//     shown, or too far for the tree's 1,000 people, starts a new tree;
 //   - "Start from here" draws a new tree around the person selected;
 //   - "Back" returns to the tree before each of these.
 //
@@ -41,6 +41,8 @@ public sealed partial class FamilyTreeWindow
     private readonly Stack<(FamilyTreeGrowth Growth, string SelectedId)> before = new Stack<(FamilyTreeGrowth Growth, string SelectedId)>();
     private readonly Button startHereButton = new Button { Content = "Start from here" };
     private FamilyTreeGrowth growth;
+    private GrownTree? lastBuilt;
+    private (FamilyTreeGrowth Growth, CharacterBook Book, int Up, int Down)? lastBuiltFrom;
     private FamilyTreeDrawing? drawnPeople;  // null while the dynasties are shown
 
     /// <summary>The person selected (thick frame), or "" when the window was opened on the dynasties.</summary>
@@ -93,7 +95,7 @@ public sealed partial class FamilyTreeWindow
     /// <summary>
     /// Goes to a person: selects them when they are shown; else adds them,
     /// the relatives in between and their own relatives; else, when no family
-    /// tie leads to them, starts a new tree around them.
+    /// tie leads to them (or the tree has no room for the way), starts a new tree around them.
     /// </summary>
     /// <param name="characterId">The person; nothing happens when they are not on the map.</param>
     public void GoToPerson(string characterId)
@@ -105,14 +107,14 @@ public sealed partial class FamilyTreeWindow
 
         if (!Grown.Shows(characterId))
         {
-            FamilyTreeGrowth reached = growth.With(TreeStepKind.Reach, characterId);
+            FamilyTreeGrowth reached = growth.With(TreeStepKind.Reach, characterId).With(TreeStepKind.Open, characterId);
             if (!Build(reached).Shows(characterId))
             {
                 StartFrom(characterId);
                 return;
             }
 
-            Grow(reached.With(TreeStepKind.Open, characterId), characterId);
+            Grow(reached, characterId);
         }
 
         Select(characterId);
@@ -174,11 +176,20 @@ public sealed partial class FamilyTreeWindow
         }
     }
 
+    // The tree after its steps. The last one is kept: "Back" and "Go to..."
+    // ask twice for the same tree, and another date shown changes only the ages.
     private GrownTree Build(FamilyTreeGrowth tree)
     {
         int up = (int)(upBox.Value ?? StartGenerations);
         int down = (int)(downBox.Value ?? StartGenerations);
-        return tree.Build(session.Editor.Characters, up, down);
+        CharacterBook book = session.Editor.Characters;  // never changed: another book is another object
+        if (lastBuilt == null || lastBuiltFrom != (tree, book, up, down))
+        {
+            lastBuilt = tree.Build(book, up, down);
+            lastBuiltFrom = (tree, book, up, down);
+        }
+
+        return lastBuilt;
     }
 
     // Draws the tree of people. The person selected keeps their place on the screen.
@@ -199,9 +210,9 @@ public sealed partial class FamilyTreeWindow
         ShowDrawing(drawnPeople.Canvas);  // FamilyTreeWindowZoom.cs
         Select(SelectedId);
         WriteTexts(book.Find(StartId), shown);
-        if (oldPlace != null)
+        if (oldPlace != null && drawnPeople.CentreOf(SelectedId) is Point newCentre)
         {
-            ShowAt(drawnPeople.CentreOf(SelectedId)!.Value, oldPlace.Value);  // FamilyTreeWindowMove.cs
+            ShowAt(newCentre, oldPlace.Value);  // FamilyTreeWindowMove.cs
         }
         else
         {

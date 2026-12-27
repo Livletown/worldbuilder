@@ -56,6 +56,34 @@ public sealed class FamilyTreeGrowthWindowTests
     }
 
     [AvaloniaFact]
+    public void The_window_survives_the_removal_of_the_person_it_started_from()
+    {
+        MainWindow window = OpenWithTwoFamilies();
+        try
+        {
+            FamilyTreeWindow tree = OpenTree(window, "hugh");
+            MapEditor editor = window.Session!.Editor;
+            tree.StartFrom("odo");
+            Settle();
+            editor.Execute(new RemoveCharacterCommand("odo"));
+            Settle();
+            Assert.Empty(tree.Grown.Tree.Boxes);
+            Assert.Contains(CharactersWindowTests.Texts(tree), text => text.StartsWith("This person is no longer on the map", System.StringComparison.Ordinal));
+
+            editor.Execute(new RemoveCharacterCommand("hugh"));
+            CharactersWindowTests.Press(tree, "Back");  // to Hugh, removed too
+            Assert.Empty(tree.Grown.Tree.Boxes);
+            editor.Undo();
+            Settle();
+            Assert.True(tree.Grown.Shows("hugh"));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void Going_to_a_relative_grows_the_tree_and_to_a_stranger_starts_another()
     {
         MainWindow window = OpenWithTwoFamilies();

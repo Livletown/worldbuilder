@@ -25,6 +25,8 @@ public sealed partial class FamilyTreeDrawing
     private const double LineThickness = 1.5;
     private readonly Dictionary<int, double> roomAbove = new Dictionary<int, double>();  // row to the height above it
 
+    private int marriagesOver;  // drawn over other boxes so far: they take three heights in turn
+
     // Each person's lines to their parents and children, made stronger while the person is selected.
     private readonly Dictionary<string, List<Shape>> linesOf = new Dictionary<string, List<Shape>>(StringComparer.Ordinal);
 
@@ -104,6 +106,11 @@ public sealed partial class FamilyTreeDrawing
     // the boxes: behind them, the two in the middle would look married.
     private void DrawMarriage(Point first, Point second, bool over)
     {
+        if (over)
+        {
+            marriagesOver++;
+        }
+
         Point left = first.X <= second.X ? first : second;
         Point right = first.X <= second.X ? second : first;
         bool sameRow = Math.Abs(left.Y - right.Y) < 1;
@@ -114,7 +121,7 @@ public sealed partial class FamilyTreeDrawing
             if (over)
             {
                 // Beside the middle of each box, where the line from the parents comes down.
-                double height = left.Y - 8 + offset;
+                double height = left.Y - 8 - 6 * (marriagesOver % 3) + offset;
                 double startX = left.X + BoxWidth * 0.75 - offset;
                 double endX = right.X + BoxWidth * 0.25 + offset;
                 Canvas.Children.Add(new Polyline

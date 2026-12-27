@@ -23,10 +23,10 @@ public enum TreeRole
     /// <summary>A parent, grandparent... (birth parents).</summary>
     Ancestor,
 
-    /// <summary>An adoptive parent of the person in the middle.</summary>
+    /// <summary>An adoptive parent.</summary>
     AdoptiveParent,
 
-    /// <summary>A husband or wife of the person in the middle.</summary>
+    /// <summary>A husband or wife, or the other parent of a child.</summary>
     Spouse,
 
     /// <summary>A brother or sister (half-siblings included).</summary>
@@ -53,7 +53,7 @@ public enum TreeLineKind
 /// One box of the tree. Example: <c>new TreeBox("ch-1", 0, 0, TreeRole.Focus)</c>.
 /// </summary>
 /// <param name="CharacterId">Who is in the box.</param>
-/// <param name="X">Where across, in box widths (0 = the middle, can be a half).</param>
+/// <param name="X">Where across, in box widths (0 = the person the tree starts from; any fraction).</param>
 /// <param name="Row">Which generation: 0 = the person's, negative above (parents), positive below (children).</param>
 /// <param name="Role">Why the person is in the tree.</param>
 public sealed record TreeBox(string CharacterId, double X, int Row, TreeRole Role);

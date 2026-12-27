@@ -86,7 +86,7 @@ internal sealed partial class TreeGrower
         }
 
         FindWhoBroughtWhom();
-        Space();
+        Space(RoughSweeps);
     }
 
     /// <summary>Shows all the direct relatives of a person shown.</summary>
@@ -98,12 +98,13 @@ internal sealed partial class TreeGrower
             return;
         }
 
+        cutShort = false;  // Bring says so again when the tree is still full
         foreach ((string id, RelativeKind kind) in DirectRelatives.Of(book, characterId))
         {
             Bring(person, id, kind);
         }
 
-        Space();
+        Space(RoughSweeps);
     }
 
     /// <summary>Hides everyone reached through a person.</summary>
@@ -128,19 +129,21 @@ internal sealed partial class TreeGrower
             }
         }
 
+        cutShort = cutShort && leaving.Count == 0;  // there is room again
         foreach (Person person in leaving)
         {
             shown.Remove(person.Id);
             RowOf(person.Row).Remove(person);
         }
 
-        Space();
+        Space(RoughSweeps);
     }
 
     /// <summary>
     /// Shows someone further away, with the relatives in between: the
     /// shortest way from anyone shown, found by looking one tie further at a
-    /// time ("breadth-first search"). Nothing happens when no tie leads there.
+    /// time ("breadth-first search"). Nothing happens when no tie leads there,
+    /// or when the relatives in between would not fit in the tree.
     /// </summary>
     /// <param name="characterId">The person to show.</param>
     public void Reach(string characterId)
@@ -185,7 +188,7 @@ internal sealed partial class TreeGrower
         foreach (string id in way)
         {
             Bring(shown[cameFrom[id].From], id, cameFrom[id].Kind);
-            Space();  // so that the next one is placed from where this one really stands
+            Space(RoughSweeps);  // so that the next one is placed from where this one really stands
         }
     }
 
@@ -198,6 +201,7 @@ internal sealed partial class TreeGrower
             return GrownTree.Empty;
         }
 
+        Space(MaxSweeps);  // the only careful spacing: the one that is drawn
         List<TreeBox> boxes = new List<TreeBox>();
         Dictionary<string, int> hidden = new Dictionary<string, int>(StringComparer.Ordinal);
         Dictionary<string, int> through = new Dictionary<string, int>(StringComparer.Ordinal);

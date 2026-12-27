@@ -37,7 +37,10 @@ the mouse wheel moves and zooms; the dynasty is seen without opening the
 - The tree of dynasties still redraws around the dynasty clicked, and a
   double-click there opens nothing.
 - The tree opened is forgotten when its window is closed.
-- A tree holds 1,000 people; near that number each click takes longer.
+- A tree holds 1,000 people; each click takes longer as it grows. Measured for
+  the placing alone: 0.04 s after 50 clicks (146 people), 0.3 s after 150 (410).
+- Each person has one box. When an uncle marries his niece, her father, his
+  brother, stands in her row, and their line looks like that of a sister.
 
 ## What to try
 World > Family tree..., click the + of a wife, then her -. Double-click someone.
