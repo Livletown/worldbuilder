@@ -64,11 +64,11 @@ public sealed class FamilyTreeLookTests
             Assert.True(CheckBoxTexts(tree, new[] { "Robert", "Emma", "Hugh" }) >= 3);
             RenderingTests.MapImages.Save(tree.CaptureRenderedFrame()!, "family-tree-dark-mode.png");
 
-            // "−" zooms out one step; a click on someone keeps the zoom.
+            // "−" zooms out one step; selecting someone keeps the zoom.
             CharactersWindowTests.Press(tree, "ZoomOut");
             Assert.Equal(0.8, tree.Zoom);
             CharactersWindowTests.ClickBox(tree, "ch-son");
-            Assert.Equal("ch-son", tree.FocusId);
+            Assert.Equal("ch-son", tree.SelectedId);
             Assert.Equal(0.8, tree.Zoom);
 
             CharactersWindowTests.Press(tree, "Dynasties");

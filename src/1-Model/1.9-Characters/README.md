@@ -18,4 +18,6 @@
 
 **Portraits (format 1.29, 0.57.0).** `Character.PortraitFileName` is the plain file name of a PNG or JPEG picture kept with the map (inside the `.worldmap` file, or beside a text map); `CharacterPortrait` says which names are allowed and names a chosen picture after its content, like a flag. `CharacterBookPictures.cs` lists every picture file the book uses (flags and portraits), so the files are saved and read together.
 
+**A tree that grows (0.72.0).** `FamilyTreeGrowth` keeps the steps taken since the tree of the start (open, fold, reach) and does them again on the book as it is now: everyone shown stays shown until folded. `TreeGrower` (three files) does the work: who is shown and through whom, the place in the row, the distances. `FamilyTreeLanes` gives each family its own height for its lines. Limit: 1,000 people.
+
 **Tags and copies (format 1.30, 0.58.0).** People and lineages have `Tags`, as groups do. `CharacterCopies` makes copies of people (with the marriages between them) or of lineages under new IDs, for "Copy" and "Paste", and its header says what a copy keeps.

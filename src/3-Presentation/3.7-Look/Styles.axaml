@@ -114,6 +114,17 @@
     <Setter Property="Background" Value="{DynamicResource ChosenBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ChosenLineBrush}" />
   </Style>
+  <!-- The "+" and "−" of a family tree: a small round card on the edge of a box. -->
+  <Style Selector="Button.icon.sign">
+    <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TreeLineBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource CardTextBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
   <!-- A name that opens something when clicked. -->
   <Style Selector="Button.link">
     <Setter Property="Background" Value="Transparent" />

@@ -178,6 +178,7 @@ public sealed class WikiPictures
         Save(dynasties, "dynasties");
         dynasties.Close();
         _ = FamilyTreeWindow.ShowAsync(window, session, "ch-3");
+        Opened<FamilyTreeWindow>(window).OpenPerson("ch-8");  // the "+" of Wenna: her husband appears
         Save(Opened<FamilyTreeWindow>(window), "family-tree");
         Opened<FamilyTreeWindow>(window).Close();
         _ = FamilySetWindow.ShowAsync(window, session, message => { });

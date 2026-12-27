@@ -115,6 +115,15 @@ public sealed partial class MainWindow
         lastCharacterId = last ?? lastCharacterId;
     }
 
+    /// <summary>Shows a character's sheet: the Characters window, on them (asked for by the family tree).</summary>
+    /// <param name="characterId">The character.</param>
+    /// <returns>A task that ends when the window is closed, or at once when it was already open.</returns>
+    internal async Task ShowCharacterAsync(string characterId)
+    {
+        lastCharacterId = characterId;
+        await ShowCharactersAsync();
+    }
+
     private async void OnFamilyTreeClick(object? sender, RoutedEventArgs e)
     {
         if (session == null)

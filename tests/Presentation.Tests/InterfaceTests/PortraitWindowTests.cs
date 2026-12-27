@@ -95,7 +95,7 @@ public sealed class PortraitWindowTests
             editor.Execute(new AddCharacterCommand(new Character("ch-1", "Robert the Magnificent") { PortraitFileName = face }));
             editor.Execute(new AddCharacterCommand(new Character("ch-2", "Hugh") { FatherId = "ch-1" }));
 
-            FamilyTreeDrawing drawing = new FamilyTreeDrawing(editor.Characters, FamilyTreeLayout.Build(editor.Characters, "ch-1", 2, 2), null, id => { }, session.PortraitOf);
+            FamilyTreeDrawing drawing = new FamilyTreeDrawing(editor.Characters, new FamilyTreeGrowth("ch-1").Build(editor.Characters, 2, 2), null, new FamilyTreeActions(id => { }, id => { }, id => { }, id => { }), session.PortraitOf);
             Assert.Single(PortraitBrushesIn(drawing.Canvas));  // Robert's box only
             Window tree = new Window { Content = drawing.Canvas, Width = 260, Height = 260, Background = Brushes.White };
             tree.Show();
