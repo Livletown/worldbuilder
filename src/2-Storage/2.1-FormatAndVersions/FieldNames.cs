@@ -43,7 +43,7 @@ public static class FieldNames
     /// <summary>Top-level list of who holds which function, and when (format 1.15, optional): "holdings".</summary>
     public const string Holdings = "holdings";
 
-    /// <summary>Top-level list of who claims a function without holding it (format 1.38, optional): "claims".</summary>
+    /// <summary>Top-level list of who claims a function without holding it (format 1.39, optional): "claims".</summary>
     public const string Claims = "claims";
 
     /// <summary>Top-level list of the attributes of characters (format 1.16, optional): "characterAttributes".</summary>

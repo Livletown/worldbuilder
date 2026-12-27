@@ -6,6 +6,11 @@
 //
 // WHY: the user asks for events "without bothering with the characters"; this is
 // where they read who the characters became, before keeping them.
+//
+// WHY THE NAMES ARE WRITTEN LAST: Harold I is only "the first" once a second Harold
+// has ruled, which may be a century after the event. While the history is made, a
+// person stands in the sentence as their ID between two marks (NameLater);
+// WithNames puts the names once every ruler is known.
 
 using System.Collections.Generic;
 using System.Globalization;
@@ -17,6 +22,34 @@ namespace Worldbuilder.Model.ThroneHistories;
 /// <summary>Writes the outcome of the events (see the file header).</summary>
 internal static class EventStory
 {
+    // A control character: nobody can type it in a name.
+    private const char Mark = '\u0002';
+
+    /// <summary>What stands for a person until the names are written (see the file header).</summary>
+    /// <param name="personId">The person.</param>
+    /// <returns>The ID between two marks.</returns>
+    public static string NameLater(string personId)
+    {
+        return Mark + personId + Mark;
+    }
+
+    /// <summary>Writes the names, with the numbers of the rulers.</summary>
+    /// <param name="words">Sentences made here.</param>
+    /// <param name="book">The book with the whole history.</param>
+    /// <param name="officeId">The throne, whose numbers count.</param>
+    /// <returns>The sentences to show.</returns>
+    public static string WithNames(string words, CharacterBook book, string officeId)
+    {
+        // Cut at the marks, every second part is an ID: "", "ch-1", " dies. ", "ch-2", " inherits."
+        string[] parts = words.Split(Mark);
+        for (int i = 1; i < parts.Length; i += 2)
+        {
+            parts[i] = book.WholeNameOf(book.Find(parts[i])!, officeId);
+        }
+
+        return string.Concat(parts);
+    }
+
     /// <summary>What happened to the ruler, and who took the throne.</summary>
     /// <param name="world">The people.</param>
     /// <param name="happened">The event.</param>
@@ -85,6 +118,6 @@ internal static class EventStory
 
     private static string Name(LineWorld world, string id)
     {
-        return world.Book.WholeNameOf(world.Person(id));
+        return NameLater(world.Person(id).Id);
     }
 }

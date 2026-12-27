@@ -22,7 +22,7 @@
 // the state attributes and the states' values (format 1.18) in
 // CharacterBookStates.cs; the relations between states and the leagues
 // (format 1.19) in CharacterBookRelations.cs; the flags of states (format
-// 1.20) in CharacterBookFlags.cs; the claims on offices (format 1.38) in
+// 1.20) in CharacterBookFlags.cs; the claims on offices (format 1.39) in
 // CharacterBookClaims.cs; the names of all its picture files in
 // CharacterBookPictures.cs.
 //
@@ -81,7 +81,7 @@ public sealed partial class CharacterBook
     /// <param name="relations">The relations between two states (format 1.19), in the order to keep.</param>
     /// <param name="leagues">The leagues of states (format 1.19), in the order to keep.</param>
     /// <param name="flags">The flags of states (format 1.20), in the order to keep.</param>
-    /// <param name="claims">Who claims an office without holding it (format 1.38), in the order to keep.</param>
+    /// <param name="claims">Who claims an office without holding it (format 1.39), in the order to keep.</param>
     /// <exception cref="ArgumentException">When the book breaks a rule of CharacterRules, LineageRules, FunctionRules, CharacterAttributeRules, StateAttributeRules, RelationRules, StateFlagRules or ClaimRules (the message says which).</exception>
     public CharacterBook(IEnumerable<Character> characters, IEnumerable<Marriage> marriages, IEnumerable<Lineage> lineages,
         IEnumerable<StateFunction> functions, IEnumerable<Holding> holdings, IEnumerable<AttributeDefinition> characterAttributes,

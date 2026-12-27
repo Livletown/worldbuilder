@@ -11,6 +11,7 @@
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -54,11 +55,18 @@ public sealed partial class FunctionsWindow
         return text.Replace("\"", "").Replace("“", "").Replace("”", "");
     }
 
-    // The holder's whole name, "" for a person no longer in the map.
+    // The holder's name for sorting by name ("Harold 9" for Harold IX), "" for a person no longer in the map.
+    private static string SortNameOf(CharacterBook book, Holding holding)
+    {
+        Character? holder = book.Find(holding.CharacterId);
+        return holder == null ? "" : book.SortNameOf(holder, holding.FunctionId);
+    }
+
+    // The holder's whole name in this office, "" for a person no longer in the map.
     private static string NameOf(CharacterBook book, Holding holding)
     {
         Character? holder = book.Find(holding.CharacterId);
-        return holder == null ? "" : book.WholeNameOf(holder);
+        return holder == null ? "" : book.WholeNameOf(holder, holding.FunctionId);
     }
 
     // The lines in the chosen order; ties keep time order (the list comes in time order).
@@ -70,7 +78,7 @@ public sealed partial class FunctionsWindow
         {
             int compared = order switch
             {
-                HolderOrder.Name => string.Compare(NameOf(book, a), NameOf(book, b), StringComparison.CurrentCultureIgnoreCase),
+                HolderOrder.Name => ObjectListing.CompareNames(SortNameOf(book, a), SortNameOf(book, b)),
                 HolderOrder.End => (a.End ?? double.PositiveInfinity).CompareTo(b.End ?? double.PositiveInfinity),
                 _ => 0,  // Start: the list already comes in time order
             };

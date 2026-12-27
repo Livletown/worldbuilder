@@ -48,7 +48,7 @@ internal sealed class ParentMaker
         {
             if (known != null && known.Birth.Number == null)
             {
-                world.AddNote(known.ShownName + " has no year of birth: give them one first.");
+                world.AddNote(world.Book.ShortNameOf(known) + " has no year of birth: give them one first.");
                 return (null, null);
             }
         }
@@ -107,7 +107,7 @@ internal sealed class ParentMaker
             double? over = marriage.Divorced.Number ?? spouse?.Death.Number;
             if (weddingBefore && !(over < birth))
             {
-                world.AddNote(known.ShownName + " was married to " + (spouse?.ShownName ?? "someone") + ", who cannot be the other parent of " + child.ShownName
+                world.AddNote(world.Book.ShortNameOf(known) + " was married to " + (spouse == null ? "someone" : world.Book.ShortNameOf(spouse)) + ", who cannot be the other parent of " + world.Book.ShortNameOf(child)
                     + " by the years written: check them.");
                 return null;
             }

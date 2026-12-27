@@ -58,7 +58,7 @@ public sealed partial class AttributePanel
             string holderId = holders[i].Id;
             Button name = new Button
             {
-                Content = book.WholeNameOf(holders[i]) + (i < holders.Count - 1 ? "," : ""),
+                Content = book.WholeNameOf(holders[i], function.Id) + (i < holders.Count - 1 ? "," : ""),
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
                 Padding = new Thickness(0, 0, 4, 0),

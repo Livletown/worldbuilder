@@ -103,8 +103,8 @@ public sealed partial class FamilyTreeDrawing
             Character? person = book.Find(box.CharacterId);
             if (person != null)
             {
-                DrawBox(person, book.FindLineage(person.LineageId), shownNumber, portraitOf(person.Id));
-                DrawSigns(person, grown.HiddenRelatives(person.Id), grown.ReachedThrough(person.Id));
+                DrawBox(book, person, shownNumber, portraitOf(person.Id));
+                DrawSigns(person, book.ShortNameOf(person), grown.HiddenRelatives(person.Id), grown.ReachedThrough(person.Id));
             }
         }
     }
@@ -221,7 +221,7 @@ public sealed partial class FamilyTreeDrawing
 
     // "+" at the lower right corner of the box, "−" left of it. They are
     // beside the box and not inside, so that a paler box keeps clear signs.
-    private void DrawSigns(Character person, int hidden, int through)
+    private void DrawSigns(Character person, string name, int hidden, int through)
     {
         Point corner = new Point(topLeft[person.Id].X + BoxWidth - SignSize - 4, topLeft[person.Id].Y + BoxHeight - SignSize / 2);
         if (hidden > 0)
@@ -232,7 +232,7 @@ public sealed partial class FamilyTreeDrawing
 
         if (through > 0)
         {
-            string tip = through == 1 ? "Hide the person reached through " + person.ShownName : "Hide the " + through + " people reached through " + person.ShownName;
+            string tip = through == 1 ? "Hide the person reached through " + name : "Hide the " + through + " people reached through " + name;
             PutOnCanvas(MakeSign("Minus", tip, () => actions.Fold(person.Id)), corner - new Point(SignSize + 4, 0));
         }
     }

@@ -1,7 +1,7 @@
 // FamilyFilterLine.cs (subset 3.3 Interface)
 //
 // WHAT: the family and the office in the filter of the lists of people
-// (ObjectFilterPanel.cs, the project owner's request, 0.91.0): "Marriage [any v]
+// (ObjectFilterPanel.cs, the project owner's request, 0.92.0): "Marriage [any v]
 // Children [any v] Office [any v]". Each list has three lines: any, with, without.
 // The rule itself is FamilyStatus (subset 1.9).
 //

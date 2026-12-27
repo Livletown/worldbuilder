@@ -1,65 +1,57 @@
-# 0.91.0: Generate people, one window for rulers, houses and relatives
+# Report: version 0.91.0, numbers of rulers (28 December 2026)
 
-**Asked by the project owner:** creating the first characters of a state was too much work. Give two
-dates and events (coups, crises, elections...) and get the rulers; draw a tree of houses and get its
-people; make the family around one person. One window, well organised, in place of scattered tools.
+The project owner's request: "add a numbering system (Harold I, Harold II etc)".
+File format 1.38.
 
 ## What was built
-**World > Generate people...** (Shift+F7). First question: what do you start from?
-
-1. **A throne.** Two exact years, a law of succession and a list of events, typed or suggested.
-   Between two events every succession is calm and lawful. When someone loses the throne unlawfully,
-   the lawful line accepts it, or claims it until it dies out, gives up or returns: chosen for each event.
-2. **Houses.** A list of houses (years, where each comes from, how full it is) and of weddings; a wedding can
-   found a house. Dynasties of the map can be part of it. Or families married at random, as before.
-3. **People.** The family around the people selected (husband or wife, children, brothers and sisters,
-   uncles and aunts, cousins), or their descendants, as before.
-
-**Husbands and wives** belong to a dynasty too, for everyone generated: how many (75 % at first), and which
-dynasties (any, the map's, new ones, or those chosen). Unmarried people of the map are married first if you wish.
-
-For all: a picture that follows the choices, "Try again", a seed, "Keep" as one undo step. What was
-not kept is found again. It replaces the window "Generate families", with all it did.
-
-Also:
-- **Claimants** of an office, under its holders in the Offices window and in "See succession". Saved
-  in the map: format **1.38**, a new optional list. Older maps open as before.
-- **Filters** in every list of people: married or not, with children or not, with an office or not.
-- **Add holders...** and **Add members...** take several people at once.
+- Rulers who share a name are numbered by the app, in the order of time: Harold I,
+  Harold II “The Bold”. The numbers are on the state card, the map modes of
+  rulers, the timeline, the offices, the lists, the family trees and the
+  succession windows.
+- **World > States..., Offices...**: a column **Number** corrects or removes a
+  number; the tick **Number same names** turns them on or off for an office.
+- Lists put Harold IX after Harold VIII, not after Harold IV.
 
 ## Where
-- 1.21 MainLines (a line of heads year by year), 1.22 ThroneHistories, 1.23 HouseTrees, 1.24 Relatives.
-- 1.9: `Claim`, `CharacterBookClaims`, `BookAdditions`, `FamilyStatus`. 1.5: `ClaimCommands`, `AddGeneratedPeopleCommand`.
-- 2.1: `ClaimsJson`.
-- 1.10: `SpouseChoices`, `SpouseDynasties`, `NewDynasty`; 1.21: `SpouseFinder`.
-- 3.3: `SpousesPanel`, `GeneratePeopleWindow*`, the makers `*MakerPart*`, `PeoplePicture`, `ReignBar`, `HouseTimeline`, `DrawingViewer`.
+- `RegnalNumbers.cs`, `NumberedName.cs`, `RomanNumbers.cs`, `CharacterBookNames.cs`
+  (1.9): the count, the place in the name, the numerals.
+- `FunctionsJson.cs` (2.1): the optional fields `numbersNames` and `regnalNumber`.
+- `FunctionsWindowNumbers.cs` (3.3): the column and the tick.
 
 ## Why this way
-- The dates are exact, so people are made to fit them. The law asks "Next holder" who inherits, so calm
-  successions are also lawful for "Succession risks".
-- A claim is not a reign: a claimant never counts as a ruler on the map or in the seats.
-- The children of a ruler, or of the head of a house, stay in that dynasty, also when the ruler is a queen;
-  otherwise every daughter would end the dynasty [inferred].
-- Few cousins: only the relatives asked for, and those an event needs [the owner's wish].
-- "Next holder..." stays a window of its own, to choose one successor by hand [inferred]. The new window opens it.
-- An event that cannot happen is left out with its reason; the others still happen [inferred].
+- The numbers are counted again after each change, never saved. A Harold added
+  before the others moves them up by himself.
+- The number is not typed in the name: a child named after Harold II by the
+  generator is a Harold. When a name already holds a number, it is read.
+
+## Inferred, not asked (say if you want otherwise)
+- A name held once has no number, as for most historical rulers.
+- Each office counts for itself. A person with two numbers is James VI and I in
+  lists and on the map.
+- Rulers are numbered, other offices are not until the tick is set. A head of state
+  of three seats or more is an assembly, and is not numbered either.
+- Only the name before the dynasty, a nickname or a small word ("of", "de",
+  "von"...) must be the same. John Paul is not a John, and Harold Godwinson is a
+  Harold only when Godwinson is his dynasty.
 
 ## What is not done
-- Houses are typed in a list; drawing them with the mouse is for later (chosen by the project owner).
-- Only offices with one seat get a history.
-- Votes counted by the election simulator are not used by the event "Election", which draws at random.
-- Someone already on the map keeps their dates: a coup makes them lose the throne, not their life.
+- A ruler cannot take another name on the throne (a pope, Edward VII who was
+  Albert).
+- The numbers do not go on from one state to the next when an office begins again
+  elsewhere: set the first number by hand, the others follow.
+- Generated heirs in a preview have no number before they are appointed.
 
 ## Review
-A separate session, without the writer's context, read the code and tried thousands of random plans. It found
-23 points: 12 mistakes (among them: someone who ruled and claimed at once, a second wife beside a living one, houses
-whose members outlived them, a law forgotten when the window closed) and 11 smaller ones. All were fixed, and the main
-ones are now tests (`HistoryRulesTests`, `GeneratePeopleMemoryTests`). Afterwards about 2000 random
-histories, houses and families, with spouses from dynasties, were checked against the same rules without a new mistake.
-Known and left: someone of the map keeps their dates, so an event that needs their death only takes their throne.
+A separate review, without the writer's context, found no lost data and no crash.
+Fixed: the mouse wheel could change a number (the list became a menu); the table
+sorted by the number of another throne; a nickname typed in the name, or a second
+name after a typed number, broke the count; a table of 3,000 holders was slow; a
+number set by hand was lost with the first of two reigns; the ancestors in the
+window of families had no number; the tick did not follow the seats before
+Save; a parliament put Harold IX before Harold V.
 
 ## What to try in the app
-1. File > Demo map. World > Generate people... > A throne: choose Estval. Events > Suggest events.
-2. Change one event into a Coup, lawful line "Claims it, returns". Look at the two lines in the tree.
-3. Houses: change the years, add a wedding. Keep, then Ctrl+Z.
-4. Characters: select a king, Generate relatives..., tick Cousins.
+1. File > Demo map, World > States..., Valmere, Offices...: Aldric I “The Old” is
+   followed by Aldric II.
+2. Column Number: choose V for Aldric II, then Automatic again.
+3. Characters: call Harold Aldric. He becomes Aldric III everywhere.

@@ -1,7 +1,7 @@
 // FamilyStatus.cs (subset 1.9 Characters)
 //
 // WHAT: three yes-or-no questions about a person, for the filters of the lists
-// (the project owner's request, 0.91.0): married? any children? any office?
+// (the project owner's request, 0.92.0): married? any children? any office?
 //
 // AT A DATE OR AT ANY TIME: with a date, the answer is the one of that
 // year ("who was unmarried in 1066?"); without one, the whole life counts

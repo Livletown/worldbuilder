@@ -1,7 +1,7 @@
 // SpouseChoices.cs
 //
 // WHAT: whether the husbands and wives made by "Generate people" belong to a
-// dynasty, and to which one (the project owner's wish, 0.91.0: rulers, and
+// dynasty, and to which one (the project owner's wish, 0.92.0: rulers, and
 // everyone else, should not only marry people without a dynasty).
 //
 // ONE RECORD FOR EVERY GENERATOR, so that a throne, houses and relatives follow
@@ -31,7 +31,7 @@ public enum SpouseSource
 /// <summary>The choices about husbands and wives (see the file header).</summary>
 public sealed record SpouseChoices
 {
-    /// <summary>Nobody who marries in has a dynasty: the generators' usual way before 0.91.0.</summary>
+    /// <summary>Nobody who marries in has a dynasty: the generators' usual way before 0.92.0.</summary>
     public static SpouseChoices WithoutDynasty { get; } = new SpouseChoices { Percent = 0 };
 
     /// <summary>What the window proposes at first (inferred: most lords marry other lords, some do not).</summary>

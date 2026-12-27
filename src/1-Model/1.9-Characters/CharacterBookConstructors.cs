@@ -3,7 +3,7 @@
 // WHAT: another part of the CharacterBook class ("partial class"): the
 // SHORTER constructors, for a book without the lists added by later file
 // versions (lineages 1.14, functions 1.15, character attributes 1.16,
-// state attributes 1.18, relations 1.19, flags 1.20, claims 1.38). Each one gives
+// state attributes 1.18, relations 1.19, flags 1.20, claims 1.39). Each one gives
 // empty lists for what it leaves out and calls the next longer one, down
 // to the whole constructor in CharacterBook.cs.
 //

@@ -1,7 +1,7 @@
 // CharacterBookClaims.cs
 //
 // WHAT: another part of the CharacterBook class ("partial class"): who claims
-// which office without holding it (format 1.38, Claim.cs).
+// which office without holding it (format 1.39, Claim.cs).
 //   - questions: Claims (all), ClaimsOn (one office, by time);
 //   - changes, each giving a NEW book: WithClaims (add several),
 //     WithClaimChanged, WithoutClaim.

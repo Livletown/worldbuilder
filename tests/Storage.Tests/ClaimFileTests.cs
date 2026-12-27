@@ -1,6 +1,6 @@
 // ClaimFileTests.cs
 //
-// WHAT: the "claims" list of map files (format 1.38): read and saved back the same,
+// WHAT: the "claims" list of map files (format 1.39): read and saved back the same,
 // left out when there is none, unknown fields kept, wrong ones refused.
 
 using Worldbuilder.Model.Characters;
@@ -19,7 +19,7 @@ public sealed class ClaimFileTests
             "characters": [ { "id": "ch-hugh", "name": "Hugh", "died": 1120 } ],
             "functions": [ { "id": "fn-king", "state": "st-france", "name": "King" } ],CLAIMS
             """.Replace("CLAIMS", claims);
-        return MinimalFiles.Triangle.Replace("\"formatVersion\": \"1.0\",", "\"formatVersion\": \"1.38\",\n" + body);
+        return MinimalFiles.Triangle.Replace("\"formatVersion\": \"1.0\",", "\"formatVersion\": \"1.39\",\n" + body);
     }
 
     [Fact]

@@ -51,7 +51,7 @@ public sealed class KinMaker
             }
             else if (person != null)
             {
-                maker.world.AddNote(person.ShownName + " has no year of birth: give them one first.");
+                maker.world.AddNote(maker.world.Book.ShortNameOf(person) + " has no year of birth: give them one first.");
             }
         }
 
@@ -126,7 +126,7 @@ public sealed class KinMaker
         string? partner = new HeadFamily(world, id).SpouseId();
         if (partner == null)
         {
-            world.AddNote(person.ShownName + " has no husband or wife with whom children are possible: check the years of birth, death and marriage.");
+            world.AddNote(world.Book.ShortNameOf(person) + " has no husband or wife with whom children are possible: check the years of birth, death and marriage.");
         }
         else if (withChildren)
         {

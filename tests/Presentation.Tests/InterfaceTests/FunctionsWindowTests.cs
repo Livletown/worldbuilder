@@ -97,9 +97,9 @@ public sealed class FunctionsWindowTests
             // The "Holder" title sorts by name; a second click reverses.
             CharactersWindowTests.Press(functions, "Holder");
             Assert.StartsWith("Ruler 1  ", Lines(functions)[0]);
-            Assert.StartsWith("Ruler 10  ", Lines(functions)[1]);
+            Assert.StartsWith("Ruler 2  ", Lines(functions)[1]);
             CharactersWindowTests.Press(functions, "Holder");
-            Assert.StartsWith("Ruler 99  ", Lines(functions)[0]);
+            Assert.StartsWith("Ruler 100  ", Lines(functions)[0]);
 
             // "Generate all dates", until death: each reign ends at the death, the next starts there.
             foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(functions))
@@ -188,7 +188,7 @@ public sealed class FunctionsWindowTests
             Assert.Contains(CharactersWindowTests.Texts(chooser), text => text.EndsWith("ages at 2005"));
             CharactersWindowTests.Press(chooser, "Clear");
 
-            // Several people may be chosen at once (0.91.0).
+            // Several people may be chosen at once (0.92.0).
             Assert.Contains(Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(chooser), item => item is Button button && ButtonWords.Of(button) == "Select all shown");
 
             browser.Reload("ch-heir");

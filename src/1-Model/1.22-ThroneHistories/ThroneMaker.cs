@@ -203,6 +203,8 @@ public static class ThroneMaker
         };
         List<ThroneSpan> spans = new List<ThroneSpan>(state.Spans);
         spans.Sort((a, b) => a.From != b.From ? a.From.CompareTo(b.From) : b.Rules.CompareTo(a.Rules));
-        return new ThroneHistory(request.Seed, additions, additions.AddTo(request.Book), spans, state.Outcomes, state.World.Notes);
+        CharacterBook preview = additions.AddTo(request.Book);
+        List<EventOutcome> outcomes = state.Outcomes.ConvertAll(outcome => outcome with { Words = EventStory.WithNames(outcome.Words, preview, plan.OfficeId) });
+        return new ThroneHistory(request.Seed, additions, preview, spans, outcomes, state.World.Notes);
     }
 }

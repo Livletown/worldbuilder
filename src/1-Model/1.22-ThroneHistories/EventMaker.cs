@@ -148,7 +148,7 @@ internal sealed class EventMaker
             return "This person is no longer on the map";
         }
 
-        string name = person.ShownName;
+        string name = EventStory.NameLater(person.Id);
         if (person.Birth.Number == null)
         {
             return name + " has no year of birth";

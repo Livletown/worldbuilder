@@ -1,6 +1,6 @@
 // GeneratePeopleWindow.cs (subset 3.3 Interface)
 //
-// WHAT: the one window that generates people (0.91.0, the project owner's
+// WHAT: the one window that generates people (0.92.0, the project owner's
 // request; it replaces "Generate families"). At the top, WHAT IT STARTS FROM:
 //   - a throne: its rulers between two years, with the events the user wants;
 //   - houses: a tree of dynasties the user defines, or families married at random;

@@ -1,7 +1,7 @@
 // FunctionsWindowClaims.cs (subset 3.3 Interface)
 //
 // WHAT: the part of the Functions window ("partial class") with the claimants of the
-// office shown (format 1.38): those who say it is theirs without holding it, such as the
+// office shown (format 1.39): those who say it is theirs without holding it, such as the
 // heirs of a king who was overthrown. Folded under the holders, with their number:
 //   ▸ Claimants (3)
 //     Edwin Alding  1040-1071   [1050] [to] [x] By the law  [Save] [×]

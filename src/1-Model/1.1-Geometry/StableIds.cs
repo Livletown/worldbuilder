@@ -83,7 +83,7 @@ public static class StableIds
     /// <summary>Prefix of a holding's ID (format 1.15): a character holding a function.</summary>
     public const string HoldingPrefix = "hd-";
 
-    /// <summary>Prefix of a claim's ID (format 1.38): a character claiming a function.</summary>
+    /// <summary>Prefix of a claim's ID (format 1.39): a character claiming a function.</summary>
     public const string ClaimPrefix = "cl-";
 
     /// <summary>Prefix of a kind of relation between states (format 1.19), for example "rk-3f9k2m7q0x1z" (alliance, war...).</summary>
@@ -229,7 +229,7 @@ public static class StableIds
         return NewId(HoldingPrefix);
     }
 
-    /// <summary>Makes a new claim ID (format 1.38). Example: "cl-3f9k2m7q0x1z".</summary>
+    /// <summary>Makes a new claim ID (format 1.39). Example: "cl-3f9k2m7q0x1z".</summary>
     /// <returns>A new ID, different from every earlier one (with near certainty).</returns>
     public static string NewClaimId()
     {

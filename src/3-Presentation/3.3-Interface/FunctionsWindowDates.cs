@@ -6,7 +6,7 @@
 //     unless the filter there is changed (CharacterChooserWindow.cs); for a one-seat function the
 //     holding starts where the last holder's ended, else at the date
 //     shown on the map (HoldingDates.StartForNewHolder);
-//   - "Generate rulers...": a whole line of holders (GeneratePeopleWindow.cs, 0.91.0);
+//   - "Generate rulers...": a whole line of holders (GeneratePeopleWindow.cs, 0.92.0);
 //   - "Next holder...": finds or makes up who follows the last holder, by a
 //     law of succession (NextHolderWindow.cs, 0.82.0);
 //   - "See succession": the family tree of all the holders

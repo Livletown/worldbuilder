@@ -1,7 +1,7 @@
 // Claim.cs
 //
 // WHAT: a character who CLAIMS an office without holding it, between two numbers
-// (format 1.38): the heir of a king driven out, the loser of a disputed
+// (format 1.39): the heir of a king driven out, the loser of a disputed
 // succession. After a seizure of power there are then two lines: those who
 // really rule (Holding.cs, "de facto") and those who say they should.
 //   - IsLawful: true when the law of succession is on their side ("de jure"),

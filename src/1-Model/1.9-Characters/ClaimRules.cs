@@ -1,6 +1,6 @@
 // ClaimRules.cs
 //
-// WHAT: the rules the claims of a book must follow (format 1.38): every ID is
+// WHAT: the rules the claims of a book must follow (format 1.39): every ID is
 // unique, and a claim does not end before it starts. Called by the book's
 // constructor and by the file reader (subset 2.1), like FunctionRules.cs.
 

@@ -23,6 +23,18 @@ namespace Worldbuilder.Presentation.ObjectLists;
 /// <param name="SearchText">Extra text the search also looks in (the notes).</param>
 public sealed record ObjectRow(string Id, string Name, string Detail, string Note, string SearchText)
 {
+    private readonly string? sortName;
+
+    /// <summary>
+    /// The name it is sorted by; the shown name unless given. Rulers give
+    /// "Harold 9" for Harold IX, so that he comes after Harold V.
+    /// </summary>
+    public string SortName
+    {
+        get { return sortName ?? Name; }
+        init { sortName = value; }
+    }
+
     /// <summary>The object's colour, "#rrggbb", or "" when it has none.</summary>
     public string ColourText { get; init; } = "";
 

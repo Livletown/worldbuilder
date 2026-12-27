@@ -1,7 +1,7 @@
 // ClaimsJson.cs
 //
 // WHAT: reads and writes the optional "claims" list at the top of a map file
-// (format 1.38): who claims an office without holding it (Claim, subset 1.9).
+// (format 1.39): who claims an office without holding it (Claim, subset 1.9).
 // Example:
 //   "claims": [
 //     { "id": "cl-1", "character": "ch-hugh", "function": "fn-1", "start": 1100, "end": 1130, "lawful": true } ]

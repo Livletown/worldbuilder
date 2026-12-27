@@ -13,7 +13,7 @@
 // the other holders in reach are noted. Holders tied together get the same
 // group ("connected components").
 //
-// CLAIMANTS (format 1.38, Claim.cs) stand in the same tree as the holders, with
+// CLAIMANTS (format 1.39, Claim.cs) stand in the same tree as the holders, with
 // "claims" and their years instead of a number: after a coup, the line that
 // rules and the lawful line are seen side by side.
 

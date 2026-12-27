@@ -52,7 +52,7 @@ public sealed partial class FamilySetGenerator
             double birth = BirthOf(founder);
             if (AncestorCouples.DiedTooYoung(ancestor, birth, settings))
             {
-                people.AddNote(founder.ShownName + " died before the youngest marriage age: no family begins with them.");
+                people.AddNote(book.ShortNameOf(founder) + " died before the youngest marriage age: no family begins with them.");
                 continue;
             }
 

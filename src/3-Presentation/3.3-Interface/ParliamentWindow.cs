@@ -240,7 +240,7 @@ public sealed partial class ParliamentWindow : Window
             return "An empty seat.";
         }
 
-        return session.Editor.Characters.WholeNameOf(seat.Member) + ", " + seat.Label + "  (click to open this person in the Characters window)";
+        return session.Editor.Characters.WholeNameOf(seat.Member, functionId) + ", " + seat.Label + "  (click to open this person in the Characters window)";
     }
 
     // The date shown in words: its label, else its number; "the starting values" without one.

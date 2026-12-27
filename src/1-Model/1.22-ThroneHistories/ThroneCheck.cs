@@ -180,8 +180,8 @@ public static class ThroneCheck
             }
 
             return last == null
-                ? holder.ShownName + " is still in office: give them a last year, or a year of death, first."
-                : holder.ShownName + " holds this office from " + holding.NumbersInWords.Replace("from ", "", StringComparison.Ordinal)
+                ? book.ShortNameOf(holder) + " is still in office: give them a last year, or a year of death, first."
+                : book.ShortNameOf(holder) + " holds this office from " + holding.NumbersInWords.Replace("from ", "", StringComparison.Ordinal)
                     + ": choose years when it is free.";
         }
 
@@ -210,10 +210,10 @@ public static class ThroneCheck
 
         if (person.Birth.Number == null)
         {
-            return person.ShownName + " has no year of birth: give them one first.";
+            return request.Book.ShortNameOf(person) + " has no year of birth: give them one first.";
         }
 
-        return LifeSpan.IsAliveAt(person, plan.From) ? null : person.ShownName + " is not alive in " + Year(plan.From) + ".";
+        return LifeSpan.IsAliveAt(person, plan.From) ? null : request.Book.ShortNameOf(person) + " is not alive in " + Year(plan.From) + ".";
     }
 
     /// <summary>The last holder before the first year, as someone to succeed.</summary>

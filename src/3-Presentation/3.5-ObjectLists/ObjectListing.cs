@@ -23,10 +23,10 @@ namespace Worldbuilder.Presentation.ObjectLists;
 public sealed record ListOrder(string Name, Comparison<ObjectRow>? Compare)
 {
     /// <summary>By name, A to Z.</summary>
-    public static readonly ListOrder NameAToZ = new ListOrder("Name (A to Z)", (a, b) => ObjectListing.CompareNames(a.Name, b.Name));
+    public static readonly ListOrder NameAToZ = new ListOrder("Name (A to Z)", (a, b) => ObjectListing.CompareNames(a.SortName, b.SortName));
 
     /// <summary>By name, Z to A.</summary>
-    public static readonly ListOrder NameZToA = new ListOrder("Name (Z to A)", (a, b) => ObjectListing.CompareNames(b.Name, a.Name));
+    public static readonly ListOrder NameZToA = new ListOrder("Name (Z to A)", (a, b) => ObjectListing.CompareNames(b.SortName, a.SortName));
 
     /// <summary>Used most recently first; never used ones last, by name.</summary>
     public static readonly ListOrder LastUsed = new ListOrder("Last used", (a, b) => ThenByName(b.LastUsed.CompareTo(a.LastUsed), a, b));
@@ -52,7 +52,7 @@ public sealed record ListOrder(string Name, Comparison<ObjectRow>? Compare)
 
     private static int ThenByName(int result, ObjectRow a, ObjectRow b)
     {
-        return result != 0 ? result : ObjectListing.CompareNames(a.Name, b.Name);
+        return result != 0 ? result : ObjectListing.CompareNames(a.SortName, b.SortName);
     }
 }
 

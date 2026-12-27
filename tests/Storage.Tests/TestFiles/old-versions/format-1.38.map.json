@@ -566,17 +566,13 @@
   "functions": [
     { "id": "fn-duke", "state": "st-westmarch", "name": "Duke of Westmarch", "head": true,
       "succession": { "rule": "eldestOfDynasty", "sexes": "menOnly", "outOfWedlock": true, "adopted": false, "youngestAge": 14 } },
-    { "id": "fn-council", "state": "st-westmarch", "name": "Council", "seats": 2,
+    { "id": "fn-council", "state": "st-westmarch", "name": "Council", "seats": 2, "numbersNames": true,
       "parliament": { "layout": "rows", "rows": 2, "seatShape": "square", "colourBy": "value:at-faith", "fromNewerApp": [1] } }
   ],
   "holdings": [
     { "id": "hd-aldric", "character": "ch-aldric", "function": "fn-duke", "start": 1035 },
-    { "id": "hd-edwin", "character": "ch-edwin", "function": "fn-duke", "start": 1066 },
+    { "id": "hd-edwin", "character": "ch-edwin", "function": "fn-duke", "start": 1066, "regnalNumber": 2 },
     { "id": "hd-matilda", "character": "ch-matilda", "function": "fn-council", "start": 1040, "end": 1070 }
-  ],
-  "claims": [
-    { "id": "cl-matilda", "character": "ch-matilda", "function": "fn-duke", "start": 1066, "end": 1075, "lawful": true, "fromNewerApp": [1] },
-    { "id": "cl-gone", "character": "ch-nobody", "function": "fn-duke" }
   ],
   "characterAttributes": [
     { "id": "at-faith", "name": "Faith", "kind": "category", "tags": ["religion"],
@@ -679,5 +675,46 @@
       { "id": "dw-own", "type": "symbol", "kind": "picture", "x": 70, "y": 80, "size": 15, "variant": 0, "picture": "symbol-3f9a0c1d2e4b.png", "height": 1.5 },
       { "id": "dw-lake", "type": "line", "kind": "pen", "size": 12.5, "points": [5, 5, 9, 5, 9, 9], "colour": "blue", "filled": true }
     ]
-  }
+  },
+  "societies": [
+    {
+      "id": "sy-westmarch", "name": "Westmarch", "state": "st-westmarch", "start": 1100, "end": 1200, "cycleYears": 2,
+      "people": 200000, "groupSize": 100, "growth": 0.5,
+      "traits": [
+        {
+          "id": "tr-land", "name": "Land", "change": "byChance",
+          "values": [
+            { "id": "tv-owner", "name": "Owners", "colour": "#3a7bd5", "years": 20 },
+            { "id": "tv-tenant", "name": "Tenants", "colour": "#d5533a", "years": 20 }
+          ],
+          "startsVaryWith": "tr-shire", "starts": { "tv-hills|tv-owner": 40, "tv-hills|tv-tenant": 60, "tv-plain|tv-owner": 10, "tv-plain|tv-tenant": 90 },
+          "moves": { "|tv-owner|tv-tenant": 2, "|tv-tenant|tv-owner": 1 }, "pull": 20
+        },
+        {
+          "id": "tr-shire", "name": "Shire", "change": "never",
+          "values": [ { "id": "tv-hills", "name": "Hills", "colour": "#6a1b9a" }, { "id": "tv-plain", "name": "Plain", "colour": "#2e7d32" } ],
+          "starts": { "|tv-hills": 30, "|tv-plain": 70 }
+        }
+      ],
+      "parties": [
+        { "id": "pa-crown", "name": "Crown", "colour": "#102030" },
+        { "id": "pa-commons", "name": "Commons", "colour": "#aa3322", "from": 1140, "until": 1190 }
+      ],
+      "leanings": { "pa-commons|tv-tenant": 1.5, "pa-crown|": 0.5, "turnout|tv-owner": 1 },
+      "turnout": 65, "swings": 4, "surprises": 2, "wearOfPower": 3, "localDifferences": 5,
+      "events": [ { "id": "ev-tax", "year": 1150, "name": "The great tax", "party": "pa-crown", "strength": -3, "onlyTrait": "tr-land", "onlyValue": "tv-tenant" } ],
+      "institutes": 2, "pollSample": 800, "pollSlant": 1,
+      "elections": [
+        {
+          "id": "el-council", "name": "Council", "office": "fn-council", "governs": true,
+          "laws": [
+            { "termYears": 10, "system": "proportional", "seats": 2, "whoVotes": { "all": [ { "trait": "tr-land", "is": [ "tv-owner" ] } ] } },
+            { "from": 1150, "termYears": 6, "system": "districtsTwoRounds", "seats": 2, "threshold": 3, "bonus": 10, "seatsByTrait": "tr-shire", "sharing": "same",
+              "compulsory": true, "whoVotes": { "any": [ { "trait": "tr-land", "isNot": [ "tv-tenant" ] }, { "none": [ { "trait": "tr-shire", "is": [ "tv-plain" ] } ] } ] } }
+          ]
+        }
+      ],
+      "seed": 77, "rules": 1, "fromNewerApp": [ 1 ]
+    }
+  ]
 }

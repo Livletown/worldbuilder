@@ -6,7 +6,7 @@
 // chosen (the person being edited) are left out of the list. The same
 // window chooses a lineage (format 1.14): its rows are lineages then.
 //
-// SEVERAL AT ONCE (ChooseSeveralAsync, 0.91.0, the project owner's request): wherever
+// SEVERAL AT ONCE (ChooseSeveralAsync, 0.92.0, the project owner's request): wherever
 // people are ADDED to something (ancestors, members of a dynasty), the list takes
 // Ctrl+click, Shift+click and Ctrl+A like every other list, and the button counts them.
 //

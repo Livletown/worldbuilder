@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.38
+# Worldbuilder map file format, version 1.39
 
 A map is a JSON text, readable in any text editor (design decision 8). It is
 kept in one of three kinds of files (section 5): alone in a `.map.json` file,
@@ -31,7 +31,7 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `lineages` | list | Optional, since 1.14: dynasties and houses (2.14). Written only when there is one. |
 | `functions` | list | Optional, since 1.15: the functions of states (2.15). Written only when there is one. |
 | `holdings` | list | Optional, since 1.15: who holds which function, and when (2.15). Written only when there is one. |
-| `claims` | list | Optional, since 1.38: who says a function is theirs without holding it (2.15). Written only when there is one. |
+| `claims` | list | Optional, since 1.39: who says a function is theirs without holding it (2.15). Written only when there is one. |
 | `characterAttributes` | list | Optional, since 1.16: the attributes of characters (2.16). Written only when there is one. |
 | `stateAttributes` | list | Optional, since 1.18: the attributes of states (2.17). Written only when there is one. |
 | `stateValues` | list | Optional, since 1.18: the states' dated values of them (2.17). Written only when there is one. |
@@ -544,6 +544,14 @@ other field is written only when it differs from the usual value.
   function naming a state that does not exist, are kept and ignored (an
   older app may have removed the person or the state).
 - Unknown fields inside a function or a holding are kept.
+- `numbersNames` (since 1.38, optional, in a function): `true` when holders of
+  the same name are numbered (Harold I, Harold II), `false` when not. Left out
+  while the user has not chosen: they are for a head of state of one or two
+  seats. The numbers themselves are never saved: the app counts them.
+- `regnalNumber` (since 1.38, optional, in a holding): the number set by hand
+  for this holder's name, from 1 to 3999, or 0 for none (not counted at
+  all). For someone with several holdings of one function, the first one that
+  has the field decides.
 - `parliament` (since 1.24, optional object): how the function's
   PARLIAMENT VIEW looks (0.43.0), for example
   `"parliament": { "layout": "rows", "rows": 3, "seatShape": "square", "colourBy": "value:at-faith" }`.
@@ -569,7 +577,7 @@ other field is written only when it differs from the usual value.
   sexes that this app does not know is kept whole, and the office counts as one
   without a law; other unknown fields inside it are kept.
 
-CLAIMS (since 1.38, 0.91.0): who says an office is theirs without holding it,
+CLAIMS (since 1.39, 0.92.0): who says an office is theirs without holding it,
 for example the heirs of a king who was overthrown.
 
 ```json
@@ -922,7 +930,7 @@ layer was never used.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.38`), even after opening
+- An app always saves in its own version (today `1.39`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -1031,13 +1039,16 @@ layer was never used.
   succession); a 1.35 app keeps it as an unknown field, unchanged.
   1.37 (0.90.0) adds the optional top-level `societies` (the election
   simulator); a 1.36 app keeps them as an unknown field, unchanged.
-  1.38 (0.91.0) adds the optional list `claims`; an older app keeps it as an
+  1.38 (0.91.0) adds the optional function `numbersNames` and the optional
+  holding `regnalNumber` (Harold I, Harold II); a 1.37 app keeps them as unknown
+  fields, unchanged, and shows no numbers.
+  1.39 (0.92.0) adds the optional list `claims`; an older app keeps it as an
   unknown field, unchanged, and shows no claimants.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.38) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.39) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

@@ -61,7 +61,7 @@ internal static partial class CharactersJson
 
         List<StateFunction> functions = FunctionsJson.ReadFunctions(top, problems);
         List<Holding> holdings = FunctionsJson.ReadHoldings(top, problems);
-        List<Claim> claims = ClaimsJson.Read(top, problems);  // format 1.38
+        List<Claim> claims = ClaimsJson.Read(top, problems);  // format 1.39
 
         // The state attributes and the states' values (format 1.18).
         List<AttributeDefinition> stateAttributes = StateAttributesJson.ReadAttributes(top, problems);

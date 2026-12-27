@@ -63,7 +63,7 @@ public sealed record Vacancy(string FunctionId, Character Before, double At)
 
         if (stays != null)
         {
-            return (null, stays.ShownName + " is still in office: give them a last year, or a year of death, first.");
+            return (null, book.WholeNameOf(stays, functionId) + " is still in office: give them a last year, or a year of death, first.");
         }
 
         return waiting.Count > 0

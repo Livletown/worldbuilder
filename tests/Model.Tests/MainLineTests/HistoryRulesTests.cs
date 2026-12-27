@@ -22,7 +22,7 @@ public sealed class HistoryRulesTests
 
     private static readonly SpouseChoices AlwaysDynasty = new SpouseChoices { Percent = 100 };
 
-    private static CharacterBook Throneless { get; } = CharacterBook.Empty.WithFunction(new StateFunction(King, "st-a", "King"));
+    private static CharacterBook Throneless { get; } = CharacterBook.Empty.WithFunction(new StateFunction(King, "st-a", "King") { IsHeadOfState = true });
 
     private static ThroneHistory Make(ThronePlan plan, LineSettings settings, long seed)
     {
@@ -112,5 +112,19 @@ public sealed class HistoryRulesTests
             KinResult kin = KinMaker.Make(request, TestContext.Current.CancellationToken);
             HistoryRules.CheckMarriages(kin.Preview, kin.Additions);
         }
+    }
+
+    [Fact]
+    public void The_events_name_the_rulers_with_their_numbers()
+    {
+        NameList one = NameList.Empty("One name").With(NameKind.MaleFirstName, new[] { "Harold" }).With(NameKind.FemaleFirstName, new[] { "Edith" });
+        LineSettings settings = HistoryRules.Settings(SpouseChoices.WithoutDynasty) with { Names = NameLibrary.Empty.WithList(one), PickedList = one };
+        ThroneEvent[] events = { ThroneEvent.Of(ThroneEventKind.Coup, 1100) with { Fate = LawfulFate.Accepts } };
+        ThroneHistory history = Make(new ThronePlan(King, 1000, 1200) { Events = events }, settings, 1);
+        List<string> rulers = history.Spans.Where(span => span.Rules).Select(span => history.Preview.WholeNameOf(history.Preview.Find(span.PersonId)!, King)).ToList();
+        Assert.Contains(rulers, name => name.StartsWith("Harold II", System.StringComparison.Ordinal));
+        string ousted = rulers[history.Spans.Where(span => span.Rules).ToList().FindIndex(span => span.Until == 1100)];
+        Assert.StartsWith(ousted + " is overthrown", history.Outcomes[0].Words);
+        Assert.DoesNotContain("ch-", history.Outcomes[0].Words);
     }
 }

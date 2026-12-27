@@ -75,7 +75,7 @@ public static class FunctionList
             foreach (Holding holding in holdings)
             {
                 Character? holder = book.Find(holding.CharacterId);
-                names.Add(holder == null ? "" : book.WholeNameOf(holder));
+                names.Add(holder == null ? "" : book.WholeNameOf(holder, function.Id));
                 first = first == null || holding.Start < first ? holding.Start ?? first : first;
             }
 

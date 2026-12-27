@@ -9,7 +9,8 @@
 //     holders; under the list, a box to add one;
 //   - on the right, the chosen function: its name, seats and "Head of
 //     state" ("Parliament view..." too for several seats), its law
-//     of succession (format 1.36), then a
+//     of succession (format 1.36), whether holders of the same name are
+//     numbered (format 1.38, FunctionsWindowNumbers.cs), then a
 //     TABLE of its holders, one line each, that can be searched by name,
 //     narrowed to the years between two numbers, and sorted by clicking
 //     a column title (FunctionsWindowHolders.cs);
@@ -68,7 +69,7 @@ public sealed partial class FunctionsWindow : Window
         this.stateId = stateId;
         this.status = status;
         Title = "Offices: " + stateName;
-        Width = 1120;
+        Width = 1200;
         Height = 700;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         browser = FunctionList.Make(session, stateId, status);
@@ -252,7 +253,7 @@ public sealed partial class FunctionsWindow : Window
         AddHoldersTable(function);  // FunctionsWindowHolders.cs
     }
 
-    // Name, seats, "Head of state", Save and Remove function, on one line.
+    // Name, seats, "Head of state", "Number same names", Save and Remove function, on one line.
     private Control MakeFunctionFields(StateFunction function)
     {
         TextBox name = new TextBox { Text = function.Name, PlaceholderText = "Name", Width = 200 };
@@ -260,6 +261,7 @@ public sealed partial class FunctionsWindow : Window
         ToolTip.SetTip(seats, "Seats: how many people may hold it at the same time (2 for co-rulers, 12 for a council).");
         CheckBox head = new CheckBox { Content = "Head of state", IsChecked = function.IsHeadOfState };
         ToolTip.SetTip(head, "Its holders are the state's rulers (one head-of-state office per state).");
+        CheckBox numbers = MakeNumbersBox(function, head, seats);  // FunctionsWindowNumbers.cs
         Button save = new Button { Content = "Save" };
         save.Click += (sender, e) =>
         {
@@ -269,12 +271,13 @@ public sealed partial class FunctionsWindow : Window
                 return;
             }
 
-            Run(new ChangeFunctionCommand(function with { Name = (name.Text ?? "").Trim(), Seats = count, IsHeadOfState = head.IsChecked == true }));
+            StateFunction typed = function with { Name = (name.Text ?? "").Trim(), Seats = count, IsHeadOfState = head.IsChecked == true };
+            Run(new ChangeFunctionCommand(WithNumbersChoice(typed, numbers.IsChecked == true)));
         };
         Button remove = new Button { Content = "Remove office" };
         ToolTip.SetTip(remove, "Removes the office and its holders' dates. Ctrl+Z brings them back.");
         remove.Click += (sender, e) => Run(new RemoveFunctionCommand(function.Id));
-        List<Control> parts = new List<Control> { name, seats, new TextBlock { Text = "seats", VerticalAlignment = VerticalAlignment.Center }, head, save, remove };
+        List<Control> parts = new List<Control> { name, seats, new TextBlock { Text = "seats", VerticalAlignment = VerticalAlignment.Center }, head, numbers, save, remove };
         if (function.Seats > 1)
         {
             parts.Add(ParliamentWindow.MakeOpenButton(this, session, function.Id, status));  // 0.44.0

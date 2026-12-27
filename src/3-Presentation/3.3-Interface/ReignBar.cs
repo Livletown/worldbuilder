@@ -166,7 +166,7 @@ internal sealed class ReignBar : UserControl
         string years = YearBands.Words(span.From) + " to " + YearBands.Words(span.Until);
         string what = span.Rules ? "Ruled " + years : "Claimed the throne " + years + (span.IsLawful ? ", with the law on their side" : "");
         string tip = book.WholeNameOf(person) + "\n" + what;
-        Border band = YearBands.Make(width, span.Rules ? ReignHeight : ClaimHeight, person.ShownName, book.FindLineage(person.LineageId)?.Colour, tip,
+        Border band = YearBands.Make(width, span.Rules ? ReignHeight : ClaimHeight, book.ShortNameOf(person), book.FindLineage(person.LineageId)?.Colour, tip,
             () => personPressed(person.Id));
         band.Opacity = span.Rules ? 1 : 0.8;
         return band;
