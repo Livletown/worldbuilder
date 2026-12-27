@@ -39,6 +39,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 using Worldbuilder.Model.Characters;
 
@@ -238,7 +239,7 @@ public sealed partial class FamilySetGenerator
     {
         bool isAncestor = families.Exists(family => family.FounderId == member.Id);
         SpouseOrigin origin = spouseDynasties.MayGiveOne(book, member, isAncestor) && spouseDynasties.IsWanted(random)
-            ? spouseDynasties.Choose(book, member, married, random)
+            ? spouseDynasties.Choose(book, member, married, random, OwnDynasties())
             : SpouseOrigin.Nowhere;
         if (origin.Made != null)
         {
@@ -252,6 +253,13 @@ public sealed partial class FamilySetGenerator
         }
 
         return people.MakeGrownUp(book, spouseSex, married, origin.DynastyId, origin.Values ?? values);
+    }
+
+    // Not for spouses from outside: a member of these families without parents would be a mistake
+    // (who marries between the families is chosen by "Marry another family").
+    private HashSet<string> OwnDynasties()
+    {
+        return families.Where(family => family.Lineage != null).Select(family => family.Lineage!.Id).ToHashSet(StringComparer.Ordinal);
     }
 
     // A spouse who is in the map already: only the marriage is new.

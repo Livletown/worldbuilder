@@ -131,11 +131,12 @@ public sealed class SpouseDynastyTests
         {
             Families = 2,
             Start = 1000,
-            Spouses = Always(SpouseSource.NewDynasties),
+            Spouses = Always(SpouseSource.AnyDynasty),
         };
         FamilySet set = FamilySetGenerator.Generate(request);
         Assert.NotEmpty(set.SpouseLineages);
         Assert.All(set.SpouseLineages, lineage => Assert.NotEmpty(set.Preview.MembersOf(lineage.Id)));
+        Assert.All(set.People, person => Assert.True(person.AllParentIds().Count > 0 || set.Families.All(family => family.Lineage!.Id != person.LineageId || family.FounderId == person.Id)));
         Assert.Contains(set.Joined.Concat(set.People), person => set.SpouseLineages.Any(lineage => lineage.Id == person.LineageId));
     }
 }

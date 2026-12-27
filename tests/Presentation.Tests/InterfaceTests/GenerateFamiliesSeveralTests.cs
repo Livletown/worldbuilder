@@ -77,7 +77,7 @@ public sealed class GenerateFamiliesSeveralTests
             }
 
             int lines = generator.GetLogicalDescendants().OfType<TextBlock>().Count(text => text.Parent is StackPanel panel && panel.Spacing == 3);
-            Assert.Equal(first.People.Count(person => person.LineageId != null), lines);
+            Assert.Equal(first.FamilyIndexes.Count, lines);
         }
         finally
         {
@@ -157,8 +157,8 @@ public sealed class GenerateFamiliesSeveralTests
             CharactersWindowTests.Press(generator, "Keep");
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(set.People.Count, editor.Characters.Characters.Count);
-            Assert.Equal(4, editor.Characters.Lineages.Count);
-            Assert.Equal(4, editor.Characters.Lineages.Select(lineage => lineage.Colour).Distinct().Count());
+            Assert.Equal(4 + set.SpouseLineages.Count, editor.Characters.Lineages.Count);
+            Assert.Equal(4, editor.Characters.Lineages.Take(4).Select(lineage => lineage.Colour).Distinct().Count());
             Assert.Equal(set.Families[0].FounderId, characters.SelectedId);
             editor.Undo();
             Assert.Empty(editor.Characters.Characters);
@@ -206,7 +206,7 @@ public sealed class GenerateFamiliesSeveralTests
 
             CharactersWindowTests.Press(generator, "Keep");
             Assert.Equal(4 + set.People.Count, session.Editor.Characters.Characters.Count);
-            Assert.Equal(4, session.Editor.Characters.Lineages.Count);
+            Assert.Equal(4 + set.SpouseLineages.Count, session.Editor.Characters.Lineages.Count);
             session.Editor.Undo();
             Assert.Equal(4, session.Editor.Characters.Characters.Count);
             Assert.Empty(session.Editor.Characters.Lineages);
