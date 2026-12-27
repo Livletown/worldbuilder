@@ -66,7 +66,7 @@ internal static class LineWalker
 
     private static LineSpan OneHead(LineWorld world, string headId, double from, WalkOrder order)
     {
-        bool isNew = world.BecomesHead(headId);
+        world.BecomesHead(headId);
         double end = HeadLife.EndOf(world, headId, from, order);
         bool isLast = end >= order.Until;
         LineAim aim = isLast ? order.Aim : LineAim.GrownUpHeir;
@@ -81,7 +81,7 @@ internal static class LineWalker
             return new LineSpan(headId, from, end, false);
         }
 
-        if (isNew)
+        if (world.Settles(headId))
         {
             bool mayHaveChildren = aim != LineAim.NobodyLeft || world.Random.Chance(50);
             new HeadFamily(world, headId).Make(HeirMaking.YearsFor(world, end, aim, order), mayHaveChildren);
@@ -92,7 +92,8 @@ internal static class LineWalker
         if (order.HoldOffice)
         {
             // Nobody types the end of a reign that ends with a death (Holding.cs).
-            world.Add(new Holding(StableIds.NewHoldingId(), headId, order.OfficeId) { Start = from, End = dies || end < from ? null : end });
+            bool open = dies || (isLast && order.KeepsOffice);
+            world.Add(new Holding(StableIds.NewHoldingId(), headId, order.OfficeId) { Start = from, End = open ? null : end });
         }
 
         if (end - from < Math.Max(1, world.Settings.FewYears / 2))

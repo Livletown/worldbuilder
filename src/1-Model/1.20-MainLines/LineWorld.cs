@@ -25,6 +25,7 @@ internal sealed class LineWorld
 {
     private readonly HashSet<string> made;
     private readonly HashSet<string> heads;
+    private readonly HashSet<string> settled;  // the heads whose family is made
     private readonly List<string> notes;
 
     /// <summary>Starts from the people of the map.</summary>
@@ -32,17 +33,20 @@ internal sealed class LineWorld
     /// <param name="settings">The choices.</param>
     /// <param name="random">The random numbers.</param>
     public LineWorld(CharacterBook book, LineSettings settings, SeededRandom random)
-        : this(book, settings, random, new HashSet<string>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal), new List<string>())
+        : this(book, settings, random, new HashSet<string>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal),
+            new HashSet<string>(StringComparer.Ordinal), new List<string>())
     {
     }
 
-    private LineWorld(CharacterBook book, LineSettings settings, SeededRandom random, HashSet<string> made, HashSet<string> heads, List<string> notes)
+    private LineWorld(CharacterBook book, LineSettings settings, SeededRandom random, HashSet<string> made, HashSet<string> heads, HashSet<string> settled,
+        List<string> notes)
     {
         Book = book;
         Settings = settings;
         Random = random;
         this.made = made;
         this.heads = heads;
+        this.settled = settled;
         this.notes = notes;
         Maker = new PersonMaker(settings.Numbers, random, settings.Names, settings.PickedList, 0, ValuesOfChild);
     }
@@ -74,7 +78,7 @@ internal sealed class LineWorld
     public LineWorld CopyFor(long seed)
     {
         return new LineWorld(Book, Settings, new SeededRandom(seed), new HashSet<string>(made, StringComparer.Ordinal),
-            new HashSet<string>(heads, StringComparer.Ordinal), new List<string>(notes));
+            new HashSet<string>(heads, StringComparer.Ordinal), new HashSet<string>(settled, StringComparer.Ordinal), new List<string>(notes));
     }
 
     /// <summary>Counts something that is not as asked.</summary>
@@ -166,15 +170,22 @@ internal sealed class LineWorld
         return made.Contains(id);
     }
 
-    /// <summary>Notes that someone is, or was, the head of a line.</summary>
+    /// <summary>Notes that someone is the head of a line, or will be: they may no longer die young.</summary>
     /// <param name="id">Their ID.</param>
-    /// <returns>False when they already were one: their family is then made.</returns>
-    public bool BecomesHead(string id)
+    public void BecomesHead(string id)
     {
-        return heads.Add(id);
+        heads.Add(id);
     }
 
-    /// <summary>True for someone who was the head of a line.</summary>
+    /// <summary>Notes that the family of a head is being made.</summary>
+    /// <param name="id">Their ID.</param>
+    /// <returns>False when it was made before.</returns>
+    public bool Settles(string id)
+    {
+        return settled.Add(id);
+    }
+
+    /// <summary>True for someone who is, was or will be the head of a line.</summary>
     /// <param name="id">Their ID.</param>
     /// <returns>True or false.</returns>
     public bool IsHead(string id)

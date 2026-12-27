@@ -53,6 +53,9 @@ internal sealed record WalkOrder(string HeadId, double From, double Until, LineA
     /// <summary>True when the heads hold the office (then each reign is written into the world's book).</summary>
     public bool HoldOffice { get; init; }
 
+    /// <summary>True when the last head keeps the office after the last day: the reign then has no typed end.</summary>
+    public bool KeepsOffice { get; init; }
+
     /// <summary>People who never inherit in this line, nor their descendants: the head of a rival line.</summary>
     public IReadOnlyList<string> LeftOut { get; init; } = new List<string>();
 }
