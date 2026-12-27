@@ -1,7 +1,7 @@
 // MainWindowStateNames.cs (subset 3.3 Interface)
 //
 // WHAT: another part of the MainWindow class ("partial class"): View >
-// "State names" (0.74.0, format 1.34), which chooses the names of states
+// "State names" (0.79.0, format 1.34), which chooses the names of states
 // written on the map:
 //   - "Short" (France) or "Long" (Kingdom of France) for each state;
 //   - "Short overlord" or "Long overlord" for the name in the brackets of a

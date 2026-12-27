@@ -1,6 +1,6 @@
 // StateNameBoxes.cs (subset 3.3 Interface)
 //
-// WHAT: the three boxes of a state's names in the States window (0.74.0,
+// WHAT: the three boxes of a state's names in the States window (0.79.0,
 // format 1.34): title, short name (with its Generate button), long name, in
 // the order they are read: "Kingdom of", "France", "Kingdom of France".
 //

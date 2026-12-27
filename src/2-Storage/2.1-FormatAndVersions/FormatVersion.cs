@@ -61,7 +61,7 @@ public readonly record struct FormatVersion(int Major, int Minor)
     /// "picture" and "height" of its symbols (the user's own pictures) and
     /// "colour" and "filled" of its lines (the pen), 0.78.0 (1.33) the
     /// optional "lowerColour" and "namedWithUpper" of kinds of link (how
-    /// vassals look on the map), 0.74.0 (1.34) the optional "title" and
+    /// vassals look on the map), 0.79.0 (1.34) the optional "title" and
     /// "longName" of states, and "stateNames" and "overlordNames" of "look";
     /// older files are read unchanged).
     /// </summary>

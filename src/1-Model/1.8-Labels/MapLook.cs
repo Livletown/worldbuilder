@@ -24,7 +24,7 @@
 // SUBSTATES (format 1.28, 0.50.0): whether the names of lower states are
 // written over the colour of the state above them (SubstateLook.cs).
 //
-// SHORT AND LONG NAMES OF STATES (format 1.34, 0.74.0): which one is
+// SHORT AND LONG NAMES OF STATES (format 1.34, 0.79.0): which one is
 // written on the map (StateNameStyle, StateNames.cs in subset 1.3).
 //
 // Fields written by a newer app version are kept unchanged (Extras), so

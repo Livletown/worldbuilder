@@ -937,7 +937,7 @@ layer was never used.
   1.33 (0.78.0) adds the optional `lowerColour` and `namedWithUpper` of kinds
   of link; a 1.32 app keeps them as unknown fields, unchanged, and shows
   such a state in its own colour, with its plain name.
-  1.34 (0.74.0) adds the optional `title` and `longName` of states, and
+  1.34 (0.79.0) adds the optional `title` and `longName` of states, and
   `stateNames` and `overlordNames` of `look`; a 1.33 app keeps them as
   unknown fields, unchanged, and shows the short names everywhere.
 

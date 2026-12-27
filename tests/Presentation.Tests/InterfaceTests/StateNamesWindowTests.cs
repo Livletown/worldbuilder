@@ -1,6 +1,6 @@
 // StateNamesWindowTests.cs
 //
-// WHAT: short and long names of states in the real windows (0.74.0, format
+// WHAT: short and long names of states in the real windows (0.79.0, format
 // 1.34): the three boxes of the States window (the made long name in grey,
 // a title taken off the short name), View > State names, which rewrites the
 // names on the map at once, and its lock in view mode.

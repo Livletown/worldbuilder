@@ -1,4 +1,4 @@
-# Report: version 0.74.0, short and long names of states (27 December 2026)
+# Report: version 0.79.0, short and long names of states (27 December 2026)
 
 The project owner's request: "each state has a short name"; the long name is
 in general the title ("Kingdom of") and the country's name ("France"), but
