@@ -17,10 +17,10 @@ namespace Worldbuilder.Model.SuccessionRisks;
 public enum WarningKind
 {
     /// <summary>Second office: whoever took it already ruled another state.</summary>
-    AlreadyRuler,
+    RulerElsewhere,
 
     /// <summary>Second office: whoever took it already held an office, but not the throne, in another state.</summary>
-    AlreadyInOffice,
+    OfficeElsewhere,
 
     /// <summary>Whoever took it already ruled a state of another realm.</summary>
     ForeignRuler,
@@ -84,8 +84,8 @@ public sealed record SuccessionWarning(WarningKind Kind, string Text)
         {
             return Kind switch
             {
-                WarningKind.AlreadyRuler => "Already a ruler",
-                WarningKind.AlreadyInOffice => "Already in office",
+                WarningKind.RulerElsewhere => "Ruler elsewhere",
+                WarningKind.OfficeElsewhere => "Office elsewhere",
                 WarningKind.ForeignRuler => "Foreign ruler",
                 WarningKind.ForeignOffice => "Office abroad",
                 WarningKind.ForeignMarriage => "Foreign marriage",

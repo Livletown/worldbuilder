@@ -44,7 +44,8 @@ public sealed class SuccessionRisksWindowTests
         Assert.Equal("Second offices", risks.KindBox.SelectedItem);
         Assert.Equal(0, risks.List.ItemCount);  // one state: nobody can hold an office in another one
         risks.KindBox.SelectedIndex = 1;        // foreign inheritances and crises
-        Dispatcher.UIThread.RunJobs();
+        Wait(risks);  // "Rulers only" is ticked there, so it looks again
+        Assert.True(risks.RulersBox.IsChecked);
         return risks;
     }
 
@@ -117,6 +118,7 @@ public sealed class SuccessionRisksWindowTests
         {
             SuccessionRisksWindow risks = OpenRisks(window);
             risks.KindBox.SelectedIndex = 0;
+            Wait(risks);
             MapEditor editor = window.Session!.Editor;
             PoliticalState county = new PoliticalState("st-c", "Coire", new MapColour(4, 5, 6), null, null);
             Assert.True(editor.Execute(new AddStateCommand("at-s", county)).WasDone);
@@ -184,10 +186,19 @@ public sealed class SuccessionRisksWindowTests
 
             editor.Execute(new RemoveHoldingCommand("hd-2"));
             Wait(risks);
-            Assert.Contains("No office holder has followed another one yet.", risks.TextShown);
-            risks.RulersBox.IsChecked = true;
-            Wait(risks);
             Assert.Contains("No head of state has followed another one yet.", risks.TextShown);
+            risks.RulersBox.IsChecked = false;
+            Wait(risks);
+            Assert.Contains("No office holder has followed another one yet.", risks.TextShown);
+
+            // Each choice of "Look for" remembers its own tick.
+            risks.KindBox.SelectedIndex = 0;
+            risks.RulersBox.IsChecked = true;
+            risks.KindBox.SelectedIndex = 3;
+            Assert.False(risks.RulersBox.IsChecked);
+            risks.KindBox.SelectedIndex = 0;
+            Assert.True(risks.RulersBox.IsChecked);
+            Wait(risks);
         }
         finally
         {

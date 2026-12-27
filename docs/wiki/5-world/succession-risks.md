@@ -10,7 +10,7 @@ Goes through the successions that are on your map, and finds the people who inhe
 2. A click on a succession shows the law and who was in line.
 3. **Succession law...** changes the law of its office. The list follows at once, and <kbd>Ctrl+Z</kbd> takes it back.
 
-**Look for** starts with **Second offices**. The other choices are **Foreign inheritances and crises**, **Foreign inheritances** and **Succession crises**. **Of age at**: whoever comes to office younger is a child. With **Rulers only**, only those who took a throne are looked at, whatever they held before; without it, every office of one seat.
+**Look for** starts with **Second offices**. The other choices are **Foreign inheritances and crises**, **Foreign inheritances** and **Succession crises**. **Of age at**: whoever comes to office younger is a child. With **Rulers only**, only those who took a throne are looked at, whatever they held before; without it, every office of one seat. It is unticked for second offices and ticked for the other choices until you change it: a bishop who is not the son of the one before is no crisis.
 
 **See succession** draws the holders in a family tree. **Offices...** opens the office.
 
@@ -22,14 +22,15 @@ Each office is judged by its own [succession law](offices.md). Those that have n
 
 | Warning | What it means |
 |---|---|
-| Already a ruler | Whoever took office already ruled another state: two crowns met |
-| Already in office | They already held another office in another state |
+| Ruler elsewhere | Whoever took office already ruled another state: two crowns met |
+| Office elsewhere | They already held another office in another state |
 
 - Here a vassal and its overlord are two states: a duke who inherits the crown above him is listed.
 - Two offices in the same state are not listed.
-- Two offices that pass on together, from a father to his son for example, are not listed: nobody added an office to their own.
+- Two offices that pass on together, from a father to his son for example, are not listed: nobody added an office to their own. When the second one came more than a year later, it is listed.
 - Someone who takes two offices in the same year, after two different people, is listed at both.
-- Somebody who joins a council is not listed, but a seat in a council that they already held counts.
+- Somebody who joins a council is not listed, but a seat in a council that they already held counts. Nor is somebody who joins a ruler still on the throne, or the first holder of an office: they follow nobody.
+- States of two separate lists, for example kingdoms and dioceses, are different states too.
 
 ## Foreign inheritances
 

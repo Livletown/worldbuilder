@@ -321,6 +321,7 @@ public sealed class WikiPictures
         risks.List.SelectedIndex = 0;
         Save(risks, "succession-risks");
         risks.KindBox.SelectedIndex = 1;
+        SuccessionRisksWindowTests.Wait(risks);
         risks.List.SelectedIndex = 1;
         Save(risks, "succession-crises");
         window.Close();

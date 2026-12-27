@@ -69,7 +69,7 @@ public sealed class SecondOfficesTests
     [Fact]
     public void A_duke_who_becomes_king_elsewhere_is_found()
     {
-        Assert.Equal(new[] { "1066 fn-england: Already a ruler: William already ruled Normandy." }, Found(With(World(), "william", "fn-normandy", 1040)));
+        Assert.Equal(new[] { "1066 fn-england: Ruler elsewhere: William already ruled Normandy." }, Found(With(World(), "william", "fn-normandy", 1040)));
         Assert.Empty(Found(World()));
     }
 
@@ -78,7 +78,7 @@ public sealed class SecondOfficesTests
     {
         CharacterBook book = With(With(With(World(), "philip", "fn-france", 1050), "william", "fn-france", 1066), "william", "fn-normandy", 1040);
         book = book.WithoutHolding("hd-william");
-        Assert.Equal(new[] { "1066 fn-france: Already a ruler: William already ruled Normandy." }, Found(book));
+        Assert.Equal(new[] { "1066 fn-france: Ruler elsewhere: William already ruled Normandy." }, Found(book));
         Succession one = SuccessionCheck.Of(book, States(), CheckChoices.Usual, TestContext.Current.CancellationToken).Single();
         Assert.DoesNotContain(one.Warnings, warning => warning.Kind == WarningKind.ForeignRuler);
     }
@@ -89,9 +89,9 @@ public sealed class SecondOfficesTests
         CharacterBook book = With(With(With(World(), "william", "fn-bishop", 1050), "william", "fn-council", 1050), "william", "fn-normandy", 1055);
         Assert.Equal(new[]
         {
-            "1066 fn-england: Already a ruler: William already ruled Normandy.",
-            "1066 fn-england: Already in office: William was already Bishop in Normandy.",
-            "1066 fn-england: Already in office: William was already Councillor in Normandy.",
+            "1066 fn-england: Ruler elsewhere: William already ruled Normandy.",
+            "1066 fn-england: Office elsewhere: William was already Bishop in Normandy.",
+            "1066 fn-england: Office elsewhere: William was already Councillor in Normandy.",
         }, Found(book));
     }
 
@@ -129,7 +129,42 @@ public sealed class SecondOfficesTests
 
         // Harold had given Normandy to William long before.
         CharacterBook given = With(With(World(), "harold", "fn-normandy", 1040, 1055), "william", "fn-normandy", 1055);
-        Assert.Equal(new[] { "1066 fn-england: Already a ruler: William already ruled Normandy." }, Found(given));
+        Assert.Equal(new[] { "1066 fn-england: Ruler elsewhere: William already ruled Normandy." }, Found(given));
+    }
+
+    [Theory]
+    [InlineData(1066, 1066)]
+    [InlineData(1066, 1066.8)]  // one exact date and one whole year
+    [InlineData(1066, 1067)]
+    public void Two_offices_pass_on_together_with_rough_dates_too(double england, double normandy)
+    {
+        CharacterBook book = With(With(World().WithoutHolding("hd-william"), "harold", "fn-normandy", 1040), "william", "fn-england", england);
+        book = With(book, "william", "fn-normandy", normandy).WithChanged(Person("harold", 1020, 1066.79));
+        Assert.Empty(Found(book));
+    }
+
+    [Fact]
+    public void The_second_office_counts_when_it_came_from_somebody_else_or_much_later()
+    {
+        // Harold held both; England stays empty until 1075.
+        CharacterBook book = With(With(World().WithoutHolding("hd-william"), "harold", "fn-normandy", 1040), "william", "fn-england", 1075);
+        string[] expected = { "1075 fn-england: Ruler elsewhere: William already ruled Normandy." };
+        Assert.Equal(expected, Found(With(book, "william", "fn-normandy", 1066)));
+
+        CharacterBook afterPhilip = With(book, "philip", "fn-normandy", 1066).WithChanged(Person("philip", 1010, 1070));
+        Assert.Equal(expected, Found(With(afterPhilip, "william", "fn-normandy", 1070)));
+    }
+
+    [Fact]
+    public void Co_rulers_and_offices_of_removed_states()
+    {
+        // Normandy has two dukes: William, and Philip who came after him.
+        CharacterBook dukes = World().WithFunctionChanged(World().FindFunction("fn-normandy")! with { Seats = 2 });
+        dukes = With(With(dukes, "william", "fn-normandy", 1040), "philip", "fn-normandy", 1060);
+        Assert.Contains("1066 fn-england: Ruler elsewhere: William already ruled Normandy.", Found(dukes));
+
+        CharacterBook gone = World().WithFunction(new StateFunction("fn-gone", "st-gone", "King") { IsHeadOfState = true });
+        Assert.Empty(Found(With(gone, "william", "fn-gone", 1040)));
     }
 
     [Fact]
@@ -138,8 +173,8 @@ public sealed class SecondOfficesTests
         CharacterBook book = With(With(World(), "philip", "fn-normandy", 1040), "william", "fn-normandy", 1066);
         Assert.Equal(new[]
         {
-            "1066 fn-england: Already a ruler: William came to rule Normandy at the same time.",
-            "1066 fn-normandy: Already a ruler: William came to rule England at the same time.",
+            "1066 fn-england: Ruler elsewhere: William came to rule Normandy at the same time.",
+            "1066 fn-normandy: Ruler elsewhere: William came to rule England at the same time.",
         }, Found(book).Order());
     }
 
@@ -150,9 +185,14 @@ public sealed class SecondOfficesTests
         CharacterBook noStart = With(With(World(), "robert", "fn-normandy", 1027), "william", "fn-normandy", null);
         Assert.Single(Found(noStart), text => text.Contains("already ruled Normandy", System.StringComparison.Ordinal));
 
-        // Nobody wrote when he left, nor when he died, but Philip followed him in 1060.
+        // Nobody wrote when he left, but Philip followed him in 1060.
         CharacterBook noEnd = With(With(World(), "william", "fn-normandy", 1040), "philip", "fn-normandy", 1060);
         Assert.DoesNotContain(Found(noEnd.WithChanged(Person("william", 1028, null))), text => text.StartsWith("1066", System.StringComparison.Ordinal));
+        Assert.DoesNotContain(Found(noEnd), text => text.StartsWith("1066", System.StringComparison.Ordinal));
+
+        // The same for the one who left: Harold was no longer duke, so William has the two from two people.
+        CharacterBook replaced = With(With(With(World(), "harold", "fn-normandy", 1040), "philip", "fn-normandy", 1060), "william", "fn-normandy", 1066);
+        Assert.Equal(2, Found(replaced).Count(text => text.Contains("at the same time", System.StringComparison.Ordinal)));
     }
 
     [Fact]

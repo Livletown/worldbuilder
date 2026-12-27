@@ -34,7 +34,13 @@ public sealed partial class SuccessionRisksWindow
         ItemsSource = new[] { "Second offices", "Foreign inheritances and crises", "Foreign inheritances", "Succession crises" }, SelectedIndex = 0, Width = 260,
     };
 
-    private readonly CheckBox rulersBox = new CheckBox { Content = "Rulers only", IsChecked = false };  // a king who becomes a bishop abroad is found too
+    private readonly CheckBox rulersBox = new CheckBox { Content = "Rulers only", IsChecked = false };
+
+    // "Rulers only" is remembered twice. For second offices, a king who becomes a bishop abroad counts too.
+    // For the crises, an appointed bishop who is not the son of the one before would be a false alarm.
+    private bool rulersOnlyForSecondOffices;
+    private bool rulersOnlyForTheOthers = CheckChoices.Usual.RulersOnly;
+
     private readonly NumericUpDown ageOfMajorityBox = new NumericUpDown
     {
         Minimum = 0, Maximum = 10000, Value = CheckChoices.Usual.AgeOfMajority, Increment = 1, FormatString = "0", Width = 110,
@@ -77,8 +83,8 @@ public sealed partial class SuccessionRisksWindow
 
     private Control MakeChoicesArea()
     {
-        kindBox.SelectionChanged += (sender, e) => ShowList();  // the same result, shown otherwise
-        rulersBox.IsCheckedChanged += (sender, e) => Refresh();
+        kindBox.SelectionChanged += (sender, e) => ChangeKind();
+        rulersBox.IsCheckedChanged += (sender, e) => ChangeRulersOnly();
         ageOfMajorityBox.ValueChanged += (sender, e) => Refresh();
         Button change = new Button { Content = "Change..." };
         change.Click += async (sender, e) => await ChangeUsualLawAsync();
@@ -96,6 +102,28 @@ public sealed partial class SuccessionRisksWindow
         area.Children.Add(second);
         ShowUsualLaw();
         return area;
+    }
+
+    // Another choice in "Look for": its own "Rulers only", then the list.
+    private void ChangeKind()
+    {
+        rulersBox.IsChecked = kindBox.SelectedIndex == 0 ? rulersOnlyForSecondOffices : rulersOnlyForTheOthers;  // looks again when it changes
+        ShowList();
+    }
+
+    private void ChangeRulersOnly()
+    {
+        bool only = rulersBox.IsChecked == true;
+        if (kindBox.SelectedIndex == 0)
+        {
+            rulersOnlyForSecondOffices = only;
+        }
+        else
+        {
+            rulersOnlyForTheOthers = only;
+        }
+
+        Refresh();
     }
 
     private void ShowUsualLaw()

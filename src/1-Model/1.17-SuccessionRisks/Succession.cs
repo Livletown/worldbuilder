@@ -54,6 +54,6 @@ public sealed record Succession(
 /// <param name="RulersOnly">True to look only at the heads of state, false for every office.</param>
 public sealed record CheckChoices(SuccessionLaw UsualLaw, int AgeOfMajority, bool RulersOnly)
 {
-    /// <summary>The choices at first: eldest child, men first, of age at 16, rulers only.</summary>
+    /// <summary>The usual choices for crises: eldest child, men first, of age at 16, rulers only.</summary>
     public static readonly CheckChoices Usual = new CheckChoices(new SuccessionLaw(), 16, true);
 }

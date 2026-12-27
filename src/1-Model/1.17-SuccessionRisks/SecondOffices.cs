@@ -8,14 +8,15 @@
 // overlord count as two. A duke who inherits the crown above him is found too. Two
 // offices of the same state are left out (the project owner's choice).
 //
-// NOTHING NEW: when the one who left held both offices, and the same person takes
-// both after them, the two pass on together: nobody added an office to their own.
+// NOTHING NEW: when the one who left held both offices to the end, and the same person
+// follows them in both within a year, the two pass on together: nobody added an office
+// to their own. Someone who waited longer for the second one is found.
 //
 // AT THE SAME TIME: dates are often whole years. Someone who takes two offices in the
 // same year, after two different people, is found: which came first is not known.
 //
-// WHEN YEARS ARE MISSING: the times in office are those of Handovers.cs, like for the
-// succession itself.
+// WHEN YEARS ARE MISSING OR OVERLAP: as in Handovers.cs. In an office of one seat,
+// whoever holds it has left, at the latest, when the next one comes.
 
 using System;
 using System.Collections.Generic;
@@ -61,46 +62,63 @@ internal static class SecondOffices
     private static Handovers.Reign? HeldThen(CharacterBook book, StateFunction office, Succession succession)
     {
         double at = succession.TakenAt;
-        double free = succession.Seat.At;
         List<Handovers.Reign> reigns = Handovers.ReignsOf(book, office.Id);
         foreach (Handovers.Reign reign in reigns)
         {
-            if (reign.Holder.Id != succession.Taker.Id || reign.Comes > at || LeavesOf(reign, office, reigns) <= at)
+            bool isTaker = reign.Holder.Id == succession.Taker.Id;
+            if (isTaker && reign.Comes <= at && LeavesOf(reign, office, reigns) > at)
             {
-                continue;
+                return PassedOnTogether(book, office, reigns, reign, succession) ? null : reign;
             }
-
-            // The one who left held both, and the same person took both after them.
-            string before = succession.Seat.Before.Id;
-            bool passedOnTogether = reign.Comes >= free
-                && reigns.Exists(one => one.Holder.Id == before && one.Comes < free && LeavesOf(one, office, reigns) >= free);
-            return passedOnTogether ? null : reign;
         }
 
         return null;
     }
 
-    // No last year and no death, in an office of one seat: they left when the next one came.
-    private static double LeavesOf(Handovers.Reign reign, StateFunction office, List<Handovers.Reign> reigns)
+    // Whether both offices came from the same person at once.
+    // Example: Harold holds England and Normandy until he dies in 1066, and William follows him in both that year.
+    private static bool PassedOnTogether(CharacterBook book, StateFunction office, List<Handovers.Reign> reigns, Handovers.Reign held, Succession succession)
     {
-        if (office.Seats != 1 || !double.IsPositiveInfinity(reign.Leaves))
+        if (succession.TakenAt - held.Comes > SuccessionCheck.LongestUsualGap)
         {
-            return reign.Leaves;
+            return false;  // held long enough before to be their own
         }
 
-        Handovers.Reign? next = reigns.Find(one => one.Comes > reign.Comes);  // they are in the order of time
-        return next == null ? reign.Leaves : next.Comes;
+        Character before = succession.Seat.Before;
+        bool followedInBoth = Handovers.Of(book, office).Exists(one => one.Taker.Id == held.Holder.Id && one.At == held.Comes && one.Seat.Before.Id == before.Id);
+        bool heldToTheEnd = reigns.Exists(one => one.Holder.Id == before.Id && one.Leaves >= succession.Seat.At);
+        return followedInBoth && heldToTheEnd;
     }
 
+    // When a time in office really ended: in an office of one seat, when the next one came at the latest.
+    private static double LeavesOf(Handovers.Reign reign, StateFunction office, List<Handovers.Reign> reigns)
+    {
+        double leaves = reign.Leaves;
+        if (office.Seats == 1)
+        {
+            foreach (Handovers.Reign other in reigns)
+            {
+                if (other.Holder.Id != reign.Holder.Id && other.Comes > reign.Comes)
+                {
+                    leaves = Math.Min(leaves, other.Comes);
+                }
+            }
+        }
+
+        return leaves;
+    }
+
+    // The sentence for the user.
     private static SuccessionWarning Describe(string name, StateFunction office, PoliticalState state, bool atTheSameTime)
     {
         if (office.IsHeadOfState)
         {
-            return new SuccessionWarning(WarningKind.AlreadyRuler,
-                atTheSameTime ? name + " came to rule " + state.Name + " at the same time." : name + " already ruled " + state.Name + ".");
+            string ruled = atTheSameTime ? " came to rule " + state.Name + " at the same time." : " already ruled " + state.Name + ".";
+            return new SuccessionWarning(WarningKind.RulerElsewhere, name + ruled);
         }
 
-        return new SuccessionWarning(WarningKind.AlreadyInOffice,
-            name + (atTheSameTime ? " became " + office.ShownName + " in " + state.Name + " at the same time." : " was already " + office.ShownName + " in " + state.Name + "."));
+        string where = office.ShownName + " in " + state.Name;
+        string served = atTheSameTime ? " became " + where + " at the same time." : " was already " + where + ".";
+        return new SuccessionWarning(WarningKind.OfficeElsewhere, name + served);
     }
 }
