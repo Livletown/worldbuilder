@@ -15,6 +15,8 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Elections;
+using Worldbuilder.Model.MapDocument;
+using StableIds = Worldbuilder.Model.Geometry.StableIds;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -136,9 +138,33 @@ internal sealed partial class ElectionsOffices : ElectionsPage
 
         ComboBox box = new ComboBox { Name = "Office", ItemsSource = names, SelectedIndex = 1 + offices.FindIndex(one => one.Id == election.OfficeId), MinHeight = 28, MaxWidth = 260, IsEnabled = offices.Count > 0 };
         box.SelectionChanged += (sender, e) => Desk.ChangeElection(election.Id, "Link election to an office", now => now with { OfficeId = box.SelectedIndex <= 0 ? null : offices[box.SelectedIndex - 1].Id });
-        return Line(Word("Office on the map"), box, new InfoButton("The office whose holders are elected, made in World > States... The election then has as many seats as that office, "
+        WrapPanel line = Line(Word("Office on the map"), box, new InfoButton("The office whose holders are elected, made in World > States... The election then has as many seats as that office, "
             + "and the button Put on the map fills them with elected people. Without an office, everything works, but only in this window."
             + (offices.Count == 0 ? "\n\nThere is no office yet." : "")));
+        if (society.StateId != null && Desk.Editor.Characters.FindFunction(election.OfficeId) == null)
+        {
+            // The usual case: the office does not exist yet. One click makes it, with the seats of the law.
+            Button create = Push("Create it", () => CreateOffice(society.StateId, election));
+            create.Name = "CreateOffice";
+            ToolTip.SetTip(create, "Adds the office " + election.Name + " to " + StateNameOf(society.StateId) + ", with as many seats as here");
+            line.Children.Add(create);
+        }
+
+        return line;
+    }
+
+    private void CreateOffice(string stateId, OfficeElection election)
+    {
+        StateFunction office = new StateFunction(StableIds.NewFunctionId(), stateId, election.Name) { Seats = election.Laws[^1].Seats };
+        CommandResult result = Desk.Editor.Execute(new AddFunctionCommand(office));
+        if (result.WasDone)
+        {
+            Desk.ChangeElection(election.Id, "Link election to an office", now => now with { OfficeId = office.Id });
+        }
+        else
+        {
+            Desk.Say(result.RefusalReason ?? "");
+        }
     }
 
     private string StateNameOf(string stateId)

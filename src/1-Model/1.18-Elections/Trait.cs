@@ -84,6 +84,12 @@ public sealed record Trait(string Id, string Name)
     /// <summary>How much people follow the crowd, from 0 to 100.</summary>
     public double Pull { get; init; }
 
+    /// <summary>
+    /// The attribute of the provinces it was taken from (subset 1.20), or null. Its values then
+    /// have the IDs of the choices (or groups) of that attribute, so the votes can be shown on the map.
+    /// </summary>
+    public string? AttributeId { get; init; }
+
     /// <summary>Fields written by a newer app version, kept unchanged.</summary>
     public ExtraFields Extras { get; init; } = ExtraFields.None;
 

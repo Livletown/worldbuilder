@@ -57,6 +57,7 @@ internal static partial class SocietiesJson
     private const string MovesVaryWith = "movesVaryWith";
     private const string Moves = "moves";
     private const string Pull = "pull";
+    private const string Attribute = "attribute";
     private const string Years = "years";
     private const string From = "from";
     private const string Until = "until";
@@ -75,7 +76,7 @@ internal static partial class SocietiesJson
         Surprises, WearOfPower, LocalDifferences, Events, Institutes, PollSample, PollSlant, Elections, Seed, Rules,
     };
 
-    private static readonly string[] KnownInTrait = { FieldNames.Id, FieldNames.Name, Change, FieldNames.Values, StartsVaryWith, Starts, MovesVaryWith, Moves, Pull };
+    private static readonly string[] KnownInTrait = { FieldNames.Id, FieldNames.Name, Change, FieldNames.Values, StartsVaryWith, Starts, MovesVaryWith, Moves, Pull, Attribute };
     private static readonly string[] KnownInValue = { FieldNames.Id, FieldNames.Name, FieldNames.Colour, Years };
     private static readonly string[] KnownInParty = { FieldNames.Id, FieldNames.Name, FieldNames.Colour, From, Until };
     private static readonly string[] KnownInEvent = { FieldNames.Id, Year, FieldNames.Name, PartyField, Strength, OnlyTrait, OnlyValue };
@@ -159,6 +160,7 @@ internal static partial class SocietiesJson
         WriteOptional(writer, MovesVaryWith, trait.MovesVaryWith);
         WriteTable(writer, Moves, trait.Moves);
         writer.WriteNumber(Pull, trait.Pull);
+        WriteOptional(writer, Attribute, trait.AttributeId);
         MapJsonWriter.WriteExtras(writer, trait.Extras);
         writer.WriteEndObject();
     }

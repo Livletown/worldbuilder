@@ -44,6 +44,11 @@ public sealed record PartyScore(string PartyId, double Votes, double Share, int 
 /// <param name="FirstShare">The share of the one who came first, from 0 to 1, in the second round.</param>
 public sealed record SecondRoundScore(string FirstPartyId, string SecondPartyId, double FirstShare);
 
+/// <summary>How the people of each value of one trait voted in an election.</summary>
+/// <param name="TraitId">The trait. Example: Religion.</param>
+/// <param name="Votes">People, for each value of the trait, then for each party (all of the society's, in its order).</param>
+public sealed record TraitVotes(string TraitId, IReadOnlyList<IReadOnlyList<double>> Votes);
+
 /// <summary>One election that was held.</summary>
 public sealed record ElectionOutcome
 {
@@ -73,6 +78,9 @@ public sealed record ElectionOutcome
 
     /// <summary>The second round, for a single winner; null when there was none.</summary>
     public SecondRoundScore? SecondRound { get; init; }
+
+    /// <summary>Who voted what: the votes of each value of each trait, in the order of the traits.</summary>
+    public IReadOnlyList<TraitVotes> ByTrait { get; init; } = new List<TraitVotes>();
 
     /// <summary>The parties that govern after it (Coalition.cs), the first one leads; for a single winner, the winner.</summary>
     public required IReadOnlyList<string> Government { get; init; }

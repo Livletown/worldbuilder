@@ -22,7 +22,8 @@ namespace Worldbuilder.Model.ElectionRuns;
 /// <summary>Elects one person per district (see the file header).</summary>
 internal sealed class Districts
 {
-    private const double DifferencePerLevel = 0.12;
+    /// <summary>The spread of these differences, for each level of the setting.</summary>
+    public const double DifferencePerLevel = 0.12;
 
     private readonly Society society;
     private readonly OfficeElection election;

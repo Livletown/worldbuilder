@@ -105,6 +105,7 @@ internal static partial class SocietiesJson
             MovesVaryWith = source.OptionalId(MovesVaryWith),
             Moves = source.Table(Moves),
             Pull = source.Number(Pull, 0),
+            AttributeId = source.OptionalId(Attribute),
             Extras = source.Item.Extras(KnownInTrait),
         };
     }

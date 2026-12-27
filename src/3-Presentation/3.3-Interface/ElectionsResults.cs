@@ -32,6 +32,7 @@ internal sealed class ElectionsResults : UserControl
     private readonly TextBlock problem = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12), IsVisible = false };
     private readonly Button before = new Button { Content = UiIcon.Small("Previous") };
     private readonly Button after = new Button { Content = UiIcon.Small("Next") };
+    private readonly Button onMap = new Button { Name = "OnMapButton", Content = "Put on the map...", VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock title = new TextBlock { Classes = { "name" }, VerticalAlignment = VerticalAlignment.Center };
     private string? electionId;
     private double year = double.NaN;  // the year of the election shown: it is found again after a change
@@ -112,9 +113,14 @@ internal sealed class ElectionsResults : UserControl
         steps.Children.Add(before);
         steps.Children.Add(after);
         steps.Children.Add(title);
+        onMap.Click += (sender, e) => PutOnMap();
+        DockPanel line = new DockPanel();
+        DockPanel.SetDock(onMap, Dock.Right);
+        line.Children.Add(onMap);
+        line.Children.Add(steps);
 
         Grid content = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,1.05*,Auto,*") };
-        Control[] rows = { top, problem, chart, steps, new ScrollViewer { Content = result } };
+        Control[] rows = { top, problem, chart, line, new ScrollViewer { Content = result } };
         for (int i = 0; i < rows.Length; i++)
         {
             Grid.SetRow(rows[i], i);
@@ -178,7 +184,7 @@ internal sealed class ElectionsResults : UserControl
 
     private void ShowOutcome(ElectionHistory? history, ElectionTrack? track, int index)
     {
-        before.IsVisible = after.IsVisible = title.IsVisible = index >= 0;
+        before.IsVisible = after.IsVisible = title.IsVisible = onMap.IsVisible = index >= 0;
         if (history == null || track == null || index < 0)
         {
             result.Content = track == null ? null : new TextBlock { Text = "The history ends before the first election: the first one is held after one whole term.", TextWrapping = TextWrapping.Wrap };
@@ -189,6 +195,21 @@ internal sealed class ElectionsResults : UserControl
         after.IsEnabled = index < track.Outcomes.Count - 1;
         title.Text = history.Society.FindElection(track.ElectionId)!.Name + ", " + NumberField.Write(track.Outcomes[index].Year);
         result.Content = new OutcomeView(history, track, index);
+    }
+
+    /// <summary>Opens the panel "Put on the map" for the election shown.</summary>
+    /// <returns>The panel (for tests); null when there is no election to put there.</returns>
+    internal ResultsOnMapPanel? PutOnMap()
+    {
+        ElectionTrack? track = desk.History?.TrackOf(electionId);
+        if (desk.History is ElectionHistory history && track != null && track.Outcomes.Count > 0)
+        {
+            ResultsOnMapPanel panel = new ResultsOnMapPanel(desk, history, track, track.Outcomes[IndexShown(track)].Year);
+            panel.ShowAt(onMap);
+            return panel;
+        }
+
+        return null;
     }
 
     private void ShowElectionAt(int cycle)

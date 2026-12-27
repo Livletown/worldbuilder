@@ -34,6 +34,7 @@ public sealed partial class ElectionsWindow
     private readonly StackPanel countryTools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
     private List<PoliticalState> states = new List<PoliticalState>();
     private bool fillingCountries;
+    private bool asking;  // the form "From a state of the map" is shown
 
     private Control MakeCountryBar()
     {
@@ -89,6 +90,9 @@ public sealed partial class ElectionsWindow
                 add.Items.Add(Entry(ReadySocieties.Names[i], () => AddCountry(which)));
             }
 
+            MenuItem fromMap = Entry("From a state of the map...", AskState);
+            fromMap.IsEnabled = states.Count > 0;
+            add.Items.Add(fromMap);
             menu.Items.Add(add);
             if (desk.Society != null)
             {
@@ -190,6 +194,35 @@ public sealed partial class ElectionsWindow
         }
     }
 
+    // Shows the form that makes a country from a state, in place of the rest.
+    private void AskState()
+    {
+        CountryFromMapForm form = new CountryFromMapForm(desk, states, made =>
+        {
+            asking = false;
+            List<string> taken = new List<Society>(desk.Editor.Societies.Societies).ConvertAll(one => one.Name);
+            Put("Add country", made with { Name = ElectionsPeople.FreeName(made.Name, taken) });
+        }, () =>
+        {
+            asking = false;
+            ShowCountry();
+        });
+        asking = true;
+        start.Content = form;
+        start.IsVisible = true;
+        work.IsVisible = false;
+    }
+
+    private static Button Card(string name, string title, string explanation, Action click)
+    {
+        StackPanel words = new StackPanel { Spacing = 2 };
+        words.Children.Add(new TextBlock { Text = title, Classes = { "name" } });
+        words.Children.Add(new TextBlock { Text = explanation, TextWrapping = TextWrapping.Wrap });
+        Button card = new Button { Name = name, Content = words, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(14, 10) };
+        card.Click += (sender, e) => click();
+        return card;
+    }
+
     // What is shown when there is no country: one card for each ready-made one.
     private Control StartChoices()
     {
@@ -199,12 +232,12 @@ public sealed partial class ElectionsWindow
         for (int i = 0; i < ReadySocieties.Names.Count; i++)
         {
             int which = i;  // each card needs its own number
-            StackPanel words = new StackPanel { Spacing = 2 };
-            words.Children.Add(new TextBlock { Text = ReadySocieties.Names[i], Classes = { "name" } });
-            words.Children.Add(new TextBlock { Text = ReadyExplanations[i], TextWrapping = TextWrapping.Wrap });
-            Button card = new Button { Name = "Start:" + i, Content = words, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(14, 10) };
-            card.Click += (sender, e) => AddCountry(which);
-            cards.Children.Add(card);
+            cards.Children.Add(Card("Start:" + i, ReadySocieties.Names[i], ReadyExplanations[i], () => AddCountry(which)));
+        }
+
+        if (states.Count > 0)
+        {
+            cards.Children.Add(Card("Start:map", "From a state of the map", "Its cultures, religions and regions become its people, as the provinces have them.", AskState));
         }
 
         return cards;

@@ -50,7 +50,11 @@ public sealed partial class ElectionsWindow : Window
         MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Content = MakeContent();
-        desk.Opened += (sender, e) => ShowCountry();
+        desk.Opened += (sender, e) =>
+        {
+            asking = false;
+            ShowCountry();
+        };
         offices.ElectionOpened += (sender, id) => results.Look(id);
         results.ElectionChosen += (sender, id) => offices.Open(id);
         UndoKeys.Listen(this, session, status);
@@ -121,9 +125,9 @@ public sealed partial class ElectionsWindow : Window
     {
         ShowCountries();  // ElectionsWindowCountry.cs
         bool any = desk.Society != null;
-        work.IsVisible = any;
-        start.IsVisible = !any;
-        if (!any)
+        work.IsVisible = any && !asking;
+        start.IsVisible = !work.IsVisible;
+        if (!any && !asking)
         {
             start.Content = StartChoices();
         }

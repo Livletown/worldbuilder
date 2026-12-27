@@ -827,7 +827,9 @@ takes the usual value, shown above for the plain numbers of a country.
   `years`). `starts`: percent of the people, under `"given|value"`; `moves`:
   percent moving in one cycle, under `"given|from|to"`. `given` is empty, or
   a value of the trait named by `startsVaryWith` or `movesVaryWith`. `pull`
-  (0 to 100): how much people follow the crowd when they move.
+  (0 to 100): how much people follow the crowd when they move. `attribute`
+  (optional): the attribute of the provinces the trait was taken from; its
+  values then have the IDs of that attribute's choices or groups.
 - `leanings`, from -3 to 3, under `"party|value"`; an empty value is
   everybody, and `turnout` in the place of the party is the wish to vote.
 - A law without `from` holds from the start. `system`: `proportional`,

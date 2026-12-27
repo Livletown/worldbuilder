@@ -142,6 +142,28 @@ internal sealed class Ballot
         return all == 0 ? 0.5 : forFirst / all;
     }
 
+    /// <summary>The votes of the people of each value of a trait.</summary>
+    /// <param name="trait">The trait's number.</param>
+    /// <returns>[value][party], in groups.</returns>
+    public long[][] VotesByValue(int trait)
+    {
+        long[][] votes = new long[System.Math.Max(1, people.Kinds.Traits[trait].Values.Count)][];
+        for (int value = 0; value < votes.Length; value++)
+        {
+            votes[value] = new long[parties];
+        }
+
+        for (int kind = 0; kind < people.Groups.Length; kind++)
+        {
+            for (int p = 0; p < parties; p++)
+            {
+                votes[people.Kinds.ValueOf(kind, trait)][p] += byKind[(kind * parties) + p];
+            }
+        }
+
+        return votes;
+    }
+
     private int RegionOf(int kind)
     {
         return regionTrait < 0 ? 0 : people.Kinds.ValueOf(kind, regionTrait);

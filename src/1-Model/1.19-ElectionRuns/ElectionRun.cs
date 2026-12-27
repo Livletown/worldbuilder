@@ -208,8 +208,26 @@ public sealed class ElectionRun
         {
             ElectionId = election.Id, Cycle = cycle, Year = year, Law = law, Scores = scores, SecondRound = secondRound,
             CouldVote = ballot.CanVote * society.GroupSize, Voted = ballot.Voted * society.GroupSize, People = people.Total * society.GroupSize,
-            Government = government.ConvertAll(p => society.Parties[p].Id),
+            Government = government.ConvertAll(p => society.Parties[p].Id), ByTrait = WhoVotedWhat(ballot),
         };
+    }
+
+    // The votes by value of each trait, in people.
+    private List<TraitVotes> WhoVotedWhat(Ballot ballot)
+    {
+        List<TraitVotes> all = new List<TraitVotes>();
+        for (int t = 0; t < society.Traits.Count; t++)
+        {
+            List<IReadOnlyList<double>> votes = new List<IReadOnlyList<double>>();
+            foreach (long[] ofValue in ballot.VotesByValue(t))
+            {
+                votes.Add(Array.ConvertAll(ofValue, groups => groups * society.GroupSize));
+            }
+
+            all.Add(new TraitVotes(society.Traits[t].Id, votes));
+        }
+
+        return all;
     }
 
     private static List<double> SharesOf(long[] counts)

@@ -12,6 +12,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Worldbuilder.Model.Elections;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Interface;
@@ -50,6 +51,38 @@ public sealed class ElectionsWikiPictures
         Wait(elections);
         WikiPictures.Save(elections, "elections-laws");
         window.Close();
+    }
+
+    /// <summary>A country made from a state of the example world, and its results put on the map.</summary>
+    [AvaloniaFact]
+    public void Pictures_of_a_country_from_the_map()
+    {
+        MainWindow window = WikiPictures.OpenWorld();
+        ElectionsWindow elections = Open(window);
+        Press(elections, "Start:map");
+        WikiPictures.Save(elections, "elections-from-map");
+        Press(elections, "FromCreate");
+        Wait(elections);
+        elections.Pages.SelectedIndex = 1;
+        WikiPictures.Save(elections, "elections-of-the-map");
+        ResultsOnMapPanel panel = elections.Results.PutOnMap()!;
+        Dispatcher.UIThread.RunJobs();
+        WikiPictures.Save(elections, "elections-put");
+        panel.Provinces.IsChecked = true;
+        panel.Put();
+        Dispatcher.UIThread.RunJobs();
+        Society society = elections.Desk.Society!;
+        window.ShowMapMode("at-" + society.Id + "-votes");
+        window.Session!.Editor.ShowDate(window.Session!.Editor.Timed.Timeline.Dates[^1].Id);
+        WikiPictures.Save(window, "elections-map");
+        window.Close();
+    }
+
+    private static void Press(ElectionsWindow elections, string name)
+    {
+        Button button = elections.GetVisualDescendants().OfType<Button>().First(one => one.Name == name);
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
     }
 
     /// <summary>The same in the dark theme, to look at (not for the wiki).</summary>
