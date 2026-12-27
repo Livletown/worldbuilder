@@ -165,6 +165,9 @@ public sealed partial class EditingSession
     /// </summary>
     public LineagePresetKeeper Presets { get; set; } = new LineagePresetKeeper();
 
+    /// <summary>What the window "Generate people" remembers while the map is open.</summary>
+    internal GeneratorMemory Generator { get; } = new GeneratorMemory();
+
     /// <summary>
     /// How the user arranged a list of objects (what it is grouped by, what is
     /// folded), kept while the map is open. The same object each time.

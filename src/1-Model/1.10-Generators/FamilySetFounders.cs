@@ -25,7 +25,6 @@ public sealed partial class FamilySetGenerator
     {
         LineageNamer namer = new LineageNamer(request, random);
         List<Couple> couples = new List<Couple>();
-        List<Lineage> lineages = new List<Lineage>();
         int count = Math.Clamp(request.Families, 0, FamilySetRequest.MostFamilies - families.Count);  // beside the ancestors' families
         int coloursUsed = families.Count;  // the ancestors' new dynasties took the first ones (AncestorCouples.cs)
         int spread = (settings.MarriageAgeMax - settings.MarriageAgeMin) / 2;
@@ -44,21 +43,20 @@ public sealed partial class FamilySetGenerator
                 Founded = new CharacterDate(married, ""),
             };
             founder = founder with { LineageId = lineageId };
-            Character spouse = people.MakeGrownUp(book, spouseSex, married, null, values);
+            book = book.WithLineage(lineage);  // before the founder, who names it
             BeginFamily(new FamilyOfSet(lineage, founder.Id, true), values);
-            lineages.Add(lineage);
+            Character spouse = NewSpouse(founder, spouseSex, married, values);
+            spouseLineages.ForEach(made => namer.Take(made.Name));
             Add(founder);
             Add(spouse);
             couples.Add(AddMarriage(founder, spouse, married, out _));
         }
 
-        // The lineages join the book first: the founders name them.
         if (namer.Note.Length > 0)
         {
             people.AddNote(namer.Note);
         }
 
-        book = book.WithMany(new List<Character>(), new List<Marriage>(), lineages);
         return couples;
     }
 

@@ -226,7 +226,12 @@ public sealed class CharacterFilterTests
         CharacterBook book = CharacterBook.Empty.WithLineage(Capet)
             .WithAdded(new Character("founder", "Founder") { Sex = Sex.Male, Birth = new CharacterDate(1000, "") })
             .WithAdded(new Character("stranger", "Stranger"));
-        LineageRequest request = new LineageRequest(book, "founder", LineageSettings.Medieval, 5, NameLibrary.Empty) { SpouseLineageId = spouseLineageId };
+        LineageRequest request = new LineageRequest(book, "founder", LineageSettings.Medieval, 5, NameLibrary.Empty) 
+        {
+            Spouses = spouseLineageId == null
+                ? SpouseChoices.WithoutDynasty
+                : new SpouseChoices { Percent = 100, Source = SpouseSource.Chosen, DynastyIds = new List<string> { spouseLineageId } },
+        };
         GeneratedFamily made = LineageGenerator.Generate(request);
         CharacterBook grown = book.WithMany(made.People, made.Marriages);
         Assert.True(grown.Characters.Count > 10);
@@ -240,6 +245,27 @@ public sealed class CharacterFilterTests
     private static string[] Meeting(CharacterBook book, double? at, params AttributeCondition[] conditions)
     {
         return Sorted(new CharacterFilter { At = at, Conditions = conditions }.Matching(book));
+    }
+
+    [Fact]
+    public void Married_children_and_office_are_looked_at_on_the_date_or_over_the_whole_life()
+    {
+        CharacterBook book = Family();
+        Character odo = book.Find("odo")! with { Death = new CharacterDate(1070, "") };
+        Character louis = book.Find("louis")! with { Birth = new CharacterDate(1060, "") };
+        book = book.WithChanged(odo).WithChanged(louis)
+            .WithFunction(new StateFunction("fn-king", "st-1", "King"))
+            .WithHolding(new Holding("hd-1", "odo", "fn-king") { Start = 1040, End = 1070 });
+
+        Assert.Equal(new[] { "eva", "karl", "louis" }, Sorted(new CharacterFilter { Married = false }.Matching(book)));
+        Assert.Contains("berta", new CharacterFilter { Married = true, AliveAt = 1069 }.Matching(book));
+        Assert.DoesNotContain("berta", new CharacterFilter { Married = true, AliveAt = 1071 }.Matching(book));  // a widow
+        Assert.Equal(new[] { "eva", "louis" }, Sorted(new CharacterFilter { WithChildren = false }.Matching(book)));
+        Assert.Contains("hugh", new CharacterFilter { WithChildren = false, AliveAt = 1050 }.Matching(book));  // Louis is born in 1060
+        Assert.Equal(new[] { "odo" }, Sorted(new CharacterFilter { WithOffice = true }.Matching(book)));
+        Assert.Empty(new CharacterFilter { WithOffice = true, AliveAt = 1030 }.Matching(book));
+        Assert.Equal(8, new CharacterFilter { WithOffice = false }.Matching(book).Count);
+        Assert.False(new CharacterFilter { WithOffice = false }.KeepsEveryone);
     }
 
     private static string[] Sorted(IEnumerable<string> ids)

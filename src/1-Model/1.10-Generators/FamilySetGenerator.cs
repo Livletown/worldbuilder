@@ -61,6 +61,8 @@ public sealed partial class FamilySetGenerator
     private readonly MapSpouses mapSpouses;
     private readonly List<Character> joined = new List<Character>();
     private readonly List<AncestorCouple> ancestors;
+    private readonly SpouseDynasties spouseDynasties;
+    private readonly List<Lineage> spouseLineages = new List<Lineage>();
     private CharacterBook book;
 
     private FamilySetGenerator(FamilySetRequest request)
@@ -74,6 +76,7 @@ public sealed partial class FamilySetGenerator
         people = new PersonMaker(settings, random, request.Names, request.PickedList, 0, ValuesOf);
         ancestors = AncestorCouples.Of(book, request.AncestorIds);
         mapSpouses = new MapSpouses(book, settings, random, request.MapFamilyIds, request.MapFamiliesPercent, request.AvoidedKinship, ReservedPeople());
+        spouseDynasties = new SpouseDynasties(request.Spouses, settings, new DynastyNaming(request.Names, request.PickedList, request.Label, request.Rule), book);
     }
 
     /// <summary>Makes the families (see the file header).</summary>
@@ -107,7 +110,7 @@ public sealed partial class FamilySetGenerator
             people.AddNote(mapSpouses.Note);
         }
 
-        return new FamilySet(request.Seed, families, made, joined, madeMarriages, between, familyOf, AncestryOf(lastGeneration), book, people.Note);
+        return new FamilySet(request.Seed, families, made, joined, madeMarriages, between, familyOf, AncestryOf(lastGeneration), spouseLineages, book, people.Note);
     }
 
     // Steps 2 and 3 of the file header, for families that all begin at the

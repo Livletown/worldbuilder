@@ -97,6 +97,12 @@ public sealed partial class FamilyTreeWindow
         dateText.Text = count == 0
             ? "Nobody has held this office yet."
             : CountWords.Of(count, "holder") + ", numbered in the order of time.";
+        int claims = session.Editor.Characters.ClaimsOn(officeId).Count;
+        if (claims > 0)
+        {
+            dateText.Text += " Those who claim it are marked too.";
+        }
+
         if (Grown.Tree.CutShort)
         {
             dateText.Text += TooLarge;

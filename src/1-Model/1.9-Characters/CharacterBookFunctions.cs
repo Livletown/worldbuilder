@@ -255,7 +255,7 @@ public sealed partial class CharacterBook
         }
 
         return Copy(characters, marriages, lineages, functions.FindAll(function => function.Id != functionId),
-            holdings.FindAll(holding => holding.FunctionId != functionId));
+            holdings.FindAll(holding => holding.FunctionId != functionId)).WithoutClaimsWhere(claim => claim.FunctionId == functionId);
     }
 
     /// <summary>
@@ -281,7 +281,9 @@ public sealed partial class CharacterBook
 
         // Holdings of the removed functions go; loose holdings (kept from a file) stay as they were.
         List<Holding> keptHoldings = holdings.FindAll(holding => keptIds.Contains(holding.FunctionId) || FindFunction(holding.FunctionId) == null);
-        return Copy(characters, marriages, lineages, kept, keptHoldings);
+        HashSet<string> removedIds = new HashSet<string>(functionsById.Keys, StringComparer.Ordinal);
+        removedIds.ExceptWith(keptIds);
+        return Copy(characters, marriages, lineages, kept, keptHoldings).WithoutClaimsWhere(claim => removedIds.Contains(claim.FunctionId));
     }
 
     /// <summary>A copy with one more holding.</summary>

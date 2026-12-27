@@ -1,14 +1,14 @@
-// FamilyTreeWindowZoom.cs (subset 3.3 Interface)
+// DrawingViewer.cs (subset 3.3 Interface)
 //
-// WHAT: another part of the FamilyTreeWindow class ("partial class"): the
-// ZOOM of the family tree and of the house view.
+// WHAT: the frame in which a large drawing is looked at: the family tree, the
+// dynasty tree, the pictures of "Generate people". This part is the ZOOM:
 //   - the mouse wheel zooms round the mouse, as on the map (20 % per notch;
 //     a touchpad's small movements zoom by small amounts);
 //   - "−" and "+" zoom out and in, one step of ZoomSteps at a time; the
 //     percentage between them shows the zoom now;
-//   - "Fit" picks the largest step at which the whole tree fits the window.
-// FamilyTreeWindowMove.cs moves the view.
-// The zoom is kept when the tree is drawn again around someone else.
+//   - "Fit" picks the largest step at which the whole drawing fits.
+// DrawingViewerMove.cs moves the view.
+// The zoom is kept when another drawing is shown.
 //
 // WHY A LayoutTransformControl (not a RenderTransform): a layout transform
 // also shrinks the room the canvas takes, so the scroll bars match the
@@ -29,14 +29,36 @@ using Worldbuilder.Presentation.Rendering;
 
 namespace Worldbuilder.Presentation.Interface;
 
-/// <summary>The zoom part of the family tree window (see the file header).</summary>
-public sealed partial class FamilyTreeWindow
+/// <summary>Shows a large drawing, with zoom and move (see the file header).</summary>
+public sealed partial class DrawingViewer : UserControl
 {
-    /// <summary>The zoom steps, smallest first (1 = 100 %, boxes at their normal size).</summary>
-    public static readonly double[] ZoomSteps = { 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.65, 0.8, 1, 1.25, 1.5, 2 };
+    private readonly ScrollViewer scroller = new ScrollViewer
+    {
+        HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+        VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+    };
 
     private readonly LayoutTransformControl zoomHolder = new LayoutTransformControl();
     private readonly TextBlock zoomText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Width = 42, TextAlignment = TextAlignment.Center };
+
+    private (double Smallest, Point? Start)? wholeWanted;  // see ShowWhole
+
+    /// <summary>Creates the frame, empty.</summary>
+    public DrawingViewer()
+    {
+        MakeGround();  // DrawingViewerMove.cs
+        ShowZoom();
+        Content = scroller;
+    }
+
+    /// <summary>The size of the view, in pixels.</summary>
+    public Size ViewSize
+    {
+        get { return scroller.Bounds.Size; }
+    }
+
+    /// <summary>The zoom steps, smallest first (1 = 100 %, boxes at their normal size).</summary>
+    public static readonly double[] ZoomSteps = { 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.65, 0.8, 1, 1.25, 1.5, 2 };
 
     /// <summary>The zoom now: 1 is 100 %, 0.5 is half size.</summary>
     public double Zoom { get; private set; } = 1;
@@ -95,18 +117,16 @@ public sealed partial class FamilyTreeWindow
         return best;
     }
 
-    // Builds the "−  100 %  +  Fit" controls (added to the top bar by the constructor).
-    private StackPanel MakeZoomControls()
+    /// <summary>Builds the "−  100 %  +  Fit" controls, to put in a bar; ask once.</summary>
+    /// <returns>The controls.</returns>
+    public StackPanel MakeZoomControls()
     {
         Button smaller = UiIcon.ButtonWith("ZoomOut", "Zoom out", 16);
         smaller.Click += (sender, e) => SetZoom(NextZoomStep(Zoom, false));
         Button larger = UiIcon.ButtonWith("ZoomIn", "Zoom in", 16);
         larger.Click += (sender, e) => SetZoom(NextZoomStep(Zoom, true));
-        Button fit = UiIcon.ButtonWith("ZoomAll", "Show the whole tree", 16);
+        Button fit = UiIcon.ButtonWith("ZoomAll", "Show everything", 16);
         fit.Click += (sender, e) => FitZoom();
-
-        MakeGround();  // FamilyTreeWindowMove.cs
-        ShowZoom();
 
         StackPanel panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
         panel.Children.Add(smaller);
@@ -116,8 +136,9 @@ public sealed partial class FamilyTreeWindow
         return panel;
     }
 
-    // Puts a newly drawn tree (or house view) in the window, at the zoom now.
-    private void ShowDrawing(Canvas canvas)
+    /// <summary>Shows a drawing, at the zoom now.</summary>
+    /// <param name="canvas">The drawing, with its width and height.</param>
+    public void ShowDrawing(Canvas canvas)
     {
         zoomHolder.Child = canvas;
     }
@@ -134,6 +155,46 @@ public sealed partial class FamilyTreeWindow
         ShowAt(new Point(canvas.Width / 2, canvas.Height / 2), MiddleOfView);
     }
 
+    /// <summary>
+    /// Shows a new drawing from its beginning: whole when that can be read, else
+    /// at the smallest zoom that can, with one point as near the middle as leaves no side empty.
+    /// </summary>
+    /// <param name="smallest">The smallest zoom that can be read.</param>
+    /// <param name="start">The point where the drawing begins, or null for its middle.</param>
+    public void ShowWhole(double smallest, Point? start)
+    {
+        if (zoomHolder.Child is not Canvas canvas)
+        {
+            return;
+        }
+
+        if (scroller.Bounds.Width < 1)
+        {
+            wholeWanted = (smallest, start);  // not on the screen yet: done once its size is known (DrawingViewerMove.cs)
+            return;
+        }
+
+        wholeWanted = null;
+        double fitting = FittingZoomStep(canvas.Width, canvas.Height, scroller.Bounds.Width, scroller.Bounds.Height);
+        SetZoom(Math.Max(smallest, fitting));
+        Point first = start ?? new Point(canvas.Width / 2, canvas.Height / 2);
+        ShowAt(first, new Point(
+            PlaceAlong(first.X * Zoom, canvas.Width * Zoom, scroller.Bounds.Width),
+            PlaceAlong(first.Y * Zoom, canvas.Height * Zoom, scroller.Bounds.Height)));
+    }
+
+    // Where a point of the drawing goes in the view, along one direction. A drawing that fits is in
+    // the middle; else the point is in the middle, unless that would leave an empty side.
+    private static double PlaceAlong(double point, double drawing, double view)
+    {
+        if (drawing <= view)
+        {
+            return ((view - drawing) / 2) + point;
+        }
+
+        return point - Math.Clamp(point - (view / 2), 0, drawing - view);
+    }
+
     /// <summary>Sets the zoom, keeping the middle of the view where it is.</summary>
     /// <param name="zoom">The new zoom, for example 0.5 for half size.</param>
     public void SetZoom(double zoom)
@@ -144,7 +205,7 @@ public sealed partial class FamilyTreeWindow
     // Sets the zoom, keeping what is drawn at a place of the view under that place.
     private void SetZoom(double zoom, Point place)
     {
-        Point drawn = DrawnAt(place);  // FamilyTreeWindowMove.cs; read before the zoom changes
+        Point drawn = DrawnAt(place);  // DrawingViewerMove.cs; read before the zoom changes
         Zoom = Math.Clamp(zoom, ZoomSteps[0], ZoomSteps[ZoomSteps.Length - 1]);
         ShowZoom();
         ShowAt(drawn, place);

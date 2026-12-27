@@ -69,16 +69,37 @@ public sealed class DescendantsBox : StackPanel
     {
         ArgumentNullException.ThrowIfNull(before);
         ArgumentNullException.ThrowIfNull(after);
-        string? lineageId = after.Find(characterId)?.LineageId;
+        return ResultWords(stepName, before, after, new[] { characterId });
+    }
+
+    /// <summary>The same for several people who joined one dynasty together.</summary>
+    /// <param name="stepName">The undo step's name.</param>
+    /// <param name="before">The characters before the change.</param>
+    /// <param name="after">The characters after it.</param>
+    /// <param name="characterIds">The people, at least one.</param>
+    /// <returns>One sentence.</returns>
+    public static string ResultWords(string stepName, CharacterBook before, CharacterBook after, IReadOnlyList<string> characterIds)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(after);
+        ArgumentNullException.ThrowIfNull(characterIds);
+        string? lineageId = after.Find(characterIds[0])?.LineageId;
+        HashSet<string> joined = new HashSet<string>(characterIds);
+        HashSet<string> family = new HashSet<string>();
+        foreach (string id in characterIds)
+        {
+            family.UnionWith(DynastyFollowers.Of(after, id, lineageId, DescendantsChoice.FollowFromAnyDynasty));
+        }
+
         int followed = 0;
         int stayed = 0;
-        foreach (string id in DynastyFollowers.Of(after, characterId, lineageId, DescendantsChoice.FollowFromAnyDynasty))
+        foreach (string id in family)
         {
             if (after.Find(id)?.LineageId != lineageId)
             {
                 stayed++;
             }
-            else if (id != characterId && before.Find(id)?.LineageId != lineageId)
+            else if (!joined.Contains(id) && before.Find(id)?.LineageId != lineageId)
             {
                 followed++;
             }

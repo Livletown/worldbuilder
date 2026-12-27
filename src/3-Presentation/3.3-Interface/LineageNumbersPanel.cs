@@ -2,7 +2,7 @@
 //
 // WHAT: the presets and the numbers of the family generators
 // (LineageSettings, spec 5.2), the part "Lives" of the Generate
-// families window (GenerateFamiliesWindow.cs):
+// people window (GeneratePeopleWindow.cs):
 //   - the numbers, one box each;
 //   - the presets: pick one to fill the boxes; "Save preset" keeps the
 //     boxes under the name typed (replacing a preset of that name);
@@ -49,6 +49,7 @@ public sealed partial class LineageNumbersPanel : StackPanel
     private readonly ComboBox presetChoice = new ComboBox { Width = 200 };
     private readonly TextBox presetName = new TextBox { PlaceholderText = "Preset name", Width = 200 };
     private readonly LineageSettings startingNumbers;
+    private readonly Control? generationsLine;
     private bool fillingPresets;  // true while the drop-down is refilled: its selection then must not touch the boxes
 
     /// <summary>Makes the panel, filled with the first preset.</summary>
@@ -90,11 +91,33 @@ public sealed partial class LineageNumbersPanel : StackPanel
             }
 
             Children.Add(line);
+            generationsLine ??= line;  // the first one
         }
 
         startingNumbers = session.Presets.Presets.Presets.Count > 0 ? session.Presets.Presets.Presets[0].Settings : LineageSettings.Medieval;
         FillNumbers(startingNumbers);
         FillPresetChoice(session.Presets.Presets.Presets.Count > 0 ? session.Presets.Presets.Presets[0].Name : null);
+    }
+
+    /// <summary>Puts other numbers in the boxes; no preset is picked then, unless it holds the same ones.</summary>
+    /// <param name="settings">The numbers.</param>
+    internal void Fill(LineageSettings settings)
+    {
+        FillNumbers(settings);
+        LineagePreset? same = null;
+        foreach (LineagePreset preset in session.Presets.Presets.Presets)
+        {
+            same = same ?? (preset.Settings == settings ? preset : null);
+        }
+
+        FillPresetChoice(same?.Name);
+    }
+
+    /// <summary>Shows or hides "Generations": rulers and houses last as long as their years say, not a number of generations.</summary>
+    /// <param name="shown">True to show it.</param>
+    internal void ShowGenerations(bool shown)
+    {
+        generationsLine!.IsVisible = shown;
     }
 
     // Shows a message in the window and returns it (tests read it).

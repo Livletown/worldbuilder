@@ -21,7 +21,7 @@ public sealed class SuccessionLawFileTests
         string body = """
             "functions": [ { "id": "fn-king", "state": "st-france", "name": "King", "head": trueSUCCESSION } ],
             """.Replace("SUCCESSION", succession);
-        return MinimalFiles.Triangle.Replace("\"formatVersion\": \"1.0\",", "\"formatVersion\": \"1.38\",\n" + body);
+        return MinimalFiles.Triangle.Replace("\"formatVersion\": \"1.0\",", "\"formatVersion\": \"1.39\",\n" + body);
     }
 
     private static StateFunction King(Map map)

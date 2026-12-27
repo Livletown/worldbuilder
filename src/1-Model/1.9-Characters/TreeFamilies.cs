@@ -4,7 +4,7 @@
 // TreeGrower:
 //   - the tree around one person: a single family;
 //   - the tree of an office (0.82.0): one family for each group of related
-//     holders (SuccessionFamilies.cs), with the people in between.
+//     holders and claimants (SuccessionFamilies.cs), with the people in between.
 // The steps (open, fold, reach) go to the family that shows the person.
 //
 // WHERE THE FAMILIES STAND: side by side, in the order of the first holder of
@@ -53,7 +53,7 @@ internal sealed class TreeFamilies
     public static TreeFamilies OfOffice(CharacterBook book, string functionId)
     {
         TreeFamilies families = new TreeFamilies(book);
-        families.holders.AddRange(SuccessionFamilies.HoldersOf(book, functionId));
+        families.holders.AddRange(SuccessionFamilies.PeopleOf(book, functionId));
         Queue<List<string>> groups = new Queue<List<string>>(SuccessionFamilies.Group(book, families.holders));
         while (groups.Count > 0)
         {

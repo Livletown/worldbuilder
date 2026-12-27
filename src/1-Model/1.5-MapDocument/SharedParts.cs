@@ -136,7 +136,7 @@ public static class SharedParts
             }
         }
 
-        return result;
+        return result.WithoutLooseClaims();
     }
 
     /// <summary>True when a map has nothing to share: no character, no lineage, no States attribute...</summary>

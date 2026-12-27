@@ -1,6 +1,6 @@
 // MapFamilyPicker.cs (subset 3.3 Interface)
 //
-// WHAT: "Marry into existing families" in the Generate families window (the
+// WHAT: "Marry into existing families" in the Generate people window (the
 // project owner's request, 0.77.0): the families (dynasties) of the map,
 // each with a tick box and how many of its members are free to marry; a
 // search box when there are many; the share of the people who look there.

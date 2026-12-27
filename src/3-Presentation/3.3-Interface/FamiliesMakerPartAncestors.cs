@@ -1,10 +1,11 @@
-// GenerateFamiliesWindowAncestors.cs (subset 3.3 Interface)
+// FamiliesMakerPartAncestors.cs (subset 3.3 Interface)
 //
-// WHAT: another part of the GenerateFamiliesWindow class ("partial class"):
-// "Ancestors", the first part of the choices: who begins the families.
+// WHAT: another part of the FamiliesMakerPart class ("partial class"):
+// the first part of the choices, "Ancestors" or "Families": who begins the families.
 //   - people of the map (the project owner's request, 0.77.0): each one
 //     begins a family with their spouse, and the descendants of all of them
-//     marry each other, like the lords of an oligarchy;
+//     marry each other, like the lords of an oligarchy (not in "Families
+//     married at random");
 //   - and/or NEW families, whose founders are made up: how many, from which
 //     year, whose family the children join, and one drop-down list for each
 //     category attribute (culture, religion...): nothing, one choice for
@@ -26,17 +27,17 @@ using Worldbuilder.Model.Generators;
 
 namespace Worldbuilder.Presentation.Interface;
 
-/// <summary>Who begins the families, in the Generate families window (see the file header).</summary>
-public sealed partial class GenerateFamiliesWindow
+/// <summary>Who begins the families, in "Generate people" (see the file header).</summary>
+internal sealed partial class FamiliesMakerPart
 {
-    private readonly List<string> ancestorIds = new List<string>();
-    private readonly StackPanel ancestorLines = new StackPanel { Spacing = 2 };
+    private readonly List<string> ancestorIds;
+    private readonly PeoplePicker ancestorPicker;
+    private IReadOnlyList<FoundedDynasty> foundedBefore = new List<FoundedDynasty>();  // the dynasties the ancestors found in the preview
     private readonly CheckBox giveDynasty = new CheckBox { Content = "Found a dynasty for those without one", IsChecked = true };
     private readonly TextBox ancestorBirth = new TextBox { PlaceholderText = "Ancestors born in", Width = 90 };
     private readonly TextBox familiesBox = new TextBox { PlaceholderText = "New families", Width = 70 };
     private readonly TextBox startBox = new TextBox { PlaceholderText = "First weddings in", Width = 90 };
     private readonly ComboBox ruleChoice = new ComboBox { Width = 200, ItemsSource = new[] { "The father's", "The mother's" }, SelectedIndex = 0 };
-    private readonly TextBox labelBox = new TextBox { PlaceholderText = "Title of the dynasties", Text = "House", Width = 200 };
     private Control ancestorBirthLine = new Panel();
     private int ancestorsSuggestedFor;  // see SuggestForAncestors
     private string suggestedStart = "";
@@ -47,42 +48,26 @@ public sealed partial class GenerateFamiliesWindow
     private Control[] MakeAncestorsPart()
     {
         double shown = CharactersWindow.ShownNumber(session.Editor) ?? 0;
-        familiesBox.Text = ancestorIds.Count == 0 ? "4" : "0";
+        familiesBox.Text = atRandom ? "4" : "0";
         ancestorBirth.Text = shown.ToString(CultureInfo.InvariantCulture);
-
-        List<Control> part = new List<Control>
+        ancestorBirthLine = LineageNumbersPanel.Line("Ancestors without a birth year were born in", ancestorBirth);
+        List<Control> part = new List<Control>();
+        if (!atRandom)
         {
-            InfoButton.Beside(new TextBlock { Text = "Ancestors from the map", FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center },
+            part.Add(InfoButton.Beside(new TextBlock { Text = "Ancestors from the map", FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center },
                 "Each one begins a family, with their husband or wife if they have one. With two ancestors or more, their descendants marry each other, "
                 + "so that after some generations everyone descends from several of them. Two ancestors married to each other begin one family. "
-                + "Children they already have stay as they are."),
-            ancestorLines,
-        };
-        Button add = new Button { Content = "Add ancestor..." };
-        add.Click += async (sender, e) =>
-        {
-            string? id = await CharacterChooserWindow.ChooseAsync(this, "Choose an ancestor", CharacterList.MakeChooser(session, person => !ancestorIds.Contains(person)));
-            if (id != null)
-            {
-                AddAncestor(id);
-            }
-        };
-        part.Add(add);
-        part.Add(InfoButton.Beside(giveDynasty,
-            "An ancestor who has no dynasty, and whose husband or wife has none, founds a new one with a name from your name lists. Their descendants already on the map join it too, except those who belong to a dynasty. Unticked, their descendants have no dynasty."));
-        giveDynasty.IsCheckedChanged += (sender, e) =>
-        {
-            if (locked.Count > 0 && family != null)
-            {
-                locked.Clear();  // locked people belong, or not, to the dynasty founded before
-                ShowOne(family);
-            }
-        };
-        ancestorBirthLine = LineageNumbersPanel.Line("Ancestors without a birth year were born in", ancestorBirth);
-        part.Add(ancestorBirthLine);
+                + "Children they already have stay as they are."));
+            part.Add(ancestorPicker);
+            part.Add(InfoButton.Beside(giveDynasty,
+                "An ancestor who has no dynasty, and whose husband or wife has none, founds a new one with a name from your name lists. Their descendants already on the map join it too, except those who belong to a dynasty. Unticked, their descendants have no dynasty."));
+            part.Add(ancestorBirthLine);
+            part.Add(new TextBlock { Text = "New families", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 8, 0, 0) });
+        }
 
-        part.Add(new TextBlock { Text = "New families", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 8, 0, 0) });
-        part.Add(LineageNumbersPanel.Line("New families (0 to 50)", familiesBox, "Families whose founders are made up. They marry each other and the ancestors' families."));
+        part.Add(atRandom
+            ? LineageNumbersPanel.Line("New families (1 to 50)", familiesBox, "Families whose founders are made up. They marry each other.")
+            : LineageNumbersPanel.Line("New families (0 to 50)", familiesBox, "Families whose founders are made up. They marry each other and the ancestors' families."));
         part.Add(LineageNumbersPanel.Line("First weddings in (year)", startBox));
         string ruleInfo = "The rule of each new dynasty. New founders are men for the father's family, women for the mother's. When that parent comes from outside, the children join the other parent's family.";
         part.Add(LineageNumbersPanel.Line("Children join the family of", ruleChoice, ruleInfo));
@@ -94,31 +79,27 @@ public sealed partial class GenerateFamiliesWindow
             }
         }
 
-        ShowAncestors();
+        ShowUndatedLine();
         return part.ToArray();
     }
 
-    /// <summary>Adds an ancestor and makes the families again (the "Add ancestor..." button, after the choice).</summary>
-    /// <param name="characterId">The person's ID.</param>
-    internal void AddAncestor(string characterId)
+    /// <summary>Adds ancestors and makes the families again (the "Add people..." button, after the choice).</summary>
+    /// <param name="characterIds">The people's IDs; nothing happens when there are none.</param>
+    internal void AddAncestors(IReadOnlyList<string> characterIds)
     {
-        ancestorIds.Add(characterId);
-        AncestorsChanged();
+        ancestorPicker.Add(characterIds);
     }
 
     private void AncestorsChanged()
     {
-        // The slots of another ancestor's family mean other people; and "Keep"
-        // must not add the old families when a wrong number stops the new ones.
+        // The slots of another ancestor's family mean other people.
         locked.Clear();
         family = null;
         families = null;
-        founded = new List<FoundedDynasty>();
-        previewLines.Children.Clear();
-        summaryText.Text = "";
-        ShowAncestors();
+        foundedBefore = new List<FoundedDynasty>();
+        ShowUndatedLine();
         SuggestForAncestors();
-        GenerateFromSeedBox();
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     // Fills the boxes with numbers that suit the ancestors, once when the first
@@ -146,53 +127,26 @@ public sealed partial class GenerateFamiliesWindow
         ancestorsSuggestedFor = Math.Max(ancestorsSuggestedFor, ancestorIds.Count);
     }
 
-    // One line for each ancestor: "Aldric (1000 – 1060), House Alding, with Wenna (1003 – 1071)" and "Remove".
-    private void ShowAncestors()
+    // "Aldric (1000 – 1060), House Alding, with Wenna (1003 – 1071)".
+    private string DescribeAncestor(Character person)
     {
         CharacterBook book = session.Editor.Characters;
-        ancestorLines.Children.Clear();
-        bool someoneUndated = false;
-        foreach (string id in ancestorIds)
+        string words = WithYears(person);
+        Lineage? lineage = book.FindLineage(person.LineageId);
+        if (lineage != null)
         {
-            Character? person = book.Find(id);
-            if (person == null)
-            {
-                continue;
-            }
-
-            someoneUndated |= person.Birth.Number == null;
-            string words = WithYears(person);
-            Lineage? lineage = book.FindLineage(person.LineageId);
-            if (lineage != null)
-            {
-                words += ", " + lineage.FullName;
-            }
-
-            Character? partner = AncestorCouples.Of(book, new[] { id })[0].Partner;
-            if (partner != null)
-            {
-                words += ", with " + WithYears(partner);
-            }
-
-            Button remove = new Button { Content = "Remove", VerticalAlignment = VerticalAlignment.Top };
-            remove.Click += (sender, e) =>
-            {
-                ancestorIds.Remove(id);
-                AncestorsChanged();
-            };
-            DockPanel line = new DockPanel();
-            DockPanel.SetDock(remove, Dock.Right);
-            line.Children.Add(remove);
-            line.Children.Add(new TextBlock { Text = words, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
-            ancestorLines.Children.Add(line);
+            words += ", " + lineage.FullName;
         }
 
-        if (ancestorLines.Children.Count == 0)
-        {
-            ancestorLines.Children.Add(new TextBlock { Text = "Nobody yet: every family is new.", Opacity = 0.75 });
-        }
+        Character? partner = AncestorCouples.Of(book, new[] { person.Id })[0].Partner;
+        return partner == null ? words : words + ", with " + WithYears(partner);
+    }
 
-        ancestorBirthLine.IsVisible = someoneUndated;
+    // The box for a birth year is only there when an ancestor has none.
+    private void ShowUndatedLine()
+    {
+        CharacterBook book = session.Editor.Characters;
+        ancestorBirthLine.IsVisible = ancestorIds.Exists(id => book.Find(id)?.Birth.Number == null);
     }
 
     // The year at which new families begin at first: the ancestors' weddings

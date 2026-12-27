@@ -69,6 +69,7 @@ public sealed partial class MainWindow
             ("Characters", CharactersMenuItem, null),
             ("Dynasties", LineagesMenuItem, null),
             ("FamilyTree", FamilyTreeMenuItem, null),
+            ("GeneratePeople", GeneratePeopleMenuItem, null),
             ("HistoryText", HistoryPanelMenuItem, HistoryPanelButton),
             ("Timeline", TimelinePanelMenuItem, TimelinePanelButton),
             ("SidePanels", SidePanelsMenuItem, null),

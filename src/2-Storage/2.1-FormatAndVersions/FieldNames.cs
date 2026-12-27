@@ -43,6 +43,9 @@ public static class FieldNames
     /// <summary>Top-level list of who holds which function, and when (format 1.15, optional): "holdings".</summary>
     public const string Holdings = "holdings";
 
+    /// <summary>Top-level list of who claims a function without holding it (format 1.39, optional): "claims".</summary>
+    public const string Claims = "claims";
+
     /// <summary>Top-level list of the attributes of characters (format 1.16, optional): "characterAttributes".</summary>
     public const string CharacterAttributes = "characterAttributes";
 
@@ -221,7 +224,7 @@ public static class FieldNames
     // these names (the file would then hold the same field twice).
 
     /// <summary>Fields known at the top of the file.</summary>
-    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, OtherBackgrounds, BackgroundAngles, Attributes, Rivers, Cities, Dates, BorderStyles, Look, Characters, Marriages, Lineages, Functions, Holdings, CharacterAttributes, StateAttributes, StateValues,
+    public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, OtherBackgrounds, BackgroundAngles, Attributes, Rivers, Cities, Dates, BorderStyles, Look, Characters, Marriages, Lineages, Functions, Holdings, Claims, CharacterAttributes, StateAttributes, StateValues,
         RelationKinds, Relations, Leagues, Flags, HistoryNotes, Timeline, ViewMode, ListFolders, Cartography, Societies };
 
     /// <summary>Fields known in a point.</summary>

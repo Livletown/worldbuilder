@@ -199,9 +199,8 @@ public sealed class FoundLineageWindow : Window
 
     private async Task ChoosePerson()
     {
-        ObjectBrowser list = CharacterList.MakeChooser(session, id => !memberIds.Contains(id));
-        string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Who moves into the new dynasty?", list);
-        if (chosen != null)
+        ObjectBrowser list = CharacterList.MakeChooser(session, id => !memberIds.Contains(id), several: true);
+        foreach (string chosen in await CharacterChooserWindow.ChooseSeveralAsync(this, "Who moves into the new dynasty?", list))
         {
             AddPeople(chosen, descendants.Choice);
         }

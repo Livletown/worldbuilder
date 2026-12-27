@@ -161,7 +161,7 @@ public sealed partial class FamilyTreeWindow
         HouseTree = focus == null ? LineageTree.Empty : LineageTreeLayout.Build(book, focus.Id);
         drawnPeople = null;
         LineageTreeDrawing drawing = new LineageTreeDrawing(book, HouseTree, CentreOnHouse);
-        ShowDrawing(drawing.Canvas);  // FamilyTreeWindowZoom.cs
+        viewer.ShowDrawing(drawing.Canvas);
         dateText.Text = focus == null
             ? "This dynasty no longer exists: use Go to... to pick another."
             : "Parents above, branches below.";
@@ -170,6 +170,6 @@ public sealed partial class FamilyTreeWindow
             dateText.Text += " The view is too large: some dynasties are left out.";
         }
 
-        ShowAt(drawing.FocusCentre, MiddleOfView);  // FamilyTreeWindowMove.cs
+        viewer.ShowAt(drawing.FocusCentre, viewer.MiddleOfView);
     }
 }

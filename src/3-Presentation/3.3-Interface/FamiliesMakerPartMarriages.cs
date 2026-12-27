@@ -1,13 +1,13 @@
-// GenerateFamiliesWindowMarriages.cs (subset 3.3 Interface)
+// FamiliesMakerPartMarriages.cs (subset 3.3 Interface)
 //
-// WHAT: another part of the GenerateFamiliesWindow class ("partial class"):
+// WHAT: another part of the FamiliesMakerPart class ("partial class"):
 // "Marriages", the second part of the choices: who marries whom.
 //   - between the families generated: the share of the people marrying who
 //     look there (0 % = separate families, 100 % = as tangled as possible),
 //     and "Mix the ancestors": prefer spouses who bring other ancestors;
 //   - with families already in the map (MapFamilyPicker.cs);
-//   - which relatives may not marry (KinshipChooser.cs), and the dynasty of
-//     new spouses from outside (none by default).
+//   - which relatives may not marry (KinshipChooser.cs).
+// The dynasty of new spouses from outside: SpousesPanel.cs, shared by every way of the window.
 // It also reads all the choices of the window into one request.
 
 using System.Collections.Generic;
@@ -19,8 +19,8 @@ using Worldbuilder.Model.Generators;
 
 namespace Worldbuilder.Presentation.Interface;
 
-/// <summary>Who marries whom, in the Generate families window (see the file header).</summary>
-public sealed partial class GenerateFamiliesWindow
+/// <summary>Who marries whom, in "Generate people" (see the file header).</summary>
+internal sealed partial class FamiliesMakerPart
 {
     private readonly MapFamilyPicker mapFamilies;
     private readonly TextBox betweenBox = new TextBox { PlaceholderText = "Who marry into another family (%)", Width = 70 };
@@ -28,8 +28,6 @@ public sealed partial class GenerateFamiliesWindow
     private readonly KinshipChooser kinship = new KinshipChooser(
         "No marriage between the relatives picked below. Unticked, cousins may marry, but never brother and sister, nor uncle and niece. "
         + "With few families, avoiding distant cousins leaves nobody to marry after some generations.");
-    private readonly ComboBox spouseLineage = new ComboBox { Width = 200 };
-    private readonly List<string?> spouseLineageIds = new List<string?>();
 
     private Control[] MakeMarriagesPart()
     {
@@ -45,35 +43,13 @@ public sealed partial class GenerateFamiliesWindow
             mapFamilies,
             new TextBlock { Text = "Limits", FontWeight = FontWeight.SemiBold },
             kinship,
-            MakeSpouseLineageLine(),
         };
     }
 
-    // "New spouses' dynasty": None, or one of the map's lineages.
-    private Control MakeSpouseLineageLine()
-    {
-        spouseLineageIds.Add(null);
-        List<string> lineageNames = new List<string> { "None" };
-        foreach (Lineage lineage in session.Editor.Characters.Lineages)
-        {
-            spouseLineageIds.Add(lineage.Id);
-            lineageNames.Add(lineage.FullName);
-        }
-
-        spouseLineage.ItemsSource = lineageNames;
-        spouseLineage.SelectedIndex = 0;
-        return LineageNumbersPanel.Line("New spouses' dynasty", spouseLineage);
-    }
-
     // All the choices of the window, or null with the problem when a box holds a wrong number.
-    private FamilySetRequest? ReadRequest(long seed, out string? problem)
+    private FamilySetRequest? ReadRequest(SharedChoices shared, long seed, out string? problem)
     {
-        LineageSettings? settings = numbers.ReadSettings(out problem);
-        if (settings == null)
-        {
-            return null;
-        }
-
+        problem = null;
         int most = FamilySetRequest.MostFamilies;
         int? count = ReadWhole(familiesBox, 0, most, ref problem);
         int? between = ReadWhole(betweenBox, 0, 100, ref problem);
@@ -92,7 +68,7 @@ public sealed partial class GenerateFamiliesWindow
         }
 
         CharacterBook book = session.Editor.Characters;
-        return new FamilySetRequest(book, settings, seed, session.Names.Library)
+        return new FamilySetRequest(book, shared.Numbers, seed, session.Names.Library)
         {
             AncestorIds = new List<string>(ancestorIds),
             AncestorBirthIfUnknown = born.Value,
@@ -103,9 +79,9 @@ public sealed partial class GenerateFamiliesWindow
             MapFamilyIds = mapFamilies.Ticked(),
             MapFamiliesPercent = intoMap.Value,
             AvoidedKinship = kinship.AvoidedKinship,
-            SpouseLineageId = spouseLineageIds[spouseLineage.SelectedIndex],
+            Spouses = shared.Spouses,
             Rule = ruleChoice.SelectedIndex == 1 ? LineageRule.Mother : LineageRule.Father,
-            Label = (labelBox.Text ?? "").Trim(),
+            Label = shared.HouseLabel,
             Values = ReadValues(),
             Colours = LineagesWindow.NewColours(book, count.Value + ancestorIds.Count),
             PickedList = session.Names.PickedList,

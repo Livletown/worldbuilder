@@ -40,6 +40,7 @@ internal sealed class PersonMaker
     private readonly double shownNumber;
     private readonly Func<Character, IReadOnlyList<CharacterValue>> valuesOf;
     private readonly List<string> notes = new List<string>();
+    private readonly List<Character> named = new List<Character>();  // see DifferentSiblings
 
     /// <summary>Prepares a maker of people for one run of a generator.</summary>
     /// <param name="settings">The numbers (already checked).</param>
@@ -136,6 +137,32 @@ internal sealed class PersonMaker
         return child with { Name = FirstNameOf(book, child) };
     }
 
+    /// <summary>
+    /// Makes a child whose sex, birth and death are already decided (the heir a
+    /// succession needs, subset 1.21); only the name is drawn.
+    /// </summary>
+    /// <param name="book">The characters so far, with the parents.</param>
+    /// <param name="fatherId">The father's ID, or null when he is not known.</param>
+    /// <param name="motherId">The mother's ID, or null when she is not known.</param>
+    /// <param name="sex">The sex.</param>
+    /// <param name="birth">The birth number.</param>
+    /// <param name="death">The death number.</param>
+    /// <returns>The child.</returns>
+    public Character MakeDecidedChild(CharacterBook book, string? fatherId, string? motherId, Sex sex, double birth, double death)
+    {
+        Character child = new Character(StableIds.NewCharacterId(), "")
+        {
+            Sex = sex,
+            Birth = new CharacterDate(birth, ""),
+            Death = new CharacterDate(death, ""),
+            FatherId = fatherId,
+            MotherId = motherId,
+            LineageId = LineageInheritance.LineageOfChild(book, fatherId, motherId, birth),
+        };
+        child = child with { Values = valuesOf(child) };
+        return child with { Name = FirstNameOf(book, child) };
+    }
+
     /// <summary>Makes a grown-up without known parents, old enough to marry at a number and alive then.</summary>
     /// <param name="book">The characters so far.</param>
     /// <param name="sex">Their sex.</param>
@@ -158,6 +185,13 @@ internal sealed class PersonMaker
         return person with { Name = FirstNameOf(book, person) };
     }
 
+    /// <summary>
+    /// True to give another name than those of the brothers and sisters alive at the birth.
+    /// The name of a child who died may be given again, as in many medieval families.
+    /// False in "Families married at random", so that its old seeds still remake the same families.
+    /// </summary>
+    public bool DifferentSiblings { get; init; }
+
     /// <summary>The marriage of two people, the husband first.</summary>
     /// <param name="one">One spouse.</param>
     /// <param name="other">The other spouse.</param>
@@ -172,14 +206,50 @@ internal sealed class PersonMaker
         };
     }
 
+    // Asks the book for the family already there, and "named" for children of the same couple just
+    // made: they are often put in the book all together, after the last one.
+    private bool HasLivingSiblingCalled(CharacterBook book, Character person, string name)
+    {
+        List<Character> namesakes = named.FindAll(other => other.Name == name);
+        foreach (string? parentId in new[] { person.FatherId, person.MotherId })
+        {
+            if (parentId != null)
+            {
+                namesakes.AddRange(book.ChildrenOf(parentId, adoptive: false).FindAll(child => child.Name == name));
+            }
+        }
+
+        foreach (Character other in namesakes)
+        {
+            bool sameParent = (person.FatherId != null && other.FatherId == person.FatherId) || (person.MotherId != null && other.MotherId == person.MotherId);
+            bool alive = other.Death.Number == null || person.Birth.Number == null || other.Death.Number > person.Birth.Number;
+            if (other.Id != person.Id && sameParent && alive)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // A first name from the lists (NamePicker); "" with a note when no list gives one.
     private string FirstNameOf(CharacterBook book, Character person)
     {
         GeneratedName name = NamePicker.FirstName(names, book, person, shownNumber, random, pickedList: pickedList);
+        for (int tries = 0; DifferentSiblings && tries < 6 && name.Name != null && HasLivingSiblingCalled(book, person, name.Name); tries++)
+        {
+            name = NamePicker.FirstName(names, book, person, shownNumber, random, pickedList: pickedList);
+        }
+
         if (name.Name == null)
         {
             AddNote("Some people have no name: " + name.Reason);
             return "";
+        }
+
+        if (DifferentSiblings)
+        {
+            named.Add(person with { Name = name.Name });
         }
 
         return name.Name;

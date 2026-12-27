@@ -39,6 +39,13 @@ internal sealed class LineageNamer
     /// <summary>A remark for the user, or "".</summary>
     public string Note { get; private set; } = "";
 
+    /// <summary>Notes that a name is taken, by a lineage made elsewhere.</summary>
+    /// <param name="name">The name.</param>
+    public void Take(string name)
+    {
+        namesTaken.Add(name);
+    }
+
     /// <summary>A lineage name nobody bears yet; it is then taken.</summary>
     /// <param name="book">The characters so far.</param>
     /// <param name="founder">The founder, whose culture decides which name list is used.</param>

@@ -103,6 +103,7 @@ public sealed partial class LineageGenerator
             marriage = PersonMaker.MakeMarriage(descendant, spouse, match.Value.Married);
         }
 
+        KeepLineageOf(spouse);
         if (isFromMap)
         {
             joined.Add((spouseSlot, spouse));
@@ -142,7 +143,36 @@ public sealed partial class LineageGenerator
         }
 
         Sex spouseSex = descendant.Sex == Sex.Female ? Sex.Male : Sex.Female;
-        IReadOnlyList<CharacterValue> values = ValuesOf(descendant.LineageId);
-        return (people.MakeGrownUp(book, spouseSex, married, request.SpouseLineageId, values), married);
+        SpouseOrigin origin = spouseDynasties.MayGiveOne(book, descendant, isAncestor: mustMarry) && spouseDynasties.IsWanted(random)
+            ? spouseDynasties.Choose(book, descendant, married, random)
+            : SpouseOrigin.Nowhere;
+        if (origin.Made != null)
+        {
+            AddLineage(origin.Made);
+        }
+
+        if (origin.Note.Length > 0)
+        {
+            people.AddNote(origin.Note);
+        }
+
+        IReadOnlyList<CharacterValue> values = origin.Values ?? ValuesOf(descendant.LineageId);
+        return (people.MakeGrownUp(book, spouseSex, married, origin.DynastyId, values), married);
+    }
+
+    private void AddLineage(Lineage lineage)
+    {
+        madeLineages.Add(lineage);
+        book = book.WithLineage(lineage);
+    }
+
+    // A spouse kept from the previous try brings the dynasty that was made for them.
+    private void KeepLineageOf(Character spouse)
+    {
+        Lineage? made = spouse.LineageId != null && book.FindLineage(spouse.LineageId) == null ? request.Previous?.Preview.FindLineage(spouse.LineageId) : null;
+        if (made != null)
+        {
+            AddLineage(made);
+        }
     }
 }

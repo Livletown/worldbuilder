@@ -5,7 +5,7 @@
 // many real dynasties, but never brother and sister.
 //
 // WHY ITS OWN CONTROL: the two boxes work together, and the rest of the
-// Generate families window (GenerateFamiliesWindowMarriages.cs) only needs
+// Generate people window (FamiliesMakerPartMarriages.cs) only needs
 // the resulting number.
 
 using System.Collections.Generic;

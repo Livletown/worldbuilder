@@ -105,6 +105,7 @@ internal static partial class CharactersJson
 
         LineagesJson.Write(writer, book.Lineages);
         FunctionsJson.Write(writer, book);
+        ClaimsJson.Write(writer, book);
         CharacterAttributesJson.WriteAttributes(writer, book);
         StateAttributesJson.Write(writer, book);
         RelationsJson.Write(writer, book);

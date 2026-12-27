@@ -4,12 +4,13 @@
 //   Dynasty [Everyone v] [x] With spouses   Tag [(all) v]   [+ Attribute]  [Clear]
 //   Alive [at any time v]                      any date (DateFilterLine.cs)
 //   Age [youngest] to [oldest]                 at that date (AgeFilterLine.cs)
+//   Marriage [any v] Children [any v] Office [any v]   (FamilyFilterLine.cs)
 //   [Religion v] [Catholic v] [×]              one line per condition
 //   [x] Only values at the date shown          while there is a condition;
 //       with "Alive at 1066" chosen: "Only values at 1066", so that
 //       "alive and Catholic in 1066" can be asked
 // What does not make sense for a kind of object is left out: only
-// characters have a dynasty and an age (FilterSubjects.cs says what each kind has).
+// characters have a dynasty, an age and a family (FilterSubjects.cs says what each kind has).
 // An object must meet every condition.
 //
 // THE LISTS FOLLOW THE MAP: Follow is called after every change
@@ -43,6 +44,7 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
     private readonly IFilterSubject subject;
     private readonly DynastyFilterButton dynasties = new DynastyFilterButton();
     private readonly AgeFilterLine ages = new AgeFilterLine();
+    private readonly FamilyFilterLine family = new FamilyFilterLine();
     private readonly CheckBox withSpouses = new CheckBox { Content = "With spouses", IsChecked = true, IsEnabled = false };
     private readonly ComboBox tagBox = new ComboBox { MinWidth = 110, MaxWidth = 200, IsTextSearchEnabled = true };
     private readonly StackPanel tagPart;
@@ -74,6 +76,7 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
         ToolTip.SetTip(atShownDate, "Ticked: the value held at the date chosen above, or else at the date shown in the main window. Not ticked: any value held at some time.");
         dynasties.Changed += (sender, e) => Tell();
         ages.Changed += (sender, e) => Tell();
+        family.Changed += (sender, e) => Tell();
         withSpouses.IsCheckedChanged += (sender, e) => Tell();
         tagBox.SelectionChanged += (sender, e) => Tell();
         atShownDate.IsCheckedChanged += (sender, e) => Tell();
@@ -145,6 +148,9 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
                 YoungestAge = ages.Youngest,
                 OldestAge = ages.Oldest,
                 AgesAt = AgesAt,
+                Married = family.Married,
+                WithChildren = family.WithChildren,
+                WithOffice = family.WithOffice,
                 Conditions = lines.ConvertAll(line => line.Condition),
                 ValuesAt = atShownDate.IsChecked == true ? Date ?? shown : null,
             };
@@ -184,6 +190,7 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
         filling = true;
         dynasties.Clear();
         ages.Clear();
+        family.Clear();
         tagBox.SelectedIndex = AllIndex;
         atShownDate.IsChecked = false;
         date?.Clear();
@@ -229,6 +236,7 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
         if (subject.ArePeople)
         {
             layout.Children.Add(ages);
+            layout.Children.Add(family);
         }
 
         layout.Children.Add(conditionLines);
@@ -307,7 +315,7 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
         ages.ShowProblem(AgesAt);
         tagPart.IsVisible = tagNames.Count > NoneIndex + 1;  // no tag in use: nothing to choose
         clear.IsVisible = tagPart.IsVisible || date != null || subject.Attributes != null;
-        clear.IsEnabled = dynasties.IsUsed || ages.IsUsed || tagBox.SelectedIndex > AllIndex || date?.IsUsed == true || lines.Count > 0;
+        clear.IsEnabled = dynasties.IsUsed || ages.IsUsed || family.IsUsed || tagBox.SelectedIndex > AllIndex || date?.IsUsed == true || lines.Count > 0;
         addCondition.IsEnabled = OfferedAttributes().Count > 0;
         atShownDate.IsVisible = lines.Count > 0 && (Date ?? CharactersWindow.ShownNumber(session!.Editor)) != null;
         atShownDate.Content = Date == null ? "Only values at the date shown" : "Only values at " + CharacterDate.NumberText(Date.Value);

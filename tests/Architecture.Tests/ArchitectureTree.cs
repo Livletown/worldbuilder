@@ -53,6 +53,10 @@ public static class ArchitectureTree
     public const string Elections = "Worldbuilder.Model.Elections";
     public const string ElectionRuns = "Worldbuilder.Model.ElectionRuns";
     public const string MapElections = "Worldbuilder.Model.MapElections";
+    public const string MainLines = "Worldbuilder.Model.MainLines";
+    public const string ThroneHistories = "Worldbuilder.Model.ThroneHistories";
+    public const string HouseTrees = "Worldbuilder.Model.HouseTrees";
+    public const string Relatives = "Worldbuilder.Model.Relatives";
     public const string FormatAndVersions = "Worldbuilder.Storage.FormatAndVersions";
     public const string FilesAndSaving = "Worldbuilder.Storage.FilesAndSaving";
     public const string OldFileUpgrades = "Worldbuilder.Storage.OldFileUpgrades";
@@ -69,7 +73,7 @@ public static class ArchitectureTree
     public const string Settings = "Worldbuilder.AppHost.Settings";
 #pragma warning restore CS1591
 
-    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings, Examples, SuccessionRisks, Elections, ElectionRuns, MapElections };
+    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings, Examples, SuccessionRisks, Elections, ElectionRuns, MapElections, MainLines, ThroneHistories, HouseTrees, Relatives };
     private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving, OldFileUpgrades };
     private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export, ObjectLists, Music, Look, Wiki };
 
@@ -156,6 +160,14 @@ public static class ArchitectureTree
         // timeline and the states' attributes made from an election, and people
         // made from the map's provinces.
         new("1-Model/1.20-MapElections", MapElections, new[] { Geometry, Attributes, Time, MapDocument, Characters, Generators, Parliaments, Chronicle, Elections, ElectionRuns }),
+        // 1.21 (a line of heads and heirs) asks 1.10 who inherits; 1.22 (the rulers
+        // of a throne) and 1.23 (a tree of houses) are made of such lines. They
+        // change nothing: a command of 1.5 adds what they made.
+        new("1-Model/1.21-MainLines", MainLines, new[] { Geometry, Attributes, Characters, Generators }),
+        new("1-Model/1.22-ThroneHistories", ThroneHistories, new[] { Geometry, Attributes, Characters, Generators, MainLines }),
+        new("1-Model/1.23-HouseTrees", HouseTrees, new[] { Geometry, Attributes, Characters, Generators, MainLines }),
+        // 1.24 (the family around a person) makes couples and children as 1.21 does.
+        new("1-Model/1.24-Relatives", Relatives, new[] { Geometry, Attributes, Characters, Generators, MainLines }),
 
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),

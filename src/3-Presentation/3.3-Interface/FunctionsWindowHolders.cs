@@ -12,7 +12,7 @@
 //     their number (Harold II, FunctionsWindowNumbers.cs) when the office numbers them,
 //     "from" and "to" boxes, then "⚄" (generate the end year,
 //     FunctionsWindowDates.cs), "Save" and a cross (remove);
-//   - under it: "Add holder..." and "Generate all dates"
+//   - under it: "Add holders..." and "Generate all dates"
 //     (FunctionsWindowDates.cs).
 // The search, years and order stay while the window is refreshed after a
 // change, and the table keeps its scroll position, so that dating king
@@ -90,6 +90,9 @@ public sealed partial class FunctionsWindow
         Control below = MakeTableButtons(function);  // FunctionsWindowDates.cs
         DockPanel.SetDock(below, Dock.Bottom);
         right.Children.Add(below);
+        Control claimants = MakeClaimants(function);  // FunctionsWindowClaims.cs
+        DockPanel.SetDock(claimants, Dock.Bottom);
+        right.Children.Insert(right.Children.IndexOf(below), claimants);
 
         Dictionary<string, int> setByHand = RegnalNumbers.SetByHand(book, function.Id);
         StackPanel lines = new StackPanel { Spacing = 2 };

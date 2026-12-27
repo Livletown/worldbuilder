@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.38
+# Worldbuilder map file format, version 1.39
 
 A map is a JSON text, readable in any text editor (design decision 8). It is
 kept in one of three kinds of files (section 5): alone in a `.map.json` file,
@@ -31,6 +31,7 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `lineages` | list | Optional, since 1.14: dynasties and houses (2.14). Written only when there is one. |
 | `functions` | list | Optional, since 1.15: the functions of states (2.15). Written only when there is one. |
 | `holdings` | list | Optional, since 1.15: who holds which function, and when (2.15). Written only when there is one. |
+| `claims` | list | Optional, since 1.39: who says a function is theirs without holding it (2.15). Written only when there is one. |
 | `characterAttributes` | list | Optional, since 1.16: the attributes of characters (2.16). Written only when there is one. |
 | `stateAttributes` | list | Optional, since 1.18: the attributes of states (2.17). Written only when there is one. |
 | `stateValues` | list | Optional, since 1.18: the states' dated values of them (2.17). Written only when there is one. |
@@ -576,6 +577,23 @@ other field is written only when it differs from the usual value.
   sexes that this app does not know is kept whole, and the office counts as one
   without a law; other unknown fields inside it are kept.
 
+CLAIMS (since 1.39, 0.92.0): who says an office is theirs without holding it,
+for example the heirs of a king who was overthrown.
+
+```json
+"claims": [
+  { "id": "cl-1", "character": "ch-hugh", "function": "fn-1", "start": 1100, "end": 1130, "lawful": true } ]
+```
+
+- `id` `"cl-..."`, unique; `character`, `function`: IDs; `start` (included)
+  and `end` (excluded): numbers, each left out when not known. A claim also
+  ends with the death of the claimant.
+- `lawful`: `true` when the law of succession is on their side (left out for
+  `false`).
+- The same rules as for holdings: a claim that ends before it starts is
+  refused; one naming a character or a function that does not exist is kept and
+  ignored; unknown fields inside a claim are kept.
+
 ### 2.16 Character attributes and their dated values (since 1.16)
 
 ```json
@@ -912,7 +930,7 @@ layer was never used.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.38`), even after opening
+- An app always saves in its own version (today `1.39`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -1024,11 +1042,13 @@ layer was never used.
   1.38 (0.91.0) adds the optional function `numbersNames` and the optional
   holding `regnalNumber` (Harold I, Harold II); a 1.37 app keeps them as unknown
   fields, unchanged, and shows no numbers.
+  1.39 (0.92.0) adds the optional list `claims`; an older app keeps it as an
+  unknown field, unchanged, and shows no claimants.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.38) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.39) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

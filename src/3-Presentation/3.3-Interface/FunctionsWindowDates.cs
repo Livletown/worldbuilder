@@ -2,10 +2,11 @@
 //
 // WHAT: the part of the Functions window ("partial class") under the
 // holders table, and the date generator (HoldingDates.cs, subset 1.10):
-//   - "Add holder...": choose a person, among those alive at the start
+//   - "Add holders...": choose people, among those alive at the start
 //     unless the filter there is changed (CharacterChooserWindow.cs); for a one-seat function the
 //     holding starts where the last holder's ended, else at the date
 //     shown on the map (HoldingDates.StartForNewHolder);
+//   - "Generate rulers...": a whole line of holders (GeneratePeopleWindow.cs, 0.92.0);
 //   - "Next holder...": finds or makes up who follows the last holder, by a
 //     law of succession (NextHolderWindow.cs, 0.82.0);
 //   - "See succession": the family tree of all the holders
@@ -40,11 +41,11 @@ public sealed partial class FunctionsWindow
 {
     private bool untilDeath;
 
-    // "Add holder...", "Generate all dates" and "until death".
+    // "Add holders...", "Generate all dates" and "until death".
     private Control MakeTableButtons(StateFunction function)
     {
-        Button add = new Button { Content = "Add holder..." };
-        ToolTip.SetTip(add, "Choose a person among those alive then; for a one-seat office they start where the last holder ended, else at the date shown on the map.");
+        Button add = new Button { Content = "Add holders..." };
+        ToolTip.SetTip(add, "Choose one or several people. For a one-seat office each one starts where the one before ended, by age; else at the date shown on the map.");
         add.Click += async (sender, e) => await AddHolderAsync(function);
 
         Button next = new Button { Content = "Next holder..." };
@@ -60,13 +61,17 @@ public sealed partial class FunctionsWindow
             + "end and their own death; for a one-seat office each starts where the one before ended. One Ctrl+Z takes it all back.");
         generateAll.Click += (sender, e) => GenerateAll(function);
 
+        Button rulers = new Button { Content = "Generate rulers..." };
+        ToolTip.SetTip(rulers, "A whole line of holders with their families, between two dates, by the law and the events you choose.");
+        rulers.Click += (sender, e) => _ = GeneratePeopleWindow.ShowThroneAsync(this, session, function.Id, status);  // follows the map by itself
+
         CheckBox death = new CheckBox { Content = "until death", IsChecked = untilDeath };
         ToolTip.SetTip(death, "Ticked: the generated end is the holder's death (they hold it until they die), not a random year.");
         death.IsCheckedChanged += (sender, e) => untilDeath = death.IsChecked == true;
 
         // A WrapPanel: on a narrow window the last ones go to a second line.
         WrapPanel buttons = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-        foreach (Control control in new Control[] { add, next, succession, generateAll, death })
+        foreach (Control control in new Control[] { add, next, rulers, succession, generateAll, death })
         {
             control.Margin = new Thickness(0, 0, 8, 4);
             buttons.Children.Add(control);
@@ -75,7 +80,7 @@ public sealed partial class FunctionsWindow
         return buttons;
     }
 
-    // "Add holder...": choose a person (see the file header).
+    // "Add holders...": choose a person (see the file header).
     private async System.Threading.Tasks.Task AddHolderAsync(StateFunction function)
     {
         double? shown = CharactersWindow.ShownNumber(session.Editor);
@@ -86,11 +91,26 @@ public sealed partial class FunctionsWindow
         }
 
         double? start = HoldingDates.StartForNewHolder(session.Editor.Characters, function.Id, shown);
-        string? chosen = await CharacterChooserWindow.ChooseHolderAsync(this, session, function.ShownName, start);
-        if (chosen != null)
+        IReadOnlyList<string> chosen = await CharacterChooserWindow.ChooseHoldersAsync(this, session, function.ShownName, start);
+        if (chosen.Count > 0)
         {
-            Run(new AddHoldingCommand(new Holding(StableIds.NewHoldingId(), chosen, function.Id) { Start = start }));
+            AddHolders(function, chosen);
         }
+    }
+
+    /// <summary>Gives the office to the people chosen, in one step.</summary>
+    /// <param name="function">The office.</param>
+    /// <param name="characterIds">The people, at least one.</param>
+    internal void AddHolders(StateFunction function, IReadOnlyList<string> characterIds)
+    {
+        List<Holding> holdings = new List<Holding>();
+        double? shown = CharactersWindow.ShownNumber(session.Editor);
+        foreach ((string id, double? start) in HoldingDates.StartsForNewHolders(session.Editor.Characters, function.Id, shown, characterIds))
+        {
+            holdings.Add(new Holding(StableIds.NewHoldingId(), id, function.Id) { Start = start });
+        }
+
+        Run(new AppointHoldersCommand(new List<Character>(), holdings, holdings.Count == 1 ? "Add holder" : "Add holders"));
     }
 
     // "⚄" on one line: the start typed in its box (if readable) is used.

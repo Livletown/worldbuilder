@@ -39,6 +39,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 using Worldbuilder.Model.Characters;
 
@@ -223,14 +224,42 @@ public sealed partial class FamilySetGenerator
         return married < DeathOf(child) ? MarryNewPerson(child, married) : null;
     }
 
-    // A new spouse, who has the same values (culture...) as in the lineage generator.
+    // A new spouse, maybe from another dynasty, whose values (culture...) are then theirs.
     private Couple MarryNewPerson(Character member, double married)
     {
         Sex spouseSex = member.Sex == Sex.Female ? Sex.Male : Sex.Female;
         IReadOnlyList<CharacterValue> values = mapSpouses.ValuesOf(member.LineageId) ?? valuesOfFamily[familyOf[member.Id]];
-        Character spouse = people.MakeGrownUp(book, spouseSex, married, request.SpouseLineageId, values);
+        Character spouse = NewSpouse(member, spouseSex, married, values);
         Add(spouse);
         return AddMarriage(member, spouse, married, out _);
+    }
+
+    // Someone new, whose dynasty is made too when it is a new one.
+    private Character NewSpouse(Character member, Sex spouseSex, double married, IReadOnlyList<CharacterValue> values)
+    {
+        bool isAncestor = families.Exists(family => family.FounderId == member.Id);
+        SpouseOrigin origin = spouseDynasties.MayGiveOne(book, member, isAncestor) && spouseDynasties.IsWanted(random)
+            ? spouseDynasties.Choose(book, member, married, random, OwnDynasties())
+            : SpouseOrigin.Nowhere;
+        if (origin.Made != null)
+        {
+            spouseLineages.Add(origin.Made);
+            book = book.WithLineage(origin.Made);
+        }
+
+        if (origin.Note.Length > 0)
+        {
+            people.AddNote(origin.Note);
+        }
+
+        return people.MakeGrownUp(book, spouseSex, married, origin.DynastyId, origin.Values ?? values);
+    }
+
+    // Not for spouses from outside: a member of these families without parents would be a mistake
+    // (who marries between the families is chosen by "Marry another family").
+    private HashSet<string> OwnDynasties()
+    {
+        return families.Where(family => family.Lineage != null).Select(family => family.Lineage!.Id).ToHashSet(StringComparer.Ordinal);
     }
 
     // A spouse who is in the map already: only the marriage is new.

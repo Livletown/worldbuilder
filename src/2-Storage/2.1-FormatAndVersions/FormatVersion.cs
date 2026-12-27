@@ -68,9 +68,10 @@ public readonly record struct FormatVersion(int Major, int Minor)
     /// the optional "societies" (the countries of the election simulator),
     /// 0.91.0 (1.38) the optional function "numbersNames" and holding
     /// "regnalNumber" (Harold I, Harold II);
+    /// 0.92.0 (1.39) the optional "claims" (who says an office is theirs);
     /// older files are read unchanged).
     /// </summary>
-    public static readonly FormatVersion Current = new FormatVersion(1, 38);
+    public static readonly FormatVersion Current = new FormatVersion(1, 39);
 
     /// <summary>Reads a version written as "major.minor".</summary>
     /// <param name="text">For example "1.0". Both parts must be whole numbers, 0 or more.</param>

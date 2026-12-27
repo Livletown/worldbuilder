@@ -3,7 +3,7 @@
 // WHAT: what the common filter (ObjectFilterPanel.cs) can ask of each kind
 // of object, and which objects then stay (states: StateFilterSubject.cs):
 //   kind         tag   attributes        date
-//   characters   yes   theirs            alive at the date; also the dynasties and the age
+//   characters   yes   theirs            alive at the date; also the dynasties, the age and the family
 //   lineages     yes   (they have none)  founded by the date
 //   states       yes   theirs            with provinces at the date
 //   groups, attributes: the tag only (nothing about them has a date)
@@ -47,6 +47,15 @@ public sealed record FilterChoices
     /// <summary>The number at which ages are counted, or null when no date is known: the two ages are then no limit.</summary>
     public double? AgesAt { get; init; }
 
+    /// <summary>True for married people, false for the others, null for both.</summary>
+    public bool? Married { get; init; }
+
+    /// <summary>True for people with children, false for those without, null for both.</summary>
+    public bool? WithChildren { get; init; }
+
+    /// <summary>True for people with an office, false for those without, null for both.</summary>
+    public bool? WithOffice { get; init; }
+
     /// <summary>The conditions on attributes; all must be met.</summary>
     public IReadOnlyList<AttributeCondition> Conditions { get; init; } = new List<AttributeCondition>();
 
@@ -62,7 +71,11 @@ public sealed record FilterChoices
     /// <summary>True when nothing is asked.</summary>
     public bool KeepsAll
     {
-        get { return LineageIds.Count == 0 && !NoLineage && Date == null && !LimitsAge && Conditions.Count == 0; }
+        get
+        {
+            return LineageIds.Count == 0 && !NoLineage && Date == null && !LimitsAge && Conditions.Count == 0
+                && Married == null && WithChildren == null && WithOffice == null;
+        }
     }
 }
 
@@ -149,6 +162,9 @@ public sealed class CharacterFilterSubject : IFilterSubject
             YoungestAge = choices.YoungestAge,
             OldestAge = choices.OldestAge,
             AgesAt = choices.AgesAt,
+            Married = choices.Married,
+            WithChildren = choices.WithChildren,
+            WithOffice = choices.WithOffice,
             Conditions = choices.Conditions,
             At = choices.ValuesAt,
         };

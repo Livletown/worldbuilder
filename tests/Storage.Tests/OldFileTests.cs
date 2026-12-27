@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30", "1.31", "1.32", "1.33", "1.34", "1.35", "1.36", "1.37", "1.38" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30", "1.31", "1.32", "1.33", "1.34", "1.35", "1.36", "1.37", "1.38", "1.39" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -317,6 +317,10 @@ public sealed class OldFileTests
         Model.Characters.SuccessionLaw? law = people.FindFunction("fn-duke")?.Law;
         Assert.Equal(AtLeast(version, 36), law is { Rule: Model.Characters.SuccessionRule.EldestOfDynasty, Sexes: Model.Characters.SuccessionSexes.MenOnly, OutOfWedlock: true, Adopted: false, YoungestAge: 14 });
         Assert.Null(people.FindFunction("fn-council")?.Law);
+
+        // 1.39: Matilda claims the duchy, with the law on her side; a claim by someone who is gone is kept.
+        Assert.Equal(AtLeast(version, 39) ? 2 : 0, people.Claims.Count);
+        Assert.Equal(AtLeast(version, 39), people.ClaimsOn("fn-duke") is [{ CharacterId: "ch-matilda", Start: 1066, End: 1075, IsLawful: true }]);
 
         // 1.37: the elections of the council of Westmarch, with a reform in 1150.
         Model.Elections.Society? society = map.Societies.Find("sy-westmarch");

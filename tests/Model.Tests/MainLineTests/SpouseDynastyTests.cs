@@ -1,0 +1,142 @@
+// SpouseDynastyTests.cs
+//
+// WHAT: husbands and wives who belong to a dynasty (the project owner's wish): around the rulers
+// of a throne, in houses, around chosen people, among descendants and in new families.
+
+using System.Collections.Generic;
+using System.Linq;
+using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Generators;
+using Worldbuilder.Model.HouseTrees;
+using Worldbuilder.Model.MainLines;
+using Worldbuilder.Model.Relatives;
+using Worldbuilder.Model.ThroneHistories;
+using Xunit;
+
+namespace Worldbuilder.Model.Tests.MainLineTests;
+
+public sealed class SpouseDynastyTests
+{
+    private const string King = "fn-king";
+
+    private static SpouseChoices Always(SpouseSource source)
+    {
+        return new SpouseChoices { Percent = 100, Source = source, MarryPeopleOfTheMap = false };
+    }
+
+    private static ThroneHistory Throne(CharacterBook book, SpouseChoices spouses, long seed)
+    {
+        CharacterBook map = book.WithFunction(new StateFunction(King, "st-a", "King"));
+        ThronePlan plan = new ThronePlan(King, 1000, 1180) { Events = new[] { ThroneEvent.Of(ThroneEventKind.DaughterInherits, 1090) } };
+        return ThroneMaker.Make(new ThroneRequest(map, plan, HistoryRules.Settings(spouses), seed), TestContext.Current.CancellationToken);
+    }
+
+    [Theory]
+    [InlineData(SpouseSource.AnyDynasty)]
+    [InlineData(SpouseSource.MapDynasties)]
+    [InlineData(SpouseSource.NewDynasties)]
+    public void Rulers_marry_people_of_other_dynasties(SpouseSource source)
+    {
+        CharacterBook map = HistoryRules.OldHouses(1);
+        HashSet<string> old = map.Lineages.Select(lineage => lineage.Id).ToHashSet();
+        for (int seed = 1; seed <= 8; seed++)
+        {
+            ThroneHistory history = Throne(map, Always(source), seed);
+            HistoryRules.CheckMarriages(history.Preview, history.Additions);
+            Assert.True(HistoryRules.BothWithDynasty(history.Preview, history.Additions) >= history.Additions.Marriages.Count * 0.9);
+            int joinOld = history.Additions.People.Count(person => old.Contains(person.LineageId ?? ""));
+            Assert.Equal(source != SpouseSource.NewDynasties, joinOld > 0);
+        }
+    }
+
+    [Fact]
+    public void Only_the_chosen_dynasty_gives_spouses()
+    {
+        CharacterBook map = HistoryRules.OldHouses(1);
+        string oak = map.Lineages.Single(lineage => lineage.Name == "Oak").Id;
+        ThroneHistory history = Throne(map, Always(SpouseSource.Chosen) with { DynastyIds = new[] { oak } }, 3);
+        List<string?> married = history.Additions.Marriages.SelectMany(marriage => new[] { marriage.FirstId, marriage.SecondId })
+            .Select(id => history.Preview.Find(id)!.LineageId).Distinct().ToList();
+        Assert.Contains(oak, married);
+        Assert.DoesNotContain(map.Lineages.Single(lineage => lineage.Name == "Mill").Id, married);
+    }
+
+    [Fact]
+    public void Without_dynasty_nobody_who_marries_in_has_one()
+    {
+        ThroneHistory history = Throne(HistoryRules.OldHouses(1), SpouseChoices.WithoutDynasty, 3);
+        Assert.NotEmpty(history.Additions.Marriages);
+        Assert.Equal(0, HistoryRules.BothWithDynasty(history.Preview, history.Additions));
+    }
+
+    [Fact]
+    public void Unmarried_people_of_the_map_are_married_first_and_keep_everything_else()
+    {
+        CharacterBook map = HistoryRules.OldHouses(1);
+        int marriedOfMap = 0;
+        for (int seed = 1; seed <= 8; seed++)
+        {
+            ThroneHistory history = Throne(map, Always(SpouseSource.MapDynasties) with { MarryPeopleOfTheMap = true }, seed);
+            HistoryRules.CheckMarriages(history.Preview, history.Additions);
+            marriedOfMap += history.Additions.Marriages.Count(marriage => map.Find(marriage.FirstId) != null || map.Find(marriage.SecondId) != null);
+            Assert.All(map.Characters, before =>
+            {
+                Character after = history.Preview.Find(before.Id)!;
+                Assert.Equal((before.YearsText, before.LineageId, before.FatherId), (after.YearsText, after.LineageId, after.FatherId));
+            });
+        }
+
+        Assert.True(marriedOfMap >= 8, marriedOfMap + " people of the map were married.");
+    }
+
+    [Fact]
+    public void The_children_of_a_ruling_queen_stay_in_her_dynasty()
+    {
+        int children = 0;
+        for (int seed = 1; seed <= 15; seed++)
+        {
+            ThroneHistory history = Throne(CharacterBook.Empty, Always(SpouseSource.NewDynasties), seed);
+            Character queen = history.Preview.Find(history.Spans.Single(span => span.Rules && span.From == 1090).PersonId)!;
+            if (history.Outcomes[0].Worked)
+            {
+                List<Character> hers = history.Preview.ChildrenOf(queen.Id, false).ToList();
+                children += hers.Count;
+                Assert.All(hers, child => Assert.Equal(queen.LineageId, child.LineageId));
+            }
+        }
+
+        Assert.True(children > 0);
+    }
+
+    [Fact]
+    public void Houses_and_relatives_marry_into_dynasties_too()
+    {
+        CharacterBook map = HistoryRules.OldHouses(1);
+        LineSettings settings = HistoryRules.Settings(Always(SpouseSource.AnyDynasty));
+        HouseTreePlan plan = new HouseTreePlan(new[] { new HousePlan("a") { Name = "Ash", From = 1000 } }, new List<WeddingPlan>(), 1180);
+        HouseTree tree = HouseTreeMaker.Make(new HouseTreeRequest(map, plan, settings, 2), TestContext.Current.CancellationToken);
+        HistoryRules.CheckMarriages(tree.Preview, tree.Additions);
+        Assert.True(HistoryRules.BothWithDynasty(tree.Preview, tree.Additions) > 0);
+
+        string bachelor = map.Characters.First(person => person.Sex == Sex.Male && person.Death.Number - person.Birth.Number > 50 && map.MarriagesOf(person.Id).Count == 0).Id;
+        KinResult kin = KinMaker.Make(new KinRequest(map, new[] { bachelor }, KinKinds.Spouse | KinKinds.Children, KinSide.Both, settings, 2), TestContext.Current.CancellationToken);
+        HistoryRules.CheckMarriages(kin.Preview, kin.Additions);
+        Assert.Equal(1, HistoryRules.BothWithDynasty(kin.Preview, kin.Additions));
+    }
+
+    [Fact]
+    public void New_families_receive_spouses_of_new_dynasties()
+    {
+        FamilySetRequest request = new FamilySetRequest(CharacterBook.Empty, LineageSettings.Medieval, 5, NameLibrary.Empty)
+        {
+            Families = 2,
+            Start = 1000,
+            Spouses = Always(SpouseSource.AnyDynasty),
+        };
+        FamilySet set = FamilySetGenerator.Generate(request);
+        Assert.NotEmpty(set.SpouseLineages);
+        Assert.All(set.SpouseLineages, lineage => Assert.NotEmpty(set.Preview.MembersOf(lineage.Id)));
+        Assert.All(set.People, person => Assert.True(person.AllParentIds().Count > 0 || set.Families.All(family => family.Lineage!.Id != person.LineageId || family.FounderId == person.Id)));
+        Assert.Contains(set.Joined.Concat(set.People), person => set.SpouseLineages.Any(lineage => lineage.Id == person.LineageId));
+    }
+}

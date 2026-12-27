@@ -38,13 +38,14 @@ public sealed record MarriageBetweenFamilies(Marriage Marriage, int? SharedAnces
 /// <param name="Between">Those of them between members of the families (of two families, or of two branches when the ancestors are mixed).</param>
 /// <param name="FamilyIndexes">Person's ID to the place of their family in Families; spouses from outside are not in it.</param>
 /// <param name="Ancestry">How the last generation shares the founding couples.</param>
+/// <param name="SpouseLineages">The new lineages that some of the spouses from outside come from.</param>
 /// <param name="Preview">The map's characters with the new ones added: what the preview shows.</param>
 /// <param name="Note">A remark for the user, or "" (for example "Stopped at 5,000 people").</param>
 public sealed record FamilySet(long Seed, IReadOnlyList<FamilyOfSet> Families, IReadOnlyList<Character> People, IReadOnlyList<Character> Joined,
     IReadOnlyList<Marriage> Marriages, IReadOnlyList<MarriageBetweenFamilies> Between,
-    IReadOnlyDictionary<string, int> FamilyIndexes, SharedAncestry Ancestry, CharacterBook Preview, string Note)
+    IReadOnlyDictionary<string, int> FamilyIndexes, SharedAncestry Ancestry, IReadOnlyList<Lineage> SpouseLineages, CharacterBook Preview, string Note)
 {
-    /// <summary>The new lineages (not those of ancestors), in the order of the families.</summary>
+    /// <summary>The new lineages (not those of ancestors): the families', in their order, then those of spouses.</summary>
     /// <returns>A new list.</returns>
     public List<Lineage> Lineages()
     {
@@ -57,6 +58,7 @@ public sealed record FamilySet(long Seed, IReadOnlyList<FamilyOfSet> Families, I
             }
         }
 
+        lineages.AddRange(SpouseLineages);
         return lineages;
     }
 

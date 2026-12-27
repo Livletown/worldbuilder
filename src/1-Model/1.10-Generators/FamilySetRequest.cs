@@ -77,8 +77,8 @@ public sealed record FamilySetRequest
     /// <summary>Of the people who do not marry between the families of the set, how many look in MapFamilyIds, in %.</summary>
     public int MapFamiliesPercent { get; init; } = 50;
 
-    /// <summary>The lineage given to every new spouse from outside, or null for none.</summary>
-    public string? SpouseLineageId { get; init; }
+    /// <summary>Whether new spouses come from a dynasty, and which one (MarryPeopleOfTheMap is not used: MapFamilyIds says whom to marry on the map).</summary>
+    public SpouseChoices Spouses { get; init; } = SpouseChoices.WithoutDynasty;
 
     /// <summary>How many new families, beside those of the ancestors (0 to MostFamilies).</summary>
     public int Families { get; init; } = 4;

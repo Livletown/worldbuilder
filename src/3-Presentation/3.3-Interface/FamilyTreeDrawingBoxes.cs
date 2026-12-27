@@ -49,7 +49,7 @@ public sealed partial class FamilyTreeDrawing
             Height = BoxHeight,
             [!Border.BackgroundProperty] = UiColours.Live(UiColours.CardBrush),
             CornerRadius = new CornerRadius(6),
-            Opacity = strong ? 1 : 0.55,
+            Opacity = strong ? 1 : 0.7,
             Child = WithLineageBand(text, lineage, portrait),
             Cursor = new Cursor(StandardCursorType.Hand),
             Tag = person.Id,

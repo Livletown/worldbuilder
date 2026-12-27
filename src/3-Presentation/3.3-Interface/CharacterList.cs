@@ -52,12 +52,13 @@ public static class CharacterList
         return new ObjectBrowser(kind, filter);
     }
 
-    /// <summary>A list that chooses one person, with the same search, filter and groupings.</summary>
+    /// <summary>A list that chooses one person (or several), with the same search, filter and groupings.</summary>
     /// <param name="session">The open map's editing session.</param>
     /// <param name="mayBeChosen">Tells who is offered (by ID), or null for everyone.</param>
     /// <param name="filter">The filter to show, or null for a new one.</param>
+    /// <param name="several">True when several people may be selected at once (CharacterChooserWindow.ChooseSeveralAsync).</param>
     /// <returns>The list.</returns>
-    public static ObjectBrowser MakeChooser(EditingSession session, Func<string, bool>? mayBeChosen, ObjectFilterPanel? filter = null)
+    public static ObjectBrowser MakeChooser(EditingSession session, Func<string, bool>? mayBeChosen, ObjectFilterPanel? filter = null, bool several = false)
     {
         ArgumentNullException.ThrowIfNull(session);
         ObjectFilterPanel panel = filter ?? new ObjectFilterPanel(session, new CharacterFilterSubject(session));
@@ -70,6 +71,7 @@ public static class CharacterList
             Folders = new MapFolders(session),
             FolderKey = FolderLists.Characters,
             Memory = session.ListMemoryOf(FolderLists.Characters + "/choose"),
+            Several = several,
         };
         return new ObjectBrowser(kind, panel);
     }

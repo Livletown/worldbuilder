@@ -1,6 +1,6 @@
-// GenerateFamiliesWindowSeveral.cs (subset 3.3 Interface)
+// FamiliesMakerPartSeveral.cs (subset 3.3 Interface)
 //
-// WHAT: another part of the GenerateFamiliesWindow class ("partial class"):
+// WHAT: another part of the FamiliesMakerPart class ("partial class"):
 // the preview of several families. Each family has a title in its colour, then its
 // members as an indented tree: a member, their spouse on the same line, and
 // below them their children WHO BELONG TO THE SAME FAMILY.
@@ -27,8 +27,8 @@ using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
-/// <summary>The preview of several families, in the Generate families window (see the file header).</summary>
-public sealed partial class GenerateFamiliesWindow
+/// <summary>The preview of several families, in "Generate people" (see the file header).</summary>
+internal sealed partial class FamiliesMakerPart
 {
     // Rebuilds the preview from the families.
     private void ShowSeveral(FamilySet set)
@@ -68,8 +68,9 @@ public sealed partial class GenerateFamiliesWindow
             AddMembers(set, i, kinships, joined);
         }
 
+        ShowFamilyTree(set.Preview, set.Families[0].FounderId, set.People);  // the other families are reached by "+"
         int? closest = set.ClosestKinship();
-        summaryText.Text = set.People.Count + " new people in " + CountWords.Of(set.Families.Count, "family") + ", " + CountWords.Of(set.Marriages.Count, "marriage") + ": "
+        picture.Summary = set.People.Count + " new people in " + CountWords.Of(set.Families.Count, "family") + ", " + CountWords.Of(set.Marriages.Count, "marriage") + ": "
             + set.Between.Count + " between these families, " + set.CountBetweenRelatives() + " of them between relatives"
             + (closest == null ? "" : " (the closest " + Kinship.InWords(closest.Value) + ")")
             + (set.Joined.Count == 0 ? "" : ", " + set.Joined.Count + " with families of the map") + ". " + AncestryWords(set) + "Seed " + set.Seed + "."
@@ -101,6 +102,11 @@ public sealed partial class GenerateFamiliesWindow
     private Control MakeFamilyTitle(FamilySet set, FamilyOfSet family, int members)
     {
         string founder = session.Editor.Characters.ShortNameOf(set.Preview.Find(family.FounderId)!);
+        if (family.IsNew && family.Lineage != null)
+        {
+            members = set.Preview.MembersOf(family.Lineage.Id).Count;  // not the children who belong to their father's dynasty
+        }
+
         string words = family.IsNew ? CountWords.Of(members, "member") : CountWords.Of(members, "descendant") + " of " + founder;
         StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(0, 8, 0, 0) };
         if (family.Lineage == null)
@@ -131,7 +137,7 @@ public sealed partial class GenerateFamiliesWindow
         while (toWrite.Count > 0 && previewLines.Children.Count < MostLinesShown)
         {
             (Character person, int depth) = toWrite.Pop();
-            previewLines.Children.Add(new TextBlock { Text = Describe(set, person, kinships, joined), Margin = new Thickness(depth * 22, 0, 0, 0) });
+            previewLines.Children.Add(new TextBlock { Text = Describe(set, person, OtherDynasty(set, person, place), kinships, joined), Margin = new Thickness(depth * 22, 0, 0, 0) });
             List<Character> children = set.Preview.ChildrenOf(person.Id, adoptive: false);
             children.AddRange(set.Preview.ChildrenOf(person.Id, adoptive: true));
             children.Sort((first, second) => CharacterBook.CompareByBirth(second, first));
@@ -145,10 +151,17 @@ public sealed partial class GenerateFamiliesWindow
         }
     }
 
-    // "Edwin (1034 – 1090), married 1055 Wenna (1036 – 1080) of House Beorning (they share a grandparent)".
-    private string Describe(FamilySet set, Character person, Dictionary<string, int?> kinships, HashSet<string> joined)
+    // " of House Carrow" for a daughter's child who belongs to the dynasty of the father.
+    private static string OtherDynasty(FamilySet set, Character person, int place)
     {
-        string text = WithYears(person)
+        Lineage? dynasty = set.Preview.FindLineage(person.LineageId);
+        return dynasty == null || dynasty.Id == set.Families[place].Lineage?.Id ? "" : " of " + dynasty.FullName;
+    }
+
+    // "Edwin (1034 – 1090), married 1055 Wenna (1036 – 1080) of House Beorning (they share a grandparent)".
+    private string Describe(FamilySet set, Character person, string otherDynasty, Dictionary<string, int?> kinships, HashSet<string> joined)
+    {
+        string text = WithYears(person) + otherDynasty
             + (person.OutOfWedlock ? ", born out of wedlock" : "")
             + (person.AdoptiveParentIds.Count > 0 ? ", adopted" : "");
         foreach (Marriage marriage in set.Preview.MarriagesOf(person.Id))

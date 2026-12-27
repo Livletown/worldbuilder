@@ -1,0 +1,87 @@
+// WikiPicturesGenerators.cs
+//
+// WHAT: another part of the WikiPictures class ("partial class", see WikiPictures.cs):
+// the pictures of the Generate people window, one for each of its starts, on the example world.
+
+using System.Collections.Generic;
+using System.Linq;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.LogicalTree;
+using Avalonia.Threading;
+using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.ThroneHistories;
+using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.Tests.InterfaceTests;
+using Xunit;
+
+namespace Worldbuilder.Presentation.Tests.WikiTests;
+
+/// <summary>The pictures of the generators (see the file header).</summary>
+public sealed partial class WikiPictures
+{
+    /// <summary>The Generate people window.</summary>
+    [AvaloniaFact]
+    public void Pictures_of_the_generators()
+    {
+        MainWindow window = OpenWorld();
+        EditingSession session = window.Session!;
+        _ = GeneratePeopleWindow.ShowThroneAsync(window, session, null, message => { });
+        GeneratePeopleWindow generator = GeneratorSteps.Opened(window);
+        CharactersWindowTests.FindBox(generator, "Seed").Text = "3";
+        ((ThroneMakerPart)generator.Maker).AddEvent(ThroneEventKind.Coup);
+        ((ThroneMakerPart)generator.Maker).AddEvent(ThroneEventKind.DaughterInherits);
+        GeneratorSteps.Generate(generator);
+        Save(generator, "generate-throne");
+        SaveParts(generator, "generate-throne", "Events", "Spouses");
+
+        generator.StartFrom(GeneratorStart.Houses);
+        GeneratorSteps.Wait(generator);
+        ((HousesMakerPart)generator.Maker).AddWedding();
+        GeneratorSteps.Wait(generator);
+        SaveParts(generator, "generate-houses", "Houses", "Weddings");
+        generator.ChooseWay(second: true);
+        GeneratorSteps.Wait(generator);
+        Save(generator, "generate-families");
+        generator.Close();
+
+        AddUnmarriedPeople(session, "ln-est", "ln-old");
+        session.Generator.Descendants = true;
+        _ = GeneratePeopleWindow.ShowAsync(window, session, GeneratorStart.People, new[] { "ch-6", "ch-more-1040", "ch-more-1048" }, message => { });
+        generator = GeneratorSteps.Opened(window);
+        CharactersWindowTests.FindBox(generator, "Seed").Text = "3";
+        GeneratorSteps.Generate(generator);
+        SaveParts(generator, "generate", "Ancestors", "Marriages");
+        generator.Close();
+        session.Generator.Descendants = false;
+        _ = GeneratePeopleWindow.ShowAsync(window, session, GeneratorStart.People, new[] { "ch-6" }, message => { });
+        generator = GeneratorSteps.Opened(window);
+        CharactersWindowTests.FindBox(generator, "Seed").Text = "3";
+        GeneratorSteps.Generate(generator);
+        Save(generator, "generate-relatives");
+        window.Close();
+    }
+
+    // The example world has almost nobody left to marry: a few people more for the picture.
+    private static void AddUnmarriedPeople(EditingSession session, params string[] lineageIds)
+    {
+        string[] men = { "Rowan", "Alaric", "Tobias", "Corin", "Lucan" };
+        string[] women = { "Isolde", "Maren", "Linnet", "Sabine", "Ysmay" };
+        List<Character> people = new List<Character>();
+        for (int year = 1040; year < 1160; year += 4)
+        {
+            Sex sex = year % 8 == 0 ? Sex.Male : Sex.Female;
+            people.Add(new Character("ch-more-" + year, (sex == Sex.Male ? men : women)[year / 8 % 5])
+            {
+                Sex = sex,
+                Birth = new CharacterDate(year, ""),
+                Death = new CharacterDate(year + 40 + (year * 7 % 30), ""),
+                LineageId = lineageIds[year / 4 % 3 % lineageIds.Length],
+            });
+        }
+
+        CommandResult result = session.Editor.Execute(new AddFamilyCommand(people, new List<Marriage>()));
+        Assert.True(result.WasDone, result.RefusalReason);
+    }
+}

@@ -211,7 +211,7 @@ internal static class FunctionsJson
     }
 
     // A required ID naming something else (a state, a character, a function): "" and a problem when missing or empty.
-    private static string RequiredLink(JsonFieldReader item, string name, List<string> problems)
+    internal static string RequiredLink(JsonFieldReader item, string name, List<string> problems)
     {
         if (!item.Has(name))
         {

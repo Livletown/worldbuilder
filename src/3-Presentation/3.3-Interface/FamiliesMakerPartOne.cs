@@ -1,6 +1,6 @@
-// GenerateFamiliesWindowOne.cs (subset 3.3 Interface)
+// FamiliesMakerPartOne.cs (subset 3.3 Interface)
 //
-// WHAT: another part of the GenerateFamiliesWindow class ("partial class"):
+// WHAT: another part of the FamiliesMakerPart class ("partial class"):
 // the preview when ONE ancestor begins (spec 5.2). The family is shown as an
 // indented tree: the ancestor and their spouse at the top, each child under
 // its parents, followed by its own spouse and children. Each new person has
@@ -9,10 +9,9 @@
 // their box is shown ticked and greyed, since they cannot be unlocked while
 // a descendant is locked.
 //
-// WHY A LIST, NOT THE FAMILY TREE DRAWING: a generated family may hold
-// thousands of people over many generations; an indented list shows all
-// of them at once with a lock box on each, which the tree window (built
-// around one person, three generations) cannot. Inferred; easy to change.
+// WHY THE LIST COMES FIRST and the family tree second (PeoplePicture.cs):
+// a generated family may hold thousands of people over many generations; an
+// indented list shows all of them with a lock box on each.
 //
 // AT MOST 2,000 LINES are shown (building more boxes would slow the
 // window down); "Keep" still adds everyone, and the summary says so.
@@ -29,13 +28,13 @@ using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
-/// <summary>The preview of one ancestor's family, in the Generate families window (see the file header).</summary>
-public sealed partial class GenerateFamiliesWindow
+/// <summary>The preview of one ancestor's family, in "Generate people" (see the file header).</summary>
+internal sealed partial class FamiliesMakerPart
 {
     private const int MostLinesShown = 2000;
 
     private readonly StackPanel previewLines = new StackPanel { Spacing = 3 };
-    private readonly TextBlock summaryText = new TextBlock { FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
+    private readonly PeoplePicture picture;
     private readonly Control lockHint = InfoButton.Line("Lock: keep someone",
         "Tick 'Lock' beside the people you like: 'Try again' keeps them (with their parents) and draws the others again. Only with one ancestor and no new family.", 0.75);
 
@@ -52,29 +51,27 @@ public sealed partial class GenerateFamiliesWindow
     {
         lockHint.Margin = new Thickness(0, 0, 0, 6);
         DockPanel area = new DockPanel();
-        StackPanel top = new StackPanel();
-        top.Children.Add(summaryText);
-        top.Children.Add(lockHint);
-        DockPanel.SetDock(top, Dock.Top);
-        area.Children.Add(top);
+        DockPanel.SetDock(lockHint, Dock.Top);
+        area.Children.Add(lockHint);
         area.Children.Add(new ScrollViewer { Content = previewLines, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto });
         return area;
     }
 
     // The same choices, for the generator of one couple's descendants, with the locked people.
-    private LineageRequest OneFamilyRequest(FamilySetRequest request, string founderId)
+    private static LineageRequest OneFamilyRequest(FamilySetRequest request, string founderId, double shown, GeneratedFamily? previous, List<string> kept)
     {
         return new LineageRequest(request.Book, founderId, request.Settings, request.Seed, request.Names)
         {
             FounderBirthIfUnknown = request.AncestorBirthIfUnknown,
-            ShownNumber = CharactersWindow.ShownNumber(session.Editor) ?? 0,
-            SpouseLineageId = request.SpouseLineageId,
+            ShownNumber = shown,
+            Spouses = request.Spouses,
+            Label = request.Label,
             FamilyIds = request.MapFamilyIds,
             FamiliesPercent = request.MapFamiliesPercent,
             AvoidedKinship = request.AvoidedKinship,
             PickedList = request.PickedList,
-            Previous = family,
-            Locked = new List<string>(locked),
+            Previous = previous,
+            Locked = kept,
         };
     }
 
@@ -103,17 +100,31 @@ public sealed partial class GenerateFamiliesWindow
 
         slots.Sort(CompareSlots);
         HashSet<string> kept = GeneratedFamily.Expand(locked);
-        summaryText.Text = family.People.Count + " new people (" + (family.People.Count - spouses) + " descendants, "
+        picture.Summary = family.People.Count + " new people (" + (family.People.Count - spouses) + " descendants, "
             + CountWords.Of(spouses, "spouse") + "), " + CountWords.Of(family.Marriages.Count, "marriage")
             + (family.Joined.Count == 0 ? "" : ", " + family.Joined.Count + " of them with existing families") + ". Seed " + family.Seed + "."
             + (slots.Count > MostLinesShown ? " The first " + MostLinesShown + " are shown; Keep adds them all." : "")
             + (locked.Count > 0 ? " Locked people come from earlier tries: the seed alone will not remake this family." : "");
 
+        ShowFamilyTree(family.Preview, family.FounderId, family.People);
         previewLines.Children.Add(new TextBlock { Text = "Ancestor: " + Describe(family.Preview.Find(family.FounderId)!), FontWeight = FontWeight.SemiBold });
         for (int i = 0; i < slots.Count && i < MostLinesShown; i++)
         {
             previewLines.Children.Add(MakeLine(slots[i], family.InSlot(slots[i])!, kept));
         }
+    }
+
+    // The family tree of one ancestor, with everyone below; the people added stand out.
+    private void ShowFamilyTree(CharacterBook preview, string founderId, IReadOnlyList<Character> added)
+    {
+        Dictionary<string, string> marks = new Dictionary<string, string>();
+        foreach (Character person in added)
+        {
+            marks[person.Id] = "new";
+        }
+
+        int down = System.Math.Min(FamilyTreeLayout.MaxGenerations, numbers.ReadSettings(out _)?.Generations ?? 3);
+        picture.ShowTree(new TreeToShow(preview, new FamilyTreeGrowth(founderId), 0, down, marks, founderId));
     }
 
     // One person's line: indented by generation, a Lock box, words.

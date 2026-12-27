@@ -149,15 +149,15 @@ public sealed class FamilyTreeGrowthWindowTests
             Point robert = MiddleOf(tree, "robert");
             tree.MouseWheel(robert, new Vector(0, 2));
             Settle();
-            Assert.Equal(1.44, tree.Zoom, 3);
+            Assert.Equal(1.44, tree.Viewer.Zoom, 3);
             AssertNear(robert, MiddleOf(tree, "robert"));
             tree.MouseWheel(robert, new Vector(0, -20));
             Settle();
-            Assert.Equal(0.1, tree.Zoom, 3);  // the smallest
+            Assert.Equal(0.1, tree.Viewer.Zoom, 3);  // the smallest
             AssertNear(robert, MiddleOf(tree, "robert"));
 
             // From a box, with the wheel button: the view moves, nothing is selected.
-            tree.SetZoom(1);
+            tree.Viewer.SetZoom(1);
             tree.GoToPerson("hugh");  // back in the middle
             Settle();
             Drag(tree, MiddleOf(tree, "robert"), new Vector(-120, 80), MouseButton.Middle);
