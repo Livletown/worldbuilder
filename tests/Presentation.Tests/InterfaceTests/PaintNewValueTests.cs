@@ -72,6 +72,18 @@ public sealed class PaintNewValueTests
         Assert.Contains("not a colour", area.FindProblem());
     }
 
+    [AvaloniaTheory]
+    [InlineData("france")]
+    [InlineData("Kingdom of France")]
+    public void The_draft_refuses_the_short_and_the_long_name_of_a_state_already_there(string name)
+    {
+        PoliticalState france = new PoliticalState("st-1", "France", new MapColour(1, 2, 3), null, null, title: "Kingdom of");
+        AttributeDefinition states = AttributeDefinition.MakeStates("at-s", "States", new LinkKind[0], new[] { france });
+        NewValueDraft draft = NewValueDraft.For(states, null, null, false)!;
+        draft.Name = name;
+        Assert.Contains("already", draft.FindProblem());
+    }
+
     [AvaloniaFact]
     public void Build_gives_a_command_and_the_value_to_paint()
     {

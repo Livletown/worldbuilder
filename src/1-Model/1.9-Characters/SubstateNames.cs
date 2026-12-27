@@ -104,8 +104,10 @@ public static class SubstateNames
     /// <param name="modeKey">The level key of the map mode shown.</param>
     /// <param name="attributeIds">The state attributes the user ticked.</param>
     /// <param name="at">The number looked at (minus infinity for the starting values).</param>
+    /// <param name="names">Short or long names of states.</param>
     /// <returns>The lines, separated by "\n"; "" for a state without a name and with nothing to say.</returns>
-    public static string TextOf(AttributeDefinition states, PoliticalState state, CharacterBook book, string modeKey, IReadOnlyCollection<string> attributeIds, double at)
+    public static string TextOf(AttributeDefinition states, PoliticalState state, CharacterBook book, string modeKey, IReadOnlyCollection<string> attributeIds, double at,
+        StateNameStyle names)
     {
         ArgumentNullException.ThrowIfNull(states);
         ArgumentNullException.ThrowIfNull(state);
@@ -113,7 +115,7 @@ public static class SubstateNames
         ArgumentNullException.ThrowIfNull(modeKey);
         ArgumentNullException.ThrowIfNull(attributeIds);
         List<string> lines = new List<string>();
-        AddLine(lines, StateColours.MapNameOf(states, state));  // "Burgundy (France)" when its kind of link asks for it
+        AddLine(lines, StateColours.MapNameOf(states, state, names));  // "Burgundy (France)" when its kind of link asks for it
         AttributeDefinition? shown = FunctionMapModes.StateAttributeOf(modeKey, book);
         if (shown != null)
         {

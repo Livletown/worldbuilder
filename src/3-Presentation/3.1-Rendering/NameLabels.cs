@@ -14,7 +14,8 @@
 // only when something they depend on changed: the provinces (the shapes'
 // Version), the values (the map mode's ValuesVersion, a new attribute book
 // at every change or date), the map mode, or a setting of the look that
-// moves names (font, capitals, spacing, shape, size; see SameLayout).
+// moves names (font, capitals, spacing, shape, size, short or long names of
+// states; see SameLayout).
 //
 // Small names: a name whose letters would be smaller on screen than the
 // look's SmallestPixels is not drawn (zoom in to see it), as in Paradox games.
@@ -48,6 +49,12 @@ public sealed partial class NameLabels
     public int Count
     {
         get { return names.Count; }
+    }
+
+    /// <summary>The names as last made: another object once they were made again (for tests).</summary>
+    internal object Made
+    {
+        get { return names; }
     }
 
     /// <summary>How many names the last picture drew (for tests: small ones are skipped).</summary>
@@ -197,7 +204,7 @@ public sealed partial class NameLabels
     // several lines; a line break inside any other name is written as a space.
     private static string TextOf(IRegionNaming naming, string key, ProvinceMap map, MapLook look)
     {
-        string text = naming.NameOfRegion(key, map);
+        string text = naming.NameOfRegion(key, map, look.StateNames);
         if (naming is not SubstateNaming)
         {
             text = text.Replace('\n', ' ');
@@ -212,7 +219,7 @@ public sealed partial class NameLabels
     private static bool SameLayout(MapLook a, MapLook b)
     {
         return a.FontFamily == b.FontFamily && a.Bold == b.Bold && a.Italic == b.Italic && a.Capitals == b.Capitals
-            && a.LetterSpacing == b.LetterSpacing && a.Shape == b.Shape && a.SizeFactor == b.SizeFactor;
+            && a.LetterSpacing == b.LetterSpacing && a.Shape == b.Shape && a.SizeFactor == b.SizeFactor && a.StateNames == b.StateNames;
     }
 
     private static Color ToColour(MapColour colour)

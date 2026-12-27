@@ -163,7 +163,7 @@ public sealed class CharacterAttributesTests
         Assert.True(editor.Execute(new SetCharacterValueCommand("ch-1", "at-faith", null, AttributeValue.FromChoice("cf-pagan"))).WasDone);
 
         FunctionColouring colouring = new FunctionColouring(() => editor.Attributes, () => editor.Characters, () => null, "at-s", FaithMode);
-        Assert.Equal("Pagan", colouring.NameOfRegion(colouring.RegionKeyOf(provinceId)!, editor.Map));
+        Assert.Equal("Pagan", colouring.NameOfRegion(colouring.RegionKeyOf(provinceId)!, editor.Map, StateNameStyle.Default));
 
         ExportScene scene = new ExportScene(editor.Map, new ProvinceShapes(editor.Map), editor.Features, editor.Timed, "at-s", FaithMode)
         {

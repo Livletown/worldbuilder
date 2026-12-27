@@ -61,10 +61,11 @@ public readonly record struct FormatVersion(int Major, int Minor)
     /// "picture" and "height" of its symbols (the user's own pictures) and
     /// "colour" and "filled" of its lines (the pen), 0.73.0 (1.33) the
     /// optional "lowerColour" and "namedWithUpper" of kinds of link (how
-    /// vassals look on the map);
+    /// vassals look on the map), 0.74.0 (1.34) the optional "title" and
+    /// "longName" of states, and "stateNames" and "overlordNames" of "look";
     /// older files are read unchanged).
     /// </summary>
-    public static readonly FormatVersion Current = new FormatVersion(1, 33);
+    public static readonly FormatVersion Current = new FormatVersion(1, 34);
 
     /// <summary>Reads a version written as "major.minor".</summary>
     /// <param name="text">For example "1.0". Both parts must be whole numbers, 0 or more.</param>

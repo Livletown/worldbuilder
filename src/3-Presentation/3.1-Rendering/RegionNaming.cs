@@ -14,6 +14,7 @@
 // Implemented by the two colourings (ProvinceColouring.cs and
 // AttributeColouring.cs), so a map mode is still one object.
 
+using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Presentation.Rendering;
@@ -42,8 +43,9 @@ public interface IRegionNaming
     /// <summary>The name to write on the map for a key ("" when this kind of value has no name, such as a number).</summary>
     /// <param name="key">A key given by <see cref="RegionKeyOf"/>.</param>
     /// <param name="map">The map (the Provinces mode writes each province's own name).</param>
+    /// <param name="stateNames">Whether states are written with their short or long names (MapLook.StateNames).</param>
     /// <returns>The name, or "".</returns>
-    string NameOfRegion(string key, ProvinceMap map);
+    string NameOfRegion(string key, ProvinceMap map, StateNameStyle stateNames);
 
     /// <summary>
     /// True when the name of a region is written in italic whatever the look

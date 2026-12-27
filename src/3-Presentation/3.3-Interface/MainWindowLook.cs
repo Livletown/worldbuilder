@@ -74,6 +74,7 @@ public sealed partial class MainWindow
             lookWindow.ShowLook(look);
         }
 
+        ShowStateNamesInMenu();  // MainWindowStateNames.cs
         ApplySubstates();  // their choices are part of the look; this redraws the map (MainWindowSubstates.cs)
     }
 

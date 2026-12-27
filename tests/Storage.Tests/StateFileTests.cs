@@ -64,6 +64,24 @@ public sealed class StateFileTests
         Assert.Equal(saved, MapJsonWriter.Write(MapJsonReader.Read(saved)));
     }
 
+    [Fact]
+    public void A_title_and_a_written_long_name_are_read_and_saved_back()
+    {
+        Map map = MapJsonReader.Read(Triangle(States.Replace("\"name\": \"France\"", "\"name\": \"France\", \"title\": \"Kingdom of\", \"longName\": \"La France\""), InBurgundy));
+        PoliticalState france = map.Attributes.Find("at-st")!.FindState("st-france")!;
+        Assert.Equal(("France", "Kingdom of", "La France"), (france.Name, france.Title, france.WrittenLongName));
+
+        string saved = MapJsonWriter.Write(map);
+        Assert.Contains("\"title\": \"Kingdom of\"", saved);
+        Assert.Contains("\"longName\": \"La France\"", saved);
+        Assert.Equal(saved, MapJsonWriter.Write(MapJsonReader.Read(saved)));
+
+        // A state without them is saved as before format 1.34.
+        string plain = MapJsonWriter.Write(MapJsonReader.Read(Triangle(States, InBurgundy)));
+        Assert.DoesNotContain("\"title\"", plain);
+        Assert.DoesNotContain("\"longName\"", plain);
+    }
+
     [Theory]
     [InlineData("false", "", LinkColouring.OwnColour, "")]
     [InlineData("false", ", \"lowerColour\": \"stripes\"", LinkColouring.OwnColourStriped, "\"lowerColour\": \"stripes\"")]

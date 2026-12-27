@@ -173,7 +173,7 @@ public sealed class RelationsWindowTests
 
         // Two ties: stripes, but the region is named once after the partner.
         FunctionColouring colouring = new FunctionColouring(() => editor.Attributes, () => editor.Characters, () => null, "at-s", "relations:st-a");
-        Assert.Equal("Westmarch", colouring.NameOfRegion(colouring.RegionKeyOf(provinceId)!, editor.Map));
+        Assert.Equal("Westmarch", colouring.NameOfRegion(colouring.RegionKeyOf(provinceId)!, editor.Map, StateNameStyle.Default));
         Assert.Equal(2, colouring.StripesOf(editor.Map.Provinces[0])!.Count);
         Assert.Equal(new FunctionColouring(() => editor.Attributes, () => editor.Characters, () => null, "at-s", "relations").ModeKey, colouring.ModeKey);
 

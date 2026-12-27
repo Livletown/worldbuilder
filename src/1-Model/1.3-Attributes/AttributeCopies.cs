@@ -135,7 +135,7 @@ public static class AttributeCopies
             }
 
             states.Add(new PoliticalState(newIds[state.Id], state.Name, state.Colour, NewIdOf(state.UpperId, newIds), NewIdOf(state.KindId, newIds),
-                state.Extras, state.Favourite, 0, state.Tags, state.Hidden, changes));
+                state.Extras, state.Favourite, 0, state.Tags, state.Hidden, changes, state.Title, state.WrittenLongName));
         }
 
         return AttributeDefinition.MakeStates(id, name, kinds, states, source.Extras);

@@ -158,7 +158,7 @@ public sealed class FunctionColouring : IProvinceColouring, ICityColouring, IReg
     }
 
     /// <inheritdoc/>
-    public string NameOfRegion(string key, ProvinceMap map)
+    public string NameOfRegion(string key, ProvinceMap map, StateNameStyle stateNames)
     {
         ArgumentNullException.ThrowIfNull(key);
         if (!key.StartsWith("r:", StringComparison.Ordinal))
@@ -177,7 +177,7 @@ public sealed class FunctionColouring : IProvinceColouring, ICityColouring, IReg
             string? name;
             if (FunctionMapModes.IsRelationsKey(Key) && states != null)
             {
-                name = FunctionMapModes.RelationItemStateName(id, states);
+                name = FunctionMapModes.RelationItemStateName(id, states, stateNames.Own);
             }
             else if (id.StartsWith(FunctionMapModes.ValueItemPrefix, StringComparison.Ordinal))
             {

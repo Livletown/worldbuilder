@@ -95,7 +95,7 @@ public sealed class PoliticalState
 {
     /// <summary>Creates a state.</summary>
     /// <param name="id">Its stable ID, for example from <see cref="StableIds.NewStateId"/>.</param>
-    /// <param name="name">The name shown to the user.</param>
+    /// <param name="name">The short name, such as "France" (StateNames.cs).</param>
     /// <param name="colour">Its colour on the map.</param>
     /// <param name="upperId">The state it lies under at the start (before any dated change), or null for none.</param>
     /// <param name="kindId">The kind of that link, or null when there is no upper state.</param>
@@ -105,12 +105,16 @@ public sealed class PoliticalState
     /// <param name="tags">Its tags (cleaned by <see cref="TagList.Clean"/>); null means none.</param>
     /// <param name="hidden">True when it is left out of the lists.</param>
     /// <param name="linkChanges">Its dated link changes; null means none.</param>
+    /// <param name="title">What the long name puts before the short one, such as "Kingdom of"; "" means none.</param>
+    /// <param name="writtenLongName">A long name written by hand, used instead of the title and the short name; "" means none.</param>
     public PoliticalState(string id, string name, MapColour colour, string? upperId, string? kindId, ExtraFields? extras = null,
         bool favourite = false, int lastUsed = 0, IEnumerable<string>? tags = null, bool hidden = false,
-        IEnumerable<StateLinkChange>? linkChanges = null)
+        IEnumerable<StateLinkChange>? linkChanges = null, string title = "", string writtenLongName = "")
     {
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(title);
+        ArgumentNullException.ThrowIfNull(writtenLongName);
         Id = id;
         Name = name;
         Colour = colour;
@@ -122,13 +126,27 @@ public sealed class PoliticalState
         Tags = TagList.Clean(tags);
         Hidden = hidden;
         LinkChanges = linkChanges == null ? new List<StateLinkChange>() : new List<StateLinkChange>(linkChanges);
+        Title = title;
+        WrittenLongName = writtenLongName;
     }
 
     /// <summary>The state's stable ID.</summary>
     public string Id { get; }
 
-    /// <summary>The name shown to the user.</summary>
+    /// <summary>The short name, such as "France": the one shown in lists (StateNames.cs).</summary>
     public string Name { get; }
+
+    /// <summary>What the long name puts before the short one, such as "Kingdom of"; "" for none (format 1.34).</summary>
+    public string Title { get; }
+
+    /// <summary>The long name written by hand, or "" when the title and the short name make it (format 1.34).</summary>
+    public string WrittenLongName { get; }
+
+    /// <summary>The long name: "Kingdom of France"; the short name when it has nothing longer.</summary>
+    public string LongName
+    {
+        get { return StateNames.LongNameOf(Name, Title, WrittenLongName); }
+    }
 
     /// <summary>Its colour on the map.</summary>
     public MapColour Colour { get; }
@@ -161,12 +179,30 @@ public sealed class PoliticalState
     /// <summary>Its dated link changes: from each change's date on, that change's link holds instead.</summary>
     public IReadOnlyList<StateLinkChange> LinkChanges { get; }
 
-    /// <summary>A copy with another name.</summary>
-    /// <param name="name">The new name.</param>
+    /// <summary>A copy with another short name; the title and a written long name stay.</summary>
+    /// <param name="name">The new short name.</param>
     /// <returns>The copy.</returns>
     public PoliticalState WithName(string name)
     {
-        return new PoliticalState(Id, name, Colour, UpperId, KindId, Extras, Favourite, LastUsed, Tags, Hidden, LinkChanges);
+        return new PoliticalState(Id, name, Colour, UpperId, KindId, Extras, Favourite, LastUsed, Tags, Hidden, LinkChanges, Title, WrittenLongName);
+    }
+
+    /// <summary>A copy with other names (StateNames.cs). Example: <c>state.WithNames("USSR", "", "Union of Soviet Socialist Republics")</c>.</summary>
+    /// <param name="name">The short name.</param>
+    /// <param name="title">The title, or "".</param>
+    /// <param name="writtenLongName">The long name written by hand, or "".</param>
+    /// <returns>The copy.</returns>
+    public PoliticalState WithNames(string name, string title, string writtenLongName)
+    {
+        return new PoliticalState(Id, name, Colour, UpperId, KindId, Extras, Favourite, LastUsed, Tags, Hidden, LinkChanges, title, writtenLongName);
+    }
+
+    /// <summary>The short or the long name.</summary>
+    /// <param name="form">Which one.</param>
+    /// <returns>The name.</returns>
+    public string NameIn(StateNameForm form)
+    {
+        return form == StateNameForm.Long ? LongName : Name;
     }
 
     /// <summary>A copy with another colour.</summary>
@@ -174,7 +210,7 @@ public sealed class PoliticalState
     /// <returns>The copy.</returns>
     public PoliticalState WithColour(MapColour colour)
     {
-        return new PoliticalState(Id, Name, colour, UpperId, KindId, Extras, Favourite, LastUsed, Tags, Hidden, LinkChanges);
+        return new PoliticalState(Id, Name, colour, UpperId, KindId, Extras, Favourite, LastUsed, Tags, Hidden, LinkChanges, Title, WrittenLongName);
     }
 
     /// <summary>A copy with another link at the start (or in an attribute worked out at a date, at that date).</summary>
@@ -183,7 +219,7 @@ public sealed class PoliticalState
     /// <returns>The copy; its dated changes stay.</returns>
     public PoliticalState WithLink(string? upperId, string? kindId)
     {
-        return new PoliticalState(Id, Name, Colour, upperId, kindId, Extras, Favourite, LastUsed, Tags, Hidden, LinkChanges);
+        return new PoliticalState(Id, Name, Colour, upperId, kindId, Extras, Favourite, LastUsed, Tags, Hidden, LinkChanges, Title, WrittenLongName);
     }
 
     /// <summary>A copy with other dated link changes.</summary>
@@ -192,7 +228,7 @@ public sealed class PoliticalState
     public PoliticalState WithLinkChanges(IEnumerable<StateLinkChange> changes)
     {
         ArgumentNullException.ThrowIfNull(changes);
-        return new PoliticalState(Id, Name, Colour, UpperId, KindId, Extras, Favourite, LastUsed, Tags, Hidden, changes);
+        return new PoliticalState(Id, Name, Colour, UpperId, KindId, Extras, Favourite, LastUsed, Tags, Hidden, changes, Title, WrittenLongName);
     }
 
     /// <summary>A copy starred, or not.</summary>
@@ -200,7 +236,7 @@ public sealed class PoliticalState
     /// <returns>The copy.</returns>
     public PoliticalState WithFavourite(bool favourite)
     {
-        return new PoliticalState(Id, Name, Colour, UpperId, KindId, Extras, favourite, LastUsed, Tags, Hidden, LinkChanges);
+        return new PoliticalState(Id, Name, Colour, UpperId, KindId, Extras, favourite, LastUsed, Tags, Hidden, LinkChanges, Title, WrittenLongName);
     }
 
     /// <summary>A copy with another "last used" counter.</summary>
@@ -208,7 +244,7 @@ public sealed class PoliticalState
     /// <returns>The copy.</returns>
     public PoliticalState WithLastUsed(int lastUsed)
     {
-        return new PoliticalState(Id, Name, Colour, UpperId, KindId, Extras, Favourite, lastUsed, Tags, Hidden, LinkChanges);
+        return new PoliticalState(Id, Name, Colour, UpperId, KindId, Extras, Favourite, lastUsed, Tags, Hidden, LinkChanges, Title, WrittenLongName);
     }
 
     /// <summary>A copy with other tags, and hidden or not.</summary>
@@ -218,7 +254,7 @@ public sealed class PoliticalState
     public PoliticalState WithLabels(IEnumerable<string> tags, bool hidden)
     {
         ArgumentNullException.ThrowIfNull(tags);
-        return new PoliticalState(Id, Name, Colour, UpperId, KindId, Extras, Favourite, LastUsed, tags, hidden, LinkChanges);
+        return new PoliticalState(Id, Name, Colour, UpperId, KindId, Extras, Favourite, LastUsed, tags, hidden, LinkChanges, Title, WrittenLongName);
     }
 
     /// <summary>True when two states say exactly the same thing.</summary>
@@ -227,7 +263,8 @@ public sealed class PoliticalState
     public bool SameAs(PoliticalState other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        if (Id != other.Id || Name != other.Name || Colour != other.Colour || UpperId != other.UpperId || KindId != other.KindId
+        if (Id != other.Id || Name != other.Name || Title != other.Title || WrittenLongName != other.WrittenLongName
+            || Colour != other.Colour || UpperId != other.UpperId || KindId != other.KindId
             || !ReferenceEquals(Extras, other.Extras) || Favourite != other.Favourite || LastUsed != other.LastUsed
             || !TagList.Same(Tags, other.Tags) || Hidden != other.Hidden || LinkChanges.Count != other.LinkChanges.Count)
         {

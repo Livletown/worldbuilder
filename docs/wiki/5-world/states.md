@@ -27,7 +27,7 @@ On the left the list of states, on the right the chosen one, in five parts:
 
 | Part | Holds |
 |---|---|
-| State | Name, colour, tags, flags |
+| State | Names, colour, tags, flags |
 | Overlords | [Who it lies under](overlords.md), absorb, release |
 | Offices | [Its rulers and councils](offices.md) |
 | Attributes | Political system, laws: you invent them |
@@ -35,6 +35,18 @@ On the left the list of states, on the right the chosen one, in five parts:
 
 - After typing a name or a colour: **Save changes**.
 - **New state attribute...** makes one, shared by all states. It is a map mode too.
+
+## Short and long names
+
+| Box | Holds | Examples |
+|---|---|---|
+| **Short name** | The country's name alone, or an abbreviation | France, USSR |
+| **Title** | What comes before it in the long name; may stay empty | Kingdom of, Duché d' |
+| **Long name** | Leave it empty: the title and the short name make it, shown in grey. Or write one | Kingdom of France, Union of Soviet Socialist Republics |
+
+A state already called Kingdom of France: type Kingdom of in **Title** and save. The short name becomes France; a line shows it before you save.
+
+Lists and the legend write the short name, the title of the state card the long one. For the map, choose in **View** > **State names** ([Display](../6-look/display.md)). The search of the list finds both.
 
 ## Flags
 

@@ -179,7 +179,7 @@ public sealed class AttributeColouring : IProvinceColouring, ICityColouring, IRe
     }
 
     /// <inheritdoc/>
-    public string NameOfRegion(string key, ProvinceMap map)
+    public string NameOfRegion(string key, ProvinceMap map, StateNameStyle stateNames)
     {
         ArgumentNullException.ThrowIfNull(key);
         AttributeDefinition? attribute = currentBook().Find(AttributeId);
@@ -202,7 +202,7 @@ public sealed class AttributeColouring : IProvinceColouring, ICityColouring, IRe
         if (key.StartsWith("s:", StringComparison.Ordinal))
         {
             PoliticalState? state = attribute.FindState(id);
-            return state == null ? "" : StateColours.MapNameOf(attribute, state);
+            return state == null ? "" : StateColours.MapNameOf(attribute, state, stateNames);
         }
 
         return "";

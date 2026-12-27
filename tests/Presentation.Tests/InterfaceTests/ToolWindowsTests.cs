@@ -280,9 +280,9 @@ public sealed class ToolWindowsTests
         throw new Xunit.Sdk.XunitException("No Put button.");
     }
 
-    // The state's name box (the first box with the placeholder "Name").
+    // The state's name box (the box of its short name, StateNameBoxes.cs).
     private static TextBox NameBox(Control root)
     {
-        return CharactersWindowTests.FindBox(root, "Name");
+        return CharactersWindowTests.FindBox(root, "France, or USSR");
     }
 }

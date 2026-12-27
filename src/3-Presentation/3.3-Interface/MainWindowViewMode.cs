@@ -140,7 +140,7 @@ public sealed partial class MainWindow
         {
             ToolControlsBar, UndoRedoGroup, NewDateButton, EditMenu, ToolsMenu, AttributesTab, NamesCheck, SubstatesCheck, StateCardCheck, BordersGroup,
             ImportSharedMenuItem,                                                        // File menu
-            StatePanelMenuItem, NamesMenuItem, SubstatesMenuItem, BordersMenu, LookMenuItem, ModeOrderMenuItem, TagsMenuItem,  // View menu: the saved look
+            StatePanelMenuItem, NamesMenuItem, SubstatesMenuItem, StateNamesMenuItem, BordersMenu, LookMenuItem, ModeOrderMenuItem, TagsMenuItem,  // View menu: the saved look
             NewAttributeMenuItem, NewStyleMenuItem, ImageMenuItem, MapDatesSeparator, NewDateMenuItem, ChangeDateMenuItem, DeleteDateMenuItem,  // Map menu
             WorldMakeSeparator, MakeStatesMenuItem, NameListsMenuItem,                   // World menu
         };
@@ -191,7 +191,7 @@ public sealed partial class MainWindow
         bool on = InViewMode;
         Control[] onlyGreyedHere =
         {
-            FreezeMenuItem, NamesMenuItem, SubstatesMenuItem, AllBordersMenuItem, FaintBordersMenuItem, ValueBordersMenuItem,
+            FreezeMenuItem, NamesMenuItem, SubstatesMenuItem, StateNamesMenuItem, AllBordersMenuItem, FaintBordersMenuItem, ValueBordersMenuItem,
             LookMenuItem, ModeOrderMenuItem, TagsMenuItem,  // View menu: the look is saved with the map
             NewDateButton, MirrorLeftRightButton, MirrorUpDownButton, MirrorLeftRightMenuItem, MirrorUpDownMenuItem,
         };

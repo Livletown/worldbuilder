@@ -12,6 +12,8 @@
 // "upper" and "link" are left out for a state under no state (at the
 // start, or from a change's date on). A province's value is the ID of its
 // own state: "values": { "at-9": "st-2" }.
+// "title" ("Kingdom of") and "longName" (one written by hand) go with the
+// short "name" since format 1.34 (StateNames.cs); each is written only when set.
 // "favourite", "lastUsed", "tags" and "hidden" are written only when set,
 // as for groups. The kinds of link have a file of their own,
 // AttributesJsonLinkKinds.cs.
@@ -49,6 +51,16 @@ internal static partial class AttributesJson
             writer.WriteStartObject();
             writer.WriteString(FieldNames.Id, state.Id);
             writer.WriteString(FieldNames.Name, state.Name);
+            if (state.Title.Length > 0)
+            {
+                writer.WriteString(FieldNames.StateTitle, state.Title);
+            }
+
+            if (state.WrittenLongName.Length > 0)
+            {
+                writer.WriteString(FieldNames.LongName, state.WrittenLongName);
+            }
+
             writer.WriteString(FieldNames.Colour, state.Colour.ToHex());
             WriteLink(writer, state.UpperId, state.KindId);
             if (state.Favourite)
@@ -109,6 +121,8 @@ internal static partial class AttributesJson
         {
             string stateId = state.Text(FieldNames.Id);
             string stateName = state.Text(FieldNames.Name);
+            string title = state.Has(FieldNames.StateTitle) ? state.Text(FieldNames.StateTitle) : "";
+            string longName = state.Has(FieldNames.LongName) ? state.Text(FieldNames.LongName) : "";
             MapColour colour = ReadColour(state, FieldNames.Colour, problems);
             string? upper = state.Has(FieldNames.Upper) ? state.Text(FieldNames.Upper) : null;
             string? link = state.Has(FieldNames.Link) ? state.Text(FieldNames.Link) : null;
@@ -122,7 +136,7 @@ internal static partial class AttributesJson
             }
 
             states.Add(new PoliticalState(stateId, stateName, colour, upper, link, state.Extras(FieldNames.KnownInState), favourite, lastUsed,
-                tags, hidden, ReadLinkChanges(state, problems)));
+                tags, hidden, ReadLinkChanges(state, problems), title, longName));
         }
 
         if (problems.Count > problemsBefore)

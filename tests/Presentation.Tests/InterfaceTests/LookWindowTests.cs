@@ -131,7 +131,7 @@ public sealed class LookWindowTests
             new MapModeEntry(null, null, "Provinces", "1"),
             new MapModeEntry("at-religion", null, "Religion", "2"),
         };
-        MapLook start = (MapLook.Default with { ShowNames = true, ShowStatePanel = false, Substates = new SubstateLook { Shown = true } }).WithStatePanelAttribute("at-faith", true);
+        MapLook start = (MapLook.Default with { ShowNames = true, ShowStatePanel = false, Substates = new SubstateLook { Shown = true }, StateNames = new StateNameStyle { Own = StateNameForm.Long } }).WithStatePanelAttribute("at-faith", true);
         LookWindow look = new LookWindow(start, () => modes, applied.Add);
         look.Show();
         try

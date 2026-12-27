@@ -123,7 +123,7 @@ public sealed class FunctionsTests
         Province province = new Province("pv-1", "", new List<ProvinceRing>());
         Assert.Equal(2, colouring.StripesOf(province)!.Count);
         string key = colouring.RegionKeyOf("pv-1")!;
-        Assert.Equal("Ann and Bob", colouring.NameOfRegion(key, new ProvinceMap()));
+        Assert.Equal("Ann and Bob", colouring.NameOfRegion(key, new ProvinceMap(), StateNameStyle.Default));
         Assert.Null(colouring.RegionKeyOf("pv-2"));
         object version = colouring.ValuesVersion!;
         Assert.Same(version, colouring.ValuesVersion);

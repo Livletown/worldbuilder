@@ -120,13 +120,16 @@ public static class StateColours
     /// </summary>
     /// <param name="states">The States attribute (as it is at the date shown).</param>
     /// <param name="state">The state.</param>
+    /// <param name="style">Short or long names, for the state and for the one in brackets.</param>
     /// <returns>The name; "" for a state without a name, whatever is above it.</returns>
-    public static string MapNameOf(AttributeDefinition states, PoliticalState state)
+    public static string MapNameOf(AttributeDefinition states, PoliticalState state, StateNameStyle style)
     {
         ArgumentNullException.ThrowIfNull(states);
         ArgumentNullException.ThrowIfNull(state);
-        string upperName = IsNamedWithUpper(states, state) ? states.FindState(state.UpperId!)!.Name.Trim() : "";
-        return state.Name.Trim().Length == 0 || upperName.Length == 0 ? state.Name : state.Name + " (" + upperName + ")";
+        ArgumentNullException.ThrowIfNull(style);
+        string name = state.NameIn(style.Own);
+        string upperName = IsNamedWithUpper(states, state) ? states.FindState(state.UpperId!)!.NameIn(style.Overlord).Trim() : "";
+        return name.Trim().Length == 0 || upperName.Length == 0 ? name : name + " (" + upperName + ")";
     }
 
     // How the state is coloured on this level: as its kind says when it lies

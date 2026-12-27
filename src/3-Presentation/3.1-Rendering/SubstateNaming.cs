@@ -107,14 +107,14 @@ public sealed class SubstateNaming : IRegionNaming
     }
 
     /// <inheritdoc/>
-    public string NameOfRegion(string key, ProvinceMap map)
+    public string NameOfRegion(string key, ProvinceMap map, StateNameStyle stateNames)
     {
         ArgumentNullException.ThrowIfNull(key);
         AttributeDefinition? states = currentBook().Find(AttributeId);
         PoliticalState? state = states?.FindState(key);
         return state == null
             ? ""
-            : SubstateNames.TextOf(states!, state, currentCharacters(), Key, Choices.Attributes, FunctionMapModes.NumberLookedAt(shownNumber()));
+            : SubstateNames.TextOf(states!, state, currentCharacters(), Key, Choices.Attributes, FunctionMapModes.NumberLookedAt(shownNumber()), stateNames);
     }
 
     /// <inheritdoc/>

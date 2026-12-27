@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30", "1.31", "1.32", "1.33" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30", "1.31", "1.32", "1.33", "1.34" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -300,6 +300,13 @@ public sealed class OldFileTests
         Model.Attributes.LinkKind? vassal = map.Attributes.Find("at-states")?.FindLinkKind("lk-vassal");
         Assert.Equal(AtLeast(version, 33), vassal?.Colouring == Model.Attributes.LinkColouring.UpperShade);
         Assert.Equal(AtLeast(version, 33), vassal?.NamedWithUpper == true);
+
+        // 1.34: a title, a long name written by hand, and long names on the map. Before, the long name was the only one.
+        Model.Attributes.PoliticalState? westmarch = map.Attributes.Find("at-states")?.FindState("st-westmarch");
+        Assert.Equal(AtLeast(version, 12) ? "Duchy of Westmarch" : null, westmarch?.LongName);
+        Assert.Equal(AtLeast(version, 34), westmarch?.Name == "Westmarch");
+        Assert.Equal(AtLeast(version, 34), map.Attributes.Find("at-states")?.FindState("st-high-kingdom")?.LongName == "The High Kingdom of the North");
+        Assert.Equal(AtLeast(version, 34), map.Look.StateNames is { Own: Model.Attributes.StateNameForm.Long, Overlord: Model.Attributes.StateNameForm.Long });
     }
 
     // True when the file's version is 1.minor or later (every 2.x file holds all 1.x features).

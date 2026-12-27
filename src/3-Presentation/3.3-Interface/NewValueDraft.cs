@@ -211,7 +211,8 @@ public sealed class NewValueDraft
 
         foreach (PoliticalState state in attribute.States)
         {
-            if (SameName(state.Name, name))
+            // Its long name counts too: "Kingdom of France" is there when "France" has that title.
+            if (SameName(state.Name, name) || SameName(state.LongName, name))
             {
                 return state.Hidden;
             }

@@ -153,7 +153,7 @@ public sealed class WikiPictures
         SaveParts(states, "states", "State", "Overlords", "Relations");
         states.Close();
         states = null!;
-        FunctionsWindow offices = FunctionsWindow.Open(window, session, "st-valmere", "Kingdom of Valmere", "fn-king", message => { });
+        FunctionsWindow offices = FunctionsWindow.Open(window, session, "st-valmere", "Valmere", "fn-king", message => { });
         Save(offices, "offices");
         offices.Close();
         ParliamentWindow parliament = ParliamentWindow.Open(window, session, "fn-council", message => { });

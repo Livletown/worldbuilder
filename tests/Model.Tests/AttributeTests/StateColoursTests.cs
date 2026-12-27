@@ -113,10 +113,10 @@ public sealed class StateColoursTests
     public void The_name_says_the_overlord_only_when_the_kind_asks_for_it()
     {
         AttributeDefinition states = Realms(Kind("lk-v", LinkColouring.UpperShade, true), Kind("lk-sub", LinkColouring.UpperColour));
-        Assert.Equal("Burgundy (France)", StateColours.MapNameOf(states, states.FindState("st-burgundy")!));
+        Assert.Equal("Burgundy (France)", StateColours.MapNameOf(states, states.FindState("st-burgundy")!, StateNameStyle.Default));
         Assert.True(StateColours.IsNamedWithUpper(states, states.FindState("st-burgundy")!));
-        Assert.Equal("Dijon", StateColours.MapNameOf(states, states.FindState("st-dijon")!));
-        Assert.Equal("France", StateColours.MapNameOf(states, states.FindState("st-france")!));
+        Assert.Equal("Dijon", StateColours.MapNameOf(states, states.FindState("st-dijon")!, StateNameStyle.Default));
+        Assert.Equal("France", StateColours.MapNameOf(states, states.FindState("st-france")!, StateNameStyle.Default));
         Assert.False(StateColours.IsNamedWithUpper(states, states.FindState("st-france")!));
 
         List<PoliticalState> unnamed = new List<PoliticalState>();
@@ -126,8 +126,8 @@ public sealed class StateColoursTests
         }
 
         AttributeDefinition blank = states.WithStates(states.LinkKinds, unnamed);
-        Assert.Equal("Burgundy", StateColours.MapNameOf(blank, blank.FindState("st-burgundy")!));  // no empty brackets
-        Assert.Equal(" ", StateColours.MapNameOf(blank, blank.FindState("st-brittany")!));
+        Assert.Equal("Burgundy", StateColours.MapNameOf(blank, blank.FindState("st-burgundy")!, StateNameStyle.Default));  // no empty brackets
+        Assert.Equal(" ", StateColours.MapNameOf(blank, blank.FindState("st-brittany")!, StateNameStyle.Default));
     }
 
     [Fact]
