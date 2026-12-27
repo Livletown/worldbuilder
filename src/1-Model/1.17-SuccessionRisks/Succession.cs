@@ -1,8 +1,8 @@
 // Succession.cs
 //
-// WHAT: one succession looked at: who leaves which office of which state, and
-// when; the line of succession; who really took the office, when history
-// already says it; and the warnings (SuccessionWarning.cs).
+// WHAT: one succession that is on the map: who left which office of which
+// state, and when; who took it; the law it is judged by; those who could have
+// taken it under that law; and the warnings (SuccessionWarning.cs).
 
 using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
@@ -11,33 +11,35 @@ using Worldbuilder.Model.Generators;
 
 namespace Worldbuilder.Model.SuccessionRisks;
 
-/// <summary>One succession and what may go wrong in it (see the file header).</summary>
+/// <summary>One succession and what was wrong with it (see the file header).</summary>
 /// <param name="State">The state of the office.</param>
 /// <param name="Office">The office.</param>
-/// <param name="Seat">Who leaves it, and from which number it is free.</param>
-/// <param name="Line">Those who may take it under the law, the first in line first; empty when nobody can.</param>
-/// <param name="Taker">Who really took it, or null when that is not known or not looked at.</param>
-public sealed record Succession(PoliticalState State, StateFunction Office, Vacancy Seat, IReadOnlyList<Character> Line, Character? Taker)
+/// <param name="Seat">Who left it, and from which number it was free.</param>
+/// <param name="Taker">Who took it.</param>
+/// <param name="TakenAt">When they came: the number of the seat, or later when the office stayed empty.</param>
+/// <param name="Law">The law it is judged by.</param>
+/// <param name="Line">
+/// Those who could take it under the law when it became free: the first in line
+/// first, or the candidates of an election in no order. Empty when nobody could.
+/// </param>
+public sealed record Succession(
+    PoliticalState State, StateFunction Office, Vacancy Seat, Character Taker, double TakenAt, SuccessionLaw Law, IReadOnlyList<Character> Line)
 {
-    /// <summary>What may go wrong, foreign inheritances first; empty when all is well.</summary>
+    /// <summary>What was wrong, foreign inheritances first; empty when all was well.</summary>
     public IReadOnlyList<SuccessionWarning> Warnings { get; init; } = new List<SuccessionWarning>();
 
-    /// <summary>The first in line, or null when nobody can inherit.</summary>
+    /// <summary>The lawful heir; null when nobody could inherit, or when the law names no heir (an election).</summary>
     public Character? Heir
     {
-        get { return Line.Count == 0 ? null : Line[0]; }
+        get { return Law.NamesAnHeir && Line.Count > 0 ? Line[0] : null; }
     }
 }
 
-/// <summary>What to look for, and under which law.</summary>
-/// <param name="Law">
-/// The law of succession, the same for every office. A rule that draws the
-/// next holder at random has no heir to judge: use one that follows the family
-/// tree, or the eldest of the dynasty.
-/// </param>
-/// <param name="AgeOfMajority">Under this age, an heir is a child.</param>
+/// <summary>What to look at, and how to judge it.</summary>
+/// <param name="UsualLaw">The law of the offices that have none of their own (StateFunction.Law).</param>
+/// <param name="AgeOfMajority">Whoever comes to office under this age is a child.</param>
 /// <param name="RulersOnly">True to look only at the heads of state, false for every office.</param>
-public sealed record CheckChoices(SuccessionLaw Law, int AgeOfMajority, bool RulersOnly)
+public sealed record CheckChoices(SuccessionLaw UsualLaw, int AgeOfMajority, bool RulersOnly)
 {
     /// <summary>The choices at first: eldest child, men first, of age at 16, rulers only.</summary>
     public static readonly CheckChoices Usual = new CheckChoices(new SuccessionLaw(), 16, true);

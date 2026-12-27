@@ -7,7 +7,8 @@
 //     one, or a state of another map).
 // The commands for one function are in FunctionCommands.cs.
 //
-// WHAT A COPIED FUNCTION KEEPS: its name, seats and parliament view. Not its
+// WHAT A COPIED FUNCTION KEEPS: its name, seats, parliament view and law of
+// succession. Not its
 // holders: the same person would hold two functions without anybody having
 // decided it. The copy of a head of state is the head of its new state only
 // when that state has none (a state has one head at most).
@@ -106,6 +107,7 @@ public sealed class PasteFunctionsCommand : ICharacterCommand
                 Seats = function.Seats,
                 IsHeadOfState = head,
                 Parliament = function.Parliament,
+                Law = function.Law,
                 Extras = function.Extras,
             });
         }

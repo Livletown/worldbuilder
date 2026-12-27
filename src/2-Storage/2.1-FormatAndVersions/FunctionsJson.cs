@@ -11,7 +11,8 @@
 // "id", "state", "character" and "function" are required; "seats" is left
 // out for 1, "head" for false, "start" and "end" when not known. A
 // function may also hold a "parliament" object (format 1.24): how its
-// parliament view looks (ParliamentJson.cs).
+// parliament view looks (ParliamentJson.cs), and a "succession" object
+// (format 1.36): its law of succession (SuccessionJson.cs).
 //
 // WHY THESE RULES (the project owner's file rules, CLAUDE.md, step 12):
 //   - unknown fields inside a function or a holding are KEPT (Extras), so
@@ -30,6 +31,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Storage.FormatAndVersions;
 
@@ -44,7 +46,10 @@ internal static class FunctionsJson
     private const string Start = "start";
     private const string End = "end";
 
-    private static readonly string[] KnownInFunction = { FieldNames.Id, StateField, FieldNames.Name, Seats, Head, ParliamentJson.Field };
+    private static readonly string[] KnownInFunction = { FieldNames.Id, StateField, FieldNames.Name, Seats, Head, ParliamentJson.Field, SuccessionJson.Field };
+
+    // A law of succession that only a newer app knows is not read: it then counts as an unknown field.
+    private static readonly string[] KnownWithoutLaw = { FieldNames.Id, StateField, FieldNames.Name, Seats, Head, ParliamentJson.Field };
 
     private static readonly string[] KnownInHolding = { FieldNames.Id, CharacterField, FunctionField, Start, End };
 
@@ -73,7 +78,8 @@ internal static class FunctionsJson
                 }
 
                 ParliamentJson.Write(writer, function.Parliament);  // format 1.24, left out when usual
-                MapJsonWriter.WriteExtras(writer, function.Extras);
+                SuccessionJson.Write(writer, function.Law);  // format 1.36, left out when none
+                MapJsonWriter.WriteExtras(writer, function.Law == null ? function.Extras : WithoutLaw(function.Extras));
                 writer.WriteEndObject();
             }
 
@@ -111,6 +117,7 @@ internal static class FunctionsJson
 
             bool head = item.Has(Head) && item.TrueOrFalse(Head);
             ParliamentLook parliament = ParliamentJson.Read(item, problems);
+            SuccessionLaw? law = SuccessionJson.Read(item, problems);
             if (id.Length == 0 || stateId.Length == 0 || seats < 1)
             {
                 continue;  // already a problem: the file is refused, nothing is lost
@@ -121,7 +128,8 @@ internal static class FunctionsJson
                 Seats = seats,
                 IsHeadOfState = head,
                 Parliament = parliament,
-                Extras = item.Extras(KnownInFunction),
+                Law = law,
+                Extras = item.Extras(law == null ? KnownWithoutLaw : KnownInFunction),
             });
         }
 
@@ -156,6 +164,14 @@ internal static class FunctionsJson
         }
 
         return holdings;
+    }
+
+    // A law chosen in this app replaces the one of a newer app that was kept as an unknown field.
+    private static ExtraFields WithoutLaw(ExtraFields extras)
+    {
+        List<KeyValuePair<string, string>> kept = new List<KeyValuePair<string, string>>(extras.All);
+        kept.RemoveAll(field => field.Key == SuccessionJson.Field);
+        return new ExtraFields(kept);
     }
 
     private static void WriteHolding(Utf8JsonWriter writer, Holding holding)

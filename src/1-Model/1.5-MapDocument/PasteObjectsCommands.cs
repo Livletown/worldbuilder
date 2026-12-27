@@ -184,6 +184,7 @@ public sealed class PasteStatesCommand : IStatesAndCharactersCommand
                     Seats = function.Seats,
                     IsHeadOfState = function.IsHeadOfState,
                     Parliament = function.Parliament,
+                    Law = function.Law,
                     Extras = function.Extras,
                 });
             }

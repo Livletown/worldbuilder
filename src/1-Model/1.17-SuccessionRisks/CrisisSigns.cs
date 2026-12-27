@@ -1,8 +1,9 @@
 // CrisisSigns.cs
 //
-// WHAT: the warnings of the group "succession crisis" that can be seen before
-// anyone takes the office: no heir, a child, a distant relative, two equal
-// claims, and rivals.
+// WHAT: the warnings of the group "succession crisis", but the empty throne:
+//   - about whoever took the office: a child, a distant relative, someone else
+//     than the lawful heir, or someone who could not be elected;
+//   - about the others: no heir at all, two equal claims, and rivals.
 //
 // WHO IS A RIVAL: a law is clear, and yet wars were fought over successions,
 // because a neighbouring law named someone else. So the line is worked out again
@@ -36,75 +37,127 @@ internal sealed class CrisisSigns
 
     private readonly CharacterBook book;
     private readonly Succession succession;
-    private readonly CheckChoices choices;
+    private readonly SuccessionLaw law;
+    private readonly int ageOfMajority;
     private readonly IReadOnlySet<string> leftOut;
     private readonly Character before;
 
     /// <summary>Prepares the search for one succession.</summary>
     /// <param name="book">The characters.</param>
     /// <param name="succession">The succession.</param>
-    /// <param name="choices">The law and the age of majority.</param>
+    /// <param name="ageOfMajority">Whoever comes to office under this age is a child.</param>
     /// <param name="leftOut">The IDs of those who cannot take the seat (they hold another one of the same office).</param>
-    public CrisisSigns(CharacterBook book, Succession succession, CheckChoices choices, IReadOnlySet<string> leftOut)
+    public CrisisSigns(CharacterBook book, Succession succession, int ageOfMajority, IReadOnlySet<string> leftOut)
     {
         this.book = book;
         this.succession = succession;
-        this.choices = choices;
+        this.ageOfMajority = ageOfMajority;
+        law = succession.Law;
         this.leftOut = leftOut;
         before = succession.Seat.Before;
     }
 
-    /// <summary>The warnings about the heir alone, without the rivals.</summary>
-    /// <returns>A new list, the most serious first.</returns>
-    public List<SuccessionWarning> OfHeir()
+    /// <summary>All the warnings, the most serious first.</summary>
+    /// <param name="rivals">What Rivals found.</param>
+    /// <returns>A new list.</returns>
+    public List<SuccessionWarning> All(IReadOnlyList<(Character Person, string Claim)> rivals)
     {
         List<SuccessionWarning> warnings = new List<SuccessionWarning>();
-        Character? heir = succession.Heir;
-        if (heir == null)
-        {
-            bool noDynasty = choices.Law.FollowsDynasty && before.LineageId == null;
-            warnings.Add(new SuccessionWarning(WarningKind.NoHeir, noDynasty
-                ? book.WholeNameOf(before) + " belongs to no dynasty."
-                : "Nobody alive can inherit from " + book.WholeNameOf(before) + "."));
-            return warnings;
-        }
-
-        string name = book.WholeNameOf(heir);
-        double? age = LifeSpan.AgeAt(heir, succession.Seat.At);
-        if (age < choices.AgeOfMajority)
-        {
-            warnings.Add(new SuccessionWarning(WarningKind.ChildHeir, name + " is aged " + CharacterDate.NumberText(Math.Floor(age.Value)) + "."));
-        }
-
-        (int Up, int Down)? way = choices.Law.FollowsBlood ? Kinship.NearestWay(book, before, heir) : null;
-        if (way != null && way.Value.Up > 0 && way.Value.Up + way.Value.Down >= DistantSteps)
-        {
-            warnings.Add(new SuccessionWarning(WarningKind.DistantHeir, name + " is only a " + KinWords.Of(book, heir, before) + "."));
-        }
-
-        Character? equal = FindEqual(heir);
-        if (equal != null)
-        {
-            bool sameYear = heir.Birth.Number != null && equal.Birth.Number != null;
-            warnings.Add(new SuccessionWarning(WarningKind.EqualClaim, name + " and " + book.WholeNameOf(equal)
-                + (sameYear ? " were born in the same year." : ": nobody knows who is the elder.")));
-        }
-
+        AddLawful(warnings, rivals);
+        AddTaker(warnings);
+        AddOthers(warnings, rivals);
         return warnings;
     }
 
-    /// <summary>Those who would inherit under a neighbouring law (see the file header).</summary>
+    // Whether the law was followed.
+    private void AddLawful(List<SuccessionWarning> warnings, IReadOnlyList<(Character Person, string Claim)> rivals)
+    {
+        Character taker = succession.Taker;
+        int place = new List<Character>(succession.Line).FindIndex(person => person.Id == taker.Id) + 1;
+        if (succession.Line.Count == 0 && (law.FollowsBlood || law.FollowsDynasty))
+        {
+            bool noDynasty = law.FollowsDynasty && before.LineageId == null;
+            warnings.Add(new SuccessionWarning(WarningKind.NoHeir, noDynasty
+                ? book.WholeNameOf(before) + " belonged to no dynasty."
+                : "Nobody alive could inherit from " + book.WholeNameOf(before) + "."));
+        }
+        else if (succession.Heir != null && place != 1)
+        {
+            List<string> why = new List<string> { place > 0 ? "number " + place + " in line" : "not in line" };
+            foreach ((Character person, string claim) in rivals)
+            {
+                if (person.Id == taker.Id)
+                {
+                    why.Add("the first " + claim);
+                }
+            }
+
+            warnings.Add(new SuccessionWarning(WarningKind.HeirPassedOver,
+                book.WholeNameOf(taker) + " took office, not " + book.WholeNameOf(succession.Heir) + " (" + string.Join("; ", why) + ")."));
+        }
+        else if (law.Rule is SuccessionRule.ElectedFromDynasty or SuccessionRule.ElectedFromEveryone && place == 0 && taker.Birth.Number != null)
+        {
+            // Without a year of birth nobody is ever a candidate (NextHolder.cs): that proves nothing.
+            warnings.Add(new SuccessionWarning(WarningKind.NotACandidate, book.WholeNameOf(taker) + " could not be elected under the law."));
+        }
+    }
+
+    // How old whoever took it was, and how near to the one before.
+    private void AddTaker(List<SuccessionWarning> warnings)
+    {
+        Character taker = succession.Taker;
+        string name = book.WholeNameOf(taker);
+        double? age = LifeSpan.AgeAt(taker, succession.TakenAt);
+        if (age < ageOfMajority)
+        {
+            warnings.Add(new SuccessionWarning(WarningKind.ChildHeir, name + " came to office aged " + CharacterDate.NumberText(Math.Floor(age.Value)) + "."));
+        }
+
+        (int Up, int Down)? way = law.FollowsBlood ? Kinship.NearestWay(book, before, taker) : null;
+        if (way != null && way.Value.Up > 0 && way.Value.Up + way.Value.Down >= DistantSteps)
+        {
+            warnings.Add(new SuccessionWarning(WarningKind.DistantHeir, name + " was only a " + KinWords.Of(book, taker, before) + "."));
+        }
+    }
+
+    // Those who had an equal claim, or a rival one.
+    private void AddOthers(List<SuccessionWarning> warnings, IReadOnlyList<(Character Person, string Claim)> rivals)
+    {
+        Character? heir = succession.Heir;
+        Character? equal = heir == null ? null : FindEqual(heir);
+        if (heir != null && equal != null)
+        {
+            bool sameYear = heir.Birth.Number != null && equal.Birth.Number != null;
+            warnings.Add(new SuccessionWarning(WarningKind.EqualClaim, book.WholeNameOf(heir) + " and " + book.WholeNameOf(equal)
+                + (sameYear ? " were born in the same year." : ": nobody knows who was the elder.")));
+        }
+
+        foreach ((Character person, string claim) in rivals)
+        {
+            if (person.Id != succession.Taker.Id)
+            {
+                warnings.Add(new SuccessionWarning(WarningKind.RivalClaim,
+                    KinWords.Describe(book, person, before, succession.Seat.At) + ", would have inherited " + claim + "."));
+            }
+        }
+    }
+
+    /// <summary>Those who would have inherited under a neighbouring law (see the file header).</summary>
     /// <returns>A new list: each rival once, with their claim in words, such as "as the closest relative".</returns>
     public List<(Character Person, string Claim)> Rivals()
     {
         List<(Character Person, string Claim)> rivals = new List<(Character Person, string Claim)>();
-        SuccessionLaw law = choices.Law;
-        SuccessionLaw? otherSexes = WithOtherSexes(law);
+        if (!law.NamesAnHeir)
+        {
+            return rivals;  // an election: nobody was the heir, so nobody disputes it
+        }
+
+        SuccessionLaw? otherSexes = WithOtherSexes();
         if (otherSexes != null)
         {
             Character? first = FirstUnder(otherSexes);
             bool stricter = otherSexes.Sexes is SuccessionSexes.MenOnly or SuccessionSexes.WomenOnly;
-            AddRival(rivals, first, first == null ? "" : ClaimBySex(law, stricter));
+            AddRival(rivals, first, first == null ? "" : ClaimBySex(stricter));
         }
 
         if (law.Rule is SuccessionRule.EldestChild or SuccessionRule.YoungestChild)
@@ -123,7 +176,7 @@ internal sealed class CrisisSigns
     }
 
     // "Men first" is disputed by "men only", and the reverse; the same for women. Null when they are alike.
-    private static SuccessionLaw? WithOtherSexes(SuccessionLaw law)
+    private SuccessionLaw? WithOtherSexes()
     {
         return law.Sexes switch
         {
@@ -135,7 +188,7 @@ internal sealed class CrisisSigns
         };
     }
 
-    private static string ClaimBySex(SuccessionLaw law, bool stricter)
+    private string ClaimBySex(bool stricter)
     {
         bool men = law.Sexes is SuccessionSexes.MenFirst or SuccessionSexes.MenOnly;
         if (stricter)
@@ -166,14 +219,14 @@ internal sealed class CrisisSigns
     // Whether a descendant born in wedlock is alive, of either sex, even one whom the law leaves out.
     private bool HasDescendant()
     {
-        SuccessionLaw everyone = choices.Law with { Rule = SuccessionRule.EldestChild, Sexes = SuccessionSexes.Alike };
+        SuccessionLaw everyone = law with { Rule = SuccessionRule.EldestChild, Sexes = SuccessionSexes.Alike };
         return BloodLine.Of(book, before, succession.Office.Id, everyone)
             .Exists(relative => relative.Up == 0 && LifeSpan.IsAliveAt(relative.Person, succession.Seat.At));
     }
 
-    private Character? FirstUnder(SuccessionLaw law)
+    private Character? FirstUnder(SuccessionLaw other)
     {
-        List<Character> line = NextHolder.LineOf(book, succession.Seat, law, new SeededRandom(1), leftOut);
+        List<Character> line = NextHolder.LineOf(book, succession.Seat, other, new SeededRandom(1), leftOut);
         return line.Count == 0 ? null : line[0];
     }
 
@@ -195,7 +248,7 @@ internal sealed class CrisisSigns
             inLine.Add(person.Id);
         }
 
-        foreach (BloodRelative relative in BloodLine.Of(book, before, succession.Office.Id, choices.Law with { Rule = SuccessionRule.ClosestRelative }))
+        foreach (BloodRelative relative in BloodLine.Of(book, before, succession.Office.Id, law with { Rule = SuccessionRule.ClosestRelative }))
         {
             if (relative.Up + relative.Down >= way.Value.Up + way.Value.Down)
             {
@@ -203,7 +256,7 @@ internal sealed class CrisisSigns
             }
 
             if (relative.Up == way.Value.Up && inLine.Contains(relative.Person.Id)
-                && BloodLine.SexPlace(choices.Law, relative.Person.Sex) <= BloodLine.SexPlace(choices.Law, heir.Sex))
+                && BloodLine.SexPlace(law, relative.Person.Sex) <= BloodLine.SexPlace(law, heir.Sex))
             {
                 return relative.Person;
             }
@@ -240,9 +293,9 @@ internal sealed class CrisisSigns
     private bool WouldComeFirst(Character other, Character heir)
     {
         double around = heir.Birth.Number ?? before.Birth.Number ?? 0;
-        double tried = choices.Law.Rule == SuccessionRule.YoungestChild ? around + 0.5 : around - 0.5;
+        double tried = law.Rule == SuccessionRule.YoungestChild ? around + 0.5 : around - 0.5;
         CharacterBook otherwise = book.WithChanged(other with { Birth = new CharacterDate(tried, "") });
-        List<Character> line = NextHolder.LineOf(otherwise, succession.Seat, choices.Law, new SeededRandom(1), leftOut);
+        List<Character> line = NextHolder.LineOf(otherwise, succession.Seat, law, new SeededRandom(1), leftOut);
         return line.Count > 0 && line[0].Id == other.Id;
     }
 }

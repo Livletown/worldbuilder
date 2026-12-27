@@ -13,7 +13,9 @@
 //     choice A5b: one function per state is marked "head of state"). The
 //     "Rulers" map modes show its holders;
 //   - Parliament: how its parliament view looks (format 1.24,
-//     ParliamentLook.cs), useful for a function of several seats.
+//     ParliamentLook.cs), useful for a function of several seats;
+//   - Law: its law of succession (format 1.36, SuccessionLaw.cs), or none.
+//     "Next holder" starts from it, and "Succession risks" judges by it.
 //
 // WHY EACH STATE HAS ITS OWN FUNCTIONS (the project owner's choice A5):
 // there is no shared list; "Hand of the King" of Runios and "Hand of the
@@ -122,6 +124,12 @@ public sealed record StateFunction
             parliament = value;
         }
     }
+
+    /// <summary>
+    /// Its law of succession (format 1.36), the same for all of history; null
+    /// until the user chooses one.
+    /// </summary>
+    public SuccessionLaw? Law { get; init; }
 
     /// <summary>Fields written by a newer app version, kept unchanged.</summary>
     public ExtraFields Extras { get; init; } = ExtraFields.None;

@@ -75,6 +75,10 @@ public sealed partial class FunctionsWindow
         StackPanel summary = new StackPanel { Spacing = 8 };
         string[] effects = holders == 0 ? Array.Empty<string>() : new[] { "their " + CountWords.Of(holders, "holder") + " no longer hold them (the people stay)" };
         SeveralSelected.Show(summary, "offices", names, effects, () => Run(new RemoveFunctionsCommand(ids)));
+        Button law = new Button { Content = "Succession law..." };
+        ToolTip.SetTip(law, "Gives all the offices selected the same law of succession.");
+        law.Click += async (sender, e) => await SetLawAsync(ids);
+        summary.Children.Add(law);
         right.Children.Add(summary);
     }
 }

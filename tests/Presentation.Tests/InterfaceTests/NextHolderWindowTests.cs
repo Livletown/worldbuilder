@@ -55,9 +55,9 @@ public sealed class NextHolderWindowTests
             Assert.Equal("1. Hugh, son, aged 25 (1025 – 1080)", next.LineShown[0]);
             Assert.Equal("2. Ada, daughter, aged 28 (1022 – 1090)", next.LineShown[1]);
             Assert.StartsWith("New person: ", next.LineShown[2]);
-            next.SexBox.SelectedIndex = (int)SuccessionSexes.Alike;
+            next.LawBoxes.SexBox.SelectedIndex = (int)SuccessionSexes.Alike;
             Assert.StartsWith("1. Ada", next.LineShown[0]);
-            next.SexBox.SelectedIndex = (int)SuccessionSexes.MenFirst;
+            next.LawBoxes.SexBox.SelectedIndex = (int)SuccessionSexes.MenFirst;
 
             CharactersWindowTests.Press(next, "Appoint");
             Dispatcher.UIThread.RunJobs();
@@ -169,14 +169,14 @@ public sealed class NextHolderWindowTests
             FunctionsWindow offices = OpenOffices(window);
             CharactersWindowTests.Press(offices, "Next holder...");
             NextHolderWindow next = Opened<NextHolderWindow>(window);
-            next.RuleBox.SelectedIndex = (int)SuccessionRule.ElectedFromEveryone;
-            Assert.Equal(16, next.AgeBox.Value);
-            next.RuleBox.SelectedIndex = (int)SuccessionRule.EldestChild;
-            Assert.Equal(0, next.AgeBox.Value);
-            next.AgeBox.Value = 26;
+            next.LawBoxes.RuleBox.SelectedIndex = (int)SuccessionRule.ElectedFromEveryone;
+            Assert.Equal(16, next.LawBoxes.AgeBox.Value);
+            next.LawBoxes.RuleBox.SelectedIndex = (int)SuccessionRule.EldestChild;
+            Assert.Equal(0, next.LawBoxes.AgeBox.Value);
+            next.LawBoxes.AgeBox.Value = 26;
             Assert.StartsWith("1. Ada", next.LineShown[0]);  // Hugh is 25
-            next.RuleBox.SelectedIndex = (int)SuccessionRule.EldestOfDynasty;
-            Assert.Equal(26, next.AgeBox.Value);
+            next.LawBoxes.RuleBox.SelectedIndex = (int)SuccessionRule.EldestOfDynasty;
+            Assert.Equal(26, next.LawBoxes.AgeBox.Value);
             Assert.Contains("Robert has no dynasty", next.TextShown);
 
             // The same window shows another office, where nobody can be followed.
@@ -186,6 +186,75 @@ public sealed class NextHolderWindowTests
             Assert.Same(next, Opened<NextHolderWindow>(window));
             Assert.Contains("Nobody has held this office yet", next.TextShown);
             Assert.Empty(next.LineShown);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // The buttons of the small window that asks for a law, opened by a button of another window.
+    private static void AnswerLaw(MainWindow window, Window opener, string answer, SuccessionSexes? sexes = null)
+    {
+        CharactersWindowTests.Press(opener, "Succession law...");
+        Dispatcher.UIThread.RunJobs();
+        SuccessionLawWindow asked = opener.OwnedWindows.OfType<SuccessionLawWindow>().Single();
+        Assert.False(window.IsEnabled);
+        if (sexes != null)
+        {
+            asked.Boxes.SexBox.SelectedIndex = (int)sexes.Value;
+        }
+
+        CharactersWindowTests.Press(asked, answer);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(window.IsEnabled);
+    }
+
+    [AvaloniaFact]
+    public void The_law_is_kept_with_the_office_and_Next_holder_starts_from_it()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            FunctionsWindow offices = OpenOffices(window);
+            MapEditor editor = window.Session!.Editor;
+            Assert.Contains("None chosen yet", CharactersWindowTests.Texts(offices));
+            AnswerLaw(window, offices, "Cancel", SuccessionSexes.WomenOnly);
+            Assert.Null(editor.Characters.FindFunction("fn-king")!.Law);
+            AnswerLaw(window, offices, "OK", SuccessionSexes.WomenFirst);
+            Assert.Equal(SuccessionSexes.WomenFirst, editor.Characters.FindFunction("fn-king")!.Law!.Sexes);
+            Assert.Contains("Eldest child, women first", CharactersWindowTests.Texts(offices));
+
+            CharactersWindowTests.Press(offices, "Next holder...");
+            NextHolderWindow next = Opened<NextHolderWindow>(window);
+            Assert.StartsWith("1. Ada", next.LineShown[0]);
+            Assert.Contains("This is the law of the office.", CharactersWindowTests.Texts(next));
+
+            // Another choice is only tried out, until it is saved.
+            next.LawBoxes.SexBox.SelectedIndex = (int)SuccessionSexes.MenOnly;
+            Assert.StartsWith("1. Hugh", next.LineShown[0]);
+            Assert.Contains("Tried out. The law of the office: Eldest child, women first.", CharactersWindowTests.Texts(next));
+            Assert.Equal(SuccessionSexes.WomenFirst, editor.Characters.FindFunction("fn-king")!.Law!.Sexes);
+            CharactersWindowTests.Press(next, "Save this law");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(SuccessionSexes.MenOnly, editor.Characters.FindFunction("fn-king")!.Law!.Sexes);
+            Assert.Contains("This is the law of the office.", CharactersWindowTests.Texts(next));
+
+            // Undone, or changed in the other window: the boxes follow.
+            editor.Undo();
+            Dispatcher.UIThread.RunJobs();
+            Assert.StartsWith("1. Ada", next.LineShown[0]);
+
+            // Another office without a law starts on the usual one.
+            offices.ShowFunctionOf("fn-bishop");
+            Dispatcher.UIThread.RunJobs();
+            CharactersWindowTests.Press(offices, "Next holder...");
+            Assert.Equal((int)SuccessionSexes.MenFirst, next.LawBoxes.SexBox.SelectedIndex);
+
+            offices.ShowFunctionOf("fn-king");
+            Dispatcher.UIThread.RunJobs();
+            AnswerLaw(window, offices, "No law of its own");
+            Assert.Null(editor.Characters.FindFunction("fn-king")!.Law);
         }
         finally
         {

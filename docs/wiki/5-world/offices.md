@@ -22,11 +22,17 @@ The first office of a state is its **Head of state**: whoever holds it is the ru
 
 A click on the name of a holder opens their family tree.
 
+## The succession law
+
+**Succession law...** says who should come next in the office. It is saved with the office, for all of history. To give one law to several offices, select them in the list with Ctrl + click first. **No law of its own** takes it away.
+
+The rules are those of the table below. **Next holder...** starts from the law, and [Succession risks](succession-risks.md) judges by it whether each holder was the lawful one.
+
 **Years** and the search above the table find one holder among many. A click on the title of a column sorts.
 
 ## The next holder
 
-**Next holder...** finds who follows the last one who left, by the law you choose. When nobody is left, it makes up an heir.
+**Next holder...** finds who follows the last one who left, by the law of the office or another one. When nobody is left, it makes up an heir.
 
 ![The line of succession](../pictures/next-holder.jpg)
 
@@ -45,6 +51,7 @@ A click on the name of a holder opens their family tree.
 | **Elected among everyone** | Anyone on the map, at random, even from another state |
 | **Someone new** | Always a new person, without family |
 
+- Another choice than the law of the office is only tried out. **Save this law** keeps it with the office.
 - **Who**: with **Men first**, a son comes before every daughter. With **Men only**, women and those related through them are left out. **Women first** and **Women only** do the reverse. **Men and women alike** looks only at the age. In a dynasty or an election, only the person counts, not their ancestors: with **Men first**, a woman comes only when no man can.
 - **Youngest age**: 0 lets a baby inherit.
 - **Born out of wedlock too** and **Adopted children too** let them succeed.
@@ -67,7 +74,7 @@ A holder still in office has no successor: give them a last year or a year of de
 - Holders without a family tie stand side by side, in the order of time. More than 12 steps apart counts as no tie.
 - The + and - of each person, and all the rest, work as in any family tree. The tree follows the changes you make in the offices.
 
-To find foreign heirs and disputed crowns on the whole map: [Succession risks](succession-risks.md).
+To find the foreign heirs and disputed crowns of the whole map: [Succession risks](succession-risks.md).
 
 ## Parliament
 

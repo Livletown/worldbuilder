@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.35
+# Worldbuilder map file format, version 1.36
 
 A map is a JSON text, readable in any text editor (design decision 8). It is
 kept in one of three kinds of files (section 5): alone in a `.map.json` file,
@@ -554,6 +554,18 @@ other field is written only when it differs from the usual value.
   shape or colouring this app does not know is kept as it is (drawn as a
   half circle with round seats); unknown fields inside it are kept. Rows
   outside 0 to 50 and empty texts are refused.
+- `succession` (since 1.36, optional object): the office's LAW OF
+  SUCCESSION, the same for all of history (0.87.0), for example
+  `"succession": { "rule": "eldestChild", "sexes": "menOnly", "youngestAge": 14 }`.
+  `rule` (required): `"eldestChild"`, `"youngestChild"`, `"closestRelative"`,
+  `"brothersFirst"`, `"eldestOfDynasty"`, `"electedFromDynasty"`,
+  `"electedFromEveryone"` or `"stranger"`; `sexes` (required): `"alike"`,
+  `"menFirst"`, `"menOnly"`, `"womenFirst"` or `"womenOnly"`; `outOfWedlock`
+  (default `false`), `adopted` (default `true`) and `youngestAge` (default 0,
+  never below) are left out when they have their default. An office whose law
+  nobody chose has no `succession`. An object with a rule or a choice of
+  sexes that this app does not know is kept whole, and the office counts as one
+  without a law; other unknown fields inside it are kept.
 
 ### 2.16 Character attributes and their dated values (since 1.16)
 
@@ -840,7 +852,7 @@ layer was never used.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.35`), even after opening
+- An app always saves in its own version (today `1.36`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -945,11 +957,13 @@ layer was never used.
   unknown fields, unchanged, and shows the short names everywhere.
   1.35 (0.83.0) adds the optional character `nickname`; a 1.34 app keeps it
   as an unknown field, unchanged, and shows the name alone.
+  1.36 (0.87.0) adds the optional function `succession` (its law of
+  succession); a 1.35 app keeps it as an unknown field, unchanged.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.35) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.36) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

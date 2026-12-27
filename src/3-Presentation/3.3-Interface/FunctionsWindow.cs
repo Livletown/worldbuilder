@@ -8,7 +8,8 @@
 //     0.59.0: search, folders, several at once), each with its number of
 //     holders; under the list, a box to add one;
 //   - on the right, the chosen function: its name, seats and "Head of
-//     state" ("Parliament view..." too for several seats), then a
+//     state" ("Parliament view..." too for several seats), its law
+//     of succession (format 1.36), then a
 //     TABLE of its holders, one line each, that can be searched by name,
 //     narrowed to the years between two numbers, and sorted by clicking
 //     a column title (FunctionsWindowHolders.cs);
@@ -88,7 +89,7 @@ public sealed partial class FunctionsWindow : Window
             session.Editor.ShownDateChanged -= followList;
             session.Editor.EditRefused -= follow;
         };
-        KeyDown += OnUndoKeys;
+        UndoKeys.Listen(this, session, status);
     }
 
     /// <summary>Opens the window beside the others (it does not block them) and returns at once.</summary>
@@ -189,7 +190,12 @@ public sealed partial class FunctionsWindow : Window
     // Runs a command and says how it went; true when it was done.
     private bool Run(ICharacterCommand command)
     {
-        CommandResult result = session.Editor.Execute(command);
+        return Report(command, session.Editor.Execute(command));
+    }
+
+    // Says how a command went; true when it was done.
+    private bool Report(ICharacterCommand command, CommandResult result)
+    {
         status(result.WasDone ? command.Name + ": done (Ctrl+Z to undo)." : command.Name + ": " + result.RefusalReason);
 
         // A change done refreshes the window through CharactersChanged (see
@@ -200,24 +206,6 @@ public sealed partial class FunctionsWindow : Window
         }
 
         return result.WasDone;
-    }
-
-    // Ctrl+Z undoes and Ctrl+Y (or Ctrl+Shift+Z) redoes the last step of the
-    // map, as in the main window (CharactersWindowFields.cs does the same);
-    // the window follows through CharactersChanged.
-    private void OnUndoKeys(object? sender, Avalonia.Input.KeyEventArgs e)
-    {
-        bool command = (e.KeyModifiers & (Avalonia.Input.KeyModifiers.Control | Avalonia.Input.KeyModifiers.Meta)) != 0;
-        bool shift = (e.KeyModifiers & Avalonia.Input.KeyModifiers.Shift) != 0;
-        if (!command || (e.Key != Avalonia.Input.Key.Z && e.Key != Avalonia.Input.Key.Y))
-        {
-            return;
-        }
-
-        e.Handled = true;
-        bool redo = e.Key == Avalonia.Input.Key.Y || shift;
-        string? name = redo ? session.Editor.Redo() : session.Editor.Undo();
-        status(name == null ? (redo ? "Nothing to redo." : "Nothing to undo.") : (redo ? "Redone: " : "Undone: ") + name);
     }
 
     // Says what is wrong above the table (a refused command, a wrong number).
@@ -249,6 +237,7 @@ public sealed partial class FunctionsWindow : Window
 
         StackPanel top = new StackPanel { Spacing = 6, Margin = new Thickness(0, 0, 0, 6) };
         top.Children.Add(MakeFunctionFields(function));
+        top.Children.Add(MakeLawLine(function));
         string? overfilled = SeatCheck.Problem(session.Editor.Characters, function.Id);
         if (overfilled != null)
         {
