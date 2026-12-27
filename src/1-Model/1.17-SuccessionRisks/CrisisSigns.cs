@@ -112,8 +112,7 @@ internal sealed class CrisisSigns
             AddRival(rivals, FindCloser(), "as a closer relative");
         }
 
-        bool noChildLeft = succession.Heir == null || Kinship.NearestWay(book, before, succession.Heir) is not { Up: 0 };
-        if (law.FollowsBlood && !law.OutOfWedlock && noChildLeft)
+        if (law.FollowsBlood && !law.OutOfWedlock && !HasDescendant())
         {
             Character? first = FirstUnder(law with { OutOfWedlock = true });
             bool descends = first != null && Kinship.NearestWay(book, before, first) is { Up: 0 };
@@ -164,14 +163,23 @@ internal sealed class CrisisSigns
         rivals.Add((person, claim));
     }
 
+    // Whether a descendant born in wedlock is alive, of either sex, even one whom the law leaves out.
+    private bool HasDescendant()
+    {
+        SuccessionLaw everyone = choices.Law with { Rule = SuccessionRule.EldestChild, Sexes = SuccessionSexes.Alike };
+        return BloodLine.Of(book, before, succession.Office.Id, everyone)
+            .Exists(relative => relative.Up == 0 && LifeSpan.IsAliveAt(relative.Person, succession.Seat.At));
+    }
+
     private Character? FirstUnder(SuccessionLaw law)
     {
         List<Character> line = NextHolder.LineOf(book, succession.Seat, law, new SeededRandom(1), leftOut);
         return line.Count == 0 ? null : line[0];
     }
 
-    // The nearest relative in line who is fewer steps away than the heir, and not
-    // of the sex that comes second: the elder son's child against the second son.
+    // The nearest relative in line who is fewer steps away than the heir, on the
+    // same side of the family (both descendants, or both from the holder's parents...),
+    // and not of the sex that comes second: the elder son's child against the second son.
     private Character? FindCloser()
     {
         Character? heir = succession.Heir;
@@ -194,7 +202,8 @@ internal sealed class CrisisSigns
                 return null;  // the list goes from the nearest to the furthest
             }
 
-            if (inLine.Contains(relative.Person.Id) && BloodLine.SexPlace(choices.Law, relative.Person.Sex) <= BloodLine.SexPlace(choices.Law, heir.Sex))
+            if (relative.Up == way.Value.Up && inLine.Contains(relative.Person.Id)
+                && BloodLine.SexPlace(choices.Law, relative.Person.Sex) <= BloodLine.SexPlace(choices.Law, heir.Sex))
             {
                 return relative.Person;
             }
@@ -206,7 +215,6 @@ internal sealed class CrisisSigns
     // Someone in line whom only an unknown or equal birth year puts after the heir.
     private Character? FindEqual(Character heir)
     {
-        SuccessionLaw law = choices.Law;
         HashSet<string> siblings = new HashSet<string>(StringComparer.Ordinal);
         foreach (Character sibling in book.SiblingsOf(heir.Id))
         {
@@ -216,11 +224,8 @@ internal sealed class CrisisSigns
         for (int i = 1; i < succession.Line.Count; i++)
         {
             Character other = succession.Line[i];
-            bool samePlace = siblings.Contains(other.Id)
-                || (i == 1 && law.Rule == SuccessionRule.EldestOfDynasty)
-                || (i == 1 && law.Rule == SuccessionRule.ClosestRelative && StepsTo(other) == StepsTo(heir));
-            bool sameSex = BloodLine.SexPlace(law, other.Sex) == BloodLine.SexPlace(law, heir.Sex);
-            if (samePlace && sameSex && (heir.Birth.Number == null || other.Birth.Number == null || heir.Birth.Number == other.Birth.Number))
+            bool birthDoubtful = heir.Birth.Number == null || other.Birth.Number == null || heir.Birth.Number == other.Birth.Number;
+            if (birthDoubtful && (i == 1 || siblings.Contains(other.Id)) && WouldComeFirst(other, heir))
             {
                 return other;
             }
@@ -229,9 +234,15 @@ internal sealed class CrisisSigns
         return null;
     }
 
-    private int StepsTo(Character person)
+    // Tries it out: had the other been born a little before the heir (after, where
+    // the youngest inherits), would they come first? The sex, a half-brother on the
+    // other side of the family and all the rest of the law then count by themselves.
+    private bool WouldComeFirst(Character other, Character heir)
     {
-        (int Up, int Down)? way = Kinship.NearestWay(book, before, person);
-        return way == null ? int.MaxValue : way.Value.Up + way.Value.Down;
+        double around = heir.Birth.Number ?? before.Birth.Number ?? 0;
+        double tried = choices.Law.Rule == SuccessionRule.YoungestChild ? around + 0.5 : around - 0.5;
+        CharacterBook otherwise = book.WithChanged(other with { Birth = new CharacterDate(tried, "") });
+        List<Character> line = NextHolder.LineOf(otherwise, succession.Seat, choices.Law, new SeededRandom(1), leftOut);
+        return line.Count > 0 && line[0].Id == other.Id;
     }
 }

@@ -244,6 +244,66 @@ public sealed class SuccessionCheckTests
     }
 
     [Fact]
+    public void A_later_ruler_without_a_first_year_does_not_come_before_their_birth()
+    {
+        CharacterBook book = World(Person("hugh", Sex.Male, 1025, 1080, "alric"), Person("zeno", Sex.Male, 1100, 1150))
+            .WithHolding(new Holding("hd-2", "hugh", "fn-arles") { Start = 1050 })
+            .WithHolding(new Holding("hd-3", "zeno", "fn-arles"));
+        Assert.Empty(AfterAlric(book));
+        Succession afterHugh = SuccessionCheck.InHistory(book, States(), CheckChoices.Usual, Stop).Single(one => one.Seat.Before.Id == "hugh");
+        Assert.Equal("Nobody held the office from 1080 to 1100.", afterHugh.Warnings.Last().Text);
+    }
+
+    [Fact]
+    public void A_co_ruler_is_the_heir_of_the_other_and_an_empty_throne_of_two_seats_is_seen()
+    {
+        CharacterBook book = World(Person("hugh", Sex.Male, 1022, 1080, "alric"), Person("zeno", Sex.Male, 1060, 1120))
+            .WithFunctionChanged(new StateFunction("fn-arles", "st-arles", "King") { IsHeadOfState = true, Seats = 2 })
+            .WithHolding(new Holding("hd-2", "hugh", "fn-arles") { Start = 1040 })
+            .WithHolding(new Holding("hd-3", "zeno", "fn-arles") { Start = 1090 });
+        Assert.Empty(AfterAlric(book));
+        Succession afterHugh = SuccessionCheck.InHistory(book, States(), CheckChoices.Usual, Stop).Single(one => one.Seat.Before.Id == "hugh");
+        Assert.Equal(new[] { WarningKind.NoHeir, WarningKind.EmptyThrone }, afterHugh.Warnings.Select(warning => warning.Kind));
+    }
+
+    [Fact]
+    public void Whoever_took_the_throne_later_is_judged_at_the_time_they_came()
+    {
+        CharacterBook book = World(Person("hugh", Sex.Male, 1025, 1080, "alric")).WithHolding(new Holding("hd-2", "hugh", "fn-arles") { Start = 1055 });
+        List<string> until1052 = AfterAlric(book.WithHolding(new Holding("hd-3", "hugh", "fn-berne") { Start = 1040, End = 1052 }));
+        Assert.DoesNotContain(until1052, warning => warning.StartsWith("Foreign", StringComparison.Ordinal));
+        List<string> from1052 = AfterAlric(book.WithHolding(new Holding("hd-3", "hugh", "fn-berne") { Start = 1052 }));
+        Assert.Contains("Foreign ruler: Hugh already rules Berne.", from1052);
+    }
+
+    [Fact]
+    public void False_rivals_are_left_out()
+    {
+        // A great-grandson in the direct line against the king's brother: not the dispute of "a closer relative".
+        CharacterBook direct = World(Person("edric", Sex.Male, 1015, 1045, "alric"), Person("fern", Sex.Male, 1025, 1048, "edric"),
+            Person("gale", Sex.Male, 1030, 1090, "fern"), Person("bran", Sex.Male, 1003, 1070, "odo"));
+        Assert.Empty(AfterAlric(direct));
+
+        // Under "men only", a daughter born in wedlock still means that the child born outside is not alone.
+        CharacterBook daughter = World(Person("ada", Sex.Female, 1022, 1080, "alric"), Person("bran", Sex.Male, 1003, 1070, "odo"),
+            Person("hob", Sex.Male, 1020, 1090, "alric") with { OutOfWedlock = true });
+        Assert.DoesNotContain(AfterAlric(daughter, new SuccessionLaw { Sexes = SuccessionSexes.MenOnly }), warning => warning.Contains("Hob", StringComparison.Ordinal));
+
+        // A half-brother through the mother comes after the father's whole line, whatever his age.
+        CharacterBook half = World(Person("bran", Sex.Male, 1003, 1070, "odo") with { MotherId = "olga" }, Person("olga", Sex.Female, 975, 1030),
+            Person("carl", Sex.Male, null, 1070) with { MotherId = "olga" });
+        half = half.WithChanged(half.Find("alric")! with { MotherId = "olga" });
+        Assert.Empty(AfterAlric(half));
+    }
+
+    [Fact]
+    public void Two_holdings_that_end_with_one_death_are_one_succession()
+    {
+        CharacterBook book = World(Person("hugh", Sex.Male, 1025, 1080, "alric")).WithHolding(new Holding("hd-2", "alric", "fn-arles") { Start = 1030 });
+        Assert.Single(SuccessionCheck.InHistory(book, States(), CheckChoices.Usual, Stop));
+    }
+
+    [Fact]
     public void Other_offices_count_only_when_asked_and_states_that_are_gone_never()
     {
         CharacterBook book = World(Person("hugh", Sex.Male, 1025, 1080, "alric"))

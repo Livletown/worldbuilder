@@ -15,6 +15,9 @@
 // LEFT OUT: an office whose state is no longer on the map; a reign without an
 // end (nobody succeeds yet); a reign of 0 years; someone who goes on in the
 // same office at once with another holding.
+//
+// CO-RULERS: when one of two kings dies, the other may be his heir, and then nothing
+// is in danger. In a council, whoever already has a seat cannot take a second one.
 
 using System;
 using System.Collections.Generic;
@@ -85,13 +88,14 @@ public sealed class SuccessionCheck
         List<Succession> found = new List<Succession>();
         foreach (StateFunction office in check.OfficesToLookAt())
         {
+            HashSet<(string HolderId, double Last)> seen = new HashSet<(string HolderId, double Last)>();  // two holdings of one person may end together
             foreach (Holding holding in book.HoldingsInOrder(office.Id))
             {
                 stop.ThrowIfCancellationRequested();
                 Character? holder = book.Find(holding.CharacterId);
                 double? last = holder == null ? null : holding.LastNumber(holder);
                 bool goesOn = last != null && book.HoldersAt(office.Id, last.Value).Exists(person => person.Id == holder!.Id);
-                if (holder != null && last != null && (holding.Start ?? double.NegativeInfinity) < last.Value && !goesOn)
+                if (holder != null && last != null && (holding.Start ?? double.NegativeInfinity) < last.Value && !goesOn && seen.Add((holder.Id, last.Value)))
                 {
                     found.Add(check.Judge(office, new Vacancy(office.Id, holder, last.Value), inHistory: true));
                 }
@@ -126,15 +130,16 @@ public sealed class SuccessionCheck
 
         List<SuccessionWarning> foreign = new List<SuccessionWarning>();
         List<SuccessionWarning> crisis = new List<SuccessionWarning>();
+        Character? taker = succession.Taker;
+        double takenAt = next == null ? seat.At : Math.Max(seat.At, Aftermath.ComesAt(book, next));
         if (succession.Heir != null)
         {
-            foreign.AddRange(ForeignTies.Of(book, realms, succession, succession.Heir));
+            foreign.AddRange(ForeignTies.Of(book, realms, succession, succession.Heir, succession.Heir.Id == taker?.Id ? takenAt : seat.At));
         }
 
-        Character? taker = succession.Taker;
         if (taker != null && taker.Id != succession.Heir?.Id && taker.Id != seat.Before.Id)
         {
-            foreign.AddRange(ForeignTies.Of(book, realms, succession, taker));
+            foreign.AddRange(ForeignTies.Of(book, realms, succession, taker, takenAt));
         }
 
         CrisisSigns signs = new CrisisSigns(book, succession, choices, leftOut);
@@ -143,7 +148,7 @@ public sealed class SuccessionCheck
         {
             crisis.Add(new SuccessionWarning(WarningKind.RivalClaim,
                 KinWords.Describe(book, rival, seat.Before, seat.At) + ", would inherit " + claim + "."));
-            foreach (StateFunction abroad in ForeignTies.OfficesAbroad(book, realms, succession, rival))
+            foreach (StateFunction abroad in ForeignTies.OfficesAbroad(book, realms, succession, rival, seat.At))
             {
                 if (abroad.IsHeadOfState)
                 {
@@ -153,18 +158,28 @@ public sealed class SuccessionCheck
             }
         }
 
-        crisis.AddRange(Aftermath.Of(book, succession, next));
+        if (inHistory)
+        {
+            foreach (SuccessionWarning? warning in new[] { Aftermath.PassedOver(book, succession), Aftermath.Empty(book, seat) })
+            {
+                if (warning != null)
+                {
+                    crisis.Add(warning);
+                }
+            }
+        }
+
         foreign.AddRange(crisis);
         return succession with { Warnings = foreign };
     }
 
-    // In an office of several seats, those who keep theirs. In an office of
-    // one seat nobody else should be there; when dates overlap by mistake, the
+    // In a council, those who keep their seat. A co-ruler stays in the line (see
+    // the file header). In an office of one seat nobody else should be there; when dates overlap by mistake, the
     // other one is who took it, and must stay in the line.
     private HashSet<string> OthersInOffice(StateFunction office, Vacancy seat)
     {
         HashSet<string> others = new HashSet<string>(StringComparer.Ordinal);
-        if (office.Seats == 1)
+        if (office.Seats == 1 || office.IsHeadOfState)
         {
             return others;
         }

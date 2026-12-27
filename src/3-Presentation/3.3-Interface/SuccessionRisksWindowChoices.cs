@@ -74,11 +74,6 @@ public sealed partial class SuccessionRisksWindow
         get { return whoBox; }
     }
 
-    private bool RulersOnlyChosen
-    {
-        get { return rulersBox.IsChecked == true; }
-    }
-
     // The year to look at, or null for all of history.
     private double? YearChosen()
     {
@@ -95,7 +90,7 @@ public sealed partial class SuccessionRisksWindow
             OutOfWedlock = bornOutsideBox.IsChecked == true,
             Adopted = adoptedToo.IsChecked == true,
         };
-        return new CheckChoices(law, (int)(ageOfMajorityBox.Value ?? 0), RulersOnlyChosen);
+        return new CheckChoices(law, (int)(ageOfMajorityBox.Value ?? 0), rulersBox.IsChecked == true);
     }
 
     // The warnings of a succession that "Look for" asks for.
@@ -162,7 +157,7 @@ public sealed partial class SuccessionRisksWindow
 
         yearBox.ValueChanged += (sender, e) => OnChoice();
         ageOfMajorityBox.ValueChanged += (sender, e) => OnChoice();
-        kindBox.SelectionChanged += (sender, e) => ShowFound();  // the same result, shown otherwise
+        kindBox.SelectionChanged += (sender, e) => ShowList();  // the same result, shown otherwise
 
         StackPanel left = new StackPanel { Spacing = 6 };
         left.Children.Add(Line("Look at", whenBox, "One year: what if every ruler left office then? All of history: each time a ruler left office."));

@@ -47,6 +47,76 @@ public sealed class Realms
         }
     }
 
+    /// <summary>
+    /// Whether two versions of a map have the same states, names, links and dates. Painting
+    /// provinces makes a new version each time, which changes nothing here.
+    /// </summary>
+    /// <param name="first">One version.</param>
+    /// <param name="second">The other.</param>
+    /// <returns>True when nothing that this class reads differs.</returns>
+    public static bool AreSame(TimedAttributes first, TimedAttributes second)
+    {
+        ArgumentNullException.ThrowIfNull(first);
+        ArgumentNullException.ThrowIfNull(second);
+        if (ReferenceEquals(first, second))
+        {
+            return true;
+        }
+
+        Realms one = new Realms(first);
+        Realms other = new Realms(second);
+        if (one.stored.Count != other.stored.Count || one.orders.Count != other.orders.Count)
+        {
+            return false;
+        }
+
+        foreach ((string dateId, double order) in one.orders)
+        {
+            if (!other.orders.TryGetValue(dateId, out double otherOrder) || order != otherOrder)
+            {
+                return false;
+            }
+        }
+
+        for (int i = 0; i < one.stored.Count; i++)
+        {
+            if (!HaveSameStates(one.stored[i], other.stored[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool HaveSameStates(AttributeDefinition first, AttributeDefinition second)
+    {
+        if (first.States.Count != second.States.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < first.States.Count; i++)
+        {
+            PoliticalState a = first.States[i];
+            PoliticalState b = second.States[i];
+            if (a.Id != b.Id || a.Name != b.Name || a.UpperId != b.UpperId || a.LinkChanges.Count != b.LinkChanges.Count)
+            {
+                return false;
+            }
+
+            for (int change = 0; change < a.LinkChanges.Count; change++)
+            {
+                if (!a.LinkChanges[change].SameAs(b.LinkChanges[change]))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>Finds a state by ID.</summary>
     /// <param name="stateId">The state's ID.</param>
     /// <returns>The state, or null when it is no longer on the map.</returns>

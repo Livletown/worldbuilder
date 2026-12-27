@@ -7,6 +7,9 @@
 //     inherit both;
 //   - they are of another dynasty than the one who leaves.
 //
+// WHEN: at the number given, which is when the seat becomes free for an heir, and
+// when they really came for whoever took it (perhaps years later).
+//
 // NOT FOREIGN: a state that the one who leaves already ruled as well. When a
 // king of two realms dies, his son inherits both as before: nothing new.
 //
@@ -18,6 +21,7 @@ using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Generators;
 
 namespace Worldbuilder.Model.SuccessionRisks;
 
@@ -29,12 +33,13 @@ internal static class ForeignTies
     /// <param name="realms">Which states belong together.</param>
     /// <param name="succession">The succession.</param>
     /// <param name="person">The heir, or whoever took the office.</param>
+    /// <param name="at">The number to look at (see the file header).</param>
     /// <returns>A new list, the most serious first.</returns>
-    public static List<SuccessionWarning> Of(CharacterBook book, Realms realms, Succession succession, Character person)
+    public static List<SuccessionWarning> Of(CharacterBook book, Realms realms, Succession succession, Character person, double at)
     {
         List<SuccessionWarning> warnings = new List<SuccessionWarning>();
         string name = book.WholeNameOf(person);
-        foreach (StateFunction office in OfficesAbroad(book, realms, succession, person))
+        foreach (StateFunction office in OfficesAbroad(book, realms, succession, person, at))
         {
             string state = realms.Find(office.StateId)!.Name;
             warnings.Add(office.IsHeadOfState
@@ -42,9 +47,9 @@ internal static class ForeignTies
                 : new SuccessionWarning(WarningKind.ForeignOffice, name + " is " + office.ShownName + " in " + state + "."));
         }
 
-        foreach (Character spouse in RulerSummaries.MarriedToAt(person.Id, book, succession.Seat.At))
+        foreach (Character spouse in RulerSummaries.MarriedToAt(person.Id, book, at))
         {
-            foreach (StateFunction office in OfficesAbroad(book, realms, succession, spouse))
+            foreach (StateFunction office in OfficesAbroad(book, realms, succession, spouse, at))
             {
                 if (office.IsHeadOfState && spouse.Id != succession.Seat.Before.Id)
                 {
@@ -67,21 +72,21 @@ internal static class ForeignTies
         return warnings;
     }
 
-    /// <summary>The offices that a person holds in other realms when the seat is free (see "not foreign" in the file header).</summary>
+    /// <summary>The offices that a person holds in other realms at a number (see "not foreign" in the file header).</summary>
     /// <param name="book">The characters.</param>
     /// <param name="realms">Which states belong together.</param>
     /// <param name="succession">The succession.</param>
     /// <param name="person">The person.</param>
+    /// <param name="at">The number.</param>
     /// <returns>A new list; each office once.</returns>
-    public static List<StateFunction> OfficesAbroad(CharacterBook book, Realms realms, Succession succession, Character person)
+    public static List<StateFunction> OfficesAbroad(CharacterBook book, Realms realms, Succession succession, Character person, double at)
     {
         List<StateFunction> offices = new List<StateFunction>();
-        double at = succession.Seat.At;
         foreach (Holding holding in book.HoldingsOfCharacter(person.Id))
         {
             StateFunction? office = book.FindFunction(holding.FunctionId);
             if (office != null && !offices.Contains(office) && book.HoldsAt(holding, at)
-                && realms.AreForeign(succession.State.Id, office.StateId, at) && !HeldBy(book, succession.Seat.Before, office.Id, at))
+                && realms.AreForeign(succession.State.Id, office.StateId, at) && !HeldBy(book, succession.Seat, office.Id))
             {
                 offices.Add(office);
             }
@@ -90,13 +95,13 @@ internal static class ForeignTies
         return offices;
     }
 
-    // Whether the one who leaves held this office too, until then at least.
-    private static bool HeldBy(CharacterBook book, Character before, string officeId, double at)
+    // Whether the one who leaves held this office too, until they left the seat at least.
+    private static bool HeldBy(CharacterBook book, Vacancy seat, string officeId)
     {
         foreach (Holding holding in book.HoldingsOf(officeId))
         {
-            bool started = holding.Start == null || holding.Start.Value < at;
-            if (holding.CharacterId == before.Id && started && (holding.LastNumber(before) ?? double.PositiveInfinity) >= at)
+            bool started = holding.Start == null || holding.Start.Value < seat.At;
+            if (holding.CharacterId == seat.Before.Id && started && (holding.LastNumber(seat.Before) ?? double.PositiveInfinity) >= seat.At)
             {
                 return true;
             }

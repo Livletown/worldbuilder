@@ -38,8 +38,15 @@ public sealed partial class SuccessionRisksWindow : Window
     // How many people of a line of succession are written under the list.
     private const int MostHeirs = 5;
 
-    // What a search reads. The same again gives the same result, so nothing is searched twice.
-    private sealed record Question(CharacterBook Book, TimedAttributes Timed, CheckChoices Choices, double? Year);
+    // What a search reads.
+    private sealed record Question(CharacterBook Book, TimedAttributes Timed, CheckChoices Choices, double? Year)
+    {
+        // True when the answer would be the same: painting provinces, for example, changes nothing here.
+        public bool HasSameAnswerAs(Question other)
+        {
+            return ReferenceEquals(Book, other.Book) && Choices == other.Choices && Year == other.Year && Realms.AreSame(Timed, other.Timed);
+        }
+    }
 
     private readonly EditingSession session;
     private readonly Action<string> status;
@@ -49,8 +56,8 @@ public sealed partial class SuccessionRisksWindow : Window
     private readonly Button treeButton = new Button { Content = "See succession", IsEnabled = false };
     private readonly Button officesButton = new Button { Content = "Offices...", IsEnabled = false };
     private List<Succession> found = new List<Succession>();
-    private CharacterBook foundIn = CharacterBook.Empty;  // the people as they were for the result shown
-    private Question? asked;
+    private Question? answered;  // the question whose result is shown
+    private Question? asked;     // the question of the search under way, or of the last one
     private CancellationTokenSource? running;
 
     private SuccessionRisksWindow(EditingSession session, Action<string> status)
@@ -94,6 +101,12 @@ public sealed partial class SuccessionRisksWindow : Window
         return opened;
     }
 
+    // The people as they were for the result shown.
+    private CharacterBook BookShown
+    {
+        get { return answered?.Book ?? CharacterBook.Empty; }
+    }
+
     /// <summary>The search under way, or the last one (tests wait for it).</summary>
     internal Task Search { get; private set; } = Task.CompletedTask;
 
@@ -114,7 +127,7 @@ public sealed partial class SuccessionRisksWindow : Window
     {
         FollowDateShown();  // SuccessionRisksWindowChoices.cs
         Question question = new Question(session.Editor.Characters, session.Editor.Timed, ChoicesNow(), YearChosen());
-        if (question == asked)
+        if (asked != null && question.HasSameAnswerAs(asked))
         {
             return;
         }
@@ -139,28 +152,42 @@ public sealed partial class SuccessionRisksWindow : Window
         {
             return;  // a newer search took its place, or the window was closed
         }
+        catch (Exception problem) when (!stop.IsCancellationRequested)
+        {
+            // Without this, the window would say "Looking..." for ever.
+            asked = null;  // the next change tries again
+            countText.Text = "The search failed: " + problem.Message;
+            return;
+        }
 
         if (!stop.IsCancellationRequested)
         {
             found = result;
-            foundIn = question.Book;
-            ShowFound();
+            answered = question;
+            ShowCount(question);
+            ShowList();
         }
     }
 
+    // The sentence above the list.
+    private void ShowCount(Question question)
+    {
+        int foreign = found.FindAll(one => Has(one, foreign: true)).Count;
+        int crises = found.FindAll(one => Has(one, foreign: false)).Count;
+        countText.Text = found.Count == 0
+            ? NothingToLookAt(question)
+            : CountWords.Of(found.Count, "succession") + " looked at: " + foreign + " with a foreign inheritance, " + crises + " with a crisis.";
+    }
+
     // Fills the list with the successions that have a warning of the kind wanted.
-    private void ShowFound()
+    // "Look for" calls it alone: a search under way keeps its "Looking...".
+    private void ShowList()
     {
         Succession? before = list.SelectedItem as Succession;
         List<Succession> shown = found.FindAll(one => WarningsWanted(one).Count > 0);
         list.ItemsSource = shown;
         list.SelectedIndex = before == null ? -1 : shown.FindIndex(one => one.Office.Id == before.Office.Id && one.Seat.Before.Id == before.Seat.Before.Id
-            && (YearChosen() != null || one.Seat.At == before.Seat.At));
-        int foreign = found.FindAll(one => Has(one, foreign: true)).Count;
-        int crises = found.FindAll(one => Has(one, foreign: false)).Count;
-        countText.Text = found.Count == 0
-            ? NothingToLookAt()
-            : CountWords.Of(found.Count, "succession") + " looked at: " + foreign + " with a foreign inheritance, " + crises + " with a crisis.";
+            && (answered?.Year != null || one.Seat.At == before.Seat.At));
         ShowSelected();
     }
 
@@ -177,10 +204,10 @@ public sealed partial class SuccessionRisksWindow : Window
         return false;
     }
 
-    private string NothingToLookAt()
+    private static string NothingToLookAt(Question question)
     {
-        string who = RulersOnlyChosen ? "head of state" : "office holder";
-        return YearChosen() == null
+        string who = question.Choices.RulersOnly ? "head of state" : "office holder";
+        return question.Year == null
             ? "No " + who + " has left office yet: a reign needs a last year, or its holder a year of death."
             : "There is no " + who + " in that year. Offices and their holders are in World > States...";
     }
@@ -188,10 +215,11 @@ public sealed partial class SuccessionRisksWindow : Window
     // One succession: the office, who leaves and who inherits, then its warnings.
     private Control MakeBox(Succession one)
     {
+        CharacterBook book = BookShown;
         StackPanel box = new StackPanel { Spacing = 2, Margin = new Thickness(0, 4) };
         box.Children.Add(new TextBlock
         {
-            Text = one.State.Name + ", " + one.Office.ShownName + ": after " + foundIn.WholeNameOf(one.Seat.Before) + ", " + CharacterDate.NumberText(one.Seat.At),
+            Text = one.State.Name + ", " + one.Office.ShownName + ": after " + book.WholeNameOf(one.Seat.Before) + ", " + CharacterDate.NumberText(one.Seat.At),
             FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap,
         });
         foreach (SuccessionWarning warning in WarningsWanted(one))
@@ -222,11 +250,11 @@ public sealed partial class SuccessionRisksWindow : Window
         List<string> people = new List<string>();
         for (int i = 0; i < one.Line.Count && i < MostHeirs; i++)
         {
-            people.Add((i + 1) + ". " + KinWords.Describe(foundIn, one.Line[i], one.Seat.Before, one.Seat.At));
+            people.Add((i + 1) + ". " + KinWords.Describe(BookShown, one.Line[i], one.Seat.Before, one.Seat.At));
         }
 
         string more = one.Line.Count > MostHeirs ? "; and " + (one.Line.Count - MostHeirs) + " more" : "";
-        string taker = one.Taker == null ? "" : "\nTook office: " + foundIn.WholeNameOf(one.Taker) + ".";
+        string taker = one.Taker == null ? "" : "\nTook office: " + BookShown.WholeNameOf(one.Taker) + ".";
         lineText.Text = (people.Count == 0 ? "Nobody is in line." : "In line: " + string.Join("; ", people) + more + ".") + taker;
     }
 

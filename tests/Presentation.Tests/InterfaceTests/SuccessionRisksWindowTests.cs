@@ -121,6 +121,20 @@ public sealed class SuccessionRisksWindowTests
             Wait(risks);
             Assert.Equal(new[] { "1075 No heir" }, Shown(risks));
 
+            // Painting provinces does not search again.
+            System.Threading.Tasks.Task before = risks.Search;
+            string province = window.Session!.Editor.Map.Provinces.First().Id;
+            Assert.True(editor.Execute(new SetAttributeValueCommand("at-s", new[] { province }, AttributeValue.FromState("st-a"))).WasDone);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(before, risks.Search);
+
+            // "Look for" during a search does not present the old result as the new one.
+            risks.YearBox.Value = 1076;
+            risks.KindBox.SelectedIndex = 2;
+            Assert.StartsWith("Looking...", risks.TextShown);
+            risks.YearBox.Value = 1075;
+            Wait(risks);
+
             // An emptied box keeps the year until another one is typed.
             risks.YearBox.Value = null;
             Wait(risks);

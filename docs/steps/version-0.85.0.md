@@ -27,7 +27,7 @@ warning:
 - A rival is found by asking the same question under the neighbouring laws: that is
   how real successions were disputed (France 1328, England 1135 and 1199).
 - The search runs beside the app: 2,000 reigns in one family of 4,000 people took
-  16 s on the test computer; 400 reigns among 1,000 people, about half a second.
+  about 16 s on the test computer; 400 reigns among 1,000 people, about one second.
 
 ## Choices made without asking (say if you want otherwise)
 - The law is chosen in the window, once for all the offices. Keeping a law with
@@ -38,12 +38,19 @@ warning:
 
 ## What is not done
 - Elections are not judged: nobody is the heir beforehand.
+- An heir passed over is only seen for an office of one seat: in a council, nothing
+  says who took whose seat.
 - The warnings are not drawn on the map, and the choices are not remembered when the
   window closes.
 - People without dates count as alive at any time, as in "Next holder...".
 
 ## Review
-REVIEW_PLACEHOLDER
+A separate review, without the writer's context, made 10 remarks; all are fixed.
+The main ones: a later ruler without a first year was said to take the throne
+before being born; a co-king was not seen as the heir of the other one ("No heir"
+though he sat on the throne); whoever took the throne years later was judged at the
+wrong date; painting provinces started the search again each time; the list of the
+year before could look like the new one while a search was running.
 
 ## What to try in the app
 1. File > Demo map, World > Succession risks...: Leofric of Estval has no heir.

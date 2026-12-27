@@ -36,7 +36,7 @@ A state and all the states under it, vassals too, are one realm. A duke who inhe
 | Distant heir | A cousin, or further away |
 | Equal claims | Twins, or a year of birth that is not known |
 | Rival claim | A slightly different law would choose someone else |
-| Heir passed over | In history, someone else took office |
+| Heir passed over | In history, someone else took office (only for an office of one seat) |
 | Empty throne | In history, nobody held the office for more than a year |
 
 A rival claim is looked for in three disputes that caused real wars:
@@ -48,6 +48,7 @@ A rival claim is looked for in three disputes that caused real wars:
 ## Good to know
 
 - One law serves for all the offices: the map does not keep which law each one follows.
+- A co-ruler can be the heir of the other one: then nothing is in danger.
 - Elections have no heir beforehand, so they are not in the list of laws.
 - Someone without a year of birth or death counts as alive at any time. Give dates to the people of long ago, or they will appear as heirs.
 
