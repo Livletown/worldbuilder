@@ -284,8 +284,8 @@ public sealed class SuccessionCheckTests
         Assert.Empty(AfterAlric(Took(book, "bran"), elected));
         Assert.Null(After(Took(book, "bran"), elected).Heir);
         Assert.Equal(new[] { "Other dynasty: Zeno was of Cedar, not Ash.", "Not a candidate: Zeno could not be elected under the law." }, AfterAlric(Took(book, "zeno"), elected));
-        Assert.Empty(AfterAlric(Took(book, "yves"), elected));  // no year of birth: nothing can be said
-        Assert.Equal(new[] { "Other dynasty: Zeno was of Cedar, not Ash." }, AfterAlric(Took(book, "zeno"), new SuccessionLaw { Rule = SuccessionRule.Stranger }));
+        Assert.Empty(AfterAlric(Took(book, "yves"), new SuccessionLaw { Rule = SuccessionRule.ElectedFromEveryone }));  // no year of birth: nothing can be said
+        Assert.Empty(AfterAlric(Took(book, "zeno"), new SuccessionLaw { Rule = SuccessionRule.Stranger }));  // another dynasty is the rule there
     }
 
     [Fact]
@@ -366,6 +366,75 @@ public sealed class SuccessionCheckTests
             .WithFunctionChanged(new StateFunction("fn-arles", "st-arles", "King") { IsHeadOfState = true, Seats = 1 })
             .WithHolding(new Holding("hd-2", "yves", "fn-arles"));
         Assert.Equal("hugh", After(book).Taker.Id);
+    }
+
+    // Every succession of the map, as "1050 alric > hugh: Child heir".
+    private static string[] AllOf(CharacterBook book, SuccessionLaw? law = null)
+    {
+        return SuccessionCheck.Of(book, States(), CheckChoices.Usual with { UsualLaw = law ?? new SuccessionLaw() }, Stop)
+            .Select(one => one.TakenAt + " " + one.Seat.Before.Id + " > " + one.Taker.Id + ": " + string.Join(", ", one.Warnings.Select(warning => warning.Title))).ToArray();
+    }
+
+    [Fact]
+    public void Missing_first_and_last_years_are_filled_in_from_the_neighbours()
+    {
+        // Three kings with only their births and deaths.
+        CharacterBook kings = World(Person("hugh", Sex.Male, 1025, 1080, "alric"), Person("ivo", Sex.Male, 1060, 1100, "hugh"))
+            .WithHoldingChanged(new Holding("hd-alric", "alric", "fn-arles"))
+            .WithHolding(new Holding("hd-2", "hugh", "fn-arles")).WithHolding(new Holding("hd-3", "ivo", "fn-arles"));
+        Assert.Equal(new[] { "1050 alric > hugh: ", "1080 hugh > ivo: " }, AllOf(kings));
+
+        // An old king without a last year does not hide Alric from Hugh, who came a year late.
+        CharacterBook old = Took(World(Person("hugh", Sex.Male, 1025, 1080, "alric"), Person("olaf", Sex.Male, null, null)), "hugh", 1051)
+            .WithHolding(new Holding("hd-2", "olaf", "fn-arles") { Start = 990 });
+        Assert.Equal(new[] { "1020 olaf > alric: No heir", "1051 alric > hugh: " }, AllOf(old));
+    }
+
+    [Fact]
+    public void The_heir_of_the_day_the_throne_was_taken_is_lawful_too()
+    {
+        // The first heir died while the throne was empty.
+        CharacterBook died = World(Person("hugh", Sex.Male, 1022, 1052, "alric"), Person("gale", Sex.Male, 1025, 1090, "alric"));
+        Assert.Equal(new[] { "1053 alric > gale: Empty throne" }, AllOf(Took(died, "gale", 1053)));
+
+        // A son born after his father's death.
+        CharacterBook born = World(Person("hugh", Sex.Male, 1051, 1090, "alric"), Person("bran", Sex.Male, 1003, 1070, "odo"));
+        Assert.Equal(new[] { "1051 alric > hugh: Child heir" }, AllOf(Took(born, "hugh", 1051)));
+    }
+
+    [Fact]
+    public void Whoever_left_the_office_alive_is_out_of_the_line_and_a_return_is_no_inheritance()
+    {
+        CharacterBook brothers = Took(World(Person("hugh", Sex.Male, 1022, 1090, "alric"), Person("gale", Sex.Male, 1025, 1060, "alric"), Person("ivo", Sex.Male, 1028, 1090, "alric")), "gale", 1052)
+            .WithHolding(new Holding("hd-2", "hugh", "fn-arles") { Start = 1050, End = 1052 })
+            .WithHolding(new Holding("hd-3", "ivo", "fn-arles") { Start = 1060 });
+        Assert.Equal(new[] { "1050 alric > hugh: ", "1052 hugh > gale: ", "1060 gale > ivo: " }, AllOf(brothers));
+
+        CharacterBook usurper = World(Person("zeno", Sex.Male, 1000, 1042), Person("zed", Sex.Male, 1020, 1080, "zeno"))
+            .WithHoldingChanged(new Holding("hd-alric", "alric", "fn-arles") { Start = 1020, End = 1040 })
+            .WithHolding(new Holding("hd-2", "zeno", "fn-arles") { Start = 1040, End = 1042 })
+            .WithHolding(new Holding("hd-3", "alric", "fn-arles") { Start = 1042 });
+        Assert.Equal(new[] { "1040 alric > zeno: No heir", "1042 zeno > alric: " }, AllOf(usurper));
+    }
+
+    [Fact]
+    public void A_partner_chosen_years_later_is_not_the_heir_of_the_first_co_ruler()
+    {
+        CharacterBook book = World(Person("hugh", Sex.Male, 1022, 1080, "alric"), Person("ivo", Sex.Male, 1055, 1120, "hugh"))
+            .WithFunctionChanged(new StateFunction("fn-arles", "st-arles", "King") { IsHeadOfState = true, Seats = 2 })
+            .WithHolding(new Holding("hd-2", "hugh", "fn-arles") { Start = 1040 })
+            .WithHolding(new Holding("hd-3", "ivo", "fn-arles") { Start = 1075 });
+        Assert.Empty(AllOf(book));
+    }
+
+    [Fact]
+    public void A_missing_birth_proves_nothing_against_a_relative()
+    {
+        CharacterBook book = Took(World(Person("hugh", Sex.Male, null, 1080, "alric", "ln-a"), Person("gale", Sex.Male, 1025, 1080, "odo", "ln-a")), "hugh");
+        Assert.Equal(new[] { "1050 alric > hugh: " }, AllOf(book, new SuccessionLaw { YoungestAge = 14 }));
+        Assert.Equal(new[] { "1050 alric > hugh: " }, AllOf(book, new SuccessionLaw { Rule = SuccessionRule.EldestOfDynasty }));
+        CharacterBook stranger = Took(World(Person("yves", Sex.Male, null, 1080), Person("gale", Sex.Male, 1025, 1080, "odo", "ln-a")), "yves");
+        Assert.Equal(new[] { "1050 alric > yves: Heir passed over" }, AllOf(stranger, new SuccessionLaw { YoungestAge = 14 }));
     }
 
     [Fact]

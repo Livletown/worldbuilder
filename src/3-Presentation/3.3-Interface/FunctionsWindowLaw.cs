@@ -24,7 +24,8 @@ public sealed partial class FunctionsWindow
         ToolTip.SetTip(change, "Who should come next in this office. Next holder starts from it, and Succession risks judges its holders by it.");
         change.Click += async (sender, e) => await SetLawAsync(new[] { office.Id });
         line.Children.Add(change);
-        line.Children.Add(new TextBlock { Text = office.Law == null ? "None chosen yet" : LawWords.Of(office.Law), VerticalAlignment = VerticalAlignment.Center });
+        string none = office.HasNewerLaw ? "A law that only a newer version of the app knows. Another choice replaces it." : "None chosen yet";
+        line.Children.Add(new TextBlock { Text = office.Law == null ? none : LawWords.Of(office.Law), VerticalAlignment = VerticalAlignment.Center });
         return line;
     }
 

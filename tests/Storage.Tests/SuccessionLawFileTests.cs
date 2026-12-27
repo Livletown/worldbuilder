@@ -31,7 +31,7 @@ public sealed class SuccessionLawFileTests
 
     private static Map WithLaw(Map map, SuccessionLaw? law)
     {
-        return new Map(map.Points, map.Borders, map.Recipes, map.Provinces, characters: map.Characters.WithFunctionChanged(King(map) with { Law = law }));
+        return new Map(map.Points, map.Borders, map.Recipes, map.Provinces, characters: map.Characters.WithFunctionChanged(King(map).WithLaw(law)));
     }
 
     [Fact]
@@ -71,6 +71,8 @@ public sealed class SuccessionLawFileTests
         JsonNode saved = JsonNode.Parse(MapJsonWriter.Write(map))!["functions"]![0]!["succession"]!;
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(law), saved));
 
+        Assert.True(King(map).HasNewerLaw);
+        Assert.DoesNotContain("shares", MapJsonWriter.Write(WithLaw(map, null)));
         string chosen = MapJsonWriter.Write(WithLaw(map, new SuccessionLaw()));
         Assert.DoesNotContain("shares", chosen);
         Assert.Equal(new SuccessionLaw(), King(MapJsonReader.Read(chosen)).Law);

@@ -12,6 +12,14 @@
 // ruler left office in one year. The project owner took it out for now; its code
 // is in the history of the repository (InYear, commit 76ea4d8).
 //
+// AN EMPTY THRONE: the heir is the one of the day it became free. When somebody else
+// was the heir on the day it was taken (the first one had died, a son was born after
+// his father's death), they are lawful too.
+//
+// WHO IS NO LONGER IN LINE: whoever has already left the office alive. They gave it up
+// or lost it. When they take it again all the same, they came back, and inherited
+// nothing: only an empty throne is told.
+//
 // LEFT OUT: an office whose state is no longer on the map, and a council (several
 // seats, not the head of state): nothing says which newcomer took whose seat.
 
@@ -27,6 +35,9 @@ namespace Worldbuilder.Model.SuccessionRisks;
 /// <summary>Judges the successions of a map (see the file header).</summary>
 public sealed class SuccessionCheck
 {
+    /// <summary>A gap of one year or less may only come from dates written as whole years.</summary>
+    internal const double LongestUsualGap = 1;
+
     private readonly CharacterBook book;
     private readonly Realms realms;
     private readonly CheckChoices choices;
@@ -87,12 +98,20 @@ public sealed class SuccessionCheck
     {
         Vacancy seat = handover.Seat;
         SuccessionLaw law = office.Law ?? choices.UsualLaw;
+        HashSet<string> former = FormerHolders(office, seat);
         HashSet<string> leftOut = CoRulers(office, seat);
+        leftOut.UnionWith(former);
         List<Character> line = NextHolder.LineOf(book, seat, law, new SeededRandom(1), leftOut);
-        Succession succession = new Succession(realms.Find(office.StateId)!, office, seat, handover.Taker, handover.At, law, line);
+        Succession succession = new Succession(realms.Find(office.StateId)!, office, seat, handover.Taker, handover.At, law, line, seat.At);
+        if (!IsLawful(succession) && handover.At > seat.At)
+        {
+            List<Character> later = NextHolder.LineOf(book, seat with { At = handover.At }, law, new SeededRandom(1), leftOut);
+            Succession whenTaken = succession with { Line = later, LineAt = handover.At };
+            succession = IsLawful(whenTaken) ? whenTaken : succession;
+        }
 
         List<SuccessionWarning> warnings = new List<SuccessionWarning>();
-        bool cameBack = handover.Taker.Id == seat.Before.Id;  // the same ruler, restored: nobody inherited
+        bool cameBack = handover.Taker.Id == seat.Before.Id || former.Contains(handover.Taker.Id);
         if (!cameBack)
         {
             CrisisSigns signs = new CrisisSigns(book, succession, choices.AgeOfMajority, leftOut);
@@ -111,6 +130,12 @@ public sealed class SuccessionCheck
         return succession with { Warnings = warnings };
     }
 
+    // Whether the one who took it is the heir, or one of those who could be elected.
+    private static bool IsLawful(Succession one)
+    {
+        return one.Law.NamesAnHeir ? one.Heir?.Id == one.Taker.Id : new List<Character>(one.Line).Exists(person => person.Id == one.Taker.Id);
+    }
+
     // Those who rule beside the one who leaves, and stay: they need no second seat.
     private HashSet<string> CoRulers(StateFunction office, Vacancy seat)
     {
@@ -120,22 +145,35 @@ public sealed class SuccessionCheck
             return others;  // when dates overlap by mistake, the other one is who took it, and must stay in the line
         }
 
-        foreach (Holding holding in book.HoldingsOf(office.Id))
+        foreach (Handovers.Reign reign in Handovers.ReignsOf(book, office.Id))
         {
-            Character? holder = book.Find(holding.CharacterId);
-            if (holder != null && Handovers.ComesAt(book, holding) < seat.At && (holding.LastNumber(holder) ?? double.PositiveInfinity) > seat.At)
+            if (reign.Comes < seat.At && reign.Leaves > seat.At)
             {
-                others.Add(holder.Id);
+                others.Add(reign.Holder.Id);
             }
         }
 
         return others;
     }
 
+    // Those who had left the office before (see the file header).
+    private HashSet<string> FormerHolders(StateFunction office, Vacancy seat)
+    {
+        HashSet<string> former = new HashSet<string>(StringComparer.Ordinal);
+        foreach (Handovers.Reign reign in Handovers.ReignsOf(book, office.Id))
+        {
+            if (reign.Leaves <= seat.At && reign.Holder.Id != seat.Before.Id)
+            {
+                former.Add(reign.Holder.Id);
+            }
+        }
+
+        return former;
+    }
+
     // "Empty throne": nobody held the office for more than a year.
     private SuccessionWarning? EmptyThrone(Succession succession)
     {
-        const double LongestUsualGap = 1;  // a gap of one year or less may only come from dates written as whole years
         double from = succession.Seat.At;
         if (succession.TakenAt - from <= LongestUsualGap || book.HoldersAt(succession.Office.Id, from).Count > 0)
         {

@@ -240,6 +240,11 @@ public sealed class NextHolderWindowTests
             Assert.Equal(SuccessionSexes.MenOnly, editor.Characters.FindFunction("fn-king")!.Law!.Sexes);
             Assert.Contains("This is the law of the office.", CharactersWindowTests.Texts(next));
 
+            // Nobody typed an age: that of the rule still follows, after saving too.
+            next.LawBoxes.RuleBox.SelectedIndex = (int)SuccessionRule.ElectedFromEveryone;
+            Assert.Equal(16, next.LawBoxes.AgeBox.Value);
+            next.LawBoxes.RuleBox.SelectedIndex = (int)SuccessionRule.EldestChild;
+
             // Undone, or changed in the other window: the boxes follow.
             editor.Undo();
             Dispatcher.UIThread.RunJobs();

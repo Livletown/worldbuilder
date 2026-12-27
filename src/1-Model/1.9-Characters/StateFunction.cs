@@ -33,6 +33,7 @@
 // kept this list unchanged) is kept as it is and simply not used.
 
 using System;
+using System.Collections.Generic;
 using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Model.Characters;
@@ -43,6 +44,9 @@ namespace Worldbuilder.Model.Characters;
 /// </summary>
 public sealed record StateFunction
 {
+    // The field's name in map files (SuccessionJson.cs): a law that this app cannot read is kept under it in Extras.
+    private const string LawField = "succession";
+
     private readonly string name = "";
     private readonly int seats = 1;
     private readonly ParliamentLook parliament = ParliamentLook.Default;
@@ -133,6 +137,22 @@ public sealed record StateFunction
 
     /// <summary>Fields written by a newer app version, kept unchanged.</summary>
     public ExtraFields Extras { get; init; } = ExtraFields.None;
+
+    /// <summary>True when the file holds a law that only a newer version of the app knows (it is kept, not followed).</summary>
+    public bool HasNewerLaw
+    {
+        get { return Law == null && Extras.TryGet(LawField, out _); }
+    }
+
+    /// <summary>A copy with another law, which also replaces the law of a newer version of the app.</summary>
+    /// <param name="law">The law, or null for none.</param>
+    /// <returns>The copy.</returns>
+    public StateFunction WithLaw(SuccessionLaw? law)
+    {
+        List<KeyValuePair<string, string>> kept = new List<KeyValuePair<string, string>>(Extras.All);
+        kept.RemoveAll(field => field.Key == LawField);
+        return this with { Law = law, Extras = kept.Count == Extras.Count ? Extras : new ExtraFields(kept) };
+    }
 
     /// <summary>The name to show: the name, or "(no name)".</summary>
     public string ShownName

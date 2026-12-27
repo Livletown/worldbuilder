@@ -11,8 +11,15 @@
 // one who left before they came. A co-ruler who stays takes nobody's seat: when
 // one of two kings dies and the other reigns on alone, that is no succession.
 //
-// WHEN SOMEONE COMES: at the first year written, and never before their birth. A
-// holding without a first year therefore begins at the birth (as in SeatCheck.cs).
+// Someone whom a co-ruler takes beside them years after another one left is a new
+// partner, not the heir of the one who left: that is no succession either.
+//
+// WHEN YEARS ARE MISSING:
+//   - no first year: they came when the last one before them left, and never
+//     before their birth;
+//   - no last year and no death, in an office of one seat: they left when the next
+//     one came;
+//   - neither year and no birth: nothing says when, so they are left out.
 //
 // LEFT OUT: a reign of 0 years; someone who goes on in the same office at once
 // with another holding.
@@ -33,8 +40,11 @@ internal sealed record Handover(Vacancy Seat, Character Taker, double At);
 /// <summary>Finds the successions of an office (see the file header).</summary>
 internal static class Handovers
 {
-    // One time in office, with its real limits. Leaves is infinite for someone who never left.
-    private sealed record Reign(Character Holder, double Comes, double Leaves);
+    /// <summary>One time in office, with its real limits.</summary>
+    /// <param name="Holder">Who held it.</param>
+    /// <param name="Comes">When they came.</param>
+    /// <param name="Leaves">When they left; infinite for someone who is still there.</param>
+    internal sealed record Reign(Character Holder, double Comes, double Leaves);
 
     /// <summary>The successions of one office, in the order of time.</summary>
     /// <param name="book">The characters and holdings.</param>
@@ -46,19 +56,33 @@ internal static class Handovers
         return office.Seats == 1 ? OneAfterTheOther(office.Id, reigns) : AmongCoRulers(office.Id, reigns);
     }
 
-    /// <summary>The number at which somebody really comes to office (see the file header).</summary>
-    /// <param name="book">The characters.</param>
-    /// <param name="holding">The holding.</param>
-    /// <returns>The number; minus infinity when neither a first year nor a birth is known.</returns>
-    public static double ComesAt(CharacterBook book, Holding holding)
+    // The first number that is possible: the year written, or the birth when that is
+    // later or alone; minus infinity when neither is known.
+    private static double EarliestOf(CharacterBook book, Holding holding)
     {
         double birth = book.Find(holding.CharacterId)?.Birth.Number ?? double.NegativeInfinity;
         return Math.Max(holding.Start ?? double.NegativeInfinity, birth);
     }
 
-    // The reigns in the order of time. Two holdings of one person that touch or overlap are one reign.
-    private static List<Reign> ReignsOf(CharacterBook book, string officeId)
+    /// <summary>
+    /// The reigns of an office in the order of time. Two holdings of one
+    /// person that touch or overlap are one reign.
+    /// </summary>
+    /// <param name="book">The characters and holdings.</param>
+    /// <param name="officeId">The office.</param>
+    /// <returns>A new list.</returns>
+    public static List<Reign> ReignsOf(CharacterBook book, string officeId)
     {
+        List<double> departures = new List<double>();
+        foreach (Holding holding in book.HoldingsOf(officeId))
+        {
+            Character? holder = book.Find(holding.CharacterId);
+            if (holder != null && holding.LastNumber(holder) is double last)
+            {
+                departures.Add(last);
+            }
+        }
+
         List<Reign> reigns = new List<Reign>();
         foreach (Holding holding in book.HoldingsOf(officeId))
         {
@@ -68,8 +92,21 @@ internal static class Handovers
                 continue;
             }
 
-            double comes = ComesAt(book, holding);
+            double comes = EarliestOf(book, holding);
             double leaves = holding.LastNumber(holder) ?? double.PositiveInfinity;
+            if (double.IsNegativeInfinity(comes) && double.IsPositiveInfinity(leaves))
+            {
+                continue;  // nothing says when
+            }
+
+            if (holding.Start == null)
+            {
+                foreach (double departure in departures)
+                {
+                    comes = departure < leaves ? Math.Max(comes, departure) : comes;  // they came when the last one before them left
+                }
+            }
+
             if (comes < leaves)
             {
                 reigns.Add(new Reign(holder, comes, leaves));
@@ -97,16 +134,19 @@ internal static class Handovers
     private static List<Handover> OneAfterTheOther(string officeId, List<Reign> reigns)
     {
         List<Handover> found = new List<Handover>();
+        for (int i = 0; i + 1 < reigns.Count; i++)
+        {
+            if (double.IsPositiveInfinity(reigns[i].Leaves))
+            {
+                reigns[i] = reigns[i] with { Leaves = reigns[i + 1].Comes };  // no last year: until the next one
+            }
+        }
+
         for (int i = 1; i < reigns.Count; i++)
         {
             Reign next = reigns[i];
-            if (double.IsNegativeInfinity(next.Comes))
-            {
-                continue;  // nothing says when they came
-            }
-
-            // The one who was there last. The dates may overlap by mistake, or a
-            // last year be unknown: the seat was free, at the latest, when the next one came.
+            // The one who was there last. The dates may overlap by mistake: the
+            // seat was free, at the latest, when the next one came.
             Reign left = reigns[0];
             for (int k = 1; k < i; k++)
             {
@@ -137,7 +177,10 @@ internal static class Handovers
                 }
             }
 
-            if (left != null)
+            // Years later, beside a co-ruler who is still there: a new partner (see the file header).
+            bool partner = left != null && next.Comes - left.Leaves > SuccessionCheck.LongestUsualGap
+                && reigns.Exists(one => one.Comes < next.Comes && one.Leaves > next.Comes);
+            if (left != null && !partner)
             {
                 waiting.Remove(left);
                 found.Add(new Handover(new Vacancy(officeId, left.Holder, left.Leaves), next.Holder, next.Comes));

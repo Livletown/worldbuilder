@@ -32,7 +32,7 @@ public sealed partial class SuccessionRisksWindow
         List<string> people = new List<string>();
         for (int i = 0; i < one.Line.Count && i < MostHeirs; i++)
         {
-            people.Add((one.Law.NamesAnHeir ? (i + 1) + ". " : "") + KinWords.Describe(BookShown, one.Line[i], one.Seat.Before, one.Seat.At));
+            people.Add((one.Law.NamesAnHeir ? (i + 1) + ". " : "") + KinWords.Describe(BookShown, one.Line[i], one.Seat.Before, one.LineAt));
         }
 
         string more = one.Line.Count > MostHeirs ? "; and " + (one.Line.Count - MostHeirs) + " more" : "";

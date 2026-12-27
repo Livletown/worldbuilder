@@ -17,7 +17,9 @@
 //
 // DYNASTIES: a branch counts as the same dynasty as the house it comes from, and
 // two branches of one house as well (Valois and Bourbon, both from Capet).
-// When one of the two people has no dynasty written, nothing is said.
+// When one of the two people has no dynasty written, nothing is said. Nor when the
+// law is an election among everyone, or always someone new: another dynasty is then
+// the rule, not an event.
 
 using System;
 using System.Collections.Generic;
@@ -63,7 +65,8 @@ internal static class ForeignTies
 
         Lineage? before = book.FindLineage(succession.Seat.Before.LineageId);
         Lineage? after = book.FindLineage(person.LineageId);
-        if (before != null && after != null && !AreOneHouse(book, before, after))
+        bool anyDynasty = succession.Law.Rule is SuccessionRule.ElectedFromEveryone or SuccessionRule.Stranger;
+        if (!anyDynasty && before != null && after != null && !AreOneHouse(book, before, after))
         {
             warnings.Add(new SuccessionWarning(WarningKind.OtherDynasty,
                 name + " was of " + after.FullName + ", not " + before.FullName + "."));

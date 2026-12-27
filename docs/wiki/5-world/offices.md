@@ -22,13 +22,13 @@ The first office of a state is its **Head of state**: whoever holds it is the ru
 
 A click on the name of a holder opens their family tree.
 
+**Years** and the search above the table find one holder among many. A click on the title of a column sorts.
+
 ## The succession law
 
 **Succession law...** says who should come next in the office. It is saved with the office, for all of history. To give one law to several offices, select them in the list with Ctrl + click first. **No law of its own** takes it away.
 
 The rules are those of the table below. **Next holder...** starts from the law, and [Succession risks](succession-risks.md) judges by it whether each holder was the lawful one.
-
-**Years** and the search above the table find one holder among many. A click on the title of a column sorts.
 
 ## The next holder
 

@@ -26,7 +26,7 @@ Each office is judged by its own [succession law](offices.md). Those that have n
 | Foreign marriage | They were married to the ruler of another realm: a child could inherit both |
 | Foreign claim | The lawful heir, or a rival, ruled another realm but did not get this one |
 | Office abroad | They held another office in another realm |
-| Other dynasty | They were of another dynasty; a branch of the same house does not count |
+| Other dynasty | They were of another dynasty; a branch of the same house does not count, nor does an election among everyone |
 
 A state and all the states under it, vassals too, are one realm. A duke who inherits the crown above him is no foreigner.
 
@@ -54,6 +54,8 @@ A rival claim is looked for in three disputes that caused real wars:
 - The last holder is not judged: nobody has followed them yet.
 - One law serves for all the history of an office. An office whose law changed cannot say so.
 - With co-rulers, a newcomer follows the last one who left. A co-ruler who stays takes nobody's seat.
-- Someone without a year of birth or death counts as alive at any time. Give dates to the people of long ago, or they will appear as heirs.
+- Whoever left the office alive is no longer in line. A ruler who comes back is not judged: they inherited nothing.
+- Without a first year, a ruler came when the one before left. Without a last year or a year of death, they left when the next one came.
+- Someone without a year of birth or death counts as alive at any time. Give dates to the people of long ago, or they will appear as heirs. Where the law asks for an age or elects someone, a person without a year of birth is never in line.
 
 [All pages](../README.md)

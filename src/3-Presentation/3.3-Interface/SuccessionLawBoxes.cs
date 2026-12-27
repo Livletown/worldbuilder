@@ -33,7 +33,7 @@ internal sealed class SuccessionLawBoxes : StackPanel
     private readonly CheckBox wedlockBox = new CheckBox { Content = "Born out of wedlock too" };
     private readonly CheckBox adoptedBox = new CheckBox { Content = "Adopted children too" };
     private ExtraFields extras = ExtraFields.None;  // what a newer app wrote in the law shown
-    private bool ageTyped;  // the user chose an age, or a saved law did: it stays when the rule changes
+    private bool ageTyped;  // the user chose another age than the usual one of the rule: it stays when the rule changes
     private bool filling;   // true while the app fills the boxes itself
 
     /// <summary>Creates the boxes, on the usual law.</summary>
@@ -106,7 +106,7 @@ internal sealed class SuccessionLawBoxes : StackPanel
         adoptedBox.IsChecked = shown.Adopted;
         AgeBox.Value = shown.YoungestAge;
         extras = shown.Extras;
-        ageTyped = law != null;
+        ageTyped = law != null && law.YoungestAge != UsualAge(law);
         filling = false;
         EnableWhatCounts();
     }
@@ -120,8 +120,13 @@ internal sealed class SuccessionLawBoxes : StackPanel
         }
 
         filling = true;
-        AgeBox.Value = Law.FollowsBlood ? 0 : adultAge();
+        AgeBox.Value = UsualAge(Law);
         filling = false;
+    }
+
+    private int UsualAge(SuccessionLaw law)
+    {
+        return law.FollowsBlood ? 0 : adultAge();
     }
 
     private void OnChoice()

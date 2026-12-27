@@ -22,8 +22,12 @@ namespace Worldbuilder.Model.SuccessionRisks;
 /// Those who could take it under the law when it became free: the first in line
 /// first, or the candidates of an election in no order. Empty when nobody could.
 /// </param>
+/// <param name="LineAt">
+/// When that line was worked out: when the seat became free; or when it was taken,
+/// for someone who became the lawful heir while it was empty.
+/// </param>
 public sealed record Succession(
-    PoliticalState State, StateFunction Office, Vacancy Seat, Character Taker, double TakenAt, SuccessionLaw Law, IReadOnlyList<Character> Line)
+    PoliticalState State, StateFunction Office, Vacancy Seat, Character Taker, double TakenAt, SuccessionLaw Law, IReadOnlyList<Character> Line, double LineAt)
 {
     /// <summary>What was wrong, foreign inheritances first; empty when all was well.</summary>
     public IReadOnlyList<SuccessionWarning> Warnings { get; init; } = new List<SuccessionWarning>();
@@ -32,6 +36,12 @@ public sealed record Succession(
     public Character? Heir
     {
         get { return Law.NamesAnHeir && Line.Count > 0 ? Line[0] : null; }
+    }
+
+    /// <summary>The seat as it was when the line was worked out.</summary>
+    public Vacancy SeatOfLine
+    {
+        get { return Seat with { At = LineAt }; }
     }
 }
 

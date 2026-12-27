@@ -35,12 +35,22 @@ that exist on the map. Map file format 1.36.
   would name a wrong heir.
 - An app of format 1.35 opens the file and keeps the laws without showing them.
 
+- Choices made without asking: whoever left the office alive is no longer in line, and a
+  ruler who comes back is not judged.
+
 ## What is not done
 - One law for all the history of an office: it does not change with the date.
 - Councils (several seats, not the head of state) are not judged: nothing says which
   newcomer took whose seat.
 - "Came from another realm" is only seen through an office, a marriage or a dynasty:
   the app does not know where a person was born.
+
+## Review
+A separate review, without the writer's context, made 11 remarks; all are fixed. The
+main ones: a ruler without a first year was judged as a newborn; an old ruler without a
+last year hid the real one before; a co-ruler chosen decades later was judged as the
+heir of the first; the heir who died during an empty throne was still called the lawful
+one; a restored king was called a usurper; elections were listed as foreign inheritances.
 
 ## What to try in the app
 1. File > Demo map, World > Succession risks...: two successions, both lawful, so the list

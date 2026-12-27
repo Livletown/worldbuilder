@@ -45,9 +45,9 @@ public sealed class SetSuccessionLawCommand : ICharacterCommand
         {
             StateFunction? office = result.FindFunction(id);
             found = found || office != null;
-            if (office != null && office.Law != law)
+            if (office != null && (office.Law != law || office.HasNewerLaw))
             {
-                result = result.WithFunctionChanged(office with { Law = law });
+                result = result.WithFunctionChanged(office.WithLaw(law));
             }
         }
 

@@ -31,7 +31,6 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using Worldbuilder.Model.Characters;
-using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Storage.FormatAndVersions;
 
@@ -79,7 +78,7 @@ internal static class FunctionsJson
 
                 ParliamentJson.Write(writer, function.Parliament);  // format 1.24, left out when usual
                 SuccessionJson.Write(writer, function.Law);  // format 1.36, left out when none
-                MapJsonWriter.WriteExtras(writer, function.Law == null ? function.Extras : WithoutLaw(function.Extras));
+                MapJsonWriter.WriteExtras(writer, function.Extras);
                 writer.WriteEndObject();
             }
 
@@ -164,14 +163,6 @@ internal static class FunctionsJson
         }
 
         return holdings;
-    }
-
-    // A law chosen in this app replaces the one of a newer app that was kept as an unknown field.
-    private static ExtraFields WithoutLaw(ExtraFields extras)
-    {
-        List<KeyValuePair<string, string>> kept = new List<KeyValuePair<string, string>>(extras.All);
-        kept.RemoveAll(field => field.Key == SuccessionJson.Field);
-        return new ExtraFields(kept);
     }
 
     private static void WriteHolding(Utf8JsonWriter writer, Holding holding)
