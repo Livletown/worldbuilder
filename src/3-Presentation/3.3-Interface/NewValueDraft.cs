@@ -26,6 +26,9 @@
 // DATES: values are not dated (only which province has which value is).
 // A new group lies in its larger group at every date, also before the
 // date shown; it holds no provinces there, so nothing on the map changes.
+// SAME NAMES: two states may have the same name (the project owner's
+// request): real countries do, and every state has its own ID. A category
+// value, or a group in the same larger group, may not: there it is a slip.
 // The draft keeps the attribute as it was when the window opened: stars
 // set meanwhile in "Find..." show the next time the window opens.
 
@@ -171,7 +174,7 @@ public sealed class NewValueDraft
 
         // The same name twice in one list is almost always a slip: the
         // value already exists and should be picked instead. (Two areas
-        // "North" in two different regions are fine.)
+        // "North" in two different regions are fine, and so are two states.)
         bool? takenHidden = NameIsTaken(name);
         if (takenHidden != null)
         {
@@ -209,16 +212,7 @@ public sealed class NewValueDraft
             }
         }
 
-        foreach (PoliticalState state in attribute.States)
-        {
-            // Its long name counts too: "Kingdom of France" is there when "France" has that title.
-            if (SameName(state.Name, name) || SameName(state.LongName, name))
-            {
-                return state.Hidden;
-            }
-        }
-
-        return null;
+        return null;  // free, or a state: states may share a name (see the file header)
     }
 
     private static bool SameName(string a, string b)

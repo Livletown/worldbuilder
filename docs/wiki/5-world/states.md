@@ -14,6 +14,8 @@ A state holds provinces, has a flag, a ruler, laws, and can lie under another st
 
 The first time, the app asks to create the attribute "States". It is a map mode like the others.
 
+Two states may have the same name. Give them different colours, to tell them apart on the map.
+
 ## Give it provinces
 
 - Paint them, in the map mode of states.

@@ -75,13 +75,49 @@ public sealed class PaintNewValueTests
     [AvaloniaTheory]
     [InlineData("france")]
     [InlineData("Kingdom of France")]
-    public void The_draft_refuses_the_short_and_the_long_name_of_a_state_already_there(string name)
+    public void The_draft_accepts_the_short_and_the_long_name_of_a_state_already_there(string name)
     {
         PoliticalState france = new PoliticalState("st-1", "France", new MapColour(1, 2, 3), null, null, title: "Kingdom of");
         AttributeDefinition states = AttributeDefinition.MakeStates("at-s", "States", new LinkKind[0], new[] { france });
         NewValueDraft draft = NewValueDraft.For(states, null, null, false)!;
         draft.Name = name;
-        Assert.Contains("already", draft.FindProblem());
+        Assert.Null(draft.FindProblem());
+    }
+
+    [AvaloniaFact]
+    public void Two_states_with_the_same_name_can_each_be_picked_to_paint_with()
+    {
+        MainWindow window = new MainWindow();
+        window.Show();
+        GroupPanelTests.WaitForDemoMap(window);
+        try
+        {
+            window.StartEmptyMap();
+            MapEditor editor = window.Session!.Editor;
+            PoliticalState first = new PoliticalState("st-1", "Pouille", Blue, null, null);
+            editor.Execute(new CreateAttributeCommand(AttributeDefinition.MakeStates("at-s", "States", new LinkKind[0], new[] { first })));
+            window.PickTool(ToolChoice.Paint);
+            window.ShowMapMode("at-s");
+
+            NewValueDraft draft = window.NewPaintValueDraft()!;
+            draft.Name = "Pouille";
+            Assert.True(window.AddPaintValue(draft)!.WasDone);
+            Assert.Equal(2, editor.Attributes.Find("at-s")!.States.Count);
+            string secondId = window.Session.Painter.Value!.ChoiceId!;
+            Assert.NotEqual("st-1", secondId);
+
+            // The list shows "(none)", then the two equal names: each line paints with its own state.
+            ComboBox list = window.FindControl<ComboBox>("PaintValueBox")!;
+            Assert.Equal(2, list.SelectedIndex);
+            list.SelectedIndex = 1;
+            Assert.Equal("st-1", window.Session.Painter.Value!.ChoiceId);
+            list.SelectedIndex = 2;
+            Assert.Equal(secondId, window.Session.Painter.Value!.ChoiceId);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]
@@ -241,11 +277,12 @@ public sealed class PaintNewValueTests
     }
 
     [AvaloniaFact]
-    public void A_hidden_state_with_the_same_name_is_named_as_hidden()
+    public void A_hidden_area_with_the_same_name_is_named_as_hidden()
     {
-        PoliticalState hidden = new PoliticalState("st-1", "Burgundy", Blue, null, null, hidden: true);
-        NewValueDraft state = NewValueDraft.For(AttributeDefinition.MakeStates("at-s", "States", new LinkKind[0], new[] { hidden }), null, null, false)!;
-        state.Name = "burgundy";
-        Assert.Contains("hidden", state.FindProblem());
+        ProvinceGroup hidden = new ProvinceGroup("gr-1", "Burgundy", Blue, "lv-area", null, hidden: true);
+        AttributeDefinition family = AttributeDefinition.MakeGroups("at-geo", "Geography", new[] { new GroupLevel("lv-area", "Area") }, new[] { hidden });
+        NewValueDraft area = NewValueDraft.For(family, "lv-area", null, false)!;
+        area.Name = "burgundy";
+        Assert.Contains("hidden", area.FindProblem());
     }
 }
