@@ -85,4 +85,18 @@ public sealed class LabelLinesTests
         Assert.Equal(8, LabelLines.WidthPerSize("Burgundy\nRich", line => line.Length));
         Assert.Equal(12 * LabelLines.LowerLineSize, LabelLines.WidthPerSize("Bar\nConstitution", line => line.Length));
     }
+
+    [Fact]
+    public void A_lower_line_in_brackets_is_written_smaller()
+    {
+        // The overlord under a vassal's name, then an attribute as usual.
+        List<PlacedLabel> lines = LabelLines.Split(Placed("Burgundy\n(France)\nMonarchy", new Position(0, 50), new Position(100, 50)));
+        Assert.Equal(90 * LabelLines.BracketLineSize, lines[1].Placement.Size, 9);
+        Assert.Equal(90 * LabelLines.LowerLineSize, lines[2].Placement.Size, 9);
+        Assert.Equal(16 * LabelLines.BracketLineSize, LabelLines.WidthPerSize("Burgundy\n(Holy Roman Emp)", line => line.Length), 9);
+        Assert.True(LabelLines.HeightRatio("a\n(b)") < LabelLines.HeightRatio("a\nb"));
+
+        // Alone or first, a name in brackets keeps its full size.
+        Assert.Equal(3, LabelLines.WidthPerSize("(a)", line => line.Length));
+    }
 }

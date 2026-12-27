@@ -5,7 +5,7 @@
 // written on the map:
 //   - "Short" (France) or "Long" (Kingdom of France) for each state;
 //   - "Short overlord" or "Long overlord" for the name in the brackets of a
-//     vassal: "Duchy of Burgundy (France)".
+//     vassal: "Duchy of Burgundy", and "(France)" under it.
 //
 // WHY TWO CHOICES: the project owner asked for the choice "especially in
 // the parentheses of a vassal", where a long name takes the most room.

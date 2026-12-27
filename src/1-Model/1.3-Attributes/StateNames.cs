@@ -42,7 +42,7 @@ public sealed record StateNameStyle
     /// <summary>The name of the state itself.</summary>
     public StateNameForm Own { get; init; } = StateNameForm.Short;
 
-    /// <summary>The name of its overlord, in the brackets after it: "Burgundy (France)" (LinkKind.NamedWithUpper).</summary>
+    /// <summary>The name of its overlord, in the brackets under it: "(France)" under "Burgundy" (LinkKind.NamedWithUpper).</summary>
     public StateNameForm Overlord { get; init; } = StateNameForm.Short;
 }
 

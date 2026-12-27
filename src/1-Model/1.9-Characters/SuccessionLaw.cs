@@ -15,8 +15,13 @@
 // IN A DYNASTY OR AN ELECTION there is no way through the family tree to look
 // at: only the person's own sex and own birth count, and "men first" puts every
 // man before every woman.
+//
+// SAVED WITH AN OFFICE since format 1.36 (StateFunction.Law, 0.87.0): this is why the
+// law lives here with the offices, and not in 1.10 with the code that follows it.
 
-namespace Worldbuilder.Model.Generators;
+using Worldbuilder.Model.Geometry;
+
+namespace Worldbuilder.Model.Characters;
 
 /// <summary>How the next holder is found (see the file header).</summary>
 public enum SuccessionRule
@@ -85,6 +90,15 @@ public sealed record SuccessionLaw
 
     /// <summary>The youngest age at which one may take the office (0: a baby may).</summary>
     public int YoungestAge { get; init; }
+
+    /// <summary>Fields written by a newer app version, kept unchanged.</summary>
+    public ExtraFields Extras { get; init; } = ExtraFields.None;
+
+    /// <summary>True when the law names one heir beforehand; false for the elections and for "someone new".</summary>
+    public bool NamesAnHeir
+    {
+        get { return FollowsBlood || Rule == SuccessionRule.EldestOfDynasty; }
+    }
 
     /// <summary>True for the rules that follow the family tree, and not a whole dynasty or an election.</summary>
     public bool FollowsBlood

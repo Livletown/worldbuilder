@@ -1,22 +1,21 @@
 // SuccessionRisksWindowTests.cs
 //
-// WHAT: the Succession risks window: what the list shows for one year and for
-// all of history, the choices, the year that follows the date shown, the
-// change of the map that is followed, and the two buttons.
+// WHAT: the Succession risks window: what the list shows, the choices, the law of
+// the office and the one for the others, the change of the map that is followed,
+// and the buttons.
 
 using System;
 using System.Linq;
 using System.Threading;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
-using Worldbuilder.Model.Generators;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.SuccessionRisks;
-using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Interface;
 using Xunit;
 
@@ -25,7 +24,7 @@ namespace Worldbuilder.Presentation.Tests.InterfaceTests;
 public sealed class SuccessionRisksWindowTests
 {
     // King Robert of Arles (1000 to 1050, reigns from 1020) has a daughter, Ada (1022),
-    // and a son, Hugh (1040); Hugh reigns from 1050 and dies childless in 1080.
+    // and a son, Hugh (1040); Hugh reigns from 1050 to 1080, and Ada's son Ivo (1045) after him.
     private static SuccessionRisksWindow OpenRisks(MainWindow window)
     {
         MapEditor editor = window.Session!.Editor;
@@ -37,6 +36,8 @@ public sealed class SuccessionRisksWindowTests
         editor.Execute(new AddCharacterCommand(new Character("hugh", "Hugh") { Sex = Sex.Male, FatherId = "robert", Birth = new CharacterDate(1040, ""), Death = new CharacterDate(1080, "") }));
         editor.Execute(new AddHoldingCommand(new Holding("hd-1", "robert", "fn-king") { Start = 1020 }));
         Assert.True(editor.Execute(new AddHoldingCommand(new Holding("hd-2", "hugh", "fn-king") { Start = 1050 })).WasDone);
+        editor.Execute(new AddCharacterCommand(new Character("ivo", "Ivo") { Sex = Sex.Male, MotherId = "ada", Birth = new CharacterDate(1045, ""), Death = new CharacterDate(1110, "") }));
+        Assert.True(editor.Execute(new AddHoldingCommand(new Holding("hd-3", "ivo", "fn-king") { Start = 1085 })).WasDone);
         window.FindControl<MenuItem>("SuccessionRisksMenuItem")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         SuccessionRisksWindow risks = window.OwnedWindows.OfType<SuccessionRisksWindow>().Single();
         Wait(risks);
@@ -60,39 +61,43 @@ public sealed class SuccessionRisksWindowTests
 
     private static string[] Shown(SuccessionRisksWindow risks)
     {
-        return risks.List.Items.OfType<Succession>().SelectMany(one => one.Warnings.Select(warning => one.Seat.At + " " + warning.Title)).ToArray();
+        return risks.List.Items.OfType<Succession>().SelectMany(one => one.Warnings.Select(warning => one.TakenAt + " " + warning.Title)).ToArray();
+    }
+
+    // Answers the small window that asks for a law.
+    private static void AnswerLaw(SuccessionRisksWindow risks, string button, SuccessionSexes sexes)
+    {
+        CharactersWindowTests.Press(risks, button);
+        Dispatcher.UIThread.RunJobs();
+        SuccessionLawWindow asked = risks.OwnedWindows.OfType<SuccessionLawWindow>().Single();
+        asked.Boxes.SexBox.SelectedIndex = (int)sexes;
+        CharactersWindowTests.Press(asked, "OK");
+        Wait(risks);
     }
 
     [AvaloniaFact]
-    public void One_year_then_all_of_history()
+    public void The_successions_of_the_map_are_judged()
     {
         MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
         try
         {
             SuccessionRisksWindow risks = OpenRisks(window);
-            Assert.Equal(1050, risks.YearBox.Value);  // no date on this map: the year the last ruler came
-            Assert.Empty(Shown(risks));
-            Assert.Contains("1 succession looked at: 0 with a foreign inheritance, 0 with a crisis.", risks.TextShown);
-
-            risks.YearBox.Value = 1045;
-            Wait(risks);
-            Assert.Equal(new[] { "1045 Child heir" }, Shown(risks));
+            Assert.Equal(new[] { "1050 Child heir", "1085 Empty throne" }, Shown(risks));
+            Assert.Contains("2 successions looked at: 0 with a foreign inheritance, 2 with a crisis.", risks.TextShown);
+            Assert.Contains("1050, Arles, King: Hugh after Robert", CharactersWindowTests.Texts(risks));
             risks.List.SelectedIndex = 0;
-            Assert.Contains("In line: 1. Hugh, son, aged 5; 2. Ada, daughter, aged 23.", risks.TextShown);
+            Assert.Contains("Law: Eldest child, men first (this office has none of its own).", risks.TextShown);
+            Assert.Contains("In line: 1. Hugh, son, aged 10; 2. Ada, daughter, aged 28; 3. Ivo, grandson, aged 5.", risks.TextShown);
 
-            risks.WhoBox.SelectedIndex = (int)SuccessionSexes.Alike;
-            Wait(risks);
-            Assert.Empty(Shown(risks));  // Ada, the eldest, is grown up
-            risks.WhoBox.SelectedIndex = (int)SuccessionSexes.MenFirst;
-
-            risks.WhenBox.SelectedIndex = 1;
-            Wait(risks);
-            Assert.False(risks.YearBox.IsEnabled);
-            Assert.Equal(new[] { "1050 Child heir", "1080 No heir" }, Shown(risks));
             risks.KindBox.SelectedIndex = 1;  // foreign inheritances
             Assert.Empty(Shown(risks));
             risks.KindBox.SelectedIndex = 2;
             Assert.Equal(2, Shown(risks).Length);
+
+            risks.AgeOfMajorityBox.Value = 10;
+            Assert.StartsWith("Looking...", risks.TextShown);
+            Wait(risks);
+            Assert.Equal(new[] { "1085 Empty throne" }, Shown(risks));
         }
         finally
         {
@@ -101,49 +106,56 @@ public sealed class SuccessionRisksWindowTests
     }
 
     [AvaloniaFact]
-    public void The_list_follows_the_map_and_the_year_follows_the_date_shown()
+    public void The_law_of_the_office_is_set_here_and_comes_before_the_other_one()
     {
         MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
         try
         {
             SuccessionRisksWindow risks = OpenRisks(window);
             MapEditor editor = window.Session!.Editor;
-            Assert.True(editor.Execute(new AddDateCommand(new HistoryDate("dt-1", "Year 1075", 1075))).WasDone);
-            editor.ShowDate("dt-1");
-            Wait(risks);
-            Assert.Equal(1075, risks.YearBox.Value);
-            Assert.Equal(new[] { "1075 No heir" }, Shown(risks));
+            AnswerLaw(risks, "Change...", SuccessionSexes.Alike);
+            Assert.Equal(new[] { "1050 Heir passed over", "1050 Child heir", "1085 Empty throne" }, Shown(risks));  // Ada was the eldest
+            Assert.Null(editor.Characters.FindFunction("fn-king")!.Law);
 
-            editor.Execute(new AddCharacterCommand(new Character("ivo", "Ivo") { Sex = Sex.Male, FatherId = "hugh", Birth = new CharacterDate(1055, "") }));
+            risks.List.SelectedIndex = 0;
+            AnswerLaw(risks, "Succession law...", SuccessionSexes.MenFirst);
+            Assert.Equal(new SuccessionLaw(), editor.Characters.FindFunction("fn-king")!.Law);
+            Assert.Equal(new[] { "1050 Child heir", "1085 Empty throne" }, Shown(risks));
+            Assert.Contains("Law: Eldest child, men first.", risks.TextShown);  // still selected
+
+            risks.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Z, KeyModifiers = KeyModifiers.Control });
             Wait(risks);
-            Assert.Empty(Shown(risks));
-            editor.Undo();
+            Assert.Null(editor.Characters.FindFunction("fn-king")!.Law);
+            Assert.Equal(3, Shown(risks).Length);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_list_follows_the_map()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            SuccessionRisksWindow risks = OpenRisks(window);
+            MapEditor editor = window.Session!.Editor;
+            editor.Execute(new RemoveHoldingCommand("hd-3"));
             Wait(risks);
-            Assert.Equal(new[] { "1075 No heir" }, Shown(risks));
+            Assert.Equal(new[] { "1050 Child heir" }, Shown(risks));
 
             // Painting provinces does not search again.
             System.Threading.Tasks.Task before = risks.Search;
-            string province = window.Session!.Editor.Map.Provinces.First().Id;
+            string province = editor.Map.Provinces.First().Id;
             Assert.True(editor.Execute(new SetAttributeValueCommand("at-s", new[] { province }, AttributeValue.FromState("st-a"))).WasDone);
             Dispatcher.UIThread.RunJobs();
             Assert.Same(before, risks.Search);
 
-            // "Look for" during a search does not present the old result as the new one.
-            risks.YearBox.Value = 1076;
-            risks.KindBox.SelectedIndex = 2;
-            Assert.StartsWith("Looking...", risks.TextShown);
-            risks.YearBox.Value = 1075;
+            editor.Execute(new RemoveHoldingCommand("hd-2"));
             Wait(risks);
-
-            // An emptied box keeps the year until another one is typed.
-            risks.YearBox.Value = null;
-            Wait(risks);
-            Assert.Null(risks.YearBox.Value);
-            Assert.Equal(new[] { "1075 No heir" }, Shown(risks));
-
-            risks.YearBox.Value = 900;
-            Wait(risks);
-            Assert.Contains("There is no head of state in that year.", risks.TextShown);
+            Assert.Contains("No head of state has followed another one yet.", risks.TextShown);
         }
         finally
         {
@@ -158,8 +170,6 @@ public sealed class SuccessionRisksWindowTests
         try
         {
             SuccessionRisksWindow risks = OpenRisks(window);
-            risks.YearBox.Value = 1045;
-            Wait(risks);
             risks.List.SelectedIndex = 0;
             CharactersWindowTests.Press(risks, "Offices...");
             CharactersWindowTests.Press(risks, "Offices...");  // the same window again, not a second one

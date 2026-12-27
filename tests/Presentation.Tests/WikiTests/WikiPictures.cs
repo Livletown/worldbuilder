@@ -297,7 +297,7 @@ public sealed class WikiPictures
         window.Close();
     }
 
-    /// <summary>The window "Succession risks", with a foreign heir, a child and a rival added to the example world.</summary>
+    /// <summary>The window "Succession risks", with a child on a throne, who then takes a second one from the lawful heir.</summary>
     [AvaloniaFact]
     public void Picture_of_the_succession_risks()
     {
@@ -306,18 +306,19 @@ public sealed class WikiPictures
         Character[] added =
         {
             new Character("ch-x1", "Godiva") { Sex = Sex.Female, Birth = new CharacterDate(1046, ""), Death = new CharacterDate(1110, ""), FatherId = "ch-6", LineageId = "ln-val" },
-            new Character("ch-x2", "Cedric") { Sex = Sex.Male, Birth = new CharacterDate(1057, ""), Death = new CharacterDate(1120, ""), FatherId = "ch-9", LineageId = "ln-est" },
+            new Character("ch-x2", "Cedric") { Sex = Sex.Male, Birth = new CharacterDate(1066, ""), Death = new CharacterDate(1120, ""), FatherId = "ch-9", MotherId = "ch-8", LineageId = "ln-est" },
         };
         foreach (Character person in added)
         {
             Assert.True(editor.Execute(new AddCharacterCommand(person)).WasDone);
         }
 
-        Assert.True(editor.Execute(new AddMarriageCommand(new Marriage("mg-x", "ch-x1", "ch-9") { Married = new CharacterDate(1064, "") })).WasDone);
+        Assert.True(editor.Execute(new AddHoldingCommand(new Holding("hd-x1", "ch-x2", "fn-prince") { Start = 1079 })).WasDone);
+        Assert.True(editor.Execute(new AddHoldingCommand(new Holding("hd-x2", "ch-x2", "fn-king") { Start = 1093 })).WasDone);
         window.FindControl<MenuItem>("SuccessionRisksMenuItem")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         SuccessionRisksWindow risks = Opened<SuccessionRisksWindow>(window);
         SuccessionRisksWindowTests.Wait(risks);
-        risks.List.SelectedIndex = 0;
+        risks.List.SelectedIndex = 1;
         Save(risks, "succession-risks");
         window.Close();
     }

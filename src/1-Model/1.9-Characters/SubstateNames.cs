@@ -95,8 +95,9 @@ public static class SubstateNames
     }
 
     /// <summary>
-    /// The text written for a substate: its name, then one line per word
-    /// under it (see the file header). Example: "Burgundy\nRepublic\nArmy: 12".
+    /// The text written for a substate: its name, its overlord in brackets
+    /// when its kind of link asks for it, then one line per word under it (see
+    /// the file header). Example: "Burgundy\nRepublic\nArmy: 12".
     /// </summary>
     /// <param name="states">The States attribute (as it is at the date shown).</param>
     /// <param name="state">The substate.</param>
@@ -115,7 +116,11 @@ public static class SubstateNames
         ArgumentNullException.ThrowIfNull(modeKey);
         ArgumentNullException.ThrowIfNull(attributeIds);
         List<string> lines = new List<string>();
-        AddLine(lines, StateColours.MapNameOf(states, state, names));  // "Burgundy (France)" when its kind of link asks for it
+        foreach (string line in StateColours.MapNameOf(states, state, names).Split('\n'))
+        {
+            AddLine(lines, line);  // "Burgundy", then "(France)" when its kind of link asks for it
+        }
+
         AttributeDefinition? shown = FunctionMapModes.StateAttributeOf(modeKey, book);
         if (shown != null)
         {

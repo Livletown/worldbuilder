@@ -149,8 +149,8 @@ public sealed class StateNamesWindowTests
             IRegionNaming naming = (IRegionNaming)window.FindControl<MapView>("MapArea")!.Painter.Colouring;
             MapLook look = MapLook.Default with { ShowNames = true, Capitals = false };
             MapLook longLook = look with { StateNames = new StateNameStyle { Own = StateNameForm.Long, Overlord = StateNameForm.Long } };
-            Assert.Contains(NameLabels.Place(shapes, naming, look), label => label.Text == "Duchy of Westmarch (Runios)");
-            Assert.Contains(NameLabels.Place(shapes, naming, longLook), label => label.Text == "Duchy of Westmarch (Kingdom of Runios)");
+            Assert.Contains(NameLabels.Place(shapes, naming, look), label => label.Text == "(Runios)");
+            Assert.Contains(NameLabels.Place(shapes, naming, longLook), label => label.Text == "(Kingdom of Runios)");
             Assert.Contains(NameLabels.Place(shapes, naming, longLook), label => label.Text == "Kingdom of Runios");
 
             // The names kept from one picture to the next (they are made again only when needed).

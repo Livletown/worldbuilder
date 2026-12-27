@@ -27,3 +27,5 @@
 **Descendants follow into a dynasty (0.84.0).** `DynastyFollowers` lists who goes along when a person joins a lineage: all descendants, except those who belong to yet another lineage, unless the user chooses otherwise.
 
 **The tree of an office (0.82.0).** `FamilyTreeGrowth.OfOffice` starts a tree from all the holders of an office: `SuccessionFamilies` groups those who are related (at most 12 ties apart) and writes their number and years; `TreeFamilies` grows one tree for each group and places them side by side. `KinWords` names a family tie ("son", "niece").
+
+**Succession laws (format 1.36, 0.87.0).** `SuccessionLaw` says who should come next in an office: the rule, men or women first, the youngest age. `StateFunction.Law` keeps one with an office, or none. 1.10 follows it to find the next holder, 1.17 judges past successions by it.

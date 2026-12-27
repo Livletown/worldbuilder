@@ -54,7 +54,7 @@ public static partial class ExampleWorld
     // Two crowns, and who wore them.
     private static void AddOffices(MapEditor editor)
     {
-        Do(editor.Execute(new AddFunctionCommand(new StateFunction("fn-king", "st-valmere", "King of Valmere") { IsHeadOfState = true })));
+        Do(editor.Execute(new AddFunctionCommand(new StateFunction("fn-king", "st-valmere", "King of Valmere") { IsHeadOfState = true, Law = new SuccessionLaw() })));
         Do(editor.Execute(new AddFunctionCommand(new StateFunction("fn-prince", "st-estval", "Prince of Estval") { IsHeadOfState = true })));
         Do(editor.Execute(new AddHoldingCommand(new Holding("hd-1", "ch-1", "fn-king") { Start = 990, End = 1031 })));
         Do(editor.Execute(new AddHoldingCommand(new Holding("hd-2", "ch-3", "fn-king") { Start = 1031, End = 1060 })));

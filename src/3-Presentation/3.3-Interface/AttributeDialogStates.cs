@@ -88,7 +88,7 @@ public sealed partial class AttributeDialog
         row.Children.Add(colours);
         CheckBox named = new CheckBox { Content = "Overlord in its name", IsChecked = kind.NamedWithUpper };
         named.IsCheckedChanged += (sender, e) => kind.NamedWithUpper = named.IsChecked == true;
-        ToolTip.SetTip(named, "Its name on the map is in italic, with its overlord in brackets: Burgundy (France).");
+        ToolTip.SetTip(named, "Its name on the map is in italic, with its overlord in small letters under it: (France) under Burgundy.");
         row.Children.Add(named);
         return row;
     }
