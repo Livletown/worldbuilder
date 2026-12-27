@@ -6,6 +6,7 @@
 // copy of the attribute keeps the choice.
 
 using System.Collections.Generic;
+using System.Linq;
 using Worldbuilder.Model.Attributes;
 using Xunit;
 
@@ -113,11 +114,15 @@ public sealed class StateColoursTests
     public void The_name_says_the_overlord_only_when_the_kind_asks_for_it()
     {
         AttributeDefinition states = Realms(Kind("lk-v", LinkColouring.UpperShade, true), Kind("lk-sub", LinkColouring.UpperColour));
-        Assert.Equal("Burgundy (France)", StateColours.MapNameOf(states, states.FindState("st-burgundy")!, StateNameStyle.Default));
+        Assert.Equal("Burgundy\n(France)", StateColours.MapNameOf(states, states.FindState("st-burgundy")!, StateNameStyle.Default));
         Assert.True(StateColours.IsNamedWithUpper(states, states.FindState("st-burgundy")!));
         Assert.Equal("Dijon", StateColours.MapNameOf(states, states.FindState("st-dijon")!, StateNameStyle.Default));
         Assert.Equal("France", StateColours.MapNameOf(states, states.FindState("st-france")!, StateNameStyle.Default));
         Assert.False(StateColours.IsNamedWithUpper(states, states.FindState("st-france")!));
+
+        // A line break typed in a name makes no line of its own.
+        AttributeDefinition broken = states.WithStates(states.LinkKinds, states.States.Select(state => state.WithName(state.Name + "\nx")).ToList());
+        Assert.Equal("Burgundy x\n(France x)", StateColours.MapNameOf(broken, broken.FindState("st-burgundy")!, StateNameStyle.Default));
 
         List<PoliticalState> unnamed = new List<PoliticalState>();
         foreach (PoliticalState state in states.States)

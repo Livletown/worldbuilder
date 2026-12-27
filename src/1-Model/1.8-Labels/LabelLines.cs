@@ -6,6 +6,13 @@
 // text like any name, using the width and height worked out here; Split then
 // cuts the placed name into one name per line, each on its own path.
 //
+// A LOWER LINE IN BRACKETS IS SMALLER STILL (0.88.0): the overlord of a
+// vassal, "(France)" under "Burgundy". On the same line, it made the name
+// very long, so all of it had to be written small (the project owner's
+// remark, 27 December 2026). The brackets themselves tell which line it is,
+// so the text needs no hidden mark; an attribute's value that the user wrote
+// in brackets gets the small letters too, which does no harm.
+//
 // HOW HIGH: LabelPlacer gives a one-line name of font size S a room of
 // 2 x thickness = 2 S / SizePerThickness = 1.33 S. A block of lines is higher
 // than that; HeightRatio says how many times, and LabelPlacer then allows
@@ -23,6 +30,9 @@ public static class LabelLines
     /// <summary>The font size of the lines under the first, as a share of the first line's.</summary>
     public const double LowerLineSize = 0.75;
 
+    /// <summary>The same for a line in brackets, such as "(France)" under "Burgundy".</summary>
+    public const double BracketLineSize = 0.5;
+
     // The height one line takes, as a share of its font size (a little air between lines).
     private const double LineHeight = 1.1;
 
@@ -38,7 +48,7 @@ public static class LabelLines
         double widest = widthOfLine(lines[0]);
         for (int i = 1; i < lines.Length; i++)
         {
-            widest = Math.Max(widest, widthOfLine(lines[i]) * LowerLineSize);
+            widest = Math.Max(widest, widthOfLine(lines[i]) * SizeOf(lines, i));
         }
 
         return widest;
@@ -51,13 +61,31 @@ public static class LabelLines
     {
         ArgumentNullException.ThrowIfNull(text);
         double roomOfOneLine = 2 / LabelPlacer.SizePerThickness;
-        return Math.Max(1, HeightOf(text.Split('\n').Length) / roomOfOneLine);
+        return Math.Max(1, HeightOf(text.Split('\n')) / roomOfOneLine);
+    }
+
+    // The font size of a line, as a share of the first line's.
+    private static double SizeOf(string[] lines, int index)
+    {
+        if (index == 0)
+        {
+            return 1;
+        }
+
+        bool inBrackets = lines[index].StartsWith('(') && lines[index].EndsWith(')');
+        return inBrackets ? BracketLineSize : LowerLineSize;
     }
 
     // The height of a block of lines whose first line has size 1.
-    private static double HeightOf(int lineCount)
+    private static double HeightOf(string[] lines)
     {
-        return LineHeight * (1 + (LowerLineSize * (lineCount - 1)));
+        double height = 0;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            height += LineHeight * SizeOf(lines, i);
+        }
+
+        return height;
     }
 
     /// <summary>
@@ -78,10 +106,10 @@ public static class LabelLines
 
         double firstSize = label.Placement.Size;
         List<PlacedLabel> split = new List<PlacedLabel>();
-        double top = -HeightOf(lines.Length) * firstSize / 2;  // distance below the place found; negative is above
+        double top = -HeightOf(lines) * firstSize / 2;  // distance below the place found; negative is above
         for (int i = 0; i < lines.Length; i++)
         {
-            double size = i == 0 ? firstSize : firstSize * LowerLineSize;
+            double size = firstSize * SizeOf(lines, i);
             double middle = top + (size * LineHeight / 2);
             split.Add(new PlacedLabel(label.Key, lines[i], new LabelPlacement(MovedDown(label.Placement.Path, middle), size)));
             top += size * LineHeight;

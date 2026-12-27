@@ -34,8 +34,8 @@ A state has a [short and a long name](../5-world/states.md). **View** > **State 
 |---|---|
 | **Short** | France |
 | **Long** | Kingdom of France |
-| **Short overlord in brackets** | Burgundy (France) |
-| **Long overlord in brackets** | Burgundy (Kingdom of France) |
+| **Short overlord in brackets** | Burgundy, and under it (France) |
+| **Long overlord in brackets** | Burgundy, and under it (Kingdom of France) |
 
 The first two are for the state, the last two for its [overlord](../5-world/overlords.md). Exported pictures follow. The legend always writes short names.
 

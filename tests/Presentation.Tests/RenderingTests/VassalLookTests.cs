@@ -106,14 +106,20 @@ public sealed class VassalLookTests
             Assert.Equal(vassal && named, mode.IsItalicRegion(mode.RegionKeyOf(province.Id)!));
         }
 
-        List<string> texts = new List<string>();
+        Dictionary<string, double> sizes = new Dictionary<string, double>();
         foreach (PlacedLabel label in NameLabels.Place(shapes, mode, painter.Look))
         {
-            texts.Add(label.Text);
+            sizes[label.Key + " " + label.Text] = label.Placement.Size;
         }
 
-        Assert.Contains("FRANCE", texts);
-        Assert.Contains(named ? "BURGUNDY (FRANCE)" : "BURGUNDY", texts);
+        // The overlord is a line of its own under the name, in smaller letters.
+        Assert.Contains("s:st-france FRANCE", sizes.Keys);
+        Assert.Contains("s:st-burgundy BURGUNDY", sizes.Keys);
+        Assert.Equal(named, sizes.ContainsKey("s:st-burgundy (FRANCE)"));
+        if (named)
+        {
+            Assert.Equal(sizes["s:st-burgundy BURGUNDY"] * LabelLines.BracketLineSize, sizes["s:st-burgundy (FRANCE)"], 6);
+        }
     }
 
     [AvaloniaFact]
@@ -126,7 +132,8 @@ public sealed class VassalLookTests
         Assert.True(naming.IsItalicRegion("st-burgundy"));
         Assert.False(naming.IsItalicRegion("st-france"));
         List<PlacedLabel> labels = NameLabels.Place(shapes, naming, MapPainter.SubstateLookOf(MapLook.Default));
-        Assert.Contains(labels, label => label.Text == "Burgundy (France)");
+        Assert.Contains(labels, label => label.Text == "Burgundy");
+        Assert.Contains(labels, label => label.Key == "st-burgundy" && label.Text == "(France)");
     }
 
     [AvaloniaFact]
@@ -140,9 +147,13 @@ public sealed class VassalLookTests
         string svg = SvgMapWriter.Write(scene, ExportSettings.Default with { Format = ExportFormat.Svg, Width = 1200, ShowLegend = false }, null);
         System.Xml.Linq.XDocument.Parse(svg);
         Assert.Contains("<pattern id=\"wb-stripes", svg);
-        Assert.Contains("BURGUNDY (FRANCE)", svg);
-        int name = svg.IndexOf("BURGUNDY (FRANCE)", System.StringComparison.Ordinal);
-        Assert.Contains("font-style=\"italic\"", svg.Substring(svg.LastIndexOf("<text ", name, System.StringComparison.Ordinal), 200));
+        foreach (string line in new[] { ">BURGUNDY<", ">(FRANCE)<" })
+        {
+            int name = svg.IndexOf(line, System.StringComparison.Ordinal);
+            Assert.True(name > 0, line);
+            Assert.Contains("font-style=\"italic\"", svg.Substring(svg.LastIndexOf("<text ", name, System.StringComparison.Ordinal), 200));
+        }
+
         int france = svg.IndexOf(">FRANCE<", System.StringComparison.Ordinal);
         string franceText = svg.Substring(svg.LastIndexOf("<text ", france, System.StringComparison.Ordinal), 60);
         Assert.DoesNotContain("italic", franceText);

@@ -41,7 +41,7 @@ public enum LinkColouring
 /// <summary>
 /// A kind of link between two states, created by the user (see the file header).
 /// Example: <c>new LinkKind("lk-1", "Vassal", LinkColouring.UpperShade, true)</c>:
-/// under a blue France, Burgundy is light blue and named "Burgundy (France)".
+/// under a blue France, Burgundy is light blue and named "Burgundy", with "(France)" under it.
 /// </summary>
 public sealed class LinkKind
 {
@@ -83,7 +83,7 @@ public sealed class LinkKind
 
     /// <summary>
     /// True when the name of a state linked this way is written on the map
-    /// in italic, with its upper state in brackets: "Burgundy (France)".
+    /// in italic, with its upper state in brackets under it: "Burgundy", then "(France)".
     /// </summary>
     public bool NamedWithUpper { get; }
 

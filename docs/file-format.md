@@ -239,7 +239,7 @@ value is its own state, the smallest one it belongs to.
   own colour, striped with its upper state's) or `shade` (a lighter or
   darker shade of its upper state's colour); another word is kept and
   counts as its own colour. `namedWithUpper` (optional, `true` or left
-  out): its name on the map is in italic, with its upper state in brackets.
+  out): its name on the map is in italic, with its upper state in brackets under it.
 - `states`: each with a name and colour. Since 1.34 the name is the SHORT
   one ("France", "USSR"); `title` (optional, "Kingdom of") goes before it in
   the long name; `longName` (optional) is a long name written by hand, used

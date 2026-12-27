@@ -200,12 +200,13 @@ public sealed partial class NameLabels
             look.SizeFactor);
     }
 
-    // The text to write for a region. Only the substates' names (0.50.0) have
-    // several lines; a line break inside any other name is written as a space.
+    // The text to write for a region. Only two kinds of names have several
+    // lines: the substates' (0.50.0), and a vassal's with its overlord under it
+    // (0.88.0, in italic). A line break inside any other name becomes a space.
     private static string TextOf(IRegionNaming naming, string key, ProvinceMap map, MapLook look)
     {
         string text = naming.NameOfRegion(key, map, look.StateNames);
-        if (naming is not SubstateNaming)
+        if (naming is not SubstateNaming && !naming.IsItalicRegion(key))
         {
             text = text.Replace('\n', ' ');
         }

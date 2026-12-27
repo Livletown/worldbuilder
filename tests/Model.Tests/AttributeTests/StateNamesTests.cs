@@ -59,10 +59,10 @@ public sealed class StateNamesTests
     }
 
     [Theory]
-    [InlineData(StateNameForm.Short, StateNameForm.Short, "Burgundy (France)", "USSR")]
-    [InlineData(StateNameForm.Long, StateNameForm.Short, "Duchy of Burgundy (France)", "Union of Soviet Socialist Republics")]
-    [InlineData(StateNameForm.Short, StateNameForm.Long, "Burgundy (Kingdom of France)", "USSR")]
-    [InlineData(StateNameForm.Long, StateNameForm.Long, "Duchy of Burgundy (Kingdom of France)", "Union of Soviet Socialist Republics")]
+    [InlineData(StateNameForm.Short, StateNameForm.Short, "Burgundy\n(France)", "USSR")]
+    [InlineData(StateNameForm.Long, StateNameForm.Short, "Duchy of Burgundy\n(France)", "Union of Soviet Socialist Republics")]
+    [InlineData(StateNameForm.Short, StateNameForm.Long, "Burgundy\n(Kingdom of France)", "USSR")]
+    [InlineData(StateNameForm.Long, StateNameForm.Long, "Duchy of Burgundy\n(Kingdom of France)", "Union of Soviet Socialist Republics")]
     public void The_map_writes_the_names_chosen_for_the_state_and_its_overlord(StateNameForm own, StateNameForm overlord, string burgundy, string ussr)
     {
         AttributeDefinition states = Realms();

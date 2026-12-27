@@ -5,7 +5,7 @@
 // 1.33). Example, on "top states", with Burgundy a vassal of a blue France:
 //   - own colour with stripes: Burgundy's red, striped with France's blue;
 //   - shade: a slightly lighter blue;
-//   - named with its upper state: "Burgundy (France)", in italic.
+//   - named with its upper state: "Burgundy", and "(France)" under it, in italic.
 //
 // WHERE THE COLOURS APPLY: only where the state is shown INSTEAD of a state
 // above it, that is, when it lies deeper than the level of the map mode. On
@@ -115,21 +115,28 @@ public static class StateColours
 
     /// <summary>
     /// The name of a state as written on the map: "Burgundy", or
-    /// "Burgundy (France)" when its kind of link asks for its upper state.
+    /// "Burgundy" with "(France)" on a second line when its kind of link asks
+    /// for its upper state (subset 1.8, LabelLines.cs, writes that line small).
     /// The upper state is the one directly above, not the top one.
     /// </summary>
     /// <param name="states">The States attribute (as it is at the date shown).</param>
     /// <param name="state">The state.</param>
     /// <param name="style">Short or long names, for the state and for the one in brackets.</param>
-    /// <returns>The name; "" for a state without a name, whatever is above it.</returns>
+    /// <returns>The name, of one line or of two separated by "\n"; "" for a state without a name, whatever is above it.</returns>
     public static string MapNameOf(AttributeDefinition states, PoliticalState state, StateNameStyle style)
     {
         ArgumentNullException.ThrowIfNull(states);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(style);
-        string name = state.NameIn(style.Own);
-        string upperName = IsNamedWithUpper(states, state) ? states.FindState(state.UpperId!)!.NameIn(style.Overlord).Trim() : "";
-        return name.Trim().Length == 0 || upperName.Length == 0 ? name : name + " (" + upperName + ")";
+        string name = OnOneLine(state.NameIn(style.Own));
+        string upperName = IsNamedWithUpper(states, state) ? OnOneLine(states.FindState(state.UpperId!)!.NameIn(style.Overlord)).Trim() : "";
+        return name.Trim().Length == 0 || upperName.Length == 0 ? name : name + "\n(" + upperName + ")";
+    }
+
+    // A line break typed inside a name would make a line of its own: it becomes a space.
+    private static string OnOneLine(string name)
+    {
+        return name.Replace('\r', ' ').Replace('\n', ' ');
     }
 
     // How the state is coloured on this level: as its kind says when it lies

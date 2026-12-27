@@ -115,7 +115,11 @@ public static class SubstateNames
         ArgumentNullException.ThrowIfNull(modeKey);
         ArgumentNullException.ThrowIfNull(attributeIds);
         List<string> lines = new List<string>();
-        AddLine(lines, StateColours.MapNameOf(states, state, names));  // "Burgundy (France)" when its kind of link asks for it
+        foreach (string line in StateColours.MapNameOf(states, state, names).Split('\n'))
+        {
+            AddLine(lines, line);  // "Burgundy", then "(France)" when its kind of link asks for it
+        }
+
         AttributeDefinition? shown = FunctionMapModes.StateAttributeOf(modeKey, book);
         if (shown != null)
         {
