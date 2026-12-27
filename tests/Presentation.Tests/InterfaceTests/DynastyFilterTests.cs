@@ -1,9 +1,9 @@
 // DynastyFilterTests.cs
 //
 // WHAT: the filter of the Characters window by several dynasties
-// (DynastyFilterButton) and by age (AgeFilterLine), in the real window, on
-// the small family of CharacterSelectionTests. A picture is saved for the
-// project owner.
+// (DynastyFilterButton), in the real window, on the small family of
+// CharacterSelectionTests. A picture is saved for the project owner. The
+// ages are tested in AgeFilterTests.cs.
 
 using System.Collections.Generic;
 using System.Linq;
@@ -19,7 +19,6 @@ using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
-using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Interface;
 using Xunit;
 
@@ -75,12 +74,17 @@ public sealed class DynastyFilterTests
             search.Text = "VAL";
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(new[] { "No dynasty", "Valois (1 member)" }, Lines(box).Select(NameOf));
-            Tick(characters, "Valois (1 member)");
-            Assert.Equal(new[] { "ln-capet", "ln-valois" }, Chooser(characters).LineageIds);
-            box = OpenBox(characters);
-            Assert.Equal("VAL", search.Text);
-            search.Text = "";
+            Lines(box)[1].IsChecked = true;
             Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new[] { "ln-capet", "ln-valois" }, Chooser(characters).LineageIds);
+            search.Text = "zzz";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Contains(box.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "No dynasty has this name." && text.IsVisible);
+
+            // Closed and opened again: every dynasty is there, with its tick.
+            CloseBox(characters);
+            box = OpenBox(characters);
+            Assert.Equal("", search.Text);
             Assert.Equal(new[] { "Capet (3 members)", "Valois (1 member)" }, Lines(box).Where(line => line.IsChecked == true).Select(NameOf));
 
             Button untick = box.GetLogicalDescendants().OfType<Button>().Single(button => button.Content as string == "Untick all");
@@ -93,68 +97,31 @@ public sealed class DynastyFilterTests
     }
 
     [AvaloniaFact]
-    public void Ages_are_counted_at_the_date_asked_for_or_shown()
+    public void Hundreds_of_dynasties_keep_their_ticks_while_the_list_scrolls()
     {
         CharacterSelectionTests.WithWindow(null, (editor, characters) =>
         {
-            // Odo: born 1010, dies 1070. Hugh: born 1040. The others: no birth number, so no age.
-            editor.Execute(new ChangeCharacterCommand(editor.Characters.Find("odo")! with { Death = new CharacterDate(1070, "") }));
-            editor.Execute(new ChangeCharacterCommand(editor.Characters.Find("hugh")! with { Birth = new CharacterDate(1040, "") }));
-            editor.Execute(new AddDateCommand(new HistoryDate("dt-1060", "Year 1060", 1060)));
-            editor.Execute(new AddDateCommand(new HistoryDate("dt-1075", "Year 1075", 1075)));
-            Dispatcher.UIThread.RunJobs();
+            for (int i = 100; i < 400; i++)
+            {
+                editor.Execute(new AddLineageCommand(new Lineage("ln-" + i, "House " + i, new MapColour(1, 2, 3))));
+            }
 
-            // No date shown: ages cannot be told, nothing is left out, and it is said.
-            Type(characters, "youngest", "18");
-            Assert.Equal(6, CharacterSelectionTests.Shown(characters).Length);
-            Assert.Contains("No date is shown on the map: choose one beside Alive.", CharactersWindowTests.Texts(characters));
-
-            editor.ShowDate("dt-1060");
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(new[] { "hugh", "odo" }, CharacterSelectionTests.Shown(characters));
-            Assert.Contains(CharactersWindowTests.Texts(characters), text => text.EndsWith("ages at 1060"));
-            Type(characters, "oldest", "20");  // included
-            Assert.Equal(new[] { "hugh" }, CharacterSelectionTests.Shown(characters));
-            Type(characters, "youngest", "21");
-            Assert.Empty(CharacterSelectionTests.Shown(characters));
-            Assert.Contains("The first age is above the second: nobody fits.", CharactersWindowTests.Texts(characters));
-
-            // Another date: Odo is dead by then, although he would be 65.
-            Type(characters, "oldest", "");
-            editor.ShowDate("dt-1075");
+            Tick(characters, "House 100 (0 members)");
+            Control box = OpenBox(characters);
+            Assert.True(Lines(box).Count < 50, "Only the lines in sight are made.");
+            ScrollViewer scroll = box.GetVisualDescendants().OfType<ScrollViewer>().Single(found => found.Content is ItemsControl);
+            scroll.ScrollToEnd();
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(new[] { "hugh" }, CharacterSelectionTests.Shown(characters));
-
-            // The date of the "Alive" line comes first.
-            CharacterSelectionTests.AliveBox(characters).SelectedIndex = 3;  // at Year 1060
+            Assert.Contains(Lines(box), line => NameOf(line) == "House 399 (0 members)");
+            Assert.DoesNotContain(Lines(box), line => line.IsChecked == true);
+            scroll.ScrollToHome();
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(new[] { "odo" }, CharacterSelectionTests.Shown(characters));
-            Type(characters, "youngest", "old");
-            Assert.Contains("Not a number: no limit there.", CharactersWindowTests.Texts(characters));
-            CharactersWindowTests.Press(characters, "Clear");
-            Assert.Equal("", CharactersWindowTests.FindBox(characters, "youngest").Text);
-            Assert.Equal(6, CharacterSelectionTests.Shown(characters).Length);
+            Assert.Equal("House 100 (0 members)", NameOf(Lines(box).Single(line => line.IsChecked == true)));
         });
     }
 
-    [AvaloniaFact]
-    public void The_person_selected_leaves_when_the_date_moves_past_the_ages_asked_for()
-    {
-        CharacterSelectionTests.WithWindow(null, (editor, characters) =>
-        {
-            editor.Execute(new AddDateCommand(new HistoryDate("dt-1020", "Year 1020", 1020)));
-            editor.Execute(new AddDateCommand(new HistoryDate("dt-1060", "Year 1060", 1060)));
-            editor.ShowDate("dt-1020");
-            Dispatcher.UIThread.RunJobs();
-            Type(characters, "oldest", "12");
-            CharacterSelectionTests.Click(characters, "odo", RawInputModifiers.None);
-            editor.ShowDate("dt-1060");
-            Dispatcher.UIThread.RunJobs();
-            Assert.Empty(CharacterSelectionTests.Shown(characters));  // Odo is 50 now
-        });
-    }
-
-    // Two pictures for the project owner (artifacts/visual-tests).
+    // A picture for the project owner (artifacts/visual-tests).
     [AvaloniaFact]
     public void A_picture_of_the_filter_is_saved()
     {
@@ -164,9 +131,9 @@ public sealed class DynastyFilterTests
             editor.Execute(new ChangeCharacterCommand(editor.Characters.Find("emil")! with { Birth = new CharacterDate(1038, "") }));
             CharacterSelectionTests.Browser(characters).GetLogicalDescendants().OfType<Expander>().First().IsExpanded = true;
             CharacterSelectionTests.AliveBox(characters).SelectedIndex = 2;
-            Type(characters, "a year, such as 1066", "1066");
-            Type(characters, "youngest", "18");
-            Type(characters, "oldest", "60");
+            AgeFilterTests.Type(characters, "a year, such as 1066", "1066");
+            AgeFilterTests.Type(characters, "youngest", "18");
+            AgeFilterTests.Type(characters, "oldest", "60");
             Tick(characters, "Capet (3 members)");
             Tick(characters, "Valois (1 member)");
             OpenBox(characters);
@@ -196,10 +163,7 @@ public sealed class DynastyFilterTests
     {
         Lines(OpenBox(window)).Single(line => NameOf(line) == name).IsChecked = ticked;
         Dispatcher.UIThread.RunJobs();
-
-        // Closed again: the next click would only close the box, as in the real app.
-        Chooser(window).GetLogicalDescendants().OfType<DropDownButton>().Single().Flyout!.Hide();
-        Dispatcher.UIThread.RunJobs();
+        CloseBox(window);  // else the next click would only close the box, as in the real app
     }
 
     // Emil becomes a Valois; the Bourbons have nobody.
@@ -231,6 +195,12 @@ public sealed class DynastyFilterTests
         return Assert.IsAssignableFrom<Control>(flyout.Content);
     }
 
+    private static void CloseBox(Window window)
+    {
+        Chooser(window).GetLogicalDescendants().OfType<DropDownButton>().Single().Flyout!.Hide();
+        Dispatcher.UIThread.RunJobs();
+    }
+
     private static List<CheckBox> Lines(Control box)
     {
         return box.GetVisualDescendants().OfType<CheckBox>().Where(line => line.IsEffectivelyVisible).ToList();
@@ -255,11 +225,5 @@ public sealed class DynastyFilterTests
     private static string Words(Window window)
     {
         return ((TextBlock)Chooser(window).GetLogicalDescendants().OfType<DropDownButton>().Single().Content!).Text!;
-    }
-
-    private static void Type(Window window, string placeholder, string text)
-    {
-        CharactersWindowTests.FindBox(window, placeholder).Text = text;
-        Dispatcher.UIThread.RunJobs();
     }
 }

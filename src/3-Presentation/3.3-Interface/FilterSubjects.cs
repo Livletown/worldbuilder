@@ -53,7 +53,7 @@ public sealed record FilterChoices
     /// <summary>The number at which attribute values are read, or null for any value ever held.</summary>
     public double? ValuesAt { get; init; }
 
-    /// <summary>True when an age is asked for, and ages can be told.</summary>
+    /// <summary>True when an age is asked for, and ages can be told: the same rule as in CharacterFilter (subset 1.9), change both together.</summary>
     public bool LimitsAge
     {
         get { return AgesAt != null && (YoungestAge != null || OldestAge != null); }

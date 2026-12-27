@@ -6,8 +6,9 @@
 // The rule itself is CharacterFilter (subset 1.9).
 //
 // AT WHICH DATE: ages are counted at the date of the "Alive" line, else at
-// the date shown in the main window (ObjectFilterPanel.AgesAt), the same
-// date as the "alive, 34" of each row. When there is none, or when what was
+// the date shown in the main window, or, when choosing who holds a function,
+// when the new holder starts (ObjectFilterPanel.AgesAt). It is the same date
+// as the "alive, 34" of each row, and it is written under the list. When there is none, or when what was
 // typed cannot be used, a sentence says so.
 
 using System;
@@ -29,7 +30,7 @@ public sealed class AgeFilterLine : UserControl
     /// <summary>Creates the line, asking for nothing at first.</summary>
     public AgeFilterLine()
     {
-        string tip = "Keeps the living of these ages, both included, at the date chosen beside Alive, or else at the date shown in the main window. People without a birth number have no age: they are left out.";
+        string tip = "Keeps the living of these ages, both included, at the date written under the list: the one chosen beside Alive, or else the one the list starts from. People without a birth number have no age: they are left out.";
         WrapPanel line = new WrapPanel { Orientation = Orientation.Horizontal };
         line.Children.Add(new TextBlock { Text = "Age", VerticalAlignment = VerticalAlignment.Center });
         line.Children.Add(youngestBox);

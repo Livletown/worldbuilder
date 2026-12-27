@@ -299,7 +299,7 @@ public sealed class CharacterSelectionTests
             // Any number typed; a mistake keeps everyone and says so.
             Choose(alive, 2);
             Assert.Equal(6, Shown(characters).Length);
-            Assert.Contains("Type a number: nothing is left out until then.", CharactersWindowTests.Texts(characters));
+            Assert.Contains("Type a number: this line leaves nothing out until then.", CharactersWindowTests.Texts(characters));
             TextBox number = CharactersWindowTests.FindBox(characters, "a year, such as 1066");
             Assert.True(number.IsVisible);
             number.Text = "1050";
@@ -310,11 +310,11 @@ public sealed class CharacterSelectionTests
             number.Text = "105o";
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(6, Shown(characters).Length);
-            Assert.Contains("Not a number: nothing is left out.", CharactersWindowTests.Texts(characters));
+            Assert.Contains("Not a number: this line leaves nothing out.", CharactersWindowTests.Texts(characters));
 
             // The date shown is followed when it changes.
             Choose(alive, 1);
-            Assert.Contains("No date is shown on the map: nothing is left out.", CharactersWindowTests.Texts(characters));
+            Assert.Contains("No date is shown on the map: this line leaves nothing out.", CharactersWindowTests.Texts(characters));
             editor.ShowDate("dt-1020");
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(new[] { "odo" }, Shown(characters));

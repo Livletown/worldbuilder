@@ -1,6 +1,6 @@
 // CharacterFilter.cs (subset 1.9 Characters)
 //
-// WHAT: which characters a list keeps, by family, by date and by attributes:
+// WHAT: which characters a list keeps, by family, by date, by age and by attributes:
 //   - the family: everyone, or the people of any of the chosen lineages
 //     (NoLineage adds the people without one); WithSpouses also keeps the
 //     husbands and wives, of the chosen lineages' people, who have no
@@ -69,6 +69,7 @@ public sealed record CharacterFilter
         get { return LineageIds.Count == 0 && !NoLineage && AliveAt == null && !LimitsAge && Conditions.Count == 0; }
     }
 
+    // The same rule as FilterChoices.LimitsAge (subset 3.3): change both together.
     private bool LimitsAge
     {
         get { return AgesAt != null && (YoungestAge != null || OldestAge != null); }

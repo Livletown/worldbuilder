@@ -33,6 +33,7 @@ public sealed class DynastyFilterButton : UserControl
     private readonly TextBox search = new TextBox { PlaceholderText = "Find a dynasty..." };
     private readonly CheckBox noDynasty = new CheckBox { Content = "No dynasty" };
     private readonly ItemsControl list = new ItemsControl();
+    private readonly TextBlock noMatch = new TextBlock { Text = "No dynasty has this name.", IsVisible = false };
     private readonly Button untickAll = new Button { Content = "Untick all" };
     private readonly HashSet<string> ticked = new HashSet<string>(StringComparer.Ordinal);  // the IDs of the lineages chosen
     private List<ObjectRow> dynasties = new List<ObjectRow>();  // every lineage of the map, by name
@@ -55,8 +56,11 @@ public sealed class DynastyFilterButton : UserControl
         box.Children.Add(search);
         box.Children.Add(noDynasty);
         box.Children.Add(new ScrollViewer { Content = list, MaxHeight = 300 });
+        box.Children.Add(noMatch);
         box.Children.Add(untickAll);
-        DropDownButton button = new DropDownButton { Content = summary, Flyout = new Flyout { Content = box, Placement = PlacementMode.BottomEdgeAlignedLeft } };
+        Flyout flyout = new Flyout { Content = box, Placement = PlacementMode.BottomEdgeAlignedLeft };
+        flyout.Closed += (sender, e) => search.Text = "";  // opened again, it shows every dynasty, the ticked ones too
+        DropDownButton button = new DropDownButton { Content = summary, Flyout = flyout };
         ToolTip.SetTip(button, "Keeps the people of the dynasties you tick. Nothing ticked: everyone.");
         Content = button;
         ShowSummary();
@@ -163,7 +167,9 @@ public sealed class DynastyFilterButton : UserControl
     private void ShowLines()
     {
         string wanted = (search.Text ?? "").Trim();
-        list.ItemsSource = dynasties.FindAll(row => row.Name.Contains(wanted, StringComparison.CurrentCultureIgnoreCase));
+        List<ObjectRow> found = dynasties.FindAll(row => row.Name.Contains(wanted, StringComparison.CurrentCultureIgnoreCase));
+        list.ItemsSource = found;
+        noMatch.IsVisible = found.Count == 0 && wanted.Length > 0;
     }
 
     private void Tell()
