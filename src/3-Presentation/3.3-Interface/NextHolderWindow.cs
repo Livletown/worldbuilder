@@ -73,7 +73,7 @@ public sealed partial class NextHolderWindow : Window
         Content = MakeContent();
         drawButton.Click += (sender, e) => DrawAgain();
         appointButton.Click += (sender, e) => Appoint();
-        KeyDown += OnUndoKeys;               // NextHolderWindowAppoint.cs
+        UndoKeys.Listen(this, session, status);
         Activated += (sender, e) => ReadPresetNames();  // NextHolderWindowLaw.cs
         line.SelectionChanged += (sender, e) => appointButton.IsEnabled = line.SelectedItem != null;
     }
@@ -166,6 +166,7 @@ public sealed partial class NextHolderWindow : Window
         CharacterBook book = session.Editor.Characters;
         StateFunction? office = book.FindFunction(officeId);
         Title = "Next holder" + (office == null ? "" : ": " + office.ShownName);
+        ReadLaw(office);  // NextHolderWindowLaw.cs
         if (session.Editor.ChangeCount != changesAtResult)
         {
             resultText.Text = "";  // the appointment was undone, or something else was done since
@@ -200,7 +201,7 @@ public sealed partial class NextHolderWindow : Window
     private List<Heir> FindHeirs(CharacterBook book, Vacancy vacancy)
     {
         SeededRandom random = new SeededRandom(seed);
-        SuccessionLaw law = LawChosen();
+        SuccessionLaw law = lawBoxes.Law;
         List<Character> people = NextHolder.LineOf(book, vacancy, law, random);
         List<Heir> heirs = new List<Heir>();
         for (int i = 0; i < people.Count && i < MostLines; i++)

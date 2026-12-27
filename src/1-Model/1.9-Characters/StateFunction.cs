@@ -13,7 +13,9 @@
 //     choice A5b: one function per state is marked "head of state"). The
 //     "Rulers" map modes show its holders;
 //   - Parliament: how its parliament view looks (format 1.24,
-//     ParliamentLook.cs), useful for a function of several seats.
+//     ParliamentLook.cs), useful for a function of several seats;
+//   - Law: its law of succession (format 1.36, SuccessionLaw.cs), or none.
+//     "Next holder" starts from it, and "Succession risks" judges by it.
 //
 // WHY EACH STATE HAS ITS OWN FUNCTIONS (the project owner's choice A5):
 // there is no shared list; "Hand of the King" of Runios and "Hand of the
@@ -31,6 +33,7 @@
 // kept this list unchanged) is kept as it is and simply not used.
 
 using System;
+using System.Collections.Generic;
 using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Model.Characters;
@@ -41,6 +44,9 @@ namespace Worldbuilder.Model.Characters;
 /// </summary>
 public sealed record StateFunction
 {
+    // The field's name in map files (SuccessionJson.cs): a law that this app cannot read is kept under it in Extras.
+    private const string LawField = "succession";
+
     private readonly string name = "";
     private readonly int seats = 1;
     private readonly ParliamentLook parliament = ParliamentLook.Default;
@@ -123,8 +129,30 @@ public sealed record StateFunction
         }
     }
 
+    /// <summary>
+    /// Its law of succession (format 1.36), the same for all of history; null
+    /// until the user chooses one.
+    /// </summary>
+    public SuccessionLaw? Law { get; init; }
+
     /// <summary>Fields written by a newer app version, kept unchanged.</summary>
     public ExtraFields Extras { get; init; } = ExtraFields.None;
+
+    /// <summary>True when the file holds a law that only a newer version of the app knows (it is kept, not followed).</summary>
+    public bool HasNewerLaw
+    {
+        get { return Law == null && Extras.TryGet(LawField, out _); }
+    }
+
+    /// <summary>A copy with another law, which also replaces the law of a newer version of the app.</summary>
+    /// <param name="law">The law, or null for none.</param>
+    /// <returns>The copy.</returns>
+    public StateFunction WithLaw(SuccessionLaw? law)
+    {
+        List<KeyValuePair<string, string>> kept = new List<KeyValuePair<string, string>>(Extras.All);
+        kept.RemoveAll(field => field.Key == LawField);
+        return this with { Law = law, Extras = kept.Count == Extras.Count ? Extras : new ExtraFields(kept) };
+    }
 
     /// <summary>The name to show: the name, or "(no name)".</summary>
     public string ShownName

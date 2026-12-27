@@ -1,83 +1,72 @@
 // NextHolderWindowLaw.cs (subset 3.3 Interface)
 //
 // WHAT: the part of the Next holder window ("partial class") with the choices:
-// the law of succession (SuccessionLaw.cs, subset 1.10), and how long new
-// people live and what they are called. Each change shows the new line of
-// succession at once.
+// the law of succession (SuccessionLawBoxes.cs), and how long new people live
+// and what they are called. Each change shows the new line of succession at once.
 //
-// THE YOUNGEST AGE follows the rule until the user types one: a child may
-// inherit (0), but is neither elected nor the eldest of a dynasty (the age at
-// which people of the chosen preset marry, 16 for Medieval).
-//
-// Boxes that the chosen rule does not use are greyed out.
+// THE LAW OF THE OFFICE (format 1.36): the boxes start on the law saved with the
+// office. Another choice is only tried out, until "Save this law": a king may be
+// chosen once against the law without changing the law.
 
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Media;
+using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Generators;
+using Worldbuilder.Model.MapDocument;
 
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The choices of the Next holder window (see the file header).</summary>
 public sealed partial class NextHolderWindow
 {
-    // The words of each choice, in the order of the enums SuccessionRule and
-    // SuccessionSexes; the Succession risks window uses them too.
-    internal static readonly string[] RuleWords =
-    {
-        "Eldest child", "Youngest child", "Closest relative", "Brothers and sisters first",
-        "Eldest of the dynasty", "Elected in the dynasty", "Elected among everyone", "Someone new",
-    };
-
-    internal static readonly string[] SexWords = { "Men and women alike", "Men first", "Men only", "Women first", "Women only" };
-
-    private const string RuleHelp =
-        "Eldest child: the eldest and their line, then the next child, then brothers and sisters, uncles and aunts, and so on.\n"
-        + "Youngest child: the same, the youngest first.\n"
-        + "Closest relative: the fewest steps away in the family tree.\n"
-        + "Brothers and sisters first: the holder's generation, then their children's.\n"
-        + "Eldest of the dynasty: its oldest living member.\n"
-        + "Elected: drawn at random, in the dynasty or among everyone on the map.\n"
-        + "Someone new: always a new person, without family.";
-
-    private readonly ComboBox ruleBox = new ComboBox { ItemsSource = RuleWords, SelectedIndex = 0, Width = 230 };
-    private readonly ComboBox sexBox = new ComboBox { ItemsSource = SexWords, SelectedIndex = (int)new SuccessionLaw().Sexes, Width = 230 };
-    private readonly NumericUpDown ageBox = new NumericUpDown { Minimum = 0, Maximum = 10000, Value = 0, Increment = 1, FormatString = "0", Width = 110 };
-    private readonly CheckBox wedlockBox = new CheckBox { Content = "Born out of wedlock too" };
-    private readonly CheckBox adoptedBox = new CheckBox { Content = "Adopted children too", IsChecked = new SuccessionLaw().Adopted };
     private readonly ComboBox presetBox = new ComboBox { Width = 230 };
-    private bool ageTyped;       // the user chose an age: it stays when the rule changes
-    private bool settingTheAge;  // true while the app fills the box itself
+    private readonly TextBlock lawText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, Opacity = 0.8 };
+    private readonly Button saveLawButton = new Button { Content = "Save this law" };
+    private SuccessionLawBoxes lawBoxes = null!;  // made with the window's content, before anything reads it
+    private string? lawOfficeId;     // the office whose law was last put in the boxes
+    private SuccessionLaw? lawRead;  // that law
 
-    /// <summary>The list of rules (for tests).</summary>
-    internal ComboBox RuleBox
+    /// <summary>The boxes of the law (for tests).</summary>
+    internal SuccessionLawBoxes LawBoxes
     {
-        get { return ruleBox; }
+        get { return lawBoxes; }
     }
 
-    /// <summary>The list "Who" (for tests).</summary>
-    internal ComboBox SexBox
+    // Puts the law of the office in the boxes when the office or its saved law is another one.
+    // A law taken away leaves the boxes as they are.
+    private void ReadLaw(StateFunction? office)
     {
-        get { return sexBox; }
-    }
-
-    /// <summary>The box "Youngest age" (for tests).</summary>
-    internal NumericUpDown AgeBox
-    {
-        get { return ageBox; }
-    }
-
-    private SuccessionLaw LawChosen()
-    {
-        return new SuccessionLaw
+        if (office != null && (office.Id != lawOfficeId || (office.Law != null && office.Law != lawRead)))
         {
-            Rule = (SuccessionRule)ruleBox.SelectedIndex,
-            Sexes = (SuccessionSexes)sexBox.SelectedIndex,
-            OutOfWedlock = wedlockBox.IsChecked == true,
-            Adopted = adoptedBox.IsChecked == true,
-            YoungestAge = (int)(ageBox.Value ?? 0),
-        };
+            lawBoxes.Show(office.Law);
+        }
+
+        lawOfficeId = office?.Id;
+        lawRead = office?.Law;
+        saveLawButton.IsEnabled = office != null && office.Law != lawBoxes.Law;
+        if (office == null)
+        {
+            lawText.Text = "";
+        }
+        else if (office.Law == null)
+        {
+            lawText.Text = "This office has no law of its own yet.";
+        }
+        else
+        {
+            lawText.Text = office.Law == lawBoxes.Law ? "This is the law of the office." : "Tried out. The law of the office: " + LawWords.Of(office.Law) + ".";
+        }
+    }
+
+    // "Save this law": the refresh that follows the change says so.
+    private void SaveLaw()
+    {
+        SetSuccessionLawCommand command = new SetSuccessionLawCommand(new[] { officeId }, lawBoxes.Law);
+        CommandResult result = session.Editor.Execute(command);
+        status(command.Name + ": " + (result.WasDone ? "done (Ctrl+Z to undo)." : result.RefusalReason));
     }
 
     private NewPeople NewPeopleChosen()
@@ -93,30 +82,23 @@ public sealed partial class NextHolderWindow
     private Control MakeLawArea()
     {
         ReadPresetNames();
-        ruleBox.SelectionChanged += (sender, e) => OnLawChanged();
-        sexBox.SelectionChanged += (sender, e) => OnLawChanged();
-        presetBox.SelectionChanged += (sender, e) => OnLawChanged();
-        wedlockBox.IsCheckedChanged += (sender, e) => OnLawChanged();
-        adoptedBox.IsCheckedChanged += (sender, e) => OnLawChanged();
-        ageBox.ValueChanged += (sender, e) =>
+        lawBoxes = new SuccessionLawBoxes(() => PresetChosen().Checked().MarriageAgeMin);
+        lawBoxes.Changed += (sender, e) => OnLawChanged();
+        presetBox.SelectionChanged += (sender, e) =>
         {
-            if (!settingTheAge)
-            {
-                ageTyped = true;
-                OnLawChanged();
-            }
+            lawBoxes.FollowRule();
+            OnLawChanged();
         };
+        saveLawButton.Click += (sender, e) => SaveLaw();
+        ToolTip.SetTip(saveLawButton, "Keeps this law with the office. Succession risks judges its holders by it.");
 
         StackPanel area = new StackPanel { Spacing = 6 };
-        area.Children.Add(LineageNumbersPanel.Line("Succession", ruleBox, RuleHelp));
-        area.Children.Add(LineageNumbersPanel.Line("Who", sexBox,
-            "Men first: a son comes before every daughter, even an elder one. Men only: neither women nor those related through them. The same for women.\n"
-            + "In a dynasty or an election, only the person counts, not their ancestors: with Men first, a woman comes only when no man can."));
-        area.Children.Add(LineageNumbersPanel.Line("Youngest age", ageBox, "How old one must be to take the office. 0: a baby may."));
-        StackPanel ticks = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        ticks.Children.Add(wedlockBox);
-        ticks.Children.Add(adoptedBox);
-        area.Children.Add(ticks);
+        area.Children.Add(lawBoxes);
+        DockPanel saved = new DockPanel();
+        DockPanel.SetDock(saveLawButton, Dock.Right);
+        saved.Children.Add(saveLawButton);
+        saved.Children.Add(lawText);
+        area.Children.Add(saved);
         area.Children.Add(LineageNumbersPanel.Line("New people live like", presetBox,
             "The numbers of a preset of Generate families: how long people live, at what age they have children."));
 
@@ -125,7 +107,6 @@ public sealed partial class NextHolderWindow
         session.Names.Changed += namesChanged;
         Closed += (sender, e) => session.Names.Changed -= namesChanged;
         area.Children.Add(new NameListChooser(session.Names) { Width = 430, HorizontalAlignment = HorizontalAlignment.Left });
-        EnableWhatCounts();
         return area;
     }
 
@@ -145,23 +126,7 @@ public sealed partial class NextHolderWindow
 
     private void OnLawChanged()
     {
-        SuccessionLaw law = LawChosen();
-        if (!ageTyped)
-        {
-            settingTheAge = true;
-            ageBox.Value = law.FollowsBlood ? 0 : PresetChosen().Checked().MarriageAgeMin;
-            settingTheAge = false;
-        }
-
-        EnableWhatCounts();
         line.SelectedItem = null;  // the first in line of the new law
         Refresh();
-    }
-
-    private void EnableWhatCounts()
-    {
-        SuccessionLaw law = LawChosen();
-        wedlockBox.IsEnabled = law.FollowsBlood || law.FollowsDynasty;
-        adoptedBox.IsEnabled = law.FollowsBlood;
     }
 }

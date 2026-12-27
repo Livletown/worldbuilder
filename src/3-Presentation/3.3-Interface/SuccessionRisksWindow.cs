@@ -1,14 +1,15 @@
 // SuccessionRisksWindow.cs (subset 3.3 Interface)
 //
 // WHAT: the "Succession risks" window (World menu, 0.85.0, the project owner's
-// request): the foreign inheritances and succession crises of the whole map.
-//   - at the top, which successions to look at and under which law
-//     (SuccessionRisksWindowChoices.cs);
+// request): the foreign inheritances and succession crises among the
+// successions that are on the map.
+//   - at the top, which offices and warnings, and the law of the offices that
+//     have none of their own (SuccessionRisksWindowChoices.cs);
 //   - the list: one box per succession with a warning, each warning a line;
-//   - under it, the line of succession of the one selected, and two buttons to
-//     see its office: the family tree of its holders, or the Offices window.
-// The finding is done by SuccessionCheck.cs (subset 1.17). This window only
-// shows: it changes nothing on the map, so it needs no undo keys.
+//   - under it, the law and the line of succession of the one selected, and
+//     three buttons for its office: the family tree of its holders, the
+//     Offices window, and its succession law (SuccessionRisksWindowSelected.cs).
+// The finding is done by SuccessionCheck.cs (subset 1.17).
 //
 // WHY THE SEARCH RUNS BESIDE THE APP (Task.Run): a history of 2,000 reigns in one
 // family of 4,000 people takes about 16 s, and the window looks again after
@@ -26,6 +27,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.SuccessionRisks;
 using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Look;
@@ -39,12 +41,12 @@ public sealed partial class SuccessionRisksWindow : Window
     private const int MostHeirs = 5;
 
     // What a search reads.
-    private sealed record Question(CharacterBook Book, TimedAttributes Timed, CheckChoices Choices, double? Year)
+    private sealed record Question(CharacterBook Book, TimedAttributes Timed, CheckChoices Choices)
     {
         // True when the answer would be the same: painting provinces, for example, changes nothing here.
         public bool HasSameAnswerAs(Question other)
         {
-            return ReferenceEquals(Book, other.Book) && Choices == other.Choices && Year == other.Year && Realms.AreSame(Timed, other.Timed);
+            return ReferenceEquals(Book, other.Book) && Choices == other.Choices && Realms.AreSame(Timed, other.Timed);
         }
     }
 
@@ -55,6 +57,7 @@ public sealed partial class SuccessionRisksWindow : Window
     private readonly TextBlock lineText = new TextBlock { TextWrapping = TextWrapping.Wrap, MinHeight = 40 };
     private readonly Button treeButton = new Button { Content = "See succession", IsEnabled = false };
     private readonly Button officesButton = new Button { Content = "Offices...", IsEnabled = false };
+    private readonly Button lawButton = new Button { Content = "Succession law...", IsEnabled = false };
     private List<Succession> found = new List<Succession>();
     private Question? answered;  // the question whose result is shown
     private Question? asked;     // the question of the search under way, or of the last one
@@ -75,6 +78,8 @@ public sealed partial class SuccessionRisksWindow : Window
         list.SelectionChanged += (sender, e) => ShowSelected();
         treeButton.Click += (sender, e) => SeeSuccession();
         officesButton.Click += (sender, e) => OpenOffices();
+        lawButton.Click += async (sender, e) => await SetLawAsync();
+        UndoKeys.Listen(this, session, status);
         Closed += (sender, e) => running?.Cancel();
     }
 
@@ -125,8 +130,7 @@ public sealed partial class SuccessionRisksWindow : Window
     // Looks again, unless nothing that counts has changed.
     private void Refresh()
     {
-        FollowDateShown();  // SuccessionRisksWindowChoices.cs
-        Question question = new Question(session.Editor.Characters, session.Editor.Timed, ChoicesNow(), YearChosen());
+        Question question = new Question(session.Editor.Characters, session.Editor.Timed, ChoicesNow());
         if (asked != null && question.HasSameAnswerAs(asked))
         {
             return;
@@ -144,9 +148,7 @@ public sealed partial class SuccessionRisksWindow : Window
         List<Succession> result;
         try
         {
-            result = await Task.Run(() => question.Year == null
-                ? SuccessionCheck.InHistory(question.Book, question.Timed, question.Choices, stop)
-                : SuccessionCheck.InYear(question.Book, question.Timed, question.Choices, question.Year.Value, stop), stop);
+            result = await Task.Run(() => SuccessionCheck.Of(question.Book, question.Timed, question.Choices, stop), stop);
         }
         catch (OperationCanceledException)
         {
@@ -187,7 +189,7 @@ public sealed partial class SuccessionRisksWindow : Window
         List<Succession> shown = found.FindAll(one => WarningsWanted(one).Count > 0);
         list.ItemsSource = shown;
         list.SelectedIndex = before == null ? -1 : shown.FindIndex(one => one.Office.Id == before.Office.Id && one.Seat.Before.Id == before.Seat.Before.Id
-            && (answered?.Year != null || one.Seat.At == before.Seat.At));
+            && one.Seat.At == before.Seat.At);
         ShowSelected();
     }
 
@@ -207,9 +209,7 @@ public sealed partial class SuccessionRisksWindow : Window
     private static string NothingToLookAt(Question question)
     {
         string who = question.Choices.RulersOnly ? "head of state" : "office holder";
-        return question.Year == null
-            ? "No " + who + " has left office yet: a reign needs a last year, or its holder a year of death."
-            : "There is no " + who + " in that year. Offices and their holders are in World > States...";
+        return "No " + who + " has followed another one yet. Offices and their holders are in World > States...";
     }
 
     // One succession: the office, who leaves and who inherits, then its warnings.
@@ -219,7 +219,8 @@ public sealed partial class SuccessionRisksWindow : Window
         StackPanel box = new StackPanel { Spacing = 2, Margin = new Thickness(0, 4) };
         box.Children.Add(new TextBlock
         {
-            Text = one.State.Name + ", " + one.Office.ShownName + ": after " + book.WholeNameOf(one.Seat.Before) + ", " + CharacterDate.NumberText(one.Seat.At),
+            Text = CharacterDate.NumberText(one.TakenAt) + ", " + one.State.Name + ", " + one.Office.ShownName + ": "
+                + book.WholeNameOf(one.Taker) + " after " + book.WholeNameOf(one.Seat.Before),
             FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap,
         });
         foreach (SuccessionWarning warning in WarningsWanted(one))
@@ -235,59 +236,6 @@ public sealed partial class SuccessionRisksWindow : Window
         return box;
     }
 
-    // The line of succession of the one selected, and what its buttons can do.
-    private void ShowSelected()
-    {
-        Succession? one = list.SelectedItem as Succession;
-        treeButton.IsEnabled = one != null;
-        officesButton.IsEnabled = one != null;
-        if (one == null)
-        {
-            lineText.Text = list.ItemCount == 0 ? "" : "Select a succession to see who is in line.";
-            return;
-        }
-
-        List<string> people = new List<string>();
-        for (int i = 0; i < one.Line.Count && i < MostHeirs; i++)
-        {
-            people.Add((i + 1) + ". " + KinWords.Describe(BookShown, one.Line[i], one.Seat.Before, one.Seat.At));
-        }
-
-        string more = one.Line.Count > MostHeirs ? "; and " + (one.Line.Count - MostHeirs) + " more" : "";
-        string taker = one.Taker == null ? "" : "\nTook office: " + BookShown.WholeNameOf(one.Taker) + ".";
-        lineText.Text = (people.Count == 0 ? "Nobody is in line." : "In line: " + string.Join("; ", people) + more + ".") + taker;
-    }
-
-    // "See succession": every holder of the office in the family tree window.
-    private void SeeSuccession()
-    {
-        if (list.SelectedItem is Succession one)
-        {
-            FamilyTreeWindow.OpenSuccession(this, session, one.Office.Id);
-        }
-    }
-
-    // "Offices...": the Offices window of the state, on this office.
-    private void OpenOffices()
-    {
-        if (list.SelectedItem is not Succession one)
-        {
-            return;
-        }
-
-        foreach (Window owned in OwnedWindows)
-        {
-            if (owned is FunctionsWindow open && open.StateId == one.State.Id)
-            {
-                open.ShowFunctionOf(one.Office.Id);
-                open.Activate();
-                return;
-            }
-        }
-
-        FunctionsWindow.Open(this, session, one.State.Id, one.State.Name, one.Office.Id, status);
-    }
-
     private Control MakeContent()
     {
         StackPanel top = new StackPanel { Spacing = 8, Margin = new Thickness(0, 0, 0, 8) };
@@ -299,6 +247,7 @@ public sealed partial class SuccessionRisksWindow : Window
         StackPanel left = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         left.Children.Add(treeButton);
         left.Children.Add(officesButton);
+        left.Children.Add(lawButton);
         DockPanel buttons = new DockPanel { LastChildFill = false };
         DockPanel.SetDock(close, Dock.Right);
         buttons.Children.Add(left);
