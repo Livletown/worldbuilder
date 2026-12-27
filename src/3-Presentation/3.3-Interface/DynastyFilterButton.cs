@@ -9,7 +9,7 @@
 //   [Untick all]
 // Nothing ticked: everyone. Several ticked: the people of any of them.
 //
-// WHY NOT A DROP-DOWN LIST, as before 0.71.0: it holds one choice only (the
+// WHY NOT A DROP-DOWN LIST, as before 0.76.0: it holds one choice only (the
 // project owner's request was several), and it cannot be searched, though the
 // family generator can make hundreds of dynasties. Only the lines in sight
 // are made (VirtualizingStackPanel), so that many dynasties stay quick.

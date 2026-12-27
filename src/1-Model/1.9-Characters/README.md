@@ -14,8 +14,10 @@
 
 **Kinship (0.54.0).** `Kinship` says how many generations back two people share an ancestor (1 for brother and sister, 2 for first cousins), adoptive parents included; the generator of several families uses it to avoid consanguinity.
 
-**Several people at once (0.55.0).** `CharacterFilter` says which people a list keeps (one or several lineages, no lineage, alive at a number since 0.56.0, an age since 0.71.0, conditions on attributes), `FamilyMembers` finds a whole family (descendants, and spouses without relatives elsewhere), `RemovalEffects` says what removing some people would also change.
+**Several people at once (0.55.0).** `CharacterFilter` says which people a list keeps (one or several lineages, no lineage, alive at a number since 0.56.0, an age since 0.76.0, conditions on attributes), `FamilyMembers` finds a whole family (descendants, and spouses without relatives elsewhere), `RemovalEffects` says what removing some people would also change.
 
 **Portraits (format 1.29, 0.57.0).** `Character.PortraitFileName` is the plain file name of a PNG or JPEG picture kept with the map (inside the `.worldmap` file, or beside a text map); `CharacterPortrait` says which names are allowed and names a chosen picture after its content, like a flag. `CharacterBookPictures.cs` lists every picture file the book uses (flags and portraits), so the files are saved and read together.
+
+**A tree that grows (0.72.0).** `FamilyTreeGrowth` keeps the steps taken since the tree of the start (open, fold, reach) and does them again on the book as it is now: everyone shown stays shown until folded. `TreeGrower` (three files) does the work: who is shown and through whom, the place in the row, the distances. `FamilyTreeLanes` gives each family its own height for its lines. Limit: 1,000 people.
 
 **Tags and copies (format 1.30, 0.58.0).** People and lineages have `Tags`, as groups do. `CharacterCopies` makes copies of people (with the marriages between them) or of lineages under new IDs, for "Copy" and "Paste", and its header says what a copy keeps.

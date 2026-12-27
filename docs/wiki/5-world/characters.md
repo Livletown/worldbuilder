@@ -14,8 +14,8 @@ The people of your world: rulers, their families, anyone. **World** > **Characte
 
 | Part | Holds |
 |---|---|
-| Person | Name, sex, birth, death, portrait, tags, notes |
-| Family | Parents, adoptive parents, spouses, children, dynasty |
+| Person | Dynasty, name, sex, birth, death, portrait, tags, notes |
+| Family | Parents, adoptive parents, spouses, children |
 | Offices | What they held, and when. It is given in [Offices](offices.md) |
 | Attributes | Religion, traits...: you invent them, and they can change with time |
 

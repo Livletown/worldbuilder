@@ -1,4 +1,4 @@
-# Report: version 0.71.0, people by age and by several dynasties (27 December 2026)
+# Report: version 0.76.0, people by age and by several dynasties (27 December 2026)
 
 The project owner's request: "I cannot select characters based on their age,
 and I can only filter one dynasty at a time". No change of the file format.

@@ -151,7 +151,11 @@ public sealed class LineageTreeDrawing
 
         // After the click: the view (this box included) is replaced, which
         // must not happen while the box is still handling the press.
-        frame.PointerPressed += (sender, e) => Dispatcher.UIThread.Post(() => clicked(lineage.Id));
+        frame.PointerPressed += (sender, e) =>
+        {
+            e.Handled = true;  // else the press would also start moving the view (FamilyTreeWindowMove.cs)
+            Dispatcher.UIThread.Post(() => clicked(lineage.Id));
+        };
         Point place = topLeft[box.LineageId];
         Canvas.SetLeft(frame, place.X);
         Canvas.SetTop(frame, place.Y);
