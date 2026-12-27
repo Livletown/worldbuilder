@@ -11,7 +11,7 @@
 //   - "2.1" is the 1st child of the 2nd child; "2.1.3" goes one level deeper;
 //   - "2s" is the spouse of the 2nd child (and the other parent of "2.1").
 // The founder (an existing character) has no slot: they are never made.
-// A spouse chosen among the map's own characters (0.70.0) has a slot like
+// A spouse chosen among the map's own characters (0.77.0) has a slot like
 // any spouse, but is listed in Joined, not in People: "Keep" adds only
 // their marriage.
 //

@@ -2,7 +2,7 @@
 //
 // WHAT: another part of the FamilySetGenerator class ("partial class"): the
 // families that begin with people ALREADY IN THE MAP, the ancestors the user
-// chose (the project owner's request, 0.70.0: "generate the families of an
+// chose (the project owner's request, 0.77.0: "generate the families of an
 // oligarchy, so that the lords share a common set of ancestors").
 //
 // EACH ANCESTOR BEGINS ONE FAMILY with their latest spouse; without one,

@@ -2,7 +2,7 @@
 //
 // WHAT: finds a husband or wife among the people who are ALREADY IN THE MAP,
 // members of the families (lineages) the user ticked (the project owner's
-// request, 0.70.0). Both generators use it: descendants of one couple
+// request, 0.77.0). Both generators use it: descendants of one couple
 // (LineageGenerator.cs) and of several (FamilySetGenerator.cs).
 //
 // WHO CAN BE CHOSEN: a member of a ticked family, of the other sex, whose

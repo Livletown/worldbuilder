@@ -2,7 +2,7 @@
 //
 // WHAT: another part of the GenerateFamiliesWindow class ("partial class"):
 // "Ancestors", the first part of the choices: who begins the families.
-//   - people of the map (the project owner's request, 0.70.0): each one
+//   - people of the map (the project owner's request, 0.77.0): each one
 //     begins a family with their spouse, and the descendants of all of them
 //     marry each other, like the lords of an oligarchy;
 //   - and/or NEW families, whose founders are made up: how many, from which

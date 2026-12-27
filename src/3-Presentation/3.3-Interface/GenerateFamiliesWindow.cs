@@ -1,6 +1,6 @@
 // GenerateFamiliesWindow.cs (subset 3.3 Interface)
 //
-// WHAT: the one window that generates people (0.70.0, the project owner's
+// WHAT: the one window that generates people (0.77.0, the project owner's
 // request; it replaces "Generate family" and "Generate families"). Opened
 // from the Characters window, with the people selected there as ancestors,
 // or with nobody.

@@ -97,7 +97,7 @@ public sealed class CharactersWindowTests
     }
 
     [AvaloniaFact]
-    public void The_family_tree_recentres_goes_back_and_follows_undo()
+    public void The_family_tree_starts_again_goes_back_and_follows_undo()
     {
         MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
         try
@@ -112,19 +112,22 @@ public sealed class CharactersWindowTests
             Dispatcher.UIThread.RunJobs();
             FamilyTreeWindow tree = Assert.IsType<FamilyTreeWindow>(Assert.Single(window.OwnedWindows));
             Assert.Equal("Family tree: Hugh", tree.Title);
-            Assert.Equal(3, tree.Tree.Boxes.Count);
+            Assert.Equal(3, tree.Grown.Tree.Boxes.Count);
             Assert.Contains("out of wedlock", Texts(tree));
 
-            // A click on Anna's box draws the tree around her; Back returns to Hugh.
+            // A click only selects Anna; "Start from here" draws the tree around her; Back returns to Hugh's.
             ClickBox(tree, "ch-anna");
-            Assert.Equal("ch-anna", tree.FocusId);
+            Assert.Equal("ch-anna", tree.SelectedId);
+            Assert.Equal("ch-hugh", tree.StartId);
+            Press(tree, "Start from here");
+            Assert.Equal("ch-anna", tree.StartId);
             Press(tree, "Back");
-            Assert.Equal("ch-hugh", tree.FocusId);
+            Assert.Equal("ch-hugh", tree.StartId);
 
             // An undo in the main window (Anna is gone) redraws the tree.
             editor.Undo();
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(2, tree.Tree.Boxes.Count);
+            Assert.Equal(2, tree.Grown.Tree.Boxes.Count);
             tree.Close();
             Dispatcher.UIThread.RunJobs();
         }

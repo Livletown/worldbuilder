@@ -1,4 +1,4 @@
-# Report: version 0.70.0, families that share chosen ancestors, in one window (27 December 2026)
+# Report: version 0.77.0, families that share chosen ancestors, in one window (27 December 2026)
 
 The project owner's requests: first "can I generate a family tangled with
 other existing families starting from a selected character?" ("Yes, families I
