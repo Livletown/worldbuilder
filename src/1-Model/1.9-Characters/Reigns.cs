@@ -65,7 +65,7 @@ public static class Reigns
             }
 
             MapColour? colour = book.FindLineage(ruler.LineageId)?.Colour;
-            reigns.Add(new Reign(ruler.Id, book.WholeNameOf(ruler), start, end, colour));
+            reigns.Add(new Reign(ruler.Id, book.WholeNameOf(ruler, head.Id), start, end, colour));
         }
 
         return reigns;

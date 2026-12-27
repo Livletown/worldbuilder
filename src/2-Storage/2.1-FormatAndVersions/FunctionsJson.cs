@@ -13,6 +13,10 @@
 // function may also hold a "parliament" object (format 1.24): how its
 // parliament view looks (ParliamentJson.cs), and a "succession" object
 // (format 1.36): its law of succession (SuccessionJson.cs).
+// Since format 1.39, "numbersNames" (true or false) says whether holders of the
+// same name are numbered, Harold I and Harold II; left out while the user has not
+// chosen. In a holding, "regnalNumber" is the number set by hand: 2 for
+// Harold II, 0 for no number; left out when the app counts (RegnalNumbers.cs).
 //
 // WHY THESE RULES (the project owner's file rules, CLAUDE.md, step 12):
 //   - unknown fields inside a function or a holding are KEPT (Extras), so
@@ -44,13 +48,15 @@ internal static class FunctionsJson
     private const string FunctionField = "function";
     private const string Start = "start";
     private const string End = "end";
+    private const string NumbersNames = "numbersNames";
+    private const string RegnalNumber = "regnalNumber";
 
-    private static readonly string[] KnownInFunction = { FieldNames.Id, StateField, FieldNames.Name, Seats, Head, ParliamentJson.Field, SuccessionJson.Field };
+    private static readonly string[] KnownInFunction = { FieldNames.Id, StateField, FieldNames.Name, Seats, Head, ParliamentJson.Field, NumbersNames, SuccessionJson.Field };
 
     // A law of succession that only a newer app knows is not read: it then counts as an unknown field.
-    private static readonly string[] KnownWithoutLaw = { FieldNames.Id, StateField, FieldNames.Name, Seats, Head, ParliamentJson.Field };
+    private static readonly string[] KnownWithoutLaw = { FieldNames.Id, StateField, FieldNames.Name, Seats, Head, ParliamentJson.Field, NumbersNames };
 
-    private static readonly string[] KnownInHolding = { FieldNames.Id, CharacterField, FunctionField, Start, End };
+    private static readonly string[] KnownInHolding = { FieldNames.Id, CharacterField, FunctionField, Start, End, RegnalNumber };
 
     /// <summary>Writes the two lists (each left out when empty).</summary>
     /// <param name="writer">The JSON writer, inside the top object.</param>
@@ -78,6 +84,11 @@ internal static class FunctionsJson
 
                 ParliamentJson.Write(writer, function.Parliament);  // format 1.24, left out when usual
                 SuccessionJson.Write(writer, function.Law);  // format 1.36, left out when none
+                if (function.NumbersNamesChoice != null)
+                {
+                    writer.WriteBoolean(NumbersNames, function.NumbersNamesChoice.Value);
+                }
+
                 MapJsonWriter.WriteExtras(writer, function.Extras);
                 writer.WriteEndObject();
             }
@@ -128,6 +139,7 @@ internal static class FunctionsJson
                 IsHeadOfState = head,
                 Parliament = parliament,
                 Law = law,
+                NumbersNamesChoice = item.Has(NumbersNames) ? item.TrueOrFalse(NumbersNames) : null,
                 Extras = item.Extras(law == null ? KnownWithoutLaw : KnownInFunction),
             });
         }
@@ -149,7 +161,14 @@ internal static class FunctionsJson
             string functionId = RequiredLink(item, FunctionField, problems);
             double? start = item.Has(Start) ? item.Number(Start) : null;
             double? end = item.Has(End) ? item.Number(End) : null;
-            if (id.Length == 0 || characterId.Length == 0 || functionId.Length == 0)
+            int? regnalNumber = item.Has(RegnalNumber) ? item.WholeNumber(RegnalNumber) : null;
+            bool numberFits = regnalNumber == null || (regnalNumber >= 0 && regnalNumber <= RomanNumbers.Largest);
+            if (!numberFits)
+            {
+                problems.Add(JsonFieldReader.Join(item.Path, RegnalNumber) + ": must be from 0 to " + RomanNumbers.Largest);
+            }
+
+            if (id.Length == 0 || characterId.Length == 0 || functionId.Length == 0 || !numberFits)
             {
                 continue;
             }
@@ -158,6 +177,7 @@ internal static class FunctionsJson
             {
                 Start = start,
                 End = end,
+                RegnalNumber = regnalNumber,
                 Extras = item.Extras(KnownInHolding),
             });
         }
@@ -179,6 +199,11 @@ internal static class FunctionsJson
         if (holding.End != null)
         {
             writer.WriteNumber(End, holding.End.Value);
+        }
+
+        if (holding.RegnalNumber != null)
+        {
+            writer.WriteNumber(RegnalNumber, holding.RegnalNumber.Value);
         }
 
         MapJsonWriter.WriteExtras(writer, holding.Extras);

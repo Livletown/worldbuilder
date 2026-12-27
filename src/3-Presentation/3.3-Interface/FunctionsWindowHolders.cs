@@ -9,6 +9,7 @@
 //     clicked; a second click reverses the order. "From" (time order) is
 //     the order at first;
 //   - one line per holder: the person (a click opens the family tree),
+//     their number (Harold II, FunctionsWindowNumbers.cs) when the office numbers them,
 //     "from" and "to" boxes, then "⚄" (generate the end year,
 //     FunctionsWindowDates.cs), "Save" and a cross (remove);
 //   - under it: "Add holder..." and "Generate all dates"
@@ -46,7 +47,9 @@ public sealed partial class FunctionsWindow
     }
 
     // The column widths, shared by the titles and every line, so they line up.
-    private const string Columns = "240,80,80,Auto,Auto,Auto";
+    // The second one, for the ruler's number, has no width in an office that does not number its holders.
+    private const string ColumnsWithNumbers = "230,125,75,75,Auto,Auto,Auto";
+    private const string ColumnsWithoutNumbers = "240,0,80,80,Auto,Auto,Auto";
 
     private string searchText = "";
     private string fromText = "";
@@ -80,7 +83,7 @@ public sealed partial class FunctionsWindow
             Text = shown.Count == all.Count ? all.Count + (all.Count == 1 ? " holder" : " holders") : "Showing " + shown.Count + " of " + all.Count + " holders",
             Opacity = 0.75,
         });
-        above.Children.Add(MakeTitles());
+        above.Children.Add(MakeTitles(function));
         DockPanel.SetDock(above, Dock.Top);
         right.Children.Add(above);
 
@@ -91,7 +94,7 @@ public sealed partial class FunctionsWindow
         StackPanel lines = new StackPanel { Spacing = 2 };
         foreach (Holding holding in shown)
         {
-            lines.Children.Add(MakeHolderLine(holding, book.Find(holding.CharacterId)));
+            lines.Children.Add(MakeHolderLine(function, holding, book.Find(holding.CharacterId)));
         }
 
         // The scroll position is kept across refreshes (see the file header).
@@ -153,13 +156,25 @@ public sealed partial class FunctionsWindow
         return row;
     }
 
-    // The column titles; a click sorts by that column, a second click reverses.
-    private Control MakeTitles()
+    private static string ColumnsOf(StateFunction function)
     {
-        Grid titles = new Grid { ColumnDefinitions = new ColumnDefinitions(Columns) };
+        return function.NumbersNames ? ColumnsWithNumbers : ColumnsWithoutNumbers;
+    }
+
+    // The column titles; a click sorts by that column, a second click reverses.
+    private Control MakeTitles(StateFunction function)
+    {
+        Grid titles = new Grid { ColumnDefinitions = new ColumnDefinitions(ColumnsOf(function)) };
         AddTitle(titles, 0, "Holder", HolderOrder.Name);
-        AddTitle(titles, 1, "From", HolderOrder.Start);
-        AddTitle(titles, 2, "To", HolderOrder.End);
+        AddTitle(titles, 2, "From", HolderOrder.Start);
+        AddTitle(titles, 3, "To", HolderOrder.End);
+        if (function.NumbersNames)
+        {
+            TextBlock number = new TextBlock { Text = "Number", FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(number, 1);
+            titles.Children.Add(number);
+        }
+
         return titles;
     }
 
@@ -185,14 +200,14 @@ public sealed partial class FunctionsWindow
     }
 
     // One holder: name (opens the family tree), from, to, generate, Save, remove.
-    private Control MakeHolderLine(Holding holding, Character? holder)
+    private Control MakeHolderLine(StateFunction function, Holding holding, Character? holder)
     {
-        Grid line = new Grid { ColumnDefinitions = new ColumnDefinitions(Columns) };
+        Grid line = new Grid { ColumnDefinitions = new ColumnDefinitions(ColumnsOf(function)) };
         Button person = new Button
         {
             Content = new TextBlock
             {
-                Text = holder == null ? "(a person no longer in the map)" : session.Editor.Characters.WholeNameOf(holder) + "  " + holder.YearsText,
+                Text = holder == null ? "(a person no longer in the map)" : session.Editor.Characters.WholeNameOf(holder, function.Id) + "  " + holder.YearsText,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             },
             Background = Brushes.Transparent,
@@ -224,7 +239,8 @@ public sealed partial class FunctionsWindow
         ToolTip.SetTip(remove, "Remove this holder (Ctrl+Z brings them back)");
         remove.Click += (sender, e) => Run(new RemoveHoldingCommand(holding.Id));
 
-        Control[] cells = { person, start, end, generate, save, remove };
+        Control number = holder != null && function.NumbersNames ? MakeNumberCell(function, holder) : new Panel();  // FunctionsWindowNumbers.cs
+        Control[] cells = { person, number, start, end, generate, save, remove };
         for (int column = 0; column < cells.Length; column++)
         {
             cells[column].Margin = new Thickness(0, 0, 4, 0);

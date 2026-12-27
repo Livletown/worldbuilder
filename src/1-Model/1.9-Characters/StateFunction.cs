@@ -15,7 +15,10 @@
 //   - Parliament: how its parliament view looks (format 1.24,
 //     ParliamentLook.cs), useful for a function of several seats;
 //   - Law: its law of succession (format 1.36, SuccessionLaw.cs), or none.
-//     "Next holder" starts from it, and "Succession risks" judges by it.
+//     "Next holder" starts from it, and "Succession risks" judges by it;
+//   - NumbersNames: whether holders of the same name are numbered, Harold I
+//     and Harold II (format 1.39, RegnalNumbers.cs). NumbersNamesChoice is
+//     what the user decided, null for the usual: rulers are, others are not.
 //
 // WHY EACH STATE HAS ITS OWN FUNCTIONS (the project owner's choice A5):
 // there is no shared list; "Hand of the King" of Runios and "Hand of the
@@ -46,6 +49,9 @@ public sealed record StateFunction
 {
     // The field's name in map files (SuccessionJson.cs): a law that this app cannot read is kept under it in Extras.
     private const string LawField = "succession";
+
+    // With more seats a head of state is an assembly, whose members nobody numbers; two seats are co-rulers.
+    private const int MostSeatsOfRulers = 2;
 
     private readonly string name = "";
     private readonly int seats = 1;
@@ -134,6 +140,24 @@ public sealed record StateFunction
     /// until the user chooses one.
     /// </summary>
     public SuccessionLaw? Law { get; init; }
+
+    /// <summary>
+    /// The user's own choice to number holders of the same name or not
+    /// (format 1.39); null for the usual (see <see cref="NumbersNamesUsually"/>).
+    /// </summary>
+    public bool? NumbersNamesChoice { get; init; }
+
+    /// <summary>Whether holders are numbered while the user has not chosen: true for a head of state of one or two seats.</summary>
+    public bool NumbersNamesUsually
+    {
+        get { return IsHeadOfState && Seats <= MostSeatsOfRulers; }
+    }
+
+    /// <summary>Whether holders of the same name are numbered: Harold I, Harold II (RegnalNumbers.cs).</summary>
+    public bool NumbersNames
+    {
+        get { return NumbersNamesChoice ?? NumbersNamesUsually; }
+    }
 
     /// <summary>Fields written by a newer app version, kept unchanged.</summary>
     public ExtraFields Extras { get; init; } = ExtraFields.None;

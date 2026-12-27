@@ -13,6 +13,8 @@
 //     Karling"). It is then not written twice, and the nickname still goes
 //     in the middle: Charles “The Bold” Karling, and before a small word:
 //     Philippe “The Fortunate” de Valois;
+//   - the number of a ruler (Harold II) comes before the nickname and the
+//     dynasty: Charles II “The Bold” Karling. NumberedName.cs says where;
 //   - the quotation marks are added here. Those typed around a nickname are
 //     taken off (CleanNickname), so they never show twice. They are
 //     the curved ones (“ ”): the title font of the app draws two straight
@@ -20,7 +22,8 @@
 //
 // WHY APART FROM Character.cs: a character knows only the ID of its
 // dynasty; the name of the dynasty is in the book. Character.ShownName is
-// the short form, without the dynasty, for narrow places and messages.
+// the short form, without the dynasty and without the number, for messages
+// that do not have the book at hand.
 
 using System;
 
@@ -91,9 +94,8 @@ public static class CharacterNames
             after = name.Substring(start);
             MoveSmallWords(ref before, ref after);
         }
-        else if (name.Equals(dynasty, StringComparison.OrdinalIgnoreCase) || dynasty.Equals("of " + name, StringComparison.OrdinalIgnoreCase))
+        else if (IsNamedAfter(dynasty, name))
         {
-            // The dynasty is the founder's own name: "Charles", or "of Charles" (LineageNamer.cs, subset 1.10).
             after = "";
         }
 
@@ -104,6 +106,49 @@ public static class CharacterNames
         }
 
         return after.Length > 0 ? text + " " + after : text;
+    }
+
+    /// <summary>
+    /// A name with its number, its nickname, and the dynasty when there is a nickname.
+    /// Examples: ("Charles", "II", "The Bold", "Karling") gives <c>Charles II “The Bold” Karling</c>;
+    /// ("Philippe de Valois", "VI", "", "Valois") gives <c>Philippe VI de Valois</c>.
+    /// </summary>
+    /// <param name="name">The name, "" for none.</param>
+    /// <param name="number">The number in Roman numerals, or "VI and I"; "" for none.</param>
+    /// <param name="nickname">The nickname, "" for none.</param>
+    /// <param name="dynasty">The name of the dynasty, without a label such as "House"; "" for none.</param>
+    /// <returns>The text to show, never empty.</returns>
+    public static string Write(string name, string number, string nickname, string dynasty)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(dynasty);
+        string numbered = WithNumber(name, number, dynasty);
+
+        // Once numbered, the founder's name no longer looks like their dynasty's: leave the dynasty out here.
+        return Write(numbered, nickname, numbered != name && IsNamedAfter(dynasty, name) ? "" : dynasty);
+    }
+
+    /// <summary>A name with a number, unless the author already typed one in it.</summary>
+    /// <param name="name">The name, "" for none.</param>
+    /// <param name="number">The number in Roman numerals, "" for none.</param>
+    /// <param name="dynasty">The name of the dynasty (it may be the end of the name), "" for none.</param>
+    /// <returns>The name.</returns>
+    internal static string WithNumber(string name, string number, string dynasty)
+    {
+        ArgumentNullException.ThrowIfNull(number);
+        if (number.Length == 0 || name.Length == 0)
+        {
+            return name;
+        }
+
+        NumberedName parts = NumberedName.Of(name, dynasty);
+        return parts.TypedNumber == null ? parts.With(number) : name;
+    }
+
+    // The dynasty is the founder's own name: "Charles", or "of Charles" (LineageNamer.cs, subset 1.10).
+    private static bool IsNamedAfter(string dynasty, string name)
+    {
+        return name.Equals(dynasty, StringComparison.OrdinalIgnoreCase) || dynasty.Equals("of " + name, StringComparison.OrdinalIgnoreCase);
     }
 
     // Words in small letters just before the dynasty belong to it:

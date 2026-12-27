@@ -97,9 +97,9 @@ public sealed class FunctionsWindowTests
             // The "Holder" title sorts by name; a second click reverses.
             CharactersWindowTests.Press(functions, "Holder");
             Assert.StartsWith("Ruler 1  ", Lines(functions)[0]);
-            Assert.StartsWith("Ruler 10  ", Lines(functions)[1]);
+            Assert.StartsWith("Ruler 2  ", Lines(functions)[1]);
             CharactersWindowTests.Press(functions, "Holder");
-            Assert.StartsWith("Ruler 99  ", Lines(functions)[0]);
+            Assert.StartsWith("Ruler 100  ", Lines(functions)[0]);
 
             // "Generate all dates", until death: each reign ends at the death, the next starts there.
             foreach (Avalonia.LogicalTree.ILogical item in Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(functions))

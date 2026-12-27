@@ -75,6 +75,10 @@ public sealed class NamePickerTests
         Assert.Equal(new[] { "his father", "his grandfather" }, NamePicker.Namesakes(book, son).ConvertAll(n => n.Relation));
         Assert.Equal(4, NamePicker.Namesakes(book, book.Find("ch-child")!).Count);  // unknown sex: everyone
         Assert.Single(NamePicker.Namesakes(book, son, avoid: "Harold"));
+
+        // A number typed in the father's name is his own: his son is not a second Harold IV.
+        CharacterBook numbered = book.WithChanged(book.Find(son.FatherId)! with { Name = "Harold IV" });
+        Assert.Equal("Harold", NamePicker.Namesakes(numbered, son)[0].Name);
     }
 
     [Fact]

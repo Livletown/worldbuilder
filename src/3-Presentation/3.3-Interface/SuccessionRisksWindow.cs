@@ -223,7 +223,7 @@ public sealed partial class SuccessionRisksWindow : Window
         box.Children.Add(new TextBlock
         {
             Text = CharacterDate.NumberText(one.TakenAt) + ", " + one.State.Name + ", " + one.Office.ShownName + ": "
-                + book.WholeNameOf(one.Taker) + " after " + book.WholeNameOf(one.Seat.Before),
+                + book.WholeNameOf(one.Taker, one.Office.Id) + " after " + book.WholeNameOf(one.Seat.Before, one.Office.Id),
             FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap,
         });
         foreach (SuccessionWarning warning in WarningsWanted(one))

@@ -55,7 +55,7 @@ public sealed partial class CharactersWindow
         Button adopt = new Button { Content = "Add adoptive parent..." };
         adopt.Click += async (sender, e) =>
         {
-            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose an adoptive parent of " + person.ShownName, OthersThan(person.Id));
+            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose an adoptive parent of " + session.Editor.Characters.ShortNameOf(person), OthersThan(person.Id));
             if (chosen != null)
             {
                 RunOnCurrent(person.Id, now =>
@@ -76,7 +76,7 @@ public sealed partial class CharactersWindow
         Button marry = new Button { Content = "Add spouse..." };
         marry.Click += async (sender, e) =>
         {
-            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose a spouse of " + person.ShownName, OthersThan(person.Id));
+            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose a spouse of " + session.Editor.Characters.ShortNameOf(person), OthersThan(person.Id));
             if (chosen != null)
             {
                 Run(new AddMarriageCommand(new Marriage(StableIds.NewMarriageId(), person.Id, chosen)));
@@ -96,7 +96,7 @@ public sealed partial class CharactersWindow
         Button choose = new Button { Content = "Choose..." };
         choose.Click += async (sender, e) =>
         {
-            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose the " + role.ToLowerInvariant() + " of " + person.ShownName, OthersThan(person.Id));
+            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose the " + role.ToLowerInvariant() + " of " + session.Editor.Characters.ShortNameOf(person), OthersThan(person.Id));
             if (chosen != null)
             {
                 RunOnCurrent(person.Id, now => new ChangeCharacterCommand(withParent(now, chosen), "Set " + role.ToLowerInvariant()));

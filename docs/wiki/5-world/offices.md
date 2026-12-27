@@ -22,6 +22,29 @@ The first office of a state is its **Head of state**: whoever holds it is the ru
 
 A click on the name of a holder opens their family tree.
 
+## Rulers of the same name
+
+The second Harold on a throne is written **Harold II**, and the first one becomes **Harold I**. The app counts them, in the order of time. Add an older Harold, and the others move up.
+
+- A name held only once has no number.
+- Each office counts for itself. Someone with two thrones may have two numbers: James VI on one, James I on the other, and James VI and I in the lists and on the map.
+- Whoever loses the throne and takes it back keeps their number.
+- Only the first name counts: Philippe de Valois and Philippe d'Anjou are Philippe I de Valois and Philippe II d'Anjou.
+
+The column **Number** corrects the app:
+
+| Choice | What it does |
+|---|---|
+| **Automatic** | The app counts |
+| **No number** | Left out of the count, like a usurper nobody recognises |
+| I, II, III... | This number. The next ones go on from it: after a Harold set to IV comes Harold V |
+
+A number typed in a name, such as Harold II, counts too. The column then says **in the name**.
+
+**Number same names** turns the numbers of an office on or off; then **Save**. It is on for a head of state of one or two seats, and off for the others.
+
+## Find a holder
+
 **Years** and the search above the table find one holder among many. A click on the title of a column sorts.
 
 ## The succession law

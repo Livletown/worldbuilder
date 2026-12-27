@@ -38,7 +38,7 @@ public static class RulerSummaries
         Lineage? lineage = book.FindLineage(ruler.LineageId);
         return new RulerSummary(
             ruler.Id,
-            book.WholeNameOf(ruler),
+            book.WholeNameOf(ruler, functionId),
             CharacterColours.Of(ruler.Id),
             LifeSpan.InWords(ruler, at),
             SinceOf(ruler.Id, functionId, book, at),

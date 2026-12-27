@@ -20,10 +20,12 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>The boxes of a family tree (see the file header).</summary>
 public sealed partial class FamilyTreeDrawing
 {
-    private void DrawBox(Character person, Lineage? lineage, double? shownNumber, Bitmap? portrait)
+    private void DrawBox(CharacterBook book, Character person, double? shownNumber, Bitmap? portrait)
     {
+        Lineage? lineage = book.FindLineage(person.LineageId);
+        string shortName = book.ShortNameOf(person);
         StackPanel text = new StackPanel { Spacing = 1, HorizontalAlignment = HorizontalAlignment.Center };
-        text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = person.ShownName, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center });
+        text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = shortName, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center });
         string years = person.YearsText + (person.OutOfWedlock ? (person.YearsText.Length > 0 ? " · " : "") + "out of wedlock" : "");
         if (years.Length > 0)
         {
@@ -55,9 +57,8 @@ public sealed partial class FamilyTreeDrawing
         SetFrame(frame, false, IsHolder(person.Id));
         string? holderMark = holderMarks?.GetValueOrDefault(person.Id);
 
-        // A nickname may be cut off in the box: the tip gives the whole name
-        // (as CharacterBook.WholeNameOf does; the drawing has the lineage, not the book).
-        string? wholeName = person.Nickname.Length == 0 ? null : CharacterNames.Write(person.Name, person.Nickname, lineage?.Name ?? "");
+        // A long name (a nickname, two numbers) may be cut off in the box: the tip gives the whole name.
+        string? wholeName = shortName == person.Name ? null : book.WholeNameOf(person);
         string tip = string.Join("\n", new[] { wholeName, lineage?.FullName, holderMark }.Where(line => line != null));
         if (tip.Length > 0)
         {

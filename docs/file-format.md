@@ -542,6 +542,14 @@ other field is written only when it differs from the usual value.
   function naming a state that does not exist, are kept and ignored (an
   older app may have removed the person or the state).
 - Unknown fields inside a function or a holding are kept.
+- `numbersNames` (since 1.39, optional, in a function): `true` when holders of
+  the same name are numbered (Harold I, Harold II), `false` when not. Left out
+  while the user has not chosen: they are for a head of state of one or two
+  seats. The numbers themselves are never saved: the app counts them.
+- `regnalNumber` (since 1.39, optional, in a holding): the number set by hand
+  for this holder's name, from 1 to 3999, or 0 for none (not counted at
+  all). For someone with several holdings of one function, the first one that
+  has the field decides.
 - `parliament` (since 1.24, optional object): how the function's
   PARLIAMENT VIEW looks (0.43.0), for example
   `"parliament": { "layout": "rows", "rows": 3, "seatShape": "square", "colourBy": "value:at-faith" }`.

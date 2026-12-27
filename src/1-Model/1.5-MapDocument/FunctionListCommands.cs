@@ -108,6 +108,7 @@ public sealed class PasteFunctionsCommand : ICharacterCommand
                 IsHeadOfState = head,
                 Parliament = function.Parliament,
                 Law = function.Law,
+                NumbersNamesChoice = function.NumbersNamesChoice,
                 Extras = function.Extras,
             });
         }
