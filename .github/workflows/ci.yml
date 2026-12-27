@@ -1,19 +1,18 @@
 # ci.yml: "continuous integration".
 #
 # WHAT: on every pull request, GitHub builds the app and runs all tests on a
-# Windows machine and on a Mac. A red cross on GitHub means that something
-# broke, or that no Mac was free (then no test ran on it; run it again). A step
-# is never called done while this is red.
+# Windows machine. A red cross on GitHub means that something broke. A step is
+# never called done while this is red.
 #
-# WHY both systems: the app targets Windows and macOS, and some bugs only
-# appear on one of them.
+# WHY no Mac: paused since 27 December 2026 on the project owner's decision
+# (he does not use the app on Mac, and Macs are scarce on GitHub). What to test on
+# a Mac later, and how to switch it back on: docs/mac-later.md.
 #
-# WHY some runs are skipped: Macs are scarce on GitHub, so the same code is not
-# tested twice.
+# WHY some runs are skipped: a run takes several minutes, so the same code is
+# not tested twice.
 #   - A newer update of a pull request stops the run of the older update.
 #   - After a merge, "main" is tested only if its exact content has not passed
-#     on both systems yet. GitHub tests a pull request already combined with
-#     "main", so the content is usually the same. It differs when another pull
+#     yet. GitHub tests a pull request already combined with "main", so the content is usually the same. It differs when another pull
 #     request was merged in between: then all tests run again on "main".
 # HOW the content is compared: git gives the complete content of the project an
 # identifier, the "tree" (Pro Git, chapter 10.2, "Git Objects"). Two commits
@@ -66,14 +65,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tree=$(git rev-parse 'HEAD^{tree}')
-          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=tests-passed-$tree" \
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=tests-passed-windows-$tree" \
             --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == .workflow_run.repository_id)] | length')
           if [ "$count" -gt 0 ]; then
             echo "found=true" >> "$GITHUB_OUTPUT"
-            echo "Content $tree already passed on Windows and macOS: tests skipped." >> "$GITHUB_STEP_SUMMARY"
+            echo "Content $tree already passed on Windows: tests skipped." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "found=false" >> "$GITHUB_OUTPUT"
-            echo "Content $tree has not passed on both systems yet: running all tests." >> "$GITHUB_STEP_SUMMARY"
+            echo "Content $tree has not passed on Windows yet: running all tests." >> "$GITHUB_STEP_SUMMARY"
           fi
 
   build-and-test:
@@ -84,7 +83,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, macos-15]
+        os: [windows-2025] # the Mac is paused: docs/mac-later.md
     runs-on: ${{ matrix.os }}
     steps:
       - name: Get the code
@@ -106,7 +105,7 @@ jobs:
       - name: Run all tests
         run: dotnet test --configuration Release --no-build
 
-  # Runs only when the tests passed on BOTH systems.
+  # Runs only when the tests passed on every system of the list above.
   record-success:
     needs: build-and-test
     if: ${{ !cancelled() && needs.build-and-test.result == 'success' }}
@@ -120,12 +119,12 @@ jobs:
         run: |
           tree=$(git rev-parse 'HEAD^{tree}')
           echo "tree=$tree" >> "$GITHUB_OUTPUT"
-          echo "All tests passed on Windows and macOS for content $tree" > tests-passed.txt
+          echo "All tests passed on Windows for content $tree" > tests-passed.txt
 
       - name: Store the proof
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tests-passed-${{ steps.content.outputs.tree }}
+          name: tests-passed-windows-${{ steps.content.outputs.tree }}
           path: tests-passed.txt
           retention-days: 30
           overwrite: true # the same run may be started again by hand

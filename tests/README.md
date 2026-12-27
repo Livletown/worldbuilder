@@ -1,7 +1,7 @@
 # Tests
 
 **What they do.** Automatic checks that run on every change, locally with
-`dotnet test` and on GitHub for Windows and macOS.
+`dotnet test` and on GitHub for Windows (the Mac is paused: `docs/mac-later.md`).
 
 **Layout.** Tests mirror the architecture tree: one test project per set,
 created when that set gets its first code.

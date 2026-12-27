@@ -54,6 +54,13 @@ be understandable by a beginner with a C# book at hand.
 - GitHub actions are pinned to commit SHAs in `.github/workflows/`.
 - Every new package must have a GPL-3.0-compatible licence (MIT, Apache-2.0, BSD).
 
+## The Mac is paused (the owner's decision, 27 December 2026)
+- No Mac tests and no Mac release for now. A pass on Windows is enough to merge.
+- If a change can behave differently on a Mac, add a line to
+  `docs/mac-later.md`. No Mac version is released until that list is done.
+- Keep the Mac code and packaging working as far as you can tell: do not
+  delete them, and keep rule 7 above.
+
 ## When is a step done
 A step (see the design document's "Coding steps") is done only when:
 1. its code has tests, and `dotnet test` passes locally and on GitHub (CI is green);

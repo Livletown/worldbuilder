@@ -5,7 +5,8 @@ strategy games: draw rough borders quickly, let the app turn them into
 natural-looking coasts, mountains and rivers, then give provinces owners and
 attributes that change over time, and view them through map modes.
 
-For Windows and macOS. Maps stay on your computer, one file each, and
+For Windows. The Mac version is paused ([why, and what is left to
+test](docs/mac-later.md)). Maps stay on your computer, one file each, and
 can be shared with friends.
 
 ![The main window](docs/wiki/pictures/window.jpg)
@@ -50,7 +51,7 @@ src/
     4.2-OsServices        file dialogs, folders
     4.3-Settings          preferences
 tests/                automatic checks (architecture rules, windows)
-packaging/            installers for Windows and macOS
+packaging/            installers for Windows and macOS (macOS paused)
 music/                the ambient music, with its credits and licence
 docs/                 the wiki, install guide, release steps, step reports
 ```

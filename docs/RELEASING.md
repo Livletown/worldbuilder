@@ -7,8 +7,9 @@
 2. Create and push a tag with the same number and a `v` in front:
    `git tag v0.1.0` then `git push origin v0.1.0`.
 3. GitHub Actions ("Release" workflow) runs all tests, builds the Windows
-   installer, the Windows zip and the two macOS apps, and publishes them on
-   the Releases page. It refuses to publish if the tag and `<Version>` differ.
+   installer and the Windows zip, and publishes them on the Releases page. It
+   refuses to publish if the tag and `<Version>` differ. There is no Mac app for
+   now: see [mac-later.md](mac-later.md).
 
 To get test builds without publishing: GitHub > Actions > Release > **Run
 workflow**. The files appear at the bottom of the run's page under "Artifacts".
