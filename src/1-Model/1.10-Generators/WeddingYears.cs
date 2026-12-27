@@ -6,7 +6,7 @@
 // WHY ITS OWN CLASS: two generators marry people who both exist already: the
 // generator of several families (FamilySetMarriages.cs) and the lineage
 // generator when it marries into the families of the map
-// (LineageGeneratorMatches.cs). Written once, "a fitting age" means the same.
+// (MapSpouses.cs). Written once, "a fitting age" means the same.
 
 using System;
 

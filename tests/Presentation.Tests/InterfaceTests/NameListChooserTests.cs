@@ -2,7 +2,7 @@
 //
 // WHAT: choosing how Generate names people (0.52.0), in the real windows:
 //   - "Names from" picks the list by hand, for every Generate button and the
-//     Generate family window, follows the lists, and goes back to Automatic
+//     Generate families window, follows the lists, and goes back to Automatic
 //     when its list is removed;
 //   - the pick follows a list renamed in the Name lists window;
 //   - a chooser no longer shown stops following, and catches up when shown;
@@ -58,8 +58,8 @@ public sealed class NameListChooserTests
             Assert.Equal("Elvendale", editor.Map.GetProvince(session.Selection.Selected[0]).Name);
 
             // A whole family takes its names from it too.
-            CharactersWindowTests.Press(characters, "Generate family...");
-            LineageGeneratorWindow generator = Assert.IsType<LineageGeneratorWindow>(Assert.Single(characters.OwnedWindows));
+            CharactersWindowTests.Press(characters, "Generate descendants...");
+            GenerateFamiliesWindow generator = Assert.IsType<GenerateFamiliesWindow>(Assert.Single(characters.OwnedWindows));
             Assert.Equal("Elven names", FindChooser(generator).SelectedItem!.ToString());
             Assert.All(generator.Family!.People, person => Assert.Contains(person.Name, new[] { "Elrian", "Elwen", "Nobody" }));  // "Nobody": after the founder
             generator.Close();

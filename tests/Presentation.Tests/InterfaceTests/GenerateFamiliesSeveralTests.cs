@@ -1,6 +1,6 @@
-// FamilySetWindowTests.cs
+// GenerateFamiliesSeveralTests.cs
 //
-// WHAT: the Generate families window (0.54.0) in the real app: "Generate
+// WHAT: the Generate families window with several families in the real app: "Generate
 // families..." in the Characters window opens it with a first set in the
 // preview; the seed remakes it; "Avoid consanguinity" keeps relatives
 // apart; every member is listed once; wrong numbers are said; "Keep" adds
@@ -21,7 +21,7 @@ using Xunit;
 
 namespace Worldbuilder.Presentation.Tests.InterfaceTests;
 
-public sealed class FamilySetWindowTests
+public sealed class GenerateFamiliesSeveralTests
 {
     private static NameLibrary Lists()
     {
@@ -32,7 +32,7 @@ public sealed class FamilySetWindowTests
     }
 
     // Opens the window from the Characters window's button.
-    private static FamilySetWindow Open(MainWindow window, out CharactersWindow characters)
+    private static GenerateFamiliesWindow Open(MainWindow window, out CharactersWindow characters)
     {
         EditingSession session = window.Session!;
         session.Names.Replace(Lists());
@@ -45,7 +45,7 @@ public sealed class FamilySetWindowTests
         Dispatcher.UIThread.RunJobs();
         characters = Assert.IsType<CharactersWindow>(Assert.Single(window.OwnedWindows));
         CharactersWindowTests.Press(characters, "Generate families...");
-        return Assert.IsType<FamilySetWindow>(Assert.Single(characters.OwnedWindows));
+        return Assert.IsType<GenerateFamiliesWindow>(Assert.Single(characters.OwnedWindows));
     }
 
     private static List<string> Shape(FamilySet set)
@@ -59,7 +59,7 @@ public sealed class FamilySetWindowTests
         MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
         try
         {
-            FamilySetWindow generator = Open(window, out _);
+            GenerateFamiliesWindow generator = Open(window, out _);
             FamilySet first = generator.Families!;
             Assert.Equal(4, first.Families.Count);
             CharactersWindowTests.Press(generator, "Generate");
@@ -70,8 +70,8 @@ public sealed class FamilySetWindowTests
             List<string> texts = CharactersWindowTests.Texts(generator);
             foreach (FamilyOfSet family in generator.Families!.Families)
             {
-                int members = generator.Families!.Preview.MembersOf(family.Lineage.Id).Count;
-                Assert.Contains(family.Lineage.FullName + ", " + members + " members", texts);
+                int members = generator.Families!.Preview.MembersOf(family.Lineage!.Id).Count;
+                Assert.Contains(family.Lineage!.FullName + ", " + members + " members", texts);
             }
 
             int lines = generator.GetLogicalDescendants().OfType<TextBlock>().Count(text => text.Parent is StackPanel panel && panel.Spacing == 3);
@@ -89,8 +89,8 @@ public sealed class FamilySetWindowTests
         MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
         try
         {
-            FamilySetWindow generator = Open(window, out _);
-            CharactersWindowTests.FindBox(generator, "Families").Text = "3";
+            GenerateFamiliesWindow generator = Open(window, out _);
+            CharactersWindowTests.FindBox(generator, "New families").Text = "3";
             CharactersWindowTests.FindBox(generator, "Generations").Text = "6";
             CharactersWindowTests.FindBox(generator, "Children per couple (from)").Text = "3";
             CharactersWindowTests.FindBox(generator, "Who marry into another family (%)").Text = "100";
@@ -127,10 +127,10 @@ public sealed class FamilySetWindowTests
         MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
         try
         {
-            FamilySetWindow generator = Open(window, out _);
-            CharactersWindowTests.FindBox(generator, "Families").Text = "1";
-            Assert.Equal("'Families' must be a whole number from 2 to 50.", generator.GenerateFromSeedBox());
-            CharactersWindowTests.FindBox(generator, "Families").Text = "2";
+            GenerateFamiliesWindow generator = Open(window, out _);
+            CharactersWindowTests.FindBox(generator, "New families").Text = "51";
+            Assert.Equal("'New families' must be a whole number from 0 to 50.", generator.GenerateFromSeedBox());
+            CharactersWindowTests.FindBox(generator, "New families").Text = "2";
             CharactersWindowTests.FindBox(generator, "First weddings in").Text = "long ago";
             Assert.Contains("must be a number", generator.GenerateFromSeedBox());
             CharactersWindowTests.FindBox(generator, "First weddings in").Text = "1000";
@@ -149,7 +149,7 @@ public sealed class FamilySetWindowTests
         MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
         try
         {
-            FamilySetWindow generator = Open(window, out CharactersWindow characters);
+            GenerateFamiliesWindow generator = Open(window, out CharactersWindow characters);
             FamilySet set = generator.Families!;
             MapEditor editor = window.Session!.Editor;
             CharactersWindowTests.Press(generator, "Keep");
@@ -168,7 +168,85 @@ public sealed class FamilySetWindowTests
         }
     }
 
-    private static IEnumerable<ComboBox> Boxes(FamilySetWindow generator)
+    // The project owner's example: the lords of an oligarchy share their ancestors.
+    [AvaloniaFact]
+    public void The_people_selected_in_the_list_become_the_ancestors()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            EditingSession session = window.Session!;
+            session.Names.Replace(Lists());
+            List<Character> men = new[] { "Ada", "Bela", "Ciro", "Dag" }
+                .Select((name, place) => new Character("ch-" + name, name) { Sex = Sex.Male, Birth = new CharacterDate(1000 + place, "") }).ToList();
+            Assert.True(session.Editor.Execute(new AddFamilyCommand(men, new List<Marriage>())).WasDone);
+            _ = CharactersWindow.ShowAsync(window, session, "ch-Ada", message => { });
+            Dispatcher.UIThread.RunJobs();
+            CharactersWindow characters = Assert.IsType<CharactersWindow>(Assert.Single(window.OwnedWindows));
+            characters.GetLogicalDescendants().OfType<Presentation.ObjectLists.ObjectBrowser>().First().SelectRows(men.Take(3).Select(person => person.Id).ToHashSet());
+            Dispatcher.UIThread.RunJobs();
+            CharactersWindowTests.Press(characters, "Generate descendants...");
+            GenerateFamiliesWindow generator = Assert.IsType<GenerateFamiliesWindow>(Assert.Single(characters.OwnedWindows));
+            Assert.Null(generator.Family);
+            Assert.Equal(new[] { "ch-Ada", "ch-Bela", "ch-Ciro" }, generator.Families!.Families.Select(family => family.FounderId));
+            Assert.All(generator.Families.Families, family => Assert.NotNull(family.Lineage));  // each founds a dynasty
+
+            generator.AddAncestor("ch-Dag");
+            Assert.Equal(4, generator.Families!.Families.Count);
+            CharactersWindowTests.FindBox(generator, "Children per couple (from)").Text = "3";
+            CharactersWindowTests.FindBox(generator, "Seed").Text = "5";
+            CharactersWindowTests.Press(generator, "Generate");
+            FamilySet set = generator.Families!;
+            Assert.True(set.Ancestry.FromAll > 0);
+            Assert.Contains(CharactersWindowTests.Texts(generator), text => text.Contains(" from all 4 families"));
+            Assert.Contains(CharactersWindowTests.Texts(generator), text => text.EndsWith(" descendants of Dag"));
+
+            CharactersWindowTests.Press(generator, "Keep");
+            Assert.Equal(4 + set.People.Count, session.Editor.Characters.Characters.Count);
+            Assert.Equal(4, session.Editor.Characters.Lineages.Count);
+            session.Editor.Undo();
+            Assert.Equal(4, session.Editor.Characters.Characters.Count);
+            Assert.Empty(session.Editor.Characters.Lineages);
+            Assert.Null(session.Editor.Characters.Find("ch-Ada")!.LineageId);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Taking_out_ancestors_goes_from_several_families_to_one_and_to_none()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            GenerateFamiliesWindow generator = Open(window, out _);
+            MapEditor editor = window.Session!.Editor;
+            editor.Execute(new AddFamilyCommand(new[] { "a", "b" }.Select(id => new Character(id, id) { Sex = Sex.Female }).ToList(), new List<Marriage>()));
+            CharactersWindowTests.FindBox(generator, "New families").Text = "0";
+            CharactersWindowTests.FindBox(generator, "Ancestors born in").Text = "1200";
+            generator.AddAncestor("a");
+            Assert.NotNull(generator.Family);
+            Assert.All(generator.Family!.People, person => Assert.True(person.Birth.Number > 1150));
+            Assert.Equal("1", CharactersWindowTests.FindBox(generator, "Children per couple (from)").Text);
+            generator.AddAncestor("b");
+            Assert.Equal(2, generator.Families!.Families.Count);
+            Assert.Equal("3", CharactersWindowTests.FindBox(generator, "Children per couple (from)").Text);
+            Assert.Equal("100", CharactersWindowTests.FindBox(generator, "Who marry into another family (%)").Text);
+            CharactersWindowTests.Press(generator, "Remove");
+            Assert.Equal("b", generator.Family!.FounderId);
+            CharactersWindowTests.Press(generator, "Remove");
+            Assert.Contains("from 1 to 50", generator.GenerateFromSeedBox());
+            Assert.Contains("nobody to add", generator.Keep());  // the family of the one taken out is gone
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static IEnumerable<ComboBox> Boxes(GenerateFamiliesWindow generator)
     {
         return generator.GetLogicalDescendants().OfType<ComboBox>().Where(box => box.ItemsSource is IEnumerable<string>);
     }

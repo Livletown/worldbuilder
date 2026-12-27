@@ -31,7 +31,7 @@ public static class FamilyMembers
 {
     /// <summary>
     /// One person, all their descendants, and the spouses with no relatives elsewhere.
-    /// Example: for a founder made with "Generate family...", everyone the generator made.
+    /// Example: for an ancestor given descendants by "Generate descendants...", everyone the generator made.
     /// </summary>
     /// <param name="book">The characters.</param>
     /// <param name="characterId">The person the family comes from.</param>

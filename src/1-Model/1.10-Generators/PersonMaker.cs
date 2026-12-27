@@ -38,7 +38,7 @@ internal sealed class PersonMaker
     private readonly NameLibrary names;
     private readonly NameList? pickedList;
     private readonly double shownNumber;
-    private readonly Func<string?, IReadOnlyList<CharacterValue>> valuesOf;
+    private readonly Func<Character, IReadOnlyList<CharacterValue>> valuesOf;
     private readonly List<string> notes = new List<string>();
 
     /// <summary>Prepares a maker of people for one run of a generator.</summary>
@@ -47,9 +47,9 @@ internal sealed class PersonMaker
     /// <param name="names">The name lists of this computer.</param>
     /// <param name="pickedList">The name list picked by hand, or null to choose it for each person.</param>
     /// <param name="shownNumber">The number of the date shown (see NameListChoice.ForCharacter).</param>
-    /// <param name="valuesOf">Gives the character values (culture, religion...) of a new member of a lineage (null for none).</param>
+    /// <param name="valuesOf">Gives the character values (culture, religion...) of a new child, whose parents and lineage are already set.</param>
     public PersonMaker(LineageSettings settings, SeededRandom random, NameLibrary names, NameList? pickedList, double shownNumber,
-        Func<string?, IReadOnlyList<CharacterValue>> valuesOf)
+        Func<Character, IReadOnlyList<CharacterValue>> valuesOf)
     {
         this.settings = settings;
         this.random = random;
@@ -131,7 +131,8 @@ internal sealed class PersonMaker
         string? lineageId = adopted
             ? LineageInheritance.LineageOfChild(book, fatherId, motherId, birth)
             : LineageInheritance.LineageOfChild(book, child.FatherId, child.MotherId, birth);
-        child = child with { LineageId = lineageId, Values = valuesOf(lineageId) };
+        child = child with { LineageId = lineageId };
+        child = child with { Values = valuesOf(child) };
         return child with { Name = FirstNameOf(book, child) };
     }
 

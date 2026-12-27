@@ -1,8 +1,9 @@
-// LineageGeneratorMatches.cs
+// MapSpouses.cs
 //
-// WHAT: another part of the LineageGenerator class ("partial class"): the
-// marriages with people who are ALREADY IN THE MAP, members of the families
-// (lineages) the user ticked (the project owner's request, 0.70.0).
+// WHAT: finds a husband or wife among the people who are ALREADY IN THE MAP,
+// members of the families (lineages) the user ticked (the project owner's
+// request, 0.70.0). Both generators use it: descendants of one couple
+// (LineageGenerator.cs) and of several (FamilySetGenerator.cs).
 //
 // WHO CAN BE CHOSEN: a member of a ticked family, of the other sex, whose
 // birth is known, and who
@@ -24,7 +25,7 @@
 // THE CHILDREN follow the lineages' own rules, so a daughter's children
 // usually join her husband's family. Children who join a family of the map
 // take that family's values (culture...), seen on the first person who
-// married in, instead of the founder's (inferred). The founder's value is
+// married in, instead of the ancestor's (inferred). The ancestor's value is
 // used where that person has none, so nobody loses a culture.
 
 using System;
@@ -35,9 +36,16 @@ using Worldbuilder.Model.Characters;
 
 namespace Worldbuilder.Model.Generators;
 
-/// <summary>Makes the descendants of one couple (see LineageGenerator.cs).</summary>
-public sealed partial class LineageGenerator
+/// <summary>Finds spouses among the map's own characters, for one run of a generator (see the file header).</summary>
+public sealed class MapSpouses
 {
+    private readonly CharacterBook map;
+    private readonly LineageSettings settings;
+    private readonly SeededRandom random;
+    private readonly int percent;
+    private readonly int avoidedKinship;
+    private readonly bool anyFamily;
+
     // The people of the ticked families who can still be chosen, in the book's order.
     private readonly List<Character> free = new List<Character>();
 
@@ -46,14 +54,49 @@ public sealed partial class LineageGenerator
 
     // Lineage ID -> the values of its members, for the families of the map that were married into.
     private readonly Dictionary<string, List<CharacterValue>> valuesByLineage = new Dictionary<string, List<CharacterValue>>(StringComparer.Ordinal);
-
-    // The people of the map who marry in this run, with their slots.
-    private readonly List<(string Slot, Character Person)> joined = new List<(string Slot, Character Person)>();
     private int foundNobody;
+
+    /// <summary>Lists the people who can be chosen, at the start of a run.</summary>
+    /// <param name="map">The map's characters, before the run.</param>
+    /// <param name="settings">The numbers (already checked).</param>
+    /// <param name="random">The random numbers of the run.</param>
+    /// <param name="familyIds">The lineage IDs of the families ticked (none: nobody is ever found).</param>
+    /// <param name="percent">How many of those who ask look in these families, in %.</param>
+    /// <param name="avoidedKinship">Relatives who share an ancestor at most so many generations back may not marry.</param>
+    /// <param name="reserved">The IDs of people who may not be chosen (the ancestors, a locked spouse).</param>
+    internal MapSpouses(CharacterBook map, LineageSettings settings, SeededRandom random, IReadOnlyCollection<string> familyIds,
+        int percent, int avoidedKinship, IReadOnlySet<string> reserved)
+    {
+        this.map = map;
+        this.settings = settings;
+        this.random = random;
+        this.percent = Math.Clamp(percent, 0, 100);
+        this.avoidedKinship = Math.Max(1, avoidedKinship);
+        anyFamily = familyIds.Count > 0;
+        foreach (Character person in UnmarriedMembers(map, familyIds, settings.MarriageAgeMin))
+        {
+            if (!reserved.Contains(person.Id))
+            {
+                free.Add(person);
+            }
+        }
+    }
+
+    /// <summary>What to tell the user when some people looked in vain, or "".</summary>
+    internal string Note
+    {
+        get
+        {
+            return foundNobody == 0
+                ? ""
+                : foundNobody.ToString(CultureInfo.InvariantCulture)
+                    + " looked for a spouse in the families ticked but found nobody who is unmarried, of another family than their own, of a fitting age and not too closely related. New spouses were made instead.";
+        }
+    }
 
     /// <summary>
     /// The members of some families who could marry someone generated, whatever
-    /// their age (see "who can be chosen" in LineageGeneratorMatches.cs).
+    /// their age (see "who can be chosen" in MapSpouses.cs).
     /// </summary>
     /// <param name="book">The characters.</param>
     /// <param name="lineageIds">The families' lineage IDs.</param>
@@ -101,36 +144,17 @@ public sealed partial class LineageGenerator
         return false;
     }
 
-    // Fills "free" at the start of the run. The founder never marries their
-    // own descendant, and a locked spouse is not given to somebody else.
-    private void ListFreePeople()
-    {
-        HashSet<string> reserved = new HashSet<string>(StringComparer.Ordinal) { request.FounderId };
-        foreach (string slot in kept)
-        {
-            Character? person = request.Previous?.InSlot(slot);
-            if (person != null)
-            {
-                reserved.Add(person.Id);
-            }
-        }
-
-        foreach (Character person in UnmarriedMembers(request.Book, request.FamilyIds, settings.MarriageAgeMin))
-        {
-            if (!reserved.Contains(person.Id))
-            {
-                free.Add(person);
-            }
-        }
-    }
-
-    // Maybe a spouse from the ticked families, with the number of the
-    // wedding; null when the descendant does not look there or finds nobody.
-    private (Character Spouse, double Married)? FindInFamilies(Character descendant, double birth, double death)
+    /// <summary>Maybe a spouse from the ticked families, who then cannot be chosen again.</summary>
+    /// <param name="book">The characters so far, with the descendant's parents.</param>
+    /// <param name="descendant">The person who marries.</param>
+    /// <param name="birth">Their birth number (known or assumed).</param>
+    /// <param name="death">Their death number (known or assumed).</param>
+    /// <returns>The spouse and the number of the wedding; null when the descendant does not look there or finds nobody.</returns>
+    internal (Character Spouse, double Married)? Find(CharacterBook book, Character descendant, double birth, double death)
     {
         // Without a ticked family nothing is drawn, so that seeds noted in
         // earlier versions still give the same families.
-        if (request.FamilyIds.Count == 0 || !random.Chance(Math.Clamp(request.FamiliesPercent, 0, 100)))
+        if (!anyFamily || !random.Chance(percent))
         {
             return null;
         }
@@ -153,7 +177,7 @@ public sealed partial class LineageGenerator
             int drawn = random.NextBelow(candidates.Count);
             Character candidate = candidates[drawn];
             Dictionary<string, int> theirs = AncestorsOfFree(candidate);
-            if (!Kinship.AreCloseKin(ancestors, theirs) && !Kinship.AreRelated(ancestors, theirs, Math.Max(1, request.AvoidedKinship)))
+            if (!Kinship.AreCloseKin(ancestors, theirs) && !Kinship.AreRelated(ancestors, theirs, avoidedKinship))
             {
                 free.Remove(candidate);
                 (int earliest, int latest) = YearsWith(candidate, birth, death);
@@ -182,37 +206,51 @@ public sealed partial class LineageGenerator
     {
         if (!ancestorsOfFree.TryGetValue(person.Id, out Dictionary<string, int>? found))
         {
-            found = Kinship.AncestorsOf(request.Book, person, int.MaxValue);
+            found = Kinship.AncestorsOf(map, person, int.MaxValue);
             ancestorsOfFree[person.Id] = found;
         }
 
         return found;
     }
 
-    // Records a person of the map who marries a descendant. They are not
-    // added to the new people: they are in the map already.
-    private void Join(string slot, Character person, double married)
+    /// <summary>Notes the values (culture...) of a person who marries in, for the children who join their family.</summary>
+    /// <param name="person">The person of the map.</param>
+    /// <param name="married">The number of the wedding: the values held then count.</param>
+    /// <param name="fallback">The values used for the attributes this person has none of.</param>
+    internal void RememberValues(Character person, double married, IReadOnlyList<CharacterValue> fallback)
     {
-        joined.Add((slot, person));
-        if (person.LineageId != null && person.LineageId != founderLineageId && !valuesByLineage.ContainsKey(person.LineageId))
+        if (person.LineageId == null || valuesByLineage.ContainsKey(person.LineageId))
         {
-            List<CharacterValue> values = ValuesAt(person, null, married);
-            foreach (CharacterValue value in startingValues)
-            {
-                if (!values.Exists(own => own.AttributeId == value.AttributeId))
-                {
-                    values.Add(value);
-                }
-            }
-
-            valuesByLineage[person.LineageId] = values;
+            return;
         }
+
+        List<CharacterValue> values = ValuesAt(map, person, null, married);
+        foreach (CharacterValue value in fallback)
+        {
+            if (!values.Exists(own => own.AttributeId == value.AttributeId))
+            {
+                values.Add(value);
+            }
+        }
+
+        valuesByLineage[person.LineageId] = values;
     }
 
-    // One person's (else their partner's) character values at a number, as
-    // values "from the start": the founder's at their birth are given to
-    // the people made (see ValuesOf).
-    private List<CharacterValue> ValuesAt(Character person, Character? partner, double at)
+    /// <summary>The values of a family of the map that was married into.</summary>
+    /// <param name="lineageId">The family's lineage ID, or null.</param>
+    /// <returns>The values, or null when nobody of this family married in.</returns>
+    internal IReadOnlyList<CharacterValue>? ValuesOf(string? lineageId)
+    {
+        return lineageId != null && valuesByLineage.TryGetValue(lineageId, out List<CharacterValue>? values) ? values : null;
+    }
+
+    /// <summary>One person's (else their partner's) character values at a number, as values "from the start".</summary>
+    /// <param name="book">The characters (for the attributes).</param>
+    /// <param name="person">The person.</param>
+    /// <param name="partner">Whose value is used where the person has none, or null.</param>
+    /// <param name="at">The number.</param>
+    /// <returns>A new list.</returns>
+    internal static List<CharacterValue> ValuesAt(CharacterBook book, Character person, Character? partner, double at)
     {
         List<CharacterValue> values = new List<CharacterValue>();
         foreach (AttributeDefinition attribute in book.CharacterAttributes)
@@ -225,23 +263,5 @@ public sealed partial class LineageGenerator
         }
 
         return values;
-    }
-
-    // The values of the people made: those of the family they belong to when
-    // it was married into, else the founder's.
-    private IReadOnlyList<CharacterValue> ValuesOf(string? lineageId)
-    {
-        return lineageId != null && valuesByLineage.TryGetValue(lineageId, out List<CharacterValue>? values)
-            ? values
-            : startingValues;
-    }
-
-    private void NoteThoseWhoFoundNobody()
-    {
-        if (foundNobody > 0)
-        {
-            people.AddNote(foundNobody.ToString(CultureInfo.InvariantCulture)
-                + " looked for a spouse in the families ticked but found nobody who is unmarried, of another family than their own, of a fitting age and not too closely related. New spouses were made instead.");
-        }
     }
 }

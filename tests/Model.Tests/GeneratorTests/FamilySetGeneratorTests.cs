@@ -55,6 +55,26 @@ public sealed class FamilySetGeneratorTests
     }
 
     [Fact]
+    public void Families_noted_by_their_seed_stay_the_same_in_later_versions()
+    {
+        // "Fingerprints" (a sum over every word of the families) taken from version 0.69.0.
+        List<uint> prints = new List<uint>();
+        foreach (long seed in new long[] { 42, 7, 3 })
+        {
+            uint hash = 2166136261;
+            foreach (char letter in string.Join("|", Shape(FamilySetGenerator.Generate(Tangled(seed) with { BetweenFamiliesPercent = 60, AvoidedKinship = (int)(seed % 4) }))))
+            {
+                hash ^= letter;
+                hash = unchecked(hash * 16777619);
+            }
+
+            prints.Add(hash);
+        }
+
+        Assert.Equal(new[] { 1941947492u, 2049216148u, 1806502548u }, prints);
+    }
+
+    [Fact]
     public void Each_family_has_its_own_lineage_with_a_founder()
     {
         FamilySet set = FamilySetGenerator.Generate(Tangled(1) with { Families = 4, Label = "Clan" });
@@ -63,9 +83,9 @@ public sealed class FamilySetGeneratorTests
         foreach (FamilyOfSet family in set.Families)
         {
             Character founder = set.Preview.Find(family.FounderId)!;
-            Assert.Equal(family.Lineage.Id, founder.LineageId);
+            Assert.Equal(family.Lineage!.Id, founder.LineageId);
             Assert.Equal(Sex.Male, founder.Sex);
-            Assert.Equal("Clan", family.Lineage.Label);
+            Assert.Equal("Clan", family.Lineage!.Label);
             Assert.NotEmpty(set.Preview.ChildrenOf(founder.Id, false));
         }
     }
@@ -196,7 +216,7 @@ public sealed class FamilySetGeneratorTests
         FamilySet drawn = FamilySetGenerator.Generate(request with { Families = 20, Values = new[] { new FamilySetValue("at-culture", null) } });
         foreach (FamilyOfSet family in drawn.Families)
         {
-            Assert.Single(drawn.Preview.MembersOf(family.Lineage.Id).Select(person => person.ValueAt("at-culture", 2000)!.ChoiceId).Distinct());
+            Assert.Single(drawn.Preview.MembersOf(family.Lineage!.Id).Select(person => person.ValueAt("at-culture", 2000)!.ChoiceId).Distinct());
         }
 
         Assert.True(drawn.People.Select(person => person.ValueAt("at-culture", 2000)!.ChoiceId).Distinct().Count() > 1);

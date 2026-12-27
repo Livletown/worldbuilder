@@ -169,7 +169,7 @@ public sealed class CharacterFilterTests
         Assert.Equal("hd-3", Assert.Single(book.WithRemoved(removed).Holdings).Id);
     }
 
-    // The project owner's example: a family made by "Generate family..." by
+    // The project owner's example: a family made by the generator by
     // mistake is found whole, with any lineage of the spouses.
     [Theory]
     [InlineData(null)]

@@ -1,7 +1,7 @@
-// LineageGeneratorMatchesTests.cs
+// MapSpousesTests.cs
 //
 // WHAT: the lineage generator marrying into families already in the map
-// (LineageGeneratorMatches.cs in subset 1.10): only members of the ticked
+// (MapSpouses.cs in subset 1.10): only members of the ticked
 // families, unmarried, of a fitting age and not too closely related; they
 // are not changed; locked ones survive "Try again"; "Keep" adds the
 // marriages but not the people chosen; nothing ticked gives the families of before.
@@ -16,7 +16,7 @@ using Xunit;
 
 namespace Worldbuilder.Model.Tests.GeneratorTests;
 
-public sealed class LineageGeneratorMatchesTests
+public sealed class MapSpousesTests
 {
     // Numbers that make many marriages, and nobody who dies before them.
     private static readonly LineageSettings Fertile = LineageSettings.Medieval with
@@ -105,14 +105,14 @@ public sealed class LineageGeneratorMatchesTests
     public void Someone_with_a_spouse_or_without_a_birth_or_dead_as_a_child_is_never_chosen()
     {
         CharacterBook book = World();
-        int before = LineageGenerator.UnmarriedMembers(book, new[] { "ln-b" }, 16).Count;
+        int before = MapSpouses.UnmarriedMembers(book, new[] { "ln-b" }, 16).Count;
         book = book
             .WithMarriage(new Marriage("mg-1", "ch-b-Male-1000", "ch-b-Female-1000") { Divorced = new CharacterDate(1030, "") })
             .WithAdded(new Character("ch-child", "Child") { FatherId = "ch-b-Male-1002", MotherId = "ch-b-Female-1002" })
             .WithAdded(new Character("ch-bastard", "Bastard") { FatherId = "ch-b-Male-1004", MotherId = "ch-b-Female-1004", OutOfWedlock = true })
             .WithAdded(new Character("ch-undated", "Undated") { Sex = Sex.Male, LineageId = "ln-b" })
             .WithAdded(Member("b", 1201, Sex.Male) with { Death = new CharacterDate(1210, "") });  // died a child
-        List<Character> after = LineageGenerator.UnmarriedMembers(book, new[] { "ln-b" }, 16);
+        List<Character> after = MapSpouses.UnmarriedMembers(book, new[] { "ln-b" }, 16);
         Assert.Equal(before - 4, after.Count);
         Assert.Contains(after, person => person.Id == "ch-b-Male-1004");
         Assert.DoesNotContain(after, person => person.Id == "ch-undated" || person.Birth.Number == 1201);

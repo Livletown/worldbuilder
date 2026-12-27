@@ -4,9 +4,9 @@
 // ("Second cousins and closer"). Without the tick cousins may marry, as in
 // many real dynasties, but never brother and sister.
 //
-// WHY ITS OWN CONTROL: both windows that generate people use it: Generate
-// families (FamilySetWindowOptions.cs) and Generate family
-// (LineageGeneratorWindowFamilies.cs).
+// WHY ITS OWN CONTROL: the two boxes work together, and the rest of the
+// Generate families window (GenerateFamiliesWindowMarriages.cs) only needs
+// the resulting number.
 
 using System.Collections.Generic;
 using Avalonia.Controls;

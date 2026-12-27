@@ -91,7 +91,7 @@ public sealed partial class LineageGenerator
                 return null;
             }
 
-            (Character Spouse, double Married)? match = FindInFamilies(descendant, descendantBirth, descendantDeath)
+            (Character Spouse, double Married)? match = mapSpouses.Find(book, descendant, descendantBirth, descendantDeath)
                 ?? MakeNewSpouse(descendant, descendantBirth, descendantDeath, mustMarry);
             if (match == null)
             {
@@ -105,7 +105,11 @@ public sealed partial class LineageGenerator
 
         if (isFromMap)
         {
-            Join(spouseSlot, spouse, marriage.Married.Number ?? descendantBirth);  // LineageGeneratorMatches.cs
+            joined.Add((spouseSlot, spouse));
+            if (spouse.LineageId != founderLineageId)
+            {
+                mapSpouses.RememberValues(spouse, marriage.Married.Number ?? descendantBirth, startingValues);
+            }
         }
         else
         {
