@@ -95,8 +95,9 @@ public static class SubstateNames
     }
 
     /// <summary>
-    /// The text written for a substate: its name, then one line per word
-    /// under it (see the file header). Example: "Burgundy\nRepublic\nArmy: 12".
+    /// The text written for a substate: its name, its overlord in brackets
+    /// when its kind of link asks for it, then one line per word under it (see
+    /// the file header). Example: "Burgundy\nRepublic\nArmy: 12".
     /// </summary>
     /// <param name="states">The States attribute (as it is at the date shown).</param>
     /// <param name="state">The substate.</param>

@@ -9,7 +9,7 @@ made the name very long; write it in little letters under the name instead.
 - It is the same on the screen, in PNG and SVG exports, and for the names of
   substates (**View** > **Substates**), where the ticked attributes follow.
 - The choice of short or long names for the overlord works as before.
-- No format change: files are the same as with 0.87.0.
+- No format change: map files do not change.
 
 ## Where
 - 1.3 `StateColours.MapNameOf`: puts the overlord on a second line.
@@ -19,13 +19,14 @@ made the name very long; write it in little letters under the name instead.
 
 ## Why this way
 - The brackets tell which line is the overlord's, so no new kind of text was
-  needed. An attribute's value written in brackets by the user gets the small
-  letters too.
+  needed. Any other line in brackets, such as "(no name)" for a ruler under a
+  substate's name, gets the small letters too.
 - Half the size is a choice made without asking [inferred].
 
 ## Limits
 - Names smaller than the smallest size chosen in the look are hidden, line by
-  line: from far away, the overlord disappears before the vassal's name.
+  line: from far away, the overlord disappears before the vassal's name. Zooming in, or exporting a
+  larger picture, shows it.
 - In a very flat region, where the height decides, two lines can make the name
   a little smaller than one line would.
 

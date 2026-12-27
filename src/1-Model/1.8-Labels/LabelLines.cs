@@ -10,8 +10,8 @@
 // vassal, "(France)" under "Burgundy". On the same line, it made the name
 // very long, so all of it had to be written small (the project owner's
 // remark, 27 December 2026). The brackets themselves tell which line it is,
-// so the text needs no hidden mark; an attribute's value that the user wrote
-// in brackets gets the small letters too, which does no harm.
+// so the text needs no hidden mark. Any other line in brackets, such as
+// "(no name)" for a ruler, gets the small letters too, which does no harm.
 //
 // HOW HIGH: LabelPlacer gives a one-line name of font size S a room of
 // 2 x thickness = 2 S / SizePerThickness = 1.33 S. A block of lines is higher
@@ -27,7 +27,7 @@ namespace Worldbuilder.Model.Labels;
 /// <summary>Measures and cuts names of several lines (see the file header).</summary>
 public static class LabelLines
 {
-    /// <summary>The font size of the lines under the first, as a share of the first line's.</summary>
+    /// <summary>The font size of the lines under the first (except those in brackets), as a share of the first line's.</summary>
     public const double LowerLineSize = 0.75;
 
     /// <summary>The same for a line in brackets, such as "(France)" under "Burgundy".</summary>

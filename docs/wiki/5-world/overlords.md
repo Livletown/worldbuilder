@@ -29,7 +29,7 @@ For each kind, a list decides the colour of the lower state on the map of top st
 
 On the map of its own level ("1 level down"), it has its own colour, without stripes.
 
-**Overlord in its name** writes its name in italic, with its overlord in small letters under it: "(France)" under "Burgundy". On a small region or from far away, the overlord disappears before the name: zooming in shows it. **View** > **State names** chooses the short or the long name of each. Names must be shown: **View** > **Region names** (<kbd>Shift+N</kbd>). With the overlord's colour, the lower state has no name of its own on the map of top states: show the substate names too.
+**Overlord in its name** writes its name in italic, with its overlord in small letters under it: "(France)" under "Burgundy". On a small region or from far away, the overlord disappears before the name: zooming in, or exporting a larger picture, shows it. **View** > **State names** chooses the short or the long name of each. Names must be shown: **View** > **Region names** (<kbd>Shift+N</kbd>). With the overlord's colour, the lower state has no name of its own on the map of top states: show the substate names too.
 
 To read the names of lower states inside one colour: **View** > **Substate names** > **Show** (<kbd>Shift+U</kbd>).
 
