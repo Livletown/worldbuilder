@@ -111,6 +111,7 @@
           <MenuItem x:Name="SelectNoneMenuItem" Header="Select _none" Click="OnSelectNoneClick" />
           <Separator />
           <MenuItem x:Name="MergeButton" Header="_Merge provinces" Click="OnMergeClick" />
+          <MenuItem x:Name="MergeTinyMenuItem" Header="Merge t_iny provinces..." Click="OnMergeTinyClick" ToolTip.Tip="Finds slivers, for example those left by rivers, and merges them with their neighbours" />
           <MenuItem x:Name="FitButton" Header="_Fit to neighbours" Click="OnFitSelectedClick" ToolTip.Tip="The selected provinces take the borders of the provinces they touch" />
           <MenuItem x:Name="MirrorLeftRightMenuItem" Header="Mirror _left-right" Click="OnMirrorLeftRightClick" />
           <MenuItem x:Name="MirrorUpDownMenuItem" Header="Mirror u_p-down" Click="OnMirrorUpDownClick" />

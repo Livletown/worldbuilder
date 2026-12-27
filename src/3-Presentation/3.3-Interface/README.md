@@ -29,4 +29,6 @@ Windows beside the map (`ToolWindows.cs`: they never block it, one of each kind,
 
 **Words.** The code keeps the first names of some things: lineage = "dynasty", function = "office", view mode = "read-only map", reference mode = "second map mode", state panel = "state card", shape tool = "Reshape", scale tool = "Transform". Map files keep these too, so old maps open.
 
+`TinyProvincesWindow.cs` (Edit > Merge tiny provinces...) finds slivers, selects them on the map and merges those still selected.
+
 `EditingSession*.cs` connects one open map's editor (1.5), the tools (3.2) and the view: opening another map starts a new session. `App.axaml.cs` starts the app: `SplashWindow.cs`, then the main window.

@@ -27,6 +27,20 @@ Drag a selected province: the whole selection moves. **Fit when moved**, in the 
 
 **Edit** > **Merge provinces** (<kbd>Ctrl+M</kbd>): the selected provinces become one. It keeps the name and the values of the first one you selected.
 
+## Merge tiny provinces
+
+Rivers that cut provinces can leave slivers. **Edit** > **Merge tiny provinces...** finds them all and merges them with their neighbours. It never happens by itself.
+
+![Merge tiny provinces](../pictures/merge-tiny-provinces.jpg)
+
+1. Choose what is tiny: **Smaller than** 2 % of a typical province, or another number. The provinces found are selected on the map.
+2. **Show next** zooms to them, one after the other. Shift + click one to keep it. **Select them again** takes them all back.
+3. Click **Merge**.
+
+- Each one joins a neighbour, which keeps its name and its values: first one on the same side of a river, then one that is not tiny, then the one with the longest shared border.
+- A province that touches no other, such as an islet, stays. An island made only of tiny provinces becomes one province.
+- One <kbd>Ctrl+Z</kbd> brings them all back.
+
 ## Fit to neighbours
 
 **Edit** > **Fit to neighbours**: the selected provinces take the borders of the provinces they touch. Use it when a gap or an overlap is left after a move. **Fit now**, in the bar, does the same.

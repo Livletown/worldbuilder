@@ -7,7 +7,9 @@
 //     The LARGER province keeps its ID and name (it is usually the one the
 //     user thinks of as "the province"; the smaller one is the part erased
 //     into it). Erasing several borders at once can join many provinces:
-//     the largest of each joined group keeps its ID.
+//     the largest of each joined group keeps its ID. A caller can name
+//     provinces that must give way (0.81.0): one of them keeps its ID only
+//     when all the others of its group must give way too.
 //   - a border with a province on one side only (a coast): if the province
 //     is then open to the outside, it disappears; its other borders stay,
 //     as lone lines, which the user can close again with the pen. If the
@@ -37,8 +39,10 @@ internal static class BorderEraser
     /// <param name="graph">The map's graph (changed).</param>
     /// <param name="store">The map's provinces (changed).</param>
     /// <param name="borderIds">The borders to erase; IDs that do not exist are ignored.</param>
+    /// <param name="givingWay">Provinces that take the ID of the other one when they are joined, even when they are larger; null for none.</param>
     /// <returns>The report; refused when none of the borders exists.</returns>
-    public static ProvinceChanges Erase(BorderGraph graph, ProvinceStore store, IEnumerable<string> borderIds)
+    public static ProvinceChanges Erase(BorderGraph graph, ProvinceStore store, IEnumerable<string> borderIds,
+        IReadOnlySet<string>? givingWay = null)
     {
         ArgumentNullException.ThrowIfNull(borderIds);
         List<string> erased = new List<string>();
@@ -66,7 +70,7 @@ internal static class BorderEraser
             AddProvince(right, affected, groupOf);
             if (left != null && right != null)
             {
-                Join(store, groupOf, left, right);
+                Join(store, groupOf, left, right, givingWay);
             }
         }
 
@@ -136,9 +140,11 @@ internal static class BorderEraser
 
     // Joins the groups of two provinces ("union-find", the classic way to
     // keep track of groups that grow by joining). The leader of a group is
-    // its largest province; equal areas: the smaller ID, so the result
-    // never depends on the order of the borders.
-    private static void Join(ProvinceStore store, Dictionary<string, string> groupOf, string first, string second)
+    // its largest province (one that does not give way, if there is one);
+    // equal areas: the smaller ID, so the result never depends on the order
+    // of the borders.
+    private static void Join(ProvinceStore store, Dictionary<string, string> groupOf, string first, string second,
+        IReadOnlySet<string>? givingWay)
     {
         string a = GroupLeader(groupOf, first);
         string b = GroupLeader(groupOf, second);
@@ -150,6 +156,13 @@ internal static class BorderEraser
         double areaA = store.TwiceAreaOf(a);
         double areaB = store.TwiceAreaOf(b);
         bool aLeads = areaA > areaB || (areaA == areaB && string.CompareOrdinal(a, b) < 0);
+        bool aGivesWay = givingWay != null && givingWay.Contains(a);
+        bool bGivesWay = givingWay != null && givingWay.Contains(b);
+        if (aGivesWay != bGivesWay)
+        {
+            aLeads = bGivesWay;
+        }
+
         if (aLeads)
         {
             groupOf[b] = a;

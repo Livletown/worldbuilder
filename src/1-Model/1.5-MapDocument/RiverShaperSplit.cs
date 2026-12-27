@@ -182,9 +182,16 @@ internal static partial class RiverShaper
         return found;
     }
 
-    // True when all positions of "positions", and the middles of its
-    // pieces, are within "tolerance" of "line".
-    private static bool LiesAlong(IReadOnlyList<Position> positions, IReadOnlyList<Position> line, double tolerance)
+    /// <summary>
+    /// True when all positions of a border's line, and the middles of its
+    /// pieces, lie on another line (also used by TinyProvinceMerge.cs, to
+    /// know which borders a river runs along).
+    /// </summary>
+    /// <param name="positions">The border's line.</param>
+    /// <param name="line">The other line, for example a river's.</param>
+    /// <param name="tolerance">How far still counts as "on the line" (see <see cref="SplitTolerance"/>).</param>
+    /// <returns>True when the border follows the line all the way.</returns>
+    public static bool LiesAlong(IReadOnlyList<Position> positions, IReadOnlyList<Position> line, double tolerance)
     {
         // Most borders are far away: their first position already says so.
         if (SegmentMath.DistanceToLine(positions[0], line) > tolerance)

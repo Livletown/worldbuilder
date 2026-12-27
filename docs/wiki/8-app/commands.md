@@ -32,6 +32,7 @@ All the menus, from left to right. To look for one in the app, by any word of it
 | **Select all** | <kbd>Ctrl+A</kbd> | Everything |
 | **Select none** | <kbd>Ctrl+Shift+A</kbd> | Nothing |
 | **Merge provinces** | <kbd>Ctrl+M</kbd> | One province of the selected ones |
+| **Merge tiny provinces...** | | [Finds the slivers left by rivers and merges them](../2-provinces/select-and-move.md) |
 | **Fit to neighbours** | | The selected provinces take the borders of those they touch |
 | **Mirror left-right**, **Mirror up-down** | | [Turns the selection over](../2-provinces/select-and-move.md) |
 | **Reset sketch** | | [The sketch becomes the border as it is](../2-provinces/reshape.md) |
