@@ -15,11 +15,12 @@
 // on every level, since it says something true everywhere.
 //
 // WHICH SHADE: six shades, lighter and darker in turn, given out by the
-// state's place in the list of all states. Two vassals made one after the
-// other thus differ, and a shade stays the same through history, when
-// vassals come and go. Known limit: two vassals of one overlord may get the
-// same shade (always from the seventh on); borders and names still tell
-// them apart. A very light colour only gets darker, a very dark one only
+// state's place in the list of all states. Two vassals made one right after
+// the other thus differ, and a shade stays the same through history, when
+// vassals come and go. Known limits: two vassals of one overlord may get the
+// same shade (some always do when there are seven or more); borders and
+// names still tell them apart. Removing a state from the list gives the
+// states made after it the next shade. A very light colour only gets darker, a very dark one only
 // lighter: white cannot get any lighter.
 
 using System;

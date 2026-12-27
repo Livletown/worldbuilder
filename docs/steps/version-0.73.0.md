@@ -38,8 +38,9 @@ Where: 1.3 `LinkKind.cs`, `StateColours.cs`, `AttributeColours.cs`; 2.1
 - The name in brackets is the state directly above, not the top one.
 
 ## What is not done
-- Two vassals of one overlord can get the same shade (always from the seventh
-  state on in the list); their borders and names still tell them apart.
+- Two vassals of one overlord can get the same shade (some always do when
+  there are seven or more); their borders and names still tell them apart.
+- Removing a state changes the shade of the states made after it.
 - The legend shows a striped vassal in its own colour, without stripes.
 - With View > Flags on, a vassal with a flag shows its flag over its colour.
 
@@ -47,6 +48,12 @@ Where: 1.3 `LinkKind.cs`, `StateColours.cs`, `AttributeColours.cs`; 2.1
 Model: colours, stripes, names, levels, several links in a row, legend, copy.
 Storage: the new words, a newer app's word, a tick made in an older app;
 `format-1.33.map.json` added. Window and pictures: colours, italic names, SVG.
+
+A separate review gave 5 findings, all fixed or written down here (among
+them: importing states lost the new choices, and stripes looked uneven on a
+see-through map).
+Speed, 10,000 provinces, every one a striped vassal: 261 ms for a
+picture of the whole map in the cloud container (1600 x 1000 pixels).
 
 ## What to try in the app
 1. File > Demo map, map mode "States: top states" (Saltholm is a vassal of Estval).

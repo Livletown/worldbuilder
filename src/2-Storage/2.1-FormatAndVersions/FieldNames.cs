@@ -250,7 +250,7 @@ public static class FieldNames
     public static readonly IReadOnlyList<string> KnownInGroup = new[] { Id, Name, Colour, Level, Parent, Favourite, LastUsed, OtherParents, Tags, Hidden, ParentChanges };
 
     /// <summary>Fields known in a kind of link between states (format 1.12).</summary>
-    public static readonly IReadOnlyList<string> KnownInLinkKind = new[] { Id, Name, DrawnInUpperColour, LowerColour, NamedWithUpper };
+    public static readonly IReadOnlyList<string> KnownInLinkKind = new[] { Id, Name, DrawnInUpperColour, NamedWithUpper };
 
     /// <summary>Fields known in a state (format 1.12).</summary>
     public static readonly IReadOnlyList<string> KnownInState = new[] { Id, Name, Colour, Upper, Link, Favourite, LastUsed, Tags, Hidden, LinkChanges };

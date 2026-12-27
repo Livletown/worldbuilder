@@ -10,7 +10,8 @@
 // colour or looked independent. Two ways in between were added: its own
 // colour with stripes of its overlord's, or a shade of its overlord's
 // colour. The name in italic with the overlord in brackets is a separate
-// choice, since it goes well with each of the four.
+// choice, since it goes with any colour (a state in its overlord's colour
+// is named by View > Substate names, or on the map of its own level).
 //
 // WHY ON THE KIND OF LINK, not one choice for the whole map [inferred]:
 // "vassal" and "tributary" can then look different, and the first two ways

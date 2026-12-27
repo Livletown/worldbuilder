@@ -55,9 +55,12 @@ public sealed partial class MapPainter
             for (int i = first; i <= last; i++)
             {
                 int colourIndex = ((i % colours.Count) + colours.Count) % colours.Count;
-                if (colourIndex == 0)
+                if (colours[colourIndex] == colours[0])
                 {
-                    continue;  // the fill's colour is already there
+                    // The fill's colour is already there. A striped vassal has
+                    // it twice (format 1.33); painted again while the map is
+                    // see-through, it would look stronger there.
+                    continue;
                 }
 
                 // The line x - y = offset (going down to the right on screen,

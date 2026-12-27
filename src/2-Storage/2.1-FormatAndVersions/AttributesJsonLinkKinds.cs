@@ -15,7 +15,9 @@
 // the user then ticks "drawn in the upper state's colour" there, the file
 // says both: the tick is the later choice, so it wins.
 //
-// A word of a newer app is kept unchanged until another way is chosen here.
+// A newer app's word for "lowerColour" is kept unchanged as an extra field
+// (so this name is not in FieldNames.KnownInLinkKind). It counts as "own
+// colour" here, and is written back as long as that is the choice.
 
 using System;
 using System.Collections.Generic;
@@ -78,10 +80,12 @@ internal static partial class AttributesJson
             {
                 colouring = LinkColouring.UpperShade;
             }
-            else
-            {
-                known.Remove(FieldNames.LowerColour);  // a newer app's word: kept unchanged (see the file header)
-            }
+        }
+
+        // A word this app does not know stays among the extras (see the file header).
+        if (colouring != LinkColouring.OwnColour)
+        {
+            known.Add(FieldNames.LowerColour);
         }
 
         bool namedWithUpper = kind.Has(FieldNames.NamedWithUpper) && kind.TrueOrFalse(FieldNames.NamedWithUpper);
