@@ -6,6 +6,10 @@
 //     unless the filter there is changed (CharacterChooserWindow.cs); for a one-seat function the
 //     holding starts where the last holder's ended, else at the date
 //     shown on the map (HoldingDates.StartForNewHolder);
+//   - "Next holder...": finds or makes up who follows the last holder, by a
+//     law of succession (NextHolderWindow.cs, 0.82.0);
+//   - "See succession": the family tree of all the holders
+//     (FamilyTreeWindowSuccession.cs, 0.82.0);
 //   - "Generate all dates": dates every holder of the function (all of
 //     them, whatever the table shows), as a chain of reigns for a
 //     one-seat function, in one undo step (ChangeHoldingsCommand);
@@ -43,6 +47,14 @@ public sealed partial class FunctionsWindow
         ToolTip.SetTip(add, "Choose a person among those alive then; for a one-seat office they start where the last holder ended, else at the date shown on the map.");
         add.Click += async (sender, e) => await AddHolderAsync(function);
 
+        Button next = new Button { Content = "Next holder..." };
+        ToolTip.SetTip(next, "Find who follows the last holder: the eldest child, an election... or a new person when nobody is left.");
+        next.Click += (sender, e) => NextHolderWindow.Open(this, session, function.Id, status);
+
+        Button succession = new Button { Content = "See succession" };
+        ToolTip.SetTip(succession, "The family tree of all the holders, numbered, with the relatives between them.");
+        succession.Click += (sender, e) => FamilyTreeWindow.OpenSuccession(this, session, function.Id);
+
         Button generateAll = new Button { Content = "Generate all dates" };
         ToolTip.SetTip(generateAll, "Gives every holder (all of them, not only those shown), in time order, an end year between the previous holder's "
             + "end and their own death; for a one-seat office each starts where the one before ended. One Ctrl+Z takes it all back.");
@@ -52,10 +64,14 @@ public sealed partial class FunctionsWindow
         ToolTip.SetTip(death, "Ticked: the generated end is the holder's death (they hold it until they die), not a random year.");
         death.IsCheckedChanged += (sender, e) => untilDeath = death.IsChecked == true;
 
-        StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 6, 0, 0) };
-        buttons.Children.Add(add);
-        buttons.Children.Add(generateAll);
-        buttons.Children.Add(death);
+        // A WrapPanel: on a narrow window the last ones go to a second line.
+        WrapPanel buttons = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+        foreach (Control control in new Control[] { add, next, succession, generateAll, death })
+        {
+            control.Margin = new Thickness(0, 0, 8, 4);
+            buttons.Children.Add(control);
+        }
+
         return buttons;
     }
 

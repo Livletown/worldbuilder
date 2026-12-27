@@ -35,6 +35,8 @@ public sealed partial class FamilyTreeWindow
         + "Start from here: a new tree around the person selected.\n"
         + MouseHelp;
 
+    private const string TooLarge = " The tree is too large: some people are left out (hide some with −, or show fewer generations).";
+
     private const string MouseHelp =
         "Wheel: zoom.\nDrag with the wheel button, or from an empty place: move.";
 
@@ -48,7 +50,7 @@ public sealed partial class FamilyTreeWindow
     /// <summary>The person selected (thick frame), or "" when the window was opened on the dynasties.</summary>
     public string SelectedId { get; private set; }
 
-    /// <summary>The person the tree started from.</summary>
+    /// <summary>The person the tree started from; "" for the tree of an office.</summary>
     public string StartId
     {
         get { return growth.StartId; }
@@ -137,13 +139,13 @@ public sealed partial class FamilyTreeWindow
     // False when the tree is already the one "Start from here" would draw.
     private bool CanStartHere
     {
-        get { return Grown.Shows(SelectedId) && (SelectedId != StartId || growth.Steps.Count > 0); }
+        get { return Grown.Shows(SelectedId) && (growth.OfficeId != null || SelectedId != StartId || growth.Steps.Count > 0); }
     }
 
     // Takes the next tree, remembers the one before, and selects a person.
     private void Grow(FamilyTreeGrowth next, string selectId)
     {
-        if (StartId.Length > 0)  // "" when the window was opened on the dynasties: no tree to return to
+        if (StartId.Length > 0 || growth.OfficeId != null)  // "" when the window was opened on the dynasties: no tree to return to
         {
             before.Push((growth, SelectedId));
         }
@@ -198,15 +200,16 @@ public sealed partial class FamilyTreeWindow
         CharacterBook book = session.Editor.Characters;
         Point? oldPlace = drawnPeople?.CentreOf(SelectedId) is Point centre ? PlaceOf(centre) : null;
         Grown = Build(growth);
-        if (!Grown.Shows(SelectedId) && Grown.Shows(StartId))
+        if (!Grown.Shows(SelectedId) && Grown.Tree.Boxes.Count > 0)
         {
-            SelectedId = StartId;  // the person selected is hidden, or no longer on the map
+            SelectedId = Grown.Tree.Boxes[0].CharacterId;  // the start person or the first holder, when the one selected is hidden or no longer on the map
             oldPlace = null;
         }
 
         HistoryDate? shown = session.Editor.Timed.Timeline.Find(session.Editor.ShownDateId);
         FamilyTreeActions actions = new FamilyTreeActions(Select, OpenSheet, OpenPerson, FoldPerson);
-        drawnPeople = new FamilyTreeDrawing(book, Grown, shown?.Order, actions, session.PortraitOf);
+        drawnPeople = new FamilyTreeDrawing(book, Grown, shown?.Order, actions, session.PortraitOf,
+            growth.OfficeId == null ? null : SuccessionFamilies.MarksOf(book, growth.OfficeId));
         ShowDrawing(drawnPeople.Canvas);  // FamilyTreeWindowZoom.cs
         Select(SelectedId);
         WriteTexts(book.Find(StartId), shown);
@@ -225,6 +228,12 @@ public sealed partial class FamilyTreeWindow
         Title = "Family tree" + (start == null ? "" : ": " + start.ShownName);
         backButton.IsEnabled = before.Count > 0;
         startHereButton.IsEnabled = CanStartHere;
+        if (growth.OfficeId != null)
+        {
+            WriteSuccessionTexts(growth.OfficeId);  // FamilyTreeWindowSuccession.cs
+            return;
+        }
+
         if (start == null)
         {
             dateText.Text = "This person is no longer on the map: use Go to... to pick another.";
@@ -234,7 +243,7 @@ public sealed partial class FamilyTreeWindow
         dateText.Text = shown == null ? "Show a date in the main window to see ages." : "Ages in " + shown.Label + ".";
         if (Grown.Tree.CutShort)
         {
-            dateText.Text += " The tree is too large: some people are left out (hide some with −, or show fewer generations).";
+            dateText.Text += TooLarge;
         }
     }
 

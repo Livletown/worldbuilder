@@ -50,6 +50,12 @@ public sealed partial class FamilyTreeWindow
             SwitchMode();  // to the family tree, around the person shown before
         }
 
+        if (OfficeId != null)
+        {
+            StartFrom(characterId);  // asked for a person, not for the succession shown now ("Back" returns to it)
+            return;
+        }
+
         GoToPerson(characterId);
     }
 

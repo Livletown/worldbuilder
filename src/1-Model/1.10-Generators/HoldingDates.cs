@@ -66,31 +66,7 @@ public static class HoldingDates
     public static List<Holding> InOrder(CharacterBook book, string functionId)
     {
         ArgumentNullException.ThrowIfNull(book);
-        List<Holding> made = book.HoldingsOf(functionId);
-
-        // Where each holding stands in the order of making, to break ties.
-        Dictionary<string, int> placeOf = new Dictionary<string, int>(StringComparer.Ordinal);
-        for (int place = 0; place < made.Count; place++)
-        {
-            placeOf[made[place].Id] = place;
-        }
-
-        // A holding with no start holds the function "from the beginning"
-        // (Holding.cs), so it comes first. List.Sort is not "stable" (equal
-        // items may swap), so equal starts are ordered by the order of making.
-        List<Holding> sorted = new List<Holding>(made);
-        sorted.Sort((a, b) =>
-        {
-            double first = a.Start ?? double.NegativeInfinity;
-            double second = b.Start ?? double.NegativeInfinity;
-            if (first != second)
-            {
-                return first.CompareTo(second);
-            }
-
-            return placeOf[a.Id].CompareTo(placeOf[b.Id]);
-        });
-        return sorted;
+        return book.HoldingsInOrder(functionId);
     }
 
     /// <summary>

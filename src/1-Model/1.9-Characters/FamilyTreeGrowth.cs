@@ -16,6 +16,10 @@
 // the tree is open. Doing the steps again on the new characters shows a
 // child just added to an opened person, and forgets someone removed.
 //
+// A growth can also start from an OFFICE (0.82.0): the tree then begins with
+// all its holders and the relatives between them (TreeFamilies.cs), and grows
+// by the same steps.
+//
 // A growth never changes: each step gives a new one. "Back" in the window
 // is then simple: keep the old one.
 
@@ -50,19 +54,32 @@ public sealed class FamilyTreeGrowth
     /// <summary>A tree around one person, without any step yet.</summary>
     /// <param name="startId">The person the tree starts from.</param>
     public FamilyTreeGrowth(string startId)
-        : this(startId, new List<TreeStep>())
+        : this(startId, null, new List<TreeStep>())
     {
     }
 
-    private FamilyTreeGrowth(string startId, List<TreeStep> steps)
+    private FamilyTreeGrowth(string startId, string? officeId, List<TreeStep> steps)
     {
         ArgumentNullException.ThrowIfNull(startId);
         StartId = startId;
+        OfficeId = officeId;
         this.steps = steps;
     }
 
-    /// <summary>The person the tree started from.</summary>
+    /// <summary>The tree of the holders of an office, without any step yet.</summary>
+    /// <param name="officeId">The office's ID (a StateFunction).</param>
+    /// <returns>The growth; its holders are read again each time it is built.</returns>
+    public static FamilyTreeGrowth OfOffice(string officeId)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(officeId);
+        return new FamilyTreeGrowth("", officeId, new List<TreeStep>());
+    }
+
+    /// <summary>The person the tree started from; "" for the tree of an office.</summary>
     public string StartId { get; }
+
+    /// <summary>The office whose holders the tree shows, or null for the tree around a person.</summary>
+    public string? OfficeId { get; }
 
     /// <summary>The steps taken since, oldest first.</summary>
     public IReadOnlyList<TreeStep> Steps
@@ -77,34 +94,25 @@ public sealed class FamilyTreeGrowth
     public FamilyTreeGrowth With(TreeStepKind kind, string characterId)
     {
         ArgumentNullException.ThrowIfNull(characterId);
-        return new FamilyTreeGrowth(StartId, new List<TreeStep>(steps) { new TreeStep(kind, characterId) });
+        return new FamilyTreeGrowth(StartId, OfficeId, new List<TreeStep>(steps) { new TreeStep(kind, characterId) });
     }
 
     /// <summary>The boxes and lines after all the steps.</summary>
     /// <param name="book">All characters and marriages.</param>
-    /// <param name="generationsUp">Generations of ancestors shown at the start (see FamilyTreeLayout.Build).</param>
+    /// <param name="generationsUp">Generations of ancestors shown at the start (see FamilyTreeLayout.Build; not used for an office).</param>
     /// <param name="generationsDown">Generations of descendants shown at the start.</param>
     /// <returns>The tree; empty when the start person is not in the book. A step about someone not shown is skipped.</returns>
     public GrownTree Build(CharacterBook book, int generationsUp, int generationsDown)
     {
         ArgumentNullException.ThrowIfNull(book);
-        TreeGrower grower = new TreeGrower(book, FamilyTreeLayout.Build(book, StartId, generationsUp, generationsDown));
+        TreeFamilies families = OfficeId != null
+            ? TreeFamilies.OfOffice(book, OfficeId)
+            : TreeFamilies.AroundPerson(book, FamilyTreeLayout.Build(book, StartId, generationsUp, generationsDown));
         foreach (TreeStep step in steps)
         {
-            switch (step.Kind)
-            {
-                case TreeStepKind.Open:
-                    grower.Open(step.CharacterId);
-                    break;
-                case TreeStepKind.Fold:
-                    grower.Fold(step.CharacterId);
-                    break;
-                default:
-                    grower.Reach(step.CharacterId);
-                    break;
-            }
+            families.Do(step);
         }
 
-        return grower.Result();
+        return families.Result();
     }
 }

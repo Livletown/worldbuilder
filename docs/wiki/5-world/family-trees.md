@@ -9,6 +9,8 @@ Two trees in one window: people, and dynasties.
 | People | **World** > **Family tree...** (<kbd>F7</kbd>) | A person, their ancestors, spouses and descendants |
 | Dynasties | **World** > **Dynasty tree...** | The dynasties a dynasty comes from, and its branches |
 
+The tree of the holders of an office opens from the window of [offices](offices.md), with **See succession**.
+
 ## The tree of people grows
 
 It starts around one person. Then nobody leaves unless you ask:

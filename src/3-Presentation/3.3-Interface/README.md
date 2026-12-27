@@ -31,4 +31,6 @@ Windows beside the map (`ToolWindows.cs`: they never block it, one of each kind,
 
 `TinyProvincesWindow.cs` (Edit > Merge tiny provinces...) finds slivers, selects them on the map and merges those still selected.
 
+`NextHolderWindow*.cs` (Offices > Next holder...) shows the line of succession of an office and appoints the next holders; `FamilyTreeWindowSuccession.cs` (Offices > See succession) shows all its holders in the family tree window.
+
 `EditingSession*.cs` connects one open map's editor (1.5), the tools (3.2) and the view: opening another map starts a new session. `App.axaml.cs` starts the app: `SplashWindow.cs`, then the main window.
