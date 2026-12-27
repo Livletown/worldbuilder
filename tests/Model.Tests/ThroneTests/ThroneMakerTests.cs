@@ -1,6 +1,6 @@
 // ThroneMakerTests.cs
 //
-// WHAT: the history of a throne (subset 1.21): for many seeds, every event happens
+// WHAT: the history of a throne (subset 1.22): for many seeds, every event happens
 // in its exact year, every calm succession follows the law, and the people
 // are possible (nobody rules before birth or after death, no mother of seventy).
 //

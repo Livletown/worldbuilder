@@ -226,6 +226,7 @@
           <MenuItem x:Name="FamilyTreeMenuItem" Header="_Family tree..." Click="OnFamilyTreeClick" />
           <MenuItem x:Name="DynastyTreeMenuItem" Header="D_ynasty tree..." Click="OnDynastyTreeClick" />
           <MenuItem x:Name="SuccessionRisksMenuItem" Header="Succession _risks..." Click="OnSuccessionRisksClick" ToolTip.Tip="Foreign inheritances, missing heirs, rival claims" />
+          <MenuItem x:Name="ElectionsMenuItem" Header="_Elections..." Click="OnElectionsClick" ToolTip.Tip="A country's people, parties, polls and votes, simulated over the years" />
           <Separator x:Name="WorldMakeSeparator" />
           <MenuItem x:Name="GeneratePeopleMenuItem" Header="_Generate people..." Click="OnGeneratePeopleClick" ToolTip.Tip="The rulers of a throne, houses and their weddings, relatives, descendants" />
           <MenuItem x:Name="MakeStatesMenuItem" Header="_Turn a category into states..." Click="OnMakeStatesClick" ToolTip.Tip="Each value of a category such as Owner becomes a state with the same provinces" />

@@ -56,6 +56,8 @@ Worldbuilder draws province maps of imaginary worlds and gives them a history. T
 - [Relatives of a person](5-world/generate-relatives.md)
 - [Descendants and families](5-world/generate-families.md)
 - [Name lists](5-world/name-lists.md)
+- [Elections](5-world/elections.md): people, parties, laws, polls and votes over a whole history
+- [Elections and the map](5-world/elections-and-map.md): from a state to a country, from the results to the map
 
 ### 6. Look
 

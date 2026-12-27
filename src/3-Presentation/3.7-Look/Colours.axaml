@@ -42,6 +42,10 @@
       <SolidColorBrush x:Key="EmptySeatBrush" Color="#E3E6EA" />
       <SolidColorBrush x:Key="NoAnswerSeatBrush" Color="#A4ABB3" />
       <SolidColorBrush x:Key="SwatchLineBrush" Color="#70404040" />
+      <SolidColorBrush x:Key="BlockBrush" Color="#2C6FA8" />
+      <SolidColorBrush x:Key="GroupBlockBrush" Color="#A8590B" />
+      <SolidColorBrush x:Key="LikeBrush" Color="#2E8B57" />
+      <SolidColorBrush x:Key="DislikeBrush" Color="#D0605A" />
       <!-- Colours of the standard buttons, lists and text boxes (names chosen by Avalonia's Fluent theme). -->
       <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#C3C9D0" />
       <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#9AA4AF" />
@@ -94,6 +98,10 @@
       <SolidColorBrush x:Key="EmptySeatBrush" Color="#E3E6EA" />
       <SolidColorBrush x:Key="NoAnswerSeatBrush" Color="#A4ABB3" />
       <SolidColorBrush x:Key="SwatchLineBrush" Color="#90C0C0C0" />
+      <SolidColorBrush x:Key="BlockBrush" Color="#2F6FA3" />
+      <SolidColorBrush x:Key="GroupBlockBrush" Color="#9C5710" />
+      <SolidColorBrush x:Key="LikeBrush" Color="#4FB37C" />
+      <SolidColorBrush x:Key="DislikeBrush" Color="#D9736C" />
       <!-- Colours of the standard buttons, lists and text boxes (names chosen by Avalonia's Fluent theme). -->
       <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#565D67" />
       <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#747C87" />

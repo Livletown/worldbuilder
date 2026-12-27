@@ -7,6 +7,7 @@
 // WHY THE SAME UNDO STEP AS AN ATTRIBUTE STEP: such a step is an attribute
 // step that also brings a new book of characters; RecordAttributeStep
 // (MapEditorAttributes.cs) already keeps both, so undo puts both back.
+// A command that also changes the timeline (IWorldCommand.cs) goes the same way.
 
 using System;
 
@@ -42,5 +43,28 @@ public sealed partial class MapEditor
         }
 
         return RecordAttributeStep(command.Name, edit.History, null, edit.Characters);
+    }
+
+    /// <summary>
+    /// Runs a command on the provinces, the characters and the timeline, and records it as ONE undo step.
+    /// </summary>
+    /// <param name="command">The command, for example the results of elections (subset 1.20).</param>
+    /// <returns>What happened.</returns>
+    public CommandResult Execute(IWorldCommand command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        if (ViewMode)
+        {
+            return RefusedInViewMode(command.Name);
+        }
+
+        WorldParts before = new WorldParts(Timed, Characters, TimelineBook);
+        WorldParts after = command.Apply(before);
+        if (ReferenceEquals(after.History, Timed) && ReferenceEquals(after.Characters, Characters) && ReferenceEquals(after.Timeline, TimelineBook))
+        {
+            return CommandResult.Refused(command.Name, "Nothing changed.");
+        }
+
+        return RecordAttributeStep(command.Name, after.History, null, after.Characters, after.Timeline);
     }
 }

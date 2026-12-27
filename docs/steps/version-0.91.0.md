@@ -25,7 +25,7 @@ Also:
 - **Add holders...** and **Add members...** take several people at once.
 
 ## Where
-- 1.20 MainLines (a line of heads year by year), 1.21 ThroneHistories, 1.22 HouseTrees, 1.23 Relatives.
+- 1.21 MainLines (a line of heads year by year), 1.22 ThroneHistories, 1.23 HouseTrees, 1.24 Relatives.
 - 1.9: `Claim`, `CharacterBookClaims`, `BookAdditions`, `FamilyStatus`. 1.5: `ClaimCommands`, `AddGeneratedPeopleCommand`.
 - 2.1: `ClaimsJson`.
 - 3.3: `GeneratePeopleWindow*`, the makers `*MakerPart*`, `PeoplePicture`, `ReignBar`, `HouseTimeline`, `DrawingViewer`.

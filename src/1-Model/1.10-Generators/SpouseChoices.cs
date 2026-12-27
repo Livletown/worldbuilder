@@ -6,7 +6,7 @@
 //
 // ONE RECORD FOR EVERY GENERATOR, so that a throne, houses and relatives follow
 // the same choices. Who is found or made: SpouseDynasties.cs, and SpouseFinder.cs
-// (subset 1.20) for people who exist already.
+// (subset 1.21) for people who exist already.
 
 using System.Collections.Generic;
 

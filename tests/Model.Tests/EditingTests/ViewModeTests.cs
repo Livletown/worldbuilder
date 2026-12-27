@@ -12,9 +12,12 @@ using System.Reflection;
 using Worldbuilder.Model.Cartography;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Chronicle;
+using Worldbuilder.Model.ElectionRuns;
+using Worldbuilder.Model.Elections;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.ListFolders;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.MapElections;
 using Worldbuilder.Model.Tests.BorderGraphTests;
 using Worldbuilder.Model.Time;
 using Xunit;
@@ -54,6 +57,7 @@ public sealed class ViewModeTests
         int refusals = 0;
         editor.EditRefused += (sender, e) => refusals++;
 
+        Society country = ReadySocieties.Make(3, "Kemper", 1900, 1910, 1);
         CommandResult[] results =
         {
             editor.Execute(new DrawLineCommand(Shapes.Line(50, -10, 50, 110), 1)),
@@ -67,6 +71,8 @@ public sealed class ViewModeTests
             editor.Execute(new AddFolderCommand(new ListFolder("fd-1", FolderLists.Characters, "Dukes"), new List<string>())),
             editor.Execute(new ChangeDrawingsCommand("Draw", new[] { new DrawnSymbol("dw-1", "tree", new Position(1, 1), 5, 0, false, ExtraFields.None) })),
             editor.Execute(new ImportSharedPartsCommand(MapDocument.MapDocument.CreateEmpty(), null)),
+            editor.Execute(new PutSocietyCommand("Add country", country)),
+            editor.Execute(new PutResultsCommand(ElectionRun.Of(country, TestContext.Current.CancellationToken), new ResultsChoice(), null)),
         };
         foreach (CommandResult result in results)
         {
@@ -104,7 +110,7 @@ public sealed class ViewModeTests
             }
         }
 
-        Assert.Equal(10, executeMethods);
+        Assert.Equal(12, executeMethods);
     }
 
     [Fact]

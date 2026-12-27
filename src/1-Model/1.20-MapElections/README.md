@@ -1,0 +1,7 @@
+# 1.20 Map elections
+
+**What it does.** Joins the election simulator (1.18, 1.19) and the rest of the map, both ways. From the map: `LinkedOffices` gives an election the seats of its office; `StateOnMap` reads the provinces of a state as people, and `CountryFromMap` makes a country from them. To the map: `PutResultsCommand` puts results there in one undo step (`OfficesFilled`, `ElectionEvents`, `RulingParties`, `ProvinceVotes`).
+
+**What it may use / must not do.** May use the characters (1.9), the simulator and the map's commands. The simulator itself never uses this subset: it knows nothing of the map.
+
+**Why it is built this way.** The simulator must run without a map (in tests, and in a country the user only plays with), and the map without the simulator. Everything that needs both is here.

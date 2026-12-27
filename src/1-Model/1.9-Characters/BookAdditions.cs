@@ -6,7 +6,7 @@
 //
 // WHY IT IS HERE AND NOT WITH THE GENERATORS: the preview and the command of
 // "Keep" must add exactly the same things. Both may use 1.9, but the commands
-// (1.5) may not use the generators (1.10, 1.20 to 1.22), as for FoundedDynasty.cs.
+// (1.5) may not use the generators (1.10, 1.21 to 1.23), as for FoundedDynasty.cs.
 
 using System;
 using System.Collections.Generic;

@@ -10,4 +10,6 @@
 
 **Format 1.31.** `CartographyJson.cs` and `CartographyLookJson.cs`: the Cartography layer, one `cartography` object left out while the layer was never used.
 
+**Format 1.37.** `SocietiesJson.cs` (writing), `SocietiesJsonRead.cs` (reading): the optional top-level "societies", the countries of the election simulator. Unknown fields are kept. A country made with rules, a voting system or a kind of block that this app does not know is kept whole and unchanged, but not shown.
+
 **Format 1.38.** `ClaimsJson.cs`: the claims on offices, one `claims` list left out while there is none.

@@ -139,7 +139,7 @@ internal sealed class PersonMaker
 
     /// <summary>
     /// Makes a child whose sex, birth and death are already decided (the heir a
-    /// succession needs, subset 1.20); only the name is drawn.
+    /// succession needs, subset 1.21); only the name is drawn.
     /// </summary>
     /// <param name="book">The characters so far, with the parents.</param>
     /// <param name="fatherId">The father's ID, or null when he is not known.</param>

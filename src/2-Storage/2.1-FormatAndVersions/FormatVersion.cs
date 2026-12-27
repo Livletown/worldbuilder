@@ -64,7 +64,8 @@ public readonly record struct FormatVersion(int Major, int Minor)
     /// vassals look on the map), 0.79.0 (1.34) the optional "title" and
     /// "longName" of states, and "stateNames" and "overlordNames" of "look",
     /// 0.83.0 (1.35) the optional character "nickname", 0.87.0 (1.36) the
-    /// optional function "succession" (its law of succession),
+    /// optional function "succession" (its law of succession), 0.90.0 (1.37)
+    /// the optional "societies" (the countries of the election simulator),
     /// 0.91.0 (1.38) the optional "claims" (who says an office is theirs);
     /// older files are read unchanged).
     /// </summary>

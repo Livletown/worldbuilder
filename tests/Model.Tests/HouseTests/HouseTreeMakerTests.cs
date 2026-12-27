@@ -1,6 +1,6 @@
 // HouseTreeMakerTests.cs
 //
-// WHAT: the people of a tree of houses (subset 1.22): houses founded and dying out in
+// WHAT: the people of a tree of houses (subset 1.23): houses founded and dying out in
 // their years, branches, houses born of a wedding, weddings between houses, and
 // how full each one is. Checked for many seeds, since the people are drawn at random.
 

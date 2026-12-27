@@ -3,7 +3,7 @@
 // WHAT: "Generate people > People > The family around them" (IPeopleMaker.cs): tick
 // boxes for the relatives wanted around each person picked: husband or wife, children,
 // brothers and sisters, uncles and aunts, cousins. The work is done by
-// KinMaker (subset 1.23).
+// KinMaker (subset 1.24).
 //
 // WHY TICK BOXES AND NOT ALL AT ONCE: the project owner's choice. Most of the time a
 // ruler needs a wife and two brothers, not forty cousins.

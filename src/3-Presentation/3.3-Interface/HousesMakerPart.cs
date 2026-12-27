@@ -7,7 +7,7 @@
 //   Weddings  one row for each wedding between two houses (WeddingRow.cs).
 // Its picture: the houses along the years (HouseTimeline.cs), drawn at once from the
 // rows; then the family tree of one house. The work is done by HouseTreeMaker
-// (subset 1.22).
+// (subset 1.23).
 //
 // WHAT IT BEGINS WITH: two houses and the one that their wedding founds, so that the
 // picture shows at once what can be done.

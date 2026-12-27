@@ -8,4 +8,8 @@
     <RootNamespace>Worldbuilder.Model</RootNamespace>
     <AssemblyName>Worldbuilder.Model</AssemblyName>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Lets the Model tests see "internal" members (the parts of the election simulation). -->
+    <InternalsVisibleTo Include="Worldbuilder.Model.Tests" />
+  </ItemGroup>
 </Project>

@@ -1,6 +1,6 @@
 // KinMakerTests.cs
 //
-// WHAT: the relatives made around people of the map (subset 1.23): each kind that is
+// WHAT: the relatives made around people of the map (subset 1.24): each kind that is
 // ticked, parents made only when needed, nothing taken from the map, and
 // possible dates, for many seeds.
 

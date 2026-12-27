@@ -103,4 +103,6 @@ An office with several seats can be seen as an assembly: **Parliament view...** 
 
 The legend counts the seats of each group. A click on a seat opens the person.
 
+To fill an office with elected people, term after term: [Elections and the map](elections-and-map.md).
+
 [All pages](../README.md)

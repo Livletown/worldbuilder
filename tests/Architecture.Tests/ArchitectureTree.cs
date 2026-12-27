@@ -50,6 +50,9 @@ public static class ArchitectureTree
     public const string InkDrawings = "Worldbuilder.Model.InkDrawings";
     public const string Examples = "Worldbuilder.Model.Examples";
     public const string SuccessionRisks = "Worldbuilder.Model.SuccessionRisks";
+    public const string Elections = "Worldbuilder.Model.Elections";
+    public const string ElectionRuns = "Worldbuilder.Model.ElectionRuns";
+    public const string MapElections = "Worldbuilder.Model.MapElections";
     public const string MainLines = "Worldbuilder.Model.MainLines";
     public const string ThroneHistories = "Worldbuilder.Model.ThroneHistories";
     public const string HouseTrees = "Worldbuilder.Model.HouseTrees";
@@ -70,7 +73,7 @@ public static class ArchitectureTree
     public const string Settings = "Worldbuilder.AppHost.Settings";
 #pragma warning restore CS1591
 
-    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings, Examples, SuccessionRisks, MainLines, ThroneHistories, HouseTrees, Relatives };
+    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings, Examples, SuccessionRisks, Elections, ElectionRuns, MapElections, MainLines, ThroneHistories, HouseTrees, Relatives };
     private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving, OldFileUpgrades };
     private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export, ObjectLists, Music, Look, Wiki };
 
@@ -90,8 +93,9 @@ public static class ArchitectureTree
         // and 1.9 for the characters it keeps and changes through commands (format 1.13).
         // and 1.12 for the history texts it keeps and changes through commands (format 1.25),
         // and 1.13 for the folders of the lists (format 1.30),
-        // and 1.14 for the drawings of the Cartography layer (format 1.31).
-        new("1-Model/1.5-MapDocument", MapDocument, new[] { Geometry, TerrainStyles, Attributes, Time, Labels, Characters, Chronicle, ListFolders, Cartography }),
+        // and 1.14 for the drawings of the Cartography layer (format 1.31),
+        // and 1.18 for the countries of the election simulator (format 1.37).
+        new("1-Model/1.5-MapDocument", MapDocument, new[] { Geometry, TerrainStyles, Attributes, Time, Labels, Characters, Chronicle, ListFolders, Cartography, Elections }),
         // 1.6 (step 10d) splits a province; its command implements IMapCommand of 1.5.
         new("1-Model/1.6-Splitting", Splitting, new[] { Geometry, TerrainStyles, Attributes, Time, MapDocument }),
         // 1.7 (step 13) draws coasts with 1.5's DrawLineCommand and cuts
@@ -145,14 +149,25 @@ public static class ArchitectureTree
         // lines of succession of 1.10 against the states at a date (1.3, 1.4).
         // It changes nothing, so it needs no 1.5.
         new("1-Model/1.17-SuccessionRisks", SuccessionRisks, new[] { Geometry, Attributes, Time, Characters, Generators }),
-        // 1.20 (a line of heads and heirs) asks 1.10 who inherits; 1.21 (the rulers
-        // of a throne) and 1.22 (a tree of houses) are made of such lines. They
+        // 1.18 (what is saved of the election simulator, format 1.37) uses IDs
+        // and ExtraFields (1.1) and colours (1.3). 1.5 holds it, so it must not
+        // use 1.5.
+        new("1-Model/1.18-Elections", Elections, new[] { Geometry, Attributes }),
+        // 1.19 (the simulation) reads 1.18 and takes its luck from the
+        // repeatable random numbers of 1.10. It changes nothing, so it needs no 1.5.
+        new("1-Model/1.19-ElectionRuns", ElectionRuns, new[] { Geometry, Attributes, Generators, Elections }),
+        // 1.20 joins the simulator and the map: the holders of offices, the
+        // timeline and the states' attributes made from an election, and people
+        // made from the map's provinces.
+        new("1-Model/1.20-MapElections", MapElections, new[] { Geometry, Attributes, Time, MapDocument, Characters, Generators, Parliaments, Chronicle, Elections, ElectionRuns }),
+        // 1.21 (a line of heads and heirs) asks 1.10 who inherits; 1.22 (the rulers
+        // of a throne) and 1.23 (a tree of houses) are made of such lines. They
         // change nothing: a command of 1.5 adds what they made.
-        new("1-Model/1.20-MainLines", MainLines, new[] { Geometry, Attributes, Characters, Generators }),
-        new("1-Model/1.21-ThroneHistories", ThroneHistories, new[] { Geometry, Attributes, Characters, Generators, MainLines }),
-        new("1-Model/1.22-HouseTrees", HouseTrees, new[] { Geometry, Attributes, Characters, Generators, MainLines }),
-        // 1.23 (the family around a person) makes couples and children as 1.20 does.
-        new("1-Model/1.23-Relatives", Relatives, new[] { Geometry, Attributes, Characters, Generators, MainLines }),
+        new("1-Model/1.21-MainLines", MainLines, new[] { Geometry, Attributes, Characters, Generators }),
+        new("1-Model/1.22-ThroneHistories", ThroneHistories, new[] { Geometry, Attributes, Characters, Generators, MainLines }),
+        new("1-Model/1.23-HouseTrees", HouseTrees, new[] { Geometry, Attributes, Characters, Generators, MainLines }),
+        // 1.24 (the family around a person) makes couples and children as 1.21 does.
+        new("1-Model/1.24-Relatives", Relatives, new[] { Geometry, Attributes, Characters, Generators, MainLines }),
 
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),

@@ -6,7 +6,7 @@
 //   Events  what happens (ThroneMakerPartEvents.cs).
 // The plan of the office shown, put in the boxes and remembered: ThroneMakerPartPlan.cs.
 // Its picture: the reigns along the years (ReignBar.cs) above the family tree of
-// the rulers. The work is done by ThroneMaker (subset 1.21).
+// the rulers. The work is done by ThroneMaker (subset 1.22).
 //
 // WHAT IT PROPOSES: the first years in which the office is free; the heir of the last
 // holder when there is one, else a new dynasty; the law saved with the office.
