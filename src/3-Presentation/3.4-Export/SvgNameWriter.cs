@@ -92,13 +92,14 @@ internal static class SvgNameWriter
 
     /// <summary>Writes the names of the layer's regions (in map units, inside the map's transform).</summary>
     /// <param name="svg">Where to write.</param>
+    /// <param name="naming">What the names name (it says which ones are always in italic).</param>
     /// <param name="labels">The placed names (NameLabels.Place).</param>
     /// <param name="look">How the names look (the map's look, or one made from it for the substates).</param>
     /// <param name="layout">The picture's layout (names too small for it are left out, as on screen).</param>
     /// <param name="idStart">The start of the paths' IDs, different for each set of names in a layer.</param>
     /// <param name="layerIndex">The layer's number (gives the paths unique IDs).</param>
     /// <param name="decimals">How many decimals positions need.</param>
-    public static void WriteNames(StringBuilder svg, IReadOnlyList<PlacedLabel> labels, MapLook look, ExportLayout layout,
+    public static void WriteNames(StringBuilder svg, IRegionNaming naming, IReadOnlyList<PlacedLabel> labels, MapLook look, ExportLayout layout,
         string idStart, int layerIndex, int decimals)
     {
         if (labels.Count == 0)
@@ -106,7 +107,7 @@ internal static class SvgNameWriter
             return;
         }
 
-        svg.Append("<g font-family=\"").Append(SvgText.EscapeAttribute(look.FontFamily)).Append("\" font-weight=\"")
+        svg.Append("<g font-family=\"").Append(SvgText.EscapeAttribute(CartographerPicture.SvgFamiliesOf(look))).Append("\" font-weight=\"")
             .Append(look.Bold ? "bold" : "normal").Append("\" font-style=\"").Append(look.Italic ? "italic" : "normal")
             .Append("\" fill=\"").Append(SvgText.Colour(look.TextColour)).Append("\" opacity=\"").Append(SvgText.Number6(look.TextOpacity))
             .Append("\" text-anchor=\"middle\" dominant-baseline=\"central\"");
@@ -132,6 +133,11 @@ internal static class SvgNameWriter
             SvgMapWriter.AppendLine(svg, Lengthened(label.Placement.Path), decimals);
             svg.Append("\"/>\n<text font-size=\"").Append(SvgText.Number6(size))
                 .Append("\" letter-spacing=\"").Append(SvgText.Number6(look.LetterSpacing * size)).Append('"');
+            if (naming.IsItalicRegion(label.Key) && !look.Italic)
+            {
+                svg.Append(" font-style=\"italic\"");
+            }
+
             if (look.OutlineWidth > 0)
             {
                 svg.Append(" stroke-width=\"").Append(SvgText.Number6(2 * look.OutlineWidth * size)).Append('"');

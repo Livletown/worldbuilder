@@ -10,4 +10,6 @@
 
 **Order of map modes (format 1.21).** `MapLook.ModeOrder`: the user's own order of the map modes, by mode key, kept in the look so it is saved with the map (the project owner's choice); the window (3.3) applies it.
 
+**Names of states (format 1.34, 0.79.0).** `MapLook.StateNames`: whether states, and their overlords in brackets, are written with their short or long names (`StateNameStyle`, subset 1.3).
+
 **Substates (format 1.28, 0.50.0).** `SubstateLook` (in `MapLook.Substates`): whether the names of lower states are written over the colour of the state shown, which ones, and with which state attributes. `LabelLines`: names of several lines (a name, then its attributes), measured for `LabelPlacer`, then cut into one placed name per line.

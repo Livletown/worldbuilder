@@ -1,9 +1,8 @@
 // LineageNumbersPanel.cs (subset 3.3 Interface)
 //
 // WHAT: the presets and the numbers of the family generators
-// (LineageSettings, spec 5.2), shown on the left of two windows: "Generate
-// family" (LineageGeneratorWindow.cs) and "Generate families"
-// (FamilySetWindow.cs):
+// (LineageSettings, spec 5.2), the part "Lives" of the Generate
+// families window (GenerateFamiliesWindow.cs):
 //   - the numbers, one box each;
 //   - the presets: pick one to fill the boxes; "Save preset" keeps the
 //     boxes under the name typed (replacing a preset of that name);
@@ -12,8 +11,8 @@
 //     " (2)"); presets are app settings, saved at once, not undone by Ctrl+Z;
 //     (the file buttons are in LineageNumbersPanelFiles.cs).
 //
-// WHY ITS OWN CONTROL: both windows need the very same boxes, and a preset
-// saved in one must fit the other.
+// WHY ITS OWN CONTROL: the window has many choices already, and presets
+// have their own buttons and files.
 
 using System;
 using System.Collections.Generic;
@@ -49,6 +48,7 @@ public sealed partial class LineageNumbersPanel : StackPanel
     private readonly Dictionary<string, TextBox> numberBoxes = new Dictionary<string, TextBox>();
     private readonly ComboBox presetChoice = new ComboBox { Width = 200 };
     private readonly TextBox presetName = new TextBox { PlaceholderText = "Preset name", Width = 200 };
+    private readonly LineageSettings startingNumbers;
     private bool fillingPresets;  // true while the drop-down is refilled: its selection then must not touch the boxes
 
     /// <summary>Makes the panel, filled with the first preset.</summary>
@@ -92,7 +92,8 @@ public sealed partial class LineageNumbersPanel : StackPanel
             Children.Add(line);
         }
 
-        FillNumbers(session.Presets.Presets.Presets.Count > 0 ? session.Presets.Presets.Presets[0].Settings : LineageSettings.Medieval);
+        startingNumbers = session.Presets.Presets.Presets.Count > 0 ? session.Presets.Presets.Presets[0].Settings : LineageSettings.Medieval;
+        FillNumbers(startingNumbers);
         FillPresetChoice(session.Presets.Presets.Presets.Count > 0 ? session.Presets.Presets.Presets[0].Name : null);
     }
 
@@ -189,6 +190,23 @@ public sealed partial class LineageNumbersPanel : StackPanel
         string? problem = session.Presets.Replace(session.Presets.Presets.Without(name));
         FillPresetChoice(null);
         Say(problem ?? "Preset '" + name + "' removed.");
+    }
+
+    /// <summary>
+    /// Starts with larger families, for several ancestors who should share
+    /// their descendants: a marriage between two families joins two children
+    /// into one couple, so with the usual number of children the families
+    /// shrink and soon nobody is left to marry (tried on 20 seeds; the
+    /// numbers are inferred). No preset is picked then. Numbers the user has
+    /// changed already are left as they are.
+    /// </summary>
+    internal void StartWithLargeFamilies()
+    {
+        if (ReadSettings(out _) == startingNumbers)
+        {
+            FillNumbers(startingNumbers with { Generations = 5, ChildrenMin = 3, ChildrenMax = 6 });
+            FillPresetChoice(null);
+        }
     }
 
     // Fills the number boxes from settings.

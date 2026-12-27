@@ -2,8 +2,8 @@
 //
 // WHAT: the part of AttributeDraft ("partial class") for attributes of
 // kind States (format 1.12): the kinds of link as typed in the attribute
-// window (a name, and "drawn in the upper state's colour"), their checks,
-// and how they become the finished attribute.
+// window (a name, and how a state linked this way looks on the map), their
+// checks, and how they become the finished attribute.
 //
 // WHAT THE WINDOW DOES NOT EDIT: the states themselves. They are made,
 // renamed, linked and removed in the side panel and the States window
@@ -31,8 +31,11 @@ public sealed class LinkKindDraft
     /// <summary>The name as typed, such as "Vassal".</summary>
     public string Name { get; set; } = "";
 
-    /// <summary>True when a state linked this way is drawn in its upper state's colour.</summary>
-    public bool DrawnInUpperColour { get; set; } = true;
+    /// <summary>How a state linked this way is coloured on the map.</summary>
+    public LinkColouring Colouring { get; set; } = LinkColouring.UpperColour;
+
+    /// <summary>True when its name is written in italic with its upper state in brackets.</summary>
+    public bool NamedWithUpper { get; set; }
 }
 
 /// <summary>The States part of the attribute window's draft (see the file header).</summary>
@@ -72,7 +75,7 @@ public sealed partial class AttributeDraft
         foreach (LinkKindDraft draft in LinkKinds)
         {
             LinkKind? before = previous?.FindLinkKind(draft.Id);
-            kinds.Add(new LinkKind(draft.Id, draft.Name.Trim(), draft.DrawnInUpperColour, before?.Extras));
+            kinds.Add(new LinkKind(draft.Id, draft.Name.Trim(), draft.Colouring, draft.NamedWithUpper, before?.Extras));
         }
 
         IReadOnlyList<PoliticalState> states = previous != null && previous.Kind == AttributeKind.States

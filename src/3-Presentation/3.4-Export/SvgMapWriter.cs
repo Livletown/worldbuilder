@@ -65,6 +65,7 @@ public static class SvgMapWriter
     {
         ArgumentNullException.ThrowIfNull(scene);
         ArgumentNullException.ThrowIfNull(settings);
+        scene = CartographerPicture.Prepare(scene, settings, shownDateId);
         CartographySheet? sheet = scene.CartographyAt(settings, shownDateId);
         ExportLayout layout = ExportLayout.For(scene, settings, sheet);
         List<string> provinceIds = ProvincesShown(scene, layout);
@@ -80,7 +81,11 @@ public static class SvgMapWriter
         svg.Append("<rect width=\"").Append(layout.Width).Append("\" height=\"").Append(layout.Height)
             .Append("\" fill=\"").Append(SvgText.Colour(MapPainter.BackgroundColour)).Append("\"/>\n");
         SvgCartographyWriter? cartography = sheet == null ? null : new SvgCartographyWriter(svg, sheet, layout, decimals, scene.OwnPictures);
-        cartography?.WriteUnder(settings.ShowLegend);
+        cartography?.WriteUnder(settings.ShowLegend, settings.CartographerStyle && (scene.Look.ShowNames || scene.Look.Substates.Shown), scene.Title);
+        if (settings.CartographerStyle)
+        {
+            AgedEdges.Write(svg, layout);
+        }
 
         IReadOnlyList<string?> dates = settings.AllDates ? scene.AllDateIds() : new List<string?> { shownDateId };
         cartography?.PrepareOver(scene.ColouringAt(shownDateId) as ICityColouring, settings.ShowCityNames, dates.Count > 1);
@@ -89,6 +94,11 @@ public static class SvgMapWriter
         {
             bool visible = dates[i] == shownDateId;
             SvgLayerWriter.WriteLayer(svg, scene, settings, layout, provinceIds, fields, dates[i], i, visible, cartography);
+        }
+
+        if (scene.Title != null)
+        {
+            cartography?.WriteTitle(scene.Title);
         }
 
         svg.Append("</svg>\n");

@@ -79,9 +79,10 @@ public sealed class RelationModeTests
         Assert.Equal("Savoy: War", FunctionMapModes.ShownInWords(Realms, "st-savoy", book, key, 1245));
         Assert.Equal("no relation", FunctionMapModes.ShownInWords(Realms, "st-savoy", book, key, 1200));
         Assert.Equal("click a province to choose its state", FunctionMapModes.ShownInWords(Realms, "st-savoy", book, "relations", 1200));
-        Assert.Equal("Savoy", FunctionMapModes.RelationItemStateName("rl:st-savoy:rk-war", Realms));
-        Assert.Equal("France", FunctionMapModes.RelationItemStateName("rf:st-france", Realms));
-        Assert.Null(FunctionMapModes.RelationItemStateName("v:cs-x", Realms));
+        Assert.Equal("Savoy", FunctionMapModes.RelationItemStateName("rl:st-savoy:rk-war", Realms, StateNameForm.Short));
+        Assert.Equal("France", FunctionMapModes.RelationItemStateName("rf:st-france", Realms, StateNameForm.Short));
+        Assert.Equal("France", FunctionMapModes.RelationItemStateName("rf:st-france", Realms, StateNameForm.Long));  // no title: the short name
+        Assert.Null(FunctionMapModes.RelationItemStateName("v:cs-x", Realms, StateNameForm.Short));
     }
 
     [Fact]

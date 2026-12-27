@@ -24,6 +24,9 @@
 // SUBSTATES (format 1.28, 0.50.0): whether the names of lower states are
 // written over the colour of the state above them (SubstateLook.cs).
 //
+// SHORT AND LONG NAMES OF STATES (format 1.34, 0.79.0): which one is
+// written on the map (StateNameStyle, StateNames.cs in subset 1.3).
+//
 // Fields written by a newer app version are kept unchanged (Extras), so
 // a friend's newer settings survive a save with this version.
 
@@ -150,6 +153,9 @@ public sealed record MapLook
 
     /// <summary>How the names of substates are written over the state shown (format 1.28; not written by default).</summary>
     public SubstateLook Substates { get; init; } = SubstateLook.Default;
+
+    /// <summary>Whether states are written with their short or long names (format 1.34; short by default).</summary>
+    public StateNameStyle StateNames { get; init; } = StateNameStyle.Default;
 
     /// <summary>True when the state panel lists an attribute.</summary>
     /// <param name="attributeId">The attribute's ID.</param>

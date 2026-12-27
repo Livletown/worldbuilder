@@ -51,6 +51,15 @@ public sealed record ExportSettings(
     bool AllDates,
     bool StoreValues)
 {
+    /// <summary>True for a picture on parchment, drawn as by an old cartographer (CartographerPicture.cs); false for the map as on screen.</summary>
+    public bool CartographerStyle { get; init; }
+
+    /// <summary>Cartographer style only: the title written in an ornate frame, or "" for none.</summary>
+    public string Title { get; init; } = "";
+
+    /// <summary>Cartographer style only: true for a compass rose, ships and monsters in the open sea.</summary>
+    public bool SeaDecorations { get; init; } = true;
+
     /// <summary>The narrowest picture allowed, in pixels.</summary>
     public const int SmallestWidth = 200;
 

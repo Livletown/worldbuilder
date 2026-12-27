@@ -65,8 +65,10 @@ public sealed partial class AttributeDefinition
         LinkKinds = checkedStates.Kinds;
         States = checkedStates.States;
         statesById = new Dictionary<string, PoliticalState>(StringComparer.Ordinal);
+        statePositions = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (PoliticalState state in States)
         {
+            statePositions[state.Id] = statesById.Count;
             statesById[state.Id] = state;
         }
     }

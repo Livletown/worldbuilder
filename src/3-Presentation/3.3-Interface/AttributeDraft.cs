@@ -125,7 +125,7 @@ public sealed partial class AttributeDraft
 
         foreach (LinkKind kind in attribute.LinkKinds)
         {
-            draft.LinkKinds.Add(new LinkKindDraft { Id = kind.Id, Name = kind.Name, DrawnInUpperColour = kind.DrawnInUpperColour });
+            draft.LinkKinds.Add(new LinkKindDraft { Id = kind.Id, Name = kind.Name, Colouring = kind.Colouring, NamedWithUpper = kind.NamedWithUpper });
         }
 
         foreach (ProvinceGroup group in attribute.Groups)

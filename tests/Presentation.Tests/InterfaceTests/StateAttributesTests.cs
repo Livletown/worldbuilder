@@ -182,7 +182,7 @@ public sealed class StateAttributesTests
         Assert.True(editor.Execute(new SetStateValueCommand("st-a", "at-system", null, AttributeValue.FromChoice("cs-monarchy"))).WasDone);
 
         FunctionColouring colouring = new FunctionColouring(() => editor.Attributes, () => editor.Characters, () => null, "at-s", SystemMode);
-        Assert.Equal("Monarchy", colouring.NameOfRegion(colouring.RegionKeyOf(provinceId)!, editor.Map));
+        Assert.Equal("Monarchy", colouring.NameOfRegion(colouring.RegionKeyOf(provinceId)!, editor.Map, StateNameStyle.Default));
 
         ExportScene scene = new ExportScene(editor.Map, new ProvinceShapes(editor.Map), editor.Features, editor.Timed, "at-s", SystemMode)
         {

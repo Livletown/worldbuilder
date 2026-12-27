@@ -101,6 +101,15 @@ public sealed class AttributeColouring : IProvinceColouring, ICityColouring, IRe
     }
 
     /// <inheritdoc/>
+    public bool IsItalicRegion(string key)
+    {
+        AttributeDefinition? attribute = currentBook().Find(AttributeId);
+        string? stateId = StateIdOfRegion(key);
+        PoliticalState? state = attribute == null || stateId == null ? null : attribute.FindState(stateId);
+        return state != null && StateColours.IsNamedWithUpper(attribute!, state);
+    }
+
+    /// <inheritdoc/>
     public string? StateIdOfRegion(string key)
     {
         ArgumentNullException.ThrowIfNull(key);
@@ -170,7 +179,7 @@ public sealed class AttributeColouring : IProvinceColouring, ICityColouring, IRe
     }
 
     /// <inheritdoc/>
-    public string NameOfRegion(string key, ProvinceMap map)
+    public string NameOfRegion(string key, ProvinceMap map, StateNameStyle stateNames)
     {
         ArgumentNullException.ThrowIfNull(key);
         AttributeDefinition? attribute = currentBook().Find(AttributeId);
@@ -192,7 +201,8 @@ public sealed class AttributeColouring : IProvinceColouring, ICityColouring, IRe
 
         if (key.StartsWith("s:", StringComparison.Ordinal))
         {
-            return attribute.FindState(id)?.Name ?? "";
+            PoliticalState? state = attribute.FindState(id);
+            return state == null ? "" : StateColours.MapNameOf(attribute, state, stateNames);
         }
 
         return "";

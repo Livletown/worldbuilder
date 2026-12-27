@@ -14,12 +14,22 @@ To make it independent again: the same, with "(none: independent)". **Cancel** b
 
 ## Kinds of link
 
-Vassal, substate, tributary... You make them in the window of the attribute "States" (**Attributes** tab, **Edit...**), with **Add a kind of link**. For each one, **Drawn in the upper state's colour** decides the map:
+Vassal, substate, tributary... You make them in the window of the attribute "States" (**Attributes** tab, **Edit...**), with **Add a kind of link**.
 
-| Ticked | The map of top states shows |
+![Window of the attribute States](../pictures/kinds-of-link.jpg)
+
+For each kind, a list decides the colour of the lower state on the map of top states. Example, a red Burgundy under a blue France:
+
+| Choice | Burgundy is |
 |---|---|
-| Yes (a substate) | One colour for the whole realm |
-| No (a vassal) | The lower state keeps its own colour |
+| **Overlord's colour** | Blue: one colour for the whole realm |
+| **Own colour** | Red, as if it were independent |
+| **Own colour, striped with the overlord's** | Red with blue stripes |
+| **Shade of the overlord's colour** | A lighter or darker blue; six shades, so that vassals differ from each other |
+
+On the map of its own level ("1 level down"), it has its own colour, without stripes.
+
+**Overlord in its name** writes its name in italic, with its overlord in brackets: Burgundy (France). **View** > **State names** chooses the short or the long name of each. Names must be shown: **View** > **Region names** (<kbd>Shift+N</kbd>). With the overlord's colour, the lower state has no name of its own on the map of top states: show the substate names too.
 
 To read the names of lower states inside one colour: **View** > **Substate names** > **Show** (<kbd>Shift+U</kbd>).
 

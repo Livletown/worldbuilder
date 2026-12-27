@@ -15,7 +15,7 @@
 //
 // The picture is made on the window's thread: PNG drawing needs it, and the
 // map must not change while it is read. A big picture can keep the window
-// busy for a second or two [inferred from the step 8 speed measurements].
+// busy for a few seconds (5,000 provinces on parchment: about 2, measured).
 
 using System;
 using System.Threading.Tasks;
@@ -82,6 +82,11 @@ public sealed class MapExportConnector : IMapExport
             choices.Cities,
             choices.CityNames,
             choices.AllDates,
-            choices.StoreValues);
+            choices.StoreValues)
+        {
+            CartographerStyle = choices.CartographerStyle,
+            Title = choices.Title,
+            SeaDecorations = choices.SeaDecorations,
+        };
     }
 }

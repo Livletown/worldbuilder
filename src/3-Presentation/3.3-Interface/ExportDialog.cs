@@ -3,6 +3,8 @@
 // WHAT: the Export window (step 11). It shows what will be exported (the
 // map mode and date shown in the main window) and the settings:
 //   - format: PNG (one picture) or SVG (layers, values stored);
+//   - style: as on screen, or an old map on parchment, with a title and a
+//     decorated sea (the project owner's request, 27 December 2026);
 //   - width in pixels; whole map or the part on screen;
 //   - legend, rivers, cities, city names: on or off;
 //   - SVG only: every date as its own layer (or only the shown date), and
@@ -42,6 +44,12 @@ public sealed class ExportDialog : Window
         Width = 150,
     };
 
+    private readonly RadioButton screenStyleButton = new RadioButton { Content = "As on screen", GroupName = "Style" };
+    private readonly RadioButton oldStyleButton = new RadioButton { Content = "Old map on parchment", GroupName = "Style" };
+    private readonly TextBox titleBox = new TextBox { Width = 260, MaxLength = ExportChoices.LongestTitle, PlaceholderText = "No title" };
+    private readonly CheckBox seaCheck = new CheckBox { Content = "Compass rose and ships" };
+    private readonly StackPanel oldStylePanel = new StackPanel { Spacing = 4, Margin = new Thickness(20, 0, 0, 0) };
+
     private readonly RadioButton wholeMapButton = new RadioButton { Content = "Whole map", GroupName = "Area" };
     private readonly RadioButton shownAreaButton = new RadioButton { Content = "Only the part on screen", GroupName = "Area" };
     private readonly CheckBox legendCheck = new CheckBox { Content = "Legend" };
@@ -75,6 +83,13 @@ public sealed class ExportDialog : Window
         svgPanel.Children.Add(InfoButton.Beside(allDatesCheck, "Unticked: only the date shown."));
         svgPanel.Children.Add(InfoButton.Beside(valuesCheck, "Writes the attribute values of each province and city in the file."));
         content.Children.Add(svgPanel);
+        content.Children.Add(Heading("Style"));
+        content.Children.Add(screenStyleButton);
+        content.Children.Add(InfoButton.Beside(oldStyleButton, "The colours of the map mode on parchment, with a frame, coasts, rivers and towns in ink, and old letters. "
+            + "When the Cartography layer is shown, your drawings and its look are kept, on parchment. Your map is not changed."));
+        oldStylePanel.Children.Add(InfoButton.Beside(MakeTitleRow(), "Written in an ornate frame. Not added when you drew a title frame yourself."));
+        oldStylePanel.Children.Add(InfoButton.Beside(seaCheck, "Placed where the sea is free. Not added when you drew ships or sea monsters yourself."));
+        content.Children.Add(oldStylePanel);
         content.Children.Add(Heading("Size and area"));
         widthRow.Children.Add(new TextBlock { Text = "Width in pixels", VerticalAlignment = VerticalAlignment.Center });
         widthRow.Children.Add(widthBox);
@@ -92,6 +107,7 @@ public sealed class ExportDialog : Window
         // The SVG settings and the city names only matter when they apply.
         pngButton.IsCheckedChanged += (sender, e) => UpdateEnabled();
         svgButton.IsCheckedChanged += (sender, e) => UpdateEnabled();
+        oldStyleButton.IsCheckedChanged += (sender, e) => UpdateEnabled();
         citiesCheck.IsCheckedChanged += (sender, e) => UpdateEnabled();
         UpdateEnabled();
     }
@@ -123,7 +139,12 @@ public sealed class ExportDialog : Window
             citiesCheck.IsChecked == true,
             namesCheck.IsChecked == true,
             allDatesCheck.IsChecked == true,
-            valuesCheck.IsChecked == true);
+            valuesCheck.IsChecked == true)
+        {
+            CartographerStyle = oldStyleButton.IsChecked == true,
+            Title = (titleBox.Text ?? "").Trim(),
+            SeaDecorations = seaCheck.IsChecked == true,
+        };
     }
 
     /// <summary>Sets every box from some choices.</summary>
@@ -133,6 +154,10 @@ public sealed class ExportDialog : Window
         ArgumentNullException.ThrowIfNull(choices);
         svgButton.IsChecked = choices.Svg;
         pngButton.IsChecked = !choices.Svg;
+        oldStyleButton.IsChecked = choices.CartographerStyle;
+        screenStyleButton.IsChecked = !choices.CartographerStyle;
+        titleBox.Text = choices.Title;
+        seaCheck.IsChecked = choices.SeaDecorations;
         widthBox.Value = choices.Width;
         shownAreaButton.IsChecked = choices.ShownAreaOnly;
         wholeMapButton.IsChecked = !choices.ShownAreaOnly;
@@ -146,6 +171,7 @@ public sealed class ExportDialog : Window
 
     private void UpdateEnabled()
     {
+        oldStylePanel.IsVisible = oldStyleButton.IsChecked == true;
         svgPanel.IsVisible = svgButton.IsChecked == true;
         widthRow.IsVisible = !svgPanel.IsVisible;  // an SVG is as sharp at any size: ReadChoices takes the usual width
         namesCheck.IsEnabled = citiesCheck.IsChecked == true;
@@ -154,6 +180,14 @@ public sealed class ExportDialog : Window
     private static TextBlock Heading(string text)
     {
         return new TextBlock { Text = text, FontWeight = Avalonia.Media.FontWeight.Bold, Margin = new Thickness(0, 6, 0, 0) };
+    }
+
+    private Control MakeTitleRow()
+    {
+        StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        row.Children.Add(new TextBlock { Text = "Title", VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(titleBox);
+        return row;
     }
 
     private Control MakeButtons()

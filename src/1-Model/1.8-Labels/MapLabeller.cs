@@ -10,7 +10,8 @@
 // or fonts. The screen tells it, through small functions, each province's
 // value (keyOf), the name to write for a value (nameOf), each border's line
 // (lineOf: the screen already keeps them), and how wide a name is when
-// written (widthPerSize: only the screen knows the font).
+// written (widthPerSize: only the screen knows the font, and which
+// names are in italic).
 
 using System;
 using System.Collections.Generic;
@@ -35,12 +36,12 @@ public static class MapLabeller
     /// <param name="keyOf">A province's value as a key, or null when it has none (by province ID).</param>
     /// <param name="nameOf">The text to write for a key; an empty (or blank) text means "no name", and line breaks separate lines written under each other (by key).</param>
     /// <param name="lineOf">A border's line, junctions included (by border ID).</param>
-    /// <param name="widthPerSize">A line's written width divided by its font size (by text).</param>
+    /// <param name="widthPerSize">A line's written width divided by its font size (by key, then text: the names of some values are in italic).</param>
     /// <param name="shape">Curved, straight or level.</param>
     /// <param name="sizeFactor">The look's size factor: each name's size is the size that fits times this (1 = as large as fits).</param>
     /// <returns>The names (one per line of text), largest first, none overlapping (at their final size).</returns>
     public static List<PlacedLabel> Label(ProvinceMap map, Func<string, string?> keyOf, Func<string, string> nameOf,
-        Func<string, IReadOnlyList<Position>> lineOf, Func<string, double> widthPerSize, LabelShape shape, double sizeFactor = 1)
+        Func<string, IReadOnlyList<Position>> lineOf, Func<string, string, double> widthPerSize, LabelShape shape, double sizeFactor = 1)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(nameOf);
@@ -63,7 +64,7 @@ public static class MapLabeller
             }
 
             RegionGrid grid = new RegionGrid(edges, CellsAcross(region.ProvinceIds.Count));
-            LabelPlacement? placement = LabelPlacer.Place(grid, LabelLines.WidthPerSize(text, widthPerSize), shape, LabelLines.HeightRatio(text));
+            LabelPlacement? placement = LabelPlacer.Place(grid, LabelLines.WidthPerSize(text, line => widthPerSize(region.Key, line)), shape, LabelLines.HeightRatio(text));
             if (placement != null)
             {
                 // The final size BEFORE overlaps are checked, so names

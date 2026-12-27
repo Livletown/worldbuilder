@@ -24,10 +24,10 @@ public static partial class ExampleWorld
         LinkKind[] kinds = { new LinkKind("lk-sub", "Substate", true), new LinkKind("lk-vassal", "Vassal", false) };
         PoliticalState[] states =
         {
-            new PoliticalState("st-valmere", "Kingdom of Valmere", new MapColour(170, 70, 60), null, null),
-            new PoliticalState("st-oldwood", "Duchy of Oldwood", new MapColour(110, 150, 90), "st-valmere", "lk-sub"),
-            new PoliticalState("st-estval", "Estval", new MapColour(80, 120, 160), null, null),
-            new PoliticalState("st-saltholm", "County of Saltholm", new MapColour(215, 175, 85), "st-estval", "lk-vassal"),
+            new PoliticalState("st-valmere", "Valmere", new MapColour(170, 70, 60), null, null, title: "Kingdom of"),
+            new PoliticalState("st-oldwood", "Oldwood", new MapColour(110, 150, 90), "st-valmere", "lk-sub", title: "Duchy of"),
+            new PoliticalState("st-estval", "Estval", new MapColour(80, 120, 160), null, null, title: "Principality of"),
+            new PoliticalState("st-saltholm", "Saltholm", new MapColour(215, 175, 85), "st-estval", "lk-vassal", title: "County of"),
         };
         Do(editor.Execute(new CreateAttributeCommand(AttributeDefinition.MakeStates("at-states", "States", kinds, states))));
         Set(editor, "at-states", p => p.X < 700, AttributeValue.FromState("st-valmere"));

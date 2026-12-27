@@ -142,6 +142,21 @@
             <MenuItem.Icon><CheckBox x:Name="SubstatesLowestCheck" IsChecked="False" IsHitTestVisible="False" /></MenuItem.Icon>
           </MenuItem>
           </MenuItem>
+          <MenuItem x:Name="StateNamesMenuItem" Header="State _names" ToolTip.Tip="Which names of states the map writes (World &gt; States... gives them)">
+            <MenuItem x:Name="ShortNamesItem" Header="_Short" Click="OnShortNamesClick" ToolTip.Tip="France">
+              <MenuItem.Icon><CheckBox x:Name="ShortNamesCheck" IsChecked="True" IsHitTestVisible="False" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem x:Name="LongNamesItem" Header="_Long" Click="OnLongNamesClick" ToolTip.Tip="Kingdom of France">
+              <MenuItem.Icon><CheckBox x:Name="LongNamesCheck" IsChecked="False" IsHitTestVisible="False" /></MenuItem.Icon>
+            </MenuItem>
+            <Separator />
+            <MenuItem x:Name="ShortOverlordItem" Header="S_hort overlord in brackets" Click="OnShortOverlordClick" ToolTip.Tip="Burgundy (France)">
+              <MenuItem.Icon><CheckBox x:Name="ShortOverlordCheck" IsChecked="True" IsHitTestVisible="False" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem x:Name="LongOverlordItem" Header="L_ong overlord in brackets" Click="OnLongOverlordClick" ToolTip.Tip="Burgundy (Kingdom of France)">
+              <MenuItem.Icon><CheckBox x:Name="LongOverlordCheck" IsChecked="False" IsHitTestVisible="False" /></MenuItem.Icon>
+            </MenuItem>
+          </MenuItem>
           <MenuItem x:Name="FlagsMenuItem" Header="_Flags" Click="OnFlagsMenuClick"
                     ToolTip.Tip="Fills each state with its flag, in the map modes of states">
             <MenuItem.Icon><CheckBox x:Name="FlagsMenuCheck" IsChecked="True" IsHitTestVisible="False" /></MenuItem.Icon>

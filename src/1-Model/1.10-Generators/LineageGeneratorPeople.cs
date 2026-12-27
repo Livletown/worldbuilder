@@ -83,6 +83,7 @@ public sealed partial class LineageGenerator
         string spouseSlot = slot.Length == 0 ? GeneratedFamily.FounderSpouseSlot : slot + "s";
         Character? spouse = KeptIn(spouseSlot);
         Marriage? marriage = spouse == null ? null : request.Previous!.MarriageOf(slot);
+        bool isFromMap = spouse != null && request.Book.Find(spouse.Id) != null;
         if (spouse == null || marriage == null)
         {
             if (!mustMarry && !random.Chance(settings.MarryPercent))
@@ -90,30 +91,58 @@ public sealed partial class LineageGenerator
                 return null;
             }
 
-            double married = descendantBirth + random.Between(settings.MarriageAgeMin, settings.MarriageAgeMax);
-            if (married >= descendantDeath)
+            (Character Spouse, double Married)? match = mapSpouses.Find(book, descendant, descendantBirth, descendantDeath)
+                ?? MakeNewSpouse(descendant, descendantBirth, descendantDeath, mustMarry);
+            if (match == null)
             {
-                if (!mustMarry)
-                {
-                    return null;  // died before the age of marrying
-                }
-
-                // The founder must marry (the couple is the start), but not after
-                // their death: the wedding is moved to the year before it.
-                married = Math.Max(descendantBirth + settings.MarriageAgeMin, descendantDeath - 1);
+                return null;
             }
 
-            Sex spouseSex = descendant.Sex == Sex.Female ? Sex.Male : Sex.Female;
-            spouse = people.MakeGrownUp(book, spouseSex, married, request.SpouseLineageId, startingValues);
-            marriage = PersonMaker.MakeMarriage(descendant, spouse, married);
+            spouse = match.Value.Spouse;
+            isFromMap = request.Book.Find(spouse.Id) != null;
+            marriage = PersonMaker.MakeMarriage(descendant, spouse, match.Value.Married);
         }
 
-        Add(spouseSlot, spouse);
+        if (isFromMap)
+        {
+            joined.Add((spouseSlot, spouse));
+            if (spouse.LineageId != founderLineageId)
+            {
+                mapSpouses.RememberValues(spouse, marriage.Married.Number ?? descendantBirth, startingValues);
+            }
+        }
+        else
+        {
+            Add(spouseSlot, spouse);
+        }
+
         madeMarriages.Add((slot, marriage));
         batchMarriages.Add(marriage);
         double birth = spouse.Birth.Number ?? descendantBirth;
         double death = spouse.Death.Number ?? birth + settings.LifespanMax;
         double marriedAt = marriage.Married.Number ?? descendantBirth + settings.MarriageAgeMin;
         return new Couple(slot, descendant, descendantBirth, descendantDeath, spouse, birth, death, marriedAt, generation);
+    }
+
+    // A new person who marries the descendant, and the number of the wedding;
+    // null when the descendant dies before it (the founder marries anyway).
+    private (Character Spouse, double Married)? MakeNewSpouse(Character descendant, double birth, double death, bool mustMarry)
+    {
+        double married = birth + random.Between(settings.MarriageAgeMin, settings.MarriageAgeMax);
+        if (married >= death)
+        {
+            if (!mustMarry)
+            {
+                return null;  // died before the age of marrying
+            }
+
+            // The founder must marry (the couple is the start), but not after
+            // their death: the wedding is moved to the year before it.
+            married = Math.Max(birth + settings.MarriageAgeMin, death - 1);
+        }
+
+        Sex spouseSex = descendant.Sex == Sex.Female ? Sex.Male : Sex.Female;
+        IReadOnlyList<CharacterValue> values = ValuesOf(descendant.LineageId);
+        return (people.MakeGrownUp(book, spouseSex, married, request.SpouseLineageId, values), married);
     }
 }

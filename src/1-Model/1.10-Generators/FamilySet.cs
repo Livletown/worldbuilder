@@ -13,9 +13,16 @@ using Worldbuilder.Model.Characters;
 namespace Worldbuilder.Model.Generators;
 
 /// <summary>One family of the set: its lineage and the couple it began with.</summary>
-/// <param name="Lineage">The new lineage.</param>
-/// <param name="FounderId">The founder's ID (the one who belongs to the lineage).</param>
-public sealed record FamilyOfSet(Lineage Lineage, string FounderId);
+/// <param name="Lineage">The founder's lineage; null for an ancestor of the map who has none.</param>
+/// <param name="FounderId">The founder's ID: a new person, or an ancestor chosen in the map.</param>
+/// <param name="IsNew">True when the lineage and the founder were made by this run.</param>
+public sealed record FamilyOfSet(Lineage? Lineage, string FounderId, bool IsNew);
+
+/// <summary>How the people of the last generation share the founding couples.</summary>
+/// <param name="People">How many people this generation has.</param>
+/// <param name="Average">How many founding couples each of them descends from, on average.</param>
+/// <param name="FromAll">How many of them descend from every founding couple.</param>
+public sealed record SharedAncestry(int People, double Average, int FromAll);
 
 /// <summary>A marriage between two families of the set.</summary>
 /// <param name="Marriage">The marriage.</param>
@@ -26,21 +33,28 @@ public sealed record MarriageBetweenFamilies(Marriage Marriage, int? SharedAnces
 /// <param name="Seed">The seed used.</param>
 /// <param name="Families">The families, in the order they were founded.</param>
 /// <param name="People">The new people, parents before children (the order "Keep" adds them in).</param>
+/// <param name="Joined">The map's own characters who marry in (already in the map, so "Keep" does not add them).</param>
 /// <param name="Marriages">Every new marriage.</param>
-/// <param name="Between">Those of them that join two of the families.</param>
+/// <param name="Between">Those of them between members of the families (of two families, or of two branches when the ancestors are mixed).</param>
+/// <param name="FamilyIndexes">Person's ID to the place of their family in Families; spouses from outside are not in it.</param>
+/// <param name="Ancestry">How the last generation shares the founding couples.</param>
 /// <param name="Preview">The map's characters with the new ones added: what the preview shows.</param>
 /// <param name="Note">A remark for the user, or "" (for example "Stopped at 5,000 people").</param>
-public sealed record FamilySet(long Seed, IReadOnlyList<FamilyOfSet> Families, IReadOnlyList<Character> People,
-    IReadOnlyList<Marriage> Marriages, IReadOnlyList<MarriageBetweenFamilies> Between, CharacterBook Preview, string Note)
+public sealed record FamilySet(long Seed, IReadOnlyList<FamilyOfSet> Families, IReadOnlyList<Character> People, IReadOnlyList<Character> Joined,
+    IReadOnlyList<Marriage> Marriages, IReadOnlyList<MarriageBetweenFamilies> Between,
+    IReadOnlyDictionary<string, int> FamilyIndexes, SharedAncestry Ancestry, CharacterBook Preview, string Note)
 {
-    /// <summary>The new lineages, in the order of the families.</summary>
+    /// <summary>The new lineages (not those of ancestors), in the order of the families.</summary>
     /// <returns>A new list.</returns>
     public List<Lineage> Lineages()
     {
         List<Lineage> lineages = new List<Lineage>();
         foreach (FamilyOfSet family in Families)
         {
-            lineages.Add(family.Lineage);
+            if (family.IsNew && family.Lineage != null)
+            {
+                lineages.Add(family.Lineage);
+            }
         }
 
         return lineages;

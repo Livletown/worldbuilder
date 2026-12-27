@@ -14,7 +14,8 @@
 // only when something they depend on changed: the provinces (the shapes'
 // Version), the values (the map mode's ValuesVersion, a new attribute book
 // at every change or date), the map mode, or a setting of the look that
-// moves names (font, capitals, spacing, shape, size; see SameLayout).
+// moves names (font, capitals, spacing, shape, size, short or long names of
+// states; see SameLayout).
 //
 // Small names: a name whose letters would be smaller on screen than the
 // look's SmallestPixels is not drawn (zoom in to see it), as in Paradox games.
@@ -41,13 +42,19 @@ public sealed partial class NameLabels
     private IRegionNaming? madeFromNaming;
     private object? madeFromValues;
     private MapLook? madeFromLook;
-    private LabelLetters? letters;
+    private LabelLetters.Pair? letters;
     private MapLook? lettersLook;
 
     /// <summary>How many names were placed the last time they were made (for tests).</summary>
     public int Count
     {
         get { return names.Count; }
+    }
+
+    /// <summary>The names as last made: another object once they were made again (for tests).</summary>
+    internal object Made
+    {
+        get { return names; }
     }
 
     /// <summary>How many names the last picture drew (for tests: small ones are skipped).</summary>
@@ -134,7 +141,7 @@ public sealed partial class NameLabels
         if (letters == null || lettersLook == null || lettersLook.FontFamily != look.FontFamily
             || lettersLook.Bold != look.Bold || lettersLook.Italic != look.Italic)
         {
-            letters = new LabelLetters(look);
+            letters = LabelLetters.Pair.For(look);
             lettersLook = look;
         }
 
@@ -165,22 +172,22 @@ public sealed partial class NameLabels
             return new List<PlacedLabel>();
         }
 
-        return Placed(shapes, naming, look, new LabelLetters(look));
+        return Placed(shapes, naming, look, LabelLetters.Pair.For(look));
     }
 
-    private static List<DrawnName> Make(ProvinceShapes shapes, IRegionNaming naming, MapLook look, LabelLetters letters)
+    private static List<DrawnName> Make(ProvinceShapes shapes, IRegionNaming naming, MapLook look, LabelLetters.Pair letters)
     {
         List<DrawnName> made = new List<DrawnName>();
         foreach (PlacedLabel label in Placed(shapes, naming, look, letters))
         {
-            made.Add(LabelPath.Lay(label, look.LetterSpacing, letters));
+            made.Add(LabelPath.Lay(label, look.LetterSpacing, letters.Of(naming, label.Key)));
         }
 
         return made;
     }
 
     // The names as the model places them, at their final size.
-    private static List<PlacedLabel> Placed(ProvinceShapes shapes, IRegionNaming naming, MapLook look, LabelLetters letters)
+    private static List<PlacedLabel> Placed(ProvinceShapes shapes, IRegionNaming naming, MapLook look, LabelLetters.Pair letters)
     {
         ProvinceMap map = shapes.Map;
         return MapLabeller.Label(
@@ -188,7 +195,7 @@ public sealed partial class NameLabels
             naming.RegionKeyOf,
             key => TextOf(naming, key, map, look),
             shapes.FullBorderLine,
-            line => letters.WidthPerSize(line, look.LetterSpacing),
+            (key, line) => letters.Of(naming, key).WidthPerSize(line, look.LetterSpacing),
             look.Shape,
             look.SizeFactor);
     }
@@ -197,7 +204,7 @@ public sealed partial class NameLabels
     // several lines; a line break inside any other name is written as a space.
     private static string TextOf(IRegionNaming naming, string key, ProvinceMap map, MapLook look)
     {
-        string text = naming.NameOfRegion(key, map);
+        string text = naming.NameOfRegion(key, map, look.StateNames);
         if (naming is not SubstateNaming)
         {
             text = text.Replace('\n', ' ');
@@ -212,7 +219,7 @@ public sealed partial class NameLabels
     private static bool SameLayout(MapLook a, MapLook b)
     {
         return a.FontFamily == b.FontFamily && a.Bold == b.Bold && a.Italic == b.Italic && a.Capitals == b.Capitals
-            && a.LetterSpacing == b.LetterSpacing && a.Shape == b.Shape && a.SizeFactor == b.SizeFactor;
+            && a.LetterSpacing == b.LetterSpacing && a.Shape == b.Shape && a.SizeFactor == b.SizeFactor && a.StateNames == b.StateNames;
     }
 
     private static Color ToColour(MapColour colour)

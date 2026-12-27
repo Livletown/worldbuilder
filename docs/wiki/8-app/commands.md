@@ -46,6 +46,9 @@ All the menus, from left to right. To look for one in the app, by any word of it
 | **Substate names** | | A menu of its own: |
 | - **Show** | <kbd>Shift+U</kbd> | [Names of lower states](../6-look/display.md) |
 | - **Direct vassals**, **Lowest states** | | Which ones |
+| **State names** | | [Which name of a state the map writes](../6-look/display.md): |
+| - **Short**, **Long** | | France, or Kingdom of France |
+| - **Short overlord in brackets**, **Long overlord in brackets** | | Burgundy (France), or Burgundy (Kingdom of France) |
 | **Flags** | <kbd>Shift+F</kbd> | Fills each state with its flag |
 | **Cartography** | <kbd>Shift+C</kbd> | [The layer of old-map drawings](../6-look/cartography.md) |
 | **Background image** | <kbd>Shift+B</kbd> | [The picture to trace over](../2-provinces/background-image.md) |

@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.32
+# Worldbuilder map file format, version 1.34
 
 A map is a JSON text, readable in any text editor (design decision 8). It is
 kept in one of three kinds of files (section 5): alone in a `.map.json` file,
@@ -235,7 +235,15 @@ value is its own state, the smallest one it belongs to.
 - `linkKinds`: the kinds of link, each with `drawnInUpperColour`: `true`
   when a state linked this way takes its upper state's colour on the map
   modes above it (a substate), `false` when it keeps its own (a vassal).
-- `states`: each with a name and colour; `upper` and `link` (together, or
+  Since 1.33, `lowerColour` (optional, only with `false`): `stripes` (its
+  own colour, striped with its upper state's) or `shade` (a lighter or
+  darker shade of its upper state's colour); another word is kept and
+  counts as its own colour. `namedWithUpper` (optional, `true` or left
+  out): its name on the map is in italic, with its upper state in brackets.
+- `states`: each with a name and colour. Since 1.34 the name is the SHORT
+  one ("France", "USSR"); `title` (optional, "Kingdom of") goes before it in
+  the long name; `longName` (optional) is a long name written by hand, used
+  instead of the title and the short name. `upper` and `link` (together, or
   both left out) say which state it lies under at the start, and how.
   A state never lies under itself, and links never go round in a circle
   at the start (the file is refused otherwise). A circle at a later date
@@ -376,7 +384,8 @@ border's recipe (`style`, `styleVersion`) still names what made it.
           "largerGroupBorders": true,
           "modeOrder": ["at-religion", "provinces", "at-states/rulers"],
           "statePanel": false, "statePanelAttributes": ["at-system", "at-faith"],
-          "substates": true, "substateDepth": "lowest", "substateAttributes": ["at-system"] }
+          "substates": true, "substateDepth": "lowest", "substateAttributes": ["at-system"],
+          "stateNames": "long", "overlordNames": "short" }
 ```
 How the map is shown (0.19.0; saved in the file by the project owner's
 choice, so friends and exported pictures see the same look). Every field is
@@ -417,8 +426,11 @@ optional; a missing one takes the value shown above, except `showNames`
   province's own state. `substateAttributes` (default empty): the IDs of
   the state attributes (2.17) written under each name; an ID no attribute
   has is kept and ignored.
+- `stateNames` and `overlordNames` (since 1.34, `short` or `long`, default
+  `short`): which name of a state the map writes, for the state itself and
+  for its overlord in brackets (`namedWithUpper`).
 - Unknown fields inside `look` are kept, and so is an unknown word in
-  `shape`, `borders` or `substateDepth` (the app uses the default meanwhile).
+  `shape`, `borders`, `substateDepth`, `stateNames` or `overlordNames` (the app uses the default meanwhile).
 
 ### 2.13 Characters and marriages (since 1.13)
 ```json
@@ -825,7 +837,7 @@ layer was never used.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.32`), even after opening
+- An app always saves in its own version (today `1.34`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -922,11 +934,17 @@ layer was never used.
   and `filled` of lines, and new kinds; a 1.31 app keeps them unchanged and
   does not draw them. Known limit: "Save as" of a text map into another
   folder in a 1.31 app does not copy the pictures (a `.worldmap` keeps them).
+  1.33 (0.78.0) adds the optional `lowerColour` and `namedWithUpper` of kinds
+  of link; a 1.32 app keeps them as unknown fields, unchanged, and shows
+  such a state in its own colour, with its plain name.
+  1.34 (0.79.0) adds the optional `title` and `longName` of states, and
+  `stateNames` and `overlordNames` of `look`; a 1.33 app keeps them as
+  unknown fields, unchanged, and shows the short names everywhere.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.32) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.34) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

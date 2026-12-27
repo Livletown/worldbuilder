@@ -119,8 +119,9 @@ public static partial class FunctionMapModes
     /// </summary>
     /// <param name="itemKey">An item key ("rf:..." or "rl:...").</param>
     /// <param name="states">The States attribute.</param>
+    /// <param name="form">Its short or its long name.</param>
     /// <returns>The state's name, or null when the key is not a relations item.</returns>
-    public static string? RelationItemStateName(string itemKey, AttributeDefinition states)
+    public static string? RelationItemStateName(string itemKey, AttributeDefinition states, StateNameForm form)
     {
         ArgumentNullException.ThrowIfNull(itemKey);
         ArgumentNullException.ThrowIfNull(states);
@@ -136,7 +137,7 @@ public static partial class FunctionMapModes
             stateId = colon < 0 ? rest : rest.Substring(0, colon);
         }
 
-        return stateId == null ? null : StateNameOf(states, stateId);
+        return stateId == null ? null : StateNameOf(states, stateId, form);
     }
 
     // The relations mode is listed under a States attribute once a relation
@@ -278,7 +279,7 @@ public static partial class FunctionMapModes
     }
 
     // A state's name for labels: its name, "(no name)", or "(unknown state)" when it is not in this States attribute.
-    private static string StateNameOf(AttributeDefinition states, string stateId)
+    private static string StateNameOf(AttributeDefinition states, string stateId, StateNameForm form = StateNameForm.Short)
     {
         PoliticalState? state = states.FindState(stateId);
         if (state == null)
@@ -286,6 +287,7 @@ public static partial class FunctionMapModes
             return "(unknown state)";
         }
 
-        return state.Name.Length > 0 ? state.Name : "(no name)";
+        string name = state.NameIn(form);
+        return name.Length > 0 ? name : "(no name)";
     }
 }

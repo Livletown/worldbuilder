@@ -20,6 +20,7 @@
 using System;
 using System.Collections.Generic;
 using Avalonia.Media;
+using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.Labels;
 
@@ -79,6 +80,12 @@ public sealed class DistinctColouring : IProvinceColouring, IRegionNaming
     }
 
     /// <inheritdoc/>
+    public bool IsItalicRegion(string key)
+    {
+        return false;  // provinces are not states
+    }
+
+    /// <inheritdoc/>
     public string? StateIdOfRegion(string key)
     {
         return null;  // provinces are not states
@@ -96,8 +103,9 @@ public sealed class DistinctColouring : IProvinceColouring, IRegionNaming
     /// <summary>The province's own name ("" when it has none or no longer exists).</summary>
     /// <param name="key">The province's ID.</param>
     /// <param name="map">The map.</param>
+    /// <param name="stateNames">Not used: provinces have one name.</param>
     /// <returns>The name.</returns>
-    public string NameOfRegion(string key, ProvinceMap map)
+    public string NameOfRegion(string key, ProvinceMap map, StateNameStyle stateNames)
     {
         ArgumentNullException.ThrowIfNull(map);
         return map.HasProvince(key) ? map.GetProvince(key).Name : "";

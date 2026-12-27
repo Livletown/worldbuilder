@@ -6,7 +6,9 @@
 // (AddFamilyCommand, 1.5).
 //
 // HOW, STEP BY STEP (the numbers come from LineageSettings and FamilySetRequest):
-//   1. each family gets a new lineage and a founding couple: the founder,
+//   0. each ancestor chosen in the map begins a family with their spouse
+//      (FamilySetAncestors.cs);
+//   1. each NEW family gets a new lineage and a founding couple: the founder,
 //      who belongs to the lineage, and a spouse from outside. The founder
 //      is a man when children join the father's family, a woman when they
 //      join the mother's (FamilySetFounders.cs);
@@ -15,8 +17,12 @@
 //      generator: PersonMaker.cs);
 //   3. then the grown-up children of that generation marry
 //      (FamilySetMarriages.cs): some look for a spouse in another of the
-//      families, the others marry someone new from outside. These couples
+//      families, the others marry someone of the map's families the user
+//      ticked (MapSpouses.cs) or someone new. These couples
 //      have the children of the next generation.
+//
+// WITH ANCESTORS CHOSEN IN THE MAP, who may have lived at different times,
+// steps 2 and 3 follow the years instead (FamilySetTimeline.cs).
 //
 // WHY ALL FAMILIES ADVANCE TOGETHER: two people can only marry when both
 // have been made, so the families cannot be made one after the other.
@@ -52,8 +58,9 @@ public sealed partial class FamilySetGenerator
     private readonly List<Character> batch = new List<Character>();
     private readonly List<Marriage> batchMarriages = new List<Marriage>();
 
-    // Lineage ID -> the character values (culture...) of that family's members.
-    private readonly Dictionary<string, List<CharacterValue>> valuesByLineage = new Dictionary<string, List<CharacterValue>>(StringComparer.Ordinal);
+    private readonly MapSpouses mapSpouses;
+    private readonly List<Character> joined = new List<Character>();
+    private readonly List<AncestorCouple> ancestors;
     private CharacterBook book;
 
     private FamilySetGenerator(FamilySetRequest request)
@@ -65,6 +72,8 @@ public sealed partial class FamilySetGenerator
 
         // Everyone made has a birth number, so the number of the date shown is never looked at: 0.
         people = new PersonMaker(settings, random, request.Names, request.PickedList, 0, ValuesOf);
+        ancestors = AncestorCouples.Of(book, request.AncestorIds);
+        mapSpouses = new MapSpouses(book, settings, random, request.MapFamilyIds, request.MapFamiliesPercent, request.AvoidedKinship, ReservedPeople());
     }
 
     /// <summary>Makes the families (see the file header).</summary>
@@ -81,45 +90,84 @@ public sealed partial class FamilySetGenerator
 
     private FamilySet Make()
     {
-        List<Couple> couples = MakeFoundingCouples();  // FamilySetFounders.cs
+        List<Couple> founding = MakeAncestorCouples(ancestors.Count > FamilySetRequest.MostFamilies ? ancestors.GetRange(0, FamilySetRequest.MostFamilies) : ancestors);  // FamilySetAncestors.cs
+        founding.AddRange(MakeFoundingCouples());  // FamilySetFounders.cs
         AddBatchToBook();
-        for (int generation = 1; generation <= settings.Generations && couples.Count > 0; generation++)
-        {
-            List<Character> children = new List<Character>();
-            foreach (Couple couple in couples)
-            {
-                MakeChildren(couple, children);
-            }
-
-            AddBatchToBook();
-            couples = MarryGeneration(children);  // FamilySetMarriages.cs
-            AddBatchToBook();
-        }
-
+        List<Character> lastGeneration = ancestors.Count > 0
+            ? AdvanceByYears(founding)  // FamilySetTimeline.cs
+            : AdvanceByGenerations(founding);
         if (foundNobody > 0)
         {
             people.AddNote(foundNobody.ToString(CultureInfo.InvariantCulture)
                 + " looked for a spouse in another family but found nobody free, of a fitting age and not too closely related. More families give more choice.");
         }
 
-        return new FamilySet(request.Seed, families, made, madeMarriages, between, book, people.Note);
+        if (mapSpouses.Note.Length > 0)
+        {
+            people.AddNote(mapSpouses.Note);
+        }
+
+        return new FamilySet(request.Seed, families, made, joined, madeMarriages, between, familyOf, AncestryOf(lastGeneration), book, people.Note);
     }
 
-    // Step 2 of the file header: the children of one couple, added to "children".
-    private void MakeChildren(Couple couple, List<Character> children)
+    // Steps 2 and 3 of the file header, for families that all begin at the
+    // same time; returns the people of the last generation.
+    private List<Character> AdvanceByGenerations(List<Couple> couples)
+    {
+        List<Character> lastGeneration = new List<Character>();
+        for (int generation = 1; generation <= settings.Generations && couples.Count > 0; generation++)
+        {
+            List<Character> children = new List<Character>();
+            foreach (Couple couple in couples)
+            {
+                MakeChildren(couple, children, 0);
+            }
+
+            AddBatchToBook();
+            if (children.Count > 0)
+            {
+                lastGeneration = children;
+            }
+
+            couples = MarryGeneration(children);  // FamilySetMarriages.cs
+            AddBatchToBook();
+        }
+
+        return lastGeneration;
+    }
+
+    // The ancestors and their spouses are not given to anyone else.
+    private HashSet<string> ReservedPeople()
+    {
+        HashSet<string> reserved = new HashSet<string>(StringComparer.Ordinal);
+        foreach (AncestorCouple ancestor in ancestors)
+        {
+            reserved.Add(ancestor.Founder.Id);
+            if (ancestor.Partner != null)
+            {
+                reserved.Add(ancestor.Partner.Id);
+            }
+        }
+
+        return reserved;
+    }
+
+    // Step 2 of the file header: the children of one couple, added to
+    // "children". "Waiting" counts others who may still need a new spouse.
+    private void MakeChildren(Couple couple, List<Character> children, int waiting)
     {
         int count = random.Between(settings.ChildrenMin, settings.ChildrenMax);
         double birth = couple.Married;
 
         // A child born out of wedlock keeps the parent who belongs to one of the
         // families, or, when both do, the one whose family children join.
-        bool fatherInFamily = couple.Parents.Father.LineageId != null;
-        bool motherInFamily = couple.Parents.Mother.LineageId != null;
+        bool fatherInFamily = familyOf.ContainsKey(couple.Parents.Father.Id);
+        bool motherInFamily = familyOf.ContainsKey(couple.Parents.Mother.Id);
         bool motherIsKept = motherInFamily && (request.Rule == LineageRule.Mother || !fatherInFamily);
         for (int number = 1; number <= count; number++)
         {
             // Room for this child, and for a spouse for them and for each child already made in this generation.
-            if (made.Count + children.Count + 2 > MostPeople)
+            if (made.Count + children.Count + waiting + 2 > MostPeople)
             {
                 people.AddNote("Stopped at " + MostPeople.ToString("N0", CultureInfo.InvariantCulture)
                     + " people: lower the families, the generations or the children per couple.");
@@ -133,6 +181,7 @@ public sealed partial class FamilySetGenerator
             }
 
             Character child = people.MakeChild(book, couple.Parents, motherIsKept, birth);
+            familyOf[child.Id] = FamilyOfChild(child);  // FamilySetAncestors.cs
             children.Add(child);
             Add(child);
         }
@@ -151,8 +200,15 @@ public sealed partial class FamilySetGenerator
         marriage = PersonMaker.MakeMarriage(one, other, married);
         madeMarriages.Add(marriage);
         batchMarriages.Add(marriage);
-        Character father = one.Sex == Sex.Male ? one : other;
-        Character mother = one.Sex == Sex.Male ? other : one;
+        return CoupleOf(one, other, married);
+    }
+
+    private Couple CoupleOf(Character one, Character other, double married)
+    {
+        // An ancestor of unknown sex marries a woman, and is then the father.
+        bool oneIsFather = one.Sex == Sex.Male || (one.Sex != Sex.Female && other.Sex != Sex.Male);
+        Character father = oneIsFather ? one : other;
+        Character mother = oneIsFather ? other : one;
         return new Couple(new ParentPair(father, DeathOf(father), mother, BirthOf(mother), DeathOf(mother)), married);
     }
 
@@ -170,22 +226,24 @@ public sealed partial class FamilySetGenerator
         batchMarriages.Clear();
     }
 
-    // The character values of a family's members (none for people of no family).
-    private IReadOnlyList<CharacterValue> ValuesOf(string? lineageId)
+    // The character values of a new child: those of their family, or of the
+    // family of the map they join because a parent comes from it.
+    private IReadOnlyList<CharacterValue> ValuesOf(Character child)
     {
-        return lineageId != null && valuesByLineage.TryGetValue(lineageId, out List<CharacterValue>? values)
-            ? values
-            : new List<CharacterValue>();
+        return mapSpouses.ValuesOf(child.LineageId) ?? valuesOfFamily[FamilyOfChild(child)];
     }
 
-    // Everyone made here has a birth and a death number (PersonMaker.cs).
-    private static double BirthOf(Character person)
+    // Everyone made here has a birth and a death number (PersonMaker.cs);
+    // people of the map may have none: the ancestors' birth is then typed by
+    // the user, their spouse is taken to be as old as they are, and a life
+    // lasts the longest lifespan.
+    private double BirthOf(Character person)
     {
-        return person.Birth.Number!.Value;
+        return person.Birth.Number ?? spouseBirths.GetValueOrDefault(person.Id, request.AncestorBirthIfUnknown);
     }
 
-    private static double DeathOf(Character person)
+    private double DeathOf(Character person)
     {
-        return person.Death.Number!.Value;
+        return person.Death.Number ?? BirthOf(person) + settings.LifespanMax;
     }
 }

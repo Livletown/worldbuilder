@@ -65,7 +65,11 @@ public static class StateList
             }
         }
 
-        return StateListing.RowsOf(attribute).ConvertAll(row => GroupListing.ToObjectRow(row, counts.GetValueOrDefault(row.Id)));
+        // The list shows short names; the search finds long ones too.
+        return StateListing.RowsOf(attribute).ConvertAll(row => GroupListing.ToObjectRow(row, counts.GetValueOrDefault(row.Id)) with
+        {
+            SearchText = attribute.FindState(row.Id)!.LongName,
+        });
     }
 
     private static IReadOnlyList<ListGrouping> Groupings(EditingSession session, string attributeId)

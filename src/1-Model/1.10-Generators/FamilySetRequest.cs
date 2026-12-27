@@ -25,10 +25,7 @@ public sealed record FamilySetValue(string AttributeId, string? ChoiceId);
 /// <summary>What the generator of several families needs (see the file header).</summary>
 public sealed record FamilySetRequest
 {
-    /// <summary>The fewest families one run makes (one family alone cannot intermarry).</summary>
-    public const int FewestFamilies = 2;
-
-    /// <summary>The most families one run makes.</summary>
+    /// <summary>The most families one run makes, those of the ancestors included.</summary>
     public const int MostFamilies = 50;
 
     /// <summary>Creates a request.</summary>
@@ -45,10 +42,19 @@ public sealed record FamilySetRequest
     }
 
     /// <summary>The map's characters.</summary>
-    public CharacterBook Book { get; }
+    public CharacterBook Book { get; private init; }
+
+    /// <summary>The same request on another book, for example one in which the ancestors founded their dynasties (AncestorCouples.cs).</summary>
+    /// <param name="book">The characters.</param>
+    /// <returns>The copy.</returns>
+    public FamilySetRequest On(CharacterBook book)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        return this with { Book = book };
+    }
 
     /// <summary>The numbers.</summary>
-    public LineageSettings Settings { get; }
+    public LineageSettings Settings { get; init; }
 
     /// <summary>The seed.</summary>
     public long Seed { get; }
@@ -56,7 +62,25 @@ public sealed record FamilySetRequest
     /// <summary>The name lists.</summary>
     public NameLibrary Names { get; }
 
-    /// <summary>How many families (held between FewestFamilies and MostFamilies).</summary>
+    /// <summary>The people of the map who each begin a family (none by default); see FamilySetAncestors.cs.</summary>
+    public IReadOnlyList<string> AncestorIds { get; init; } = new List<string>();
+
+    /// <summary>The birth number of the ancestors who have none.</summary>
+    public double AncestorBirthIfUnknown { get; init; }
+
+    /// <summary>True to prefer spouses who bring other founding couples, so that the last generation shares as many as possible.</summary>
+    public bool MixAncestors { get; init; }
+
+    /// <summary>The lineage IDs of the families of the map whose unmarried members may be chosen as spouses (MapSpouses.cs).</summary>
+    public IReadOnlyCollection<string> MapFamilyIds { get; init; } = new List<string>();
+
+    /// <summary>Of the people who do not marry between the families of the set, how many look in MapFamilyIds, in %.</summary>
+    public int MapFamiliesPercent { get; init; } = 50;
+
+    /// <summary>The lineage given to every new spouse from outside, or null for none.</summary>
+    public string? SpouseLineageId { get; init; }
+
+    /// <summary>How many new families, beside those of the ancestors (0 to MostFamilies).</summary>
     public int Families { get; init; } = 4;
 
     /// <summary>The number (year) of the founding weddings; each family begins at it or later, by at most half the span of the marriage ages.</summary>

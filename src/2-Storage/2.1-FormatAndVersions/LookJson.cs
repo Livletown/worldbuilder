@@ -19,7 +19,8 @@
 // "statePanelAttributes" (format 1.22) say whether the state panel is shown
 // and which attributes it lists; each is written only when it differs from
 // the default (shown; none).
-// The three "substate..." fields (format 1.28) are in LookJsonSubstates.cs.
+// The three "substate..." fields (format 1.28) are in LookJsonSubstates.cs,
+// "stateNames" and "overlordNames" (format 1.34) in LookJsonStateNames.cs.
 // Every field inside is optional: a missing one takes the default look's value.
 // The field is written only when the look differs from the default, so a map
 // whose look was never changed is saved exactly as before.
@@ -27,8 +28,8 @@
 // WHY THESE RULES (the project owner's file rules, CLAUDE.md, step 12):
 //   - unknown fields inside "look" are KEPT (MapLook.Extras), so a newer
 //     app can add settings in a minor version;
-//   - a word this app does not know for "shape", "borders" or "substateDepth" (a newer app's
-//     choice) is also kept as it is, unchanged, and the app uses its default
+//   - a word this app does not know for "shape", "borders", "substateDepth",
+//     "stateNames" or "overlordNames" (a newer app's choice) is also kept as it is, unchanged, and the app uses its default
 //     meanwhile: nothing a friend saved is lost (unless the user picks
 //     another choice here, which then replaces it);
 //   - a number out of range is brought within it (MapLook.Checked), not
@@ -75,7 +76,7 @@ internal static partial class LookJson
     {
         ShowNames, Font, Bold, Italic, Capitals, LetterSpacing, Shape, SizeFactor, SmallestPixels, TextColour, TextOpacity,
         OutlineColour, OutlineWidth, HiddenModes, Borders, ValueBorderColour, ValueBorderPixels, LargerGroupBorders, ModeOrder,
-        StatePanel, StatePanelAttributes, Substates, SubstateDepthName, SubstateAttributes,
+        StatePanel, StatePanelAttributes, Substates, SubstateDepthName, SubstateAttributes, StateNamesName, OverlordNamesName,
     };
 
     // The words written for each choice, in the order of the enums.
@@ -121,6 +122,7 @@ internal static partial class LookJson
             ShowStatePanel = reader.Has(StatePanel) ? reader.TrueOrFalse(StatePanel) : look.ShowStatePanel,
             StatePanelAttributes = ReadTexts(reader, StatePanelAttributes, problems),
             Substates = ReadSubstates(reader, kept, problems),  // LookJsonSubstates.cs
+            StateNames = ReadStateNames(reader, kept),  // LookJsonStateNames.cs
         };
 
         return (look with { Extras = new ExtraFields(kept) }).Checked();
@@ -191,11 +193,13 @@ internal static partial class LookJson
         }
 
         WriteSubstates(writer, look.Substates);
+        WriteStateNames(writer, look.StateNames);
         foreach (KeyValuePair<string, string> field in look.Extras.All)
         {
             // A kept word whose choice was changed since is replaced (written above).
             bool replaced = (field.Key == Shape && !shapeKept) || (field.Key == Borders && !bordersKept)
-                || (field.Key == SubstateDepthName && look.Substates.Depth != SubstateLook.Default.Depth);
+                || (field.Key == SubstateDepthName && look.Substates.Depth != SubstateLook.Default.Depth)
+                || StateNameWordReplaced(field.Key, look.StateNames);
             if (!replaced)
             {
                 writer.WritePropertyName(field.Key);

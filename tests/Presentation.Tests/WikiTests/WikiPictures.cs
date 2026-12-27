@@ -19,12 +19,14 @@ using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Generators;
 using Worldbuilder.Model.Examples;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.TerrainStyles;
 using Worldbuilder.Presentation.EditingTools;
+using Worldbuilder.Presentation.Export;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.Music;
@@ -153,7 +155,7 @@ public sealed class WikiPictures
         SaveParts(states, "states", "State", "Overlords", "Relations");
         states.Close();
         states = null!;
-        FunctionsWindow offices = FunctionsWindow.Open(window, session, "st-valmere", "Kingdom of Valmere", "fn-king", message => { });
+        FunctionsWindow offices = FunctionsWindow.Open(window, session, "st-valmere", "Valmere", "fn-king", message => { });
         Save(offices, "offices");
         offices.Close();
         ParliamentWindow parliament = ParliamentWindow.Open(window, session, "fn-council", message => { });
@@ -180,12 +182,41 @@ public sealed class WikiPictures
         Opened<FamilyTreeWindow>(window).OpenPerson("ch-8");  // the "+" of Wenna: her husband appears
         Save(Opened<FamilyTreeWindow>(window), "family-tree");
         Opened<FamilyTreeWindow>(window).Close();
-        _ = FamilySetWindow.ShowAsync(window, session, message => { });
-        Save(Opened<FamilySetWindow>(window), "generate-families");
-        Opened<FamilySetWindow>(window).Close();
+        _ = GenerateFamiliesWindow.ShowAsync(window, session, new List<string>(), message => { });
+        Save(Opened<GenerateFamiliesWindow>(window), "generate-families");
+        Opened<GenerateFamiliesWindow>(window).Close();
+        AddUnmarriedPeople(session, "ln-est", "ln-old");
+        _ = GenerateFamiliesWindow.ShowAsync(window, session, new[] { "ch-6", "ch-more-1040", "ch-more-1048" }, message => { });
+        GenerateFamiliesWindow family = Opened<GenerateFamiliesWindow>(window);
+        CharactersWindowTests.FindBox(family, "Seed").Text = "3";
+        CharactersWindowTests.Press(family, "Generate");
+        SaveParts(family, "generate", "Ancestors", "Marriages");
+        family.Close();
         _ = NameListsWindow.ShowAsync(window, session.Names, message => { });
         Save(Opened<NameListsWindow>(window), "name-lists");
         window.Close();
+    }
+
+    // The example world has almost nobody left to marry: a few people more for the picture.
+    private static void AddUnmarriedPeople(EditingSession session, params string[] lineageIds)
+    {
+        string[] men = { "Rowan", "Alaric", "Tobias", "Corin", "Lucan" };
+        string[] women = { "Isolde", "Maren", "Linnet", "Sabine", "Ysmay" };
+        List<Character> people = new List<Character>();
+        for (int year = 1040; year < 1160; year += 4)
+        {
+            Sex sex = year % 8 == 0 ? Sex.Male : Sex.Female;
+            people.Add(new Character("ch-more-" + year, (sex == Sex.Male ? men : women)[year / 8 % 5])
+            {
+                Sex = sex,
+                Birth = new CharacterDate(year, ""),
+                Death = new CharacterDate(year + 40 + (year * 7 % 30), ""),
+                LineageId = lineageIds[year / 4 % 3 % lineageIds.Length],
+            });
+        }
+
+        CommandResult result = session.Editor.Execute(new AddFamilyCommand(people, new List<Marriage>()));
+        Assert.True(result.WasDone, result.RefusalReason);
     }
 
     /// <summary>The windows of attributes, dates, looks and pictures.</summary>
@@ -198,6 +229,8 @@ public sealed class WikiPictures
         SaveAndClose<AttributeDialog>(window, "attribute");
         _ = AttributeDialog.AskAsync(window, session.Editor.Attributes.Find("at-lands"));
         SaveAndClose<AttributeDialog>(window, "nested-groups");
+        _ = AttributeDialog.AskAsync(window, session.Editor.Attributes.Find("at-states"));
+        SaveAndClose<AttributeDialog>(window, "kinds-of-link");
         List<string> west = ExampleWorld.Where(session.Editor, p => p.X < 480);
         _ = SpanDialog.AskAsync(window, session.Editor.Timed, west, "dt-1066");
         SaveAndClose<SpanDialog>(window, "set-between-dates");
@@ -205,7 +238,7 @@ public sealed class WikiPictures
         SaveAndClose<DatesWindow>(window, "dates");
         window.RunCommand("Find");
         SaveAndClose<FindCommandWindow>(window, "find-a-command");
-        _ = ExportDialog.AskAsync(window, ExportChoices.Default, "Map mode: States. Date: Year 1066.");
+        _ = ExportDialog.AskAsync(window, ExportChoices.Default with { CartographerStyle = true, Title = "Westron" }, "Map mode: States. Date: Year 1066.");
         SaveAndClose<ExportDialog>(window, "export");
         _ = CustomStyleDialog.AskAsync(window, new CustomStyleDraft { DisplayName = "Old coast" }, false);
         SaveAndClose<CustomStyleDialog>(window, "line-style-window");
@@ -215,6 +248,26 @@ public sealed class WikiPictures
         wiki.Follow("1-start/first-map.md");  // a page without pictures: they would be the ones of before
         SaveAndClose<WikiWindow>(window, "wiki");
         window.Close();
+    }
+
+    /// <summary>A map exported on parchment.</summary>
+    [AvaloniaFact]
+    public void Picture_of_an_exported_map()
+    {
+        MapEditor editor = ExampleWorld.Build();
+        ExportScene scene = new ExportScene(editor.Map, new ProvinceShapes(editor.Map), editor.Features, editor.Timed, "at-states", null)
+        {
+            Look = editor.Look with { ShowNames = true },
+            Characters = editor.Characters,
+            Cartography = editor.Cartography.WithLook(editor.Cartography.Look with { Shown = false }),
+        };
+        ExportSettings settings = ExportSettings.Default with { Width = 1400, CartographerStyle = true, Title = "Westron" };
+        using (RenderTargetBitmap picture = PngMapPainter.Paint(scene, settings, "dt-1066"))
+        {
+            string folder = Path.Combine(MapImages.RepositoryFolder(), "artifacts", "wiki-pictures");
+            Directory.CreateDirectory(folder);
+            picture.Save(Path.Combine(folder, "export-parchment.jpg"), new JpegBitmapEncoderOptions { Quality = 82 });
+        }
     }
 
     private static MainWindow OpenEmpty()

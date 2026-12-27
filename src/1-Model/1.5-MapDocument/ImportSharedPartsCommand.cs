@@ -11,7 +11,7 @@
 // attributes, all imported states and kinds of link are added to it (so
 // one map mode shows old and new states together). Imported states own no
 // province here: the user paints them in. A kind of link of the file with
-// the same name and drawing as one of the chosen attribute's kinds (a
+// the same name and look as one of the chosen attribute's kinds (a
 // "Vassal" that keeps its own colour) becomes that kind, so importing
 // twice does not give two "Vassal" kinds. The imported attribute's own
 // name, tags and unknown fields are not kept in that case (only its states
@@ -139,13 +139,13 @@ public sealed class ImportSharedPartsCommand : IStatesAndCharactersCommand
     }
 
     // Adds to "kinds" each imported kind that has no twin there (same name
-    // and drawing); gives imported kind ID -> the twin's ID for the others.
+    // and look on the map); gives imported kind ID -> the twin's ID for the others.
     private static Dictionary<string, string> KindsMatched(IReadOnlyList<LinkKind> imported, List<LinkKind> kinds)
     {
         Dictionary<string, string> twins = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (LinkKind kind in imported)
         {
-            LinkKind? twin = kinds.Find(old => old.Name == kind.Name && old.DrawnInUpperColour == kind.DrawnInUpperColour);
+            LinkKind? twin = kinds.Find(old => old.Name == kind.Name && old.Colouring == kind.Colouring && old.NamedWithUpper == kind.NamedWithUpper);
             if (twin == null)
             {
                 kinds.Add(kind);

@@ -4,6 +4,8 @@
 // every province is placed in a three-level group family (area, region,
 // empire) and given a category; then the time to switch map mode (new
 // colouring + a whole-map picture) and to make the legend is measured.
+// Since 0.78.0 also: a map where every province is a vassal striped with its
+// overlord's colour (the slowest picture of states).
 // The numbers go to artifacts/visual-tests/map-mode-speed.txt and the
 // test output.
 //
@@ -107,6 +109,44 @@ public sealed class MapModeSpeedTests
         Assert.Equal(5, modes.Count);
         Assert.True(slowestSwitch < 10000, $"switching took {slowestSwitch} ms");
         Assert.True(slowestLegend < 2000, $"the legend took {slowestLegend} ms");
+    }
+
+    [AvaloniaFact]
+    public void A_map_of_10000_striped_vassals_is_drawn_without_long_delay()
+    {
+        using IDisposable speedLock = SpeedTestLock.Take();
+        ProvinceMap map = GridMap.Build(100, 100);
+        ProvinceShapes shapes = new ProvinceShapes(map);
+        List<PoliticalState> states = new List<PoliticalState> { new PoliticalState("st-top", "Empire", Colour(3), null, null) };
+        for (int i = 0; i < 1000; i++)
+        {
+            states.Add(new PoliticalState("st-" + i, "Vassal " + i, Colour(i + 7), "st-top", "lk-v"));
+        }
+
+        AttributeBook book = AttributeBook.Empty.WithNewAttribute(
+            AttributeDefinition.MakeStates("at-s", "States", new[] { new LinkKind("lk-v", "Vassal", LinkColouring.OwnColourStriped, true) }, states));
+        for (int i = 0; i < map.Provinces.Count; i++)
+        {
+            book = book.WithValue("at-s", map.Provinces[i].Id, AttributeValue.FromState("st-" + (i / 10)));
+        }
+
+        MapPainter painter = new MapPainter { Colouring = new AttributeColouring(() => book, "at-s", "depth-0") };
+        Viewport viewport = new Viewport();
+        viewport.FitTo(shapes.MapBox()!.Value, Width, Height, 10);
+        using (MapImages.Paint(painter, shapes, viewport, Width, Height))
+        {
+            // Warm-up picture, thrown away.
+        }
+
+        Stopwatch watch = Stopwatch.StartNew();
+        using (MapImages.Paint(painter, shapes, viewport, Width, Height))
+        {
+            watch.Stop();
+        }
+
+        File.WriteAllText(Path.Combine(MapImages.RepositoryFolder(), "artifacts", "visual-tests", "striped-vassals-speed.txt"),
+            watch.ElapsedMilliseconds + " ms for a whole-map picture of 10,000 striped provinces");
+        Assert.True(watch.ElapsedMilliseconds < 10000, $"the picture took {watch.ElapsedMilliseconds} ms");
     }
 
     // A category "Terrain" (4 choices) and a family "Geography" (area of 10

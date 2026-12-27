@@ -5,10 +5,12 @@
 // fields from a newer app are kept; broken states (a link to a missing
 // state, a circle at the start, a value that is no state)
 // give clear messages; a circle at one date only is cut; a link change at a date that an older app deleted
-// is dropped instead of refusing the map.
+// is dropped instead of refusing the map. Format 1.33: how a kind of link
+// colours and names lower states, and what an older or newer app wrote there.
 
 using System;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Storage.FormatAndVersions;
 using Xunit;
 
@@ -60,6 +62,70 @@ public sealed class StateFileTests
         Assert.Contains("\"oath\": \"fealty\"", saved);   // a newer app's field on a kind is kept
         Assert.Contains("\"motto\": \"Montjoie\"", saved); // ... and on a state
         Assert.Equal(saved, MapJsonWriter.Write(MapJsonReader.Read(saved)));
+    }
+
+    [Fact]
+    public void A_title_and_a_written_long_name_are_read_and_saved_back()
+    {
+        Map map = MapJsonReader.Read(Triangle(States.Replace("\"name\": \"France\"", "\"name\": \"France\", \"title\": \"Kingdom of\", \"longName\": \"La France\""), InBurgundy));
+        PoliticalState france = map.Attributes.Find("at-st")!.FindState("st-france")!;
+        Assert.Equal(("France", "Kingdom of", "La France"), (france.Name, france.Title, france.WrittenLongName));
+
+        string saved = MapJsonWriter.Write(map);
+        Assert.Contains("\"title\": \"Kingdom of\"", saved);
+        Assert.Contains("\"longName\": \"La France\"", saved);
+        Assert.Equal(saved, MapJsonWriter.Write(MapJsonReader.Read(saved)));
+
+        // A state without them is saved as before format 1.34.
+        string plain = MapJsonWriter.Write(MapJsonReader.Read(Triangle(States, InBurgundy)));
+        Assert.DoesNotContain("\"title\"", plain);
+        Assert.DoesNotContain("\"longName\"", plain);
+    }
+
+    [Theory]
+    [InlineData("false", "", LinkColouring.OwnColour, "")]
+    [InlineData("false", ", \"lowerColour\": \"stripes\"", LinkColouring.OwnColourStriped, "\"lowerColour\": \"stripes\"")]
+    [InlineData("false", ", \"lowerColour\": \"shade\"", LinkColouring.UpperShade, "\"lowerColour\": \"shade\"")]
+    [InlineData("false", ", \"lowerColour\": \"dots\"", LinkColouring.OwnColour, "\"lowerColour\": \"dots\"")]  // a newer app's word is kept
+    [InlineData("true", ", \"lowerColour\": \"shade\"", LinkColouring.UpperColour, "")]  // ticked later in an older app
+    public void The_colours_of_a_kind_of_link_are_read_and_saved_back(string drawn, string field, LinkColouring expected, string savedField)
+    {
+        Map map = MapJsonReader.Read(Triangle(States.Replace("\"drawnInUpperColour\": false", "\"drawnInUpperColour\": " + drawn + field), InBurgundy));
+        LinkKind vassal = map.Attributes.Find("at-st")!.FindLinkKind("lk-vas")!;
+        Assert.Equal(expected, vassal.Colouring);
+        Assert.False(vassal.NamedWithUpper);
+
+        string saved = MapJsonWriter.Write(map);
+        Assert.Contains("\"oath\": \"fealty\"", saved);
+        Assert.DoesNotContain("namedWithUpper", saved);
+        if (savedField.Length > 0)
+        {
+            Assert.Contains(savedField, saved);
+        }
+        else
+        {
+            Assert.DoesNotContain("lowerColour", saved);
+        }
+
+        Assert.Equal(saved, MapJsonWriter.Write(MapJsonReader.Read(saved)));
+    }
+
+    [Fact]
+    public void Another_colour_chosen_here_replaces_a_newer_apps_word_and_the_name_switch_is_saved()
+    {
+        Map map = MapJsonReader.Read(Triangle(States.Replace("\"drawnInUpperColour\": false", "\"drawnInUpperColour\": false, \"lowerColour\": \"dots\""), InBurgundy));
+        AttributeDefinition states = map.Attributes.Find("at-st")!;
+        LinkKind old = states.FindLinkKind("lk-vas")!;
+        LinkKind striped = new LinkKind(old.Id, old.Name, LinkColouring.OwnColourStriped, true, old.Extras);
+        AttributeDefinition changed = states.WithStates(new[] { states.LinkKinds[0], striped }, states.States);
+        MapEditor editor = new MapEditor(map);
+        Assert.True(editor.Execute(new ChangeAttributeCommand(changed)).WasDone);
+
+        string saved = MapJsonWriter.Write(editor.ToDocument());
+        Assert.DoesNotContain("dots", saved);
+        LinkKind again = MapJsonReader.Read(saved).Attributes.Find("at-st")!.FindLinkKind("lk-vas")!;
+        Assert.Equal(LinkColouring.OwnColourStriped, again.Colouring);
+        Assert.True(again.NamedWithUpper);
     }
 
     [Theory]

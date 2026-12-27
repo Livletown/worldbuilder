@@ -17,8 +17,8 @@
 //     "Add child";
 //   - the attributes (CharactersWindowAttributes.cs, format 1.16): dated
 //     values such as "Religion: Catholic from 1080";
-//   - "Family tree...", "Generate family..." (the lineage generator,
-//     LineageGeneratorWindow.cs), "Select family" and "Remove character"
+//   - "Family tree...", "Generate descendants..." (the lineage generator,
+//     GenerateFamiliesWindow.cs), "Select family" and "Remove character"
 //     (CharactersWindowSelection.cs).
 // "Generate families..." under the list makes several families at once
 // (CharactersWindowGenerate.cs).

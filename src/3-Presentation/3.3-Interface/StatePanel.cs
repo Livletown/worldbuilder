@@ -212,7 +212,7 @@ public sealed partial class StatePanel : UserControl
         StackPanel words = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
         words.Children.Add(new TextBlock
         {
-            Text = state.Name.Length > 0 ? state.Name : "(no name)",
+            Text = state.LongName.Length > 0 ? state.LongName : "(no name)",  // a title card: the long name
             [!TextBlock.FontFamilyProperty] = UiColours.Live(UiLetters.CardTitleFont),
             FontSize = 20,
             [!TextBlock.FontWeightProperty] = UiColours.Live(UiLetters.TitleWeight),

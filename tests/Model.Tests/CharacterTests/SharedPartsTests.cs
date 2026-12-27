@@ -31,10 +31,10 @@ public sealed class SharedPartsTests
 
     // A map with Owner (a category), States (France; Burgundy a vassal until
     // "year" (1477), then alone), the dates 1066 (unused) and "year", and two characters.
-    private static Map Source(string prefix, int year = 1477)
+    private static Map Source(string prefix, int year = 1477, LinkColouring vassals = LinkColouring.OwnColour)
     {
         AttributeDefinition states = AttributeDefinition.MakeStates(prefix + "at-states", "States",
-            new[] { new LinkKind(prefix + "lk-vassal", "Vassal", false) },
+            new[] { new LinkKind(prefix + "lk-vassal", "Vassal", vassals, false) },
             new[]
             {
                 new PoliticalState(prefix + "st-france", "France", Blue, null, null),
@@ -105,6 +105,18 @@ public sealed class SharedPartsTests
 
         // Burgundy of the file is still a vassal of the file's France until 1477.
         Assert.Equal("b-st-france", states.FindState("b-st-burgundy")!.UpperId);
+    }
+
+    [Fact]
+    public void An_imported_kind_of_link_that_looks_different_stays_a_kind_of_its_own()
+    {
+        MapEditor editor = new MapEditor(Source("a-"));
+        Map shared = SharedParts.Of(Source("b-", 1480, LinkColouring.OwnColourStriped));
+        Assert.True(editor.Execute(new ImportSharedPartsCommand(shared, "a-at-states")).WasDone);
+        AttributeDefinition states = editor.Timed.Starting.Find("a-at-states")!;
+        Assert.Equal(2, states.LinkKinds.Count);
+        Assert.Equal("b-lk-vassal", states.FindState("b-st-burgundy")!.KindId);
+        Assert.Equal(LinkColouring.OwnColourStriped, states.FindLinkKind("b-lk-vassal")!.Colouring);
     }
 
     [Fact]

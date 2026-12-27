@@ -239,11 +239,14 @@ public sealed partial class StatesWindow : Window
         ToolWindows.AfterFilling(() => detailsEdited = false);  // and they tell of it a moment later
     }
 
-    // Name, colour, star, tags and "Hidden", saved together by one button (one undo step).
+    // Names, colour, star, tags and "Hidden", saved together by one button (one undo step).
     private Control MakeLooksArea(PoliticalState state)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
-        TextBox name = new TextBox { Text = state.Name, PlaceholderText = "Name" };
+        // Generate (format 1.17): a state name from a list, put in the box of the short name.
+        TextBlock nameNote = new TextBlock { Opacity = 0.75, TextWrapping = TextWrapping.Wrap };
+        StateNameBoxes names = new StateNameBoxes(state, box => NameGeneration.BoxWithButton(session.Names, box,
+            avoid => NameGeneration.ForState(session, avoid), message => nameNote.Text = message));
         string colourText = state.Colour.ToHex();
         CheckBox star = new CheckBox { Content = "Favourite", IsChecked = state.Favourite };
         TextBox tags = new TextBox { Text = TagList.ToText(state.Tags), PlaceholderText = "Tags, for example draft, north" };
@@ -257,14 +260,12 @@ public sealed partial class StatesWindow : Window
                 return;
             }
 
-            PoliticalState changed = state.WithName((name.Text ?? "").Trim()).WithColour(colour).WithFavourite(star.IsChecked == true)
+            PoliticalState changed = names.Rename(state).WithColour(colour).WithFavourite(star.IsChecked == true)
                 .WithLabels(TagList.FromText(tags.Text ?? ""), hidden.IsChecked == true);
             Run(new ChangeStateCommand(attributeId, changed));
         };
 
-        // Generate (format 1.17): a state name from a list, put in the name box.
-        TextBlock nameNote = new TextBlock { Opacity = 0.75, TextWrapping = TextWrapping.Wrap };
-        area.Children.Add(NameGeneration.BoxWithButton(session.Names, name, avoid => NameGeneration.ForState(session, avoid), message => nameNote.Text = message));
+        area.Children.Add(names);
         area.Children.Add(nameNote);
         area.Children.Add(AttributeDialog.MakeColourEditor(colourText, text => colourText = text));
         area.Children.Add(InfoButton.Beside(star, "Shown first in the lists."));

@@ -85,7 +85,7 @@ public static class ExportNames
     }
 
     // "Europe" from ".../Europe.map.json" or ".../Europe.map.json.gz"; "Map" when there is no file yet.
-    private static string MapName(string? mapPath)
+    internal static string MapName(string? mapPath)
     {
         if (mapPath == null)
         {

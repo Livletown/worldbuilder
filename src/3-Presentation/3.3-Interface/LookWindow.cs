@@ -60,7 +60,7 @@ public sealed partial class LookWindow : Window
         ToolTip.SetTip(reset, "Every setting of this window as for a new map; names stay shown or hidden");
         reset.Click += (sender, e) =>
         {
-            // The order of map modes, the state panel's and the substates' settings are not shown in this window, so they are kept.
+            // The order of map modes, the state panel's, the substates' and the state names' settings are not shown in this window, so they are kept.
             Change(MapLook.Default with
             {
                 ShowNames = look.ShowNames,
@@ -68,6 +68,7 @@ public sealed partial class LookWindow : Window
                 ShowStatePanel = look.ShowStatePanel,
                 StatePanelAttributes = look.StatePanelAttributes,
                 Substates = look.Substates,
+                StateNames = look.StateNames,
                 Extras = look.Extras,
             });
             Build();

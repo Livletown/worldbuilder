@@ -98,6 +98,26 @@ public sealed class LookFileTests
     }
 
     [Fact]
+    public void The_choice_of_short_or_long_state_names_is_read_and_saved_back()
+    {
+        Map map = MapJsonReader.Read(Triangle("""{ "stateNames": "long", "overlordNames": "long" }"""));
+        Assert.Equal(new StateNameStyle { Own = StateNameForm.Long, Overlord = StateNameForm.Long }, map.Look.StateNames);
+        Assert.Empty(map.Look.Extras.All);
+        Assert.True(MapJsonReader.Read(MapJsonWriter.Write(map)).Look.SameAs(map.Look));
+        Assert.DoesNotContain("\"look\"", MapJsonWriter.Write(MapJsonReader.Read(Triangle("""{ "stateNames": "short" }"""))));
+
+        // A newer app's word is kept, until another choice is made here.
+        Map newer = MapJsonReader.Read(Triangle("""{ "stateNames": "native", "overlordNames": "none" }"""));
+        Assert.Contains("\"stateNames\": \"native\"", MapJsonWriter.Write(newer));
+        MapEditor editor = new MapEditor(newer);
+        editor.SetLook(newer.Look with { StateNames = new StateNameStyle { Own = StateNameForm.Long } });
+        string changed = MapJsonWriter.Write(editor.ToDocument());
+        Assert.Contains("\"stateNames\": \"long\"", changed);
+        Assert.DoesNotContain("native", changed);
+        Assert.Contains("\"overlordNames\": \"none\"", changed);
+    }
+
+    [Fact]
     public void The_state_panel_settings_are_read_and_saved_back()
     {
         Map map = MapJsonReader.Read(Triangle("""{ "statePanel": false, "statePanelAttributes": ["at-faith", "at-system"] }"""));

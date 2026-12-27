@@ -285,7 +285,7 @@ public sealed class NameGeneratorTests
             Dispatcher.UIThread.RunJobs();
             Window states = Assert.Single(window.OwnedWindows);
             CharactersWindowTests.Press(states, "Generate");
-            Assert.Equal("Runios", CharactersWindowTests.FindBox(states, "Name").Text);
+            Assert.Equal("Runios", CharactersWindowTests.FindBox(states, "France, or USSR").Text);
             Assert.Contains("Name 'Runios': 'Common names', from the default list.", CharactersWindowTests.Texts(states));
             states.Close();
         }

@@ -17,7 +17,8 @@
 // DRAWN IN THE UPPER COLOUR (the owner's choice B2): climbing from a
 // province's own state towards level n stops at a link whose kind keeps the
 // lower state's own colour (a vassal, if the user says so): the vassal is
-// then shown, not its overlord. The spec says this for the top-level map
+// then shown, not its overlord, in the colours its kind of link asks for
+// (StateColours.cs). The spec says this for the top-level map
 // mode; it is applied to every level (inferred: a vassal two levels down
 // should not vanish into its overlord on one level and not on another).
 //
@@ -35,6 +36,9 @@ public sealed partial class AttributeDefinition
     // The states by ID, filled once by the constructor: the map asks
     // "which state is this?" for every province at every redraw.
     private readonly Dictionary<string, PoliticalState> statesById;
+
+    // Each state's place in States, by ID, for the same reason.
+    private readonly Dictionary<string, int> statePositions;
 
     /// <summary>For States: the kinds of link the user created, in the user's order; otherwise empty.</summary>
     public IReadOnlyList<LinkKind> LinkKinds { get; }
@@ -93,6 +97,14 @@ public sealed partial class AttributeDefinition
     {
         statesById.TryGetValue(stateId, out PoliticalState? state);
         return state;
+    }
+
+    /// <summary>A state's place in <see cref="States"/>, 0 for the first one made.</summary>
+    /// <param name="stateId">The state's ID.</param>
+    /// <returns>The place, or -1 when this attribute has none with that ID.</returns>
+    public int StatePosition(string stateId)
+    {
+        return statePositions.TryGetValue(stateId, out int position) ? position : -1;
     }
 
     /// <summary>Finds a kind of link by ID.</summary>

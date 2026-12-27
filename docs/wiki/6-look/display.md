@@ -26,9 +26,22 @@ What is shown on the map. The switches are in the **Display** tab and in the men
 
 In **View** > **Substate names**, choose which ones: **Direct vassals** or **Lowest states**. Each attribute of the states has a line there too, to write its value under the name.
 
+## Short or long names of states
+
+A state has a [short and a long name](../5-world/states.md). **View** > **State names** chooses which one the map writes:
+
+| Choice | Example |
+|---|---|
+| **Short** | France |
+| **Long** | Kingdom of France |
+| **Short overlord in brackets** | Burgundy (France) |
+| **Long overlord in brackets** | Burgundy (Kingdom of France) |
+
+The first two are for the state, the last two for its [overlord](../5-world/overlords.md). Exported pictures follow. The legend always writes short names.
+
 ## Style of names and borders
 
-**View** > **Style of names and borders...** changes the font, the size, the colour and the outline of the names, whether they are curved, in which map modes they appear (**Show names in these map modes**), and the width and colour of the borders. **Reset** puts these back; it does not change whether names are shown, nor the order of map modes, nor the settings of the state card and of substate names.
+**View** > **Style of names and borders...** changes the font, the size, the colour and the outline of the names, whether they are curved, in which map modes they appear (**Show names in these map modes**), and the width and colour of the borders. **Reset** puts these back; it does not change whether names are shown, nor the order of map modes, nor the settings of the state card, of substate names and of short or long names.
 
 **Thicker borders for larger groups** draws the borders of a kingdom thicker than those of its counties.
 

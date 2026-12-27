@@ -107,13 +107,23 @@ public sealed class SubstateNaming : IRegionNaming
     }
 
     /// <inheritdoc/>
-    public string NameOfRegion(string key, ProvinceMap map)
+    public string NameOfRegion(string key, ProvinceMap map, StateNameStyle stateNames)
     {
         ArgumentNullException.ThrowIfNull(key);
-        PoliticalState? state = currentBook().Find(AttributeId)?.FindState(key);
+        AttributeDefinition? states = currentBook().Find(AttributeId);
+        PoliticalState? state = states?.FindState(key);
         return state == null
             ? ""
-            : SubstateNames.TextOf(state, currentCharacters(), Key, Choices.Attributes, FunctionMapModes.NumberLookedAt(shownNumber()));
+            : SubstateNames.TextOf(states!, state, currentCharacters(), Key, Choices.Attributes, FunctionMapModes.NumberLookedAt(shownNumber()), stateNames);
+    }
+
+    /// <inheritdoc/>
+    public bool IsItalicRegion(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        AttributeDefinition? states = currentBook().Find(AttributeId);
+        PoliticalState? state = states?.FindState(key);
+        return state != null && StateColours.IsNamedWithUpper(states!, state);
     }
 
     /// <summary>Always null: these names never carry a flag, and the state whose colour is shown is another one.</summary>

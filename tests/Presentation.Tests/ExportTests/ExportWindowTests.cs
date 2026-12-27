@@ -32,6 +32,9 @@ public sealed class ExportWindowTests
         Assert.Equal(start with { Svg = false }, dialog.ReadChoices());
         dialog.ShowChoices(ExportChoices.Default);
         Assert.Equal(ExportChoices.Default, dialog.ReadChoices());
+        ExportChoices old = ExportChoices.Default with { CartographerStyle = true, Title = "Armorica", SeaDecorations = false };
+        dialog.ShowChoices(old);
+        Assert.Equal(old, dialog.ReadChoices());
 
         // A picture of the window, to look at (artifacts/visual-tests/export-window.png).
         dialog.ShowChoices(start);
@@ -67,6 +70,7 @@ public sealed class ExportWindowTests
             Dispatcher.UIThread.RunJobs();
 
             Assert.True(await window.ExportToFileAsync(ExportChoices.Default, "/somewhere/picture.png"));
+            Assert.False(exporter.Request!.Choices.CartographerStyle);  // as on screen, unless asked otherwise
             Assert.Equal("/somewhere/picture.png", exporter.Path);
             Assert.Equal(test.Culture.Id, exporter.Request!.AttributeId);
             Assert.Equal("dt-1", exporter.Request.DateId);

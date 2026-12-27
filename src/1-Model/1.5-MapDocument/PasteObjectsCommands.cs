@@ -83,16 +83,21 @@ public sealed class PasteStatesCommand : IStatesAndCharactersCommand
         }
 
         HashSet<string> taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> takenLong = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (PoliticalState state in target.States)
         {
             taken.Add(state.Name);
+            takenLong.Add(state.WrittenLongName);
         }
 
         List<PoliticalState> states = new List<PoliticalState>(target.States);
         foreach (KeyValuePair<string, string> pair in newIds)
         {
             PoliticalState original = source.FindState(pair.Key)!;
-            states.Add(CopyOf(original, pair.Value, CharacterCopies.CopyName(original.Name, taken), target, history.Timeline));
+            // A long name written by hand gets its own " (copy)"; one made from the title follows the short name.
+            PoliticalState renamed = original.WithNames(CharacterCopies.CopyName(original.Name, taken), original.Title,
+                CharacterCopies.CopyName(original.WrittenLongName, takenLong));
+            states.Add(CopyOf(renamed, pair.Value, target, history.Timeline));
         }
 
         try
@@ -106,7 +111,7 @@ public sealed class PasteStatesCommand : IStatesAndCharactersCommand
         }
     }
 
-    private PoliticalState CopyOf(PoliticalState state, string newId, string name, AttributeDefinition target, Timeline timeline)
+    private PoliticalState CopyOf(PoliticalState state, string newId, AttributeDefinition target, Timeline timeline)
     {
         List<StateLinkChange> changes = new List<StateLinkChange>();
         foreach (StateLinkChange change in state.LinkChanges)
@@ -122,8 +127,8 @@ public sealed class PasteStatesCommand : IStatesAndCharactersCommand
         // A state above needs a kind of link, and the reverse: without one, neither is kept.
         string? kind = KindFor(state.KindId, target);
         string? upper = kind == null ? null : UpperFor(state.UpperId, target);
-        return new PoliticalState(newId, name, state.Colour, upper, upper == null ? null : kind, state.Extras, state.Favourite, 0,
-            state.Tags, state.Hidden, changes);
+        return new PoliticalState(newId, state.Name, state.Colour, upper, upper == null ? null : kind, state.Extras, state.Favourite, 0,
+            state.Tags, state.Hidden, changes, state.Title, state.WrittenLongName);
     }
 
     // The state a copy lies under: the copy of the original's, the original's own, or none.

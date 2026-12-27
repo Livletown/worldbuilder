@@ -100,7 +100,7 @@ public sealed class AddStateCommand : IAttributeCommand
 }
 
 /// <summary>
-/// Changes a state's name, colour, star, tags or "hidden" (see the file header).
+/// Changes a state's names, colour, star, tags or "hidden" (see the file header).
 /// Example: <c>new ChangeStateCommand("at-1", state.WithName("Bourgogne"), "Rename state")</c>.
 /// </summary>
 public sealed class ChangeStateCommand : IAttributeCommand
@@ -136,7 +136,7 @@ public sealed class ChangeStateCommand : IAttributeCommand
             return AttributeEdit.Refused("This state no longer exists.");
         }
 
-        PoliticalState result = current.WithName(changed.Name).WithColour(changed.Colour).WithFavourite(changed.Favourite)
+        PoliticalState result = current.WithNames(changed.Name, changed.Title, changed.WrittenLongName).WithColour(changed.Colour).WithFavourite(changed.Favourite)
             .WithLabels(changed.Tags, changed.Hidden);
         if (result.SameAs(current))
         {

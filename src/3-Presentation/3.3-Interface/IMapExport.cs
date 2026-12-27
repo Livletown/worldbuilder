@@ -46,6 +46,18 @@ public sealed record ExportChoices(
     bool AllDates,
     bool StoreValues)
 {
+    /// <summary>True for a picture on parchment, as drawn by an old cartographer; false for the map as on screen.</summary>
+    public bool CartographerStyle { get; init; }
+
+    /// <summary>Cartographer style only: the title of the picture, or "" for none.</summary>
+    public string Title { get; init; } = "";
+
+    /// <summary>Cartographer style only: true for a compass rose, ships and monsters in the open sea.</summary>
+    public bool SeaDecorations { get; init; } = true;
+
+    /// <summary>The longest title offered: a longer one would be too small to read in its frame.</summary>
+    public const int LongestTitle = 60;
+
     /// <summary>
     /// The narrowest picture offered, in pixels. Must equal ExportSettings.SmallestWidth
     /// of subset 3.4, which this subset may not use (a test checks they agree).
