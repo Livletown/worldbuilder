@@ -62,3 +62,5 @@ Format 1.30 (folders of the lists, 0.58.0): `MapEditor.Folders` (`MapEditorFolde
 0.81.0 (merge tiny provinces, no format change): `TinyProvinces` finds the provinces much smaller than the typical one; `MergeTinyProvincesCommand` merges the given ones with their neighbours, all in one undo step; `TinyProvinceMerge` chooses the neighbour (one on the same side of a river first).
 
 0.82.0 (next holder, no format change): `AppointHoldersCommand` gives an office to one or several holders, with the new people made up for it (`NextHolder`, 1.10), in one undo step.
+
+0.91.0 (format 1.38): `ClaimCommands.cs` adds, changes and removes claims on offices; `AddGeneratedPeopleCommand` adds all that a generator made (people, dynasties, reigns, claims) in one undo step; `JoinLineageCommand` takes several people.

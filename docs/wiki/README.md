@@ -50,7 +50,11 @@ Worldbuilder draws province maps of imaginary worlds and gives them a history. T
 - [Characters](5-world/characters.md)
 - [Dynasties](5-world/dynasties.md)
 - [Family trees](5-world/family-trees.md)
-- [Generate families](5-world/generate-families.md)
+- [Generate people](5-world/generate-people.md)
+- [Rulers of a throne](5-world/generate-throne.md)
+- [Houses and their weddings](5-world/generate-houses.md)
+- [Relatives of a person](5-world/generate-relatives.md)
+- [Descendants and families](5-world/generate-families.md)
 - [Name lists](5-world/name-lists.md)
 
 ### 6. Look

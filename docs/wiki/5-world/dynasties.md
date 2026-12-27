@@ -40,4 +40,6 @@ To bring in the descendants of someone who is already a member, and who have no 
 
 A dynasty can come from one or two older ones. **Found a new dynasty...** makes the branch and moves people into it, with **Add person...** and the same list. **Remove all** empties the list of people. **Dynasty tree...** draws [who comes from whom](family-trees.md).
 
+**Generate houses...** makes new dynasties that come from this one or marry into it, with all their people: see [Houses and their weddings](generate-houses.md).
+
 [All pages](../README.md)

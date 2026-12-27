@@ -55,13 +55,25 @@ The rules are those of the table below. **Next holder...** starts from the law, 
 - **Who**: with **Men first**, a son comes before every daughter. With **Men only**, women and those related through them are left out. **Women first** and **Women only** do the reverse. **Men and women alike** looks only at the age. In a dynasty or an election, only the person counts, not their ancestors: with **Men first**, a woman comes only when no man can.
 - **Youngest age**: 0 lets a baby inherit.
 - **Born out of wedlock too** and **Adopted children too** let them succeed.
-- **New people live like**: how long new people live, from the presets of [Generate families](generate-families.md).
+- **New people live like**: how long new people live, from the presets of [Generate people](generate-people.md).
 - **Draw again**: another new person, another election.
 - **How many**: with 10, the nine holders after the first follow at once, in one step that <kbd>Ctrl+Z</kbd> takes back. It stops at someone without a year of death.
 
 The new person is a child of the holder when the dates allow it, else a distant relative of the same dynasty. In an election among everyone, they have no family.
 
 A holder still in office has no successor: give them a last year or a year of death first. The first holder of all is chosen with **Add holders...**.
+
+## Many rulers at once
+
+**Generate rulers...** makes a whole line of rulers between two years, with coups, crises and their families: see [Rulers of a throne](generate-throne.md).
+
+## Claimants
+
+Under the holders, **Claimants** lists who says the office is theirs without having it, such as the son of a king who was overthrown. They never count as rulers.
+
+- **Add claimants...** chooses one or several people. Type the years of the claim, then **Save** on that line. Without a last year, the claim lasts until their death.
+- **By the law**: ticked, the law of succession is on their side.
+- They are marked in the tree of the succession.
 
 ## See the succession
 
