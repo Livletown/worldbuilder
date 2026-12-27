@@ -15,6 +15,7 @@
 
 using System;
 using System.Collections.Generic;
+using Avalonia.Media;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Cartography;
 using Worldbuilder.Model.Characters;
@@ -77,6 +78,12 @@ public sealed class ExportScene
     /// <summary>The user's own pictures used as symbols (format 1.32), or null for none.</summary>
     public PortraitPictures? OwnPictures { get; init; }
 
+    /// <summary>The sheet of a picture in the cartographer style, or null for a picture as on screen (CartographerPicture.cs).</summary>
+    public SheetPlan? Plan { get; init; }
+
+    /// <summary>The colour of provinces without a value.</summary>
+    public Color NoValueColour { get; init; } = AttributeColouring.NoValueColour;
+
     /// <summary>The provinces' prepared shapes.</summary>
     public ProvinceShapes Shapes { get; }
 
@@ -119,7 +126,7 @@ public sealed class ExportScene
             return null;
         }
 
-        CartographySheet sheet = new CartographySheet();
+        CartographySheet sheet = new CartographySheet { Plan = Plan };
         sheet.Update(Map, Cartography, PngMapPainter.ShownFeatures(Features, settings), CartographyWater.Of(BookAt(dateId), Cartography.Look, Map));
         return sheet;
     }
@@ -190,6 +197,19 @@ public sealed class ExportScene
         }
 
         return MapLegend.For(BookAt(dateId), AttributeId, LevelId, ids);
+    }
+
+    /// <summary>The legend of a picture, laid out.</summary>
+    /// <param name="layout">The picture's layout.</param>
+    /// <param name="paperLook">The look of the Cartography layer in the picture, or null when it is off.</param>
+    /// <param name="inner">The box inside that layer's frame, or null.</param>
+    /// <param name="dateId">A date's ID, or null for the starting values.</param>
+    /// <returns>Where each piece of the legend goes.</returns>
+    internal LegendLayout LegendIn(ExportLayout layout, CartographyLook? paperLook, BoundingBox? inner, string? dateId)
+    {
+        LegendStyle style = LegendStyle.For(paperLook) with { NoValue = NoValueColour };
+        BoundingBox? frame = paperLook == null || paperLook.Frame == FrameChoice.None ? null : inner;
+        return LegendLayout.For(LegendAt(dateId), DateLabel(dateId), LegendStyle.RoomIn(layout, frame), style);
     }
 
     // The order number of a date (null for the starting values or an unknown date).

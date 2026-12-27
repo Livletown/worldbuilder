@@ -106,7 +106,7 @@ internal static class SvgNameWriter
             return;
         }
 
-        svg.Append("<g font-family=\"").Append(SvgText.EscapeAttribute(look.FontFamily)).Append("\" font-weight=\"")
+        svg.Append("<g font-family=\"").Append(SvgText.EscapeAttribute(CartographerPicture.SvgFamiliesOf(look))).Append("\" font-weight=\"")
             .Append(look.Bold ? "bold" : "normal").Append("\" font-style=\"").Append(look.Italic ? "italic" : "normal")
             .Append("\" fill=\"").Append(SvgText.Colour(look.TextColour)).Append("\" opacity=\"").Append(SvgText.Number6(look.TextOpacity))
             .Append("\" text-anchor=\"middle\" dominant-baseline=\"central\"");

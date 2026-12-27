@@ -12,4 +12,6 @@
 
 Cartography (format 1.31): a picture shows the layer when the screen does. PNG: the screen's own painter. SVG: `SvgCartographyWriter.cs` (paper, sea, land, frame) and `SvgCartographyOver.cs` (drawings and texts), following that painter step by step; the fonts are inside the file.
 
+Old maps on parchment (0.75.0): `CartographerPicture` copies the scene with the Cartography layer on, a suitable look, a title and a decorated sea, so both formats draw it with no code of their own; the map is not changed. Its size is planned in advance (`SheetPlan`, 1.15), so that a part of the map can have its own frame. `AgedEdges` browns the corners.
+
 The legend: `LegendLayout` (where each of the `LegendPieces` goes), `LegendStyle` (0.67.0: a white card, or old paper and lettering inside the frame when the picture shows the Cartography layer), drawn by `LegendPainter` (PNG) and `SvgLegendWriter` (SVG). The user's own symbol pictures (`ExportScene.OwnPictures`) are written once in an SVG file and copied.

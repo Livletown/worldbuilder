@@ -43,6 +43,15 @@ public sealed class CartographySheet
     /// <summary>The usual width of a mountain, in map units.</summary>
     public double Unit { get; private set; } = 25;
 
+    /// <summary>The sheet's size, planned in advance by an exported picture; null (the default): as large as what is on it.</summary>
+    public SheetPlan? Plan { get; init; }
+
+    /// <summary>The box round the frame, or null when there is nothing at all.</summary>
+    public BoundingBox? Outer
+    {
+        get { return Plan?.Outer(Look.Frame) ?? Inner?.Grow(FrameDrawings.RoomOf(Look.Frame) * Unit); }
+    }
+
     /// <summary>The width a mountain has when the user chose no size: it follows the size of the land.</summary>
     public double UsualUnit { get; private set; } = 25;
 
@@ -223,7 +232,7 @@ public sealed class CartographySheet
     // The parts that depend on the size of the whole sheet.
     private void UpdateSheetParts(CartographyBook book)
     {
-        Inner = SheetDrawings.InnerBox(CoarseCoastlines, book.Drawings, Unit);
+        Inner = Plan?.Inner ?? SheetDrawings.InnerBox(CoarseCoastlines, book.Drawings, Unit);
         if (Inner == null)
         {
             SeaDots = new List<InkStroke>();
@@ -250,7 +259,7 @@ public sealed class CartographySheet
         if (!sameSea || frameChoice != Look.Frame)
         {
             frameChoice = Look.Frame;
-            Frame = FrameDrawings.Of(Look.Frame, inner, Unit);
+            Frame = FrameDrawings.Of(Look.Frame, inner, Plan?.OrnamentSize ?? Unit);
         }
     }
 

@@ -82,6 +82,11 @@ public sealed class MapExportConnector : IMapExport
             choices.Cities,
             choices.CityNames,
             choices.AllDates,
-            choices.StoreValues);
+            choices.StoreValues)
+        {
+            CartographerStyle = choices.CartographerStyle,
+            Title = choices.Title,
+            SeaDecorations = choices.SeaDecorations,
+        };
     }
 }

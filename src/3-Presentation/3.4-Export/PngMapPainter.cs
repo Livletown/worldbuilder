@@ -23,6 +23,8 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Cartography;
+using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.InkDrawings;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Rendering;
@@ -56,6 +58,7 @@ public static class PngMapPainter
     {
         ArgumentNullException.ThrowIfNull(scene);
         ArgumentNullException.ThrowIfNull(settings);
+        scene = CartographerPicture.Prepare(scene, settings, dateId);
         CartographySheet? sheet = scene.CartographyAt(settings, dateId);
         ExportLayout layout = ExportLayout.For(scene, settings, sheet);
         IProvinceColouring colouring = scene.ColouringAt(dateId);
@@ -64,7 +67,7 @@ public static class PngMapPainter
         using (DrawingContext context = picture.CreateDrawingContext())
         using (context.PushTransform(Matrix.CreateScale(layout.Zoom, layout.Zoom)))
         {
-            MapPainter painter = new MapPainter { Colouring = colouring, PixelRatio = layout.Zoom, Look = scene.Look, Substates = scene.SubstatesAt(dateId) };
+            MapPainter painter = new MapPainter { Colouring = colouring, PixelRatio = layout.Zoom, Look = scene.Look, Substates = scene.SubstatesAt(dateId), NoValueColour = scene.NoValueColour };
             if (sheet == null)
             {
                 PaintMapAndFeatures(context, painter, scene, settings, layout);
@@ -74,29 +77,53 @@ public static class PngMapPainter
                 // The same order as on screen: paper, the pale map, drawings, names.
                 CartographyPainter cartography = new CartographyPainter(sheet) { OwnPictures = scene.OwnPictures };
                 cartography.PaintUnder(context, layout.Viewport, screen);
+                if (settings.CartographerStyle)
+                {
+                    AgedEdges.Paint(context, screen);
+                }
+
                 painter.OnPaper = true;
+                using (ClipToFrame(context, sheet, layout))
                 using (context.PushOpacity(sheet.Look.MapStrength / 100))
                 {
                     PaintMapAndFeatures(context, painter, scene, settings, layout);
                 }
 
-                cartography.PaintOver(context, layout.Viewport, screen, colouring as ICityColouring, settings.ShowCityNames);
+                using (ClipToFrame(context, sheet, layout))
+                {
+                    cartography.PaintOver(context, layout.Viewport, screen, colouring as ICityColouring, settings.ShowCityNames);
+                }
             }
 
             // Without the map's colours, its names go too, as on screen.
             if (sheet == null || sheet.Look.MapStrength > 0)
             {
-                painter.PaintNames(context, scene.Shapes, layout.Viewport, screen);
+                using (ClipToFrame(context, sheet, layout))
+                {
+                    painter.PaintNames(context, scene.Shapes, layout.Viewport, screen);
+                }
             }
 
             if (settings.ShowLegend)
             {
-                LegendLayout legend = LegendLayout.For(scene.LegendAt(dateId), scene.DateLabel(dateId), LegendStyle.RoomIn(layout, sheet), LegendStyle.For(sheet));
-                LegendPainter.Paint(context, legend);
+                LegendPainter.Paint(context, scene.LegendIn(layout, sheet?.Look, sheet?.Inner, dateId));
             }
         }
 
         return picture;
+    }
+
+    // On a sheet planned in advance the map may be larger than the frame: what sticks out is cut.
+    private static DrawingContext.PushedState? ClipToFrame(DrawingContext context, CartographySheet? sheet, ExportLayout layout)
+    {
+        if (sheet?.Plan == null || sheet.Look.Frame == FrameChoice.None)
+        {
+            return null;
+        }
+
+        Position corner = layout.Viewport.ToScreen(new Position(sheet.Plan.Inner.MinX, sheet.Plan.Inner.MinY));
+        Position opposite = layout.Viewport.ToScreen(new Position(sheet.Plan.Inner.MaxX, sheet.Plan.Inner.MaxY));
+        return context.PushClip(new Rect(corner.X, corner.Y, opposite.X - corner.X, opposite.Y - corner.Y));
     }
 
     // Provinces, then rivers and cities, unless the Cartography layer draws those in ink.

@@ -1,6 +1,6 @@
 # 1.15 Ink drawings
 
-**What it does.** How the Cartography layer looks, as ink strokes (`InkStroke`: points, line width, fill): mountains, trees, houses, ships, beasts, ornaments (one file per family, listed in `SymbolDrawings`), coasts, lines, the frame and the open sea. `LandOutline` finds the coasts from the provinces. `CartographySheet` puts everything together and remembers it, so that one more tree does not search the coasts again.
+**What it does.** How the Cartography layer looks, as ink strokes (`InkStroke`: points, line width, fill): mountains, trees, houses, ships, beasts, ornaments (one file per family, listed in `SymbolDrawings`), coasts, lines, the frame and the open sea. `LandOutline` finds the coasts from the provinces. `CartographySheet` puts everything together and remembers it, so that one more tree does not search the coasts again. `SheetPlan` gives an exported picture a sheet of a chosen size.
 
 **What it may use / must not do.** May use 1.1, 1.2, 1.14 and, only to read cities and rivers, 1.5. Paints nothing itself and changes nothing.
 

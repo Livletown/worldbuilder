@@ -42,7 +42,7 @@ internal static class SvgLegendWriter
 
         foreach (LegendSquare square in legend.Squares)
         {
-            string fill = square.Colour == null ? SvgText.Colour(AttributeColouring.NoValueColour) : SvgText.Colour(square.Colour.Value);
+            string fill = square.Colour == null ? SvgText.Colour(style.NoValue) : SvgText.Colour(square.Colour.Value);
             svg.Append("<rect x=\"").Append(SvgText.Number(square.X)).Append("\" y=\"").Append(SvgText.Number(square.Y))
                 .Append("\" width=\"").Append(SvgText.Number(LegendLayout.SquareSide)).Append("\" height=\"")
                 .Append(SvgText.Number(LegendLayout.SquareSide)).Append("\" fill=\"").Append(fill)

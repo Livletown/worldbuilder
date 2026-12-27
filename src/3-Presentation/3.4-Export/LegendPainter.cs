@@ -48,7 +48,7 @@ public static class LegendPainter
         Pen squareEdge = new Pen(new SolidColorBrush(style.OnPaper ? style.Edge : MapPainter.BorderColour), 1);
         foreach (LegendSquare square in legend.Squares)
         {
-            Color fill = square.Colour == null ? AttributeColouring.NoValueColour : ToColour(square.Colour.Value);
+            Color fill = square.Colour == null ? style.NoValue : ToColour(square.Colour.Value);
             context.DrawRectangle(new SolidColorBrush(fill), squareEdge, new Rect(square.X, square.Y, LegendLayout.SquareSide, LegendLayout.SquareSide));
         }
 

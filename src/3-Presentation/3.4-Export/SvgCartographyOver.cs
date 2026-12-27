@@ -51,7 +51,7 @@ internal sealed partial class SvgCartographyWriter
     /// <summary>Writes the drawings into a date's layer.</summary>
     public void WriteOver()
     {
-        svg.Append("<g class=\"wb-drawings\" transform=\"").Append(SvgMapWriter.MapTransform(layout)).Append("\">\n");
+        svg.Append("<g class=\"wb-drawings\" transform=\"").Append(SvgMapWriter.MapTransform(layout)).Append('"').Append(ClipField).Append(">\n");
         if (copied)
         {
             svg.Append("<use xlink:href=\"#wb-drawings\"/>\n");
@@ -214,12 +214,18 @@ internal sealed partial class SvgCartographyWriter
     }
 
     // The fonts the texts use, inside the file (their free licence, the OFL, allows it).
-    private void WriteFonts(bool legendShown)
+    private void WriteFonts(bool legendShown, bool namesShown)
     {
         HashSet<LetterStyle> used = new HashSet<LetterStyle>();
         if (legendShown)
         {
             used.Add(LetterStyle.Roman);  // LegendStyle.cs
+        }
+
+        if (namesShown)
+        {
+            used.Add(LetterStyle.Roman);
+            used.Add(LetterStyle.Italic);
         }
 
         foreach (DrawnText text in sheet.Texts)

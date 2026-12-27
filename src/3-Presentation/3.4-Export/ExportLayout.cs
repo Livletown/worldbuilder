@@ -93,9 +93,20 @@ public sealed class ExportLayout
     {
         ArgumentNullException.ThrowIfNull(scene);
         ArgumentNullException.ThrowIfNull(settings);
-        int width = Math.Clamp(settings.Width, ExportSettings.SmallestWidth, ExportSettings.LargestWidth);
+        BoundingBox area = sheet?.Plan != null
+            ? sheet.Outer!.Value
+            : settings.Area ?? sheet?.Outer ?? WholeMap(scene, settings);
+        return Around(area, settings.Width);
+    }
+
+    /// <summary>The layout of a picture of one part of the map.</summary>
+    /// <param name="area">The part shown, in map units.</param>
+    /// <param name="askedWidth">The picture's width in pixels, before it is brought within the limits.</param>
+    /// <returns>The layout.</returns>
+    internal static ExportLayout Around(BoundingBox area, int askedWidth)
+    {
+        int width = Math.Clamp(askedWidth, ExportSettings.SmallestWidth, ExportSettings.LargestWidth);
         double zoom = Math.Max(1.0, width / ScreenWidth);
-        BoundingBox area = settings.Area ?? WholeSheet(sheet) ?? WholeMap(scene, settings);
         double areaWidth = Math.Max(area.MaxX - area.MinX, 1e-6);
         double areaHeight = Math.Max(area.MaxY - area.MinY, 1e-6);
 
@@ -118,12 +129,6 @@ public sealed class ExportLayout
         Viewport viewport = new Viewport();
         viewport.FitTo(area, width / zoom, height / zoom, MarginPixels);
         return new ExportLayout(width, height, zoom, area, viewport);
-    }
-
-    // The Cartography layer with its frame, or null without one.
-    private static BoundingBox? WholeSheet(CartographySheet? sheet)
-    {
-        return sheet?.Inner?.Grow(FrameDrawings.RoomOf(sheet.Look.Frame) * sheet.Unit);
     }
 
     /// <summary>The box round every province, and the rivers and cities that will be drawn.</summary>
@@ -158,7 +163,7 @@ public sealed class ExportLayout
     }
 
     // The smallest box holding both (the first may be null: nothing yet).
-    private static BoundingBox Join(BoundingBox? first, BoundingBox second)
+    internal static BoundingBox Join(BoundingBox? first, BoundingBox second)
     {
         if (first == null)
         {

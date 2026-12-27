@@ -148,8 +148,8 @@ public sealed class CartographyOwnDrawingsTests
         // Inside the frame, not over it.
         var sheet = scene.CartographyAt(ExportSettings.Default, null)!;
         ExportLayout layout = ExportLayout.For(scene, ExportSettings.Default, sheet);
-        Rect room = LegendStyle.RoomIn(layout, sheet);
-        LegendLayout legend = LegendLayout.For(scene.LegendAt(null), "", room, LegendStyle.For(sheet));
+        Rect room = LegendStyle.RoomIn(layout, sheet.Inner);
+        LegendLayout legend = LegendLayout.For(scene.LegendAt(null), "", room, LegendStyle.For(sheet.Look));
         Position corner = layout.Viewport.ToScreen(new Position(sheet.Inner!.Value.MinX, sheet.Inner.Value.MaxY));
         Assert.True(legend.BoxX > corner.X);
         Assert.True(legend.BoxY + legend.BoxHeight < corner.Y);

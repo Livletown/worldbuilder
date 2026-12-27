@@ -21,7 +21,7 @@ using Worldbuilder.Presentation.Rendering;
 namespace Worldbuilder.Presentation.Export;
 
 /// <summary>How an exported legend looks (see the file header).</summary>
-public sealed class LegendStyle
+public sealed record LegendStyle
 {
     /// <summary>The ordinary look: a nearly opaque white card with the app's font, as on screen.</summary>
     public static readonly LegendStyle Card = new LegendStyle
@@ -76,17 +76,20 @@ public sealed class LegendStyle
     /// <summary>True for the look on old paper: square corners and a second, thinner line inside the edge.</summary>
     public required bool OnPaper { get; init; }
 
+    /// <summary>The square of provinces without a value.</summary>
+    public Color NoValue { get; init; } = AttributeColouring.NoValueColour;
+
     /// <summary>The look for a picture.</summary>
-    /// <param name="sheet">The Cartography layer in the picture, or null when it is off.</param>
+    /// <param name="paperLook">The look of the Cartography layer in the picture, or null when it is off.</param>
     /// <returns>Old paper in the layer's own colours, or the ordinary card.</returns>
-    public static LegendStyle For(CartographySheet? sheet)
+    public static LegendStyle For(CartographyLook? paperLook)
     {
-        if (sheet == null)
+        if (paperLook == null)
         {
             return Card;
         }
 
-        InkPalette palette = new InkPalette(sheet.Look);
+        InkPalette palette = new InkPalette(paperLook);
         return new LegendStyle
         {
             Letters = CartographyLetters.TypefaceOf(LetterStyle.Roman).FontFamily,
@@ -108,14 +111,14 @@ public sealed class LegendStyle
 
     /// <summary>The part of the picture a legend is kept in, in screen pixels.</summary>
     /// <param name="layout">The picture's layout.</param>
-    /// <param name="sheet">The Cartography layer in the picture, or null.</param>
+    /// <param name="frame">The box inside the frame of the Cartography layer, in map units; null when there is no frame.</param>
     /// <returns>The picture without its margin; with a framed layer, the inside of the frame.</returns>
-    public static Rect RoomIn(ExportLayout layout, CartographySheet? sheet)
+    public static Rect RoomIn(ExportLayout layout, BoundingBox? frame)
     {
         ArgumentNullException.ThrowIfNull(layout);
         const double Margin = ExportLayout.MarginPixels;
         Rect all = new Rect(Margin, Margin, Math.Max(layout.ScreenPixelsWide - (2 * Margin), 1), Math.Max(layout.ScreenPixelsHigh - (2 * Margin), 1));
-        if (sheet?.Inner is not BoundingBox inner || sheet.Look.Frame == FrameChoice.None)
+        if (frame is not BoundingBox inner)
         {
             return all;
         }

@@ -70,6 +70,12 @@ internal sealed partial class SvgCartographyWriter
         get { return sheet.Look; }
     }
 
+    /// <summary>The field that keeps a group inside the frame, for a sheet planned in advance; "" otherwise.</summary>
+    public string ClipField
+    {
+        get { return sheet.Plan != null && sheet.Look.Frame != FrameChoice.None ? " clip-path=\"url(#wb-inner)\"" : ""; }
+    }
+
     // The thinnest line, in map units: as on screen.
     private double Finest
     {
@@ -78,9 +84,10 @@ internal sealed partial class SvgCartographyWriter
 
     /// <summary>Writes the layer under the map: paper, sea, land, frame.</summary>
     /// <param name="legendShown">True when the picture has a legend, which needs a font too.</param>
-    public void WriteUnder(bool legendShown)
+    /// <param name="namesShown">True when the names of regions are written in the old letters.</param>
+    public void WriteUnder(bool legendShown, bool namesShown)
     {
-        WriteFonts(legendShown);
+        WriteFonts(legendShown, namesShown);
         WritePaper();
         svg.Append("<g inkscape:groupmode=\"layer\" id=\"wb-paper-layer\" inkscape:label=\"Paper\" transform=\"")
             .Append(SvgMapWriter.MapTransform(layout)).Append("\">\n");

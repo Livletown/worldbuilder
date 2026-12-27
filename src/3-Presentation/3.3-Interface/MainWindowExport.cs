@@ -32,6 +32,9 @@ public sealed partial class MainWindow
     private readonly IMapExport? exporter;
     private ExportChoices lastExportChoices = ExportChoices.Default;
 
+    // The map file whose name was last suggested as the picture's title.
+    private string? titleSuggestedFor;
+
     /// <summary>
     /// Exports the shown map mode and date to a file, without any window (the button's work after the questions; also used by tests).
     /// </summary>
@@ -100,6 +103,13 @@ public sealed partial class MainWindow
         string modeName = ShownModeName();
         string dateLabel = ShownDateLabel();
         string whatIsShown = "Map mode: " + modeName + "." + (dateLabel.Length > 0 ? " Date: " + dateLabel + "." : "");
+        if (currentPath != titleSuggestedFor)
+        {
+            // Another map: its name takes the place of the last title. The user can change or empty it.
+            titleSuggestedFor = currentPath;
+            lastExportChoices = lastExportChoices with { Title = currentPath == null ? "" : ExportNames.MapName(currentPath) };
+        }
+
         ExportChoices? choices = await ExportDialog.AskAsync(this, lastExportChoices, whatIsShown);
         if (choices == null)
         {

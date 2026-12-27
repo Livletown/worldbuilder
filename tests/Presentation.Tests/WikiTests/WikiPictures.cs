@@ -25,6 +25,7 @@ using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.TerrainStyles;
 using Worldbuilder.Presentation.EditingTools;
+using Worldbuilder.Presentation.Export;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Presentation.Look;
 using Worldbuilder.Presentation.Music;
@@ -204,7 +205,7 @@ public sealed class WikiPictures
         SaveAndClose<DatesWindow>(window, "dates");
         window.RunCommand("Find");
         SaveAndClose<FindCommandWindow>(window, "find-a-command");
-        _ = ExportDialog.AskAsync(window, ExportChoices.Default, "Map mode: States. Date: Year 1066.");
+        _ = ExportDialog.AskAsync(window, ExportChoices.Default with { CartographerStyle = true, Title = "Westron" }, "Map mode: States. Date: Year 1066.");
         SaveAndClose<ExportDialog>(window, "export");
         _ = CustomStyleDialog.AskAsync(window, new CustomStyleDraft { DisplayName = "Old coast" }, false);
         SaveAndClose<CustomStyleDialog>(window, "line-style-window");
@@ -214,6 +215,26 @@ public sealed class WikiPictures
         wiki.Follow("1-start/first-map.md");  // a page without pictures: they would be the ones of before
         SaveAndClose<WikiWindow>(window, "wiki");
         window.Close();
+    }
+
+    /// <summary>A map exported on parchment.</summary>
+    [AvaloniaFact]
+    public void Picture_of_an_exported_map()
+    {
+        MapEditor editor = ExampleWorld.Build();
+        ExportScene scene = new ExportScene(editor.Map, new ProvinceShapes(editor.Map), editor.Features, editor.Timed, "at-states", null)
+        {
+            Look = editor.Look with { ShowNames = true },
+            Characters = editor.Characters,
+            Cartography = editor.Cartography.WithLook(editor.Cartography.Look with { Shown = false }),
+        };
+        ExportSettings settings = ExportSettings.Default with { Width = 1400, CartographerStyle = true, Title = "Westron" };
+        using (RenderTargetBitmap picture = PngMapPainter.Paint(scene, settings, "dt-1066"))
+        {
+            string folder = Path.Combine(MapImages.RepositoryFolder(), "artifacts", "wiki-pictures");
+            Directory.CreateDirectory(folder);
+            picture.Save(Path.Combine(folder, "export-parchment.jpg"), new JpegBitmapEncoderOptions { Quality = 82 });
+        }
     }
 
     private static MainWindow OpenEmpty()
