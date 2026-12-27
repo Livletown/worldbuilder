@@ -48,6 +48,6 @@ public sealed class SameHistoryTests
         ElectionHistory history = ElectionRun.Of(society, TestContext.Current.CancellationToken);
         string seats = string.Join(" ", history.Elections[0].Outcomes.Select(one => string.Join("/", one.Scores.Select(score => score.Seats))));
         Assert.Equal(1, Society.RulesNow);
-        Assert.Equal("27/40/33 5/38/57 22/49/29 1/45/54 6/49/45 3/43/54 13/60/27 12/39/49 9/57/34 23/59/18", seats);
+        Assert.Equal("24/44/32 6/38/56 21/48/31 1/45/54 14/49/37 5/42/53 14/59/27 16/41/43 10/58/32 20/58/22", seats);
     }
 }

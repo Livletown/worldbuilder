@@ -7,6 +7,8 @@
 // WHY: the histories are not saved, so the smallest lost setting would change
 // every election of a friend's map.
 
+using System.Linq;
+
 using Worldbuilder.Model.ElectionRuns;
 using Worldbuilder.Model.Elections;
 using Worldbuilder.Model.MapDocument;
@@ -40,11 +42,13 @@ public sealed class SocietyFileTests
     {
         Society society = ReadySocieties.Make(which, "Freeland", 1900, 1960, 5) with { StateId = "st-1" };
         society = society with { Events = new[] { new OpinionEvent("ev-1", 1930, "Scandal", society.Parties[0].Id) { OnlyTrait = "tr-x", OnlyValue = "tv-x" } } };
+        society = society with { Traits = new[] { society.Traits[0] with { AttributeId = "at-7" } }.Concat(society.Traits.Skip(1)).ToArray() };
         string text = MapJsonWriter.Write(Saved(society));
         Society read = Assert.Single(MapJsonReader.Read(text).Societies.Societies);
         Assert.Equal(text, MapJsonWriter.Write(MapJsonReader.Read(text)));
         Assert.Equal("st-1", read.StateId);
         Assert.Equal("tv-x", read.Events[0].OnlyValue);
+        Assert.Equal("at-7", read.Traits[0].AttributeId);
 
         ElectionHistory before = ElectionRun.Of(society, TestContext.Current.CancellationToken);
         ElectionHistory after = ElectionRun.Of(read, TestContext.Current.CancellationToken);

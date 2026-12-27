@@ -62,3 +62,5 @@ Format 1.30 (folders of the lists, 0.58.0): `MapEditor.Folders` (`MapEditorFolde
 0.81.0 (merge tiny provinces, no format change): `TinyProvinces` finds the provinces much smaller than the typical one; `MergeTinyProvincesCommand` merges the given ones with their neighbours, all in one undo step; `TinyProvinceMerge` chooses the neighbour (one on the same side of a river first).
 
 0.82.0 (next holder, no format change): `AppointHoldersCommand` gives an office to one or several holders, with the new people made up for it (`NextHolder`, 1.10), in one undo step.
+
+**Format 1.37** (0.90.0, elections): `MapEditor` keeps the countries of the election simulator (`SocietyBook`, 1.18), changed by `PutSocietyCommand` and `RemoveSocietyCommand`; the results are never saved, since the same settings always give the same history. `IWorldCommand` is a command that changes the values of provinces, the characters and the timeline together, in one undo step (`WorldParts`); the first one is `PutResultsCommand` (1.20).

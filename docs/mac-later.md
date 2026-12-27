@@ -37,7 +37,11 @@ Never checked on a Mac, according to the reports in `docs/steps/`:
       screen and in PNG and SVG exports (0.88.0).
 
 Added since the pause:
-- (nothing yet)
+- [ ] World > Elections: drag a block of "Who can vote" into the rule, inside another
+      block and out of the rule; drag in the boxes of the page Parties; click on an
+      election in the chart (0.90.0).
+- [ ] The same country gives the same elections on Windows and Mac: `SameHistoryTests`
+      passes (0.90.0).
 
 ## 3. How to switch the Mac back on
 1. `.github/workflows/ci.yml`: write `os: [windows-2025, macos-15]`, and replace

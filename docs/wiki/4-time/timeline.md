@@ -31,6 +31,8 @@ A date is written 1804, 5/1804 (month and year) or 18/5/1804 (day, month, year).
 
 **Fit** shows everything at once.
 
+[Elections](../5-world/elections-and-map.md) can be put on it, one event each.
+
 The timeline has its own dates: moving an event does not change the dates of the map.
 
 [All pages](../README.md)
