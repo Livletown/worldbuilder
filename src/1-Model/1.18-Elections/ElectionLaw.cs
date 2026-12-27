@@ -50,6 +50,9 @@ public enum SeatSharing
 /// <summary>The law of an election from a year on (see the file header).</summary>
 public sealed record ElectionLaw
 {
+    /// <summary>The most seats of one election.</summary>
+    public const int MostSeats = 5000;
+
     /// <summary>The year from which it holds, or null for the first law, which holds from the start.</summary>
     public double? From { get; init; }
 

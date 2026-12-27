@@ -1,0 +1,236 @@
+// LeaningCell.cs (subset 3.3 Interface)
+//
+// WHAT: one box of the table "who likes which party": a bar that grows to the
+// right when people like the party, to the left when they do not. The user
+// clicks or drags in the box, or uses the arrow keys; from -3 to 3 by halves.
+//
+// WHY A BAR, not a number to type: a whole table of bars is read at a glance,
+// and one click sets any strength.
+
+using System;
+using System.Globalization;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
+using Worldbuilder.Presentation.Look;
+
+namespace Worldbuilder.Presentation.Interface;
+
+/// <summary>A box of the table of leanings (see the file header).</summary>
+internal sealed class LeaningCell : Control
+{
+    /// <summary>The strongest leaning.</summary>
+    public const double Most = 3;
+
+    /// <summary>The width of the box, and so of a column of the table.</summary>
+    public const double UsualWidth = 76;
+
+    private const double Step = 0.5;
+    private const double Edge = 5;  // the room at both ends, so that 3 and -3 are easy to reach
+    private readonly string who;
+    private readonly string what;
+    private readonly Action<double> tried;
+    private readonly Action<double> set;
+    private readonly double before;
+    private double value;
+    private bool pressed;
+
+    /// <summary>Creates the box.</summary>
+    /// <param name="name">The control's own name.</param>
+    /// <param name="value">The leaning now.</param>
+    /// <param name="who">The people of the row. Example: "Workers".</param>
+    /// <param name="what">The party of the column, or "" for the wish to vote.</param>
+    /// <param name="tried">Called at each move of the mouse, to show the results.</param>
+    /// <param name="set">Called when the button is let go.</param>
+    public LeaningCell(string name, double value, string who, string what, Action<double> tried, Action<double> set)
+    {
+        Name = name;
+        this.who = who;
+        this.what = what;
+        this.tried = tried;
+        this.set = set;
+        this.value = value;
+        before = value;
+        Width = UsualWidth;
+        Height = 24;
+        Focusable = true;
+        Cursor = new Cursor(StandardCursorType.Hand);
+        ActualThemeVariantChanged += (sender, e) => InvalidateVisual();  // its colours are read while painting
+        ShowWords();
+    }
+
+    /// <summary>The leaning shown.</summary>
+    public double Value
+    {
+        get { return value; }
+    }
+
+    /// <summary>Where to click for a leaning (for tests).</summary>
+    /// <param name="wanted">From -3 to 3.</param>
+    /// <returns>The place in the box.</returns>
+    internal Point PlaceOf(double wanted)
+    {
+        double half = (Bounds.Width / 2) - Edge;
+        return new Point((Bounds.Width / 2) + (half * wanted / Most), Bounds.Height / 2);
+    }
+
+    /// <inheritdoc/>
+    public override void Render(DrawingContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        IPen line = new Pen(UiColours.BrushOf(this, IsFocused ? UiColours.FocusLineBrush : UiColours.LineBrush), IsFocused ? 2 : 1);
+        context.DrawRectangle(UiColours.BrushOf(this, UiColours.CardBrush), line, new Rect(Bounds.Size).Deflate(1), 4, 4);
+        double middle = Bounds.Width / 2;
+        context.DrawLine(new Pen(UiColours.BrushOf(this, UiColours.LineBrush), 1), new Point(middle, 4), new Point(middle, Bounds.Height - 4));
+        if (value != 0)
+        {
+            double end = PlaceOf(value).X;
+            IBrush bar = UiColours.BrushOf(this, value > 0 ? UiColours.LikeBrush : UiColours.DislikeBrush);
+            context.DrawRectangle(bar, null, new Rect(new Point(Math.Min(middle, end), 5), new Point(Math.Max(middle, end), Bounds.Height - 5)), 2, 2);
+            DrawNumber(context, middle);
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            pressed = true;
+            Focus();
+            e.Pointer.Capture(this);
+            e.Handled = true;
+            Move(e.GetPosition(this).X);
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        if (pressed)
+        {
+            Move(e.GetPosition(this).X);
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        if (pressed)
+        {
+            pressed = false;
+            e.Pointer.Capture(null);
+            Save();
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        if (pressed)
+        {
+            pressed = false;  // something else took the mouse: the drag did not end here
+            Show(before);
+            tried(before);
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        double? wanted = e.Key switch
+        {
+            Key.Right or Key.Add or Key.OemPlus => value + Step,
+            Key.Left or Key.Subtract or Key.OemMinus => value - Step,
+            Key.Delete or Key.Back or Key.D0 or Key.NumPad0 => 0,
+            _ => null,
+        };
+        if (wanted == null || (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0)
+        {
+            base.OnKeyDown(e);
+            return;
+        }
+
+        e.Handled = true;
+        Show(Math.Clamp(wanted.Value, -Most, Most));
+        Save();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnGotFocus(FocusChangedEventArgs e)
+    {
+        base.OnGotFocus(e);
+        InvalidateVisual();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnLostFocus(FocusChangedEventArgs e)
+    {
+        base.OnLostFocus(e);
+        InvalidateVisual();
+    }
+
+    // The number is written in the free half: never over the bar.
+    private void DrawNumber(DrawingContext context, double middle)
+    {
+        string text = (value > 0 ? "+" : "−") + Math.Abs(value).ToString("0.#", CultureInfo.InvariantCulture);
+        FormattedText written = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(FontFamily.Default), 11, UiColours.BrushOf(this, UiColours.CardTextBrush));
+        double left = value > 0 ? middle - written.Width - 4 : middle + 4;
+        context.DrawText(written, new Point(left, (Bounds.Height - written.Height) / 2));
+    }
+
+    private void Move(double x)
+    {
+        double half = (Bounds.Width / 2) - Edge;
+        double exact = (x - (Bounds.Width / 2)) / half * Most;
+        double wanted = Math.Clamp(Math.Round(exact / Step) * Step, -Most, Most);
+        if (wanted != value)
+        {
+            Show(wanted);
+            tried(wanted);
+        }
+    }
+
+    private void Save()
+    {
+        if (value != before)
+        {
+            set(value);
+        }
+    }
+
+    private void Show(double wanted)
+    {
+        value = wanted;
+        ShowWords();
+        InvalidateVisual();
+    }
+
+    private void ShowWords()
+    {
+        string words = InWords();
+        ToolTip.SetTip(this, words);
+        AutomationProperties.SetName(this, words);
+    }
+
+    private string InWords()
+    {
+        double strength = Math.Abs(value);
+        if (what.Length == 0)
+        {
+            string often = strength == 0 ? "as often as usual" : (strength <= 1 ? "a little " : strength <= 2 ? "" : "much ") + (value > 0 ? "more often" : "less often");
+            return who + ": vote " + often + ".";
+        }
+
+        string feeling = strength == 0 ? "neither like nor dislike" : (value > 0 ? "like" : "dislike");
+        string much = strength == 0 ? "" : strength <= 1 ? " a little" : strength <= 2 ? "" : " a lot";
+        return who + ": " + feeling + " " + what + much + ".";
+    }
+}

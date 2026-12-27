@@ -1,0 +1,7 @@
+# 1.20 Elections on the map
+
+**What it does.** Joins the election simulator (1.18, 1.19) and the rest of the map. `LinkedOffices` gives an election the seats of its office.
+
+**What it may use / must not do.** May use the characters (1.9), the simulator and the map's commands. The simulator itself never uses this subset: it knows nothing of the map.
+
+**Why it is built this way.** The simulator must run without a map (in tests, and in a country the user only plays with), and the map without the simulator. Everything that needs both is here.

@@ -35,7 +35,7 @@ internal sealed class Opinion
     /// <summary>What one point of leaning adds to the sum.</summary>
     public const double PointOfLeaning = 0.7;
 
-    private const double SwingPerLevel = 0.035;    // spread of the mood in one year, for each level of Swings
+    private const double SwingPerLevel = 0.025;    // spread of the mood in one year, for each level of Swings
     private const double MoodFading = 0.15;        // the part of the mood that fades each year
     private const double WaveFading = 0.25;        // the same for a wave: about half is left after 3 years
     private const double SurprisePerLevel = 0.04;  // events per year, for each level of Surprises
@@ -233,7 +233,7 @@ internal sealed class Opinion
 
         int party = present[luck.Below(present.Count)];
         Party who = society.Parties[party];
-        double size = 0.4 + (0.8 * luck.Fraction());
+        double size = 0.2 + (0.5 * luck.Fraction());  // roughly 5 to 16 points of a party at 40 %
         double sort = luck.Fraction();
         List<int> traits = TraitsWithSeveralValues();
         if (sort >= 0.75 && traits.Count > 0)

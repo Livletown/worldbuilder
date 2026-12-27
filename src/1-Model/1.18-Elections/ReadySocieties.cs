@@ -142,7 +142,7 @@ public static class ReadySocieties
         Party reform = MakeParty("Party of the Charters", 2);
         society = society with
         {
-            People = 2_000_000, GroupSize = 500, Growth = 0.1, Turnout = 60, Swings = 4,
+            People = 2_000_000, GroupSize = 500, Growth = 0.1, Turnout = 60, Swings = 4, Institutes = 0,
             Traits = new List<Trait> { estate, generation, land }, Parties = new List<Party> { reform, church, court },
         };
         society = Liking(society, court, ("Nobles", 1), ("Owns land", 0.5));

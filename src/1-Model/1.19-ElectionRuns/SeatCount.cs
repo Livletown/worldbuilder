@@ -15,9 +15,6 @@ namespace Worldbuilder.Model.ElectionRuns;
 /// <summary>From votes to seats (see the file header).</summary>
 internal static class SeatCount
 {
-    /// <summary>The most seats of an election: more would only slow the app down.</summary>
-    public const int MostSeats = 5000;
-
     /// <summary>Counts the seats.</summary>
     /// <param name="society">The society.</param>
     /// <param name="election">The election.</param>
@@ -31,7 +28,7 @@ internal static class SeatCount
             return OneWinner(society, ballot, law.System == VotingSystem.OneWinnerTwoRounds);
         }
 
-        int seats = Math.Clamp(law.Seats, 1, MostSeats);
+        int seats = Math.Clamp(law.Seats, 1, ElectionLaw.MostSeats);
         int[] won = new int[society.Parties.Count];
         if (law.System == VotingSystem.ProportionalWithBonus)
         {

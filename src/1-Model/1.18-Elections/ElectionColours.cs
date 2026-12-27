@@ -5,8 +5,9 @@
 //
 // WHY THIS LIST: neighbours in the list are far apart in hue and in lightness,
 // so two lines of a chart are told apart, also by people who confuse red and
-// green. The colours are Paul Tol's "bright" and "muted" schemes, made for
-// that purpose (https://personal.sron.nl/~pault/).
+// green. The first eight were measured: neighbours stay apart for the three
+// kinds of colour blindness, and each shows on parchment, on white and on the
+// dark theme. The others are only for a very long list.
 
 using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
@@ -18,10 +19,16 @@ public static class ElectionColours
 {
     private static readonly IReadOnlyList<MapColour> List = new List<MapColour>
     {
-        new MapColour(0x44, 0x77, 0xAA), new MapColour(0xEE, 0x66, 0x77), new MapColour(0x22, 0x88, 0x33), new MapColour(0xCC, 0xBB, 0x44),
-        new MapColour(0x66, 0xCC, 0xEE), new MapColour(0xAA, 0x33, 0x77), new MapColour(0xCC, 0x66, 0x33), new MapColour(0x33, 0x22, 0x88),
-        new MapColour(0x44, 0xAA, 0x99), new MapColour(0x88, 0x22, 0x55), new MapColour(0x99, 0x99, 0x33), new MapColour(0x77, 0x77, 0x77),
+        new MapColour(0x2F, 0x7F, 0xDD), new MapColour(0xE0, 0x48, 0x4A), new MapColour(0x0A, 0xAC, 0x8A), new MapColour(0xCC, 0x8A, 0x00),
+        new MapColour(0x7A, 0x62, 0xE0), new MapColour(0x4C, 0x9A, 0x1E), new MapColour(0xE2, 0x60, 0x8F), new MapColour(0x00, 0x99, 0xBB),
+        new MapColour(0x9A, 0x5B, 0x2E), new MapColour(0x5B, 0x7A, 0x8C), new MapColour(0x9A, 0x3B, 0x8E), new MapColour(0x77, 0x77, 0x77),
     };
+
+    /// <summary>How many different colours there are.</summary>
+    public static int Count
+    {
+        get { return List.Count; }
+    }
 
     /// <summary>The colour of the n-th thing; the list starts again after its end.</summary>
     /// <param name="index">0 or more.</param>
