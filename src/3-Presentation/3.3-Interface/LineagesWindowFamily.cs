@@ -160,7 +160,7 @@ public sealed partial class LineagesWindow
                 AddMember(chosen, lineage.Id);
             }
         };
-        StackPanel addLine = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        WrapPanel addLine = new WrapPanel { ItemSpacing = 6, LineSpacing = 6 };  // wraps when the longest choice does not fit
         addLine.Children.Add(add);
         addLine.Children.Add(new DescendantsBox(descendantsChoice, choice => descendantsChoice = choice));
         area.Children.Add(addLine);

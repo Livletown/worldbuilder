@@ -228,17 +228,7 @@ public sealed partial class NextHolderWindow : Window
     // "Hugh, son, aged 23 (1027 – 1080)".
     private static string InWords(CharacterBook book, Character person, Vacancy vacancy)
     {
-        string kin = KinWords.Of(book, person, vacancy.Before);
-        if (kin.Length == 0)
-        {
-            bool sameDynasty = person.LineageId != null && person.LineageId == vacancy.Before.LineageId;
-            kin = sameDynasty ? "of the same dynasty" : "no family tie";
-        }
-
-        double? age = LifeSpan.AgeAt(person, vacancy.At);
-        return book.WholeNameOf(person) + ", " + kin
-            + (age == null ? "" : ", aged " + CharacterDate.NumberText(Math.Floor(age.Value)))
-            + (person.YearsText.Length == 0 ? "" : " (" + person.YearsText + ")");
+        return KinWords.Describe(book, person, vacancy.Before, vacancy.At) + (person.YearsText.Length == 0 ? "" : " (" + person.YearsText + ")");
     }
 
     private Control MakeContent()

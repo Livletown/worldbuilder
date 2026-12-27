@@ -45,11 +45,31 @@ public static class NextHolder
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(vacancy);
         ArgumentNullException.ThrowIfNull(law);
+        return LineOf(book, vacancy, law, random, StillOrLaterInOffice(book, vacancy));
+    }
+
+    /// <summary>
+    /// The same, when the caller says who cannot take the seat. "Succession
+    /// risks" (subset 1.17) looks at seats of the past: whoever really took one
+    /// must stay in its line of succession.
+    /// </summary>
+    /// <param name="book">The characters.</param>
+    /// <param name="vacancy">The seat; its number may lie in the past.</param>
+    /// <param name="law">The law of succession.</param>
+    /// <param name="random">The random numbers (used by the elections only).</param>
+    /// <param name="leftOut">The IDs of those who cannot take it; the one who leaves it never can.</param>
+    /// <returns>A new list; empty when nobody fits.</returns>
+    public static List<Character> LineOf(CharacterBook book, Vacancy vacancy, SuccessionLaw law, SeededRandom random, IReadOnlySet<string> leftOut)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(vacancy);
+        ArgumentNullException.ThrowIfNull(law);
         ArgumentNullException.ThrowIfNull(random);
+        ArgumentNullException.ThrowIfNull(leftOut);
         if (law.FollowsBlood)
         {
             List<Character> relatives = BloodLine.Of(book, vacancy.Before, vacancy.FunctionId, law).ConvertAll(relative => relative.Person);
-            return relatives.FindAll(MayTakeIt(book, vacancy, law));
+            return relatives.FindAll(MayTakeIt(vacancy, law, leftOut));
         }
 
         List<Character> choice = new List<Character>();
@@ -63,7 +83,7 @@ public static class NextHolder
         }
 
         choice.RemoveAll(person => person.Birth.Number == null || !BloodLine.SexCounts(law, person.Sex));
-        choice = choice.FindAll(MayTakeIt(book, vacancy, law));
+        choice = choice.FindAll(MayTakeIt(vacancy, law, leftOut));
         if (law.Rule == SuccessionRule.EldestOfDynasty)
         {
             choice = BloodLine.StableSort(choice, CharacterBook.CompareByBirth);
@@ -140,11 +160,10 @@ public static class NextHolder
         return new Appointments(people, holdings, "");
     }
 
-    // The conditions of the file header that do not depend on the rule.
-    private static Predicate<Character> MayTakeIt(CharacterBook book, Vacancy vacancy, SuccessionLaw law)
+    // Who holds the office at that time or later: they need no second seat.
+    private static HashSet<string> StillOrLaterInOffice(CharacterBook book, Vacancy vacancy)
     {
-        // Who holds the office at that time or later: they need no second seat.
-        HashSet<string> taken = new HashSet<string>(StringComparer.Ordinal) { vacancy.Before.Id };
+        HashSet<string> taken = new HashSet<string>(StringComparer.Ordinal);
         foreach (Holding holding in book.HoldingsOf(vacancy.FunctionId))
         {
             Character? holder = book.Find(holding.CharacterId);
@@ -154,10 +173,16 @@ public static class NextHolder
             }
         }
 
+        return taken;
+    }
+
+    // The conditions of the file header that do not depend on the rule.
+    private static Predicate<Character> MayTakeIt(Vacancy vacancy, SuccessionLaw law, IReadOnlySet<string> leftOut)
+    {
         return person =>
         {
             bool oldEnough = law.YoungestAge <= 0 || LifeSpan.AgeAt(person, vacancy.At) >= law.YoungestAge;
-            return oldEnough && LifeSpan.IsAliveAt(person, vacancy.At) && !taken.Contains(person.Id);
+            return oldEnough && LifeSpan.IsAliveAt(person, vacancy.At) && person.Id != vacancy.Before.Id && !leftOut.Contains(person.Id);
         };
     }
 

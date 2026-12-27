@@ -2,6 +2,7 @@
 
 The project owner's request: when someone is added to a dynasty, all their
 descendants follow, by default. The file format does not change.
+Published together with version 0.85.0.
 
 ## What was built
 - A person who joins a dynasty takes their children, grandchildren and so on with

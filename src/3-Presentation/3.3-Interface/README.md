@@ -33,4 +33,6 @@ Windows beside the map (`ToolWindows.cs`: they never block it, one of each kind,
 
 `NextHolderWindow*.cs` (Offices > Next holder...) shows the line of succession of an office and appoints the next holders; `FamilyTreeWindowSuccession.cs` (Offices > See succession) shows all its holders in the family tree window.
 
+`SuccessionRisksWindow*.cs` (World > Succession risks...) lists the foreign inheritances and succession crises that subset 1.17 finds; it changes nothing.
+
 `EditingSession*.cs` connects one open map's editor (1.5), the tools (3.2) and the view: opening another map starts a new session. `App.axaml.cs` starts the app: `SplashWindow.cs`, then the main window.

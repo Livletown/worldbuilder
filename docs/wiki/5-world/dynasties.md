@@ -22,6 +22,8 @@ A dynasty is a family with a name: House Valmere, Clan Oldwood. **World** > **Dy
 
 A person belongs to one dynasty at most.
 
+![The members, and the list that says whether descendants follow](../pictures/dynasties-members.jpg)
+
 When someone joins a dynasty, their children, grandchildren and so on join it too, adopted ones included. The list beside the button changes that:
 
 | Choice | Who joins |

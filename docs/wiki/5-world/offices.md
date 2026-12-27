@@ -67,6 +67,8 @@ A holder still in office has no successor: give them a last year or a year of de
 - Holders without a family tie stand side by side, in the order of time. More than 12 steps apart counts as no tie.
 - The + and - of each person, and all the rest, work as in any family tree. The tree follows the changes you make in the offices.
 
+To find foreign heirs and disputed crowns on the whole map: [Succession risks](succession-risks.md).
+
 ## Parliament
 
 An office with several seats can be seen as an assembly: **Parliament view...** in the window of offices, or **Parliament** on the state card.

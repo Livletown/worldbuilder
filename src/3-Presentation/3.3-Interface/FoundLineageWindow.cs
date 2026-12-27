@@ -183,7 +183,7 @@ public sealed class FoundLineageWindow : Window
 
     private Control MakePeopleButtons()
     {
-        StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        WrapPanel buttons = new WrapPanel { ItemSpacing = 8, LineSpacing = 6 };  // wraps when the longest choice does not fit
         Button add = new Button { Content = "Add person..." };
         add.Click += async (sender, e) => await ChoosePerson();
         buttons.Children.Add(add);
