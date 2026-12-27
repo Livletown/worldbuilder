@@ -32,6 +32,9 @@ public sealed record Succession(
     /// <summary>What was wrong, foreign inheritances first; empty when all was well.</summary>
     public IReadOnlyList<SuccessionWarning> Warnings { get; init; } = new List<SuccessionWarning>();
 
+    /// <summary>The offices that whoever took it already held in other states; empty when there were none.</summary>
+    public IReadOnlyList<SuccessionWarning> SecondOffices { get; init; } = new List<SuccessionWarning>();
+
     /// <summary>The lawful heir; null when nobody could inherit, or when the law names no heir (an election).</summary>
     public Character? Heir
     {

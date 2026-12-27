@@ -45,7 +45,7 @@ Worldbuilder draws province maps of imaginary worlds and gives them a history. T
 - [States](5-world/states.md)
 - [Overlords](5-world/overlords.md): vassals, absorb and release
 - [Offices and parliament](5-world/offices.md): who rules
-- [Succession risks](5-world/succession-risks.md): foreign heirs, disputed crowns
+- [Succession risks](5-world/succession-risks.md): people who inherit a second office, foreign heirs, disputed crowns
 - [Relations and leagues](5-world/relations.md): alliances, wars
 - [Characters](5-world/characters.md)
 - [Dynasties](5-world/dynasties.md)

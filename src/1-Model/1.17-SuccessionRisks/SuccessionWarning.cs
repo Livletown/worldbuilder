@@ -3,7 +3,9 @@
 // WHAT: one thing that was wrong in a succession, with the sentence that
 // says it: "Child heir: Hugh came to office aged 3."
 //
-// TWO GROUPS, the two halves of the project owner's request:
+// THREE GROUPS, from the project owner's requests:
+//   - second office: whoever took it already held an office in another state. These are
+//     in a list of their own (Succession.SecondOffices): they may be no trouble at all;
 //   - foreign inheritance: the office went to someone, or was claimed by someone, of another realm or
 //     another dynasty;
 //   - succession crisis: who took it was a child, a distant relative or not the lawful
@@ -14,6 +16,12 @@ namespace Worldbuilder.Model.SuccessionRisks;
 /// <summary>What a warning is about.</summary>
 public enum WarningKind
 {
+    /// <summary>Second office: whoever took it already ruled another state.</summary>
+    AlreadyRuler,
+
+    /// <summary>Second office: whoever took it already held an office, but not the throne, in another state.</summary>
+    AlreadyInOffice,
+
     /// <summary>Whoever took it already ruled a state of another realm.</summary>
     ForeignRuler,
 
@@ -59,7 +67,7 @@ public enum WarningKind
 /// <param name="Text">A whole sentence for the user.</param>
 public sealed record SuccessionWarning(WarningKind Kind, string Text)
 {
-    /// <summary>True for the foreign inheritances, false for the crises.</summary>
+    /// <summary>Among <see cref="Succession.Warnings"/>: true for the foreign inheritances, false for the crises.</summary>
     public bool IsForeign
     {
         get
@@ -76,6 +84,8 @@ public sealed record SuccessionWarning(WarningKind Kind, string Text)
         {
             return Kind switch
             {
+                WarningKind.AlreadyRuler => "Already a ruler",
+                WarningKind.AlreadyInOffice => "Already in office",
                 WarningKind.ForeignRuler => "Foreign ruler",
                 WarningKind.ForeignOffice => "Office abroad",
                 WarningKind.ForeignMarriage => "Foreign marriage",

@@ -2,7 +2,8 @@
 //
 // WHAT: "Succession risks" (0.85.0, the project owner's request): goes through
 // the successions that are on the map (Handovers.cs), and says which ones were a
-// foreign inheritance or a succession crisis.
+// foreign inheritance or a succession crisis, and who already held an office in
+// another state (SecondOffices.cs).
 //
 // WHO IS JUDGED: whoever really took the office. The law says who should have
 // taken it: the law saved with the office, or else the usual one chosen by the
@@ -111,9 +112,11 @@ public sealed class SuccessionCheck
         }
 
         List<SuccessionWarning> warnings = new List<SuccessionWarning>();
+        List<SuccessionWarning> secondOffices = new List<SuccessionWarning>();
         bool cameBack = handover.Taker.Id == seat.Before.Id || former.Contains(handover.Taker.Id);
         if (!cameBack)
         {
+            secondOffices = SecondOffices.Of(book, realms, succession);
             CrisisSigns signs = new CrisisSigns(book, succession, choices.AgeOfMajority, leftOut);
             List<(Character Person, string Claim)> rivals = signs.Rivals();
             warnings.AddRange(ForeignTies.Of(book, realms, succession));
@@ -127,7 +130,7 @@ public sealed class SuccessionCheck
             warnings.Add(empty);
         }
 
-        return succession with { Warnings = warnings };
+        return succession with { Warnings = warnings, SecondOffices = secondOffices };
     }
 
     // Whether the one who took it is the heir, or one of those who could be elected.

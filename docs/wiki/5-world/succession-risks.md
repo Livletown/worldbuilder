@@ -1,16 +1,16 @@
 # Succession risks
 
-Goes through the successions that are on your map, and finds those where a crown went to a foreigner and those that were a crisis. For each time somebody took an office after somebody else, it asks: was that the lawful heir, where did they come from, how old were they, who else had a claim?
+Goes through the successions that are on your map, and finds the people who inherited an office while they already held one in another state, the crowns that went to a foreigner, and the crises. For each time somebody took an office after somebody else, it asks: was that the lawful heir, where did they come from, how old were they, who else had a claim?
 
 **World** > **Succession risks...**. It needs [offices](offices.md) with at least two holders, one after the other, and holders with a [family](characters.md).
 
-![Successions and what was wrong with them](../pictures/succession-risks.jpg)
+![A prince who inherits a second crown](../pictures/succession-risks.jpg)
 
-1. Read the list, from the first year to the last. A succession without a warning is not in it.
+1. Read the list, from the first year to the last. Only the successions that **Look for** asks for are in it.
 2. A click on a succession shows the law and who was in line.
 3. **Succession law...** changes the law of its office. The list follows at once, and <kbd>Ctrl+Z</kbd> takes it back.
 
-**Look for** keeps only the **Foreign inheritances** or only the **Succession crises**. **Of age at**: whoever comes to office younger is a child. Without **Rulers only**, the other offices of one seat are looked at too.
+**Look for** starts with **Second offices**. The other choices are **Foreign inheritances and crises**, **Foreign inheritances** and **Succession crises**. **Of age at**: whoever comes to office younger is a child. With **Rulers only**, only those who took a throne are looked at, whatever they held before; without it, every office of one seat.
 
 **See succession** draws the holders in a family tree. **Offices...** opens the office.
 
@@ -18,7 +18,22 @@ Goes through the successions that are on your map, and finds those where a crown
 
 Each office is judged by its own [succession law](offices.md). Those that have none are judged by the law written after **Offices without a law**. **Change...** chooses another one; it is not saved with the map.
 
+## Second offices
+
+| Warning | What it means |
+|---|---|
+| Already a ruler | Whoever took office already ruled another state: two crowns met |
+| Already in office | They already held another office in another state |
+
+- Here a vassal and its overlord are two states: a duke who inherits the crown above him is listed.
+- Two offices in the same state are not listed.
+- Two offices that pass on together, from a father to his son for example, are not listed: nobody added an office to their own.
+- Someone who takes two offices in the same year, after two different people, is listed at both.
+- Somebody who joins a council is not listed, but a seat in a council that they already held counts.
+
 ## Foreign inheritances
+
+![Foreign inheritances and crises](../pictures/succession-crises.jpg)
 
 | Warning | What it means |
 |---|---|

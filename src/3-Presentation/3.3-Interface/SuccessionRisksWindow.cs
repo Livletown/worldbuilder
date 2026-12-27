@@ -1,8 +1,9 @@
 // SuccessionRisksWindow.cs (subset 3.3 Interface)
 //
 // WHAT: the "Succession risks" window (World menu, 0.85.0, the project owner's
-// request): the foreign inheritances and succession crises among the
-// successions that are on the map.
+// request): among the successions that are on the map, those of people who already
+// held an office in another state (shown first, his main use: 0.89.0), the
+// foreign inheritances and the succession crises.
 //   - at the top, which offices and warnings, and the law of the offices that
 //     have none of their own (SuccessionRisksWindowChoices.cs);
 //   - the list: one box per succession with a warning, each warning a line;
@@ -174,11 +175,13 @@ public sealed partial class SuccessionRisksWindow : Window
     // The sentence above the list.
     private void ShowCount(Question question)
     {
+        int second = found.FindAll(one => one.SecondOffices.Count > 0).Count;
         int foreign = found.FindAll(one => Has(one, foreign: true)).Count;
         int crises = found.FindAll(one => Has(one, foreign: false)).Count;
         countText.Text = found.Count == 0
             ? NothingToLookAt(question)
-            : CountWords.Of(found.Count, "succession") + " looked at: " + foreign + " with a foreign inheritance, " + crises + " with a crisis.";
+            : CountWords.Of(found.Count, "succession") + " looked at: " + second + " by someone who already held an office in another state, "
+                + foreign + " with a foreign inheritance, " + crises + " with a crisis.";
     }
 
     // Fills the list with the successions that have a warning of the kind wanted.

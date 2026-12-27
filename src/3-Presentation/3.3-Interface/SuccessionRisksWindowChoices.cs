@@ -22,13 +22,19 @@ namespace Worldbuilder.Presentation.Interface;
 public sealed partial class SuccessionRisksWindow
 {
     private const string KindsHelp =
-        "Foreign inheritances: whoever took office ruled or served in another realm, was married to a foreign ruler, or was of another dynasty; "
+        "Second offices: whoever took office already held an office in another state. A vassal and its overlord are two states here. "
+        + "Two offices in the same state are not listed, nor two offices that pass on together from one person to the next.\n"
+        + "Foreign inheritances: whoever took office ruled or served in another realm, was married to a foreign ruler, or was of another dynasty; "
         + "or the lawful heir or a rival ruled another realm. A state and its vassals are one realm.\n"
         + "Succession crises: no heir, an heir passed over, a child, a cousin or further away, two people with equal claims, a rival whom a slightly "
         + "different law would have chosen, or an empty throne.";
 
-    private readonly ComboBox kindBox = new ComboBox { ItemsSource = new[] { "Both", "Foreign inheritances", "Succession crises" }, SelectedIndex = 0, Width = 200 };
-    private readonly CheckBox rulersBox = new CheckBox { Content = "Rulers only", IsChecked = CheckChoices.Usual.RulersOnly };
+    private readonly ComboBox kindBox = new ComboBox
+    {
+        ItemsSource = new[] { "Second offices", "Foreign inheritances and crises", "Foreign inheritances", "Succession crises" }, SelectedIndex = 0, Width = 260,
+    };
+
+    private readonly CheckBox rulersBox = new CheckBox { Content = "Rulers only", IsChecked = false };  // a king who becomes a bishop abroad is found too
     private readonly NumericUpDown ageOfMajorityBox = new NumericUpDown
     {
         Minimum = 0, Maximum = 10000, Value = CheckChoices.Usual.AgeOfMajority, Increment = 1, FormatString = "0", Width = 110,
@@ -37,10 +43,16 @@ public sealed partial class SuccessionRisksWindow
     private readonly TextBlock usualLawText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
     private SuccessionLaw usualLaw = CheckChoices.Usual.UsualLaw;
 
-    /// <summary>The list "Look for": both (0), foreign inheritances (1), crises (2) (for tests).</summary>
+    /// <summary>The list "Look for": second offices (0), foreign inheritances and crises (1), foreign inheritances (2), crises (3) (for tests).</summary>
     internal ComboBox KindBox
     {
         get { return kindBox; }
+    }
+
+    /// <summary>The box "Rulers only" (for tests).</summary>
+    internal CheckBox RulersBox
+    {
+        get { return rulersBox; }
     }
 
     /// <summary>The box "Of age at" (for tests).</summary>
@@ -58,7 +70,9 @@ public sealed partial class SuccessionRisksWindow
     private List<SuccessionWarning> WarningsWanted(Succession one)
     {
         int kind = kindBox.SelectedIndex;
-        return new List<SuccessionWarning>(one.Warnings).FindAll(warning => kind == 0 || warning.IsForeign == (kind == 1));
+        return kind == 0
+            ? new List<SuccessionWarning>(one.SecondOffices)
+            : new List<SuccessionWarning>(one.Warnings).FindAll(warning => kind == 1 || warning.IsForeign == (kind == 2));
     }
 
     private Control MakeChoicesArea()
@@ -73,7 +87,7 @@ public sealed partial class SuccessionRisksWindow
         first.Children.Add(Line("Look for", kindBox, KindsHelp));
         first.Children.Add(Line("Of age at", ageOfMajorityBox, "Whoever comes to office younger is a child: someone must rule for them."));
         first.Children.Add(rulersBox);
-        ToolTip.SetTip(rulersBox, "Unticked: every office of one seat. In a council, nothing says who took whose seat.");
+        ToolTip.SetTip(rulersBox, "Ticked: only those who took a throne, whatever they held before. Unticked: every office of one seat. In a council, nothing says who took whose seat.");
         StackPanel second = Line("Offices without a law", usualLawText, "An office is judged by its own succession law. This one serves for the offices that have none.");
         second.Children.Insert(2, change);
 
