@@ -51,7 +51,7 @@ internal sealed partial class SvgCartographyWriter
     /// <summary>Writes the drawings into a date's layer.</summary>
     public void WriteOver()
     {
-        svg.Append("<g class=\"wb-drawings\" transform=\"").Append(SvgMapWriter.MapTransform(layout)).Append("\">\n");
+        svg.Append("<g class=\"wb-drawings\" transform=\"").Append(SvgMapWriter.MapTransform(layout)).Append('"').Append(ClipField).Append(">\n");
         if (copied)
         {
             svg.Append("<use xlink:href=\"#wb-drawings\"/>\n");
@@ -61,6 +61,17 @@ internal sealed partial class SvgCartographyWriter
             WriteDrawings();
         }
 
+        svg.Append("</g>\n");
+    }
+
+    /// <summary>Writes the title in a layer of its own, over every date.</summary>
+    /// <param name="title">The title.</param>
+    public void WriteTitle(PictureTitle title)
+    {
+        svg.Append("<g inkscape:groupmode=\"layer\" id=\"wb-title-layer\" inkscape:label=\"Title\" transform=\"")
+            .Append(SvgMapWriter.MapTransform(layout)).Append("\">\n");
+        WriteSymbols(new[] { title.Frame });
+        WriteText(title.Words);
         svg.Append("</g>\n");
     }
 
@@ -214,12 +225,23 @@ internal sealed partial class SvgCartographyWriter
     }
 
     // The fonts the texts use, inside the file (their free licence, the OFL, allows it).
-    private void WriteFonts(bool legendShown)
+    private void WriteFonts(bool legendShown, bool namesShown, PictureTitle? title)
     {
         HashSet<LetterStyle> used = new HashSet<LetterStyle>();
         if (legendShown)
         {
             used.Add(LetterStyle.Roman);  // LegendStyle.cs
+        }
+
+        if (title != null)
+        {
+            used.Add(title.Words.Style);
+        }
+
+        if (namesShown)
+        {
+            used.Add(LetterStyle.Roman);
+            used.Add(LetterStyle.Italic);
         }
 
         foreach (DrawnText text in sheet.Texts)
