@@ -37,8 +37,8 @@ Rivers that cut provinces can leave slivers. **Edit** > **Merge tiny provinces..
 2. **Show next** zooms to them, one after the other. Shift + click one to keep it. **Select them again** takes them all back.
 3. Click **Merge**.
 
-- Each one joins a neighbour, which keeps its name and its values: first one on the same side of a river, then the one with the longest shared border.
-- A province that touches no other, such as an islet, stays.
+- Each one joins a neighbour, which keeps its name and its values: first one on the same side of a river, then one that is not tiny, then the one with the longest shared border.
+- A province that touches no other, such as an islet, stays. An island made only of tiny provinces becomes one province.
 - One <kbd>Ctrl+Z</kbd> brings them all back.
 
 ## Fit to neighbours

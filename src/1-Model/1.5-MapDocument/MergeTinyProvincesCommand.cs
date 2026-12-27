@@ -4,8 +4,10 @@
 // provinces is merged with one of its neighbours, all in one undo step.
 // TinyProvinces.cs finds them; TinyProvinceMerge.cs chooses the neighbours.
 //
-// WHICH PROVINCE REMAINS: the largest of those that join keeps its ID, its
-// name and its values (BorderEraser.cs in 1.1), so the tiny ones disappear.
+// WHICH PROVINCE REMAINS: the neighbour keeps its ID, its name and its
+// values, even when it is smaller than the given one (a tiny province that
+// the user chose to keep). When only given provinces join, the largest of
+// them remains.
 //
 // WHY A FEATURE COMMAND, although no river changes: the choice of the
 // neighbour needs to know where the rivers run, and only a feature command
@@ -23,9 +25,6 @@ namespace Worldbuilder.Model.MapDocument;
 /// </summary>
 public sealed class MergeTinyProvincesCommand : IFeatureCommand
 {
-    /// <summary>The name of every such command, as the undo list shows it.</summary>
-    public const string CommandName = "Merge tiny provinces";
-
     private readonly List<string> provinceIds;
 
     /// <summary>Prepares the command.</summary>
@@ -44,7 +43,7 @@ public sealed class MergeTinyProvincesCommand : IFeatureCommand
     /// <inheritdoc/>
     public string Name
     {
-        get { return CommandName; }
+        get { return "Merge tiny provinces"; }
     }
 
     /// <summary>After Apply: how many provinces the map has less.</summary>
@@ -62,7 +61,7 @@ public sealed class MergeTinyProvincesCommand : IFeatureCommand
         List<string> existing = provinceIds.FindAll(map.HasProvince);
         TinyProvinces.SortBySize(map, existing);
         TinyProvinceMerge merge = new TinyProvinceMerge(map, features, existing);
-        AloneCount = merge.WithoutNeighbour.Count;
+        AloneCount = merge.AloneCount;
         if (existing.Count == 0)
         {
             return FeatureEdit.Refused("None of these provinces exists any more.");
@@ -74,7 +73,7 @@ public sealed class MergeTinyProvincesCommand : IFeatureCommand
         }
 
         int before = map.ProvinceCount;
-        ProvinceChanges changes = map.EraseBorders(merge.BordersToErase);
+        ProvinceChanges changes = map.EraseBorders(merge.BordersToErase, new HashSet<string>(existing, StringComparer.Ordinal));
         if (changes.WasRefused)
         {
             return FeatureEdit.Refused(changes.RefusalReason!);

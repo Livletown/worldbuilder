@@ -39,13 +39,18 @@ internal sealed class TinyProvinceMerge
 
     // The rivers that may run along borders: their lines, and what counts as "on" them.
     private readonly List<(IReadOnlyList<Position> Line, double Tolerance)> riverLines = new List<(IReadOnlyList<Position>, double)>();
+    private readonly Dictionary<string, double> lengths = new Dictionary<string, double>(StringComparer.Ordinal);
     private readonly Dictionary<string, bool> followsRiver = new Dictionary<string, bool>(StringComparer.Ordinal);
 
     // For each joined province the one it was joined to; a leader has no entry.
     private readonly Dictionary<string, string> leaderOf = new Dictionary<string, string>(StringComparer.Ordinal);
 
-    // The tiny provinces of each group that is not settled, by the group's leader.
-    private readonly Dictionary<string, List<string>> tinyMembers = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+    // The borders round each group that is not settled, by the group's leader,
+    // each with the province on the other side. Those that have come to lie
+    // inside the group are taken out in BestNeighbour, so that a large group
+    // of tiny provinces does not look at all its borders again at every join.
+    private readonly Dictionary<string, List<(string BorderId, string Other)>> bordersRound
+        = new Dictionary<string, List<(string BorderId, string Other)>>(StringComparer.Ordinal);
 
     /// <summary>Works out the joins.</summary>
     /// <param name="map">The map (not changed).</param>
@@ -66,7 +71,11 @@ internal sealed class TinyProvinceMerge
 
         foreach (string id in tinyIds)
         {
-            tinyMembers[id] = new List<string> { id };
+            bordersRound[id] = BordersOf(id);
+            if (bordersRound[id].Count == 0)
+            {
+                AloneCount++;
+            }
         }
 
         foreach (string id in tinyIds)
@@ -77,18 +86,14 @@ internal sealed class TinyProvinceMerge
         foreach (string id in tinyIds)
         {
             AddInnerBorders(id);
-            if (tinyMembers.TryGetValue(id, out List<string>? members) && members.Count == 1)
-            {
-                WithoutNeighbour.Add(id);
-            }
         }
     }
 
     /// <summary>The borders to erase: those inside the groups.</summary>
     public List<string> BordersToErase { get; } = new List<string>();
 
-    /// <summary>The tiny provinces that touch no other province: they stay.</summary>
-    public List<string> WithoutNeighbour { get; } = new List<string>();
+    /// <summary>How many of the tiny provinces touch no other province: they stay.</summary>
+    public int AloneCount { get; private set; }
 
     // Joins the group of a tiny province to neighbours until it holds a
     // province that is not tiny, or has no neighbour left. Each turn joins
@@ -111,21 +116,15 @@ internal sealed class TinyProvinceMerge
     private string? BestNeighbour(string leader)
     {
         Dictionary<string, SharedBorder> shared = new Dictionary<string, SharedBorder>(StringComparer.Ordinal);
-        foreach (string member in tinyMembers[leader])
+        List<(string BorderId, string Other)> borders = bordersRound[leader];
+        borders.RemoveAll(border => LeaderOf(border.Other) == leader);
+        foreach ((string borderId, string other) in borders)
         {
-            foreach ((string borderId, string other) in BordersOf(member))
-            {
-                string otherLeader = LeaderOf(other);
-                if (otherLeader == leader)
-                {
-                    continue;
-                }
-
-                double length = LengthOf(borderId);
-                double dryLength = FollowsRiver(borderId) ? 0 : length;
-                SharedBorder before = shared.GetValueOrDefault(otherLeader);
-                shared[otherLeader] = new SharedBorder(before.Length + length, before.DryLength + dryLength);
-            }
+            string otherLeader = LeaderOf(other);
+            double length = LengthOf(borderId);
+            double dryLength = FollowsRiver(borderId) ? 0 : length;
+            SharedBorder before = shared.GetValueOrDefault(otherLeader);
+            shared[otherLeader] = new SharedBorder(before.Length + length, before.DryLength + dryLength);
         }
 
         string? best = null;
@@ -172,10 +171,10 @@ internal sealed class TinyProvinceMerge
         leaderOf[leader] = otherLeader;
         if (!IsSettled(otherLeader))
         {
-            tinyMembers[otherLeader].AddRange(tinyMembers[leader]);
+            bordersRound[otherLeader].AddRange(bordersRound[leader]);
         }
 
-        tinyMembers.Remove(leader);
+        bordersRound.Remove(leader);
     }
 
     private string LeaderOf(string id)
@@ -184,6 +183,11 @@ internal sealed class TinyProvinceMerge
         while (leaderOf.TryGetValue(current, out string? next))
         {
             current = next;
+        }
+
+        if (current != id)
+        {
+            leaderOf[id] = current;  // a shortcut: the next question about this province is answered at once
         }
 
         return current;
@@ -225,8 +229,14 @@ internal sealed class TinyProvinceMerge
         return found;
     }
 
+    // The length of a border (remembered, like FollowsRiver below).
     private double LengthOf(string borderId)
     {
+        if (lengths.TryGetValue(borderId, out double known))
+        {
+            return known;
+        }
+
         List<Position> line = map.FullLine(map.GetBorder(borderId));
         double length = 0;
         for (int i = 0; i + 1 < line.Count; i++)
@@ -234,6 +244,7 @@ internal sealed class TinyProvinceMerge
             length += SegmentMath.Distance(line[i], line[i + 1]);
         }
 
+        lengths[borderId] = length;
         return length;
     }
 

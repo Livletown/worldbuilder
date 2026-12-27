@@ -45,6 +45,7 @@ public sealed class TinyProvincesWindow : Window
     private readonly Button mergeButton = new Button { Content = "Merge" };
     private List<string> found = new List<string>();
     private string? shownId;  // the province "Show next" showed last
+    private long changesAtResult;  // the map's change counter when the result was written
 
     /// <summary>Makes the window and selects the tiny provinces (show it with ToolWindows.ShowBeside).</summary>
     /// <param name="session">The open map's editing session.</param>
@@ -102,6 +103,7 @@ public sealed class TinyProvincesWindow : Window
         string result = session.MergeTinyProvinces(chosen);
         FindAgain();
         resultText.Text = result;  // after FindAgain, which may empty it
+        changesAtResult = session.Editor.ChangeCount;
     }
 
     /// <summary>Zooms to the next of the tiny provinces still selected, and to the first one after the last (what "Show next" does).</summary>
@@ -113,8 +115,16 @@ public sealed class TinyProvincesWindow : Window
             return;
         }
 
-        int next = shownId == null ? 0 : (chosen.IndexOf(shownId) + 1) % chosen.Count;
-        shownId = chosen[next];
+        // The place is counted in "found", which still holds a province the
+        // user has just taken out of the selection: the tour goes on after it.
+        int place = shownId == null ? -1 : found.IndexOf(shownId);
+        do
+        {
+            place = (place + 1) % found.Count;
+        }
+        while (!chosen.Contains(found[place]));
+
+        shownId = found[place];
         session.ShowProvince(shownId);
     }
 
@@ -133,7 +143,7 @@ public sealed class TinyProvincesWindow : Window
     private void FindAgain()
     {
         found = FindNow();
-        if (session.Editor.History.NextUndoName != MergeTinyProvincesCommand.CommandName)
+        if (session.Editor.ChangeCount != changesAtResult)
         {
             resultText.Text = "";  // the merge was undone, or something else was done since
         }
@@ -176,14 +186,14 @@ public sealed class TinyProvincesWindow : Window
         share.Children.Add(new TextBlock { Text = "Smaller than", VerticalAlignment = VerticalAlignment.Center });
         share.Children.Add(percentBox);
         share.Children.Add(InfoButton.Line("% of a typical province",
-            "The typical province is the one in the middle when all are sorted by area: half are smaller, half are larger."));
+            "The typical province is the one in the middle when all are sorted by area: half are smaller, half are larger. Slivers do not count for it."));
 
         StackPanel content = new StackPanel { Margin = new Thickness(16), Spacing = 10 };
         content.Children.Add(share);
         content.Children.Add(countText);
         content.Children.Add(InfoButton.Line("Shift+click a province on the map to keep it",
             "Only the tiny provinces that are selected are merged. Each one joins a neighbour, which keeps its name and its values. "
-            + "A neighbour on the same side of a river comes first, then the one with the longest shared border. "
+            + "A neighbour on the same side of a river comes first, then one that is not tiny, then the one with the longest shared border. "
             + "A province that touches no other, such as an islet, stays. One Undo brings them all back."));
         content.Children.Add(resultText);
 

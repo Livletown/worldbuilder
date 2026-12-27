@@ -51,6 +51,10 @@ public sealed partial class EditingSession
             message = result.WasDone
                 ? "Merged " + CountWords.Of(command.MergedCount, "province") + " into the neighbours."
                 : "Not merged: " + result.RefusalReason;
+            if (result.WasDone && command.AloneCount > 0)
+            {
+                message += " " + CountWords.Of(command.AloneCount, "province") + " stayed: no neighbour to join.";
+            }
         }
         catch (Exception problem)
         {

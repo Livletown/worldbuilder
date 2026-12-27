@@ -8,6 +8,7 @@
 // right without looking at each one.
 
 using System.Collections.Generic;
+using System.Diagnostics;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
@@ -51,11 +52,21 @@ public sealed class MergeTinyProvincesTests
         // Widths 1, 2, 27, 30 and 40.
         MapEditor editor = Land(Shapes.Line(1, 0, 1, 100), Shapes.Line(3, 0, 3, 100), Shapes.Line(30, 0, 30, 100), Shapes.Line(60, 0, 60, 100));
 
-        Assert.Equal(2700, TinyProvinces.TypicalArea(editor.Map), 6);
+        // The first, 1 % of the land, does not count for the typical size: 2, 27, 30, 40 are left.
+        Assert.Equal(3000, TinyProvinces.TypicalArea(editor.Map), 6);
         List<string> expected = new List<string> { ProvinceChecks.At(editor.Map, 0.5, 50).Id, ProvinceChecks.At(editor.Map, 2, 50).Id };
         Assert.Equal(expected, TinyProvinces.Find(editor.Map, 10));
         Assert.Empty(TinyProvinces.Find(editor.Map, 1));
         Assert.Empty(TinyProvinces.Find(new ProvinceMap(), 10));
+    }
+
+    [Fact]
+    public void Slivers_are_found_even_when_they_outnumber_the_real_provinces()
+    {
+        // Two halves, and three slivers between them.
+        MapEditor editor = Land(Shapes.Line(50, 0, 50, 100), Shapes.Line(50.4, 0, 50.4, 100), Shapes.Line(50.8, 0, 50.8, 100), Shapes.Line(51.2, 0, 51.2, 100));
+
+        Assert.Equal(3, TinyProvinces.Find(editor.Map, 2).Count);
     }
 
     [Fact]
@@ -125,6 +136,49 @@ public sealed class MergeTinyProvincesTests
         editor.Undo();  // one step for all four
         Assert.Equal(before, MapFingerprint.Of(editor.Map));
         Assert.Equal("gone", editor.Attributes.ValueOf("at-t", sliver)!.Text);
+    }
+
+    [Fact]
+    public void A_tiny_province_the_user_keeps_wins_over_a_larger_one_merged_into_it()
+    {
+        // Strips 1.8 and 1 wide beside each other; only the wider one is merged.
+        MapEditor editor = Land(Shapes.Line(1.8, 0, 1.8, 100), Shapes.Line(2.8, 0, 2.8, 100));
+        string merged = ProvinceChecks.At(editor.Map, 1, 50).Id;
+        string kept = ProvinceChecks.At(editor.Map, 2, 50).Id;
+
+        Assert.True(editor.Execute(new MergeTinyProvincesCommand(new[] { merged })).WasDone);
+
+        Assert.False(editor.Map.HasProvince(merged));
+        Assert.Equal(280, editor.Map.AreaOf(kept), 6);
+    }
+
+    [Fact]
+    public void An_island_of_hundreds_of_tiny_provinces_is_joined_quickly()
+    {
+        // 400 cells. The time limit is generous: the first version, which looked
+        // at every border again at each join, took about 4 seconds here.
+        ProvinceMap map = new ProvinceMap();
+        map.AddLine(Shapes.Line(0, 0, 20, 0, 20, 20, 0, 20, 0, 0), 0.01);
+        for (int i = 1; i < 20; i++)
+        {
+            map.AddLine(Shapes.Line(i, 0, i, 20), 0.01);
+            map.AddLine(Shapes.Line(0, i, 20, i), 0.01);
+        }
+
+        List<string> all = new List<string>();
+        foreach (Province province in map.Provinces)
+        {
+            all.Add(province.Id);
+        }
+
+        Assert.Equal(400, all.Count);
+        MapEditor editor = new MapEditor(map);
+        Stopwatch watch = Stopwatch.StartNew();
+        MergeTinyProvincesCommand command = new MergeTinyProvincesCommand(all);
+        Assert.True(editor.Execute(command).WasDone);
+        Assert.True(watch.Elapsed.TotalSeconds < 2, "took " + watch.Elapsed.TotalSeconds + " s");
+        Assert.Equal(399, command.MergedCount);
+        Assert.Equal(400, editor.Map.AreaOf(editor.Map.Provinces[0].Id), 6);
     }
 
     [Fact]

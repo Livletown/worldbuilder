@@ -20,7 +20,8 @@ something automatic. No change of the map file format.
 
 ## Why this way
 - "Typical" is the median area, so one huge ocean province changes nothing, and
-  the same number suits every map.
+  the same number suits every map. The smallest provinces, together under 2 % of the
+  land, do not count, else many slivers on a small map would hide each other.
 - The neighbour on the same side of a river comes first. A river drawn a little
   beside a border leaves a sliver between the two; the old border goes and the
   river becomes the border.
@@ -35,7 +36,16 @@ something automatic. No change of the map file format.
 
 ## What is not done
 - Islets that touch no other province stay: there is nothing to merge them with.
+  An island made only of tiny provinces becomes one province, perhaps still tiny.
 - Tiny holes without a province (water) are not filled.
+
+## Review
+A separate review read the change without knowing its reasons: 6 remarks, all
+fixed. The main ones: a tiny province the user chose to keep could lose its name
+to a larger sliver merged into it; "Show next" started again from the first after
+one was taken out of the selection; an island of hundreds of tiny provinces froze
+the window. It also checked 150 random maps with 3 rivers each: every map stayed
+correct, and one Undo gave back the same map.
 
 ## What to try in the app
 1. File > Demo map, tool River with "Cut provinces" ticked: draw along a border,

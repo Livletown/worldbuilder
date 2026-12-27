@@ -112,10 +112,11 @@ public sealed partial class ProvinceMap
     /// See BorderEraser.cs.
     /// </summary>
     /// <param name="borderIds">The borders; IDs that do not exist are ignored.</param>
+    /// <param name="givingWay">Provinces that never keep their ID when joined with one not in this set, even when larger; null for none.</param>
     /// <returns>What changed; refused (nothing changed) when none of the borders exists.</returns>
-    public ProvinceChanges EraseBorders(IEnumerable<string> borderIds)
+    public ProvinceChanges EraseBorders(IEnumerable<string> borderIds, IReadOnlySet<string>? givingWay = null)
     {
-        return BorderEraser.Erase(graph, store, borderIds);
+        return BorderEraser.Erase(graph, store, borderIds, givingWay);
     }
 
     /// <summary>

@@ -13,8 +13,9 @@
 // wrong for the next. The typical area is the MEDIAN: half of the provinces
 // are smaller, half are larger. Unlike the average, one huge province (an
 // ocean, a desert) does not change it.
-// It would only be misleading if about half of the provinces were slivers;
-// the user then raises the share, and sees what is found before merging.
+// The smallest provinces, which together cover less than 2 % of the land, are
+// left out before: on a small map a few rivers can leave more slivers than
+// there are real provinces, and the middle one would then be a sliver.
 
 using System;
 using System.Collections.Generic;
@@ -28,16 +29,25 @@ public static class TinyProvinces
     /// <summary>The share of the typical area proposed first, in percent.</summary>
     public const double UsualPercent = 2;
 
-    /// <summary>The area of the province in the middle, when all are sorted by area (the median).</summary>
+    // The smallest provinces that together cover less than this part of the land do not count for the typical area.
+    private const double LeftOutPart = 0.02;
+
+    /// <summary>
+    /// The area of the province in the middle, when all are sorted by area (the
+    /// median), without the very smallest ones (see the file header).
+    /// </summary>
     /// <param name="map">The map.</param>
     /// <returns>The area, in square map units; 0 for a map without provinces.</returns>
     public static double TypicalArea(ProvinceMap map)
     {
         ArgumentNullException.ThrowIfNull(map);
         List<double> areas = new List<double>();
+        double land = 0;
         foreach (Province province in map.Provinces)
         {
-            areas.Add(map.AreaOf(province.Id));
+            double area = map.AreaOf(province.Id);
+            areas.Add(area);
+            land += area;
         }
 
         if (areas.Count == 0)
@@ -46,7 +56,15 @@ public static class TinyProvinces
         }
 
         areas.Sort();
-        return areas[areas.Count / 2];
+        int leftOut = 0;
+        double leftOutArea = areas[0];
+        while (leftOutArea < land * LeftOutPart && leftOut < areas.Count - 1)
+        {
+            leftOut++;
+            leftOutArea += areas[leftOut];
+        }
+
+        return areas[leftOut + ((areas.Count - leftOut) / 2)];
     }
 
     /// <summary>

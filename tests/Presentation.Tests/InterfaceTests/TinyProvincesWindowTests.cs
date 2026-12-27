@@ -80,6 +80,33 @@ public sealed class TinyProvincesWindowTests
     }
 
     [AvaloniaFact]
+    public void Show_next_goes_on_after_a_province_taken_out_and_islets_are_explained()
+    {
+        MainWindow window = OpenWithSlivers();
+        EditingSession session = window.Session!;
+        // A third one, larger than the two slivers: an islet.
+        Assert.True(session.Editor.Execute(new DrawLineCommand(new Position[] { new(1200, 300), new(1250, 300), new(1250, 350), new(1200, 350), new(1200, 300) }, 0.1)).WasDone);
+        TinyProvincesWindow tiny = OpenFromMenu(window);
+        Assert.Equal("3 tiny provinces found, 3 selected on the map.", tiny.CountShown);
+        string first = session.Selection.Selected[0];
+        string second = session.Selection.Selected[1];
+        string islet = session.Selection.Selected[2];
+
+        tiny.ShowNext();
+        tiny.ShowNext();
+        session.Selection.SelectOnly(new[] { first, islet });  // the second, just shown, is kept
+        tiny.ShowNext();
+        MapView view = window.FindControl<MapView>("MapArea")!;
+        Assert.Equal(1225, view.Viewport.ToMap(new Position(view.Bounds.Width / 2, view.Bounds.Height / 2)).X, 3);
+
+        tiny.Merge();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Merged 1 province into the neighbours. 1 province stayed: no neighbour to join.", tiny.ResultShown);
+        Assert.True(session.Editor.Map.HasProvince(second));
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void Show_next_goes_round_the_provinces_and_the_share_can_be_changed()
     {
         MainWindow window = OpenWithSlivers();
@@ -109,6 +136,7 @@ public sealed class TinyProvincesWindowTests
         Dispatcher.UIThread.RunJobs();
         Assert.False(window.FindControl<MenuItem>("MergeTinyMenuItem")!.IsEnabled);
         tiny.Merge();
+        Dispatcher.UIThread.RunJobs();  // the refusal makes the window read the map again
         Assert.StartsWith("Not merged: ", tiny.ResultShown);
         Assert.Equal(4, window.Session.Editor.Map.ProvinceCount);
 
