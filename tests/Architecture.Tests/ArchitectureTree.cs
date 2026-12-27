@@ -50,6 +50,9 @@ public static class ArchitectureTree
     public const string InkDrawings = "Worldbuilder.Model.InkDrawings";
     public const string Examples = "Worldbuilder.Model.Examples";
     public const string SuccessionRisks = "Worldbuilder.Model.SuccessionRisks";
+    public const string Elections = "Worldbuilder.Model.Elections";
+    public const string ElectionRuns = "Worldbuilder.Model.ElectionRuns";
+    public const string MapElections = "Worldbuilder.Model.MapElections";
     public const string FormatAndVersions = "Worldbuilder.Storage.FormatAndVersions";
     public const string FilesAndSaving = "Worldbuilder.Storage.FilesAndSaving";
     public const string OldFileUpgrades = "Worldbuilder.Storage.OldFileUpgrades";
@@ -66,7 +69,7 @@ public static class ArchitectureTree
     public const string Settings = "Worldbuilder.AppHost.Settings";
 #pragma warning restore CS1591
 
-    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings, Examples, SuccessionRisks };
+    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings, Examples, SuccessionRisks, Elections, ElectionRuns, MapElections };
     private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving, OldFileUpgrades };
     private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export, ObjectLists, Music, Look, Wiki };
 
@@ -86,8 +89,9 @@ public static class ArchitectureTree
         // and 1.9 for the characters it keeps and changes through commands (format 1.13).
         // and 1.12 for the history texts it keeps and changes through commands (format 1.25),
         // and 1.13 for the folders of the lists (format 1.30),
-        // and 1.14 for the drawings of the Cartography layer (format 1.31).
-        new("1-Model/1.5-MapDocument", MapDocument, new[] { Geometry, TerrainStyles, Attributes, Time, Labels, Characters, Chronicle, ListFolders, Cartography }),
+        // and 1.14 for the drawings of the Cartography layer (format 1.31),
+        // and 1.18 for the countries of the election simulator (format 1.37).
+        new("1-Model/1.5-MapDocument", MapDocument, new[] { Geometry, TerrainStyles, Attributes, Time, Labels, Characters, Chronicle, ListFolders, Cartography, Elections }),
         // 1.6 (step 10d) splits a province; its command implements IMapCommand of 1.5.
         new("1-Model/1.6-Splitting", Splitting, new[] { Geometry, TerrainStyles, Attributes, Time, MapDocument }),
         // 1.7 (step 13) draws coasts with 1.5's DrawLineCommand and cuts
@@ -141,6 +145,17 @@ public static class ArchitectureTree
         // lines of succession of 1.10 against the states at a date (1.3, 1.4).
         // It changes nothing, so it needs no 1.5.
         new("1-Model/1.17-SuccessionRisks", SuccessionRisks, new[] { Geometry, Attributes, Time, Characters, Generators }),
+        // 1.18 (what is saved of the election simulator, format 1.37) uses IDs
+        // and ExtraFields (1.1) and colours (1.3). 1.5 holds it, so it must not
+        // use 1.5.
+        new("1-Model/1.18-Elections", Elections, new[] { Geometry, Attributes }),
+        // 1.19 (the simulation) reads 1.18 and takes its luck from the
+        // repeatable random numbers of 1.10. It changes nothing, so it needs no 1.5.
+        new("1-Model/1.19-ElectionRuns", ElectionRuns, new[] { Geometry, Attributes, Generators, Elections }),
+        // 1.20 joins the simulator and the map: the holders of offices, the
+        // timeline and the states' attributes made from an election, and people
+        // made from the map's provinces.
+        new("1-Model/1.20-MapElections", MapElections, new[] { Geometry, Attributes, Time, MapDocument, Characters, Generators, Parliaments, Chronicle, Elections, ElectionRuns }),
 
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),

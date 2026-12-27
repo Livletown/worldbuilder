@@ -18,7 +18,7 @@
 | Under the map | History text and timeline, hidden at first | `HistoryPanel*.cs`, `HistoryEditorBox*.cs`, `HistoryChronicleView.cs`, `Timeline*.cs` |
 | Status bar | What just happened, what is under the mouse, zoom | `MainWindow.axaml.cs`, `MainWindowNames.cs` |
 
-Windows beside the map (`ToolWindows.cs`: they never block it, one of each kind, they follow every change): States, Characters, Dynasties, Offices, Dates, Name lists, Family tree, Parliament, Settings, Wiki (`WikiWindow.cs`, `WikiPageView.cs`; the pages are read by 3.8). Their long details are cut into tabs by `SectionTabs.cs`; their lists are the `ObjectBrowser` of 3.5, described in `StateList.cs`, `CharacterList.cs`, `LineageList.cs`...; `*Open.cs` opens each one.
+Windows beside the map (`ToolWindows.cs`: they never block it, one of each kind, they follow every change): States, Characters, Dynasties, Offices, Dates, Name lists, Family tree, Parliament, Elections, Settings, Wiki (`WikiWindow.cs`, `WikiPageView.cs`; the pages are read by 3.8). Their long details are cut into tabs by `SectionTabs.cs`; their lists are the `ObjectBrowser` of 3.5, described in `StateList.cs`, `CharacterList.cs`, `LineageList.cs`...; `*Open.cs` opens each one.
 
 **Rules for something new.**
 - A command has one entry in a menu ("Find a command" searches the menus, `FindCommandWindow.cs`) and, when it has keys, one line in `Shortcuts.cs`; `MainWindowCommands.cs` joins the two. The user can change the keys (`SettingsWindowShortcuts.cs`).
@@ -34,5 +34,7 @@ Windows beside the map (`ToolWindows.cs`: they never block it, one of each kind,
 `NextHolderWindow*.cs` (Offices > Next holder...) shows the line of succession of an office and appoints the next holders; `FamilyTreeWindowSuccession.cs` (Offices > See succession) shows all its holders in the family tree window.
 
 `SuccessionRisksWindow*.cs` (World > Succession risks...) lists the second offices, foreign inheritances and succession crises that subset 1.17 finds among the successions of the map. `SuccessionLawWindow.cs` asks for the law of succession of one or several offices (format 1.36), with the boxes of `SuccessionLawBoxes.cs` (also in the Next holder window) and the words of `LawWords.cs`. `UndoKeys.cs` gives a window its Ctrl+Z.
+
+`Elections*.cs` (World > Elections..., the simulator of 1.18 and 1.19). `ElectionDesk.cs` holds the country shown, runs it again in the background after each change and tells the pages; it is testable without a window. `ElectionsWindow*.cs` has the country at the top, four pages at the left (what goes in: `ElectionsPeople*.cs`, `ElectionsParties.cs`, `ElectionsOffices*.cs`, `ElectionsChance.cs`) and the results at the right (what comes out: `ElectionsResults.cs`, `ElectionChart*.cs`, `OutcomeView.cs`, `SeatArc.cs`, `ShareBar.cs`), so that every change is seen at once. Who can vote is a board of blocks to drag (`VoterRuleBoard*.cs`, `RuleBlock.cs`). `CountryFromMapForm.cs` and `ResultsOnMapPanel.cs` go to and from the map (1.20).
 
 `EditingSession*.cs` connects one open map's editor (1.5), the tools (3.2) and the view: opening another map starts a new session. `App.axaml.cs` starts the app: `SplashWindow.cs`, then the main window.

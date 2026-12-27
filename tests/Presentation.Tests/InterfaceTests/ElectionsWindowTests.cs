@@ -1,0 +1,231 @@
+// ElectionsWindowTests.cs (tests of subset 3.3 Interface)
+//
+// WHAT: World > Elections: uses the window as a person would, with a real mouse
+// and keyboard sent through the window. The simulation itself is tested in
+// Model.Tests (ElectionTests).
+
+using System.Collections.Generic;
+using System.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Worldbuilder.Model.Elections;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Interface;
+using Worldbuilder.Presentation.Tests.WikiTests;
+using Xunit;
+
+namespace Worldbuilder.Presentation.Tests.InterfaceTests;
+
+/// <summary>Tests of the Elections window.</summary>
+public sealed class ElectionsWindowTests
+{
+    /// <summary>A click on a card adds a country that runs at once; Undo takes it away and the cards are back.</summary>
+    [AvaloniaFact]
+    public void A_card_adds_a_country_that_runs()
+    {
+        (MainWindow window, ElectionsWindow elections) = Open(null);
+        Button card = elections.GetVisualDescendants().OfType<Button>().First(button => Words(button).Contains("A century of reforms"));
+        Click(elections, Middle(card, elections));
+        ElectionsWikiPictures.Wait(elections);
+
+        Assert.NotNull(elections.Desk.Society);
+        Assert.NotNull(elections.Desk.History);
+        Assert.Single(window.Session!.Editor.Societies.Societies);
+        window.Session.Editor.Undo();
+        ElectionsWikiPictures.Wait(elections);
+        Assert.Null(elections.Desk.Society);
+        Assert.Contains(elections.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible && Words(button).Contains("Almost empty"));
+        window.Close();
+    }
+
+    /// <summary>A press and a move in a box of the table of parties sets a leaning, in one undo step.</summary>
+    [AvaloniaFact]
+    public void A_leaning_is_dragged()
+    {
+        (MainWindow window, ElectionsWindow elections) = Open(ReadySocieties.Make(3, "Valmere", 1900, 1950, 1));
+        elections.Pages.SelectedIndex = 1;
+        Dispatcher.UIThread.RunJobs();
+        LeaningCell cell = elections.GetVisualDescendants().OfType<LeaningCell>().First();
+        elections.MouseDown(Place(cell, cell.PlaceOf(0), elections), MouseButton.Left);
+        elections.MouseMove(Place(cell, cell.PlaceOf(1), elections));
+        elections.MouseMove(Place(cell, cell.PlaceOf(2), elections));
+        Assert.Empty(elections.Desk.Society!.Leanings.All);  // only shown until the button is let go
+        elections.MouseUp(Place(cell, cell.PlaceOf(2), elections), MouseButton.Left);
+        ElectionsWikiPictures.Wait(elections);
+
+        Assert.Equal(2, Assert.Single(elections.Desk.Society!.Leanings.All).Value);
+        window.Session!.Editor.Undo();
+        Assert.Empty(elections.Desk.Society!.Leanings.All);
+        window.Close();
+    }
+
+    /// <summary>A piece is dragged into the rule, chosen by a click on a value, moved, then dragged out.</summary>
+    [AvaloniaFact]
+    public void Blocks_are_dragged_into_the_rule_and_out_of_it()
+    {
+        (MainWindow window, ElectionsWindow elections) = Open(ReadySocieties.Make(3, "Valmere", 1900, 1950, 1));
+        elections.Height = 1200;
+        elections.Pages.SelectedIndex = 2;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(Rule(elections).Blocks);
+
+        // "None of..." into the rule, then "Place is..." into it.
+        Drag(elections, Middle(Board(elections).Pieces.Children[^1], elections), Middle(Board(elections).Hat, elections));
+        RuleGroup none = Assert.IsType<RuleGroup>(Assert.Single(Rule(elections).Blocks));
+        Assert.Equal(RuleGroupKind.None, none.Kind);
+        RuleBlock inner = Assert.IsType<RuleBlock>(Board(elections).Hat.Inside!.Children[0]);
+        Drag(elections, Middle(Board(elections).Pieces.Children[0], elections), Middle(inner, elections));
+        none = Assert.IsType<RuleGroup>(Assert.Single(Rule(elections).Blocks));
+        Assert.IsType<RuleIs>(Assert.Single(none.Blocks));
+
+        // A click on "Towns" chooses it.
+        Button towns = Board(elections).Hat.GetVisualDescendants().OfType<Button>().First(button => button.Content as string == "Towns");
+        Click(elections, Middle(towns, elections));
+        none = (RuleGroup)Rule(elections).Blocks[0];
+        Assert.Single(((RuleIs)none.Blocks[0]).ValueIds);
+
+        // The question is taken by its name and dropped far from the rule: it is removed.
+        TextBlock name = Board(elections).Hat.GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == "Place");
+        Drag(elections, Middle(name, elections), Middle(Board(elections).Pieces.Children[1], elections));
+        Assert.Empty(((RuleGroup)Rule(elections).Blocks[0]).Blocks);
+        window.Close();
+    }
+
+    /// <summary>A click on a piece, without dragging, adds it at the end.</summary>
+    [AvaloniaFact]
+    public void A_click_on_a_piece_adds_it()
+    {
+        (MainWindow window, ElectionsWindow elections) = Open(ReadySocieties.Make(3, "Valmere", 1900, 1950, 1));
+        elections.Height = 1200;
+        elections.Pages.SelectedIndex = 2;
+        Dispatcher.UIThread.RunJobs();
+        Click(elections, Middle(Board(elections).Pieces.Children[0], elections));
+        Assert.IsType<RuleIs>(Assert.Single(Rule(elections).Blocks));
+        window.Close();
+    }
+
+    /// <summary>A number typed, then a click on a button without Enter: both the number and the button count.</summary>
+    [AvaloniaFact]
+    public void Typing_then_clicking_a_button_keeps_both()
+    {
+        (MainWindow window, ElectionsWindow elections) = Open(ReadySocieties.Make(3, "Valmere", 1900, 1950, 1));
+        NumberField people = elections.GetVisualDescendants().OfType<NumberField>().First(field => field.Name == "People");
+        Click(elections, Middle(people, elections));
+        people.SelectAll();
+        elections.KeyTextInput("5,000,000");
+        Button add = elections.GetVisualDescendants().OfType<Button>().First(button => button.Content as string == "+ Add a trait");
+        int before = elections.Desk.Society!.Traits.Count;
+        Click(elections, Middle(add, elections));
+        ElectionsWikiPictures.Wait(elections);
+
+        Assert.Equal(5_000_000, elections.Desk.Society!.People);
+        Assert.Equal(before + 1, elections.Desk.Society!.Traits.Count);
+        window.Close();
+    }
+
+    /// <summary>A country that cannot run says why instead of showing old results.</summary>
+    [AvaloniaFact]
+    public void A_country_that_cannot_run_says_why()
+    {
+        Society society = ReadySocieties.Make(3, "Valmere", 1900, 1950, 1);
+        (MainWindow window, ElectionsWindow elections) = Open(society);
+        window.Session!.Editor.Execute(new PutSocietyCommand("Remove parties", society with { Parties = new List<Party>() }));
+        ElectionsWikiPictures.Wait(elections);
+        Assert.Null(elections.Desk.History);
+        Assert.NotEqual("", elections.Desk.Problem);
+        Assert.Contains(elections.Results.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && (text.Text ?? "").Contains(elections.Desk.Problem));
+        window.Close();
+    }
+
+    /// <summary>Numbers are read as people write them, in English or in French.</summary>
+    /// <param name="typed">What is typed.</param>
+    /// <param name="whole">Whether decimals are refused.</param>
+    /// <param name="expected">The number read.</param>
+    [Theory]
+    [InlineData("1,5", false, 1.5)]
+    [InlineData("1.5", false, 1.5)]
+    [InlineData("20,000,000", false, 20000000.0)]
+    [InlineData("20 000", true, 20000.0)]
+    [InlineData("20,000", true, 20000.0)]
+    [InlineData("12 %", false, 12.0)]
+    [InlineData("many", false, null)]
+    public void Numbers_are_read_as_people_write_them(string typed, bool whole, double? expected)
+    {
+        Assert.Equal(expected, NumberField.Read(typed, whole));
+    }
+
+    /// <summary>The steps of the years under the chart are round.</summary>
+    [Fact]
+    public void Steps_are_round()
+    {
+        Assert.Equal(20, ElectionChart.RoundStep(13), 9);
+        Assert.Equal(0.5, ElectionChart.RoundStep(0.3), 9);
+        Assert.Equal(100, ElectionChart.RoundStep(100), 9);
+    }
+
+    private static (MainWindow Window, ElectionsWindow Elections) Open(Society? society)
+    {
+        MainWindow window = WikiPictures.OpenWorld();
+        if (society != null)
+        {
+            window.Session!.Editor.Execute(new PutSocietyCommand("Add country", society));
+        }
+
+        window.FindControl<MenuItem>("ElectionsMenuItem")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        ElectionsWindow elections = window.OwnedWindows.OfType<ElectionsWindow>().Single();
+        ElectionsWikiPictures.Wait(elections);
+        return (window, elections);
+    }
+
+    private static VoterRuleBoard Board(ElectionsWindow elections)
+    {
+        return elections.Offices.Board!;
+    }
+
+    private static RuleGroup Rule(ElectionsWindow elections)
+    {
+        return elections.Desk.Society!.Elections[0].Laws[0].WhoVotes;
+    }
+
+    private static string Words(Visual root)
+    {
+        return string.Join(" ", root.GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text));
+    }
+
+    private static Point Middle(Control control, Window window)
+    {
+        return Place(control, new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window);
+    }
+
+    private static Point Place(Control control, Point at, Window window)
+    {
+        return control.TranslatePoint(at, window)!.Value;
+    }
+
+    private static void Click(Window window, Point at)
+    {
+        window.MouseMove(at);
+        window.MouseDown(at, MouseButton.Left);
+        window.MouseUp(at, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void Drag(Window window, Point from, Point to)
+    {
+        window.MouseMove(from);
+        window.MouseDown(from, MouseButton.Left);
+        for (int step = 1; step <= 5; step++)
+        {
+            window.MouseMove(from + ((to - from) * (step / 5.0)), RawInputModifiers.LeftMouseButton);
+        }
+
+        window.MouseUp(to, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+    }
+}

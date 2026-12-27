@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.36
+# Worldbuilder map file format, version 1.37
 
 A map is a JSON text, readable in any text editor (design decision 8). It is
 kept in one of three kinds of files (section 5): alone in a `.map.json` file,
@@ -42,6 +42,7 @@ Code: `src/2-Storage/2.1-FormatAndVersions/`.
 | `timeline` | object | Optional, since 1.26: the timeline's periods, events and rulers row (2.21). Written only when there is one. |
 | `viewMode` | true/false | Optional, since 1.27: `true` when the map was saved in view mode: it opens unchangeable (every map mode, date and window can still be looked at) until File > View mode is unticked. Written only when `true`; missing means `false`. Anything but `true` or `false` is a file problem. |
 | `listFolders` | list | Optional, since 1.30: the folders of the lists of objects (2.22). Written only when there is one. |
+| `societies` | list | Optional, since 1.37: the countries of the election simulator (2.23). Written only when there is one. |
 
 Coordinates: X grows to the right, Y grows **downwards** (like SVG).
 
@@ -795,6 +796,57 @@ owner's request). They only arrange the lists: the map does not change.
   is kept and not used.
 - Unknown fields inside a folder are kept.
 
+### 2.23 Countries of the election simulator (since 1.37)
+
+```json
+"societies": [ {
+  "id": "sy-1", "name": "Freeland", "state": "st-3", "start": 1900, "end": 2000, "cycleYears": 1,
+  "people": 20000000, "groupSize": 10000, "growth": 0.4,
+  "traits": [ { "id": "tr-1", "name": "Work", "change": "byChance",
+      "values": [ { "id": "tv-1", "name": "Workers", "colour": "#3a7bd5" }, { "id": "tv-2", "name": "Owners", "colour": "#d5533a" } ],
+      "starts": { "|tv-1": 80, "|tv-2": 20 }, "moves": { "|tv-1|tv-2": 0.5 }, "pull": 30 } ],
+  "parties": [ { "id": "pa-1", "name": "Greens", "colour": "#2e7d32", "from": 1970 } ],
+  "leanings": { "pa-1|": -0.5, "pa-1|tv-1": 1, "turnout|tv-2": 0.5 },
+  "turnout": 70, "swings": 3, "surprises": 3, "wearOfPower": 3, "localDifferences": 4,
+  "events": [ { "id": "ev-1", "year": 1986, "name": "Oil spill", "party": "pa-1", "strength": 2, "onlyTrait": "tr-1", "onlyValue": "tv-1" } ],
+  "institutes": 3, "pollSample": 1000, "pollSlant": 1.5,
+  "elections": [ { "id": "el-1", "name": "Parliament", "office": "fn-2", "governs": true,
+      "laws": [ { "termYears": 4, "system": "proportional", "seats": 300, "threshold": 5, "bonus": 25, "sharing": "byPeople",
+          "compulsory": false, "whoVotes": { "all": [ { "trait": "tr-1", "is": ["tv-1", "tv-2"] } ] } } ] } ],
+  "seed": 1, "rules": 1 } ]
+```
+What the election simulator needs (0.90.0). Its histories are NOT in the
+file: the same settings always give the same history. Only `id` and `name`
+are required (and `year` and `party` of an event); anything else missing
+takes the usual value, shown above for the plain numbers of a country.
+- `state` and `office` (optional): the state and the office (2.15) it is
+  about. IDs that name nothing are kept.
+- `people` are counted in groups of `groupSize`; `growth` is in percent a
+  year; one cycle lasts `cycleYears`.
+- A trait's `change`: `never`, `byChance` or `ages` (each value then lasts
+  `years`). `starts`: percent of the people, under `"given|value"`; `moves`:
+  percent moving in one cycle, under `"given|from|to"`. `given` is empty, or
+  a value of the trait named by `startsVaryWith` or `movesVaryWith`. `pull`
+  (0 to 100): how much people follow the crowd when they move. `attribute`
+  (optional): the attribute of the provinces the trait was taken from; its
+  values then have the IDs of that attribute's choices or groups.
+- `leanings`, from -3 to 3, under `"party|value"`; an empty value is
+  everybody, and `turnout` in the place of the party is the wish to vote.
+- A law without `from` holds from the start. `system`: `proportional`,
+  `proportionalWithBonus`, `districtsOneRound`, `districtsTwoRounds`,
+  `oneWinnerOneRound` or `oneWinnerTwoRounds`. `seatsByTrait`: the trait
+  whose values are the regions sharing the seats, `sharing`: `byPeople`,
+  `byVoters` or `same`.
+- `whoVotes`: a group, `{ "all": [...] }`, `{ "any": [...] }` or
+  `{ "none": [...] }`, of blocks: other groups, or
+  `{ "trait": ..., "is": [values] }` and `{ "trait": ..., "isNot": [values] }`.
+- `rules`: which rules of simulation the history follows, always 1 today. A
+  later app that simulates differently will write another number, so that an
+  old history never changes silently.
+- Unknown fields are kept everywhere except inside the blocks of `whoVotes`.
+  A country with an unknown word, an unknown kind of block or a higher
+  `rules` is kept whole and unchanged, and not shown.
+
 ### `cartography` (optional, format 1.31)
 
 The Cartography layer: drawings in old-map style laid over the map. They
@@ -852,7 +904,7 @@ layer was never used.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.36`), even after opening
+- An app always saves in its own version (today `1.37`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -959,11 +1011,13 @@ layer was never used.
   as an unknown field, unchanged, and shows the name alone.
   1.36 (0.87.0) adds the optional function `succession` (its law of
   succession); a 1.35 app keeps it as an unknown field, unchanged.
+  1.37 (0.90.0) adds the optional top-level `societies` (the election
+  simulator); a 1.36 app keeps them as an unknown field, unchanged.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.36) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.37) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists
@@ -972,7 +1026,7 @@ feature is removed or changed, the project owner chooses each time:
 - or KEEP the old data in the file unchanged while the app ignores it (not
   drawn, not used): the field is no longer read or checked, so it is kept
   as an unknown field. Not possible inside ring steps, number lists,
-  `background` or `borderStyles` entries, or the styled parts of history texts, where unknown fields are refused
+  `background` or `borderStyles` entries, the styled parts of history texts, or the blocks of `whoVotes`, where unknown fields are refused
   or dropped (see below), without a major version.
 
 Opening a file made by a NEWER app is not promised: a newer major version

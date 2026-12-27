@@ -18,6 +18,17 @@ namespace Worldbuilder.Storage.FormatAndVersions;
 internal sealed partial class JsonFieldReader
 {
     /// <summary>
+    /// Another reader of the same object, whose problems go to another list
+    /// (to try reading something before knowing if this app understands it).
+    /// </summary>
+    /// <param name="otherProblems">Where its problems are added.</param>
+    /// <returns>The new reader.</returns>
+    public JsonFieldReader WithProblems(List<string> otherProblems)
+    {
+        return new JsonFieldReader(source, Path, otherProblems);
+    }
+
+    /// <summary>
     /// The whole object this reader reads, as raw text on one line (to keep
     /// something made by a newer app version unchanged, step 7).
     /// </summary>

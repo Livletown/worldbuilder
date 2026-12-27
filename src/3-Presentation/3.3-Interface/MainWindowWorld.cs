@@ -155,4 +155,12 @@ public sealed partial class MainWindow
             SuccessionRisksWindow.Open(this, session, message => StatusText.Text = message);
         }
     }
+
+    private void OnElectionsClick(object? sender, RoutedEventArgs e)
+    {
+        if (session != null)
+        {
+            ElectionsWindow.Open(this, session, message => StatusText.Text = message);
+        }
+    }
 }
