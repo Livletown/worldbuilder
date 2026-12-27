@@ -93,10 +93,7 @@ public sealed class CharacterSelectionTests
     {
         WithWindow("karl", (editor, characters) =>
         {
-            ComboBox family = Boxes(characters)[0];
-            Assert.Equal(new[] { "Everyone", "No dynasty", "Capet (3 members)" }, family.ItemsSource!.Cast<string>());
-            family.SelectedIndex = 2;
-            Dispatcher.UIThread.RunJobs();
+            DynastyFilterTests.Tick(characters, "Capet (3 members)");
             Assert.Equal(new[] { "anna", "berta", "hugh", "odo" }, Shown(characters));  // Berta: a spouse
             Assert.Empty(Browser(characters).SelectedIds);  // Karl is hidden, so no longer selected
 
@@ -108,7 +105,7 @@ public sealed class CharacterSelectionTests
             // "+ Attribute": Faith is anything, then Catholic.
             CharactersWindowTests.Press(characters, "+ Attribute");
             Assert.Equal(new[] { "hugh", "odo" }, Shown(characters));
-            ComboBox value = Boxes(characters)[2];
+            ComboBox value = Boxes(characters)[1];
             Assert.Equal(new[] { "any value", "no value", "Pagan", "Catholic" }, value.ItemsSource!.Cast<string>());
             value.SelectedIndex = 3;
             Dispatcher.UIThread.RunJobs();
@@ -131,9 +128,7 @@ public sealed class CharacterSelectionTests
     {
         WithWindow(null, (editor, characters) =>
         {
-            ComboBox family = Boxes(characters)[0];
-            family.SelectedIndex = 1;  // no lineage
-            Dispatcher.UIThread.RunJobs();
+            DynastyFilterTests.Tick(characters, "No dynasty");
             Assert.Equal(new[] { "berta", "emil", "karl" }, Shown(characters));
             CheckBox spouses = characters.GetLogicalDescendants().OfType<CheckBox>().Single(box => box.Content as string == "With spouses");
             Assert.False(spouses.IsEnabled);
@@ -150,11 +145,12 @@ public sealed class CharacterSelectionTests
             Assert.Equal(new[] { "berta", "emil" }, Shown(characters));
 
             // The chosen lineage is removed: everyone is shown again. A removed attribute's condition goes.
-            family.SelectedIndex = 2;
+            DynastyFilterTests.Untick(characters, "No dynasty");
+            DynastyFilterTests.Tick(characters, "Capet (4 members)");
             CharactersWindowTests.Press(characters, "+ Attribute");
             editor.Execute(new RemoveLineageCommand("ln-capet"));
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(0, family.SelectedIndex);
+            Assert.False(DynastyFilterTests.Chooser(characters).IsUsed);
             Assert.Equal(new[] { "hugh", "odo" }, Shown(characters));
             editor.Execute(new RemoveCharacterAttributeCommand("at-faith"));
             Dispatcher.UIThread.RunJobs();
@@ -174,8 +170,7 @@ public sealed class CharacterSelectionTests
     {
         WithWindow(null, (editor, characters) =>
         {
-            Boxes(characters)[0].SelectedIndex = 1;  // no lineage: Berta, Emil, Karl
-            Dispatcher.UIThread.RunJobs();
+            DynastyFilterTests.Tick(characters, "No dynasty");  // Berta, Emil, Karl
             Click(characters, "karl", RawInputModifiers.None);
             editor.Execute(new ChangeCharacterCommand(editor.Characters.Find("karl")! with { LineageId = "ln-capet" }));
             Dispatcher.UIThread.RunJobs();
@@ -234,7 +229,7 @@ public sealed class CharacterSelectionTests
 
             // The first list of the line switches the attribute: Faith, Wealth, Nickname.
             CharactersWindowTests.Press(characters, "+ Attribute");
-            Boxes(characters)[1].SelectedIndex = 1;
+            Boxes(characters)[0].SelectedIndex = 1;
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(new[] { "karl", "odo" }, Shown(characters));
             CharactersWindowTests.FindBox(characters, "from").Text = "20";
@@ -244,16 +239,16 @@ public sealed class CharacterSelectionTests
             CharactersWindowTests.FindBox(characters, "to").Text = "20";
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(new[] { "odo" }, Shown(characters));
-            Boxes(characters)[1].SelectedIndex = 2;
+            Boxes(characters)[0].SelectedIndex = 2;
             Dispatcher.UIThread.RunJobs();
             CharactersWindowTests.FindBox(characters, "contains...").Text = "wise";
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(new[] { "karl" }, Shown(characters));
 
             // Hugh is Catholic from 1080 only.
-            Boxes(characters)[1].SelectedIndex = 0;
+            Boxes(characters)[0].SelectedIndex = 0;
             Dispatcher.UIThread.RunJobs();
-            Boxes(characters)[2].SelectedIndex = 3;
+            Boxes(characters)[1].SelectedIndex = 3;
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(new[] { "hugh" }, Shown(characters));
             editor.ShowDate("dt-1066");
@@ -271,7 +266,7 @@ public sealed class CharacterSelectionTests
             AttributeDefinition onlyPagan = AttributeDefinition.MakeCategory("at-faith", "Faith", new[] { new CategoryChoice("cc-pagan", "Pagan", new MapColour(1, 2, 3)) });
             Assert.True(editor.Execute(new ChangeCharacterAttributeCommand(onlyPagan)).WasDone);
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(0, Boxes(characters)[2].SelectedIndex);
+            Assert.Equal(0, Boxes(characters)[1].SelectedIndex);
             Assert.Equal(new[] { "odo" }, Shown(characters));
         });
     }
@@ -415,7 +410,7 @@ public sealed class CharacterSelectionTests
 
             // Hugh is Catholic from 1080: yes in 1090, no once the date is moved to 1010 (and renamed).
             CharactersWindowTests.Press(characters, "+ Attribute");
-            Boxes(characters)[2].SelectedIndex = 3;
+            Boxes(characters)[1].SelectedIndex = 3;
             CheckBox atDate = characters.GetLogicalDescendants().OfType<CheckBox>().Single(box => box.Content as string == "Only values at 1090");
             atDate.IsChecked = true;
             Dispatcher.UIThread.RunJobs();
@@ -465,7 +460,7 @@ public sealed class CharacterSelectionTests
     {
         WithWindow("odo", (editor, characters) =>
         {
-            Boxes(characters)[0].SelectedIndex = 2;
+            DynastyFilterTests.Tick(characters, "Capet (3 members)");
             Choose(AliveBox(characters), 2);
             CharactersWindowTests.FindBox(characters, "a year, such as 1066").Text = "1066";
             CharactersWindowTests.Press(characters, "+ Attribute");
@@ -477,7 +472,7 @@ public sealed class CharacterSelectionTests
 
     // Opens the Characters window on a small map: Odo and Berta, their
     // children Hugh and Anna, Anna's husband Emil, and his father Karl.
-    private static void WithWindow(string? startId, Action<MapEditor, CharactersWindow> test)
+    internal static void WithWindow(string? startId, Action<MapEditor, CharactersWindow> test)
     {
         MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
         try
@@ -525,7 +520,7 @@ public sealed class CharacterSelectionTests
             Assert.False(choices.IsExpanded);
             Assert.Equal("Group, sort and filter", choices.Header);
             choices.IsExpanded = true;
-            Boxes(characters)[0].SelectedIndex = 2;
+            DynastyFilterTests.Tick(characters, "Capet (3 members)");
             Dispatcher.UIThread.RunJobs();
             Assert.Equal("Group, sort and filter (filter on)", choices.Header);
 
@@ -545,30 +540,30 @@ public sealed class CharacterSelectionTests
         return ((MainWindow)characters.Owner!).Session!;
     }
 
-    private static ObjectBrowser Browser(CharactersWindow characters)
+    internal static ObjectBrowser Browser(CharactersWindow characters)
     {
         return characters.GetLogicalDescendants().OfType<ObjectBrowser>().Single();
     }
 
-    private static string[] Shown(CharactersWindow characters)
+    internal static string[] Shown(CharactersWindow characters)
     {
         return Browser(characters).ShownRows.Select(row => row.Id).ToArray();
     }
 
-    // The filter's drop-down lists: the family, then two per attribute line ("Alive" and the tags apart).
+    // The filter's drop-down lists: two per attribute line ("Alive" and the tags apart).
     private static List<ComboBox> Boxes(CharactersWindow characters)
     {
         return characters.GetLogicalDescendants().OfType<ObjectFilterPanel>().Single().GetLogicalDescendants().OfType<ComboBox>()
             .Where(box => box != AliveBox(characters) && box.ItemsSource?.Cast<string>().First() != "(all)").ToList();
     }
 
-    private static ComboBox AliveBox(CharactersWindow characters)
+    internal static ComboBox AliveBox(CharactersWindow characters)
     {
         return characters.GetLogicalDescendants().OfType<DateFilterLine>().Single().GetLogicalDescendants().OfType<ComboBox>().Single();
     }
 
     // A real mouse click on a person's row.
-    private static void Click(CharactersWindow characters, string id, RawInputModifiers keys)
+    internal static void Click(CharactersWindow characters, string id, RawInputModifiers keys)
     {
         ListBoxItem row = characters.GetVisualDescendants().OfType<ListBoxItem>().Single(item => (item.DataContext as ListEntry)?.Row?.Id == id);
         Point middle = row.TranslatePoint(new Point(20, row.Bounds.Height / 2), characters)!.Value;

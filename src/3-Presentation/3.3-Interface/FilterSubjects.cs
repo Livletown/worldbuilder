@@ -3,7 +3,7 @@
 // WHAT: what the common filter (ObjectFilterPanel.cs) can ask of each kind
 // of object, and which objects then stay (states: StateFilterSubject.cs):
 //   kind         tag   attributes        date
-//   characters   yes   theirs            alive at the date; also the family
+//   characters   yes   theirs            alive at the date; also the dynasties and the age
 //   lineages     yes   (they have none)  founded by the date
 //   states       yes   theirs            with provinces at the date
 //   groups, attributes: the tag only (nothing about them has a date)
@@ -26,17 +26,26 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>What the user chose in the filter, besides the tag (the panel looks at that one itself).</summary>
 public sealed record FilterChoices
 {
-    /// <summary>Keeps only the people of this lineage, or null.</summary>
-    public string? LineageId { get; init; }
+    /// <summary>Keeps the people of any of these lineages; empty for no limit.</summary>
+    public IReadOnlyList<string> LineageIds { get; init; } = new List<string>();
 
-    /// <summary>True to keep only the people without a lineage.</summary>
+    /// <summary>True to keep the people without a lineage (besides those of the lineages chosen).</summary>
     public bool NoLineage { get; init; }
 
-    /// <summary>True to also keep the spouses of the lineage's people.</summary>
+    /// <summary>True to also keep the spouses of the lineages' people.</summary>
     public bool WithSpouses { get; init; }
 
     /// <summary>The number asked for in the date line, or null for no limit.</summary>
     public double? Date { get; init; }
+
+    /// <summary>The lowest age wanted (included), or null.</summary>
+    public double? YoungestAge { get; init; }
+
+    /// <summary>The highest age wanted (included), or null.</summary>
+    public double? OldestAge { get; init; }
+
+    /// <summary>The number at which ages are counted, or null when no date is known: the two ages are then no limit.</summary>
+    public double? AgesAt { get; init; }
 
     /// <summary>The conditions on attributes; all must be met.</summary>
     public IReadOnlyList<AttributeCondition> Conditions { get; init; } = new List<AttributeCondition>();
@@ -44,18 +53,24 @@ public sealed record FilterChoices
     /// <summary>The number at which attribute values are read, or null for any value ever held.</summary>
     public double? ValuesAt { get; init; }
 
+    /// <summary>True when an age is asked for, and ages can be told.</summary>
+    public bool LimitsAge
+    {
+        get { return AgesAt != null && (YoungestAge != null || OldestAge != null); }
+    }
+
     /// <summary>True when nothing is asked.</summary>
     public bool KeepsAll
     {
-        get { return LineageId == null && !NoLineage && Date == null && Conditions.Count == 0; }
+        get { return LineageIds.Count == 0 && !NoLineage && Date == null && !LimitsAge && Conditions.Count == 0; }
     }
 }
 
 /// <summary>One kind of object for the filter (see the file header).</summary>
 public interface IFilterSubject
 {
-    /// <summary>True when the "Family" list makes sense.</summary>
-    bool HasFamilies { get; }
+    /// <summary>True for people: they can be asked for by dynasty and by age.</summary>
+    bool ArePeople { get; }
 
     /// <summary>The words before the date's list, for example "Alive"; "" for no date line.</summary>
     string DateLabel { get; }
@@ -69,7 +84,7 @@ public interface IFilterSubject
     /// <summary>The tags in use, as they come.</summary>
     IEnumerable<string> Tags { get; }
 
-    /// <summary>Words added to the count when a date is chosen, for example "ages at "; "" for none.</summary>
+    /// <summary>Words added to the count when a date or an age is chosen, for example "ages at "; "" for none.</summary>
     string CountNote { get; }
 
     /// <summary>The objects that stay.</summary>
@@ -92,7 +107,7 @@ public sealed class CharacterFilterSubject : IFilterSubject
     }
 
     /// <inheritdoc />
-    public bool HasFamilies => true;
+    public bool ArePeople => true;
 
     /// <inheritdoc />
     public string DateLabel => "Alive";
@@ -127,10 +142,13 @@ public sealed class CharacterFilterSubject : IFilterSubject
         ArgumentNullException.ThrowIfNull(choices);
         CharacterFilter filter = new CharacterFilter
         {
-            LineageId = choices.LineageId,
+            LineageIds = choices.LineageIds,
             NoLineage = choices.NoLineage,
             WithSpouses = choices.WithSpouses,
             AliveAt = choices.Date,
+            YoungestAge = choices.YoungestAge,
+            OldestAge = choices.OldestAge,
+            AgesAt = choices.AgesAt,
             Conditions = choices.Conditions,
             At = choices.ValuesAt,
         };
@@ -152,7 +170,7 @@ public sealed class LineageFilterSubject : IFilterSubject
     }
 
     /// <inheritdoc />
-    public bool HasFamilies => false;
+    public bool ArePeople => false;
 
     /// <inheritdoc />
     public string DateLabel => "Founded by";
@@ -212,7 +230,7 @@ public sealed class TagFilterSubject : IFilterSubject
     }
 
     /// <inheritdoc />
-    public bool HasFamilies => false;
+    public bool ArePeople => false;
 
     /// <inheritdoc />
     public string DateLabel => "";
