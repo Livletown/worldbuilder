@@ -6,7 +6,8 @@
 //   - FindOpen: the family tree window already open for this map, if any;
 //   - ShowPerson and ShowHouse: the open window asked again for a person
 //     or a lineage switches to the family tree or the house view and is
-//     drawn around them ("Back" returns to what was shown before);
+//     shows them: a person is added to the tree already drawn when a
+//     family tie leads to them (GoToPerson);
 //   - FollowDateShown: the ages are given at the date shown in the main
 //     window, which can now change while the tree is open, so the tree is
 //     drawn again then. (Changes of the characters are followed since the
@@ -30,7 +31,7 @@ public sealed partial class FamilyTreeWindow
         return ToolWindows.FindOpen<FamilyTreeWindow>(main, w => w.session == session);
     }
 
-    /// <summary>Shows the family tree (not the house view) drawn around a person.</summary>
+    /// <summary>Shows the family tree (not the house view) with a person selected.</summary>
     /// <param name="characterId">The person; nothing happens when they are not in the map.</param>
     public void ShowPerson(string characterId)
     {
@@ -41,10 +42,15 @@ public sealed partial class FamilyTreeWindow
 
         if (ShowingHouses)
         {
+            if (StartId.Length == 0)
+            {
+                SelectedId = characterId;  // no tree of people yet: it starts from this person
+            }
+
             SwitchMode();  // to the family tree, around the person shown before
         }
 
-        CentreOn(characterId);
+        GoToPerson(characterId);
     }
 
     /// <summary>Shows the house view drawn around a lineage.</summary>

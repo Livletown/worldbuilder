@@ -204,7 +204,7 @@ public sealed class LineagesWindowTests
             Assert.Equal("ln-valois", tree.HouseFocusId);
             CharactersWindowTests.Press(tree, "People");
             Assert.False(tree.ShowingHouses);
-            Assert.Equal("ch-philip", tree.FocusId);
+            Assert.Equal("ch-philip", tree.SelectedId);
             tree.Close();
             Dispatcher.UIThread.RunJobs();
         }

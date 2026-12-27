@@ -87,7 +87,7 @@ public sealed class ToolWindowsTests
             _ = FamilyTreeWindow.ShowAsync(window, session, "ch-hugh");
             Dispatcher.UIThread.RunJobs();
             FamilyTreeWindow tree = Assert.IsType<FamilyTreeWindow>(Assert.Single(window.OwnedWindows));
-            Assert.Equal("ch-hugh", tree.FocusId);
+            Assert.Equal("ch-hugh", tree.SelectedId);
 
             // The house view asked for: the same window shows it.
             _ = FamilyTreeWindow.ShowHousesAsync(window, session, "ln-a");
@@ -96,12 +96,12 @@ public sealed class ToolWindowsTests
             Assert.True(tree.ShowingHouses);
             Assert.Equal("ln-a", tree.HouseFocusId);
 
-            // Another person asked for: back to the family tree, around Odo.
+            // Another person asked for: back to the family tree, on Odo.
             _ = FamilyTreeWindow.ShowAsync(window, session, "ch-odo");
             Dispatcher.UIThread.RunJobs();
             Assert.Same(tree, Assert.Single(window.OwnedWindows));
             Assert.False(tree.ShowingHouses);
-            Assert.Equal("ch-odo", tree.FocusId);
+            Assert.Equal("ch-odo", tree.SelectedId);
         }
         finally
         {

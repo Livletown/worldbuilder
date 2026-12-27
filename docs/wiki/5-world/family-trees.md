@@ -9,12 +9,33 @@ Two trees in one window: people, and dynasties.
 | People | **World** > **Family tree...** (<kbd>F7</kbd>) | A person, their ancestors, spouses and descendants |
 | Dynasties | **World** > **Dynasty tree...** | The dynasties a dynasty comes from, and its branches |
 
-- Click someone: the tree is drawn round them. **Back** returns to the one before.
-- **Go to...** searches a person or a dynasty.
-- **Generations above** and **below**, in the tree of people, set how many generations are drawn.
-- Ctrl + wheel, or the buttons with a magnifying glass: zoom.
-- When a date is shown on the map, the tree gives the ages at that date.
+## The tree of people grows
 
-A very large family does not fit in one tree: the window then says that some people are left out.
+It starts around one person. Then nobody leaves unless you ask:
+
+| You do | You get |
+|---|---|
+| Click the + on a person | Their other relatives: parents, brothers and sisters, spouses, children |
+| Click the - on a person | The people reached through them are hidden |
+| Click a person | They are selected: their frame and their lines are stronger |
+| Double-click a person | Their [character sheet](characters.md), beside the tree |
+| **Go to...** | The person chosen is added, with the relatives in between. With no family tie, a new tree starts |
+| **Start from here** | A new tree around the person selected |
+| **Back** | The tree before the last of these |
+
+- **Generations above** and **below** set how many generations are drawn at the start.
+- When a date is shown on the map, the tree gives the ages at that date.
+- A tree holds up to 1,000 people. The window says when some are left out.
+
+In the tree of dynasties, click a dynasty: the tree is drawn round it. **Back** returns to the one before.
+
+## Move about, in both trees
+
+| You do | You get |
+|---|---|
+| Wheel | Zoom, round the mouse |
+| Drag with the wheel button, or from an empty place | Moves the view |
+| The buttons with a magnifying glass | Zoom |
+| The button with a frame | The whole tree |
 
 [All pages](../README.md)
