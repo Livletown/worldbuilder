@@ -61,4 +61,20 @@ public sealed class KinshipTests
         Assert.Null(Shared("a2", "b2", 2));
         Assert.Equal(3, Shared("a2", "b2", 3));
     }
+
+    [Theory]
+    [InlineData("root", "a2", true)]   // a forebear
+    [InlineData("a", "b", true)]       // brothers
+    [InlineData("a", "b2", true)]      // a great-uncle
+    [InlineData("a1", "b1", false)]    // first cousins
+    [InlineData("a1", "b2", false)]    // cousins one generation apart
+    [InlineData("a", "stranger", false)]
+    public void Close_kin_are_forebears_siblings_and_uncles(string first, string second, bool close)
+    {
+        CharacterBook book = Book();
+        Dictionary<string, int> one = Kinship.AncestorsOf(book, first, int.MaxValue);
+        Dictionary<string, int> other = Kinship.AncestorsOf(book, second, int.MaxValue);
+        Assert.Equal(close, Kinship.AreCloseKin(one, other));
+        Assert.Equal(close, Kinship.AreCloseKin(other, one));
+    }
 }

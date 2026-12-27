@@ -2,12 +2,8 @@
 //
 // WHAT: another part of the FamilySetGenerator class ("partial class": one
 // class written in several files to keep each file short): the founding
-// couple, lineage, name and character values of each family.
-//
-// THE NAME OF A FAMILY: a lineage name from the name list its founder would
-// use (the list of the family's culture, else the default one), that no
-// lineage of the map bears yet. When the list has none left, the family is
-// named after its founder ("House of Aldric"), and a note says so.
+// couple, lineage and character values of each NEW family (the families of
+// chosen ancestors: FamilySetAncestors.cs). Names: LineageNamer.cs.
 //
 // THE FIRST WEDDINGS are spread over half the span of the marriage ages
 // (inferred): all on the same day would look odd, but families that begin
@@ -27,14 +23,11 @@ public sealed partial class FamilySetGenerator
     // Step 1 of FamilySetGenerator.cs: one founding couple for each family.
     private List<Couple> MakeFoundingCouples()
     {
-        HashSet<string> namesTaken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (Lineage lineage in book.Lineages)
-        {
-            namesTaken.Add(lineage.Name);
-        }
-
+        LineageNamer namer = new LineageNamer(request, random);
         List<Couple> couples = new List<Couple>();
-        int count = Math.Clamp(request.Families, FamilySetRequest.FewestFamilies, FamilySetRequest.MostFamilies);
+        List<Lineage> lineages = new List<Lineage>();
+        int count = Math.Clamp(request.Families, 0, FamilySetRequest.MostFamilies - families.Count);  // beside the ancestors' families
+        int coloursUsed = families.Count;  // the ancestors' new dynasties took the first ones (AncestorCouples.cs)
         int spread = (settings.MarriageAgeMax - settings.MarriageAgeMin) / 2;
         Sex founderSex = request.Rule == LineageRule.Mother ? Sex.Female : Sex.Male;
         Sex spouseSex = founderSex == Sex.Male ? Sex.Female : Sex.Male;
@@ -43,9 +36,8 @@ public sealed partial class FamilySetGenerator
             double married = request.Start + random.Between(0, spread);
             string lineageId = StableIds.NewLineageId();
             List<CharacterValue> values = DrawValues();
-            valuesByLineage[lineageId] = values;
             Character founder = people.MakeGrownUp(book, founderSex, married, null, values);
-            Lineage lineage = new Lineage(lineageId, LineageNameFor(founder, namesTaken), ColourOf(index))
+            Lineage lineage = new Lineage(lineageId, namer.NameFor(book, founder, BirthOf(founder)), LineageNamer.ColourOf(request.Colours, coloursUsed + index))
             {
                 Label = request.Label,
                 Rule = request.Rule,
@@ -53,17 +45,17 @@ public sealed partial class FamilySetGenerator
             };
             founder = founder with { LineageId = lineageId };
             Character spouse = people.MakeGrownUp(book, spouseSex, married, null, values);
-            families.Add(new FamilyOfSet(lineage, founder.Id));
+            BeginFamily(new FamilyOfSet(lineage, founder.Id, true), values);
+            lineages.Add(lineage);
             Add(founder);
             Add(spouse);
             couples.Add(AddMarriage(founder, spouse, married, out _));
         }
 
         // The lineages join the book first: the founders name them.
-        List<Lineage> lineages = new List<Lineage>();
-        foreach (FamilyOfSet family in families)
+        if (namer.Note.Length > 0)
         {
-            lineages.Add(family.Lineage);
+            people.AddNote(namer.Note);
         }
 
         book = book.WithMany(new List<Character>(), new List<Marriage>(), lineages);
@@ -91,58 +83,5 @@ public sealed partial class FamilySetGenerator
         }
 
         return values;
-    }
-
-    // A lineage name nobody bears yet (see the file header); it is then taken.
-    private string LineageNameFor(Character founder, HashSet<string> namesTaken)
-    {
-        NameListPick pick = request.PickedList != null
-            ? NameListChoice.PickedByHand(request.PickedList)
-            : NameListChoice.ForCharacter(request.Names, book, founder, BirthOf(founder));
-        List<string> free = new List<string>();
-        if (pick.List != null)
-        {
-            foreach (string listed in pick.List.Names(NameKind.LineageName))
-            {
-                if (!namesTaken.Contains(listed))
-                {
-                    free.Add(listed);
-                }
-            }
-        }
-
-        string name;
-        if (free.Count > 0)
-        {
-            name = free[random.NextBelow(free.Count)];
-        }
-        else
-        {
-            people.AddNote(pick.List == null
-                ? "The families have no name of their own: " + pick.Reason
-                : "Some families are named after their founder: their name list has no unused dynasty name.");
-            string first = founder.Name.Length > 0 ? founder.Name : "the founder";
-            if (request.Label.Length > 0)
-            {
-                first = "of " + first;  // "House of Aldric", but "Aldric" alone when no word stands before it
-            }
-
-            name = first;
-            for (int number = 2; namesTaken.Contains(name); number++)
-            {
-                name = first + " (" + number.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")";
-            }
-        }
-
-        namesTaken.Add(name);
-        return name;
-    }
-
-    // The colour of the family founded at this place in the order.
-    private MapColour ColourOf(int index)
-    {
-        return request.Colours.Count > 0
-            ? request.Colours[index % request.Colours.Count]
-            : CharacterColours.Of("family " + index.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 }

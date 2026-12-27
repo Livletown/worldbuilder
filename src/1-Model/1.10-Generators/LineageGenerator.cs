@@ -25,14 +25,18 @@
 //   3. a grown-up child marries at the "share who marry": a new spouse of
 //      the other sex, of a marriage age too, with the spouse lineage
 //      picked in the window (none by default); the couple then has
-//      children in the next generation (LineageGeneratorPeople.cs).
+//      children in the next generation (LineageGeneratorPeople.cs). When
+//      the user ticked families of the map, a share of the spouses are
+//      their unmarried members instead (MapSpouses.cs).
 // Each person is made by PersonMaker.cs.
-// Every person made gets the founder's character values (culture,
+// Every person made, except those who belong to a family of the map that
+// was married into (MapSpouses.cs), gets the founder's character values (culture,
 // religion...) as they were at the founder's birth (inferred from spec
 // 5.2 "the couple's culture value"), so names come from the same list.
 //
 // REPEATABLE: all chances come from SeededRandom, always drawn in the same
-// order, so the same seed, numbers, founder and lists make the same family
+// order, so the same seed, numbers, founder and lists make the same family (with
+// families ticked: also the same ticks and the same unmarried people)
 // (only the people's IDs differ). People locked in the preview are taken
 // from the previous try instead of being drawn (GeneratedFamily.Expand).
 //
@@ -88,6 +92,19 @@ public sealed record LineageRequest
     /// <summary>The lineage given to every new spouse, or null for none.</summary>
     public string? SpouseLineageId { get; init; }
 
+    /// <summary>The lineage IDs of the families of the map whose unmarried members may be chosen as spouses (none: every spouse is new).</summary>
+    public IReadOnlyCollection<string> FamilyIds { get; init; } = new List<string>();
+
+    /// <summary>Of the people who marry, how many look for a spouse in FamilyIds, in % (0 to 100).</summary>
+    public int FamiliesPercent { get; init; } = 50;
+
+    /// <summary>
+    /// Relatives who share an ancestor at most so many generations back may
+    /// not marry (Kinship.cs): 2 avoids first cousins, 3 second cousins too.
+    /// Closer relatives never marry (Kinship.AreCloseKin).
+    /// </summary>
+    public int AvoidedKinship { get; init; } = 1;
+
     /// <summary>The name list picked by hand for everyone made, or null to choose it for each person (NameListChoice).</summary>
     public NameList? PickedList { get; init; }
 
@@ -115,6 +132,11 @@ public sealed partial class LineageGenerator
     private readonly PersonMaker people;
     private CharacterBook book;
     private List<CharacterValue> startingValues = new List<CharacterValue>();
+    private string? founderLineageId;
+    private readonly MapSpouses mapSpouses;
+
+    // The people of the map who marry in this run, with their slots.
+    private readonly List<(string Slot, Character Person)> joined = new List<(string Slot, Character Person)>();
 
     private LineageGenerator(LineageRequest request)
     {
@@ -123,7 +145,8 @@ public sealed partial class LineageGenerator
         random = new SeededRandom(request.Seed);
         kept = request.Previous == null ? new HashSet<string>() : GeneratedFamily.Expand(request.Locked);
         book = request.Book;
-        people = new PersonMaker(settings, random, request.Names, request.PickedList, request.ShownNumber, lineageId => startingValues);
+        people = new PersonMaker(settings, random, request.Names, request.PickedList, request.ShownNumber, child => ValuesOf(child.LineageId));
+        mapSpouses = new MapSpouses(book, settings, random, request.FamilyIds, request.FamiliesPercent, request.AvoidedKinship, ReservedPeople());
     }
 
     /// <summary>Makes a family (see the file header).</summary>
@@ -145,6 +168,7 @@ public sealed partial class LineageGenerator
     {
         Character founder = book.Find(request.FounderId)
             ?? throw new ArgumentException("The founder is no longer in the map.", nameof(request));
+        founderLineageId = founder.LineageId;
         Couple? root = MakeRootCouple(founder);
         AddBatchToBook();
         List<Couple> current = new List<Couple>();
@@ -165,7 +189,12 @@ public sealed partial class LineageGenerator
             current = next;
         }
 
-        return new GeneratedFamily(request.Seed, settings, founder.Id, made, madeMarriages, book, people.Note);
+        if (mapSpouses.Note.Length > 0)
+        {
+            people.AddNote(mapSpouses.Note);
+        }
+
+        return new GeneratedFamily(request.Seed, settings, founder.Id, made, joined, madeMarriages, book, people.Note);
     }
 
     // The founder and their spouse: the latest marriage without a divorce,
@@ -175,21 +204,8 @@ public sealed partial class LineageGenerator
     {
         double founderBirth = founder.Birth.Number ?? request.FounderBirthIfUnknown;
         double founderDeath = founder.Death.Number ?? founderBirth + settings.LifespanMax;
-        // The latest by its wedding number; a marriage without one counts as
-        // the earliest; between equal numbers, the one entered last wins.
-        Marriage? existing = null;
-        foreach (Marriage marriage in book.MarriagesOf(founder.Id))
-        {
-            double married = marriage.Married.Number ?? double.NegativeInfinity;
-            double latest = existing?.Married.Number ?? double.NegativeInfinity;
-            if (marriage.Divorced.IsUnknown && (existing == null || married >= latest))
-            {
-                existing = marriage;
-            }
-        }
-
-        Character? partner = existing == null ? null : book.Find(existing.OtherThan(founder.Id));
-        startingValues = StartingValues(founder, partner, founderBirth);
+        (Marriage? existing, Character? partner) = AncestorCouples.LatestMarriage(book, founder);
+        startingValues = MapSpouses.ValuesAt(book, founder, partner, founderBirth);
         if (existing != null && partner != null)
         {
             double partnerBirth = partner.Birth.Number ?? founderBirth;
@@ -207,21 +223,28 @@ public sealed partial class LineageGenerator
         return MakeSpouse("", founder, founderBirth, founderDeath, 0, mustMarry: true);
     }
 
-    // The founder's (else the spouse's) character values at the founder's
-    // birth, as values "from the start", given to every person made.
-    private List<CharacterValue> StartingValues(Character founder, Character? partner, double at)
+    // The founder never marries their own descendant, and a locked spouse is
+    // not given to somebody else.
+    private HashSet<string> ReservedPeople()
     {
-        List<CharacterValue> values = new List<CharacterValue>();
-        foreach (AttributeDefinition attribute in book.CharacterAttributes)
+        HashSet<string> reserved = new HashSet<string>(StringComparer.Ordinal) { request.FounderId };
+        foreach (string slot in kept)
         {
-            AttributeValue? value = founder.ValueAt(attribute.Id, at) ?? partner?.ValueAt(attribute.Id, at);
-            if (value != null)
+            Character? person = request.Previous?.InSlot(slot);
+            if (person != null)
             {
-                values.Add(new CharacterValue(attribute.Id, null, value));
+                reserved.Add(person.Id);
             }
         }
 
-        return values;
+        return reserved;
+    }
+
+    // The values of the people made: those of the family they belong to when
+    // it was married into, else the founder's.
+    private IReadOnlyList<CharacterValue> ValuesOf(string? lineageId)
+    {
+        return mapSpouses.ValuesOf(lineageId) ?? startingValues;
     }
 
     // The people made since the last call join the book, so that the next

@@ -10,11 +10,13 @@
 //      one gets, at random, one of the people of the other sex who also
 //      look, are not taken yet, and fit (see below);
 //   3. whoever looked and found nobody, and whoever did not look, marries
-//      someone new from outside, as in the lineage generator.
+//      from outside, as in the lineage generator: a member of the families
+//      of the map that the user ticked (MapSpouses.cs), or someone new.
 //
 // WHO FITS: another family; no shared ancestor within the generations
-// avoided (Kinship.cs); and one year when both have a marriage age between
-// the two numbers of the settings and are both alive.
+// avoided (Kinship.cs), and never an uncle or a forebear; and one year when
+// both have a marriage age between the two numbers of the settings and are
+// both alive.
 //
 // WHY NOT THE BEST POSSIBLE MATCHING: taking people one after the other can
 // leave two people alone who would have fitted with other partners. An
@@ -24,11 +26,16 @@
 //
 // WHY ONLY WITHIN ONE GENERATION: the families advance one generation at a
 // time, so the next generation is not born yet when this one marries. Cousins
-// can therefore marry, but never an uncle and a niece.
+// can therefore marry, but never an uncle and a niece. (With ancestors
+// chosen in the map it is different: FamilySetTimeline.cs.)
 //
 // WHY ONLY ANOTHER FAMILY: two families marrying is what the user asks for.
 // Cousins can still marry when they are allowed to: the children of two
 // sisters belong to the families of their two fathers.
+//
+// "MIX THE ANCESTORS" (FamilySetAncestors.cs): of those who fit, the ones who
+// bring the most other founding couples are tried first; two branches of one
+// family may then marry too, when they descend from different ancestors.
 
 using System;
 using System.Collections.Generic;
@@ -40,6 +47,7 @@ namespace Worldbuilder.Model.Generators;
 /// <summary>Makes several families that marry into each other (see FamilySetGenerator.cs).</summary>
 public sealed partial class FamilySetGenerator
 {
+    private readonly Dictionary<string, Dictionary<string, int>> ancestorsKnown = new Dictionary<string, Dictionary<string, int>>(StringComparer.Ordinal);
     private int foundNobody;  // how many grown-ups looked in another family in vain, for the note
 
     // Marries the children of one generation; returns the new couples, eldest child first.
@@ -68,7 +76,11 @@ public sealed partial class FamilySetGenerator
         MarryBetweenFamilies(looking, couples, outside);
         foreach (Character child in outside)
         {
-            MarryOutside(child, couples);
+            Couple? couple = MarryOutside(child);
+            if (couple != null)
+            {
+                couples.Add(couple);
+            }
         }
 
         return couples;
@@ -86,55 +98,77 @@ public sealed partial class FamilySetGenerator
 
         order.Sort((a, b) => a.Person.Birth.Number == b.Person.Birth.Number ? a.Place.CompareTo(b.Place) : BirthOf(a.Person).CompareTo(BirthOf(b.Person)));
 
-        // Everyone's ancestors are listed once: comparing two lists is then quick.
-        Dictionary<string, Dictionary<string, int>> ancestors = new Dictionary<string, Dictionary<string, int>>(StringComparer.Ordinal);
-        foreach (Character person in looking)
-        {
-            ancestors[person.Id] = Kinship.AncestorsOf(book, person.Id, settings.Generations + 1);
-        }
-
-        HashSet<string> taken = new HashSet<string>(StringComparer.Ordinal);
+        List<Character> waiting = new List<Character>();
         foreach ((Character person, int _) in order)
         {
-            if (taken.Contains(person.Id))
+            waiting.Add(person);
+        }
+
+        foreach ((Character person, int _) in order)
+        {
+            if (!waiting.Contains(person))
             {
-                continue;
+                continue;  // already chosen by someone older
             }
 
-            Character? spouse = FindSpouse(person, order, taken, ancestors);
+            Character? spouse = FindSpouse(person, waiting);
             if (spouse == null)
             {
                 outside.Add(person);
-                if (DeathOf(person) - BirthOf(person) > settings.MarriageAgeMin)
-                {
-                    foundNobody++;  // a child who died young was not really looking
-                }
-
+                CountFoundNobody(person);
                 continue;
             }
 
-            taken.Add(person.Id);
-            taken.Add(spouse.Id);
-            (int earliest, int latest) = WeddingYears(person, spouse);
-            double married = Math.Max(BirthOf(person), BirthOf(spouse)) + random.Between(earliest, latest);
-            couples.Add(AddMarriage(person, spouse, married, out Marriage marriage));
-            between.Add(new MarriageBetweenFamilies(marriage, Kinship.SharedAncestor(ancestors[person.Id], ancestors[spouse.Id])));
+            // Those who found nobody stay in the list: they fit nobody younger
+            // either, but taking them out would change the families of older seeds.
+            waiting.Remove(person);
+            waiting.Remove(spouse);
+            couples.Add(MarryBetween(person, spouse));
         }
     }
 
-    // One of the people who fit, at random, or null.
-    private Character? FindSpouse(Character person, List<(Character Person, int Place)> order, HashSet<string> taken,
-        Dictionary<string, Dictionary<string, int>> ancestors)
+    private void CountFoundNobody(Character person)
+    {
+        if (DeathOf(person) - BirthOf(person) > settings.MarriageAgeMin)
+        {
+            foundNobody++;  // a child who died young was not really looking
+        }
+    }
+
+    // The wedding of two members of different families.
+    private Couple MarryBetween(Character person, Character spouse)
+    {
+        (int earliest, int latest) = YearsFor(person, spouse);
+        double married = Math.Max(BirthOf(person), BirthOf(spouse)) + random.Between(earliest, latest);
+        Couple couple = AddMarriage(person, spouse, married, out Marriage marriage);
+        between.Add(new MarriageBetweenFamilies(marriage, Kinship.SharedAncestor(AncestorsOf(person), AncestorsOf(spouse))));
+        return couple;
+    }
+
+    // Everyone's ancestors are listed once: comparing two lists is then quick.
+    private Dictionary<string, int> AncestorsOf(Character person)
+    {
+        if (!ancestorsKnown.TryGetValue(person.Id, out Dictionary<string, int>? found))
+        {
+            found = Kinship.AncestorsOf(book, person, int.MaxValue);
+            ancestorsKnown[person.Id] = found;
+        }
+
+        return found;
+    }
+
+    // One of the others who fit, at random, or null.
+    private Character? FindSpouse(Character person, List<Character> others)
     {
         List<Character> candidates = new List<Character>();
-        foreach ((Character other, int _) in order)
+        foreach (Character other in others)
         {
-            if (other.Sex == person.Sex || other.LineageId == person.LineageId || taken.Contains(other.Id))
+            if (other.Sex == person.Sex || !MayBringTogether(person, other))
             {
                 continue;
             }
 
-            (int earliest, int latest) = WeddingYears(person, other);
+            (int earliest, int latest) = YearsFor(person, other);
             if (earliest <= latest)
             {
                 candidates.Add(other);
@@ -142,45 +176,73 @@ public sealed partial class FamilySetGenerator
         }
 
         // Kinship is slower to check than ages, so it is checked only on the person drawn.
-        while (candidates.Count > 0)
+        foreach (List<Character> group in InOrderOfMixing(person, candidates))
         {
-            int drawn = random.NextBelow(candidates.Count);
-            Character candidate = candidates[drawn];
-            if (!Kinship.AreRelated(ancestors[person.Id], ancestors[candidate.Id], Math.Max(1, request.AvoidedKinship)))
+            while (group.Count > 0)
             {
-                return candidate;
-            }
+                int drawn = random.NextBelow(group.Count);
+                Character candidate = group[drawn];
+                if (!Kinship.AreRelated(AncestorsOf(person), AncestorsOf(candidate), Math.Max(1, request.AvoidedKinship))
+                    && !Kinship.AreCloseKin(AncestorsOf(person), AncestorsOf(candidate)))
+                {
+                    return candidate;
+                }
 
-            candidates.RemoveAt(drawn);
+                group.RemoveAt(drawn);
+            }
         }
 
         return null;
     }
 
-    // The years, counted from the younger one's birth, when two people can
-    // marry; the first is above the second when there is none.
-    private (int Earliest, int Latest) WeddingYears(Character one, Character other)
+    // Members of two families, or, when the ancestors are mixed, two members
+    // of the same family of whom one descends from an ancestor the other has not.
+    private bool MayBringTogether(Character person, Character other)
     {
-        double youngerBirth = Math.Max(BirthOf(one), BirthOf(other));
-        double elderBirth = Math.Min(BirthOf(one), BirthOf(other));
-        double firstDeath = Math.Min(DeathOf(one), DeathOf(other));
-        double last = Math.Min(elderBirth + settings.MarriageAgeMax, firstDeath - 1);  // both live at least a year after the wedding
-        return (settings.MarriageAgeMin, (int)Math.Floor(last - youngerBirth));
+        return familyOf[other.Id] != familyOf[person.Id]
+            || (request.MixAncestors && FounderBitsOf(person) != FounderBitsOf(other));
     }
 
-    // Point 3 of the file header: a new spouse from outside, who belongs to no
-    // family but has the same values (culture...), as in the lineage generator.
-    private void MarryOutside(Character child, List<Couple> couples)
+    // The years, counted from the younger one's birth, when two people can
+    // marry; the first is above the second when there is none.
+    private (int Earliest, int Latest) YearsFor(Character one, Character other)
     {
-        double married = BirthOf(child) + random.Between(settings.MarriageAgeMin, settings.MarriageAgeMax);
-        if (married >= DeathOf(child))
+        return WeddingYears.Between(settings, BirthOf(one), DeathOf(one), BirthOf(other), DeathOf(other));
+    }
+
+    // Point 3 of the file header; null for someone who dies before marrying.
+    private Couple? MarryOutside(Character child)
+    {
+        (Character Spouse, double Married)? match = mapSpouses.Find(book, child, BirthOf(child), DeathOf(child));
+        if (match != null)
         {
-            return;  // died before the age of marrying
+            return JoinFromMap(child, match.Value.Spouse, match.Value.Married);
         }
 
-        Sex spouseSex = child.Sex == Sex.Male ? Sex.Female : Sex.Male;
-        Character spouse = people.MakeGrownUp(book, spouseSex, married, null, ValuesOf(child.LineageId));
+        double married = BirthOf(child) + random.Between(settings.MarriageAgeMin, settings.MarriageAgeMax);
+        return married < DeathOf(child) ? MarryNewPerson(child, married) : null;
+    }
+
+    // A new spouse, who has the same values (culture...) as in the lineage generator.
+    private Couple MarryNewPerson(Character member, double married)
+    {
+        Sex spouseSex = member.Sex == Sex.Female ? Sex.Male : Sex.Female;
+        IReadOnlyList<CharacterValue> values = mapSpouses.ValuesOf(member.LineageId) ?? valuesOfFamily[familyOf[member.Id]];
+        Character spouse = people.MakeGrownUp(book, spouseSex, married, request.SpouseLineageId, values);
         Add(spouse);
-        couples.Add(AddMarriage(child, spouse, married, out _));
+        return AddMarriage(member, spouse, married, out _);
+    }
+
+    // A spouse who is in the map already: only the marriage is new.
+    private Couple JoinFromMap(Character member, Character spouse, double married)
+    {
+        joined.Add(spouse);
+        int family = familyOf[member.Id];
+        if (!families.Exists(other => other.Lineage?.Id == spouse.LineageId))
+        {
+            mapSpouses.RememberValues(spouse, married, valuesOfFamily[family]);
+        }
+
+        return AddMarriage(member, spouse, married, out _);
     }
 }
