@@ -14,7 +14,7 @@ The first office of a state is its **Head of state**: whoever holds it is the ru
 
 1. Type the name of an office and press Enter.
 2. **Seats**: how many people may hold it at once. 2 for co-rulers, 40 for a council. Press **Save**.
-3. **Add holder...** chooses a person among those alive then.
+3. **Add holders...** chooses one or several people. With one seat, several people follow each other by age: each one starts where the one before ends.
 4. Type the first and the last year. The last year is not counted: who leaves in 1050 is followed by who starts in 1050.
 5. Press **Save** on that line: a number typed but not saved is lost.
 
@@ -61,7 +61,7 @@ The rules are those of the table below. **Next holder...** starts from the law, 
 
 The new person is a child of the holder when the dates allow it, else a distant relative of the same dynasty. In an election among everyone, they have no family.
 
-A holder still in office has no successor: give them a last year or a year of death first. The first holder of all is chosen with **Add holder...**.
+A holder still in office has no successor: give them a last year or a year of death first. The first holder of all is chosen with **Add holders...**.
 
 ## See the succession
 

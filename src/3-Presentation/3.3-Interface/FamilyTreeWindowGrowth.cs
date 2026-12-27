@@ -172,7 +172,7 @@ public sealed partial class FamilyTreeWindow
         // before is selected again, and brought back when out of sight.
         Redraw();
         Select(selectedBefore);
-        if (drawnPeople?.CentreOf(selectedBefore) is Point centre && !new Rect(scroller.Bounds.Size).Contains(PlaceOf(centre)))
+        if (drawnPeople?.CentreOf(selectedBefore) is Point centre && !new Rect(viewer.ViewSize).Contains(viewer.PlaceOf(centre)))
         {
             ShowInTheMiddle(selectedBefore);
         }
@@ -198,7 +198,7 @@ public sealed partial class FamilyTreeWindow
     private void RedrawPeople()
     {
         CharacterBook book = session.Editor.Characters;
-        Point? oldPlace = drawnPeople?.CentreOf(SelectedId) is Point centre ? PlaceOf(centre) : null;
+        Point? oldPlace = drawnPeople?.CentreOf(SelectedId) is Point centre ? viewer.PlaceOf(centre) : null;
         Grown = Build(growth);
         if (!Grown.Shows(SelectedId) && Grown.Tree.Boxes.Count > 0)
         {
@@ -210,12 +210,12 @@ public sealed partial class FamilyTreeWindow
         FamilyTreeActions actions = new FamilyTreeActions(Select, OpenSheet, OpenPerson, FoldPerson);
         drawnPeople = new FamilyTreeDrawing(book, Grown, shown?.Order, actions, session.PortraitOf,
             growth.OfficeId == null ? null : SuccessionFamilies.MarksOf(book, growth.OfficeId));
-        ShowDrawing(drawnPeople.Canvas);  // FamilyTreeWindowZoom.cs
+        viewer.ShowDrawing(drawnPeople.Canvas);
         Select(SelectedId);
         WriteTexts(book.Find(StartId), shown);
         if (oldPlace != null && drawnPeople.CentreOf(SelectedId) is Point newCentre)
         {
-            ShowAt(newCentre, oldPlace.Value);  // FamilyTreeWindowMove.cs
+            viewer.ShowAt(newCentre, oldPlace.Value);
         }
         else
         {
@@ -251,7 +251,7 @@ public sealed partial class FamilyTreeWindow
     {
         if (drawnPeople?.CentreOf(characterId) is Point centre)
         {
-            ShowAt(centre, MiddleOfView);
+            viewer.ShowAt(centre, viewer.MiddleOfView);
         }
     }
 

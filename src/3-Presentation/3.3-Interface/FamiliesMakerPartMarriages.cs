@@ -1,6 +1,6 @@
-// GenerateFamiliesWindowMarriages.cs (subset 3.3 Interface)
+// FamiliesMakerPartMarriages.cs (subset 3.3 Interface)
 //
-// WHAT: another part of the GenerateFamiliesWindow class ("partial class"):
+// WHAT: another part of the FamiliesMakerPart class ("partial class"):
 // "Marriages", the second part of the choices: who marries whom.
 //   - between the families generated: the share of the people marrying who
 //     look there (0 % = separate families, 100 % = as tangled as possible),
@@ -19,8 +19,8 @@ using Worldbuilder.Model.Generators;
 
 namespace Worldbuilder.Presentation.Interface;
 
-/// <summary>Who marries whom, in the Generate families window (see the file header).</summary>
-public sealed partial class GenerateFamiliesWindow
+/// <summary>Who marries whom, in "Generate people" (see the file header).</summary>
+internal sealed partial class FamiliesMakerPart
 {
     private readonly MapFamilyPicker mapFamilies;
     private readonly TextBox betweenBox = new TextBox { PlaceholderText = "Who marry into another family (%)", Width = 70 };
@@ -66,14 +66,9 @@ public sealed partial class GenerateFamiliesWindow
     }
 
     // All the choices of the window, or null with the problem when a box holds a wrong number.
-    private FamilySetRequest? ReadRequest(long seed, out string? problem)
+    private FamilySetRequest? ReadRequest(SharedChoices shared, long seed, out string? problem)
     {
-        LineageSettings? settings = numbers.ReadSettings(out problem);
-        if (settings == null)
-        {
-            return null;
-        }
-
+        problem = null;
         int most = FamilySetRequest.MostFamilies;
         int? count = ReadWhole(familiesBox, 0, most, ref problem);
         int? between = ReadWhole(betweenBox, 0, 100, ref problem);
@@ -92,7 +87,7 @@ public sealed partial class GenerateFamiliesWindow
         }
 
         CharacterBook book = session.Editor.Characters;
-        return new FamilySetRequest(book, settings, seed, session.Names.Library)
+        return new FamilySetRequest(book, shared.Numbers, seed, session.Names.Library)
         {
             AncestorIds = new List<string>(ancestorIds),
             AncestorBirthIfUnknown = born.Value,
@@ -105,7 +100,7 @@ public sealed partial class GenerateFamiliesWindow
             AvoidedKinship = kinship.AvoidedKinship,
             SpouseLineageId = spouseLineageIds[spouseLineage.SelectedIndex],
             Rule = ruleChoice.SelectedIndex == 1 ? LineageRule.Mother : LineageRule.Father,
-            Label = (labelBox.Text ?? "").Trim(),
+            Label = shared.HouseLabel,
             Values = ReadValues(),
             Colours = LineagesWindow.NewColours(book, count.Value + ancestorIds.Count),
             PickedList = session.Names.PickedList,

@@ -4,7 +4,7 @@
 // the main window without blocking it, the table counts the holders, the
 // name search and the years narrow it, the "Holder" title sorts it by
 // name, "Generate all dates" with "until death" dates every reign in one
-// undo step, "Add holder..." offers the
+// undo step, "Add holders..." offers the
 // people alive when the new holder starts, and the window follows an undo made outside it. A picture
 // of it is saved for people (artifacts/visual-tests/functions-window.png).
 
@@ -147,7 +147,7 @@ public sealed class FunctionsWindowTests
         }
     }
 
-    // "Add holder..." offers the people alive when the new king starts (0.56.0).
+    // "Add holders..." offers the people alive when the new king starts (0.56.0).
     [AvaloniaFact]
     public void A_new_holder_is_chosen_among_the_people_alive_then()
     {
@@ -164,7 +164,7 @@ public sealed class FunctionsWindowTests
             Dispatcher.UIThread.RunJobs();
 
             // The last king dies in 2005: his successor starts then, and only the heir is alive.
-            CharactersWindowTests.Press(functions, "Add holder...");
+            CharactersWindowTests.Press(functions, "Add holders...");
             CharacterChooserWindow chooser = Assert.IsType<CharacterChooserWindow>(Assert.Single(functions.OwnedWindows));
             Assert.Equal("Who holds King from 2005?", chooser.Title);
             ObjectBrowser browser = Browser(chooser);
@@ -188,8 +188,8 @@ public sealed class FunctionsWindowTests
             Assert.Contains(CharactersWindowTests.Texts(chooser), text => text.EndsWith("ages at 2005"));
             CharactersWindowTests.Press(chooser, "Clear");
 
-            // One row at a time here, although there is a filter.
-            Assert.DoesNotContain(Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(chooser), item => item is Button button && ButtonWords.Of(button) == "Select all shown");
+            // Several people may be chosen at once (0.91.0).
+            Assert.Contains(Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(chooser), item => item is Button button && ButtonWords.Of(button) == "Select all shown");
 
             browser.Reload("ch-heir");
             CharactersWindowTests.Press(chooser, "Choose");
@@ -218,7 +218,7 @@ public sealed class FunctionsWindowTests
             FunctionsWindow functions = FunctionsWindow.Open(window, window.Session!, "st-a", "Arles", "fn-peer", message => { });
             Dispatcher.UIThread.RunJobs();
 
-            CharactersWindowTests.Press(functions, "Add holder...");
+            CharactersWindowTests.Press(functions, "Add holders...");
             CharacterChooserWindow chooser = Assert.IsType<CharacterChooserWindow>(Assert.Single(functions.OwnedWindows));
             Assert.Equal("Who holds Peer?", chooser.Title);
             Assert.Equal(100, Browser(chooser).ShownRows.Count);
@@ -228,7 +228,7 @@ public sealed class FunctionsWindowTests
 
             editor.ShowDate("dt-1500");
             Dispatcher.UIThread.RunJobs();
-            CharactersWindowTests.Press(functions, "Add holder...");
+            CharactersWindowTests.Press(functions, "Add holders...");
             chooser = Assert.IsType<CharacterChooserWindow>(Assert.Single(functions.OwnedWindows));
             Assert.Equal("Who holds Peer from 1500?", chooser.Title);
             Assert.Equal(51, Browser(chooser).ShownRows.Count);  // rulers 50 to 100 die after 1500

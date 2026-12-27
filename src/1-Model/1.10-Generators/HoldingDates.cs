@@ -163,6 +163,38 @@ public static class HoldingDates
         return LastYearOf(book, ordered[ordered.Count - 1]) ?? shown;
     }
 
+    /// <summary>
+    /// Where the holdings of several new holders, added at once, start. For an office with one
+    /// seat they follow each other by age: each one starts where the one before ends.
+    /// Example: three kings who die in 1050, 1071 and 1090, added to an empty office at the date 1000: 1000, 1050, 1071.
+    /// </summary>
+    /// <param name="book">The book.</param>
+    /// <param name="functionId">The function's ID.</param>
+    /// <param name="shown">The number of the date shown on the map, or null.</param>
+    /// <param name="characterIds">The new holders.</param>
+    /// <returns>Each holder with their start (null: no start).</returns>
+    public static List<(string CharacterId, double? Start)> StartsForNewHolders(CharacterBook book, string functionId, double? shown, IReadOnlyList<string> characterIds)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(characterIds);
+        double? start = StartForNewHolder(book, functionId, shown);
+        bool chain = book.FindFunction(functionId)?.Seats == 1;
+        List<string> ordered = new List<string>(characterIds);
+        if (chain)
+        {
+            ordered.Sort((a, b) => Comparer<double?>.Default.Compare(book.Find(a)?.Birth.Number, book.Find(b)?.Birth.Number));
+        }
+
+        List<(string CharacterId, double? Start)> starts = new List<(string CharacterId, double? Start)>();
+        foreach (string id in ordered)
+        {
+            starts.Add((id, start));
+            start = chain ? book.Find(id)?.Death.Number ?? start : start;
+        }
+
+        return starts;
+    }
+
     // The holding with the given start and a made-up end, or why not.
     private static GeneratedHolding WithEnd(CharacterBook book, Holding holding, double? start, bool untilDeath, SeededRandom random)
     {

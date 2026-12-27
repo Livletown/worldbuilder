@@ -17,7 +17,7 @@ A dynasty is a family with a name: House Valmere, Clan Oldwood. **World** > **Dy
 
 ## Who belongs to it
 
-- In the part Family and members: **Add member...**, or **Leave** beside a person.
+- In the part Family and members: **Add members...**, or **Leave** beside a person.
 - Or in the window [Characters](characters.md), part Person. **From parents** applies the rule of the parents' dynasties.
 
 A person belongs to one dynasty at most.

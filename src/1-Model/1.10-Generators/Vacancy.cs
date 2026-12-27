@@ -8,7 +8,7 @@
 // that has waited longest. The first seat still waiting at the end is the
 // vacancy. So a king is followed by one king, and a council of twelve is
 // filled seat after seat. Seats that nobody ever took are no vacancy: there is
-// no one to succeed (they are filled with "Add holder...").
+// no one to succeed (they are filled with "Add holders...").
 //
 // "LEAVES": at the end of the holding, or at the holder's death when that comes
 // first or no end was typed (Holding.cs).
@@ -68,7 +68,7 @@ public sealed record Vacancy(string FunctionId, Character Before, double At)
 
         return waiting.Count > 0
             ? (null, "Every seat is taken by the holders who come later.")
-            : (null, "Nobody has held this office yet: choose the first one with Add holder...");
+            : (null, "Nobody has held this office yet: choose the first one with Add holders...");
     }
 
     // Everyone who comes and leaves, in the order of time; at the same

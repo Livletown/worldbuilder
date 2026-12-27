@@ -169,10 +169,10 @@ public sealed class FoundLineageCommand : ICharacterCommand
     }
 }
 
-/// <summary>A character joins a lineage, with their descendants. Example: <c>new JoinLineageCommand("ch-7", "ln-1", DescendantsChoice.Follow)</c>.</summary>
+/// <summary>One or several characters join a lineage, with their descendants. Example: <c>new JoinLineageCommand("ch-7", "ln-1", DescendantsChoice.Follow)</c>.</summary>
 public sealed class JoinLineageCommand : ICharacterCommand
 {
-    private readonly string characterId;
+    private readonly List<string> characterIds;
     private readonly string lineageId;
     private readonly DescendantsChoice descendants;
 
@@ -182,11 +182,22 @@ public sealed class JoinLineageCommand : ICharacterCommand
     /// <param name="descendants">Which of their descendants follow.</param>
     /// <param name="name">The step's name, "Join dynasty" unless given.</param>
     public JoinLineageCommand(string characterId, string lineageId, DescendantsChoice descendants, string name = "Join dynasty")
+        : this(new[] { characterId }, lineageId, descendants, name)
     {
-        ArgumentException.ThrowIfNullOrEmpty(characterId);
+    }
+
+    /// <summary>Creates the command for several characters: one step for all.</summary>
+    /// <param name="characterIds">The characters who join.</param>
+    /// <param name="lineageId">The lineage joined.</param>
+    /// <param name="descendants">Which of their descendants follow.</param>
+    /// <param name="name">The step's name, "Join dynasty" unless given.</param>
+    public JoinLineageCommand(IEnumerable<string> characterIds, string lineageId, DescendantsChoice descendants, string name = "Join dynasty")
+    {
+        ArgumentNullException.ThrowIfNull(characterIds);
         ArgumentException.ThrowIfNullOrEmpty(lineageId);
         ArgumentNullException.ThrowIfNull(name);
-        this.characterId = characterId;
+        this.characterIds = new List<string>(characterIds);
+        this.characterIds.ForEach(id => ArgumentException.ThrowIfNullOrEmpty(id, nameof(characterIds)));
         this.lineageId = lineageId;
         this.descendants = descendants;
         Name = name;
@@ -199,7 +210,7 @@ public sealed class JoinLineageCommand : ICharacterCommand
     public CharacterEdit Apply(CharacterBook book)
     {
         ArgumentNullException.ThrowIfNull(book);
-        if (book.Find(characterId) == null)
+        if (characterIds.Exists(id => book.Find(id) == null))
         {
             return CharacterEdit.Refused("This character no longer exists.");
         }
@@ -209,7 +220,13 @@ public sealed class JoinLineageCommand : ICharacterCommand
             return CharacterEdit.Refused("This dynasty no longer exists.");
         }
 
-        List<string> members = DynastyFollowers.Of(book, characterId, lineageId, descendants);
+        HashSet<string> unique = new HashSet<string>();
+        foreach (string characterId in characterIds)
+        {
+            unique.UnionWith(DynastyFollowers.Of(book, characterId, lineageId, descendants));
+        }
+
+        List<string> members = new List<string>(unique);
         if (members.TrueForAll(id => book.Find(id)!.LineageId == lineageId))
         {
             return CharacterEdit.Done(book);  // the same book: the editor reports "Nothing changed."

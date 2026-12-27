@@ -10,8 +10,8 @@
 // FamilyTreeGrowth) and drawn by FamilyTreeDrawing.cs.
 // At the top: how many generations above and below at the start, "Back"
 // (undoes the last growth), "Start from here", "Go to..." (choose anyone in
-// the map), the zoom (FamilyTreeWindowZoom.cs) and the date the ages are
-// given at. The mouse zooms and moves the view (FamilyTreeWindowMove.cs).
+// the map), the zoom (DrawingViewer.cs) and the date the ages are
+// given at. The mouse zooms and moves the view (DrawingViewerMove.cs).
 // Ctrl+Z and Ctrl+Y work here too; the tree follows any change.
 // The same window also shows the HOUSE VIEW (format 1.14, spec 4): boxes
 // are lineages instead of people; "Dynasties" and "People" switch between the
@@ -48,11 +48,7 @@ public sealed partial class FamilyTreeWindow : Window
     private readonly StackPanel generationsPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
     private readonly InfoButton info = new InfoButton();
     private readonly TextBlock dateText = new TextBlock { Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center };
-    private readonly ScrollViewer scroller = new ScrollViewer
-    {
-        HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
-        VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
-    };
+    private readonly DrawingViewer viewer = new DrawingViewer();
 
     private FamilyTreeWindow(EditingSession session, string? focusId, string? houseFocusId)
     {
@@ -83,7 +79,7 @@ public sealed partial class FamilyTreeWindow : Window
         bar.Children.Add(MakeStartHereButton());  // FamilyTreeWindowGrowth.cs
         bar.Children.Add(goTo);
         bar.Children.Add(close);
-        bar.Children.Add(MakeZoomControls());  // FamilyTreeWindowZoom.cs
+        bar.Children.Add(viewer.MakeZoomControls());
         bar.Children.Add(info);
 
         DockPanel content = new DockPanel { Margin = new Thickness(12) };
@@ -94,7 +90,7 @@ public sealed partial class FamilyTreeWindow : Window
         dateText.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
         DockPanel.SetDock(dateText, Dock.Top);
         content.Children.Add(dateText);
-        content.Children.Add(scroller);
+        content.Children.Add(viewer);
         Content = content;
         KeyDown += OnUndoKeys;
         session.Editor.CharactersChanged += OnCharactersChanged;
@@ -133,6 +129,12 @@ public sealed partial class FamilyTreeWindow : Window
         window.FollowDateShown();  // FamilyTreeWindowOpen.cs
         await ToolWindows.ShowBeside(window, main);
         return session.Editor.Characters.Find(window.SelectedId) == null ? null : window.SelectedId;
+    }
+
+    /// <summary>The view of the drawing: its zoom and place.</summary>
+    internal DrawingViewer Viewer
+    {
+        get { return viewer; }
     }
 
     // "Back": the tree before its last growth (or the lineage shown before).

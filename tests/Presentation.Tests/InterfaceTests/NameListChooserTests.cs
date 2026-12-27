@@ -59,9 +59,9 @@ public sealed class NameListChooserTests
 
             // A whole family takes its names from it too.
             CharactersWindowTests.Press(characters, "Generate descendants...");
-            GenerateFamiliesWindow generator = Assert.IsType<GenerateFamiliesWindow>(Assert.Single(characters.OwnedWindows));
+            GeneratePeopleWindow generator = GeneratorSteps.Opened(window);
             Assert.Equal("Elven names", FindChooser(generator).SelectedItem!.ToString());
-            Assert.All(generator.Family!.People, person => Assert.Contains(person.Name, new[] { "Elrian", "Elwen", "Nobody" }));  // "Nobody": after the founder
+            Assert.All(GeneratorSteps.Families(generator).Family!.People, person => Assert.Contains(person.Name, new[] { "Elrian", "Elwen", "Nobody" }));  // "Nobody": after the founder
             generator.Close();
 
             // The list is removed: automatic again, everywhere.

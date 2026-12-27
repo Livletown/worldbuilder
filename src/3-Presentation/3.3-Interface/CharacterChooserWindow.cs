@@ -10,7 +10,7 @@
 // people are ADDED to something (ancestors, members of a dynasty), the list takes
 // Ctrl+click, Shift+click and Ctrl+A like every other list, and the button counts them.
 //
-// WHO HOLDS A FUNCTION (ChooseHolderAsync, 0.56.0, the project owner's
+// WHO HOLDS A FUNCTION (ChooseHoldersAsync, 0.56.0, the project owner's
 // request): the window starts with only the people alive when
 // the new holder would start, since the dead cannot rule. The user can
 // change or clear the filter.
@@ -110,8 +110,8 @@ public sealed class CharacterChooserWindow : Window
     /// <param name="session">The open map's editing session.</param>
     /// <param name="functionName">The function's name, for example "King of Runios".</param>
     /// <param name="start">The number at which the new holder starts, or null when not known: everyone is then listed.</param>
-    /// <returns>The chosen person's ID, or null when cancelled.</returns>
-    public static async Task<string?> ChooseHolderAsync(Window owner, EditingSession session, string functionName, double? start)
+    /// <returns>The IDs of the people chosen, one or several; empty when cancelled.</returns>
+    public static async Task<IReadOnlyList<string>> ChooseHoldersAsync(Window owner, EditingSession session, string functionName, double? start)
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(session);
@@ -126,10 +126,10 @@ public sealed class CharacterChooserWindow : Window
         }
 
         // Without a date in the filter, "alive, 34" is told when the new holder starts, else at the date shown.
-        ObjectBrowser browser = CharacterList.MakeChooser(session, null, filter);
+        ObjectBrowser browser = CharacterList.MakeChooser(session, null, filter, several: true);
         CharacterChooserWindow window = new CharacterChooserWindow(title, browser, note);
         await ToolWindows.AskAsync(window, owner);
-        return window.chosenIds.Count == 0 ? null : window.chosenIds[0];
+        return window.chosenIds;
     }
 
     private void Choose(IReadOnlyList<string> ids)

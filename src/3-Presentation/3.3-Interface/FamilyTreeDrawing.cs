@@ -204,7 +204,7 @@ public sealed partial class FamilyTreeDrawing
     {
         if (!e.Properties.IsLeftButtonPressed)
         {
-            return;  // the other buttons move the view (FamilyTreeWindowMove.cs)
+            return;  // the other buttons move the view (DrawingViewerMove.cs)
         }
 
         e.Handled = true;

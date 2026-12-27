@@ -1,7 +1,7 @@
 // AppointHoldersCommand.cs
 //
 // WHAT: gives an office one or several new holders at once, with the new people
-// made up for it ("Next holder", NextHolder.cs in subset 1.10).
+// made up for it ("Next holder", NextHolder.cs in subset 1.10), or several people chosen in a list ("Add holders").
 //
 // WHY A COMMAND OF ITS OWN: a person made up and the office they get are one
 // wish, so one Ctrl+Z must take both back; the same for twenty kings appointed
@@ -21,13 +21,16 @@ public sealed class AppointHoldersCommand : ICharacterCommand
 {
     private readonly List<Character> people;
     private readonly List<Holding> holdings;
+    private readonly string? name;
 
     /// <summary>Creates the command.</summary>
     /// <param name="people">The new people (the list is copied); may be empty.</param>
     /// <param name="holdings">The new holdings, all of the same office (the list is copied).</param>
+    /// <param name="name">The step's name, or null for "Next holder(s)".</param>
     /// <exception cref="ArgumentException">When the holdings belong to different offices.</exception>
-    public AppointHoldersCommand(IEnumerable<Character> people, IEnumerable<Holding> holdings)
+    public AppointHoldersCommand(IEnumerable<Character> people, IEnumerable<Holding> holdings, string? name = null)
     {
+        this.name = name;
         ArgumentNullException.ThrowIfNull(people);
         ArgumentNullException.ThrowIfNull(holdings);
         this.people = new List<Character>(people);
@@ -41,7 +44,7 @@ public sealed class AppointHoldersCommand : ICharacterCommand
     /// <inheritdoc />
     public string Name
     {
-        get { return holdings.Count == 1 ? "Next holder" : "Next holders"; }
+        get { return name ?? (holdings.Count == 1 ? "Next holder" : "Next holders"); }
     }
 
     /// <inheritdoc />

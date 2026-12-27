@@ -1,6 +1,6 @@
 // GenerateFamiliesOneTests.cs
 //
-// WHAT: the Generate families window with ONE ancestor (spec 5.2) in the
+// WHAT: the Generate people window with ONE ancestor (spec 5.2) in the
 // real app: "Generate descendants..." in the Characters window opens it with a
 // first family in the preview; the seed in the box remakes the same
 // family; a locked person survives "Try again"; "Keep" adds everyone as
@@ -61,7 +61,7 @@ public sealed class GenerateFamiliesOneTests
     }
 
     // Opens the window for "ch-founder" from the Characters window's button.
-    private static GenerateFamiliesWindow Open(MainWindow window)
+    private static GeneratePeopleWindow Open(MainWindow window)
     {
         EditingSession session = window.Session!;
         session.Names.Replace(Lists());
@@ -70,7 +70,7 @@ public sealed class GenerateFamiliesOneTests
         Dispatcher.UIThread.RunJobs();
         CharactersWindow characters = Assert.IsType<CharactersWindow>(Assert.Single(window.OwnedWindows));
         CharactersWindowTests.Press(characters, "Generate descendants...");
-        return Assert.IsType<GenerateFamiliesWindow>(Assert.Single(characters.OwnedWindows));
+        return GeneratorSteps.Opened(window);
     }
 
     private static List<string> Shape(GeneratedFamily family)
@@ -84,14 +84,14 @@ public sealed class GenerateFamiliesOneTests
         MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
         try
         {
-            GenerateFamiliesWindow generator = Open(window);
-            GeneratedFamily first = generator.Family!;
+            GeneratePeopleWindow generator = Open(window);
+            GeneratedFamily first = GeneratorSteps.Families(generator).Family!;
             Assert.NotEmpty(first.People);
             Assert.Contains(CharactersWindowTests.Texts(generator), text => text.StartsWith("Ancestor: Aldric (1000 –)", System.StringComparison.Ordinal));
             Assert.Equal(first.Seed.ToString(System.Globalization.CultureInfo.InvariantCulture), CharactersWindowTests.FindBox(generator, "Seed").Text);
 
-            CharactersWindowTests.Press(generator, "Generate");
-            Assert.Equal(Shape(first), Shape(generator.Family!));
+            GeneratorSteps.Press(generator, "Generate");
+            Assert.Equal(Shape(first), Shape(GeneratorSteps.Families(generator).Family!));
             Assert.Single(window.Session!.Editor.Characters.Characters);  // nothing added before Keep
         }
         finally
@@ -106,17 +106,17 @@ public sealed class GenerateFamiliesOneTests
         MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
         try
         {
-            GenerateFamiliesWindow generator = Open(window);
+            GeneratePeopleWindow generator = Open(window);
             CharactersWindowTests.FindBox(generator, "Children per couple (from)").Text = "2";
-            CharactersWindowTests.Press(generator, "Generate");
-            Character child = generator.Family!.InSlot("1")!;
+            GeneratorSteps.Press(generator, "Generate");
+            Character child = GeneratorSteps.Families(generator).Family!.InSlot("1")!;
             CheckBox lockBox = (CheckBox)Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(generator)
                 .First(item => item is CheckBox box && box.Tag as string == "1");
             lockBox.IsChecked = true;
-            CharactersWindowTests.Press(generator, "Try again");
-            Assert.Equal(child, generator.Family!.InSlot("1"));
-            Assert.Contains("1", generator.Locked);
-            Assert.Contains("S", generator.Locked);  // the other parent is kept too
+            GeneratorSteps.Press(generator, "Try again");
+            Assert.Equal(child, GeneratorSteps.Families(generator).Family!.InSlot("1"));
+            Assert.Contains("1", GeneratorSteps.Families(generator).Locked);
+            Assert.Contains("S", GeneratorSteps.Families(generator).Locked);  // the other parent is kept too
         }
         finally
         {
@@ -130,8 +130,8 @@ public sealed class GenerateFamiliesOneTests
         MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
         try
         {
-            GenerateFamiliesWindow generator = Open(window);
-            int made = generator.Family!.People.Count;
+            GeneratePeopleWindow generator = Open(window);
+            int made = GeneratorSteps.Families(generator).Family!.People.Count;
             MapEditor editor = window.Session!.Editor;
             CharactersWindowTests.Press(generator, "Keep");
             Assert.Equal(1 + made, editor.Characters.Characters.Count);
@@ -152,12 +152,12 @@ public sealed class GenerateFamiliesOneTests
         MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
         try
         {
-            GenerateFamiliesWindow generator = Open(window);
+            GeneratePeopleWindow generator = Open(window);
             CharactersWindowTests.FindBox(generator, "Generations").Text = "many";
-            Assert.Equal("'Generations' must be a whole number.", generator.GenerateFromSeedBox());
+            Assert.Equal("'Generations' must be a whole number.", GeneratorSteps.Generate(generator));
             CharactersWindowTests.FindBox(generator, "Seed").Text = "x";
             CharactersWindowTests.FindBox(generator, "Generations").Text = "2";
-            Assert.Contains("whole number", generator.GenerateFromSeedBox());
+            Assert.Contains("whole number", GeneratorSteps.Generate(generator));
         }
         finally
         {
@@ -173,10 +173,10 @@ public sealed class GenerateFamiliesOneTests
         try
         {
             window.Session!.Presets = new LineagePresetKeeper(store);
-            GenerateFamiliesWindow generator = Open(window);
+            GeneratePeopleWindow generator = Open(window);
             CharactersWindowTests.FindBox(generator, "Generations").Text = "6";
             CharactersWindowTests.FindBox(generator, "Preset name").Text = "Long";
-            CharactersWindowTests.Press(generator, "Save preset");
+            GeneratorSteps.Press(generator, "Save preset");
             Assert.Equal(new[] { "Medieval", "Elves", "Modern", "Long" }, store.Saved.Names());
             Assert.Equal(6, store.Saved.Find("Long")!.Settings.Generations);
 
@@ -200,7 +200,7 @@ public sealed class GenerateFamiliesOneTests
         try
         {
             window.Session!.Presets = new LineagePresetKeeper(store);
-            GenerateFamiliesWindow generator = Open(window);
+            GeneratePeopleWindow generator = Open(window);
             CharactersWindowTests.FindBox(generator, "Generations").Text = "7";
             generator.Numbers.ImportFrom("presets.json");
             Assert.Equal("7", CharactersWindowTests.FindBox(generator, "Generations").Text);
@@ -208,8 +208,8 @@ public sealed class GenerateFamiliesOneTests
             TextBox seed = CharactersWindowTests.FindBox(generator, "Seed");
             seed.Text = "99";
             seed.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
-            Dispatcher.UIThread.RunJobs();
-            Assert.Equal(99, generator.Family!.Seed);
+            GeneratorSteps.Wait(generator);
+            Assert.Equal(99, GeneratorSteps.Families(generator).Family!.Seed);
             Assert.Single(window.Session!.Editor.Characters.Characters);  // nothing kept
         }
         finally
@@ -237,22 +237,22 @@ public sealed class GenerateFamiliesOneTests
             Lineage empty = new Lineage("ln-c", "Carrow", new Model.Attributes.MapColour(0, 0, 200)) { Label = "House" };
             MapEditor editor = window.Session!.Editor;
             Assert.True(editor.Execute(new AddFamilyCommand(members, new List<Marriage>(), lineages: new[] { house, empty })).WasDone);
-            GenerateFamiliesWindow generator = Open(window);
-            Assert.Empty(generator.Family!.Joined);  // nothing ticked: only new spouses
+            GeneratePeopleWindow generator = Open(window);
+            Assert.Empty(GeneratorSteps.Families(generator).Family!.Joined);  // nothing ticked: only new spouses
             CheckBox BoxOf(string words) => Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(generator).OfType<CheckBox>().Single(box => box.Content as string == words);
             Assert.False(BoxOf("House Carrow (nobody free)").IsEnabled);
-            CharactersWindowTests.Press(generator, "Tick all");
+            GeneratorSteps.Press(generator, "Tick all");
             Assert.True(BoxOf("House Beorning (122 free)").IsChecked);
             Assert.False(BoxOf("House Carrow (nobody free)").IsChecked);
 
             TextBox share = CharactersWindowTests.FindBox(generator, "Who marry into these families (%)");
             share.Text = "120";
-            Assert.Contains("from 0 to 100", generator.GenerateFromSeedBox());
+            Assert.Contains("from 0 to 100", GeneratorSteps.Generate(generator));
             share.Text = "100";
             CharactersWindowTests.FindBox(generator, "Children per couple (from)").Text = "3";
             CharactersWindowTests.FindBox(generator, "Seed").Text = "6";
-            CharactersWindowTests.Press(generator, "Generate");
-            GeneratedFamily family = generator.Family!;
+            GeneratorSteps.Press(generator, "Generate");
+            GeneratedFamily family = GeneratorSteps.Families(generator).Family!;
             Assert.NotEmpty(family.Joined);
             Assert.Equal(family.Joined.Count, CharactersWindowTests.Texts(generator).Count(text => text.Contains("already in the map")));
 
@@ -274,7 +274,7 @@ public sealed class GenerateFamiliesOneTests
     public void The_preview_lists_each_child_with_spouse_and_children()
     {
         List<string> slots = new List<string> { "10", "2.1", "S", "2s", "1", "2", "9", "2.1s" };
-        slots.Sort(GenerateFamiliesWindow.CompareSlots);
+        slots.Sort(FamiliesMakerPart.CompareSlots);
         Assert.Equal(new[] { "S", "1", "2", "2s", "2.1", "2.1s", "9", "10" }, slots);
     }
 }

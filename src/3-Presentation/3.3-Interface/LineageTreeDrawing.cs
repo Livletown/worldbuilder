@@ -153,7 +153,7 @@ public sealed class LineageTreeDrawing
         // must not happen while the box is still handling the press.
         frame.PointerPressed += (sender, e) =>
         {
-            e.Handled = true;  // else the press would also start moving the view (FamilyTreeWindowMove.cs)
+            e.Handled = true;  // else the press would also start moving the view (DrawingViewerMove.cs)
             Dispatcher.UIThread.Post(() => clicked(lineage.Id));
         };
         Point place = topLeft[box.LineageId];

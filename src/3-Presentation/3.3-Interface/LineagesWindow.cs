@@ -260,6 +260,13 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
             SaveTypedFields();
             _ = FamilyTreeWindow.ShowHousesAsync(this, session, lineage.Id);
         };
+        Button generate = new Button { Content = "Generate houses...", Margin = new Thickness(0, 0, 8, 4) };
+        ToolTip.SetTip(generate, "New dynasties that come from this one or marry into it, with their people.");
+        generate.Click += (sender, e) =>
+        {
+            SaveTypedFields();
+            _ = GeneratePeopleWindow.ShowHousesAsync(this, session, lineage.Id, Tell);
+        };
         Button remove = new Button { Content = "Remove dynasty", Margin = new Thickness(0, 0, 8, 4) };
         ToolTip.SetTip(remove, "Its members then belong to no dynasty, and branches forget it. Ctrl+Z brings all back.");
         remove.Click += (sender, e) =>
@@ -269,6 +276,7 @@ public sealed partial class LineagesWindow : Window, IHoldsTypedText
         };
         buttons.Children.Add(found);
         buttons.Children.Add(houses);
+        buttons.Children.Add(generate);
         buttons.Children.Add(remove);
         return buttons;
     }

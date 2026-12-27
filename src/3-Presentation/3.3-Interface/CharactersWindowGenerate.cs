@@ -1,14 +1,12 @@
 // CharactersWindowGenerate.cs (subset 3.3 Interface)
 //
 // WHAT: another part of the CharactersWindow class ("partial class"): the
-// two buttons that open the Generate families window
-// (GenerateFamiliesWindow.cs):
-//   - "Generate families..." under the list begins with new families;
-//   - "Generate descendants..." in the details begins with the people
-//     selected in the list as ancestors: one, or several (Ctrl+click) whose
-//     descendants then marry each other.
+// buttons that open the Generate people window (GeneratePeopleWindow.cs):
+//   - "Generate people..." under the list: it opens on the start used last;
+//   - "Generate descendants..." and "Generate relatives..." in the details
+//     start from the people selected in the list: one, or several (Ctrl+click).
 //
-// WHY TWO BUTTONS FOR ONE WINDOW: they only fill it differently at first.
+// WHY SEVERAL BUTTONS FOR ONE WINDOW: they only fill it differently at first.
 // Everything can still be changed there.
 
 using System.Collections.Generic;
@@ -23,30 +21,46 @@ public sealed partial class CharactersWindow
 {
     private Button MakeFamiliesButton()
     {
-        Button button = new Button { Content = "Generate families...", Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
-        ToolTip.SetTip(button, "Make several new families at once, which marry into each other, with a preview before anything is added.");
-        button.Click += (sender, e) => OpenGenerator(new List<string>());
+        Button button = new Button { Content = "Generate people...", Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+        ToolTip.SetTip(button, "Rulers of a throne, houses or relatives, with a preview before anything is added.");
+        button.Click += (sender, e) => OpenGenerator(session.Generator.Start, new List<string>());
         return button;
     }
 
     // For the details of one person or of several.
-    private Button MakeDescendantsButton(IReadOnlyList<string> ancestorIds)
+    private Button MakeDescendantsButton(IReadOnlyList<string> peopleIds)
     {
         Button button = new Button { Content = "Generate descendants..." };
-        ToolTip.SetTip(button, ancestorIds.Count == 1
+        ToolTip.SetTip(button, peopleIds.Count == 1
             ? "Make descendants of this person over several generations, with a preview before anything is added."
             : "Each of these people begins a family, and their descendants marry each other. With a preview before anything is added.");
-        button.Click += (sender, e) => OpenGenerator(ancestorIds);
+        button.Click += (sender, e) =>
+        {
+            session.Generator.Descendants = true;
+            OpenGenerator(GeneratorStart.People, peopleIds);
+        };
         return button;
     }
 
-    private async void OpenGenerator(IReadOnlyList<string> ancestorIds)
+    private Button MakeRelativesButton(IReadOnlyList<string> peopleIds)
+    {
+        Button button = new Button { Content = "Generate relatives..." };
+        ToolTip.SetTip(button, "Make a husband or wife, children, brothers and sisters, uncles, aunts or cousins, with a preview before anything is added.");
+        button.Click += (sender, e) =>
+        {
+            session.Generator.Descendants = false;
+            OpenGenerator(GeneratorStart.People, peopleIds);
+        };
+        return button;
+    }
+
+    private async void OpenGenerator(GeneratorStart start, IReadOnlyList<string> peopleIds)
     {
         SaveTypedFields();
-        string? founderId = await GenerateFamiliesWindow.ShowAsync(this, session, ancestorIds, status);
-        if (founderId != null)
+        string? firstId = await GeneratePeopleWindow.ShowAsync(this, session, start, peopleIds, status);
+        if (firstId != null && IsVisible)  // this window may have been closed meanwhile
         {
-            Refresh(founderId);
+            Refresh(firstId);
         }
     }
 }

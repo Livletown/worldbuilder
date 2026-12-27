@@ -13,7 +13,7 @@
 //     TABLE of its holders, one line each, that can be searched by name,
 //     narrowed to the years between two numbers, and sorted by clicking
 //     a column title (FunctionsWindowHolders.cs);
-//   - under the table: "Add holder...", "Next holder...", "See succession", and the date generator, "Generate
+//   - under the table: "Add holders...", "Next holder...", "Generate rulers...", "See succession", and the date generator, "Generate
 //     all dates" with its "until death" tick (FunctionsWindowDates.cs).
 //
 // While several functions are selected, the right side sums them up instead.

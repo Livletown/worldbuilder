@@ -100,7 +100,7 @@ public sealed partial class NextHolderWindow
         saved.Children.Add(lawText);
         area.Children.Add(saved);
         area.Children.Add(LineageNumbersPanel.Line("New people live like", presetBox,
-            "The numbers of a preset of Generate families: how long people live, at what age they have children."));
+            "The numbers of a preset of Generate people: how long people live, at what age they have children."));
 
         // Another list of names gives the new person shown another name at once.
         System.EventHandler namesChanged = (sender, e) => Refresh();
@@ -110,7 +110,7 @@ public sealed partial class NextHolderWindow
         return area;
     }
 
-    // The presets can be renamed or removed in Generate families while this window is open.
+    // The presets can be renamed or removed in Generate people while this window is open.
     private void ReadPresetNames()
     {
         IReadOnlyList<string> names = session.Presets.Presets.Names();

@@ -148,6 +148,15 @@ public sealed partial class MainWindow
         lastCharacterId = await FamilyTreeWindow.ShowAsync(this, session, start) ?? lastCharacterId;
     }
 
+    // On the start used last.
+    private void OnGeneratePeopleClick(object? sender, RoutedEventArgs e)
+    {
+        if (session != null)
+        {
+            _ = GeneratePeopleWindow.ShowAsync(this, session, session.Generator.Start, Array.Empty<string>(), message => StatusText.Text = message);
+        }
+    }
+
     private void OnSuccessionRisksClick(object? sender, RoutedEventArgs e)
     {
         if (session != null)

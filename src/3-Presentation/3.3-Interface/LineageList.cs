@@ -52,6 +52,20 @@ public static class LineageList
     /// <returns>The list.</returns>
     public static ObjectBrowser MakeChooser(EditingSession session, params string?[] leftOut)
     {
+        return MakeChooser(session, several: false, leftOut);
+    }
+
+    /// <summary>The same, for several lineages at once (CharacterChooserWindow.ChooseSeveralAsync).</summary>
+    /// <param name="session">The open map's editing session.</param>
+    /// <param name="leftOut">The IDs of the lineages not offered.</param>
+    /// <returns>The list.</returns>
+    public static ObjectBrowser MakeSeveralChooser(EditingSession session, params string?[] leftOut)
+    {
+        return MakeChooser(session, several: true, leftOut);
+    }
+
+    private static ObjectBrowser MakeChooser(EditingSession session, bool several, string?[] leftOut)
+    {
         ArgumentNullException.ThrowIfNull(session);
         ObjectListKind kind = new ObjectListKind("dynasty", () => LineageListing.RowsWithout(session.Editor.Characters, leftOut))
         {
@@ -61,6 +75,7 @@ public static class LineageList
             Folders = new MapFolders(session),
             FolderKey = FolderLists.Lineages,
             Memory = session.ListMemoryOf(FolderLists.Lineages + "/choose"),
+            Several = several,
         };
         return new ObjectBrowser(kind, new ObjectFilterPanel(session, new LineageFilterSubject(session)));
     }

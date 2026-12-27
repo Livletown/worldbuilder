@@ -1,7 +1,7 @@
-// FamilyTreeWindowMove.cs (subset 3.3 Interface)
+// DrawingViewerMove.cs (subset 3.3 Interface)
 //
-// WHAT: another part of the FamilyTreeWindow class ("partial class"):
-// MOVING THE VIEW over the family tree and the dynasty tree, as over the map:
+// WHAT: another part of the DrawingViewer class ("partial class"):
+// MOVING THE VIEW over a drawing, as over the map:
 //   - drag with the wheel button (or the right button) from anywhere;
 //   - drag with the left button from an empty place;
 //   - the scroll bars.
@@ -24,8 +24,8 @@ using Avalonia.Threading;
 
 namespace Worldbuilder.Presentation.Interface;
 
-/// <summary>The part of the family tree window that moves the view (see the file header).</summary>
-public sealed partial class FamilyTreeWindow
+/// <summary>The part of the viewer that moves the view (see the file header).</summary>
+public sealed partial class DrawingViewer
 {
     // Transparent and not empty: a border without background would not feel the mouse.
     private readonly Border ground = new Border { Background = Brushes.Transparent };
@@ -39,7 +39,8 @@ public sealed partial class FamilyTreeWindow
     // Where the mouse was at its last move of a drag, or null without a drag.
     private Point? draggedFrom;
 
-    private Point MiddleOfView
+    /// <summary>The middle of the view: a place to show a point at.</summary>
+    public Point MiddleOfView
     {
         get { return new Point(scroller.Bounds.Width / 2, scroller.Bounds.Height / 2); }
     }
@@ -65,6 +66,10 @@ public sealed partial class FamilyTreeWindow
             Point drawn = DrawnAt(oldMiddle);
             ground.Padding = new Thickness(e.NewSize.Width, e.NewSize.Height);
             ShowAt(drawn, MiddleOfView);
+            if (wholeWanted != null)
+            {
+                ShowWhole(wholeWanted.Value.Smallest, wholeWanted.Value.Start);
+            }
         };
     }
 
@@ -132,14 +137,18 @@ public sealed partial class FamilyTreeWindow
             (scroller.Offset.Y + place.Y - ground.Padding.Top) / Zoom);
     }
 
-    // The place of the view where a point of the drawing is shown, or about to be.
-    private Point PlaceOf(Point drawn)
+    /// <summary>The place of the view where a point of the drawing is shown, or about to be.</summary>
+    /// <param name="drawn">The point, in pixels of the drawing at 100 %.</param>
+    /// <returns>The place, in pixels from the upper left corner of the view.</returns>
+    public Point PlaceOf(Point drawn)
     {
         return new Point(0, 0) + ((drawn - DrawnAt(new Point(0, 0))) * Zoom);
     }
 
-    // Once laid out, scrolls so that a point of the drawing is at a place of the view.
-    private void ShowAt(Point drawn, Point place)
+    /// <summary>Scrolls, once laid out, so that a point of the drawing is at a place of the view.</summary>
+    /// <param name="drawn">The point, in pixels of the drawing at 100 %.</param>
+    /// <param name="place">The place, for example <see cref="MiddleOfView"/>.</param>
+    public void ShowAt(Point drawn, Point place)
     {
         bool waiting = pending != null;
         pending = (drawn, place);

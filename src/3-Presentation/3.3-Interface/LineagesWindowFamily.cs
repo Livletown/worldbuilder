@@ -8,7 +8,7 @@
 //   - Younger lineages: the branches and houses that come from it, each a
 //     click away;
 //   - Members: the characters who belong to it (a click opens them in the
-//     Characters window), "Leave" for each, and "Add member...", whose
+//     Characters window), "Leave" for each, and "Add members...", whose
 //     descendants follow unless the list beside it says otherwise
 //     (DescendantsBox.cs).
 // Every button is one command, so one undo step.
@@ -126,7 +126,7 @@ public sealed partial class LineagesWindow
         return leftOut;
     }
 
-    // The members, each a link with "Leave", and "Add member...".
+    // The members, each a link with "Leave", and "Add members...".
     private Control MakeMembersArea(Lineage lineage)
     {
         StackPanel area = new StackPanel { Spacing = 3 };
@@ -149,15 +149,15 @@ public sealed partial class LineagesWindow
             area.Children.Add(new TextBlock { Text = "and " + (members.Count - MembersShown) + " more (search them in World > Characters...)", Opacity = 0.75 });
         }
 
-        Button add = new Button { Content = "Add member..." };
-        ToolTip.SetTip(add, "A person joins this dynasty (and leaves their dynasty before, if any). The list beside says whether their descendants follow.");
+        Button add = new Button { Content = "Add members..." };
+        ToolTip.SetTip(add, "One or several people join this dynasty (and leave their dynasty before, if any). The list beside says whether their descendants follow.");
         add.Click += async (sender, e) =>
         {
-            ObjectBrowser list = CharacterList.MakeChooser(session, id => !members.Exists(member => member.Id == id));
-            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Who joins " + lineage.FullName + "?", list);
-            if (chosen != null)
+            ObjectBrowser list = CharacterList.MakeChooser(session, id => !members.Exists(member => member.Id == id), several: true);
+            IReadOnlyList<string> chosen = await CharacterChooserWindow.ChooseSeveralAsync(this, "Who joins " + lineage.FullName + "?", list);
+            if (chosen.Count > 0)
             {
-                AddMember(chosen, lineage.Id);
+                AddMembers(chosen, lineage.Id);
             }
         };
         WrapPanel addLine = new WrapPanel { ItemSpacing = 6, LineSpacing = 6 };  // wraps when the longest choice does not fit
@@ -172,13 +172,21 @@ public sealed partial class LineagesWindow
     /// <param name="lineageId">The dynasty.</param>
     public void AddMember(string characterId, string lineageId)
     {
+        AddMembers(new[] { characterId }, lineageId);
+    }
+
+    /// <summary>The same for several people: one step.</summary>
+    /// <param name="characterIds">The people, at least one.</param>
+    /// <param name="lineageId">The dynasty.</param>
+    public void AddMembers(IReadOnlyList<string> characterIds, string lineageId)
+    {
         SaveTypedFields();
         CharacterBook before = session.Editor.Characters;
-        JoinLineageCommand command = new JoinLineageCommand(characterId, lineageId, descendantsChoice);
+        JoinLineageCommand command = new JoinLineageCommand(characterIds, lineageId, descendantsChoice);
         Run(command);
         if (lastProblem == null)
         {
-            Tell(DescendantsBox.ResultWords(command.Name, before, session.Editor.Characters, characterId));
+            Tell(DescendantsBox.ResultWords(command.Name, before, session.Editor.Characters, characterIds));
         }
     }
 

@@ -1,6 +1,6 @@
-// GenerateFamiliesWindowSeveral.cs (subset 3.3 Interface)
+// FamiliesMakerPartSeveral.cs (subset 3.3 Interface)
 //
-// WHAT: another part of the GenerateFamiliesWindow class ("partial class"):
+// WHAT: another part of the FamiliesMakerPart class ("partial class"):
 // the preview of several families. Each family has a title in its colour, then its
 // members as an indented tree: a member, their spouse on the same line, and
 // below them their children WHO BELONG TO THE SAME FAMILY.
@@ -27,8 +27,8 @@ using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
-/// <summary>The preview of several families, in the Generate families window (see the file header).</summary>
-public sealed partial class GenerateFamiliesWindow
+/// <summary>The preview of several families, in "Generate people" (see the file header).</summary>
+internal sealed partial class FamiliesMakerPart
 {
     // Rebuilds the preview from the families.
     private void ShowSeveral(FamilySet set)
@@ -68,8 +68,9 @@ public sealed partial class GenerateFamiliesWindow
             AddMembers(set, i, kinships, joined);
         }
 
+        ShowFamilyTree(set.Preview, set.Families[0].FounderId, set.People);  // the other families are reached by "+"
         int? closest = set.ClosestKinship();
-        summaryText.Text = set.People.Count + " new people in " + CountWords.Of(set.Families.Count, "family") + ", " + CountWords.Of(set.Marriages.Count, "marriage") + ": "
+        picture.Summary = set.People.Count + " new people in " + CountWords.Of(set.Families.Count, "family") + ", " + CountWords.Of(set.Marriages.Count, "marriage") + ": "
             + set.Between.Count + " between these families, " + set.CountBetweenRelatives() + " of them between relatives"
             + (closest == null ? "" : " (the closest " + Kinship.InWords(closest.Value) + ")")
             + (set.Joined.Count == 0 ? "" : ", " + set.Joined.Count + " with families of the map") + ". " + AncestryWords(set) + "Seed " + set.Seed + "."

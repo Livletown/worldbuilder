@@ -29,3 +29,5 @@
 **The tree of an office (0.82.0).** `FamilyTreeGrowth.OfOffice` starts a tree from all the holders of an office: `SuccessionFamilies` groups those who are related (at most 12 ties apart) and writes their number and years; `TreeFamilies` grows one tree for each group and places them side by side. `KinWords` names a family tie ("son", "niece").
 
 **Succession laws (format 1.36, 0.87.0).** `SuccessionLaw` says who should come next in an office: the rule, men or women first, the youngest age. `StateFunction.Law` keeps one with an office, or none. 1.10 follows it to find the next holder, 1.17 judges past successions by it.
+
+**Claims (format 1.38, 0.91.0).** A `Claim` says who calls an office theirs without holding it, and whether the law is on their side (`CharacterBookClaims.cs`). It is apart from `Holding` so that a claimant never counts as a ruler: not on the map, not for the seats, not in the successions judged by 1.17.

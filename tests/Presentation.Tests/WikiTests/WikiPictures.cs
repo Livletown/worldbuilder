@@ -39,7 +39,7 @@ using Xunit;
 namespace Worldbuilder.Presentation.Tests.WikiTests;
 
 /// <summary>Takes the pictures of the wiki (see the file header).</summary>
-public sealed class WikiPictures
+public sealed partial class WikiPictures
 {
     /// <summary>The main window, its tools and what lies on and under the map.</summary>
     [AvaloniaFact]
@@ -164,7 +164,7 @@ public sealed class WikiPictures
         AppointMoreKings(session.Editor);
         FamilyTreeWindow succession = FamilyTreeWindow.OpenSuccession(window, session, "fn-king");
         Dispatcher.UIThread.RunJobs();
-        succession.FitZoom();
+        succession.Viewer.FitZoom();
         Save(succession, "succession");
         succession.Close();
         offices.Close();
@@ -213,41 +213,9 @@ public sealed class WikiPictures
         Opened<FamilyTreeWindow>(window).OpenPerson("ch-8");  // the "+" of Wenna: her husband appears
         Save(Opened<FamilyTreeWindow>(window), "family-tree");
         Opened<FamilyTreeWindow>(window).Close();
-        _ = GenerateFamiliesWindow.ShowAsync(window, session, new List<string>(), message => { });
-        Save(Opened<GenerateFamiliesWindow>(window), "generate-families");
-        Opened<GenerateFamiliesWindow>(window).Close();
-        AddUnmarriedPeople(session, "ln-est", "ln-old");
-        _ = GenerateFamiliesWindow.ShowAsync(window, session, new[] { "ch-6", "ch-more-1040", "ch-more-1048" }, message => { });
-        GenerateFamiliesWindow family = Opened<GenerateFamiliesWindow>(window);
-        CharactersWindowTests.FindBox(family, "Seed").Text = "3";
-        CharactersWindowTests.Press(family, "Generate");
-        SaveParts(family, "generate", "Ancestors", "Marriages");
-        family.Close();
         _ = NameListsWindow.ShowAsync(window, session.Names, message => { });
         Save(Opened<NameListsWindow>(window), "name-lists");
         window.Close();
-    }
-
-    // The example world has almost nobody left to marry: a few people more for the picture.
-    private static void AddUnmarriedPeople(EditingSession session, params string[] lineageIds)
-    {
-        string[] men = { "Rowan", "Alaric", "Tobias", "Corin", "Lucan" };
-        string[] women = { "Isolde", "Maren", "Linnet", "Sabine", "Ysmay" };
-        List<Character> people = new List<Character>();
-        for (int year = 1040; year < 1160; year += 4)
-        {
-            Sex sex = year % 8 == 0 ? Sex.Male : Sex.Female;
-            people.Add(new Character("ch-more-" + year, (sex == Sex.Male ? men : women)[year / 8 % 5])
-            {
-                Sex = sex,
-                Birth = new CharacterDate(year, ""),
-                Death = new CharacterDate(year + 40 + (year * 7 % 30), ""),
-                LineageId = lineageIds[year / 4 % 3 % lineageIds.Length],
-            });
-        }
-
-        CommandResult result = session.Editor.Execute(new AddFamilyCommand(people, new List<Marriage>()));
-        Assert.True(result.WasDone, result.RefusalReason);
     }
 
     /// <summary>The windows of attributes, dates, looks and pictures.</summary>

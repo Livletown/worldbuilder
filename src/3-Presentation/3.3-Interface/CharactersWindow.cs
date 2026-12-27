@@ -18,9 +18,9 @@
 //   - the attributes (CharactersWindowAttributes.cs, format 1.16): dated
 //     values such as "Religion: Catholic from 1080";
 //   - "Family tree...", "Generate descendants..." (the lineage generator,
-//     GenerateFamiliesWindow.cs), "Select family" and "Remove character"
+//     GeneratePeopleWindow.cs), "Select family" and "Remove character"
 //     (CharactersWindowSelection.cs).
-// "Generate families..." under the list makes several families at once
+// "Generate people..." under the list opens the generators
 // (CharactersWindowGenerate.cs).
 // At the top of the details, how the character is at the date shown
 // ("alive, 34 in Year 1066").

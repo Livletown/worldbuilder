@@ -48,7 +48,7 @@ internal static class EventStory
         string years = age == null ? "" : ", " + CharacterDate.NumberText(System.Math.Floor(age.Value)) + ",";
         string how = happened.Kind == ThroneEventKind.Election ? " is elected"
             : lawful?.Id == takerId || happened.Kind == ThroneEventKind.DaughterInherits ? " inherits" : " takes the throne";
-        words += " " + Name(world, takerId) + years + how;
+        words += " " + Name(world, takerId) + OtherHouse(world, takerId, last.PersonId) + years + how;
         bool passedOver = lawful != null && lawful.Id != takerId && happened.Kind != ThroneEventKind.Interregnum;
         return words + (passedOver && last.DiesThen ? " instead of " + Name(world, lawful!.Id) + "." : ".");
     }
@@ -73,6 +73,14 @@ internal static class EventStory
             LawfulFate.GivesUp => ", and the claim is given up in " + year + ".",
             _ => ", and the line dies out in " + year + ".",
         };
+    }
+
+    // " of House Carrow" when the dynasty changes: two people often have the same first name.
+    private static string OtherHouse(LineWorld world, string takerId, string rulerId)
+    {
+        string? dynasty = world.Person(takerId).LineageId;
+        Lineage? house = dynasty == world.Person(rulerId).LineageId ? null : world.Book.FindLineage(dynasty);
+        return house == null ? "" : " of " + house.FullName;
     }
 
     private static string Name(LineWorld world, string id)

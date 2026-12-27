@@ -48,6 +48,7 @@ public static class EventSuggester
         ArgumentNullException.ThrowIfNull(random);
         ThronePlan plan = request.Plan;
         List<ThroneEvent> added = new List<ThroneEvent>();
+        List<ThroneEventKind> bag = BagWithout(plan.Events);
         int apart = Math.Max(1, request.Settings.Numbers.LifespanMin / 2);
         for (int draw = 0; draw < count * 50 && added.Count < count; draw++)
         {
@@ -59,7 +60,7 @@ public static class EventSuggester
             }
 
             int year = random.Between(first, last);
-            ThroneEvent one = Dressed(ThroneEvent.Of(Bag[random.NextBelow(Bag.Length)], year), request, random);
+            ThroneEvent one = Dressed(ThroneEvent.Of(bag[random.NextBelow(bag.Count)], year), request, random);
             if (plan.Events.Count > 0 && new List<ThroneEvent>(plan.Events).Exists(other => TooNear(other, one, apart)))
             {
                 continue;
@@ -70,11 +71,24 @@ public static class EventSuggester
             {
                 added.Add(one);
                 plan = with.Plan;
+                bag = BagWithout(plan.Events);
             }
         }
 
         added.Sort((a, b) => a.Year.CompareTo(b.Year));
         return added;
+    }
+
+    // The kinds not in the list yet, so that a history is not three coups; all of them once each was used.
+    private static List<ThroneEventKind> BagWithout(IReadOnlyList<ThroneEvent> used)
+    {
+        List<ThroneEventKind> bag = new List<ThroneEventKind>(Bag);
+        foreach (ThroneEvent one in used)
+        {
+            bag.RemoveAll(kind => kind == one.Kind);
+        }
+
+        return bag.Count == 0 ? new List<ThroneEventKind>(Bag) : bag;
     }
 
     // The answers that are not the usual ones, now and then.

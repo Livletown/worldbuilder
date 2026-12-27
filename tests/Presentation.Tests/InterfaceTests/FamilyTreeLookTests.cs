@@ -28,19 +28,19 @@ public sealed class FamilyTreeLookTests
     [Fact]
     public void Zoom_steps_go_one_at_a_time_and_stop_at_the_ends()
     {
-        Assert.Equal(0.8, FamilyTreeWindow.NextZoomStep(1, false));
-        Assert.Equal(1.25, FamilyTreeWindow.NextZoomStep(1, true));
-        Assert.Equal(0.1, FamilyTreeWindow.NextZoomStep(0.1, false));
-        Assert.Equal(2, FamilyTreeWindow.NextZoomStep(2, true));
-        Assert.Equal(0.65, FamilyTreeWindow.NextZoomStep(0.7, false));   // between two steps
+        Assert.Equal(0.8, DrawingViewer.NextZoomStep(1, false));
+        Assert.Equal(1.25, DrawingViewer.NextZoomStep(1, true));
+        Assert.Equal(0.1, DrawingViewer.NextZoomStep(0.1, false));
+        Assert.Equal(2, DrawingViewer.NextZoomStep(2, true));
+        Assert.Equal(0.65, DrawingViewer.NextZoomStep(0.7, false));   // between two steps
     }
 
     [Fact]
     public void Fit_picks_the_largest_step_that_fits_and_never_enlarges()
     {
-        Assert.Equal(0.5, FamilyTreeWindow.FittingZoomStep(2000, 500, 1000, 600));
-        Assert.Equal(1, FamilyTreeWindow.FittingZoomStep(100, 100, 1000, 600));
-        Assert.Equal(0.1, FamilyTreeWindow.FittingZoomStep(100000, 100, 1000, 600));  // too large even at the smallest step
+        Assert.Equal(0.5, DrawingViewer.FittingZoomStep(2000, 500, 1000, 600));
+        Assert.Equal(1, DrawingViewer.FittingZoomStep(100, 100, 1000, 600));
+        Assert.Equal(0.1, DrawingViewer.FittingZoomStep(100000, 100, 1000, 600));  // too large even at the smallest step
     }
 
     [AvaloniaFact]
@@ -66,14 +66,14 @@ public sealed class FamilyTreeLookTests
 
             // "−" zooms out one step; selecting someone keeps the zoom.
             CharactersWindowTests.Press(tree, "ZoomOut");
-            Assert.Equal(0.8, tree.Zoom);
+            Assert.Equal(0.8, tree.Viewer.Zoom);
             CharactersWindowTests.ClickBox(tree, "ch-son");
             Assert.Equal("ch-son", tree.SelectedId);
-            Assert.Equal(0.8, tree.Zoom);
+            Assert.Equal(0.8, tree.Viewer.Zoom);
 
             CharactersWindowTests.Press(tree, "Dynasties");
             Assert.True(tree.ShowingHouses);
-            Assert.Equal(0.8, tree.Zoom);
+            Assert.Equal(0.8, tree.Viewer.Zoom);
             Assert.True(CheckBoxTexts(tree, new[] { "Aldric" }) >= 1);
             tree.Close();
             Dispatcher.UIThread.RunJobs();

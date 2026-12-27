@@ -49,7 +49,7 @@ internal sealed class LineWorld
         this.heads = heads;
         this.settled = settled;
         this.notes = notes;
-        Maker = new PersonMaker(settings.Numbers, random, settings.Names, settings.PickedList, 0, ValuesOfChild);
+        Maker = new PersonMaker(settings.Numbers, random, settings.Names, settings.PickedList, 0, ValuesOfChild) { DifferentSiblings = true };
     }
 
     /// <summary>The characters so far.</summary>

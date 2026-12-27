@@ -77,7 +77,7 @@ public sealed class FunctionsTests
             // "Functions..." opens the Functions window beside it, with Robert in the table.
             CharactersWindowTests.Press(statesWindow, "Offices...");
             FunctionsWindow functionsWindow = Assert.IsType<FunctionsWindow>(Assert.Single(statesWindow.OwnedWindows));
-            Assert.Contains("Add holder...", StatesPanelTestsAccess.ButtonTexts(functionsWindow));
+            Assert.Contains("Add holders...", StatesPanelTestsAccess.ButtonTexts(functionsWindow));
             Assert.Contains(StatesPanelTestsAccess.Texts(functionsWindow), text => text.StartsWith("Robert"));
             functionsWindow.Close();
             statesWindow.Close();

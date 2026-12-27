@@ -11,7 +11,7 @@
 //   - one line per holder: the person (a click opens the family tree),
 //     "from" and "to" boxes, then "⚄" (generate the end year,
 //     FunctionsWindowDates.cs), "Save" and a cross (remove);
-//   - under it: "Add holder..." and "Generate all dates"
+//   - under it: "Add holders..." and "Generate all dates"
 //     (FunctionsWindowDates.cs).
 // The search, years and order stay while the window is refreshed after a
 // change, and the table keeps its scroll position, so that dating king
@@ -87,6 +87,9 @@ public sealed partial class FunctionsWindow
         Control below = MakeTableButtons(function);  // FunctionsWindowDates.cs
         DockPanel.SetDock(below, Dock.Bottom);
         right.Children.Add(below);
+        Control claimants = MakeClaimants(function);  // FunctionsWindowClaims.cs
+        DockPanel.SetDock(claimants, Dock.Bottom);
+        right.Children.Insert(right.Children.IndexOf(below), claimants);
 
         StackPanel lines = new StackPanel { Spacing = 2 };
         foreach (Holding holding in shown)
