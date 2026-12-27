@@ -1,6 +1,6 @@
 // CartographerExportTests.cs
 //
-// WHAT: checks pictures in the cartographer style (0.75.0): parchment, frame,
+// WHAT: checks pictures in the cartographer style (0.80.0): parchment, frame,
 // title, decorated sea, in PNG and in SVG; the map's own drawings are kept and
 // the map is not changed. Also writes pictures of the example world to look at
 // (artifacts/visual-tests/cartographer-*.png and .svg).

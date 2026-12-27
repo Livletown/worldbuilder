@@ -1,4 +1,4 @@
-# Report: version 0.75.0, export as an old map on parchment (27 December 2026)
+# Report: version 0.80.0, export as an old map on parchment (27 December 2026)
 
 The project owner's request: export the map with the cartographer's theme, "parchment
 background at least, but you can add other things". No change of the map file format.

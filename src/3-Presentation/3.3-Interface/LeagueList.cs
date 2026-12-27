@@ -163,7 +163,7 @@ public sealed class LeagueFilterSubject : IFilterSubject
     }
 
     /// <inheritdoc />
-    public bool HasFamilies => false;
+    public bool ArePeople => false;
 
     /// <inheritdoc />
     public string DateLabel => "With members";

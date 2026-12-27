@@ -1,14 +1,15 @@
 // ObjectFilterPanel.cs (subset 3.3 Interface)
 //
 // WHAT: the filter under the search box of every list of objects:
-//   Family [Everyone v] [x] With spouses   Tag [(all) v]   [+ Attribute]  [Clear]
+//   Dynasty [Everyone v] [x] With spouses   Tag [(all) v]   [+ Attribute]  [Clear]
 //   Alive [at any time v]                      any date (DateFilterLine.cs)
+//   Age [youngest] to [oldest]                 at that date (AgeFilterLine.cs)
 //   [Religion v] [Catholic v] [×]              one line per condition
 //   [x] Only values at the date shown          while there is a condition;
 //       with "Alive at 1066" chosen: "Only values at 1066", so that
 //       "alive and Catholic in 1066" can be asked
 // What does not make sense for a kind of object is left out: only
-// characters have a family (FilterSubjects.cs says what each kind has).
+// characters have a dynasty and an age (FilterSubjects.cs says what each kind has).
 // An object must meet every condition.
 //
 // THE LISTS FOLLOW THE MAP: Follow is called after every change
@@ -31,16 +32,17 @@ using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
-/// <summary>The filter by family, tag, date and attributes (see the file header).</summary>
+/// <summary>The filter by dynasty, tag, date, age and attributes (see the file header).</summary>
 public sealed class ObjectFilterPanel : UserControl, IListFilter
 {
-    // The first two lines of the "Family" and "Tag" lists; the lineages or tags follow.
+    // The first two lines of the "Tag" list; the tags follow.
     private const int AllIndex = 0;
     private const int NoneIndex = 1;
 
     private readonly EditingSession? session;
     private readonly IFilterSubject subject;
-    private readonly ComboBox familyBox = new ComboBox { MinWidth = 150, MaxWidth = 220, IsTextSearchEnabled = true };
+    private readonly DynastyFilterButton dynasties = new DynastyFilterButton();
+    private readonly AgeFilterLine ages = new AgeFilterLine();
     private readonly CheckBox withSpouses = new CheckBox { Content = "With spouses", IsChecked = true, IsEnabled = false };
     private readonly ComboBox tagBox = new ComboBox { MinWidth = 110, MaxWidth = 200, IsTextSearchEnabled = true };
     private readonly StackPanel tagPart;
@@ -50,8 +52,6 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
     private readonly DateFilterLine? date;
     private readonly StackPanel conditionLines = new StackPanel { Spacing = 4 };
     private readonly List<AttributeFilterLine> lines = new List<AttributeFilterLine>();
-    private List<string> lineageIds = new List<string>();  // in the order of the "Family" list
-    private List<string> familyNames = new List<string>();
     private List<string> tagNames = new List<string>();
     private HashSet<string>? keptIds;  // the objects that stay, worked out by Follow; null for all
     private bool filling;  // true while the controls are set by code, not by the user
@@ -70,9 +70,10 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
             date.Changed += (sender, e) => Tell();
         }
 
-        ToolTip.SetTip(withSpouses, "Also keeps the husbands and wives of the family who have no parents, other marriages or other children on the map.");
+        ToolTip.SetTip(withSpouses, "Also keeps the husbands and wives of the dynasties ticked who have no parents, other marriages or other children on the map.");
         ToolTip.SetTip(atShownDate, "Ticked: the value held at the date chosen above, or else at the date shown in the main window. Not ticked: any value held at some time.");
-        familyBox.SelectionChanged += (sender, e) => Tell();
+        dynasties.Changed += (sender, e) => Tell();
+        ages.Changed += (sender, e) => Tell();
         withSpouses.IsCheckedChanged += (sender, e) => Tell();
         tagBox.SelectionChanged += (sender, e) => Tell();
         atShownDate.IsCheckedChanged += (sender, e) => Tell();
@@ -98,6 +99,15 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
         get { return date?.Number; }
     }
 
+    /// <summary>The number at which ages are counted when the date line asks for none; null: the date shown in the main window.</summary>
+    public double? UsualAgesAt { get; init; }
+
+    /// <summary>The number at which ages are counted, told in the rows and filtered; null when no date is known.</summary>
+    public double? AgesAt
+    {
+        get { return Date ?? UsualAgesAt ?? (session == null ? null : CharactersWindow.ShownNumber(session.Editor)); }
+    }
+
     /// <inheritdoc />
     public bool IsUsed
     {
@@ -107,13 +117,17 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
     /// <inheritdoc />
     public string CountNote
     {
-        get { return Date == null || subject.CountNote.Length == 0 ? "" : ", " + subject.CountNote + CharacterDate.NumberText(Date.Value); }
+        get
+        {
+            double? told = Choices.LimitsAge ? AgesAt : Date;
+            return told == null || subject.CountNote.Length == 0 ? "" : ", " + subject.CountNote + CharacterDate.NumberText(told.Value);
+        }
     }
 
     /// <inheritdoc />
     public IReadOnlyList<double?> Dates
     {
-        get { return new[] { Date, lines.Count > 0 ? Choices.ValuesAt : null }; }
+        get { return new[] { Date, lines.Count > 0 ? Choices.ValuesAt : null, Choices.LimitsAge ? AgesAt : null }; }
     }
 
     /// <summary>The choices as the controls say (without the tag).</summary>
@@ -121,14 +135,16 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
     {
         get
         {
-            int family = familyBox.SelectedIndex;
             double? shown = session == null ? null : CharactersWindow.ShownNumber(session.Editor);
             return new FilterChoices
             {
-                NoLineage = subject.HasFamilies && family == NoneIndex,
-                LineageId = subject.HasFamilies && family > NoneIndex ? lineageIds[family - NoneIndex - 1] : null,
+                NoLineage = dynasties.NoDynasty,
+                LineageIds = dynasties.LineageIds,
                 WithSpouses = withSpouses.IsChecked == true,
                 Date = Date,
+                YoungestAge = ages.Youngest,
+                OldestAge = ages.Oldest,
+                AgesAt = AgesAt,
                 Conditions = lines.ConvertAll(line => line.Condition),
                 ValuesAt = atShownDate.IsChecked == true ? Date ?? shown : null,
             };
@@ -166,7 +182,8 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
         lines.Clear();
         conditionLines.Children.Clear();
         filling = true;
-        familyBox.SelectedIndex = AllIndex;
+        dynasties.Clear();
+        ages.Clear();
         tagBox.SelectedIndex = AllIndex;
         atShownDate.IsChecked = false;
         date?.Clear();
@@ -177,10 +194,10 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
     private StackPanel MakeLayout()
     {
         WrapPanel firstLine = new WrapPanel { Orientation = Orientation.Horizontal };
-        if (subject.HasFamilies)
+        if (subject.ArePeople)
         {
-            firstLine.Children.Add(new TextBlock { Text = "Family", VerticalAlignment = VerticalAlignment.Center });
-            firstLine.Children.Add(familyBox);
+            firstLine.Children.Add(new TextBlock { Text = "Dynasty", VerticalAlignment = VerticalAlignment.Center });
+            firstLine.Children.Add(dynasties);
             firstLine.Children.Add(withSpouses);
         }
 
@@ -190,7 +207,7 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
             firstLine.Children.Add(addCondition);
         }
 
-        bool oneLine = date != null && !subject.HasFamilies && subject.Attributes == null;  // only a date: one short line
+        bool oneLine = date != null && !subject.ArePeople && subject.Attributes == null;  // only a date: one short line
         if (oneLine)
         {
             firstLine.Children.Add(date!);
@@ -207,6 +224,11 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
         if (date != null && !oneLine)
         {
             layout.Children.Add(date);
+        }
+
+        if (subject.ArePeople)
+        {
+            layout.Children.Add(ages);
         }
 
         layout.Children.Add(conditionLines);
@@ -227,7 +249,11 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
     // Puts the map's lineages, tags and attributes in the lists (see the file header).
     private void FillLists()
     {
-        FillFamilies();
+        if (subject.ArePeople && session != null)
+        {
+            dynasties.Follow(session.Editor.Characters);
+        }
+
         FillTags();
         List<AttributeDefinition> offered = OfferedAttributes();
         filling = true;
@@ -242,35 +268,6 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
 
         filling = false;
         ShowWhatApplies();
-    }
-
-    private void FillFamilies()
-    {
-        if (!subject.HasFamilies || session == null)
-        {
-            return;
-        }
-
-        List<string> names = new List<string> { "Everyone", "No dynasty" };
-        List<string> ids = new List<string>();
-        foreach (ObjectRow row in LineageListing.RowsOf(session.Editor.Characters))
-        {
-            names.Add(row.Name + " (" + row.Note + ")");  // "House Valois (12 members)"
-            ids.Add(row.Id);
-        }
-
-        if (!SameTexts(names, familyNames) || !SameTexts(ids, lineageIds))
-        {
-            string? chosen = Choices.LineageId;
-            int kept = familyBox.SelectedIndex == NoneIndex ? NoneIndex : AllIndex;
-            familyNames = names;
-            lineageIds = ids;
-            filling = true;
-            familyBox.ItemsSource = names;
-            int place = chosen == null ? -1 : ids.IndexOf(chosen);
-            familyBox.SelectedIndex = place >= 0 ? place + NoneIndex + 1 : kept;
-            filling = false;
-        }
     }
 
     private void FillTags()
@@ -306,10 +303,11 @@ public sealed class ObjectFilterPanel : UserControl, IListFilter
     // Greys out or hides what has no effect now.
     private void ShowWhatApplies()
     {
-        withSpouses.IsEnabled = familyBox.SelectedIndex > NoneIndex;
+        withSpouses.IsEnabled = dynasties.LineageIds.Count > 0;
+        ages.ShowProblem(AgesAt);
         tagPart.IsVisible = tagNames.Count > NoneIndex + 1;  // no tag in use: nothing to choose
         clear.IsVisible = tagPart.IsVisible || date != null || subject.Attributes != null;
-        clear.IsEnabled = familyBox.SelectedIndex > AllIndex || tagBox.SelectedIndex > AllIndex || date?.IsUsed == true || lines.Count > 0;
+        clear.IsEnabled = dynasties.IsUsed || ages.IsUsed || tagBox.SelectedIndex > AllIndex || date?.IsUsed == true || lines.Count > 0;
         addCondition.IsEnabled = OfferedAttributes().Count > 0;
         atShownDate.IsVisible = lines.Count > 0 && (Date ?? CharactersWindow.ShownNumber(session!.Editor)) != null;
         atShownDate.Content = Date == null ? "Only values at the date shown" : "Only values at " + CharacterDate.NumberText(Date.Value);
