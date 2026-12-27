@@ -15,6 +15,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Model.Elections;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -143,9 +144,11 @@ internal sealed class ElectionsParties : ElectionsPage
         settings.Children.Add(YearLine(party, "Founded in", "PartyFrom", party.From, society.Start, (now, year) => now with { From = year }));
         settings.Children.Add(YearLine(party, "Dissolved in", "PartyUntil", party.Until, society.End, (now, year) => now with { Until = year }));
 
-        Button left = Push("◀ Move", () => Move(party.Id, -1));
+        Button left = UiIcon.ButtonWith("Previous", "Move to the left");
+        left.Click += (sender, e) => Move(party.Id, -1);
         left.IsEnabled = index > 0;
-        Button right = Push("Move ▶", () => Move(party.Id, 1));
+        Button right = UiIcon.ButtonWith("Next", "Move to the right");
+        right.Click += (sender, e) => Move(party.Id, 1);
         right.IsEnabled = index < society.Parties.Count - 1;
         settings.Children.Add(Line(left, right, Push("Remove", () => Desk.Change("Remove party", now => SocietyEditing.WithoutParty(now, party.Id)))));
         return new Border { Classes = { "card" }, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(8), Child = settings };

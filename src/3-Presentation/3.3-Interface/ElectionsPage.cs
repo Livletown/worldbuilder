@@ -24,6 +24,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Worldbuilder.Model.Elections;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -138,6 +139,16 @@ internal abstract class ElectionsPage : UserControl
         return new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center };
     }
 
+    /// <summary>The arrow of something that unfolds: down when it is open, to the right when it is not.</summary>
+    /// <param name="open">Whether it is open.</param>
+    /// <returns>The arrow.</returns>
+    protected static Control FoldArrow(bool open)
+    {
+        Control arrow = UiIcon.Small(open ? "Down" : "Next", 10);
+        arrow.HorizontalAlignment = HorizontalAlignment.Left;
+        return arrow;
+    }
+
     /// <summary>A remark in small letters under something.</summary>
     /// <param name="text">The remark.</param>
     /// <returns>The text.</returns>
@@ -157,16 +168,14 @@ internal abstract class ElectionsPage : UserControl
         return button;
     }
 
-    /// <summary>A small "✕".</summary>
+    /// <summary>A small cross.</summary>
     /// <param name="tip">What it removes, for example "Remove this party".</param>
     /// <param name="click">What it does.</param>
     /// <returns>The button.</returns>
     protected static Button Cross(string tip, Action click)
     {
-        Button button = Push("✕", click);
-        button.Classes.Add("icon");
-        ToolTip.SetTip(button, tip);
-        Avalonia.Automation.AutomationProperties.SetName(button, tip);
+        Button button = UiIcon.ButtonWith("Close", tip, 11);
+        button.Click += (sender, e) => click();
         return button;
     }
 

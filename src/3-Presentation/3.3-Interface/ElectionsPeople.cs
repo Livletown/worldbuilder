@@ -124,7 +124,7 @@ internal sealed partial class ElectionsPeople : ElectionsPage
         TextBlock name = new TextBlock { Text = trait.Name, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
         TextBlock change = new TextBlock { Text = ChangeInWords(trait.Change), FontSize = 12, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
         ShareBar bar = new ShareBar(trait.Values, shares);
-        Control[] parts = { Word(open ? "▾" : "▸"), name, bar, change };
+        Control[] parts = { FoldArrow(open), name, bar, change };
         for (int i = 0; i < parts.Length; i++)
         {
             Grid.SetColumn(parts[i], i);

@@ -86,7 +86,7 @@ internal sealed partial class ElectionsOffices : ElectionsPage
         Grid line = new Grid { ColumnDefinitions = new ColumnDefinitions("18,Auto,*") };
         TextBlock name = new TextBlock { Text = election.Name, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
         TextBlock law = new TextBlock { Text = open ? "" : LawInWords(Fitted(election, election.Laws[^1])), FontSize = 12, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        Control[] parts = { Word(open ? "▾" : "▸"), name, law };
+        Control[] parts = { FoldArrow(open), name, law };
         for (int i = 0; i < parts.Length; i++)
         {
             Grid.SetColumn(parts[i], i);

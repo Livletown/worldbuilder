@@ -129,7 +129,7 @@ internal sealed partial class VoterRuleBoard : Panel
 
     private RuleBlock MakeGroup(RuleGroup group, bool isHat)
     {
-        ComboBox kinds = new ComboBox { ItemsSource = GroupWords, SelectedIndex = (int)group.Kind, MinHeight = 24, Padding = new Thickness(8, 2), Background = Brushes.White, Foreground = UiColours.DarkInk, Cursor = Cursor.Default };
+        ComboBox kinds = new ComboBox { ItemsSource = GroupWords, SelectedIndex = (int)group.Kind, MinHeight = 24, Padding = new Thickness(8, 2), Background = UiColours.LightFill, Foreground = UiColours.DarkInk, Cursor = Cursor.Default };
         kinds.SelectionChanged += (sender, e) => set(VoterRuleEditing.Replace(rule, group, new RuleGroup((RuleGroupKind)Math.Max(0, kinds.SelectedIndex), group.Blocks)));
         StackPanel head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         head.Children.Add(new TextBlock { Text = isHat ? "People can vote when" : "when", VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeight.SemiBold });
@@ -192,8 +192,8 @@ internal sealed partial class VoterRuleBoard : Panel
         Button chip = new Button
         {
             Content = words, Padding = new Thickness(8, 1), MinHeight = 22, FontSize = 12, CornerRadius = new CornerRadius(11), Margin = new Thickness(0, 1, 4, 1),
-            Background = chosen ? Brushes.White : Brushes.Transparent, Foreground = chosen ? UiColours.DarkInk : UiColours.LightInk,
-            BorderBrush = Brushes.White, BorderThickness = new Thickness(1), Cursor = new Cursor(StandardCursorType.Hand),
+            Background = chosen ? UiColours.LightFill : Brushes.Transparent, Foreground = chosen ? UiColours.DarkInk : UiColours.LightInk,
+            BorderBrush = UiColours.LightFill, BorderThickness = new Thickness(1), Cursor = new Cursor(StandardCursorType.Hand),
         };
         ToolTip.SetTip(chip, tip);
         chip.Click += (sender, e) => set(VoterRuleEditing.Replace(rule, block, change()));
@@ -202,7 +202,7 @@ internal sealed partial class VoterRuleBoard : Panel
 
     private Button RemoveButton(VoterRule block)
     {
-        Button cross = new Button { Content = "✕", Classes = { "icon" }, Foreground = UiColours.LightInk, Padding = new Thickness(4, 0), Cursor = Cursor.Default };
+        Button cross = new Button { Content = UiIcon.Small("Close", 11), Classes = { "icon" }, VerticalAlignment = VerticalAlignment.Center, Foreground = UiColours.LightInk, Padding = new Thickness(4, 0), Cursor = Cursor.Default };
         AutomationProperties.SetName(cross, "Remove this block");
         ToolTip.SetTip(cross, "Remove this block");
         cross.Click += (sender, e) => set(VoterRuleEditing.Without(rule, block));

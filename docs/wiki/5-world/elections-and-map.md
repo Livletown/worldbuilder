@@ -6,7 +6,7 @@ The [election simulator](elections.md) works alone. This page is about what goes
 
 ![A country made from a state](../pictures/elections-from-map.jpg)
 
-1. **World** > **Elections...** > **From a state of the map**. When you already have a country, it is in **Country ▾**.
+1. **World** > **Elections...** > **From a state of the map**. When you already have a country, it is in **Country**.
 2. Choose the state, at the date shown on the map.
 3. **People counted by**: the attribute that says how many people live in a province. Without one, every province counts for the same.
 4. Tick **What makes its people different**: culture, religion, region...

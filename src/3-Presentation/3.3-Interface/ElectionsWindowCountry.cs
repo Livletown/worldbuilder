@@ -101,7 +101,7 @@ public sealed partial class ElectionsWindow
                 menu.Items.Add(Entry("Remove", RemoveCountry));
             }
         };
-        return new Button { Name = "CountryMenu", Content = "Country ▾", Flyout = menu };
+        return new Button { Name = "CountryMenu", Content = UiIcon.WordsWithArrow("Country"), Flyout = menu };
     }
 
     private static MenuItem Entry(string words, Action click)

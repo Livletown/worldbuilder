@@ -23,7 +23,7 @@ Click on one of the ready-made countries. All of it can be changed afterwards.
 
 **From a state of the map** reads the people of one of your [states](states.md) instead.
 
-A map can hold several countries. The list at the top of the window goes from one to another, and **Country ▾** copies, renames or removes one, or makes a **New country**.
+A map can hold several countries. The list at the top of the window goes from one to another, and **Country** copies, renames or removes one, or makes a **New country**.
 
 ## People
 

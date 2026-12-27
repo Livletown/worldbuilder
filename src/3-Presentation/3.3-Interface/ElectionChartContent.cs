@@ -53,8 +53,8 @@ internal sealed record ElectionChartContent
     public static readonly IReadOnlyList<string> UsualViews = new List<string> { "How people would vote", "Seats won", "Who takes part", "Number of people" };
 
     // Two neutral colours for lines that belong to no party.
-    private static readonly Color First = Color.FromRgb(0x2F, 0x7F, 0xDD);
-    private static readonly Color Second = Color.FromRgb(0xCC, 0x8A, 0x00);
+    private static readonly Color First = ColourOf(ElectionColours.At(0));
+    private static readonly Color Second = ColourOf(ElectionColours.At(3));
 
     /// <summary>The lines.</summary>
     public IReadOnlyList<ChartLine> Lines { get; init; } = new List<ChartLine>();

@@ -121,6 +121,9 @@ public static class UiColours
     /// <summary>Light writing on a dark colour of the map.</summary>
     public static readonly IBrush LightInk = Brushes.White;
 
+    /// <summary>What is filled in on a coloured block (a chosen value, a box): dark writing is read on it.</summary>
+    public static readonly IBrush LightFill = Brushes.White;
+
     /// <summary>
     /// A colour of the theme for the braces of a new control; it follows theme changes.
     /// Example: <c>new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.LinkBrush) }</c>.
