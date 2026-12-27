@@ -3,17 +3,20 @@
 // WHAT: lineages in the real main window (format 1.14): the Lineages
 // window adds a lineage from its box, saves typed fields, founds a new
 // house of two lineages with a founder and his descendants (one undo
-// step), and removes a lineage; "Add child" in the Characters window gives
+// step), and removes a lineage; the descendants of someone who joins
+// follow; "Add child" in the Characters window gives
 // the child the lineage of the rule; the family tree window switches to
 // the house view, re-centres on a click and goes back. Also the
 // window-free rows of the lineage lists, and a picture of the house view.
 
 using System.Collections.Generic;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.MapDocument;
@@ -86,8 +89,11 @@ public sealed class LineagesWindowTests
             CharactersWindowTests.Press(lineages, "Found a new dynasty...");
             FoundLineageWindow found = Assert.IsType<FoundLineageWindow>(Assert.Single(lineages.OwnedWindows));
             found.SetSecond("ln-iso");
-            found.AddPeople("ch-hugh", true);
+            found.AddPeople("ch-hugh", DescendantsChoice.Follow);
             Assert.Equal(new[] { "ch-hugh", "ch-anna" }, found.MemberIds);   // not Odo
+            CharactersWindowTests.Press(found, "Remove all");
+            Assert.Empty(found.MemberIds);
+            found.AddPeople("ch-hugh", DescendantsChoice.Follow);
             found.Found("Capet-Iso");
             Dispatcher.UIThread.RunJobs();
             Lineage house = editor.Characters.FindLineage(lineages.SelectedId)!;
@@ -149,6 +155,87 @@ public sealed class LineagesWindowTests
         {
             window.Close();
         }
+    }
+
+    [AvaloniaFact]
+    public void Descendants_follow_into_a_dynasty_unless_the_list_says_otherwise()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            EditingSession session = window.Session!;
+            MapEditor editor = session.Editor;
+            editor.Execute(new AddLineageCommand(new Lineage("ln-capet", "Capet", Blue)));
+            editor.Execute(new AddLineageCommand(new Lineage("ln-iso", "Iso", Green)));
+            editor.Execute(new AddCharacterCommand(new Character("ch-robert", "Robert") { LineageId = "ln-capet" }));
+            editor.Execute(new AddCharacterCommand(new Character("ch-hugh", "Hugh") { FatherId = "ch-robert" }));
+            editor.Execute(new AddCharacterCommand(new Character("ch-anna", "Anna") { FatherId = "ch-hugh" }));
+            editor.Execute(new AddCharacterCommand(new Character("ch-odo", "Odo") { FatherId = "ch-hugh", LineageId = "ln-iso" }));
+
+            // "From parents" in the Characters window: Anna follows her father, Odo stays in Iso.
+            string told = "";
+            _ = CharactersWindow.ShowAsync(window, session, "ch-hugh", message => told = message);
+            Dispatcher.UIThread.RunJobs();
+            CharactersWindow characters = Assert.IsType<CharactersWindow>(Assert.Single(window.OwnedWindows));
+            CharactersWindowTests.Press(characters, "From parents");
+            Assert.Equal("ln-capet", editor.Characters.Find("ch-hugh")!.LineageId);
+            Assert.Equal("ln-capet", editor.Characters.Find("ch-anna")!.LineageId);
+            Assert.Equal("ln-iso", editor.Characters.Find("ch-odo")!.LineageId);
+            Assert.Equal("Dynasty from parents: done, with 1 descendant; 1 descendant stays in another dynasty or in none (Ctrl+Z to undo).", told);
+
+            // Nobody asks about the descendants of someone without children.
+            Assert.NotEmpty(BoxesIn(characters));
+            characters.Select("ch-anna");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(BoxesIn(characters));
+            characters.Close();
+            Dispatcher.UIThread.RunJobs();
+
+            // The Dynasties window, with "Descendants stay" picked: Hugh joins Iso alone.
+            _ = LineagesWindow.ShowAsync(window, session, "ln-iso", message => { });
+            Dispatcher.UIThread.RunJobs();
+            LineagesWindow lineages = Assert.IsType<LineagesWindow>(Assert.Single(window.OwnedWindows));
+            PickInList(lineages, 2);
+            lineages.AddMember("ch-hugh", "ln-iso");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("ln-iso", editor.Characters.Find("ch-hugh")!.LineageId);
+            Assert.Equal("ln-capet", editor.Characters.Find("ch-anna")!.LineageId);
+
+            // The choice is kept in the window; "of any dynasty" takes them all back to Capet.
+            Assert.Equal(DescendantsChoice.Stay, Assert.Single(BoxesIn(lineages)).Choice);
+            PickInList(lineages, 1);
+            lineages.AddMember("ch-hugh", "ln-capet");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("ln-capet", editor.Characters.Find("ch-odo")!.LineageId);
+            lineages.Close();
+            Dispatcher.UIThread.RunJobs();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // The lists that ask about the descendants, in a window.
+    private static List<DescendantsBox> BoxesIn(Window window)
+    {
+        List<DescendantsBox> found = new List<DescendantsBox>();
+        foreach (Visual visual in window.GetVisualDescendants())
+        {
+            if (visual is DescendantsBox box)
+            {
+                found.Add(box);
+            }
+        }
+
+        return found;
+    }
+
+    private static void PickInList(Window window, int index)
+    {
+        ComboBox list = Assert.IsType<ComboBox>(Assert.Single(BoxesIn(window)).Children[0]);
+        list.SelectedIndex = index;
+        Dispatcher.UIThread.RunJobs();
     }
 
     [AvaloniaFact]

@@ -8,7 +8,9 @@
 //   - Younger lineages: the branches and houses that come from it, each a
 //     click away;
 //   - Members: the characters who belong to it (a click opens them in the
-//     Characters window), "Leave" for each, and "Add member...".
+//     Characters window), "Leave" for each, and "Add member...", whose
+//     descendants follow unless the list beside it says otherwise
+//     (DescendantsBox.cs).
 // Every button is one command, so one undo step.
 
 using System;
@@ -31,6 +33,9 @@ public sealed partial class LineagesWindow
     // The most members listed by name (a dynasty may have hundreds; the
     // Characters window's search finds the others).
     private const int MembersShown = 60;
+
+    // Do a new member's descendants follow? Kept while this window is open.
+    private DescendantsChoice descendantsChoice = DescendantsChoice.Follow;
 
     private Control MakeFamilyArea(Lineage lineage)
     {
@@ -145,18 +150,36 @@ public sealed partial class LineagesWindow
         }
 
         Button add = new Button { Content = "Add member..." };
-        ToolTip.SetTip(add, "A person joins this dynasty (and leaves their dynasty before, if any).");
+        ToolTip.SetTip(add, "A person joins this dynasty (and leaves their dynasty before, if any). The list beside says whether their descendants follow.");
         add.Click += async (sender, e) =>
         {
             ObjectBrowser list = CharacterList.MakeChooser(session, id => !members.Exists(member => member.Id == id));
             string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Who joins " + lineage.FullName + "?", list);
             if (chosen != null)
             {
-                RunOnCharacter(chosen, now => now with { LineageId = lineage.Id }, "Join dynasty");
+                AddMember(chosen, lineage.Id);
             }
         };
-        area.Children.Add(add);
+        StackPanel addLine = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        addLine.Children.Add(add);
+        addLine.Children.Add(new DescendantsBox(descendantsChoice, choice => descendantsChoice = choice));
+        area.Children.Add(addLine);
         return area;
+    }
+
+    /// <summary>Puts a person in a dynasty, with their descendants unless the list says otherwise (public for the tests).</summary>
+    /// <param name="characterId">The person.</param>
+    /// <param name="lineageId">The dynasty.</param>
+    public void AddMember(string characterId, string lineageId)
+    {
+        SaveTypedFields();
+        CharacterBook before = session.Editor.Characters;
+        JoinLineageCommand command = new JoinLineageCommand(characterId, lineageId, descendantsChoice);
+        Run(command);
+        if (lastProblem == null)
+        {
+            Tell(DescendantsBox.ResultWords(command.Name, before, session.Editor.Characters, characterId));
+        }
     }
 
     // A change of one character, from the character as it is in the book now.

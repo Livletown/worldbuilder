@@ -24,4 +24,6 @@
 
 **Tags and copies (format 1.30, 0.58.0).** People and lineages have `Tags`, as groups do. `CharacterCopies` makes copies of people (with the marriages between them) or of lineages under new IDs, for "Copy" and "Paste", and its header says what a copy keeps.
 
+**Descendants follow into a dynasty (0.84.0).** `DynastyFollowers` lists who goes along when a person joins a lineage: all descendants, except those who belong to yet another lineage, unless the user chooses otherwise.
+
 **The tree of an office (0.82.0).** `FamilyTreeGrowth.OfOffice` starts a tree from all the holders of an office: `SuccessionFamilies` groups those who are related (at most 12 ties apart) and writes their number and years; `TreeFamilies` grows one tree for each group and places them side by side. `KinWords` names a family tie ("son", "niece").

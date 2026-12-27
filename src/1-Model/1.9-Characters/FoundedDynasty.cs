@@ -1,7 +1,8 @@
 // FoundedDynasty.cs
 //
 // WHAT: a new lineage founded by a character who is already in the book and
-// had none, and how several of them are added at once.
+// had none, and how several of them are added at once. The founder's
+// descendants already in the book follow (DynastyFollowers.cs).
 //
 // WHY IT IS HERE AND NOT WITH THE GENERATORS (1.10): the generators make
 // these dynasties for the preview, and the command of "Keep" (1.5) adds
@@ -17,7 +18,7 @@ namespace Worldbuilder.Model.Characters;
 /// <param name="Lineage">The new lineage.</param>
 public sealed record FoundedDynasty(string FounderId, Lineage Lineage)
 {
-    /// <summary>The characters with these dynasties added and their founders in them.</summary>
+    /// <summary>The characters with these dynasties added and their founders in them, with the founders' descendants.</summary>
     /// <param name="book">The characters.</param>
     /// <param name="founded">The dynasties, whose founders are in the book.</param>
     /// <returns>The new book.</returns>
@@ -34,9 +35,13 @@ public sealed record FoundedDynasty(string FounderId, Lineage Lineage)
         CharacterBook changed = lineages.Count == 0 ? book : book.WithMany(new List<Character>(), new List<Marriage>(), lineages);
         foreach (FoundedDynasty dynasty in founded)
         {
-            Character founder = changed.Find(dynasty.FounderId)
-                ?? throw new ArgumentException("An ancestor is no longer in the map.", nameof(founded));
-            changed = changed.WithChanged(founder with { LineageId = dynasty.Lineage.Id });
+            if (changed.Find(dynasty.FounderId) == null)
+            {
+                throw new ArgumentException("An ancestor is no longer in the map.", nameof(founded));
+            }
+
+            List<string> members = DynastyFollowers.Of(changed, dynasty.FounderId, dynasty.Lineage.Id, DescendantsChoice.Follow);
+            changed = changed.WithMembers(dynasty.Lineage.Id, members);
         }
 
         return changed;

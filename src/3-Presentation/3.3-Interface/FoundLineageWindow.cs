@@ -6,11 +6,11 @@
 //   - its older lineages: the lineage it was opened from, and an optional
 //     second one ("Choose..."); with only the first, the new lineage is a
 //     branch, with both, a house born of two lineages;
-//   - the people who move into it: "Add person...", "Add person and their
-//     descendants..." (children by birth, at any depth: a new house usually
-//     takes its founder's whole family; descendants in another lineage, such
-//     as a daughter's children in their father's house, are left out), and
-//     "Remove" for each.
+//   - the people who move into it: "Add person...", with their
+//     descendants unless the list beside it says otherwise (a new house
+//     usually takes its founder's whole family; DescendantsBox.cs), and
+//     "Remove" for each, or "Remove all" (a wrong person may have brought
+//     a large family).
 // "Found" gives the command (one undo step); "Cancel" gives nothing.
 //
 // WHY A SMALL WINDOW: the founding needs several answers at once (a name,
@@ -40,6 +40,8 @@ public sealed class FoundLineageWindow : Window
     private readonly StackPanel secondLine = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
     private readonly StackPanel peopleList = new StackPanel { Spacing = 2 };
     private readonly TextBlock problemText = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap };
+    private readonly DescendantsBox descendants = new DescendantsBox();
+    private readonly Button removeAll = new Button { Content = "Remove all" };
     private readonly List<string> memberIds = new List<string>();
     private string? secondId;
     private FoundLineageCommand? result;
@@ -106,37 +108,18 @@ public sealed class FoundLineageWindow : Window
     }
 
     /// <summary>
-    /// Adds a person, and when asked their descendants by birth at any depth
-    /// (each person once). Only descendants in the person's own lineage, or
-    /// in none, are taken: a daughter's children who belong to their
-    /// father's house stay in it (review finding). Public for the tests.
+    /// Adds a person and the descendants who follow them (DynastyFollowers),
+    /// each person once. Public for the tests.
     /// </summary>
     /// <param name="characterId">The person.</param>
-    /// <param name="withDescendants">True to add their children, grandchildren... too.</param>
-    public void AddPeople(string characterId, bool withDescendants)
+    /// <param name="choice">Which descendants follow.</param>
+    public void AddPeople(string characterId, DescendantsChoice choice)
     {
-        CharacterBook book = session.Editor.Characters;
-        string? foundersLineage = book.Find(characterId)?.LineageId;
-        Queue<string> waiting = new Queue<string>();
-        waiting.Enqueue(characterId);
-        while (waiting.Count > 0)
+        foreach (string id in DynastyFollowers.Of(session.Editor.Characters, characterId, null, choice))
         {
-            string id = waiting.Dequeue();
-            if (memberIds.Contains(id) || book.Find(id) == null)
+            if (!memberIds.Contains(id))
             {
-                continue;
-            }
-
-            memberIds.Add(id);
-            if (withDescendants)
-            {
-                foreach (Character child in book.ChildrenOf(id, false))
-                {
-                    if (child.LineageId == null || child.LineageId == foundersLineage)
-                    {
-                        waiting.Enqueue(child.Id);
-                    }
-                }
+                memberIds.Add(id);
             }
         }
 
@@ -201,22 +184,26 @@ public sealed class FoundLineageWindow : Window
     private Control MakePeopleButtons()
     {
         StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        Button one = new Button { Content = "Add person..." };
-        one.Click += async (sender, e) => await ChoosePerson(false);
-        Button family = new Button { Content = "Add person and their descendants..." };
-        family.Click += async (sender, e) => await ChoosePerson(true);
-        buttons.Children.Add(one);
-        buttons.Children.Add(family);
+        Button add = new Button { Content = "Add person..." };
+        add.Click += async (sender, e) => await ChoosePerson();
+        buttons.Children.Add(add);
+        buttons.Children.Add(descendants);
+        removeAll.Click += (sender, e) =>
+        {
+            memberIds.Clear();
+            ShowPeople();
+        };
+        buttons.Children.Add(removeAll);
         return buttons;
     }
 
-    private async Task ChoosePerson(bool withDescendants)
+    private async Task ChoosePerson()
     {
         ObjectBrowser list = CharacterList.MakeChooser(session, id => !memberIds.Contains(id));
-        string? chosen = await CharacterChooserWindow.ChooseAsync(this, withDescendants ? "Who founds the new dynasty (with their descendants)?" : "Who moves into the new dynasty?", list);
+        string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Who moves into the new dynasty?", list);
         if (chosen != null)
         {
-            AddPeople(chosen, withDescendants);
+            AddPeople(chosen, descendants.Choice);
         }
     }
 
@@ -243,6 +230,8 @@ public sealed class FoundLineageWindow : Window
             line.Children.Add(remove);
             peopleList.Children.Add(line);
         }
+
+        removeAll.IsVisible = memberIds.Count > 1;
     }
 
     private static Control Line(string label, Control control)

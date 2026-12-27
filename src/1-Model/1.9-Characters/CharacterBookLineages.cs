@@ -161,6 +161,25 @@ public sealed partial class CharacterBook
     {
         ArgumentNullException.ThrowIfNull(lineage);
         ArgumentNullException.ThrowIfNull(memberIds);
+        List<Lineage> list = new List<Lineage>(lineages) { lineage };
+        return Copy(PeopleMovedInto(lineage.Id, memberIds), marriages, list, functions, holdings);
+    }
+
+    /// <summary>A copy where the given characters belong to a lineage, all at once. Example: <c>book.WithMembers("ln-capet", new[] { "ch-1", "ch-2" })</c>.</summary>
+    /// <param name="lineageId">The lineage they join (it must exist).</param>
+    /// <param name="memberIds">The characters (each must exist).</param>
+    /// <returns>The new book.</returns>
+    /// <exception cref="ArgumentException">When a character or the lineage does not exist.</exception>
+    public CharacterBook WithMembers(string lineageId, IEnumerable<string> memberIds)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(lineageId);
+        ArgumentNullException.ThrowIfNull(memberIds);
+        return Copy(PeopleMovedInto(lineageId, memberIds), marriages, lineages, functions, holdings);
+    }
+
+    // Everyone, in the same order, where the given characters belong to the lineage.
+    private List<Character> PeopleMovedInto(string lineageId, IEnumerable<string> memberIds)
+    {
         HashSet<string> moving = new HashSet<string>(memberIds, StringComparer.Ordinal);
         foreach (string id in moving)
         {
@@ -173,11 +192,10 @@ public sealed partial class CharacterBook
         List<Character> people = new List<Character>(characters.Count);
         foreach (Character character in characters)
         {
-            people.Add(moving.Contains(character.Id) ? character with { LineageId = lineage.Id } : character);
+            people.Add(moving.Contains(character.Id) ? character with { LineageId = lineageId } : character);
         }
 
-        List<Lineage> list = new List<Lineage>(lineages) { lineage };
-        return Copy(people, marriages, list, functions, holdings);
+        return people;
     }
 
     // The same lineage without the given older lineage; a second parent

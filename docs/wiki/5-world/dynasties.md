@@ -18,12 +18,24 @@ A dynasty is a family with a name: House Valmere, Clan Oldwood. **World** > **Dy
 ## Who belongs to it
 
 - In the part Family and members: **Add member...**, or **Leave** beside a person.
-- Or in the window [Characters](characters.md), part Family. **From parents** applies the rule of the parents' dynasties.
+- Or in the window [Characters](characters.md), part Person. **From parents** applies the rule of the parents' dynasties.
 
 A person belongs to one dynasty at most.
 
+When someone joins a dynasty, their children, grandchildren and so on join it too, adopted ones included. The list beside the button changes that:
+
+| Choice | Who joins |
+|---|---|
+| **Descendants follow** | The person and their descendants, except those who already belong to another dynasty than the one the person leaves, and the families of those |
+| **Descendants of any dynasty follow** | The person and all their descendants |
+| **Descendants stay** | The person alone |
+
+In the window Characters, the list appears only for someone who has children. **Leave** and **None** take out one person: their descendants stay.
+
+To bring in the descendants of someone who is already a member, and who have no dynasty: **None**, then **Choose...** the same dynasty again. Those left in another dynasty: the same, with **Descendants of any dynasty follow**.
+
 ## Branches
 
-A dynasty can come from one or two older ones. **Found a new dynasty...** makes the branch and moves people into it, alone (**Add person...**) or with their descendants by birth, except those who belong to another dynasty (**Add person and their descendants...**). **Dynasty tree...** draws [who comes from whom](family-trees.md).
+A dynasty can come from one or two older ones. **Found a new dynasty...** makes the branch and moves people into it, with **Add person...** and the same list. **Remove all** empties the list of people. **Dynasty tree...** draws [who comes from whom](family-trees.md).
 
 [All pages](../README.md)
