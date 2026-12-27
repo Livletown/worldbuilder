@@ -103,11 +103,26 @@ public static class UiColours
     /// <summary>A seat whose holder has no value in the colours shown.</summary>
     public const string NoAnswerSeatBrush = "NoAnswerSeatBrush";
 
+    /// <summary>The blocks of "who can vote" that ask a question (white writing on it is readable).</summary>
+    public const string BlockBrush = "BlockBrush";
+
+    /// <summary>The blocks of "who can vote" that hold other blocks.</summary>
+    public const string GroupBlockBrush = "GroupBlockBrush";
+
+    /// <summary>How much people like a party: the bar to the right.</summary>
+    public const string LikeBrush = "LikeBrush";
+
+    /// <summary>How much people dislike a party: the bar to the left.</summary>
+    public const string DislikeBrush = "DislikeBrush";
+
     /// <summary>Dark writing on a light colour of the map (the same in every theme, as the map's colours are).</summary>
     public static readonly IBrush DarkInk = new ImmutableSolidColorBrush(Color.FromRgb(0x1E, 0x22, 0x26));
 
     /// <summary>Light writing on a dark colour of the map.</summary>
     public static readonly IBrush LightInk = Brushes.White;
+
+    /// <summary>What is filled in on a coloured block (a chosen value, a box): dark writing is read on it.</summary>
+    public static readonly IBrush LightFill = Brushes.White;
 
     /// <summary>
     /// A colour of the theme for the braces of a new control; it follows theme changes.

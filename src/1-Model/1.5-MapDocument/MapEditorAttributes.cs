@@ -26,6 +26,7 @@ using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Chronicle;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.TerrainStyles;
 using Worldbuilder.Model.Time;
@@ -125,8 +126,9 @@ public sealed partial class MapEditor
     // deleted), then the attributes. "stateShown" is the state at the date
     // shown after the step, when already known (null: worked out later).
     // "newCharacters", when given, is a book of characters changed by the
-    // same step (hiding a tag, MapEditorTags.cs): it goes in the same undo step.
-    private CommandResult RecordAttributeStep(string name, TimedAttributes after, AttributeBook? stateShown, CharacterBook? newCharacters = null)
+    // same step (hiding a tag, MapEditorTags.cs): it goes in the same undo step;
+    // so does "newTimeline" (IWorldCommand.cs).
+    private CommandResult RecordAttributeStep(string name, TimedAttributes after, AttributeBook? stateShown, CharacterBook? newCharacters = null, TimelineBook? newTimeline = null)
     {
         ElementStates noElements = EmptyStates();
         TimedAttributes before = Timed;
@@ -144,10 +146,15 @@ public sealed partial class MapEditor
         CharacterBook charactersAfter = WithoutFunctionsOfRemovedStates(bookBefore, Attributes);
         bool charactersChanged = !ReferenceEquals(charactersBefore, charactersAfter);
         Characters = charactersAfter;
+        TimelineBook timelineBefore = TimelineBook;
+        TimelineBook = newTimeline ?? TimelineBook;
+        bool timelineChanged = !ReferenceEquals(timelineBefore, TimelineBook);
         History.AddNew(new HistoryEntry(name, noElements, noElements, new List<BorderRecipe>(), null, before, Timed, Features, Features)
         {
             CharactersBefore = charactersChanged ? charactersBefore : null,
             CharactersAfter = charactersChanged ? charactersAfter : null,
+            TimelineBefore = timelineChanged ? timelineBefore : null,
+            TimelineAfter = timelineChanged ? TimelineBook : null,
         });
         ProvinceChanges noShapeChanges = ElementStates.Compare(noElements, noElements);
         ChangeCount++;
@@ -164,6 +171,11 @@ public sealed partial class MapEditor
             // or hid a tag of character attributes; listeners refreshing twice is
             // accepted (it happens once per such step).
             CharactersChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        if (timelineChanged)
+        {
+            TimelineChanged?.Invoke(this, EventArgs.Empty);
         }
 
         return CommandResult.Done(name, noShapeChanges);

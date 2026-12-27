@@ -37,6 +37,7 @@ using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Cartography;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Chronicle;
+using Worldbuilder.Model.Elections;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.ListFolders;
 using Worldbuilder.Model.Labels;
@@ -131,6 +132,7 @@ public static class MapJsonReader
         bool viewMode = top.Has(FieldNames.ViewMode) && top.TrueOrFalse(FieldNames.ViewMode);  // format 1.27, missing = false
         FolderBook folders = FoldersJson.Read(top, problems);  // format 1.30
         CartographyBook cartography = CartographyJson.Read(top, problems);  // format 1.31
+        SocietyBook societies = SocietiesJson.Read(top, problems);  // format 1.37
         ExtraFields mapExtras = top.Extras(FieldNames.KnownAtTop);
 
         if (problems.Count > 0)
@@ -142,7 +144,7 @@ public static class MapJsonReader
         try
         {
             map = new MapDocument(points, borders, recipes, provinces, mapExtras, background, attributes, features,
-                timeline, changes, otherBackgrounds, look, characters, notes, timelineBook, viewMode, folders, cartography);
+                timeline, changes, otherBackgrounds, look, characters, notes, timelineBook, viewMode, folders, cartography, societies);
         }
         catch (ArgumentException broken)
         {

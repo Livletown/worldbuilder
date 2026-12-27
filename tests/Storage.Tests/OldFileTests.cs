@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30", "1.31", "1.32", "1.33", "1.34", "1.35", "1.36" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30", "1.31", "1.32", "1.33", "1.34", "1.35", "1.36", "1.37" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -317,6 +317,34 @@ public sealed class OldFileTests
         Model.Characters.SuccessionLaw? law = people.FindFunction("fn-duke")?.Law;
         Assert.Equal(AtLeast(version, 36), law is { Rule: Model.Characters.SuccessionRule.EldestOfDynasty, Sexes: Model.Characters.SuccessionSexes.MenOnly, OutOfWedlock: true, Adopted: false, YoungestAge: 14 });
         Assert.Null(people.FindFunction("fn-council")?.Law);
+
+        // 1.37: the elections of the council of Westmarch, with a reform in 1150.
+        Model.Elections.Society? society = map.Societies.Find("sy-westmarch");
+        Assert.Equal(AtLeast(version, 37), society != null);
+        if (society != null)
+        {
+            CheckSociety(society);
+        }
+    }
+
+    // What format 1.37 brought: the election simulator.
+    private static void CheckSociety(Model.Elections.Society society)
+    {
+        Assert.Equal((1100, 1200, 2, 77), (society.Start, society.End, society.CycleYears, society.Seed));
+        Assert.Equal(90, society.FindTrait("tr-land")!.Starts.Of("tv-plain|tv-tenant"));
+        Assert.Equal(2, society.FindTrait("tr-land")!.Moves.Of("|tv-owner|tv-tenant"));
+        Assert.Equal(1190, society.FindParty("pa-commons")!.Until);
+        Assert.Equal(1.5, society.Leanings.Of("pa-commons|tv-tenant"));
+        Assert.Equal(-3, society.Events[0].Strength);
+        Model.Elections.OfficeElection council = society.Elections[0];
+        Assert.Equal("fn-council", council.OfficeId);
+        Assert.Equal(Model.Elections.VotingSystem.Proportional, council.LawAt(1149).System);
+        Assert.Equal(Model.Elections.VotingSystem.DistrictsTwoRounds, council.LawAt(1150).System);
+        Assert.Equal(2, council.LawAt(1150).WhoVotes.Blocks.Count);
+        Assert.Equal(1, society.Extras.Count);
+
+        // The same file always tells the same history.
+        Assert.Equal(13, Model.ElectionRuns.ElectionRun.Of(society, TestContext.Current.CancellationToken).Elections[0].Outcomes.Count);
     }
 
     // True when the file's version is 1.minor or later (every 2.x file holds all 1.x features).

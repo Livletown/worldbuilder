@@ -31,6 +31,7 @@ using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Cartography;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Chronicle;
+using Worldbuilder.Model.Elections;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.ListFolders;
 using Worldbuilder.Model.TerrainStyles;
@@ -136,4 +137,10 @@ public sealed class HistoryEntry
 
     /// <summary>The timeline after the step (put back by redo), or null when the step did not change it.</summary>
     public TimelineBook? TimelineAfter { get; init; }
+
+    /// <summary>The countries of the election simulator before the step (put back by undo), or null when the step did not change them (format 1.37).</summary>
+    public SocietyBook? SocietiesBefore { get; init; }
+
+    /// <summary>The countries of the election simulator after the step (put back by redo), or null when the step did not change them.</summary>
+    public SocietyBook? SocietiesAfter { get; init; }
 }

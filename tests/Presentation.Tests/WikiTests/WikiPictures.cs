@@ -388,7 +388,7 @@ public sealed class WikiPictures
         return window;
     }
 
-    private static MainWindow OpenWorld()
+    internal static MainWindow OpenWorld()
     {
         MainWindow window = OpenEmpty();
         EditingSession session = window.Session!;
@@ -442,7 +442,7 @@ public sealed class WikiPictures
         }
     }
 
-    private static void Save(Window window, string name)
+    internal static void Save(Window window, string name)
     {
         window.SetRenderScaling(1.5);
         Dispatcher.UIThread.RunJobs();

@@ -79,6 +79,9 @@ public static class FieldNames
     /// <summary>Top-level object: the Cartography layer (format 1.31, optional): "cartography".</summary>
     public const string Cartography = "cartography";
 
+    /// <summary>Top-level list: the countries of the election simulator (format 1.37, optional): "societies".</summary>
+    public const string Societies = "societies";
+
     // A custom border style (format 1.6, step 6c).
     public const string Version = "version";
     public const string DisplayName = "displayName";
@@ -219,7 +222,7 @@ public static class FieldNames
 
     /// <summary>Fields known at the top of the file.</summary>
     public static readonly IReadOnlyList<string> KnownAtTop = new[] { Format, FormatVersion, Points, Borders, Provinces, Background, OtherBackgrounds, BackgroundAngles, Attributes, Rivers, Cities, Dates, BorderStyles, Look, Characters, Marriages, Lineages, Functions, Holdings, CharacterAttributes, StateAttributes, StateValues,
-        RelationKinds, Relations, Leagues, Flags, HistoryNotes, Timeline, ViewMode, ListFolders, Cartography };
+        RelationKinds, Relations, Leagues, Flags, HistoryNotes, Timeline, ViewMode, ListFolders, Cartography, Societies };
 
     /// <summary>Fields known in a point.</summary>
     public static readonly IReadOnlyList<string> KnownInPoint = new[] { Id, X, Y };
