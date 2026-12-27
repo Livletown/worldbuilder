@@ -236,7 +236,7 @@ public sealed partial class CharactersWindow
     private Control NameLink(string characterId)
     {
         Character? person = session.Editor.Characters.Find(characterId);
-        string text = person == null ? characterId : person.ShownName + (person.YearsText.Length > 0 ? " (" + person.YearsText + ")" : "");
+        string text = person == null ? characterId : session.Editor.Characters.WholeNameOf(person) + (person.YearsText.Length > 0 ? " (" + person.YearsText + ")" : "");
         Button link = new Button
         {
             Content = text,

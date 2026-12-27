@@ -225,7 +225,7 @@ public sealed partial class FamilyTreeWindow
 
     private void WriteTexts(Character? start, HistoryDate? shown)
     {
-        Title = "Family tree" + (start == null ? "" : ": " + start.ShownName);
+        Title = "Family tree" + (start == null ? "" : ": " + session.Editor.Characters.WholeNameOf(start));
         backButton.IsEnabled = before.Count > 0;
         startHereButton.IsEnabled = CanStartHere;
         if (growth.OfficeId != null)

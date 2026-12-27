@@ -182,7 +182,7 @@ public sealed partial class LineagesWindow
     // A person's name and years as a flat button: a click opens them in the Characters window.
     private Control PersonLink(Character person)
     {
-        Button link = FlatLink(person.ShownName + (person.YearsText.Length > 0 ? " (" + person.YearsText + ")" : ""));
+        Button link = FlatLink(session.Editor.Characters.WholeNameOf(person) + (person.YearsText.Length > 0 ? " (" + person.YearsText + ")" : ""));
         link.Click += (sender, e) =>
         {
             // Not awaited: the Characters window stays open beside this one,

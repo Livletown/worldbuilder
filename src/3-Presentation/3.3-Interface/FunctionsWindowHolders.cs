@@ -192,7 +192,7 @@ public sealed partial class FunctionsWindow
         {
             Content = new TextBlock
             {
-                Text = holder == null ? "(a person no longer in the map)" : holder.ShownName + "  " + holder.YearsText,
+                Text = holder == null ? "(a person no longer in the map)" : session.Editor.Characters.WholeNameOf(holder) + "  " + holder.YearsText,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             },
             Background = Brushes.Transparent,

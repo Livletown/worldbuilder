@@ -57,6 +57,7 @@ public static class CharacterCopies
 
             copies.Add(new Character(pair.Value, person.Name)
             {
+                Nickname = person.Nickname,
                 Sex = person.Sex,
                 Birth = person.Birth,
                 Death = person.Death,

@@ -14,12 +14,13 @@ The people of your world: rulers, their families, anyone. **World** > **Characte
 
 | Part | Holds |
 |---|---|
-| Person | Dynasty, name, sex, birth, death, portrait, tags, notes |
+| Person | Dynasty, name, nickname, sex, birth, death, portrait, tags, notes |
 | Family | Parents, adoptive parents, spouses, children |
 | Offices | What they held, and when. It is given in [Offices](offices.md) |
 | Attributes | Religion, traits...: you invent them, and they can change with time |
 
 - Births and deaths are numbers, on the same scale as the [dates](../4-time/dates.md) of the map. Beside the number you can type the words shown instead: "c. 1032".
+- **Nickname**: type The Bold, without quotation marks. With the dynasty Karling, Charles is then written Charles “The Bold” Karling on the state card, the map mode of rulers, the timeline and the lists. The boxes of a family tree leave out the dynasty. Someone without a nickname is written with the name only.
 - **Born out of wedlock** marks a child whose parents were not married; the family tree shows it.
 - After typing: **Save changes**.
 - **Choose portrait...** takes a PNG or JPEG picture, up to 10 MB. **Remove portrait** takes it away.

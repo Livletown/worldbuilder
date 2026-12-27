@@ -20,15 +20,18 @@ public sealed partial class FunctionsWindow
     // The holders that match the name search and the years (an unreadable year is no limit).
     private List<Holding> Filtered(CharacterBook book, List<Holding> all)
     {
-        string search = searchText.Trim();
+        string search = WithoutMarks(searchText).Trim();
         double lowest = CharacterDate.TryReadNumber(fromText, out double? from) && from != null ? from.Value : double.NegativeInfinity;
         double highest = CharacterDate.TryReadNumber(toText, out double? to) && to != null ? to.Value : double.PositiveInfinity;
         List<Holding> kept = new List<Holding>();
         foreach (Holding holding in all)
         {
             Character? holder = book.Find(holding.CharacterId);
-            string name = holder?.ShownName ?? "";
-            bool nameMatches = search.Length == 0 || name.Contains(search, StringComparison.CurrentCultureIgnoreCase);
+
+            // The name alone counts too: "Charles Karling" finds Charles “The Bold” Karling when his name is typed so.
+            bool nameMatches = search.Length == 0
+                || WithoutMarks(NameOf(book, holding)).Contains(search, StringComparison.CurrentCultureIgnoreCase)
+                || (holder != null && holder.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase));
 
             // Held from Start (included) to End (excluded), and never after the holder's death
             // (Holding.cs): it meets [lowest, highest] when it starts no later than highest and
@@ -45,6 +48,19 @@ public sealed partial class FunctionsWindow
         return kept;
     }
 
+    // A text without the quotation marks of nicknames, so that they never matter in a search.
+    private static string WithoutMarks(string text)
+    {
+        return text.Replace("\"", "").Replace("“", "").Replace("”", "");
+    }
+
+    // The holder's whole name, "" for a person no longer in the map.
+    private static string NameOf(CharacterBook book, Holding holding)
+    {
+        Character? holder = book.Find(holding.CharacterId);
+        return holder == null ? "" : book.WholeNameOf(holder);
+    }
+
     // The lines in the chosen order; ties keep time order (the list comes in time order).
     private List<Holding> Sorted(CharacterBook book, List<Holding> holdings)
     {
@@ -54,8 +70,7 @@ public sealed partial class FunctionsWindow
         {
             int compared = order switch
             {
-                HolderOrder.Name => string.Compare(book.Find(a.CharacterId)?.ShownName ?? "", book.Find(b.CharacterId)?.ShownName ?? "",
-                    StringComparison.CurrentCultureIgnoreCase),
+                HolderOrder.Name => string.Compare(NameOf(book, a), NameOf(book, b), StringComparison.CurrentCultureIgnoreCase),
                 HolderOrder.End => (a.End ?? double.PositiveInfinity).CompareTo(b.End ?? double.PositiveInfinity),
                 _ => 0,  // Start: the list already comes in time order
             };

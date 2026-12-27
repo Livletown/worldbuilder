@@ -38,7 +38,7 @@ public sealed partial class NextHolderWindow
         }
         else if (count == 1)
         {
-            words = chosen.Person.ShownName + " takes the office (Ctrl+Z to undo).";
+            words = session.Editor.Characters.WholeNameOf(chosen.Person) + " takes the office (Ctrl+Z to undo).";
         }
         else
         {

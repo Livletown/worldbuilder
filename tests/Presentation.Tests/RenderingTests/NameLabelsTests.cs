@@ -212,8 +212,12 @@ public sealed class NameLabelsTests
         MapEditor editor = ReligionIsland();
         (MapPainter painter, ProvinceShapes shapes, Viewport viewport) = Setup(editor, MapLook.Default);
 
-        // A point on a border between two provinces of the same religion.
+        // The middle of the border with the most points between two provinces of
+        // the same religion. Not simply the first one found: the borders come in
+        // the order of their random IDs, and the middle of a short one may touch
+        // the coast or a border between two religions, which is still drawn.
         Position? inner = null;
+        int mostPoints = 0;
         foreach (Border border in editor.Map.Borders)
         {
             IReadOnlyCollection<string> sides = shapes.ProvincesUsing(border.Id);
@@ -221,8 +225,11 @@ public sealed class NameLabelsTests
             if (list.Count == 2 && editor.Attributes.ValueOf("at-religion", list[0])!.ChoiceId == editor.Attributes.ValueOf("at-religion", list[1])!.ChoiceId)
             {
                 List<Position> line = editor.Map.FullLine(border);
-                inner = line[line.Count / 2];
-                break;
+                if (line.Count > mostPoints)
+                {
+                    mostPoints = line.Count;
+                    inner = line[line.Count / 2];
+                }
             }
         }
 

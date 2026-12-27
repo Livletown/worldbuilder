@@ -1,7 +1,7 @@
 // CharactersWindowFields.cs (subset 3.3 Interface)
 //
 // WHAT: another part of the CharactersWindow class ("partial class"): the
-// boxes of the selected character's fixed fields (name, sex, birth, death,
+// boxes of the selected character's fixed fields (name, nickname, sex, birth, death,
 // "born out of wedlock", notes) and the keys Ctrl+Z / Ctrl+Y.
 //
 // TYPED FIELDS ARE NEVER LOST (the review's finding): the boxes are saved
@@ -65,11 +65,12 @@ public sealed partial class CharactersWindow
         return command != null && Execute(command).WasDone;
     }
 
-    // Name, sex, birth, death, mark and notes, saved together (one undo step).
+    // Name, nickname, sex, birth, death, mark and notes, saved together (one undo step).
     private Control MakeFieldsArea(Character person)
     {
         StackPanel area = new StackPanel { Spacing = 4 };
         TextBox name = new TextBox { Text = person.Name, PlaceholderText = "Name" };
+        TextBox nickname = new TextBox { Text = person.Nickname, PlaceholderText = "For example The Bold", Width = 220 };
         ComboBox sex = new ComboBox { ItemsSource = SexNames, SelectedIndex = (int)person.Sex, MinWidth = 120 };
         DateBoxes birth = new DateBoxes(person.Birth);
         DateBoxes death = new DateBoxes(person.Death);
@@ -89,6 +90,7 @@ public sealed partial class CharactersWindow
             Character boxes = person with
             {
                 Name = name.Text ?? "",
+                Nickname = nickname.Text ?? "",
                 Sex = (Sex)Math.Max(0, sex.SelectedIndex),
                 Birth = born,
                 Death = died,
@@ -147,6 +149,7 @@ public sealed partial class CharactersWindow
             name,
             avoid => NameGeneration.ForCharacter(session, typed() ?? session.Editor.Characters.Find(person.Id) ?? person, avoid),
             message => statusText.Text = message));
+        area.Children.Add(Labelled("Nickname", nickname));
         area.Children.Add(Labelled("Sex", sex));
         area.Children.Add(Labelled("Born", birth.Row));
         area.Children.Add(Labelled("Died", death.Row));
@@ -174,6 +177,7 @@ public sealed partial class CharactersWindow
         Character changed = now with
         {
             Name = boxes.Name != shown.Name ? boxes.Name : now.Name,
+            Nickname = boxes.Nickname != shown.Nickname ? boxes.Nickname : now.Nickname,
             Sex = boxes.Sex != shown.Sex ? boxes.Sex : now.Sex,
             Birth = boxes.Birth != shown.Birth ? boxes.Birth : now.Birth,
             Death = boxes.Death != shown.Death ? boxes.Death : now.Death,

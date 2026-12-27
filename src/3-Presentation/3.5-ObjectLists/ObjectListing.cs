@@ -137,13 +137,14 @@ public static class ObjectListing
     }
 
     // Lower case without accents: "Éloïse" becomes "eloise". The accents are
-    // split from their letters (Unicode "form D") and dropped.
+    // split from their letters (Unicode "form D") and dropped. Double quotation
+    // marks are dropped too: typing "The Bold" finds the nickname “The Bold”.
     private static string Plain(string text)
     {
         StringBuilder plain = new StringBuilder(text.Length);
         foreach (char letter in text.Normalize(NormalizationForm.FormD))
         {
-            if (CharUnicodeInfo.GetUnicodeCategory(letter) != UnicodeCategory.NonSpacingMark)
+            if (CharUnicodeInfo.GetUnicodeCategory(letter) != UnicodeCategory.NonSpacingMark && letter != '"' && letter != '“' && letter != '”')
             {
                 plain.Append(char.ToLowerInvariant(letter));
             }

@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.34
+# Worldbuilder map file format, version 1.35
 
 A map is a JSON text, readable in any text editor (design decision 8). It is
 kept in one of three kinds of files (section 5): alone in a `.map.json` file,
@@ -455,6 +455,9 @@ only when set.
   number ("c. 1032"); either may be given without the other.
 - `father`, `mother`: a character's `id`. `adoptiveParents`: a list of IDs,
   none of them the `father` or `mother`, none twice.
+- `nickname` (since 1.35, 0.83.0): a nickname such as `The Bold`, without
+  quotation marks (the app adds them: `Charles “The Bold” Karling`); left out
+  for none.
 - `outOfWedlock`: `true` when born out of wedlock (left out otherwise).
 - `notes`: free text.
 - A marriage: `id` (`"mg-..."`), `spouses` (exactly two different
@@ -837,7 +840,7 @@ layer was never used.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.34`), even after opening
+- An app always saves in its own version (today `1.35`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -940,11 +943,13 @@ layer was never used.
   1.34 (0.79.0) adds the optional `title` and `longName` of states, and
   `stateNames` and `overlordNames` of `look`; a 1.33 app keeps them as
   unknown fields, unchanged, and shows the short names everywhere.
+  1.35 (0.83.0) adds the optional character `nickname`; a 1.34 app keeps it
+  as an unknown field, unchanged, and shows the name alone.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.34) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.35) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

@@ -38,7 +38,7 @@ public static class RulerSummaries
         Lineage? lineage = book.FindLineage(ruler.LineageId);
         return new RulerSummary(
             ruler.Id,
-            ruler.ShownName,
+            book.WholeNameOf(ruler),
             CharacterColours.Of(ruler.Id),
             LifeSpan.InWords(ruler, at),
             SinceOf(ruler.Id, functionId, book, at),
@@ -82,7 +82,7 @@ public static class RulerSummaries
             Character? spouse = book.Find(marriage.OtherThan(characterId));
             if (begun && !ended && spouse != null && LifeSpan.IsAliveAt(spouse, at))
             {
-                names.Add(spouse.ShownName);
+                names.Add(book.WholeNameOf(spouse));
             }
         }
 

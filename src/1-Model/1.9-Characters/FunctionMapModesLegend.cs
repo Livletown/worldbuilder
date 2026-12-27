@@ -103,7 +103,8 @@ public static partial class FunctionMapModes
             Lineage? lineage = key == RulersLineageKey ? book.FindLineage(holder.LineageId) : null;
             string? valueWords = IsRulerValueKey(key) ? ValueInWords(holder, book, key, at) : null;
             string? extra = lineage?.FullName ?? valueWords;
-            names.Add(extra == null ? holder.ShownName : holder.ShownName + " (" + extra + ")");
+            string name = book.WholeNameOf(holder);
+            names.Add(extra == null ? name : name + " (" + extra + ")");
         }
 
         return names.Count == 1 ? names[0] : string.Join(", ", names.GetRange(0, names.Count - 1)) + " and " + names[names.Count - 1];

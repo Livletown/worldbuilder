@@ -84,6 +84,9 @@ public sealed class NextHolderWindowTests
         MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
         try
         {
+            // No name lists, and nobody named after a parent or grandparent: otherwise
+            // one new son in ten is called Robert by chance, and the test fails.
+            window.Session!.Names.Replace(NameLibrary.Empty.WithNameShares(0, 0));
             CharactersWindowTests.Press(OpenOffices(window), "Next holder...");
             NextHolderWindow next = Opened<NextHolderWindow>(window);
             MapEditor editor = window.Session!.Editor;

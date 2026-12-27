@@ -233,7 +233,7 @@ public sealed class FoundLineageWindow : Window
         {
             Character? person = session.Editor.Characters.Find(id);
             StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-            line.Children.Add(new TextBlock { Text = person == null ? id : person.ShownName + (person.YearsText.Length > 0 ? " (" + person.YearsText + ")" : ""), VerticalAlignment = VerticalAlignment.Center });
+            line.Children.Add(new TextBlock { Text = person == null ? id : session.Editor.Characters.WholeNameOf(person) + (person.YearsText.Length > 0 ? " (" + person.YearsText + ")" : ""), VerticalAlignment = VerticalAlignment.Center });
             Button remove = new Button { Content = "Remove" };
             remove.Click += (sender, e) =>
             {

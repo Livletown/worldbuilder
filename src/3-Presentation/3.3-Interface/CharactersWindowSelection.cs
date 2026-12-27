@@ -126,7 +126,8 @@ public sealed partial class CharactersWindow
                 continue;
             }
 
-            string line = person.YearsText.Length > 0 ? person.ShownName + " (" + person.YearsText + ")" : person.ShownName;
+            string name = book.WholeNameOf(person);
+            string line = person.YearsText.Length > 0 ? name + " (" + person.YearsText + ")" : name;
             Lineage? lineage = book.FindLineage(person.LineageId);
             lines.Add(lineage == null ? line : line + ", " + lineage.FullName);
         }

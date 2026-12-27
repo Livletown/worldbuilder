@@ -272,7 +272,7 @@ public static partial class FunctionMapModes
             }
             else if (seen.Add(holder.Id))
             {
-                items.Add((holder.Id, CharacterColours.Of(holder.Id), holder.ShownName));
+                items.Add((holder.Id, CharacterColours.Of(holder.Id), book.WholeNameOf(holder)));
             }
         }
 

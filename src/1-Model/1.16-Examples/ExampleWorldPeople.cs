@@ -44,12 +44,12 @@ public static partial class ExampleWorld
     {
         Character[] people =
         {
-            Person("ch-1", "Aldric the Old", Sex.Male, 965, 1031, "ln-val"),
+            Person("ch-1", "Aldric", Sex.Male, 965, 1031, "ln-val") with { Nickname = "The Old" },
             Person("ch-2", "Matilda", Sex.Female, 972, 1040, "ln-est"),
             Person("ch-3", "Edwin", Sex.Male, 994, 1060, "ln-val", "ch-1", "ch-2"),
             Person("ch-4", "Rowena", Sex.Female, 998, 1071, "ln-val", "ch-1", "ch-2"),
             Person("ch-5", "Edith", Sex.Female, 1000, 1066, "ln-est"),
-            Person("ch-6", "Harold", Sex.Male, 1024, 1090, "ln-val", "ch-3", "ch-5"),
+            Person("ch-6", "Harold", Sex.Male, 1024, 1090, "ln-val", "ch-3", "ch-5") with { Nickname = "The Bold" },
             Person("ch-7", "Osric", Sex.Male, 1028, 1084, "ln-old", "ch-3", "ch-5"),
             Person("ch-8", "Wenna", Sex.Female, 1033, 1101, "ln-val", "ch-3", "ch-5"),
             Person("ch-9", "Leofric", Sex.Male, 1021, 1079, "ln-est"),
