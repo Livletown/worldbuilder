@@ -36,7 +36,7 @@ public static class CharacterList
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(filter);
         // "alive, 34" in the list is told at the date asked for in the filter, else at the date shown.
-        Func<List<ObjectRow>> rows = () => CharacterListing.RowsOf(session.Editor.Characters, filter.Date ?? CharactersWindow.ShownNumber(session.Editor));
+        Func<List<ObjectRow>> rows = () => CharacterListing.RowsOf(session.Editor.Characters, filter.AgesAt);
         ObjectListKind kind = new ObjectListKind("character", rows)
         {
             SearchHint = "A name, a year, a tag or a word of the notes",
@@ -56,17 +56,13 @@ public static class CharacterList
     /// <param name="session">The open map's editing session.</param>
     /// <param name="mayBeChosen">Tells who is offered (by ID), or null for everyone.</param>
     /// <param name="filter">The filter to show, or null for a new one.</param>
-    /// <param name="ageAt">The number at which ages are told when the filter has no date; null: the date shown.</param>
     /// <returns>The list.</returns>
-    public static ObjectBrowser MakeChooser(EditingSession session, Func<string, bool>? mayBeChosen, ObjectFilterPanel? filter = null, double? ageAt = null)
+    public static ObjectBrowser MakeChooser(EditingSession session, Func<string, bool>? mayBeChosen, ObjectFilterPanel? filter = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ObjectFilterPanel panel = filter ?? new ObjectFilterPanel(session, new CharacterFilterSubject(session));
         ObjectListKind kind = new ObjectListKind("character", () =>
-        {
-            double? at = panel.Date ?? ageAt ?? CharactersWindow.ShownNumber(session.Editor);
-            return CharacterListing.RowsOf(session.Editor.Characters, at).FindAll(row => mayBeChosen == null || mayBeChosen(row.Id));
-        })
+            CharacterListing.RowsOf(session.Editor.Characters, panel.AgesAt).FindAll(row => mayBeChosen == null || mayBeChosen(row.Id)))
         {
             SearchHint = "A name, a year, a tag or a word of the notes",
             Orders = Orders,

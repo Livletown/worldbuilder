@@ -1,4 +1,4 @@
-# Report: version 0.73.0, how vassals look on the map (27 December 2026)
+# Report: version 0.78.0, how vassals look on the map (27 December 2026)
 
 The project owner's request: for vassals and other substates, "add three
 options: their names appearing on the map in italic with the overlord's realm

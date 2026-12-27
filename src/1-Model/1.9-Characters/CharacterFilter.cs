@@ -1,12 +1,17 @@
 // CharacterFilter.cs (subset 1.9 Characters)
 //
-// WHAT: which characters a list keeps, by family, by date and by attributes:
-//   - the family: everyone, the people of one lineage, or the people without
-//     a lineage; for one lineage, WithSpouses also keeps the husbands and
-//     wives who have no relatives elsewhere (FamilyMembers.cs);
+// WHAT: which characters a list keeps, by family, by date, by age and by attributes:
+//   - the family: everyone, or the people of any of the chosen lineages
+//     (NoLineage adds the people without one); WithSpouses also keeps the
+//     husbands and wives, of the chosen lineages' people, who have no
+//     relatives elsewhere (FamilyMembers.cs);
 //   - the date: only the people alive at a number (LifeSpan.cs: from the
 //     birth, included, to the death, excluded; someone whose birth or death
 //     is unknown counts as alive on that side);
+//   - the age: between two ages, both included, at the number AgesAt. The
+//     age is counted in whole years, as the lists show it: someone aged
+//     34.5 is 34. Only the living whose birth is known have an age, so the
+//     dead, the unborn and people without a birth number are left out;
 //   - the attributes: any number of conditions (AttributeCondition), such as
 //     "Religion is Catholic"; a person must meet ALL of them.
 //
@@ -27,21 +32,30 @@ namespace Worldbuilder.Model.Characters;
 
 /// <summary>
 /// What a list of characters keeps (see the file header).
-/// Example: <c>new CharacterFilter { LineageId = "ln-1", WithSpouses = true }.Matching(book)</c>.
+/// Example: <c>new CharacterFilter { LineageIds = new[] { "ln-1", "ln-2" }, WithSpouses = true }.Matching(book)</c>.
 /// </summary>
 public sealed record CharacterFilter
 {
-    /// <summary>Keeps only the people of this lineage, or null for no such limit.</summary>
-    public string? LineageId { get; init; }
+    /// <summary>Keeps the people of any of these lineages. Empty, with <see cref="NoLineage"/> false: no such limit.</summary>
+    public IReadOnlyList<string> LineageIds { get; init; } = new List<string>();
 
-    /// <summary>True to keep only the people without a lineage (then <see cref="LineageId"/> is not used).</summary>
+    /// <summary>True to keep the people without a lineage, besides those of <see cref="LineageIds"/>.</summary>
     public bool NoLineage { get; init; }
 
-    /// <summary>True to also keep the spouses, without relatives elsewhere, of the lineage's people (used only with <see cref="LineageId"/>).</summary>
+    /// <summary>True to also keep the spouses, without relatives elsewhere, of the people of <see cref="LineageIds"/>.</summary>
     public bool WithSpouses { get; init; }
 
     /// <summary>Keeps only the people alive at this number, or null for no such limit.</summary>
     public double? AliveAt { get; init; }
+
+    /// <summary>The lowest age wanted (included), or null for no limit.</summary>
+    public double? YoungestAge { get; init; }
+
+    /// <summary>The highest age wanted (included), or null for no limit.</summary>
+    public double? OldestAge { get; init; }
+
+    /// <summary>The number at which ages are counted; null: ages cannot be told, and the two limits are not used.</summary>
+    public double? AgesAt { get; init; }
 
     /// <summary>The conditions on attributes; all must be met.</summary>
     public IReadOnlyList<AttributeCondition> Conditions { get; init; } = new List<AttributeCondition>();
@@ -52,7 +66,13 @@ public sealed record CharacterFilter
     /// <summary>True when the filter keeps everyone.</summary>
     public bool KeepsEveryone
     {
-        get { return LineageId == null && !NoLineage && AliveAt == null && Conditions.Count == 0; }
+        get { return LineageIds.Count == 0 && !NoLineage && AliveAt == null && !LimitsAge && Conditions.Count == 0; }
+    }
+
+    // The same rule as FilterChoices.LimitsAge (subset 3.3): change both together.
+    private bool LimitsAge
+    {
+        get { return AgesAt != null && (YoungestAge != null || OldestAge != null); }
     }
 
     /// <summary>The people the filter keeps.</summary>
@@ -61,28 +81,66 @@ public sealed record CharacterFilter
     public HashSet<string> Matching(CharacterBook book)
     {
         ArgumentNullException.ThrowIfNull(book);
-        HashSet<string> family = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> kept = OfTheFamilies(book);
+        kept.RemoveWhere(id =>
+        {
+            Character person = book.Find(id)!;
+            return !IsAliveThen(person) || !IsOfAge(person) || !MeetsConditions(person);
+        });
+        return kept;
+    }
+
+    // The people of the chosen lineages, with their spouses if asked, and those without a lineage if asked.
+    private HashSet<string> OfTheFamilies(CharacterBook book)
+    {
+        HashSet<string> wanted = new HashSet<string>(LineageIds, StringComparer.Ordinal);
+        bool everyone = wanted.Count == 0 && !NoLineage;
+        HashSet<string> kept = new HashSet<string>(StringComparer.Ordinal);
         foreach (Character person in book.Characters)
         {
-            bool inFamily = NoLineage ? person.LineageId == null : LineageId == null || person.LineageId == LineageId;
-            if (inFamily)
+            if (everyone || (person.LineageId != null && wanted.Contains(person.LineageId)))
             {
-                family.Add(person.Id);
+                kept.Add(person.Id);
             }
         }
 
-        if (WithSpouses && LineageId != null && !NoLineage)
+        if (WithSpouses && !everyone)
         {
-            family = FamilyMembers.WithOwnSpouses(book, family);
+            // Before the people without a lineage are added: THEIR spouses were not asked for.
+            kept = FamilyMembers.WithOwnSpouses(book, kept);
         }
 
-        family.RemoveWhere(id => !IsAliveThen(book.Find(id)!) || !MeetsConditions(book.Find(id)!));
-        return family;
+        foreach (Character person in book.Characters)
+        {
+            if (NoLineage && person.LineageId == null)
+            {
+                kept.Add(person.Id);
+            }
+        }
+
+        return kept;
     }
 
     private bool IsAliveThen(Character person)
     {
         return AliveAt == null || LifeSpan.IsAliveAt(person, AliveAt.Value);
+    }
+
+    private bool IsOfAge(Character person)
+    {
+        if (!LimitsAge)
+        {
+            return true;
+        }
+
+        double? age = LifeSpan.IsAliveAt(person, AgesAt!.Value) ? LifeSpan.AgeAt(person, AgesAt.Value) : null;
+        if (age == null)
+        {
+            return false;
+        }
+
+        double wholeYears = Math.Floor(age.Value);
+        return (YoungestAge == null || wholeYears >= YoungestAge.Value) && (OldestAge == null || wholeYears <= OldestAge.Value);
     }
 
     private bool MeetsConditions(Character person)

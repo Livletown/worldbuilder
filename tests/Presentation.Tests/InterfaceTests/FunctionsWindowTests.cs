@@ -167,6 +167,14 @@ public sealed class FunctionsWindowTests
             Assert.Equal(102, browser.ShownRows.Count);
             Assert.Equal("alive, 25", FindRow(browser, "ch-heir").Note);  // still told in 2005, not at the date shown (1500)
 
+            // Ages are asked for at that same date.
+            CharactersWindowTests.FindBox(chooser, "youngest").Text = "25";
+            CharactersWindowTests.FindBox(chooser, "oldest").Text = "25";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("ch-heir", Assert.Single(browser.ShownRows).Id);
+            Assert.Contains(CharactersWindowTests.Texts(chooser), text => text.EndsWith("ages at 2005"));
+            CharactersWindowTests.Press(chooser, "Clear");
+
             // One row at a time here, although there is a filter.
             Assert.DoesNotContain(Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(chooser), item => item is Button button && ButtonWords.Of(button) == "Select all shown");
 

@@ -927,7 +927,7 @@ layer was never used.
   and `filled` of lines, and new kinds; a 1.31 app keeps them unchanged and
   does not draw them. Known limit: "Save as" of a text map into another
   folder in a 1.31 app does not copy the pictures (a `.worldmap` keeps them).
-  1.33 (0.73.0) adds the optional `lowerColour` and `namedWithUpper` of kinds
+  1.33 (0.78.0) adds the optional `lowerColour` and `namedWithUpper` of kinds
   of link; a 1.32 app keeps them as unknown fields, unchanged, and shows
   such a state in its own colour, with its plain name.
 

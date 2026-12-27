@@ -95,7 +95,7 @@ public sealed class CharacterChooserWindow : Window
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(session);
-        ObjectFilterPanel filter = new ObjectFilterPanel(session, new CharacterFilterSubject(session));
+        ObjectFilterPanel filter = new ObjectFilterPanel(session, new CharacterFilterSubject(session)) { UsualAgesAt = start };
         string title = "Who holds " + functionName + "?";
         string note = "";
         if (start != null)
@@ -106,7 +106,7 @@ public sealed class CharacterChooserWindow : Window
         }
 
         // Without a date in the filter, "alive, 34" is told when the new holder starts, else at the date shown.
-        ObjectBrowser browser = CharacterList.MakeChooser(session, null, filter, start);
+        ObjectBrowser browser = CharacterList.MakeChooser(session, null, filter);
         CharacterChooserWindow window = new CharacterChooserWindow(title, browser, note);
         await ToolWindows.AskAsync(window, owner);
         return window.chosenId;
