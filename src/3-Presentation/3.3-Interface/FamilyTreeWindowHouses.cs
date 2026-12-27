@@ -25,6 +25,8 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>The house view part of the family tree window (see the file header).</summary>
 public sealed partial class FamilyTreeWindow
 {
+    private const string HousesHelp = "Click a dynasty: draw the tree around it.\n" + MouseHelp;
+
     private readonly Stack<string> visitedHouses = new Stack<string>();
     private readonly Button modeButton = new Button();
 
@@ -99,7 +101,7 @@ public sealed partial class FamilyTreeWindow
         CharacterBook book = session.Editor.Characters;
         if (!ShowingHouses)
         {
-            string? lineageId = book.Find(FocusId)?.LineageId ?? book.FindLineage(HouseFocusId)?.Id;
+            string? lineageId = book.Find(SelectedId)?.LineageId ?? book.FindLineage(HouseFocusId)?.Id;
             if (lineageId == null && book.Lineages.Count > 0)
             {
                 lineageId = book.Lineages[0].Id;
@@ -116,7 +118,7 @@ public sealed partial class FamilyTreeWindow
         }
         else
         {
-            string? personId = book.Find(FocusId)?.Id;
+            string? personId = book.Find(SelectedId)?.Id;
             if (personId == null && HouseFocusId != null)
             {
                 List<Character> members = book.MembersOf(HouseFocusId);
@@ -134,8 +136,16 @@ public sealed partial class FamilyTreeWindow
                 return;
             }
 
-            FocusId = personId;
             ShowingHouses = false;
+            if (Grown.Shows(personId) || growth.StartId == personId)
+            {
+                SelectedId = personId;
+            }
+            else
+            {
+                StartFrom(personId);
+                return;
+            }
         }
 
         Redraw();
@@ -149,16 +159,17 @@ public sealed partial class FamilyTreeWindow
         Title = "Dynasty tree" + (focus == null ? "" : ": " + focus.FullName);
         backButton.IsEnabled = visitedHouses.Count > 0;
         HouseTree = focus == null ? LineageTree.Empty : LineageTreeLayout.Build(book, focus.Id);
+        drawnPeople = null;
         LineageTreeDrawing drawing = new LineageTreeDrawing(book, HouseTree, CentreOnHouse);
         ShowDrawing(drawing.Canvas);  // FamilyTreeWindowZoom.cs
         dateText.Text = focus == null
             ? "This dynasty no longer exists: use Go to... to pick another."
-            : "Parents above, branches below. Click a dynasty to draw the tree around it.";
+            : "Parents above, branches below.";
         if (HouseTree.CutShort)
         {
             dateText.Text += " The view is too large: some dynasties are left out.";
         }
 
-        ScrollToCentre(drawing.FocusCentre);
+        ShowAt(drawing.FocusCentre, MiddleOfView);  // FamilyTreeWindowMove.cs
     }
 }

@@ -1,14 +1,17 @@
 // FamilyTreeWindow.cs (subset 3.3 Interface)
 //
 // WHAT: the family tree window (format 1.13, the project owner's choice
-// D2, CK3-like): the tree around one person, ancestors above, descendants
-// below, spouses to the right, brothers and sisters to the left. A click
-// on anyone draws the tree again around them; "Back" returns to the
-// person before. The boxes and lines are placed by FamilyTreeLayout
-// (subset 1.9) and drawn by FamilyTreeDrawing.cs.
-// At the top: how many generations above and below, "Back", "Go to..."
-// (choose anyone in the map), the zoom (FamilyTreeWindowZoom.cs) and the
-// date the ages are given at.
+// D2, CK3-like). It starts with the tree around one person, ancestors
+// above, descendants below, spouses to the right, brothers and sisters to
+// the left, and GROWS from there (0.72.0, FamilyTreeWindowGrowth.cs):
+// "+" on a person shows their other relatives, "−" hides the people reached
+// through them. A click selects, a double-click opens the character sheet.
+// The boxes and lines are placed by subset 1.9 (FamilyTreeLayout,
+// FamilyTreeGrowth) and drawn by FamilyTreeDrawing.cs.
+// At the top: how many generations above and below at the start, "Back"
+// (undoes the last growth), "Start from here", "Go to..." (choose anyone in
+// the map), the zoom (FamilyTreeWindowZoom.cs) and the date the ages are
+// given at. The mouse zooms and moves the view (FamilyTreeWindowMove.cs).
 // Ctrl+Z and Ctrl+Y work here too; the tree follows any change.
 // The same window also shows the HOUSE VIEW (format 1.14, spec 4): boxes
 // are lineages instead of people; "Dynasties" and "People" switch between the
@@ -17,17 +20,15 @@
 // WHY ITS OWN WINDOW (the project owner's choice D1): a tree needs room;
 // it can be moved to a second screen while the map stays visible. It does
 // not block the main window (ToolWindows.cs); there is one at a time:
-// asking for another tree draws the open one around the person asked for.
+// asking for another person shows them in the open one.
 
 using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Threading;
 using Worldbuilder.Model.Characters;
-using Worldbuilder.Model.Time;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -39,11 +40,11 @@ public sealed partial class FamilyTreeWindow : Window
     private const int StartGenerations = 3;
 
     private readonly EditingSession session;
-    private readonly Stack<string> visited = new Stack<string>();
     private readonly NumericUpDown upBox = MakeGenerationBox();
     private readonly NumericUpDown downBox = MakeGenerationBox();
     private readonly Button backButton = new Button { Content = "Back", IsEnabled = false };
     private readonly StackPanel generationsPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+    private readonly InfoButton info = new InfoButton();
     private readonly TextBlock dateText = new TextBlock { Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center };
     private readonly ScrollViewer scroller = new ScrollViewer
     {
@@ -54,7 +55,8 @@ public sealed partial class FamilyTreeWindow : Window
     private FamilyTreeWindow(EditingSession session, string? focusId, string? houseFocusId)
     {
         this.session = session;
-        FocusId = focusId ?? "";
+        growth = new FamilyTreeGrowth(focusId ?? "");  // FamilyTreeWindowGrowth.cs
+        SelectedId = focusId ?? "";
         HouseFocusId = houseFocusId;
         ShowingHouses = focusId == null;
         Width = 1100;
@@ -76,9 +78,11 @@ public sealed partial class FamilyTreeWindow : Window
         generationsPanel.Children.Add(downBox);
         bar.Children.Add(generationsPanel);
         bar.Children.Add(backButton);
+        bar.Children.Add(MakeStartHereButton());  // FamilyTreeWindowGrowth.cs
         bar.Children.Add(goTo);
         bar.Children.Add(close);
         bar.Children.Add(MakeZoomControls());  // FamilyTreeWindowZoom.cs
+        bar.Children.Add(info);
 
         DockPanel content = new DockPanel { Margin = new Thickness(12) };
         DockPanel.SetDock(bar, Dock.Top);
@@ -97,22 +101,16 @@ public sealed partial class FamilyTreeWindow : Window
         Redraw();
     }
 
-    /// <summary>The person the tree is drawn around.</summary>
-    public string FocusId { get; private set; }
-
-    /// <summary>The tree drawn now (for the tests).</summary>
-    public FamilyTree Tree { get; private set; } = new FamilyTree(new List<TreeBox>(), new List<TreeLine>(), false);
-
     /// <summary>
     /// Opens the window without blocking the main window (ToolWindows.cs), or
-    /// brings the open one to the front, drawn around the person asked for.
+    /// brings the open one to the front, on the person asked for.
     /// </summary>
     /// <param name="owner">The window it is opened from (it then belongs to the main window).</param>
     /// <param name="session">The open map's editing session.</param>
     /// <param name="focusId">The person shown first.</param>
     /// <returns>
     /// A task that ends when the window is closed; its result is the person
-    /// the tree was last drawn around. When the window was already open, the
+    /// selected last. When the window was already open, the
     /// task ends at once with null.
     /// </returns>
     public static async Task<string?> ShowAsync(Window owner, EditingSession session, string focusId)
@@ -132,42 +130,21 @@ public sealed partial class FamilyTreeWindow : Window
         FamilyTreeWindow window = new FamilyTreeWindow(session, focusId, null);
         window.FollowDateShown();  // FamilyTreeWindowOpen.cs
         await ToolWindows.ShowBeside(window, main);
-        return session.Editor.Characters.Find(window.FocusId) == null ? null : window.FocusId;
+        return session.Editor.Characters.Find(window.SelectedId) == null ? null : window.SelectedId;
     }
 
-    /// <summary>Draws the tree around another person ("Back" returns to the one before).</summary>
-    /// <param name="characterId">The person.</param>
-    public void CentreOn(string characterId)
-    {
-        if (characterId == FocusId || session.Editor.Characters.Find(characterId) == null)
-        {
-            return;
-        }
-
-        visited.Push(FocusId);
-        FocusId = characterId;
-        Redraw();
-    }
-
-    // "Back": the person (or lineage) shown before.
+    // "Back": the tree before its last growth (or the lineage shown before).
     private void GoBack()
     {
-        Stack<string> stack = ShowingHouses ? visitedHouses : visited;
-        if (stack.Count == 0)
+        if (!ShowingHouses)
         {
-            return;
+            GoBackInTree();  // FamilyTreeWindowGrowth.cs
         }
-
-        if (ShowingHouses)
+        else if (visitedHouses.Count > 0)
         {
-            HouseFocusId = stack.Pop();
+            HouseFocusId = visitedHouses.Pop();
+            Redraw();
         }
-        else
-        {
-            FocusId = stack.Pop();
-        }
-
-        Redraw();
     }
 
     // "Go to...": choose anyone (or any lineage) in the map.
@@ -187,7 +164,7 @@ public sealed partial class FamilyTreeWindow : Window
         string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Show the family tree of...", CharacterList.MakeChooser(session, null));
         if (chosen != null)
         {
-            CentreOn(chosen);
+            GoToPerson(chosen);
         }
     }
 
@@ -232,28 +209,14 @@ public sealed partial class FamilyTreeWindow : Window
     {
         modeButton.Content = ShowingHouses ? "People" : "Dynasties";
         generationsPanel.IsVisible = !ShowingHouses;
+        startHereButton.IsVisible = !ShowingHouses;
+        info.Info = ShowingHouses ? HousesHelp : PeopleHelp;
         if (ShowingHouses)
         {
             RedrawHouses();  // FamilyTreeWindowHouses.cs
             return;
         }
 
-        CharacterBook book = session.Editor.Characters;
-        Character? focus = book.Find(FocusId);
-        Title = "Family tree" + (focus == null ? "" : ": " + focus.ShownName);
-        backButton.IsEnabled = visited.Count > 0;
-        HistoryDate? shown = session.Editor.Timed.Timeline.Find(session.Editor.ShownDateId);
-        dateText.Text = shown == null ? "Show a date in the main window to see ages." : "Ages in " + shown.Label + ".";
-        int up = (int)(upBox.Value ?? StartGenerations);
-        int down = (int)(downBox.Value ?? StartGenerations);
-        Tree = FamilyTreeLayout.Build(book, FocusId, up, down);
-        FamilyTreeDrawing drawing = new FamilyTreeDrawing(book, Tree, shown?.Order, CentreOn, session.PortraitOf);
-        ShowDrawing(drawing.Canvas);  // FamilyTreeWindowZoom.cs
-        if (Tree.CutShort)
-        {
-            dateText.Text += " The tree is too large: some people are left out (show fewer generations).";
-        }
-
-        ScrollToCentre(drawing.FocusCentre);
+        RedrawPeople();  // FamilyTreeWindowGrowth.cs
     }
 }

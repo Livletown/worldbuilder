@@ -2,11 +2,12 @@
 //
 // WHAT: another part of the FamilyTreeWindow class ("partial class"): the
 // ZOOM of the family tree and of the house view.
+//   - the mouse wheel zooms round the mouse, as on the map (20 % per notch;
+//     a touchpad's small movements zoom by small amounts);
 //   - "−" and "+" zoom out and in, one step of ZoomSteps at a time; the
 //     percentage between them shows the zoom now;
-//   - "Fit" picks the largest step at which the whole tree fits the window;
-//   - Ctrl (Cmd on a Mac) with the mouse wheel zooms too (one step per
-//     notch; a touchpad's small movements are added up first).
+//   - "Fit" picks the largest step at which the whole tree fits the window.
+// FamilyTreeWindowMove.cs moves the view.
 // The zoom is kept when the tree is drawn again around someone else.
 //
 // WHY A LayoutTransformControl (not a RenderTransform): a layout transform
@@ -21,11 +22,10 @@ using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Threading;
 using Worldbuilder.Presentation.Look;
+using Worldbuilder.Presentation.Rendering;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -40,16 +40,6 @@ public sealed partial class FamilyTreeWindow
 
     /// <summary>The zoom now: 1 is 100 %, 0.5 is half size.</summary>
     public double Zoom { get; private set; } = 1;
-
-    // The point of the drawing (at 100 %) the view is about to be centred
-    // on, or null when no scroll is waiting. Needed because the scroll
-    // happens a moment later (after the layout): a second zoom in between
-    // must start from this point, not from the old scroll position.
-    private Point? pendingCentre;
-
-    // Mouse wheel movement not yet turned into a zoom step: a touchpad sends
-    // many small movements, and one step is taken per whole notch (1).
-    private double wheelSum;
 
     /// <summary>Gives the zoom step after <paramref name="current"/>, towards larger or smaller.</summary>
     /// <param name="current">The zoom now.</param>
@@ -115,9 +105,7 @@ public sealed partial class FamilyTreeWindow
         Button fit = UiIcon.ButtonWith("ZoomAll", "Show the whole tree", 16);
         fit.Click += (sender, e) => FitZoom();
 
-        // The wheel is caught before the scroller uses it to scroll ("tunnel").
-        scroller.AddHandler(PointerWheelChangedEvent, OnZoomWheel, RoutingStrategies.Tunnel);
-        scroller.Content = zoomHolder;
+        MakeGround();  // FamilyTreeWindowMove.cs
         ShowZoom();
 
         StackPanel panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
@@ -143,20 +131,23 @@ public sealed partial class FamilyTreeWindow
         }
 
         SetZoom(FittingZoomStep(canvas.Width, canvas.Height, scroller.Viewport.Width, scroller.Viewport.Height));
+        ShowAt(new Point(canvas.Width / 2, canvas.Height / 2), MiddleOfView);
     }
 
     /// <summary>Sets the zoom, keeping the middle of the view where it is.</summary>
     /// <param name="zoom">The new zoom, for example 0.5 for half size.</param>
     public void SetZoom(double zoom)
     {
-        // The point of the tree (at 100 %) now in the middle of the view,
-        // or the one a scroll still waiting is about to show.
-        Point middle = pendingCentre ?? new Point(
-            (scroller.Offset.X + scroller.Viewport.Width / 2) / Zoom,
-            (scroller.Offset.Y + scroller.Viewport.Height / 2) / Zoom);
+        SetZoom(zoom, MiddleOfView);
+    }
+
+    // Sets the zoom, keeping what is drawn at a place of the view under that place.
+    private void SetZoom(double zoom, Point place)
+    {
+        Point drawn = DrawnAt(place);  // FamilyTreeWindowMove.cs; read before the zoom changes
         Zoom = Math.Clamp(zoom, ZoomSteps[0], ZoomSteps[ZoomSteps.Length - 1]);
         ShowZoom();
-        ScrollToCentre(middle);
+        ShowAt(drawn, place);
     }
 
     // Applies the zoom to the drawing and writes it as a percentage.
@@ -166,39 +157,10 @@ public sealed partial class FamilyTreeWindow
         zoomText.Text = Math.Round(Zoom * 100) + " %";
     }
 
-    // Ctrl (or Cmd) + wheel: one zoom step per notch; without Ctrl the wheel scrolls as usual.
+    // The wheel: zoom round the mouse, by the same amount as on the map.
     private void OnZoomWheel(object? sender, PointerWheelEventArgs e)
     {
-        if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) == 0 || e.Delta.Y == 0)
-        {
-            return;
-        }
-
         e.Handled = true;
-        wheelSum += e.Delta.Y;
-        while (Math.Abs(wheelSum) >= 1)
-        {
-            bool larger = wheelSum > 0;
-            wheelSum += larger ? -1 : 1;
-            SetZoom(NextZoomStep(Zoom, larger));
-        }
-    }
-
-    // Once laid out, scroll so a point of the drawing (given at 100 %, such
-    // as the box in the middle) is in the middle of the view.
-    private void ScrollToCentre(Point centre)
-    {
-        pendingCentre = centre;
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (pendingCentre == centre)
-            {
-                pendingCentre = null;   // no later scroll is waiting
-            }
-
-            scroller.Offset = new Vector(
-                Math.Max(0, centre.X * Zoom - scroller.Viewport.Width / 2),
-                Math.Max(0, centre.Y * Zoom - scroller.Viewport.Height / 2));
-        }, DispatcherPriority.Background);
+        SetZoom(Zoom * Math.Pow(MapView.ZoomPerNotch, e.Delta.Y), e.GetPosition(scroller));
     }
 }
