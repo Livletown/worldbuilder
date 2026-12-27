@@ -66,6 +66,30 @@ internal sealed class LabelLetters
         get { return capitalMiddle; }
     }
 
+    /// <summary>The letters of one look: the usual ones, and the slanted ones for names always in italic (vassals, format 1.33).</summary>
+    /// <param name="Usual">The look's own letters.</param>
+    /// <param name="Italic">The same font in italic (the same letters when the look is already in italic).</param>
+    public sealed record Pair(LabelLetters Usual, LabelLetters Italic)
+    {
+        /// <summary>Prepares the letters of a look (nothing is made until asked).</summary>
+        /// <param name="look">The look.</param>
+        /// <returns>The two sets of letters.</returns>
+        public static Pair For(MapLook look)
+        {
+            LabelLetters usual = new LabelLetters(look);
+            return new Pair(usual, look.Italic ? usual : new LabelLetters(look with { Italic = true }));
+        }
+
+        /// <summary>The letters for one region's name.</summary>
+        /// <param name="naming">The map mode.</param>
+        /// <param name="key">The region's key.</param>
+        /// <returns>The italic letters when the map mode asks for them there, otherwise the usual ones.</returns>
+        public LabelLetters Of(IRegionNaming naming, string key)
+        {
+            return naming.IsItalicRegion(key) ? Italic : Usual;
+        }
+    }
+
     private static Typeface TypefaceOf(MapLook look)
     {
         ArgumentNullException.ThrowIfNull(look);

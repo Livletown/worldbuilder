@@ -79,6 +79,12 @@ public sealed class DistinctColouring : IProvinceColouring, IRegionNaming
     }
 
     /// <inheritdoc/>
+    public bool IsItalicRegion(string key)
+    {
+        return false;  // provinces are not states
+    }
+
+    /// <inheritdoc/>
     public string? StateIdOfRegion(string key)
     {
         return null;  // provinces are not states

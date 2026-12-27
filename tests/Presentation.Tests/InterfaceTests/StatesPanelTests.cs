@@ -47,7 +47,7 @@ public sealed class StatesPanelTests
             substate.Name = "Substate";
             LinkKindDraft vassal = draft.AddLinkKind();
             vassal.Name = "Vassal";
-            vassal.DrawnInUpperColour = false;
+            vassal.Colouring = LinkColouring.OwnColour;
 
             Assert.True(panel.CreateAttribute(draft)!.WasDone);
             Dispatcher.UIThread.RunJobs();
@@ -82,6 +82,18 @@ public sealed class StatesPanelTests
             Assert.True(session.Editor.Execute(new SetStateLinkCommand(draft.Id, burgundy, france, vassal.Id, null)).WasDone);
             Dispatcher.UIThread.RunJobs();
             Assert.True(MapImages.Near(FirstPalette, GroupPanelTests.PixelAt(window, view, West)));
+
+            // The attribute window's two choices about vassals (format 1.33):
+            // a shade of France's colour, and France in its name.
+            AttributeDraft edited = AttributeDraft.From(session.Editor.Attributes.Find(draft.Id)!);
+            Assert.Equal(LinkColouring.OwnColour, edited.LinkKinds[1].Colouring);
+            edited.LinkKinds[1].Colouring = LinkColouring.UpperShade;
+            edited.LinkKinds[1].NamedWithUpper = true;
+            Assert.True(session.Editor.Execute(new ChangeAttributeCommand(edited.Build(session.Editor.Attributes.Find(draft.Id)))).WasDone);
+            Dispatcher.UIThread.RunJobs();
+            MapColour shade = StateColours.Shade(new MapColour(SecondPalette.R, SecondPalette.G, SecondPalette.B), 0);
+            Assert.True(MapImages.Near(Color.FromRgb(shade.Red, shade.Green, shade.Blue), GroupPanelTests.PixelAt(window, view, West)));
+            Assert.True(AttributeDraft.From(session.Editor.Attributes.Find(draft.Id)!).LinkKinds[1].NamedWithUpper);
 
             // The panel says where West's state lies.
             Click(session, view, West);

@@ -46,6 +46,14 @@ public interface IRegionNaming
     string NameOfRegion(string key, ProvinceMap map);
 
     /// <summary>
+    /// True when the name of a region is written in italic whatever the look
+    /// says: a vassal named with its overlord (format 1.33, LinkKind.cs).
+    /// </summary>
+    /// <param name="key">A key given by <see cref="RegionKeyOf"/>.</param>
+    /// <returns>True for italic; false to follow the look.</returns>
+    bool IsItalicRegion(string key);
+
+    /// <summary>
     /// The state a region is, when the map mode shows states (format 1.20:
     /// its flag fills its provinces, MapPainterFlags.cs); null otherwise.
     /// </summary>

@@ -2,23 +2,32 @@
 //
 // WHAT: the part of the attribute window ("partial class") for attributes
 // of kind States (format 1.12): the list of kinds of link between states,
-// one row each (a name, "drawn in the upper state's colour", Remove), and
-// "Add a kind of link". The states themselves are made in the side panel
+// two rows each (a name and Remove; the colour and the name on the map),
+// and "Add a kind of link". The states themselves are made in the side panel
 // and the States window (AttributeDraftStates.cs says why).
 //
-// WHY THE TICK BOX: the project owner's choice B2: each kind says whether
-// a state linked this way is drawn in its upper state's colour (a substate
-// usually is; a vassal may keep its own colour on the map).
+// WHY THE LOOK IS CHOSEN HERE: the project owner's choice B2: each kind says
+// whether a state linked this way is drawn in its upper state's colour (a
+// substate usually is; a vassal may keep its own colour on the map). Since
+// format 1.33 there are four ways to colour it, and its name can be written
+// in italic with its overlord in brackets (LinkKind.cs in subset 1.3).
 
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Worldbuilder.Model.Attributes;
 
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The States part of the attribute window (see the file header).</summary>
 public sealed partial class AttributeDialog
 {
+    // The four ways to colour a lower state, in the order of LinkColouring.
+    private static readonly string[] ColouringNames =
+    {
+        "Overlord's colour", "Own colour", "Own colour, striped with the overlord's", "Shade of the overlord's colour",
+    };
+
     // The kinds of link, rebuilt when one is added or removed.
     private void FillStatesArea()
     {
@@ -41,17 +50,13 @@ public sealed partial class AttributeDialog
         kindArea.Children.Add(add);
     }
 
+    // Two lines: "[name] [Remove]", then how such a state looks on the map.
     private Control MakeLinkKindRow(LinkKindDraft kind)
     {
-        StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        StackPanel naming = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         TextBox nameBox = new TextBox { Text = kind.Name, Width = 160, PlaceholderText = "Name, e.g. Vassal" };
         nameBox.TextChanged += (sender, e) => kind.Name = nameBox.Text ?? "";
-        row.Children.Add(nameBox);
-        CheckBox drawn = new CheckBox { Content = "Drawn in the upper state's colour", IsChecked = kind.DrawnInUpperColour };
-        drawn.IsCheckedChanged += (sender, e) => kind.DrawnInUpperColour = drawn.IsChecked == true;
-        ToolTip.SetTip(drawn, "Ticked: on the map modes above it, a state linked this way takes its upper state's colour (a substate). "
-            + "Not ticked: it keeps its own colour (for example a vassal).");
-        row.Children.Add(drawn);
+        naming.Children.Add(nameBox);
         Button remove = new Button { Content = "Remove" };
         ToolTip.SetTip(remove, "States linked by this kind then lie under no state (Ctrl+Z after OK brings everything back).");
         remove.Click += (sender, e) =>
@@ -60,7 +65,31 @@ public sealed partial class AttributeDialog
             kindArea.Children.Clear();
             FillStatesArea();
         };
-        row.Children.Add(remove);
+        naming.Children.Add(remove);
+
+        StackPanel both = new StackPanel { Spacing = 4, Margin = new Avalonia.Thickness(0, 0, 0, 8) };
+        both.Children.Add(naming);
+        both.Children.Add(MakeLinkLookRow(kind));
+        return both;
+    }
+
+    private static Control MakeLinkLookRow(LinkKindDraft kind)
+    {
+        StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        ComboBox colours = new ComboBox { ItemsSource = ColouringNames, SelectedIndex = (int)kind.Colouring, Width = 300 };
+        colours.SelectionChanged += (sender, e) =>
+        {
+            if (colours.SelectedIndex >= 0)
+            {
+                kind.Colouring = (LinkColouring)colours.SelectedIndex;
+            }
+        };
+        ToolTip.SetTip(colours, "The colour of a state linked this way, on the map of its overlord's level (\"top states\").");
+        row.Children.Add(colours);
+        CheckBox named = new CheckBox { Content = "Overlord in its name", IsChecked = kind.NamedWithUpper };
+        named.IsCheckedChanged += (sender, e) => kind.NamedWithUpper = named.IsChecked == true;
+        ToolTip.SetTip(named, "Its name on the map is in italic, with its overlord in brackets: Burgundy (France).");
+        row.Children.Add(named);
         return row;
     }
 }

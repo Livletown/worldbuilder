@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30", "1.31", "1.32" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30", "1.31", "1.32", "1.33" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -295,6 +295,11 @@ public sealed class OldFileTests
         // 1.32: a symbol showing the user's own picture, and a filled shape drawn with the pen.
         Assert.Equal(AtLeast(version, 32) ? new[] { "symbol-3f9a0c1d2e4b.png" } : new string[0], map.PictureFileNames().FindAll(name => name.StartsWith("symbol-", System.StringComparison.Ordinal)));
         Assert.Equal(AtLeast(version, 32), map.Cartography.Find("dw-lake") is Model.Cartography.DrawnLine { Filled: true, Colour: "blue" });
+
+        // 1.33: how vassals look: a shade of their overlord's colour, and their overlord in their name.
+        Model.Attributes.LinkKind? vassal = map.Attributes.Find("at-states")?.FindLinkKind("lk-vassal");
+        Assert.Equal(AtLeast(version, 33), vassal?.Colouring == Model.Attributes.LinkColouring.UpperShade);
+        Assert.Equal(AtLeast(version, 33), vassal?.NamedWithUpper == true);
     }
 
     // True when the file's version is 1.minor or later (every 2.x file holds all 1.x features).

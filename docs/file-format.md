@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.32
+# Worldbuilder map file format, version 1.33
 
 A map is a JSON text, readable in any text editor (design decision 8). It is
 kept in one of three kinds of files (section 5): alone in a `.map.json` file,
@@ -235,6 +235,11 @@ value is its own state, the smallest one it belongs to.
 - `linkKinds`: the kinds of link, each with `drawnInUpperColour`: `true`
   when a state linked this way takes its upper state's colour on the map
   modes above it (a substate), `false` when it keeps its own (a vassal).
+  Since 1.33, `lowerColour` (optional, only with `false`): `stripes` (its
+  own colour, striped with its upper state's) or `shade` (a lighter or
+  darker shade of its upper state's colour); another word is kept and
+  counts as its own colour. `namedWithUpper` (optional, `true` or left
+  out): its name on the map is in italic, with its upper state in brackets.
 - `states`: each with a name and colour; `upper` and `link` (together, or
   both left out) say which state it lies under at the start, and how.
   A state never lies under itself, and links never go round in a circle
@@ -825,7 +830,7 @@ layer was never used.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.32`), even after opening
+- An app always saves in its own version (today `1.33`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -922,11 +927,14 @@ layer was never used.
   and `filled` of lines, and new kinds; a 1.31 app keeps them unchanged and
   does not draw them. Known limit: "Save as" of a text map into another
   folder in a 1.31 app does not copy the pictures (a `.worldmap` keeps them).
+  1.33 (0.73.0) adds the optional `lowerColour` and `namedWithUpper` of kinds
+  of link; a 1.32 app keeps them as unknown fields, unchanged, and shows
+  such a state in its own colour, with its plain name.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.32) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.33) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

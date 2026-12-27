@@ -155,8 +155,11 @@ public static class SvgLayerWriter
                 ? new List<PlacedLabel>()
                 : NameLabels.Place(scene.Shapes, substates, substateLook);
             MapLook upperLook = substateNames.Count > 0 ? MapPainter.UpperLookOf(scene.Look) : scene.Look;
-            SvgNameWriter.WriteNames(svg, NameLabels.Place(scene.Shapes, naming, upperLook), upperLook, layout, "wb-name-", index, decimals);
-            SvgNameWriter.WriteNames(svg, substateNames, substateLook, layout, "wb-substate-", index, decimals);
+            SvgNameWriter.WriteNames(svg, naming, NameLabels.Place(scene.Shapes, naming, upperLook), upperLook, layout, "wb-name-", index, decimals);
+            if (substates != null)
+            {
+                SvgNameWriter.WriteNames(svg, substates, substateNames, substateLook, layout, "wb-substate-", index, decimals);
+            }
         }
 
         svg.Append("</g>\n");

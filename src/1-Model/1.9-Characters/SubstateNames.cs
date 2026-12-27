@@ -98,20 +98,22 @@ public static class SubstateNames
     /// The text written for a substate: its name, then one line per word
     /// under it (see the file header). Example: "Burgundy\nRepublic\nArmy: 12".
     /// </summary>
+    /// <param name="states">The States attribute (as it is at the date shown).</param>
     /// <param name="state">The substate.</param>
     /// <param name="book">The state attributes, their values, and the rulers.</param>
     /// <param name="modeKey">The level key of the map mode shown.</param>
     /// <param name="attributeIds">The state attributes the user ticked.</param>
     /// <param name="at">The number looked at (minus infinity for the starting values).</param>
     /// <returns>The lines, separated by "\n"; "" for a state without a name and with nothing to say.</returns>
-    public static string TextOf(PoliticalState state, CharacterBook book, string modeKey, IReadOnlyCollection<string> attributeIds, double at)
+    public static string TextOf(AttributeDefinition states, PoliticalState state, CharacterBook book, string modeKey, IReadOnlyCollection<string> attributeIds, double at)
     {
+        ArgumentNullException.ThrowIfNull(states);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(modeKey);
         ArgumentNullException.ThrowIfNull(attributeIds);
         List<string> lines = new List<string>();
-        AddLine(lines, state.Name);
+        AddLine(lines, StateColours.MapNameOf(states, state));  // "Burgundy (France)" when its kind of link asks for it
         AttributeDefinition? shown = FunctionMapModes.StateAttributeOf(modeKey, book);
         if (shown != null)
         {

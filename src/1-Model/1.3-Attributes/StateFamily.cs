@@ -4,6 +4,7 @@
 // project owner's characters-and-states spec, section 2):
 //   - LinkKind: a kind of link between two states that the user creates,
 //     such as "substate", "vassal" or "tributary" (no kind is built in);
+//     it has a file of its own, LinkKind.cs;
 //   - PoliticalState: one state, such as "Burgundy", with its colour and
 //     the state it lies under (its UPPER state), if any;
 //   - StateLinkChange: "from this date on, the state lies under that
@@ -41,54 +42,6 @@ using System.Collections.Generic;
 using Worldbuilder.Model.Geometry;
 
 namespace Worldbuilder.Model.Attributes;
-
-/// <summary>
-/// A kind of link between two states, created by the user (see the file header).
-/// Example: <c>new LinkKind("lk-1", "Vassal", false)</c>: a vassal keeps its own colour.
-/// </summary>
-public sealed class LinkKind
-{
-    /// <summary>Creates a kind of link.</summary>
-    /// <param name="id">Its stable ID, for example from <see cref="StableIds.NewLinkKindId"/>.</param>
-    /// <param name="name">The name shown to the user, such as "Substate".</param>
-    /// <param name="drawnInUpperColour">True when a state linked this way is drawn in its upper state's colour.</param>
-    /// <param name="extras">Fields from newer app versions, kept unchanged; null means none.</param>
-    public LinkKind(string id, string name, bool drawnInUpperColour, ExtraFields? extras = null)
-    {
-        ArgumentNullException.ThrowIfNull(id);
-        ArgumentNullException.ThrowIfNull(name);
-        Id = id;
-        Name = name;
-        DrawnInUpperColour = drawnInUpperColour;
-        Extras = extras ?? ExtraFields.None;
-    }
-
-    /// <summary>The kind's stable ID.</summary>
-    public string Id { get; }
-
-    /// <summary>The name shown to the user.</summary>
-    public string Name { get; }
-
-    /// <summary>
-    /// True when a state linked this way is drawn in its upper state's
-    /// colour on the map modes above it (a substate); false when it keeps
-    /// its own colour (perhaps a vassal).
-    /// </summary>
-    public bool DrawnInUpperColour { get; }
-
-    /// <summary>Fields from newer app versions, kept unchanged.</summary>
-    public ExtraFields Extras { get; }
-
-    /// <summary>True when two kinds say exactly the same thing.</summary>
-    /// <param name="other">The other kind.</param>
-    /// <returns>True when every part is the same.</returns>
-    public bool SameAs(LinkKind other)
-    {
-        ArgumentNullException.ThrowIfNull(other);
-        return Id == other.Id && Name == other.Name && DrawnInUpperColour == other.DrawnInUpperColour
-            && ReferenceEquals(Extras, other.Extras);
-    }
-}
 
 /// <summary>
 /// "From this date on, the state lies under this upper state, as this kind

@@ -263,11 +263,13 @@ public sealed class MapLegend
                 // Only the states shown somewhere (format 1.12): a map may
                 // hold thousands of states, and which level a state is on
                 // changes with the date, so "free colours" mean little here.
+                bool onLevel = StateLevels.TryReadLevel(levelId, out int level);
                 foreach (PoliticalState state in attribute.States)
                 {
                     if (counts.ContainsKey(state.Id))
                     {
-                        lines.Add(new LegendEntry(state.Colour, NameOrPlaceholder(state.Name), counts[state.Id]) { StateId = state.Id });
+                        MapColour colour = onLevel ? StateColours.ColourOf(attribute, state, level) : state.Colour;
+                        lines.Add(new LegendEntry(colour, NameOrPlaceholder(state.Name), counts[state.Id]) { StateId = state.Id });
                     }
                 }
 

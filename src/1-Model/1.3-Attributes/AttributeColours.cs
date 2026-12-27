@@ -18,7 +18,8 @@
 //     the colour of its group on that level (its own group, or the group
 //     that contains it); no group on that level means no colour;
 //   - states (format 1.12): one map mode per level; a province gets the
-//     colour of the state shown on that level (StateShown below);
+//     colour of the state shown on that level (StateShown below), as the
+//     kind of its link asks (StateColours.cs);
 //   - no value, or a kind from a newer app: no colour (null); the screen
 //     then uses its own neutral grey.
 
@@ -60,17 +61,24 @@ public static class AttributeColours
             case AttributeKind.Groups:
                 return GroupShown(attribute, value, levelId)?.Colour;
             case AttributeKind.States:
-                return StateShown(attribute, value, levelId)?.Colour;
+                PoliticalState? shown = StateShown(attribute, value, levelId);
+                if (shown == null)
+                {
+                    return null;
+                }
+
+                return StateLevels.TryReadLevel(levelId, out int level) ? StateColours.ColourOf(attribute, shown, level) : shown.Colour;
             default:
                 return null;
         }
     }
 
     /// <summary>
-    /// The colours of the stripes of a value on a group level (format 1.11):
-    /// in an overlapping family, a province whose group lies in several
-    /// groups of the level shown is striped in all their colours, the main
-    /// group's first. Null when there is nothing to stripe (one group or none).
+    /// The colours of the stripes of a value on a level, the main colour first:
+    /// in an overlapping family (format 1.11), a province whose group lies in
+    /// several groups of the level shown is striped in all their colours; a
+    /// state whose kind of link asks for it (format 1.33) is striped with its
+    /// upper state's colour. Null when there is nothing to stripe.
     /// </summary>
     /// <param name="attribute">The attribute.</param>
     /// <param name="value">The province's value, or null.</param>
@@ -79,6 +87,11 @@ public static class AttributeColours
     public static List<MapColour>? StripesOf(AttributeDefinition attribute, AttributeValue? value, string? levelId)
     {
         ArgumentNullException.ThrowIfNull(attribute);
+        if (attribute.Kind == AttributeKind.States)
+        {
+            return StateStripesOf(attribute, value, levelId);
+        }
+
         if (levelId == null || !attribute.GroupsMayOverlap || value == null || !value.Fits(attribute))
         {
             return null;
@@ -97,6 +110,20 @@ public static class AttributeColours
         }
 
         return colours;
+    }
+
+    // A state's own colour TWICE, then its upper state's: two stripes in
+    // three stay its own, so nobody takes it for the upper state's land.
+    private static List<MapColour>? StateStripesOf(AttributeDefinition states, AttributeValue? value, string? levelId)
+    {
+        if (value == null || !value.Fits(states) || !StateLevels.TryReadLevel(levelId, out int level))
+        {
+            return null;
+        }
+
+        PoliticalState? shown = StateShown(states, value, levelId);
+        MapColour? stripe = shown == null ? null : StateColours.StripeOf(states, shown, level);
+        return stripe == null ? null : new List<MapColour> { shown!.Colour, shown.Colour, stripe.Value };
     }
 
     /// <summary>A value in words, for example "Breton", "12000", "yes".</summary>

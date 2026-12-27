@@ -198,6 +198,12 @@ public sealed class FunctionColouring : IProvinceColouring, ICityColouring, IReg
     }
 
     /// <inheritdoc/>
+    public bool IsItalicRegion(string key)
+    {
+        return false;  // these regions are not states with an overlord
+    }
+
+    /// <inheritdoc/>
     public string? StateIdOfRegion(string key)
     {
         return null;  // these regions are rulers, lineages, values or ties, not states: no flag

@@ -114,7 +114,7 @@ public static class AttributeCopies
         foreach (LinkKind kind in source.LinkKinds)
         {
             newIds[kind.Id] = StableIds.NewIdLike(kind.Id);
-            kinds.Add(new LinkKind(newIds[kind.Id], kind.Name, kind.DrawnInUpperColour, kind.Extras));
+            kinds.Add(new LinkKind(newIds[kind.Id], kind.Name, kind.Colouring, kind.NamedWithUpper, kind.Extras));
         }
 
         foreach (PoliticalState state in source.States)

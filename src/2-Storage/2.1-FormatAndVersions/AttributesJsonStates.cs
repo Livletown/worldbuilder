@@ -13,7 +13,8 @@
 // start, or from a change's date on). A province's value is the ID of its
 // own state: "values": { "at-9": "st-2" }.
 // "favourite", "lastUsed", "tags" and "hidden" are written only when set,
-// as for groups.
+// as for groups. The kinds of link have a file of their own,
+// AttributesJsonLinkKinds.cs.
 //
 // WHY OLDER APPS STAY SAFE: an app of format 1.11 does not know the kind
 // "states", so it keeps the whole attribute and its values raw and writes
@@ -38,12 +39,7 @@ internal static partial class AttributesJson
         writer.WriteStartArray(FieldNames.LinkKinds);
         foreach (LinkKind kind in attribute.LinkKinds)
         {
-            writer.WriteStartObject();
-            writer.WriteString(FieldNames.Id, kind.Id);
-            writer.WriteString(FieldNames.Name, kind.Name);
-            writer.WriteBoolean(FieldNames.DrawnInUpperColour, kind.DrawnInUpperColour);
-            MapJsonWriter.WriteExtras(writer, kind.Extras);
-            writer.WriteEndObject();
+            WriteLinkKind(writer, kind);
         }
 
         writer.WriteEndArray();
@@ -105,8 +101,7 @@ internal static partial class AttributesJson
         List<LinkKind> kinds = new List<LinkKind>();
         foreach (JsonFieldReader kind in ObjectsIn(item, FieldNames.LinkKinds, problems))
         {
-            kinds.Add(new LinkKind(kind.Text(FieldNames.Id), kind.Text(FieldNames.Name), kind.TrueOrFalse(FieldNames.DrawnInUpperColour),
-                kind.Extras(FieldNames.KnownInLinkKind)));
+            kinds.Add(ReadLinkKind(kind));
         }
 
         List<PoliticalState> states = new List<PoliticalState>();

@@ -197,6 +197,8 @@ public sealed class WikiPictures
         SaveAndClose<AttributeDialog>(window, "attribute");
         _ = AttributeDialog.AskAsync(window, session.Editor.Attributes.Find("at-lands"));
         SaveAndClose<AttributeDialog>(window, "nested-groups");
+        _ = AttributeDialog.AskAsync(window, session.Editor.Attributes.Find("at-states"));
+        SaveAndClose<AttributeDialog>(window, "kinds-of-link");
         List<string> west = ExampleWorld.Where(session.Editor, p => p.X < 480);
         _ = SpanDialog.AskAsync(window, session.Editor.Timed, west, "dt-1066");
         SaveAndClose<SpanDialog>(window, "set-between-dates");

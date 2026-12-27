@@ -207,7 +207,7 @@ public sealed class LabelPlacementTests
         string left = editor.Map.FindProvinceAt(new Position(50, 50))!;
 
         List<PlacedLabel> labels = MapLabeller.Label(editor.Map, id => id == left ? "west" : "east", key => key.ToUpperInvariant(),
-            borderId => editor.Map.FullLine(editor.Map.GetBorder(borderId)), text => text.Length * 0.8, LabelShape.Curved);
+            borderId => editor.Map.FullLine(editor.Map.GetBorder(borderId)), (key, text) => text.Length * 0.8, LabelShape.Curved);
 
         Assert.Equal(2, labels.Count);
         PlacedLabel west = labels.Find(label => label.Key == "west")!;
@@ -224,9 +224,9 @@ public sealed class LabelPlacementTests
         string left = editor.Map.FindProvinceAt(new Position(50, 50))!;
 
         List<PlacedLabel> normal = MapLabeller.Label(editor.Map, id => id == left ? "west" : "east", key => key,
-            borderId => editor.Map.FullLine(editor.Map.GetBorder(borderId)), text => text.Length * 0.8, LabelShape.Curved);
+            borderId => editor.Map.FullLine(editor.Map.GetBorder(borderId)), (key, text) => text.Length * 0.8, LabelShape.Curved);
         List<PlacedLabel> doubled = MapLabeller.Label(editor.Map, id => id == left ? "west" : "east", key => key,
-            borderId => editor.Map.FullLine(editor.Map.GetBorder(borderId)), text => text.Length * 0.8, LabelShape.Curved, 2);
+            borderId => editor.Map.FullLine(editor.Map.GetBorder(borderId)), (key, text) => text.Length * 0.8, LabelShape.Curved, 2);
 
         Assert.Equal(2, normal.Count);
         Assert.Equal(2 * normal[0].Placement.Size, doubled[0].Placement.Size, 9);

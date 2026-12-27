@@ -87,14 +87,14 @@ public sealed class SubstateNamesTests
     {
         PoliticalState burgundy = Realms().FindState("st-burgundy")!;
         List<string> ids = new List<string>(ticked.Split(',', System.StringSplitOptions.RemoveEmptyEntries));
-        Assert.Equal(expected, SubstateNames.TextOf(burgundy, Book(), mode, ids, double.NegativeInfinity));
+        Assert.Equal(expected, SubstateNames.TextOf(Realms(), burgundy, Book(), mode, ids, double.NegativeInfinity));
     }
 
     [Fact]
     public void A_state_without_values_is_only_named_and_a_line_break_in_a_name_is_a_space()
     {
         PoliticalState dijon = Realms().FindState("st-dijon")!;
-        Assert.Equal("Dijon", SubstateNames.TextOf(dijon, Book(), "state-value:at-system", new[] { "at-army" }, 0));
-        Assert.Equal("Old Dijon", SubstateNames.TextOf(new PoliticalState("st-x", "Old\nDijon", Grey, null, null), Book(), "depth-0", new string[0], 0));
+        Assert.Equal("Dijon", SubstateNames.TextOf(Realms(), dijon, Book(), "state-value:at-system", new[] { "at-army" }, 0));
+        Assert.Equal("Old Dijon", SubstateNames.TextOf(Realms(), new PoliticalState("st-x", "Old\nDijon", Grey, null, null), Book(), "depth-0", new string[0], 0));
     }
 }

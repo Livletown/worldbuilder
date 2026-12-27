@@ -177,6 +177,12 @@ public static class FieldNames
     /// <summary>A kind of link's switch: lower states drawn in the upper state's colour (format 1.12).</summary>
     public const string DrawnInUpperColour = "drawnInUpperColour";
 
+    /// <summary>A kind of link's other ways to colour a lower state: "stripes" or "shade" (format 1.33).</summary>
+    public const string LowerColour = "lowerColour";
+
+    /// <summary>A kind of link's switch: lower states named in italic with their upper state (format 1.33).</summary>
+    public const string NamedWithUpper = "namedWithUpper";
+
     /// <summary>A state's dated link changes (format 1.12).</summary>
     public const string LinkChanges = "linkChanges";
 
@@ -244,7 +250,7 @@ public static class FieldNames
     public static readonly IReadOnlyList<string> KnownInGroup = new[] { Id, Name, Colour, Level, Parent, Favourite, LastUsed, OtherParents, Tags, Hidden, ParentChanges };
 
     /// <summary>Fields known in a kind of link between states (format 1.12).</summary>
-    public static readonly IReadOnlyList<string> KnownInLinkKind = new[] { Id, Name, DrawnInUpperColour };
+    public static readonly IReadOnlyList<string> KnownInLinkKind = new[] { Id, Name, DrawnInUpperColour, LowerColour, NamedWithUpper };
 
     /// <summary>Fields known in a state (format 1.12).</summary>
     public static readonly IReadOnlyList<string> KnownInState = new[] { Id, Name, Colour, Upper, Link, Favourite, LastUsed, Tags, Hidden, LinkChanges };

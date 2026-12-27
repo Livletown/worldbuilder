@@ -41,7 +41,7 @@ public sealed partial class NameLabels
     private IRegionNaming? madeFromNaming;
     private object? madeFromValues;
     private MapLook? madeFromLook;
-    private LabelLetters? letters;
+    private LabelLetters.Pair? letters;
     private MapLook? lettersLook;
 
     /// <summary>How many names were placed the last time they were made (for tests).</summary>
@@ -134,7 +134,7 @@ public sealed partial class NameLabels
         if (letters == null || lettersLook == null || lettersLook.FontFamily != look.FontFamily
             || lettersLook.Bold != look.Bold || lettersLook.Italic != look.Italic)
         {
-            letters = new LabelLetters(look);
+            letters = LabelLetters.Pair.For(look);
             lettersLook = look;
         }
 
@@ -165,22 +165,22 @@ public sealed partial class NameLabels
             return new List<PlacedLabel>();
         }
 
-        return Placed(shapes, naming, look, new LabelLetters(look));
+        return Placed(shapes, naming, look, LabelLetters.Pair.For(look));
     }
 
-    private static List<DrawnName> Make(ProvinceShapes shapes, IRegionNaming naming, MapLook look, LabelLetters letters)
+    private static List<DrawnName> Make(ProvinceShapes shapes, IRegionNaming naming, MapLook look, LabelLetters.Pair letters)
     {
         List<DrawnName> made = new List<DrawnName>();
         foreach (PlacedLabel label in Placed(shapes, naming, look, letters))
         {
-            made.Add(LabelPath.Lay(label, look.LetterSpacing, letters));
+            made.Add(LabelPath.Lay(label, look.LetterSpacing, letters.Of(naming, label.Key)));
         }
 
         return made;
     }
 
     // The names as the model places them, at their final size.
-    private static List<PlacedLabel> Placed(ProvinceShapes shapes, IRegionNaming naming, MapLook look, LabelLetters letters)
+    private static List<PlacedLabel> Placed(ProvinceShapes shapes, IRegionNaming naming, MapLook look, LabelLetters.Pair letters)
     {
         ProvinceMap map = shapes.Map;
         return MapLabeller.Label(
@@ -188,7 +188,7 @@ public sealed partial class NameLabels
             naming.RegionKeyOf,
             key => TextOf(naming, key, map, look),
             shapes.FullBorderLine,
-            line => letters.WidthPerSize(line, look.LetterSpacing),
+            (key, line) => letters.Of(naming, key).WidthPerSize(line, look.LetterSpacing),
             look.Shape,
             look.SizeFactor);
     }
