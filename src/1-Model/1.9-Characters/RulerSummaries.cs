@@ -70,9 +70,19 @@ public static class RulerSummaries
     /// <returns>A new list of names, in the order the marriages were made.</returns>
     public static List<string> SpousesAt(string characterId, CharacterBook book, double at)
     {
+        return MarriedToAt(characterId, book, at).ConvertAll(book.WholeNameOf);
+    }
+
+    /// <summary>A person's spouses at a number (see the file header).</summary>
+    /// <param name="characterId">The person's ID.</param>
+    /// <param name="book">The book of characters.</param>
+    /// <param name="at">The number looked at.</param>
+    /// <returns>A new list, in the order the marriages were made.</returns>
+    public static List<Character> MarriedToAt(string characterId, CharacterBook book, double at)
+    {
         ArgumentNullException.ThrowIfNull(characterId);
         ArgumentNullException.ThrowIfNull(book);
-        List<string> names = new List<string>();
+        List<Character> spouses = new List<Character>();
         foreach (Marriage marriage in book.MarriagesOf(characterId))
         {
             double? married = marriage.Married.Number;
@@ -82,11 +92,11 @@ public static class RulerSummaries
             Character? spouse = book.Find(marriage.OtherThan(characterId));
             if (begun && !ended && spouse != null && LifeSpan.IsAliveAt(spouse, at))
             {
-                names.Add(book.WholeNameOf(spouse));
+                spouses.Add(spouse);
             }
         }
 
-        return names;
+        return spouses;
     }
 
     // One line per chosen character attribute, in the order of the book.

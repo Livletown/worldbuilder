@@ -100,6 +100,30 @@ public static class Kinship
     }
 
     /// <summary>
+    /// The shortest way through the family tree from one person to another: up
+    /// to an ancestor they share, then down.
+    /// Example: from a king to his brother's son, 1 up and 2 down.
+    /// </summary>
+    /// <param name="book">The characters.</param>
+    /// <param name="from">The person the way starts at.</param>
+    /// <param name="to">The person it leads to (they may be new, but their parents must be in the book).</param>
+    /// <returns>The steps up, then down; null when they share no ancestor. (0, 1) is a child, (1, 0) a parent.</returns>
+    public static (int Up, int Down)? NearestWay(CharacterBook book, Character from, Character to)
+    {
+        Dictionary<string, int> aboveFrom = AncestorsOf(book, from, int.MaxValue);
+        (int Up, int Down)? nearest = null;
+        foreach ((string id, int down) in AncestorsOf(book, to, int.MaxValue))
+        {
+            if (aboveFrom.TryGetValue(id, out int up) && (nearest == null || up + down < nearest.Value.Up + nearest.Value.Down))
+            {
+                nearest = (up, down);
+            }
+        }
+
+        return nearest;
+    }
+
+    /// <summary>
     /// True when two people share an ancestor at most so many generations
     /// back. Quicker than SharedAncestor, because it stops at the first one found.
     /// </summary>

@@ -1,9 +1,9 @@
 // MainWindowWorld.cs (subset 3.3 Interface)
 //
 // WHAT: another part of the MainWindow class ("partial class"): the World
-// menu: states, characters, dynasties, family tree, dynasty tree. The
-// windows open on the character (or dynasty) used last, so going back and
-// forth between the map and a family feels continuous.
+// menu: states, characters, dynasties, family tree, dynasty tree, succession
+// risks. The windows open on the character (or dynasty) used last, so going
+// back and forth between the map and a family feels continuous.
 //
 // WHY EVERY ENTRY LEADS SOMEWHERE: on a map without states or without
 // characters, the entry offers to make the first one instead of doing nothing.
@@ -146,5 +146,13 @@ public sealed partial class MainWindow
         }
 
         lastCharacterId = await FamilyTreeWindow.ShowAsync(this, session, start) ?? lastCharacterId;
+    }
+
+    private void OnSuccessionRisksClick(object? sender, RoutedEventArgs e)
+    {
+        if (session != null)
+        {
+            SuccessionRisksWindow.Open(this, session, message => StatusText.Text = message);
+        }
     }
 }

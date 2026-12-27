@@ -294,6 +294,31 @@ public sealed class WikiPictures
         window.Close();
     }
 
+    /// <summary>The window "Succession risks", with a foreign heir, a child and a rival added to the example world.</summary>
+    [AvaloniaFact]
+    public void Picture_of_the_succession_risks()
+    {
+        MainWindow window = OpenWorld();
+        MapEditor editor = window.Session!.Editor;
+        Character[] added =
+        {
+            new Character("ch-x1", "Godiva") { Sex = Sex.Female, Birth = new CharacterDate(1046, ""), Death = new CharacterDate(1110, ""), FatherId = "ch-6", LineageId = "ln-val" },
+            new Character("ch-x2", "Cedric") { Sex = Sex.Male, Birth = new CharacterDate(1057, ""), Death = new CharacterDate(1120, ""), FatherId = "ch-9", LineageId = "ln-est" },
+        };
+        foreach (Character person in added)
+        {
+            Assert.True(editor.Execute(new AddCharacterCommand(person)).WasDone);
+        }
+
+        Assert.True(editor.Execute(new AddMarriageCommand(new Marriage("mg-x", "ch-x1", "ch-9") { Married = new CharacterDate(1064, "") })).WasDone);
+        window.FindControl<MenuItem>("SuccessionRisksMenuItem")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        SuccessionRisksWindow risks = Opened<SuccessionRisksWindow>(window);
+        SuccessionRisksWindowTests.Wait(risks);
+        risks.List.SelectedIndex = 0;
+        Save(risks, "succession-risks");
+        window.Close();
+    }
+
     /// <summary>A map exported on parchment.</summary>
     [AvaloniaFact]
     public void Picture_of_an_exported_map()
