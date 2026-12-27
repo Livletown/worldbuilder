@@ -1,7 +1,7 @@
 # release.yml: builds the files friends download.
 #
-# WHAT: makes the Windows installer + portable zip and the two macOS apps
-# (Apple Silicon, Intel).
+# WHAT: makes the Windows installer + portable zip. The two macOS apps (Apple
+# Silicon, Intel) are paused: see docs/mac-later.md.
 #   - Run by hand ("Run workflow" button on GitHub): the files appear as
 #     downloadable "artifacts" on the run's page, for testing.
 #   - Pushing a tag such as v0.0.1: the files are also published as a GitHub
@@ -47,7 +47,10 @@ jobs:
           name: windows
           path: out/*
 
+  # Paused since 27 December 2026: "if: false" makes GitHub skip this job.
+  # How to switch it back on: docs/mac-later.md.
   macos:
+    if: false
     runs-on: macos-15
     strategy:
       matrix:
@@ -71,7 +74,9 @@ jobs:
   publish:
     # Only for tags: create the public Release page with all files attached.
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, macos]
+    # "macos" is left out while it is paused: waiting for a skipped job would
+    # skip this one too.
+    needs: [windows]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

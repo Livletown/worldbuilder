@@ -2,11 +2,11 @@
 
 **What it does.** Turns the compiled app into files friends can download and
 install: a Windows installer (plus a portable zip) and a macOS app for Apple
-Silicon and for Intel Macs.
+Silicon and for Intel Macs. The Mac app is paused: see `docs/mac-later.md`.
 
 **Who runs it.** GitHub Actions (`.github/workflows/release.yml`) runs these
-scripts on its Windows and macOS build machines. They can also be run by hand
-on those systems.
+scripts on its build machines. They can also be run by hand
+on Windows and on a Mac.
 
 **Why the apps are unsigned.** Signing costs money (Apple: 99 USD per year).
 Unsigned apps work, but each friend clicks through one warning the first
