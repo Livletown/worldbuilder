@@ -33,6 +33,7 @@ using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Cartography;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Chronicle;
+using Worldbuilder.Model.Elections;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.ListFolders;
 using Worldbuilder.Model.Labels;
@@ -68,6 +69,7 @@ public sealed class MapDocument
     /// <param name="viewMode">True when the map is saved in view mode (format 1.27): it opens unchangeable until unticked.</param>
     /// <param name="folders">The folders of the lists of objects (format 1.30), or null for none.</param>
     /// <param name="cartography">The Cartography layer (format 1.31), or null for none.</param>
+    /// <param name="societies">The countries of the election simulator (format 1.37), or null for none.</param>
     /// <exception cref="ArgumentException">
     /// Other background images without a shown one,
     /// A recipe names a border that does not exist, two recipes name the same border,
@@ -79,7 +81,7 @@ public sealed class MapDocument
         AttributeBook? attributes = null, MapFeatures? features = null, Timeline? timeline = null, ChangeLog? changes = null,
         IEnumerable<BackgroundImage>? otherBackgrounds = null, MapLook? look = null, CharacterBook? characters = null,
         HistoryNotes? notes = null, TimelineBook? timelineBook = null, bool viewMode = false,
-        FolderBook? folders = null, CartographyBook? cartography = null)
+        FolderBook? folders = null, CartographyBook? cartography = null, SocietyBook? societies = null)
     {
         ArgumentNullException.ThrowIfNull(points);
         ArgumentNullException.ThrowIfNull(borders);
@@ -107,6 +109,7 @@ public sealed class MapDocument
         ViewMode = viewMode;
         Folders = folders ?? FolderBook.Empty;
         Cartography = cartography ?? CartographyBook.Empty;
+        Societies = societies ?? SocietyBook.Empty;
         Attributes = attributes ?? AttributeBook.Empty;
         Features = features ?? MapFeatures.Empty;
         Time = new TimedAttributes(Attributes, timeline ?? Timeline.Empty, changes ?? ChangeLog.Empty);
@@ -186,6 +189,9 @@ public sealed class MapDocument
     /// <summary>The Cartography layer (format 1.31); empty for older files.</summary>
     public CartographyBook Cartography { get; }
 
+    /// <summary>The countries of the election simulator (format 1.37); empty for older files.</summary>
+    public SocietyBook Societies { get; }
+
     /// <summary>The names of every small picture file the map uses: flags, portraits, the user's own symbols; each once.</summary>
     /// <returns>A new list.</returns>
     public List<string> PictureFileNames()
@@ -218,7 +224,7 @@ public sealed class MapDocument
     public MapDocument WithBackground(BackgroundImage? background, IEnumerable<BackgroundImage>? otherBackgrounds = null)
     {
         return new MapDocument(Points, Borders, Recipes, Provinces, Extras, background, Attributes, Features, Time.Timeline, Time.Log,
-            otherBackgrounds ?? OtherBackgrounds, Look, Characters, Notes, TimelineBook, ViewMode, Folders, Cartography);
+            otherBackgrounds ?? OtherBackgrounds, Look, Characters, Notes, TimelineBook, ViewMode, Folders, Cartography, Societies);
     }
 
     /// <summary>Creates a map with nothing on it.</summary>
