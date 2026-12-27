@@ -20,7 +20,7 @@ public static class CharacterListing
 {
     /// <summary>One row per character, sorted by name then birth.</summary>
     /// <param name="book">The characters.</param>
-    /// <param name="shownNumber">The number at which "alive, 34" is told: the date shown, or the filter's "Alive" date, or null at the start.</param>
+    /// <param name="shownNumber">The number at which "alive, 34" is told: the date shown, the filter's "Alive" date, or when a new holder starts (ObjectFilterPanel.AgesAt); null when no date is known.</param>
     /// <returns>A new list.</returns>
     public static List<ObjectRow> RowsOf(CharacterBook book, double? shownNumber)
     {

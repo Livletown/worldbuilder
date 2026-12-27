@@ -172,11 +172,11 @@ public sealed class DateFilterLine : UserControl
         problem.Text = "";
         if (index == DateShownIndex && Number == null)
         {
-            problem.Text = "No date is shown on the map: nothing is left out.";
+            problem.Text = "No date is shown on the map: this line leaves nothing out.";
         }
         else if (index == TypedIndex && Number == null)
         {
-            problem.Text = (numberBox.Text ?? "").Trim().Length == 0 ? "Type a number: nothing is left out until then." : "Not a number: nothing is left out.";
+            problem.Text = (numberBox.Text ?? "").Trim().Length == 0 ? "Type a number: this line leaves nothing out until then." : "Not a number: this line leaves nothing out.";
         }
 
         problem.IsVisible = problem.Text.Length > 0;

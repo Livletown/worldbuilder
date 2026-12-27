@@ -51,9 +51,9 @@ public sealed class CharacterFilterTests
         CharacterBook book = Family();
         Assert.True(new CharacterFilter { WithSpouses = true }.KeepsEveryone);
         Assert.Equal(9, new CharacterFilter().Matching(book).Count);
-        Assert.Equal(new[] { "anna", "hugh", "louis", "odo" }, Sorted(new CharacterFilter { LineageId = "ln-capet" }.Matching(book)));
+        Assert.Equal(new[] { "anna", "hugh", "louis", "odo" }, Sorted(new CharacterFilter { LineageIds = new[] { "ln-capet" } }.Matching(book)));
         // Berta and Clara have children in the lineage only. Emil has a father of his own: he is left out.
-        Assert.Equal(new[] { "anna", "berta", "clara", "hugh", "louis", "odo" }, Sorted(new CharacterFilter { LineageId = "ln-capet", WithSpouses = true }.Matching(book)));
+        Assert.Equal(new[] { "anna", "berta", "clara", "hugh", "louis", "odo" }, Sorted(new CharacterFilter { LineageIds = new[] { "ln-capet" }, WithSpouses = true }.Matching(book)));
         Assert.Equal(new[] { "berta", "clara", "emil", "eva", "karl" }, Sorted(new CharacterFilter { NoLineage = true }.Matching(book)));
 
         // "No lineage" never brings in a spouse who has one.
@@ -80,7 +80,54 @@ public sealed class CharacterFilterTests
         Assert.Equal(new[] { "odo", "old", "vague" }, Sorted(new CharacterFilter { AliveAt = 1000 }.Matching(book)));
         Assert.Equal(new[] { "hugh", "odo", "vague" }, Sorted(new CharacterFilter { AliveAt = 1049 }.Matching(book)));
         Assert.Equal(new[] { "hugh", "vague" }, Sorted(new CharacterFilter { AliveAt = 1050 }.Matching(book)));  // the year of the death is excluded
-        Assert.Equal(new[] { "hugh" }, Sorted(new CharacterFilter { AliveAt = 1050, LineageId = "ln-capet" }.Matching(book)));
+        Assert.Equal(new[] { "hugh" }, Sorted(new CharacterFilter { AliveAt = 1050, LineageIds = new[] { "ln-capet" } }.Matching(book)));
+    }
+
+    [Fact]
+    public void Several_lineages_and_the_people_without_one_are_kept_together()
+    {
+        Lineage valois = new Lineage("ln-valois", "Valois", new MapColour(1, 1, 200));
+        CharacterBook book = CharacterBook.Empty.WithLineage(Capet).WithLineage(valois).WithMany(
+            new[]
+            {
+                new Character("odo", "Odo") { LineageId = "ln-capet" },
+                new Character("ada", "Ada") { LineageId = "ln-valois" },
+                new Character("zoe", "Zoe"),
+                new Character("tom", "Tom"),
+                new Character("tess", "Tess") { LineageId = "ln-capet" },
+            },
+            new[] { new Marriage("mg-1", "ada", "zoe"), new Marriage("mg-2", "tom", "tess") });
+        string[] both = { "ln-capet", "ln-valois" };
+        Assert.Equal(new[] { "ada", "odo", "tess" }, Sorted(new CharacterFilter { LineageIds = both }.Matching(book)));
+        Assert.Equal(new[] { "ada", "odo", "tess", "tom", "zoe" }, Sorted(new CharacterFilter { LineageIds = both, WithSpouses = true }.Matching(book)));
+        Assert.Equal(new[] { "ada", "tom", "zoe" }, Sorted(new CharacterFilter { LineageIds = new[] { "ln-valois" }, NoLineage = true }.Matching(book)));
+
+        // Tom has no lineage: his wife Tess (Capet) is not brought in by "with spouses", which is about the lineages chosen.
+        Assert.Equal(new[] { "ada", "tom", "zoe" }, Sorted(new CharacterFilter { LineageIds = new[] { "ln-valois" }, NoLineage = true, WithSpouses = true }.Matching(book)));
+    }
+
+    [Fact]
+    public void Ages_are_whole_years_of_the_living_whose_birth_is_known()
+    {
+        CharacterBook book = CharacterBook.Empty.WithMany(
+            new[]
+            {
+                new Character("odo", "Odo") { Birth = new CharacterDate(1000, ""), Death = new CharacterDate(1050, "") },
+                new Character("hugh", "Hugh") { Birth = new CharacterDate(1014.5, "") },
+                new Character("eva", "Eva") { Birth = new CharacterDate(1060, "") },
+                new Character("vague", "Vague"),
+            },
+            new List<Marriage>());
+        Assert.False(new CharacterFilter { YoungestAge = 10, AgesAt = 1049 }.KeepsEveryone);
+        Assert.Equal(new[] { "hugh", "odo" }, Sorted(new CharacterFilter { YoungestAge = 0, AgesAt = 1049 }.Matching(book)));
+        Assert.Equal(new[] { "hugh" }, Sorted(new CharacterFilter { YoungestAge = 34, OldestAge = 34, AgesAt = 1049 }.Matching(book)));  // 34.5 is 34
+        Assert.Equal(new[] { "odo" }, Sorted(new CharacterFilter { YoungestAge = 49, AgesAt = 1049 }.Matching(book)));
+        Assert.Equal(new[] { "hugh" }, Sorted(new CharacterFilter { YoungestAge = 20, AgesAt = 1050 }.Matching(book)));  // Odo is dead
+        Assert.Equal(new[] { "eva" }, Sorted(new CharacterFilter { OldestAge = 0, AgesAt = 1060 }.Matching(book)));
+
+        // Without a date, ages cannot be told: no limit.
+        Assert.True(new CharacterFilter { YoungestAge = 20 }.KeepsEveryone);
+        Assert.Equal(4, new CharacterFilter { YoungestAge = 20 }.Matching(book).Count);
     }
 
     [Fact]
@@ -111,7 +158,7 @@ public sealed class CharacterFilterTests
 
         // Every condition must be met, and the lineage too.
         Assert.Equal(new[] { "karl" }, Meeting(book, null, catholic, new AttributeCondition("at-wealth")));
-        CharacterFilter capetCatholics = new CharacterFilter { LineageId = "ln-capet", Conditions = new[] { catholic } };
+        CharacterFilter capetCatholics = new CharacterFilter { LineageIds = new[] { "ln-capet" }, Conditions = new[] { catholic } };
         Assert.Equal(new[] { "hugh" }, Sorted(capetCatholics.Matching(book)));
     }
 
