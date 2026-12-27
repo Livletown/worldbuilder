@@ -35,6 +35,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 
@@ -119,7 +120,7 @@ public sealed class ParliamentPicture
             new Dictionary<string, (string, MapColour, double, List<Character>)>(StringComparer.Ordinal);
         foreach (Character member in book.HoldersAt(function.Id, at))
         {
-            (string key, string label, MapColour colour, double order) = GroupOf(book, member, mode, attribute, at);
+            (string key, string label, MapColour colour, double order) = GroupOf(book, function, member, mode, attribute, at);
             if (!groups.ContainsKey(key))
             {
                 groups[key] = (label, colour, order, new List<Character>());
@@ -131,7 +132,7 @@ public sealed class ParliamentPicture
         List<SeatGroup> ordered = new List<SeatGroup>();
         foreach (KeyValuePair<string, (string Label, MapColour Colour, double Order, List<Character> Members)> pair in groups)
         {
-            pair.Value.Members.Sort((a, b) => string.Compare(book.WholeNameOf(a), book.WholeNameOf(b), StringComparison.CurrentCultureIgnoreCase));
+            pair.Value.Members.Sort((a, b) => CompareNames(book.SortNameOf(a, function.Id), book.SortNameOf(b, function.Id)));
             ordered.Add(new SeatGroup(pair.Key, pair.Value.Label, pair.Value.Colour, pair.Value.Members));
         }
 
@@ -143,7 +144,10 @@ public sealed class ParliamentPicture
                 return byOrder;
             }
 
-            int byLabel = string.Compare(a.Label, b.Label, StringComparison.CurrentCultureIgnoreCase);
+            // One group for each person: by name, Harold V before Harold IX.
+            int byLabel = mode == ParliamentLook.ByPerson
+                ? CompareNames(book.SortNameOf(a.Members[0], function.Id), book.SortNameOf(b.Members[0], function.Id))
+                : string.Compare(a.Label, b.Label, StringComparison.CurrentCultureIgnoreCase);
             return byLabel != 0 ? byLabel : string.CompareOrdinal(a.Key, b.Key);
         });
 
@@ -165,13 +169,19 @@ public sealed class ParliamentPicture
         return new ParliamentPicture(mode, ParliamentModes.NameOf(book, mode), ordered, seats, empty);
     }
 
+    // Capitals do not count, and numbers go by value (SortNameOf writes Harold IX as "Harold 9").
+    private static int CompareNames(string a, string b)
+    {
+        return string.Compare(a, b, CultureInfo.InvariantCulture, CompareOptions.IgnoreCase | CompareOptions.NumericOrdering);
+    }
+
     // A member's group: its key, legend words, colour, and a number ordering the groups.
-    private static (string Key, string Label, MapColour Colour, double Order) GroupOf(CharacterBook book, Character member, string mode,
+    private static (string Key, string Label, MapColour Colour, double Order) GroupOf(CharacterBook book, StateFunction function, Character member, string mode,
         AttributeDefinition? attribute, double at)
     {
         if (mode == ParliamentLook.ByPerson)
         {
-            return (member.Id, book.WholeNameOf(member), CharacterColours.Of(member.Id), 0);
+            return (member.Id, book.WholeNameOf(member, function.Id), CharacterColours.Of(member.Id), 0);
         }
 
         if (mode == ParliamentLook.ByLineage)

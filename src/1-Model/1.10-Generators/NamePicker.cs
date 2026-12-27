@@ -109,7 +109,7 @@ public static class NamePicker
         if (namesakes.Count > 0)
         {
             Namesake chosen = namesakes[random.NextBelow(namesakes.Count)];
-            return new GeneratedName(chosen.Person.Name, "after " + chosen.Relation + " " + chosen.Person.Name);
+            return new GeneratedName(chosen.Name, "after " + chosen.Relation + " " + chosen.Name);
         }
 
         NameListPick pick = pickedList != null
@@ -142,14 +142,14 @@ public static class NamePicker
         List<Namesake> found = new List<Namesake>();
         Character? father = book.Find(person.FatherId);
         Character? mother = book.Find(person.MotherId);
-        AddNamesake(found, person, father, "father", isParent: true, avoid);
-        AddNamesake(found, person, mother, "mother", isParent: true, avoid);
+        AddNamesake(book, found, person, father, "father", isParent: true, avoid);
+        AddNamesake(book, found, person, mother, "mother", isParent: true, avoid);
         foreach (Character? parent in new[] { father, mother })
         {
             if (parent != null)
             {
-                AddNamesake(found, person, book.Find(parent.FatherId), "grandfather", isParent: false, avoid);
-                AddNamesake(found, person, book.Find(parent.MotherId), "grandmother", isParent: false, avoid);
+                AddNamesake(book, found, person, book.Find(parent.FatherId), "grandfather", isParent: false, avoid);
+                AddNamesake(book, found, person, book.Find(parent.MotherId), "grandmother", isParent: false, avoid);
             }
         }
 
@@ -173,9 +173,18 @@ public static class NamePicker
         return names;
     }
 
-    private static void AddNamesake(List<Namesake> found, Character child, Character? ancestor, string relation, bool isParent, string avoid)
+    private static void AddNamesake(CharacterBook book, List<Namesake> found, Character child, Character? ancestor, string relation, bool isParent, string avoid)
     {
-        if (ancestor == null || ancestor.Name.Length == 0 || ancestor.Name == avoid.Trim())
+        if (ancestor == null)
+        {
+            return;
+        }
+
+        // A child named after "Harold II" is a Harold, not another Harold II.
+        string dynasty = book.FindLineage(ancestor.LineageId)?.Name ?? "";
+        NumberedName parts = NumberedName.Of(ancestor.Name, dynasty);
+        string name = parts.TypedNumber == null ? ancestor.Name : parts.With("");
+        if (name.Length == 0 || name == avoid.Trim())
         {
             return;
         }
@@ -187,7 +196,7 @@ public static class NamePicker
         }
 
         string whose = child.Sex == Sex.Male ? "his " : child.Sex == Sex.Female ? "her " : "their ";
-        found.Add(new Namesake(ancestor, whose + relation, isParent));
+        found.Add(new Namesake(ancestor, name, whose + relation, isParent));
     }
 
     private static string? PickFrom(IReadOnlyList<string> names, SeededRandom random, string avoid)
@@ -233,6 +242,7 @@ public static class NamePicker
 
 /// <summary>An ancestor whose name a child may be given.</summary>
 /// <param name="Person">The ancestor.</param>
+/// <param name="Name">The name given to the child: the ancestor's, without a ruler's number.</param>
 /// <param name="Relation">How they are related, for example "his grandfather".</param>
 /// <param name="IsParent">True for a father or a mother, false for a grandparent.</param>
-public sealed record Namesake(Character Person, string Relation, bool IsParent);
+public sealed record Namesake(Character Person, string Name, string Relation, bool IsParent);

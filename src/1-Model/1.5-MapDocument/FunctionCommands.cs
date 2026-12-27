@@ -189,7 +189,10 @@ public sealed class AddHoldingCommand : ICharacterCommand
             return CharacterEdit.Refused("This person or this office no longer exists.");
         }
 
-        return CharacterEdit.Try(() => SeatProblem.Checked(book, book.WithHolding(holding), holding.FunctionId));
+        // Back in the same office: the number set by hand for the first time stays (RegnalNumbers.cs).
+        bool numbered = RegnalNumbers.SetByHand(book, holding.FunctionId).TryGetValue(holding.CharacterId, out int number);
+        Holding added = numbered && holding.RegnalNumber == null ? holding with { RegnalNumber = number } : holding;
+        return CharacterEdit.Try(() => SeatProblem.Checked(book, book.WithHolding(added), added.FunctionId));
     }
 }
 

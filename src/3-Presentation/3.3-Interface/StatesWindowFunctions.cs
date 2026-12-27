@@ -86,7 +86,7 @@ public sealed partial class StatesWindow
             List<Character> now = book.HoldersAt(function.Id, shown.Value);
             text += now.Count == 0 ? ", nobody now"
                 : now.Count > MostNamesInSummary ? ", " + now.Count + " now"
-                : ", now " + string.Join(", ", now.ConvertAll(book.WholeNameOf));
+                : ", now " + string.Join(", ", now.ConvertAll(person => book.WholeNameOf(person, function.Id)));
         }
 
         Button line = new Button

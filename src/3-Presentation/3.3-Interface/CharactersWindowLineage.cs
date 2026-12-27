@@ -38,11 +38,11 @@ public sealed partial class CharactersWindow
             {
                 problemText.Text = session.Editor.Characters.Lineages.Count == 0
                     ? "There are no dynasties yet: add some with World > Dynasties..."
-                    : person.ShownName + " is already in the only dynasty there is.";
+                    : session.Editor.Characters.ShortNameOf(person) + " is already in the only dynasty there is.";
                 return;
             }
 
-            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose the dynasty of " + person.ShownName, LineageList.MakeChooser(session, person.LineageId));
+            string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose the dynasty of " + session.Editor.Characters.ShortNameOf(person), LineageList.MakeChooser(session, person.LineageId));
             if (chosen != null)
             {
                 JoinDynasty(person.Id, chosen, "Set dynasty");

@@ -167,7 +167,7 @@ public static class HoldingDates
     private static GeneratedHolding WithEnd(CharacterBook book, Holding holding, double? start, bool untilDeath, SeededRandom random)
     {
         Character? holder = book.Find(holding.CharacterId);
-        string who = holder == null ? "This holder" : holder.ShownName;
+        string who = holder == null ? "This holder" : book.WholeNameOf(holder, holding.FunctionId);
         double? death = holder?.Death.Number;
         if (death == null)
         {

@@ -3,7 +3,8 @@
 // WHAT: changes the numbers of SEVERAL holdings of one function in one
 // undo step. The Functions window (subset 3.3) uses it for
 // "Generate all" (HoldingDates.cs, subset 1.10): dating 100 kings at once
-// must be undone with one Ctrl+Z, not 100.
+// must be undone with one Ctrl+Z, not 100. It also uses it for the number of
+// a ruler (Harold II), kept on each of their times in office.
 //
 // WHY A SEPARATE COMMAND: ChangeHoldingCommand (FunctionCommands.cs) checks
 // the seats after each change; changing a chain of reigns one by one could
@@ -27,10 +28,13 @@ public sealed class ChangeHoldingsCommand : ICharacterCommand
 
     /// <summary>Creates the command.</summary>
     /// <param name="holdings">The holdings as they should be (same IDs, people and function as existing ones). May be empty.</param>
+    /// <param name="name">The step's name, as shown in the status line and by undo.</param>
     /// <exception cref="ArgumentException">When the holdings belong to different functions.</exception>
-    public ChangeHoldingsCommand(IEnumerable<Holding> holdings)
+    public ChangeHoldingsCommand(IEnumerable<Holding> holdings, string name = "Generate holders' dates")
     {
         ArgumentNullException.ThrowIfNull(holdings);
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        Name = name;
         this.holdings = new List<Holding>(holdings);
         foreach (Holding holding in this.holdings)
         {
@@ -43,10 +47,7 @@ public sealed class ChangeHoldingsCommand : ICharacterCommand
     }
 
     /// <inheritdoc />
-    public string Name
-    {
-        get { return "Generate holders' dates"; }
-    }
+    public string Name { get; }
 
     /// <inheritdoc />
     public CharacterEdit Apply(CharacterBook book)

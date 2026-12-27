@@ -6,7 +6,9 @@
 //   - Id: "hd-..." (StableIds), never changes;
 //   - CharacterId, FunctionId: who and what;
 //   - Start, End: numbers on the same scale as the history dates' numbers
-//     (like a birth, CharacterDate.cs); either may be missing.
+//     (like a birth, CharacterDate.cs); either may be missing;
+//   - RegnalNumber (format 1.38): the number set by hand for the holder's name, 2
+//     for "Harold II", 0 for none; null when the app counts (RegnalNumbers.cs).
 //
 // THE RULES OF TIME (the same as LifeSpan.cs, so the app is consistent):
 //   - held from Start (included) until End (excluded): a king whose
@@ -38,6 +40,7 @@ public sealed record Holding
 {
     private readonly double? start;
     private readonly double? end;
+    private readonly int? regnalNumber;
 
     /// <summary>Creates a holding with no numbers; set Start and End with an initializer.</summary>
     /// <param name="id">A unique ID, for example from StableIds.NewHoldingId ("hd-...").</param>
@@ -77,6 +80,26 @@ public sealed record Holding
     {
         get { return end; }
         init { end = Checked(value); }
+    }
+
+    /// <summary>The number set by hand for the holder's name (2 for "Harold II", 0 for no number), or null when the app counts.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">When set below 0 or above RomanNumbers.Largest.</exception>
+    public int? RegnalNumber
+    {
+        get
+        {
+            return regnalNumber;
+        }
+
+        init
+        {
+            if (value < 0 || value > RomanNumbers.Largest)
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), "The number of a holder goes from 0 (none) to " + RomanNumbers.Largest + ".");
+            }
+
+            regnalNumber = value;
+        }
     }
 
     /// <summary>Fields written by a newer app version, kept unchanged.</summary>

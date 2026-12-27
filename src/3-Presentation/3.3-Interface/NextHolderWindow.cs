@@ -185,7 +185,7 @@ public sealed partial class NextHolderWindow : Window
         shown = vacancy;
         drawButton.IsEnabled = vacancy != null;
         appointButton.IsEnabled = false;
-        seatText.Text = vacancy == null ? problem : "After " + book.WholeNameOf(vacancy.Before) + ", from " + CharacterDate.NumberText(vacancy.At);
+        seatText.Text = vacancy == null ? problem : "After " + book.WholeNameOf(vacancy.Before, vacancy.FunctionId) + ", from " + CharacterDate.NumberText(vacancy.At);
         if (vacancy == null)
         {
             return;
@@ -215,7 +215,7 @@ public sealed partial class NextHolderWindow : Window
         noteText.Text = people.Count > MostLines ? "Only the first " + MostLines + " of " + people.Count + " are shown. " : "";
         if (law.FollowsDynasty && vacancy.Before.LineageId == null)
         {
-            noteText.Text += vacancy.Before.ShownName + " has no dynasty. ";
+            noteText.Text += book.ShortNameOf(vacancy.Before) + " has no dynasty. ";
         }
 
         if (nameProblem.Length > 0)

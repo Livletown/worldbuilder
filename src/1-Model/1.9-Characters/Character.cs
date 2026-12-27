@@ -193,7 +193,8 @@ public sealed record Character
 
     /// <summary>
     /// The short name to show: the name and the nickname, or "(no name)".
-    /// Example: <c>Charles “The Bold”</c>. With the dynasty: <see cref="CharacterBook.WholeNameOf"/>.
+    /// Example: <c>Charles “The Bold”</c>. With the dynasty and a ruler's number, wherever the
+    /// book is at hand: CharacterBook.WholeNameOf and CharacterBook.ShortNameOf.
     /// </summary>
     public string ShownName
     {

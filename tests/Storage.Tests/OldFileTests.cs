@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30", "1.31", "1.32", "1.33", "1.34", "1.35", "1.36", "1.37" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30", "1.31", "1.32", "1.33", "1.34", "1.35", "1.36", "1.37", "1.38" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -311,7 +311,7 @@ public sealed class OldFileTests
         // 1.35: Edwin has a nickname, written before the name of his dynasty.
         Model.Characters.Character? edwin = people.Find("ch-edwin");
         Assert.Equal(AtLeast(version, 35) ? "The Builder" : "", edwin?.Nickname ?? "");
-        Assert.Equal(AtLeast(version, 35) ? "Edwin “The Builder” Edwinings" : AtLeast(version, 13) ? "Edwin" : null, edwin == null ? null : people.WholeNameOf(edwin));
+        Assert.Equal(AtLeast(version, 38) ? "Edwin II “The Builder” Edwinings" : AtLeast(version, 35) ? "Edwin “The Builder” Edwinings" : AtLeast(version, 13) ? "Edwin" : null, edwin == null ? null : people.WholeNameOf(edwin));
 
         // 1.36: the duchy goes to the eldest man of the dynasty; the council has no law.
         Model.Characters.SuccessionLaw? law = people.FindFunction("fn-duke")?.Law;
@@ -325,6 +325,10 @@ public sealed class OldFileTests
         {
             CheckSociety(society);
         }
+
+        // 1.38: Edwin is the second of his name (set by hand), and the council numbers its members too.
+        Assert.Equal(AtLeast(version, 38) ? 2 : null, people.FindHolding("hd-edwin")?.RegnalNumber);
+        Assert.Equal(AtLeast(version, 38) ? true : null, people.FindFunction("fn-council")?.NumbersNamesChoice);
     }
 
     // What format 1.37 brought: the election simulator.

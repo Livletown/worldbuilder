@@ -39,14 +39,15 @@ public static partial class ExampleWorld
         Do(editor.Execute(new AddCharacterAttributeCommand(faith)));
     }
 
-    // Three generations, and those they married.
+    // Three generations, and those they married. Father and son are both an Aldric:
+    // the app writes Aldric I “The Old” and Aldric II by itself.
     private static void AddFamily(MapEditor editor)
     {
         Character[] people =
         {
             Person("ch-1", "Aldric", Sex.Male, 965, 1031, "ln-val") with { Nickname = "The Old" },
             Person("ch-2", "Matilda", Sex.Female, 972, 1040, "ln-est"),
-            Person("ch-3", "Edwin", Sex.Male, 994, 1060, "ln-val", "ch-1", "ch-2"),
+            Person("ch-3", "Aldric", Sex.Male, 994, 1060, "ln-val", "ch-1", "ch-2"),
             Person("ch-4", "Rowena", Sex.Female, 998, 1071, "ln-val", "ch-1", "ch-2"),
             Person("ch-5", "Edith", Sex.Female, 1000, 1066, "ln-est"),
             Person("ch-6", "Harold", Sex.Male, 1024, 1090, "ln-val", "ch-3", "ch-5") with { Nickname = "The Bold" },

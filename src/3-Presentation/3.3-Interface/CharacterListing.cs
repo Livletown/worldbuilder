@@ -26,9 +26,17 @@ public static class CharacterListing
     {
         ArgumentNullException.ThrowIfNull(book);
         List<Character> people = new List<Character>(book.Characters);
+
+        // Each sorting name is made once: a sort compares every person many times.
+        Dictionary<string, string> sortNames = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (Character person in people)
+        {
+            sortNames[person.Id] = book.SortNameOf(person);
+        }
+
         people.Sort((a, b) =>
         {
-            int byName = string.Compare(book.WholeNameOf(a), book.WholeNameOf(b), StringComparison.CurrentCultureIgnoreCase);
+            int byName = ObjectListing.CompareNames(sortNames[a.Id], sortNames[b.Id]);
             return byName != 0 ? byName : CharacterBook.CompareByBirth(a, b);
         });
 
@@ -38,6 +46,7 @@ public static class CharacterListing
             string alive = shownNumber == null ? "" : LifeSpan.InWords(person, shownNumber.Value);
             rows.Add(new ObjectRow(person.Id, book.WholeNameOf(person), person.YearsText, alive, person.Notes)
             {
+                SortName = sortNames[person.Id],
                 Tags = person.Tags,
                 Date = person.Birth.Number,
             });

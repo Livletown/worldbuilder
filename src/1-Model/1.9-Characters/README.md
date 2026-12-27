@@ -22,6 +22,8 @@
 
 **Nicknames (format 1.35, 0.83.0).** `Character.Nickname` is kept without quotation marks. `CharacterNames` writes the whole name, Charles “The Bold” Karling; `CharacterBook.WholeNameOf` finds the dynasty for it. `Character.ShownName` is the same without the dynasty, for messages and narrow boxes. Generated names still use only `Name`: a child named after Charles is not called "The Bold".
 
+**Rulers of the same name (format 1.38, 0.91.0).** `RegnalNumbers` counts the holders of an office who share a first name: Harold I, Harold II. Nothing is saved but what the user sets by hand (`Holding.RegnalNumber`, `StateFunction.NumbersNamesChoice`), so the numbers are always right after a change. `NumberedName` says which part of a name is shared and where the number goes, `RomanNumbers` writes it. Show people with `CharacterBook.WholeNameOf(person)`, with `WholeNameOf(person, office)` where one office is shown, and with `ShortNameOf` in narrow places; `Character.ShownName` has no number.
+
 **Tags and copies (format 1.30, 0.58.0).** People and lineages have `Tags`, as groups do. `CharacterCopies` makes copies of people (with the marriages between them) or of lineages under new IDs, for "Copy" and "Paste", and its header says what a copy keeps.
 
 **Descendants follow into a dynasty (0.84.0).** `DynastyFollowers` lists who goes along when a person joins a lineage: all descendants, except those who belong to yet another lineage, unless the user chooses otherwise.
