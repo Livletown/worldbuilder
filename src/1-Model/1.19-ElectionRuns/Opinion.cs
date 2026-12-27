@@ -81,7 +81,7 @@ internal sealed class Opinion
     }
 
     /// <summary>The chance that each kind goes to vote.</summary>
-    /// <param name="compulsory">True when voting is a duty: the odds of going are then 20 times higher.</param>
+    /// <param name="compulsory">True when voting is a duty: of 20 people who would have stayed at home, one still does.</param>
     /// <returns>One chance per kind, from 0 to 1.</returns>
     public double[] TurnoutUnder(bool compulsory)
     {
@@ -93,8 +93,7 @@ internal sealed class Opinion
         double[] higher = new double[turnout.Length];
         for (int kind = 0; kind < turnout.Length; kind++)
         {
-            double odds = Odds(turnout[kind]) * 20;
-            higher[kind] = odds / (1 + odds);
+            higher[kind] = 1 - ((1 - turnout[kind]) / 20);
         }
 
         return higher;

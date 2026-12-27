@@ -82,6 +82,29 @@ public sealed class ElectionsWindowMapTests
         window.Close();
     }
 
+    /// <summary>Many clicks on "+ Reform": every reform has a year of its own.</summary>
+    [AvaloniaFact]
+    public void Reforms_never_share_a_year()
+    {
+        (MainWindow window, ElectionsWindow elections) = Open();
+        elections.AddCountry(3);
+        ElectionsWikiPictures.Wait(elections);
+        elections.GetVisualDescendants().OfType<TabControl>().First().SelectedIndex = 2;
+        Dispatcher.UIThread.RunJobs();
+        for (int i = 0; i < 12; i++)
+        {
+            Button reform = elections.GetVisualDescendants().OfType<Button>().First(one => one.Content is "+ Reform");
+            reform.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        double?[] years = elections.Desk.Society!.Elections[0].Laws.Select(law => law.From).ToArray();
+        Assert.Equal(13, years.Length);
+        Assert.Equal(years.Length, years.Distinct().Count());
+        Assert.Equal(years.Skip(1).Order(), years.Skip(1));
+        window.Close();
+    }
+
     private static (MainWindow Window, ElectionsWindow Elections) Open()
     {
         MainWindow window = WikiPictures.OpenWorld();

@@ -100,6 +100,36 @@ public sealed class ElectionRun
         return Math.Min(1, sum);
     }
 
+    /// <summary>The share of each value of each trait among everybody at the start.</summary>
+    /// <param name="society">The society.</param>
+    /// <returns>For each trait, one share per value, from 0 to 1; all 0 when there are too many kinds of people to tell.</returns>
+    public static List<double[]> SharesAtStart(Society society)
+    {
+        ArgumentNullException.ThrowIfNull(society);
+        List<double[]> all = new List<double[]>();
+        foreach (Trait trait in society.Traits)
+        {
+            all.Add(new double[trait.Values.Count]);
+        }
+
+        if (SocietyCheck.Kinds(society) > SocietyCheck.MostKinds)
+        {
+            return all;
+        }
+
+        Kinds kinds = new Kinds(society.Traits);
+        double[] shares = Population.StartingShares(kinds);
+        for (int t = 0; t < all.Count; t++)
+        {
+            for (int kind = 0; kind < shares.Length && all[t].Length > 0; kind++)
+            {
+                all[t][kinds.ValueOf(kind, t)] += shares[kind];
+            }
+        }
+
+        return all;
+    }
+
     private ElectionHistory Run(CancellationToken stop)
     {
         int cycles = SocietyCheck.Cycles(society);

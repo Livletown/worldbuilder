@@ -15,7 +15,7 @@ using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Elections;
 
-namespace Worldbuilder.Model.ElectionsOnMap;
+namespace Worldbuilder.Model.MapElections;
 
 /// <summary>What a country is made from.</summary>
 /// <param name="StateId">The state.</param>

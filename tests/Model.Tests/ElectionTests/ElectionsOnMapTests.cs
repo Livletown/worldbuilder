@@ -1,4 +1,4 @@
-// ElectionsOnMapTests.cs (tests of subset 1.20 ElectionsOnMap)
+// ElectionsOnMapTests.cs (tests of subset 1.20 MapElections)
 //
 // WHAT: a country made from a state of the example world, and results put on the
 // map: nothing the user made is lost, nothing is doubled, one undo takes all back.
@@ -9,10 +9,10 @@ using System.Linq;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.ElectionRuns;
 using Worldbuilder.Model.Elections;
-using Worldbuilder.Model.ElectionsOnMap;
 using Worldbuilder.Model.Examples;
 using Worldbuilder.Model.Generators;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.MapElections;
 using Xunit;
 
 namespace Worldbuilder.Model.Tests.ElectionTests;

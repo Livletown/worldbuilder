@@ -18,7 +18,7 @@ using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.ElectionRuns;
 using Worldbuilder.Model.Generators;
 
-namespace Worldbuilder.Model.ElectionsOnMap;
+namespace Worldbuilder.Model.MapElections;
 
 /// <summary>One elected person, and the time they sit without a break.</summary>
 internal sealed class Member
@@ -52,7 +52,7 @@ internal sealed class ElectedPeople
     /// <param name="random">The luck: the same number gives the same people.</param>
     /// <param name="womenPercent">How many women among 100.</param>
     /// <param name="nameOf">Gives a name.</param>
-    /// <param name="newId">Gives the ID of a new person.</param>
+    /// <param name="newId">Gives the ID of a new person; a mark is added to it (EarlierPeople.cs).</param>
     public ElectedPeople(SeededRandom random, int womenPercent, Func<Sex, SeededRandom, string> nameOf, Func<string> newId)
     {
         this.random = random;
@@ -127,7 +127,8 @@ internal sealed class ElectedPeople
         Sex sex = random.Chance(womenPercent) ? Sex.Female : Sex.Male;
         double birth = Math.Floor(year) - random.Between(28, 60);
         double death = Math.Max(birth + random.Between(60, 90), Math.Ceiling(until) + random.Between(1, 15));
-        Character person = new Character(newId(), nameOf(sex, random))
+        string name = nameOf(sex, random);
+        Character person = new Character(newId() + "-" + EarlierPeople.MarkOf(name, sex, birth, death), name)
         {
             Sex = sex, Birth = new CharacterDate(birth, ""), Death = new CharacterDate(death, ""),
         };

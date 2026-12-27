@@ -12,7 +12,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Elections;
-using Worldbuilder.Model.ElectionsOnMap;
+using Worldbuilder.Model.MapElections;
 
 namespace Worldbuilder.Presentation.Interface;
 

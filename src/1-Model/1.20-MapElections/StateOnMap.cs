@@ -13,7 +13,7 @@ using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Elections;
 
-namespace Worldbuilder.Model.ElectionsOnMap;
+namespace Worldbuilder.Model.MapElections;
 
 /// <summary>Something the provinces have that can become a trait of the people.</summary>
 /// <param name="AttributeId">The attribute.</param>
@@ -137,13 +137,14 @@ public static class StateOnMap
 
         List<string> ids = new List<string>(sums.Keys);
         ids.Sort((a, b) => sums[a] != sums[b] ? sums[b].CompareTo(sums[a]) : string.CompareOrdinal(a, b));
-        ids.Remove(Others + attribute.Id);
-        bool hasOthers = sums.ContainsKey(Others + attribute.Id) || ids.Count > MostValues;
+        string others = OthersId(attribute, source.LevelId);
+        ids.Remove(others);
+        bool hasOthers = sums.ContainsKey(others) || ids.Count > MostValues;
         ids = ids.GetRange(0, Math.Min(MostValues, ids.Count));
         List<TraitValue> values = ids.ConvertAll(id => ValueOf(attribute, id));
         if (hasOthers)
         {
-            values.Add(new TraitValue(Others + attribute.Id, "Others") { Colour = ElectionColours.At(ElectionColours.Count - 1) });
+            values.Add(new TraitValue(others, "Others") { Colour = ElectionColours.At(ElectionColours.Count - 1) });
         }
 
         Trait trait = new Trait(SocietyBook.NewId("tr"), source.Name) { Values = values, AttributeId = attribute.Id, StartsVaryWith = first?.Id };
@@ -181,7 +182,13 @@ public static class StateOnMap
         }
 
         string id = ValueId(attribute, level, book.ValueOf(attribute.Id, province));
-        return trait.FindValue(id) != null ? id : trait.FindValue(Others + attribute.Id)?.Id;
+        return trait.FindValue(id) != null ? id : trait.FindValue(OthersId(attribute, level))?.Id;
+    }
+
+    // Two levels of one group family can be two traits: each needs its own "Others".
+    private static string OthersId(AttributeDefinition attribute, string? levelId)
+    {
+        return Others + attribute.Id + (levelId == null ? "" : ":" + levelId);
     }
 
     private static string ValueId(AttributeDefinition attribute, string? levelId, AttributeValue? value)
@@ -196,7 +203,7 @@ public static class StateOnMap
             id = levelId == null ? attribute.FindChoice(value.ChoiceId)?.Id : attribute.GroupAtLevel(value.ChoiceId, levelId)?.Id;
         }
 
-        return id ?? Others + attribute.Id;
+        return id ?? OthersId(attribute, levelId);
     }
 
     private static TraitValue ValueOf(AttributeDefinition attribute, string id)

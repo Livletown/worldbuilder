@@ -97,7 +97,7 @@ internal sealed class Population
             }
 
             int varies = kinds.TraitIndex(trait.StartsVaryWith);
-            bool usable = varies >= 0 && varies < t && kinds.Traits[varies].Values.Count > 0;  // only a trait before this one, or two could wait for each other
+            bool usable = varies >= 0 && kinds.Traits[varies].Values.Count > 0 && !SocietyEditing.StartsGoRound(kinds.Traits, trait, trait.StartsVaryWith);
             for (int kind = 0; kind < kinds.Count; kind++)
             {
                 string given = usable ? kinds.Traits[varies].Values[kinds.ValueOf(kind, varies)].Id : "";

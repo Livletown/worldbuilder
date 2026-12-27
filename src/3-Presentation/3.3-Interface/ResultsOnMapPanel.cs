@@ -13,9 +13,9 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Model.ElectionRuns;
 using Worldbuilder.Model.Elections;
-using Worldbuilder.Model.ElectionsOnMap;
 using Worldbuilder.Model.Generators;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.MapElections;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -80,7 +80,7 @@ internal sealed class ResultsOnMapPanel
         bool governs = new List<OfficeElection>(society.Elections).Exists(election => election.Governs);
         StackPanel content = new StackPanel { Spacing = 6, Width = 380 };
         content.Children.Add(InfoButton.Beside(new TextBlock { Text = "Put on the map", Classes = { "heading" } },
-            "What an earlier use put on the map for this country is replaced, never doubled. Elected people you gave a family, another office, notes or a portrait stay among the characters.\n\nOne Ctrl+Z takes everything back."));
+            "What an earlier use put on the map for this country is replaced, never doubled. They all leave the office first; those you changed or gave something to (a name, a family, notes, a portrait...) stay among the characters.\n\nOne Ctrl+Z takes everything back."));
         Part(content, people, hasOffice ? "" : "Choose an office on the page Elections first (Office on the map).");
         content.Children.Add(women);
         women.IsVisible = hasOffice;
@@ -158,8 +158,16 @@ internal sealed class ResultsOnMapPanel
     internal void Put()
     {
         PutResultsCommand command = new PutResultsCommand(history, Chosen(), NamesToUse());
-        CommandResult result = desk.Editor.Execute(command);
-        desk.Say(result.WasDone ? "On the map: " + string.Join("; ", command.Done) + "." : result.RefusalReason ?? "");
         bubble.Hide();
+        try
+        {
+            CommandResult result = desk.Editor.Execute(command);
+            desk.Say(result.WasDone ? "On the map: " + string.Join("; ", command.Done) + "." : result.RefusalReason ?? "");
+        }
+        catch (ArgumentException refused)
+        {
+            // The map refuses a part it cannot hold. Nothing was changed; without this, the app would close.
+            desk.Say("The results cannot go on this map: " + refused.Message);
+        }
     }
 }

@@ -3,7 +3,7 @@
 // WHAT: writes the countries of the election simulator (format 1.37, subset
 // 1.18): the optional top-level "societies" list. docs/file-format.md, section
 // 2.23, shows a whole example. Reading them: SocietiesJsonRead.cs and
-// SocietiesJsonReadLaws.cs.
+// SocietiesJsonLaws.cs.
 //
 // WHAT IS NOT WRITTEN: the histories. They are worked out again from these
 // settings, and always come out the same.

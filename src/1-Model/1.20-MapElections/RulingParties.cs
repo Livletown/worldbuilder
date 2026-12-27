@@ -14,7 +14,7 @@ using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.ElectionRuns;
 using Worldbuilder.Model.Elections;
 
-namespace Worldbuilder.Model.ElectionsOnMap;
+namespace Worldbuilder.Model.MapElections;
 
 /// <summary>The ruling party of a state (see the file header).</summary>
 internal static class RulingParties

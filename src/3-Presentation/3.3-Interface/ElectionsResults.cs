@@ -201,6 +201,12 @@ internal sealed class ElectionsResults : UserControl
     /// <returns>The panel (for tests); null when there is no election to put there.</returns>
     internal ResultsOnMapPanel? PutOnMap()
     {
+        if (!desk.Run.IsCompleted)
+        {
+            desk.Say("The elections are still being worked out: try again in a moment.");  // the results shown are those before the last change
+            return null;
+        }
+
         ElectionTrack? track = desk.History?.TrackOf(electionId);
         if (desk.History is ElectionHistory history && track != null && track.Outcomes.Count > 0)
         {

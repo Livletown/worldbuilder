@@ -11,7 +11,7 @@ using System.Collections.Generic;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Elections;
 
-namespace Worldbuilder.Model.ElectionsOnMap;
+namespace Worldbuilder.Model.MapElections;
 
 /// <summary>Elections and the offices of the map (see the file header).</summary>
 public static class LinkedOffices

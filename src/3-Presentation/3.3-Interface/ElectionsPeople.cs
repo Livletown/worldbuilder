@@ -61,9 +61,10 @@ internal sealed partial class ElectionsPeople : ElectionsPage
 
         page.Children.Add(Heading("What makes people different", "Religion, age, work, region, culture, wealth, language, caste, species: anything you want. "
             + "People who share these traits vote in similar ways (page Parties), and may or may not have the right to vote (page Elections)."));
-        foreach (Trait trait in society.Traits)
+        List<double[]> shares = ElectionRun.SharesAtStart(society);
+        for (int i = 0; i < society.Traits.Count; i++)
         {
-            page.Children.Add(TraitCard(society, trait));
+            page.Children.Add(TraitCard(society, society.Traits[i], shares[i]));
         }
 
         page.Children.Add(Push("+ Add a trait", AddTrait));
@@ -104,11 +105,11 @@ internal sealed partial class ElectionsPeople : ElectionsPage
     }
 
     // One trait: its line, and its settings when it is unfolded.
-    private Control TraitCard(Society society, Trait trait)
+    private Control TraitCard(Society society, Trait trait, double[] shares)
     {
         bool open = trait.Id == openTrait;
         StackPanel content = new StackPanel { Spacing = 4 };
-        content.Children.Add(TraitLine(society, trait, open));
+        content.Children.Add(TraitLine(trait, shares, open));
         if (open)
         {
             content.Children.Add(TraitSettings(society, trait));
@@ -117,12 +118,12 @@ internal sealed partial class ElectionsPeople : ElectionsPage
         return new Border { Classes = { "card" }, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(6), Margin = new Thickness(0, 2), Child = content };
     }
 
-    private Control TraitLine(Society society, Trait trait, bool open)
+    private Control TraitLine(Trait trait, double[] shares, bool open)
     {
         Grid line = new Grid { ColumnDefinitions = new ColumnDefinitions("18,120,*,Auto") };
         TextBlock name = new TextBlock { Text = trait.Name, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
         TextBlock change = new TextBlock { Text = ChangeInWords(trait.Change), FontSize = 12, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
-        ShareBar bar = new ShareBar(trait.Values, StartShares(society, trait));
+        ShareBar bar = new ShareBar(trait.Values, shares);
         Control[] parts = { Word(open ? "▾" : "▸"), name, bar, change };
         for (int i = 0; i < parts.Length; i++)
         {
@@ -146,18 +147,5 @@ internal sealed partial class ElectionsPeople : ElectionsPage
             TraitChange.ByChance => "by chance",
             _ => "grows older",
         };
-    }
-
-    // The share of each value among everybody at the start.
-    private static double[] StartShares(Society society, Trait trait)
-    {
-        double[] shares = new double[trait.Values.Count];
-        for (int i = 0; i < shares.Length; i++)
-        {
-            RuleIs question = new RuleIs(trait.Id, new[] { trait.Values[i].Id });
-            shares[i] = ElectionRun.ShareWhoCanVote(society, new RuleGroup(RuleGroupKind.All, new List<VoterRule> { question }));
-        }
-
-        return shares;
     }
 }

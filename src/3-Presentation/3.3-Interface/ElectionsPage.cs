@@ -41,6 +41,7 @@ internal abstract class ElectionsPage : UserControl
     {
         Desk = desk;
         Content = scroll;
+        desk.Refused += (sender, e) => MakeAgain();
         AddHandler(PointerPressedEvent, (sender, e) => mouseDown = true, RoutingStrategies.Tunnel, true);
         AddHandler(PointerReleasedEvent, (sender, e) => OnMouseUp(), RoutingStrategies.Tunnel | RoutingStrategies.Bubble, true);
         AddHandler(PointerCaptureLostEvent, (sender, e) => OnMouseUp(), RoutingStrategies.Bubble, true);

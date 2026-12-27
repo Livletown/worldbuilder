@@ -3,7 +3,7 @@
 // WHAT: what the user wants on the map from the results of a country's elections
 // (the small panel "Put on the map..."), and what was done.
 
-namespace Worldbuilder.Model.ElectionsOnMap;
+namespace Worldbuilder.Model.MapElections;
 
 /// <summary>What to put on the map.</summary>
 public sealed record ResultsChoice

@@ -15,6 +15,29 @@ namespace Worldbuilder.Model.Elections;
 /// <summary>Changes a society while keeping it whole (see the file header).</summary>
 public static class SocietyEditing
 {
+    /// <summary>
+    /// A second country like the first. Its parties have IDs of their own: on the map, a party is a
+    /// choice of an attribute, and a file refuses two choices with the same ID.
+    /// </summary>
+    /// <param name="society">The country to copy.</param>
+    /// <param name="name">The name of the copy.</param>
+    /// <returns>The copy.</returns>
+    public static Society Copy(Society society, string name)
+    {
+        ArgumentNullException.ThrowIfNull(society);
+        Dictionary<string, string> newIds = new Dictionary<string, string>(StringComparer.Ordinal);
+        List<Party> parties = new List<Party>();
+        foreach (Party party in society.Parties)
+        {
+            newIds[party.Id] = SocietyBook.NewId("pa");
+            parties.Add(party with { Id = newIds[party.Id] });
+        }
+
+        List<OpinionEvent> events = new List<OpinionEvent>(society.Events)
+            .ConvertAll(one => newIds.TryGetValue(one.PartyId, out string? partyId) ? one with { PartyId = partyId } : one);
+        return society with { Id = SocietyBook.NewId("sy"), Name = name, Parties = parties, Events = events, Leanings = society.Leanings.WithNewIds(newIds) };
+    }
+
     /// <summary>A society with one trait changed, or added at the end when its ID is new.</summary>
     /// <param name="society">The society.</param>
     /// <param name="trait">The trait as it should be; for removed values use <see cref="WithoutValue"/> first.</param>
@@ -84,6 +107,33 @@ public static class SocietyEditing
         events.RemoveAll(one => one.OnlyValue == valueId);
         society = society with { Traits = traits, Events = events, Leanings = society.Leanings.Without(valueId) };
         return ChangeLaws(society, law => law with { WhoVotes = VoterRuleEditing.Forget(law.WhoVotes, valueId) });
+    }
+
+    /// <summary>
+    /// Whether the starting shares of a trait would wait for themselves: the Religion of each Region,
+    /// while Region itself is given for each Religion. Neither can then be worked out.
+    /// </summary>
+    /// <param name="traits">All the traits.</param>
+    /// <param name="trait">The trait.</param>
+    /// <param name="with">The trait its shares vary with, or would vary with.</param>
+    /// <returns>True when following "varies with" from there comes back to the trait.</returns>
+    public static bool StartsGoRound(IReadOnlyList<Trait> traits, Trait trait, string? with)
+    {
+        ArgumentNullException.ThrowIfNull(traits);
+        ArgumentNullException.ThrowIfNull(trait);
+        List<Trait> all = new List<Trait>(traits);
+        string? next = with;
+        for (int step = 0; step < all.Count && next != null; step++)  // never more steps than traits, whatever a file says
+        {
+            if (next == trait.Id)
+            {
+                return true;
+            }
+
+            next = all.Find(one => one.Id == next)?.StartsVaryWith;
+        }
+
+        return false;
     }
 
     /// <summary>

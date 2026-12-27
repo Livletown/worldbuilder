@@ -55,6 +55,7 @@ public sealed partial class ElectionsWindow : Window
             asking = false;
             ShowCountry();
         };
+        desk.Refused += (sender, e) => ShowCountries();  // the state box shows again what the map says
         offices.ElectionOpened += (sender, id) => results.Look(id);
         results.ElectionChosen += (sender, id) => offices.Open(id);
         UndoKeys.Listen(this, session, status);

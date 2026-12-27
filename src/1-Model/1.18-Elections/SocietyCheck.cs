@@ -71,6 +71,19 @@ public static class SocietyCheck
         return kinds;
     }
 
+    // The people at the end of a growing country; infinity when no number can hold them.
+    private static double MostPeopleReached(Society society)
+    {
+        double people = society.People;
+        double factor = 1 + (Math.Max(0, society.Growth) / 100 * Math.Max(0, society.CycleYears));
+        for (int cycle = 0; cycle < Math.Min(Cycles(society), MostCycles); cycle++)
+        {
+            people *= factor;
+        }
+
+        return people;
+    }
+
     private static void AddTimeProblems(Society society, List<string> problems)
     {
         if (society.CycleYears <= 0)
@@ -96,6 +109,10 @@ public static class SocietyCheck
         else if (society.People / society.GroupSize > MostGroups)
         {
             problems.Add("There are too many groups: make each group larger.");
+        }
+        else if (MostPeopleReached(society) / society.GroupSize > MostGroups)
+        {
+            problems.Add("With this growth, there would be far too many people before the last year: lower the growth, or make the history shorter.");
         }
 
         if (Kinds(society) > MostKinds)

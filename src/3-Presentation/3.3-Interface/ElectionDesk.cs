@@ -17,8 +17,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Worldbuilder.Model.ElectionRuns;
 using Worldbuilder.Model.Elections;
-using Worldbuilder.Model.ElectionsOnMap;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.MapElections;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -45,6 +45,9 @@ internal sealed class ElectionDesk
 
     /// <summary>Raised when a new history, or the reason why there is none, is there to be shown.</summary>
     public event EventHandler? HistoryChanged;
+
+    /// <summary>Raised when the map refused a change (a read-only map): the boxes must show again what the map says.</summary>
+    public event EventHandler? Refused;
 
     /// <summary>The open map's editing session.</summary>
     public EditingSession Session { get; }
@@ -104,6 +107,11 @@ internal sealed class ElectionDesk
         {
             CommandResult result = Editor.Execute(new PutSocietyCommand(name, changed));
             status(result.WasDone ? name + " (elections of " + changed.Name + ")." : result.RefusalReason ?? "");
+            if (!result.WasDone)
+            {
+                Refresh();  // a slider may have tried a country that will not be
+                Refused?.Invoke(this, EventArgs.Empty);
+            }
         }
     }
 

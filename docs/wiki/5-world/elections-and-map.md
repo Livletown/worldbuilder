@@ -18,7 +18,7 @@ The country is read once: when provinces change hands later, its people stay as 
 
 ## Link an election to an office
 
-In the page **Elections**, **Office on the map** ties an election to an [office](offices.md) of the state. The election then has as many seats as that office. When there is no such office yet, **Create it** adds one to the state.
+In the page **Elections**, **Office on the map** ties an election to an [office](offices.md) of the state. The election then has as many seats as that office. Two elections of one country cannot fill the same office. When there is no such office yet, **Create it** adds one to the state.
 
 ## Put the results on the map
 
@@ -34,7 +34,7 @@ In the page **Elections**, **Office on the map** ties an election to an [office]
 | **Provinces, coloured by their votes** | A new attribute of provinces: the first party in each, at the dates of the map |
 
 - **Women**: how many of 100 elected people are women. Names come from your [name lists](name-lists.md).
-- Doing it again replaces what was put before; nothing is doubled. Elected people you gave a family, another office, notes or a portrait stay among the characters.
+- Doing it again replaces what was put before; nothing is doubled. The elected people leave their office first; those you changed or gave something to (a name, a family, notes, a portrait...) stay among the characters, without the office.
 - One <kbd>Ctrl+Z</kbd> takes everything back.
 
 ![Provinces coloured by their votes](../pictures/elections-map.jpg)
@@ -43,6 +43,8 @@ In the page **Elections**, **Office on the map** ties an election to an [office]
 
 - Provinces differ by the traits that come from the map. A country without such a trait gives provinces that differ only by chance.
 - Elected people stay until the end of their term: nobody dies in office.
+- People you put in the office yourself keep their seats: the elected people share the others.
+- A province that leaves the state loses its colour at the next election.
 - At most 5000 people are made at once. For a large parliament, choose one election.
 
 [All pages](../README.md)

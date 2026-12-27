@@ -69,7 +69,7 @@ An election is about an office, not about a country: a parliament, a president a
 | **Districts, one round** | One seat for each district: the first there wins it |
 | **Districts, two rounds** | The same, with a second round |
 
-**Threshold**: a party with a smaller share of the votes gets no seat. Seats can be counted **for the whole country**, or apart for each region, each estate or any other trait.
+**Threshold**: a party with a smaller share of the votes in the whole country gets no seat, unless all the parties of a region are that small. Seats can be counted **for the whole country**, or apart for each region, each estate or any other trait.
 
 ### Who can vote
 

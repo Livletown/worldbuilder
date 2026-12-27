@@ -93,6 +93,22 @@ public sealed class NumberTable
         return new NumberTable(kept);
     }
 
+    /// <summary>A copy where some IDs are replaced by others in every key.</summary>
+    /// <param name="newIds">The new ID of each old one; the IDs that are not there stay.</param>
+    /// <returns>The copy.</returns>
+    public NumberTable WithNewIds(IReadOnlyDictionary<string, string> newIds)
+    {
+        ArgumentNullException.ThrowIfNull(newIds);
+        ImmutableSortedDictionary<string, double> renamed = Empty.numbers;
+        foreach (KeyValuePair<string, double> number in numbers)
+        {
+            string[] parts = Array.ConvertAll(number.Key.Split(Separator), id => newIds.TryGetValue(id, out string? newId) ? newId : id);
+            renamed = renamed.SetItem(Key(parts), number.Value);
+        }
+
+        return new NumberTable(renamed);
+    }
+
     /// <summary>A copy that keeps only the numbers that hold for everybody (the first part of the key is empty).</summary>
     /// <returns>The copy.</returns>
     public NumberTable ForEverybodyOnly()

@@ -16,7 +16,7 @@ using Worldbuilder.Model.Elections;
 using Worldbuilder.Model.Generators;
 using Worldbuilder.Model.MapDocument;
 
-namespace Worldbuilder.Model.ElectionsOnMap;
+namespace Worldbuilder.Model.MapElections;
 
 /// <summary>Puts results on the map (see the file header).</summary>
 public sealed class PutResultsCommand : IWorldCommand

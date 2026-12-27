@@ -84,9 +84,15 @@ internal static class SeatCount
         double[] weights = new double[ballot.PeopleOfRegion.Length];
         for (int region = 0; region < weights.Length; region++)
         {
-            bool canVote = ballot.CanVoteInRegion[region] > 0;  // no seat for a region where nobody can vote
-            weights[region] = !canVote ? 0 : law.Sharing switch
+            long voted = 0;
+            foreach (long votes in ballot.VotesOfRegion[region])
             {
+                voted += votes;
+            }
+
+            weights[region] = law.Sharing switch
+            {
+                _ when voted == 0 => 0,  // no seat for a region where nobody voted: it would stay empty
                 SeatSharing.ByPeople => ballot.PeopleOfRegion[region],
                 SeatSharing.ByVoters => ballot.CanVoteInRegion[region],
                 _ => 1,
@@ -100,18 +106,15 @@ internal static class SeatCount
     private static double[] AboveThreshold(Ballot ballot, int region, double threshold)
     {
         double[] votes = AsNumbers(ballot.VotesOfRegion[region]);
-        bool oneIsAbove = false;
-        foreach (long all in ballot.Votes)
+        double[] kept = new double[votes.Length];
+        bool someoneIsLeft = false;
+        for (int p = 0; p < votes.Length; p++)
         {
-            oneIsAbove = oneIsAbove || all * 100.0 >= threshold * ballot.Voted;
+            kept[p] = ballot.Votes[p] * 100.0 >= threshold * ballot.Voted ? votes[p] : 0;
+            someoneIsLeft = someoneIsLeft || kept[p] > 0;
         }
 
-        for (int p = 0; p < votes.Length && oneIsAbove; p++)  // when all are too small, the threshold is ignored
-        {
-            votes[p] = ballot.Votes[p] * 100.0 >= threshold * ballot.Voted ? votes[p] : 0;
-        }
-
-        return votes;
+        return someoneIsLeft ? kept : votes;  // when every party of the region is too small, the threshold is ignored there: its seats must go to someone
     }
 
     private static double[] AsNumbers(long[] votes)

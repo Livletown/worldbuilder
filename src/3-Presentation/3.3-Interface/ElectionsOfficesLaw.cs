@@ -181,10 +181,22 @@ internal sealed partial class ElectionsOffices
         {
             ElectionLaw last = now.Laws[^1];
             Society society = Desk.Society!;
-            double year = Math.Round(((last.From ?? society.Start) + society.End) / 2);
-            openLaw = now.Laws.Count;
-            return SocietyEditing.WithLaw(now, null, last with { From = year });
+            ElectionLaw reform = last with { From = FreeYear(now, null, Math.Round(((last.From ?? society.Start) + society.End) / 2)) };
+            OfficeElection election = SocietyEditing.WithLaw(now, null, reform);
+            openLaw = new List<ElectionLaw>(election.Laws).FindIndex(law => ReferenceEquals(law, reform));
+            return election;
         });
+    }
+
+    // The year wished, or the next one without a reform: two laws of the same year would contradict each other.
+    private static double FreeYear(OfficeElection election, ElectionLaw? except, double year)
+    {
+        while (new List<ElectionLaw>(election.Laws).Exists(law => law.From == year && !ReferenceEquals(law, except)))
+        {
+            year++;
+        }
+
+        return year;
     }
 
     // The reforms stay in the order of their years, so the open one may get another place.
@@ -192,7 +204,7 @@ internal sealed partial class ElectionsOffices
     {
         Desk.ChangeElection(electionId, "Change year of reform", now =>
         {
-            ElectionLaw changed = now.Laws[openLaw] with { From = year };
+            ElectionLaw changed = now.Laws[openLaw] with { From = FreeYear(now, now.Laws[openLaw], year) };
             OfficeElection election = SocietyEditing.WithLaw(now, now.Laws[openLaw], changed);
             openLaw = new List<ElectionLaw>(election.Laws).FindIndex(law => ReferenceEquals(law, changed));
             return election;

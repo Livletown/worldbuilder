@@ -160,7 +160,7 @@ public sealed partial class ElectionsWindow
         if (desk.Society is Society society)
         {
             List<string> taken = new List<Society>(desk.Editor.Societies.Societies).ConvertAll(one => one.Name);
-            Put("Copy country", society with { Id = SocietyBook.NewId("sy"), Name = ElectionsPeople.FreeName(society.Name, taken) });
+            Put("Copy country", SocietyEditing.Copy(society, ElectionsPeople.FreeName(society.Name, taken)));
         }
     }
 

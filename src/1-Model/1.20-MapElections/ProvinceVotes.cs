@@ -22,7 +22,7 @@ using Worldbuilder.Model.Elections;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.Time;
 
-namespace Worldbuilder.Model.ElectionsOnMap;
+namespace Worldbuilder.Model.MapElections;
 
 /// <summary>The votes of the provinces (see the file header).</summary>
 internal static class ProvinceVotes
@@ -74,7 +74,17 @@ internal static class ProvinceVotes
 
         AttributeBook book = timed.StateAt(date.Id);
         List<KeyValuePair<string, AttributeValue?>> values = new List<KeyValuePair<string, AttributeValue?>>();
-        foreach (string province in StateOnMap.ProvincesOf(book, society.StateId!))
+        List<string> provinces = StateOnMap.ProvincesOf(book, society.StateId!);
+        HashSet<string> ours = new HashSet<string>(provinces, StringComparer.Ordinal);
+        foreach (KeyValuePair<string, AttributeValue> earlier in book.ValuesOf(attributeId))
+        {
+            if (!ours.Contains(earlier.Key))
+            {
+                values.Add(new KeyValuePair<string, AttributeValue?>(earlier.Key, null));  // it has left the state: it votes here no more
+            }
+        }
+
+        foreach (string province in provinces)
         {
             values.Add(new KeyValuePair<string, AttributeValue?>(province, AttributeValue.FromChoice(society.Parties[FirstIn(book, society, outcome, province)].Id)));
         }

@@ -11,7 +11,7 @@ using Worldbuilder.Model.Chronicle;
 using Worldbuilder.Model.ElectionRuns;
 using Worldbuilder.Model.Elections;
 
-namespace Worldbuilder.Model.ElectionsOnMap;
+namespace Worldbuilder.Model.MapElections;
 
 /// <summary>Elections on the timeline (see the file header).</summary>
 internal static class ElectionEvents
@@ -56,11 +56,12 @@ internal static class ElectionEvents
     private static void AddReforms(List<TimelineEvent> events, string start, ElectionHistory history, OfficeElection election, ResultsChoice choice)
     {
         Society society = history.Society;
-        foreach (ElectionLaw law in election.Laws)
+        for (int i = 0; i < election.Laws.Count; i++)
         {
+            ElectionLaw law = election.Laws[i];
             if (choice.OnlyYear == null && law.From != null && law.From >= society.Start && law.From <= society.End)
             {
-                string id = start + election.Id + "-law-" + law.From.Value.ToString(CultureInfo.InvariantCulture);
+                string id = start + election.Id + "-law-" + i.ToString(CultureInfo.InvariantCulture);
                 string text = "Who can vote: " + VoterRuleWords.Of(law.WhoVotes, society.Traits) + ".";
                 events.Add(new TimelineEvent(id, society.Name + ": reform of the elections (" + election.Name + ")", DateOf(law.From.Value)) { Text = text });
             }

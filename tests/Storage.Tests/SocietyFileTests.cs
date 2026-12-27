@@ -11,7 +11,9 @@ using System.Linq;
 
 using Worldbuilder.Model.ElectionRuns;
 using Worldbuilder.Model.Elections;
+using Worldbuilder.Model.Examples;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.MapElections;
 using Worldbuilder.Storage.FormatAndVersions;
 using Xunit;
 
@@ -61,6 +63,23 @@ public sealed class SocietyFileTests
                 Assert.Equal(before.Elections[e].Outcomes[o].Scores, after.Elections[e].Outcomes[o].Scores);
             }
         }
+    }
+
+    /// <summary>A country and its copy, both put on one map with everything ticked: the map can still be saved and opened.</summary>
+    [Fact]
+    public void A_country_and_its_copy_can_both_be_on_the_map()
+    {
+        MapEditor editor = ExampleWorld.Build();
+        Society society = ReadySocieties.Make(0, "Estval", 1100, 1130, 5) with { StateId = "st-estval" };
+        foreach (Society one in new[] { society, SocietyEditing.Copy(society, "Estval 2") })
+        {
+            editor.Execute(new PutSocietyCommand("Add country", one));
+            ElectionHistory history = ElectionRun.Of(one, TestContext.Current.CancellationToken);
+            Assert.True(editor.Execute(new PutResultsCommand(history, new ResultsChoice { Provinces = true }, null)).WasDone);
+        }
+
+        string text = MapJsonWriter.Write(editor.ToDocument());
+        Assert.Equal(text, MapJsonWriter.Write(MapJsonReader.Read(text)));
     }
 
     [Fact]

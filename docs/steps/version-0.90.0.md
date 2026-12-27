@@ -17,7 +17,7 @@ and above all, a window that is easy to understand.
 - **Map file format 1.37**: the optional "societies" (`docs/file-format.md`, 2.23). Older maps open as before.
 
 ## Where
-- 1.18 Elections (what is saved), 1.19 Election runs (the simulator), 1.20 Elections on the map.
+- 1.18 Elections (what is saved), 1.19 Election runs (the simulator), 1.20 Map elections.
 - `IWorldCommand` (1.5): values, characters and timeline changed in one undo step.
 - `SocietiesJson*.cs` (2.1). `Election*.cs`, `VoterRuleBoard*.cs`, `OutcomeView.cs` and others (3.3, see its README).
 - Wiki: `5-world/elections.md` and `5-world/elections-and-map.md`.
@@ -41,6 +41,14 @@ and above all, a window that is easy to understand.
 - Chances of winning (running the same country many times); votes that weigh more than others; systems
   that mix districts and shares; exporting a country alone to another map.
 - Not tried on a Mac: see `docs/mac-later.md`.
+
+## Review
+A separate review, without the writer's context, found 18 points. 17 are fixed. The serious ones: a
+country and its copy, both put on the map, made a file that could not be saved; two reforms in one year
+closed the app; people the user had renamed were lost when results were put again; seats stayed empty
+in a region where every party was under the threshold; a long history with growth overflowed.
+Not fixed, because the app never makes such IDs: an ID with "|" written by hand in a file confuses the
+tables of numbers.
 
 ## What to try in the app
 1. World > Elections..., "A century of reforms": click on the elections in the chart, one after the other.

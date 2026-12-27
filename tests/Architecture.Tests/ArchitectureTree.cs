@@ -52,7 +52,7 @@ public static class ArchitectureTree
     public const string SuccessionRisks = "Worldbuilder.Model.SuccessionRisks";
     public const string Elections = "Worldbuilder.Model.Elections";
     public const string ElectionRuns = "Worldbuilder.Model.ElectionRuns";
-    public const string ElectionsOnMap = "Worldbuilder.Model.ElectionsOnMap";
+    public const string MapElections = "Worldbuilder.Model.MapElections";
     public const string FormatAndVersions = "Worldbuilder.Storage.FormatAndVersions";
     public const string FilesAndSaving = "Worldbuilder.Storage.FilesAndSaving";
     public const string OldFileUpgrades = "Worldbuilder.Storage.OldFileUpgrades";
@@ -69,7 +69,7 @@ public static class ArchitectureTree
     public const string Settings = "Worldbuilder.AppHost.Settings";
 #pragma warning restore CS1591
 
-    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings, Examples, SuccessionRisks, Elections, ElectionRuns, ElectionsOnMap };
+    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings, Examples, SuccessionRisks, Elections, ElectionRuns, MapElections };
     private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving, OldFileUpgrades };
     private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export, ObjectLists, Music, Look, Wiki };
 
@@ -155,7 +155,7 @@ public static class ArchitectureTree
         // 1.20 joins the simulator and the map: the holders of offices, the
         // timeline and the states' attributes made from an election, and people
         // made from the map's provinces.
-        new("1-Model/1.20-ElectionsOnMap", ElectionsOnMap, new[] { Geometry, Attributes, Time, MapDocument, Characters, Generators, Parliaments, Chronicle, Elections, ElectionRuns }),
+        new("1-Model/1.20-MapElections", MapElections, new[] { Geometry, Attributes, Time, MapDocument, Characters, Generators, Parliaments, Chronicle, Elections, ElectionRuns }),
 
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),

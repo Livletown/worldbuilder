@@ -128,8 +128,9 @@ internal sealed partial class ElectionsOffices : ElectionsPage
         List<string> names = new List<string> { "none" };
         foreach (StateFunction office in Desk.Editor.Characters.Functions)
         {
-            // The offices of the country's state, or of every state when it has none.
-            if (society.StateId == null || office.StateId == society.StateId)
+            // The offices of the country's state, or of every state when it has none. Two elections cannot fill the same seats.
+            bool isTaken = new List<OfficeElection>(society.Elections).Exists(one => one.Id != election.Id && one.OfficeId == office.Id);
+            if (!isTaken && (society.StateId == null || office.StateId == society.StateId))
             {
                 offices.Add(office);
                 names.Add(office.ShownName + (society.StateId == null ? " (" + StateNameOf(office.StateId) + ")" : "") + ", " + office.Seats + (office.Seats == 1 ? " seat" : " seats"));

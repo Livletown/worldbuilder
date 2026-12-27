@@ -49,7 +49,8 @@ internal sealed partial class ElectionsPeople
         StackPanel rows = new StackPanel { Spacing = 0 };
         if (society.Traits.Count > 1)
         {
-            rows.Children.Add(VaryLine(society, trait, "Shares at the start", with, given, chosen => givenStart = chosen,
+            Predicate<Trait> goesRound = other => SocietyEditing.StartsGoRound(society.Traits, trait, other.Id);
+            rows.Children.Add(VaryLine(society, trait, "Shares at the start", with, goesRound, given, chosen => givenStart = chosen,
                 other => Desk.ChangeTrait(trait.Id, "Change what shares vary with", now => SocietyEditing.StartsVaryingWith(now, other))));
         }
 
@@ -101,10 +102,10 @@ internal sealed partial class ElectionsPeople
     }
 
     // "Shares at the start [are the same for everybody / vary with Region], shown for [North]".
-    private WrapPanel VaryLine(Society society, Trait trait, string what, Trait? with, string given, Action<string> show, Action<Trait?> change)
+    private WrapPanel VaryLine(Society society, Trait trait, string what, Trait? with, Predicate<Trait> impossible, string given, Action<string> show, Action<Trait?> change)
     {
         List<Trait> others = new List<Trait>(society.Traits);
-        others.RemoveAll(one => one.Id == trait.Id || one.Values.Count == 0);
+        others.RemoveAll(one => one.Id == trait.Id || one.Values.Count == 0 || (impossible(one) && one.Id != with?.Id));
         List<string> names = new List<string> { "the same for everybody" };
         names.AddRange(others.ConvertAll(one => "different by " + one.Name));
         ComboBox box = new ComboBox { Name = "Vary:" + what, ItemsSource = names, SelectedIndex = 1 + others.FindIndex(one => one.Id == with?.Id), MinHeight = 28 };
@@ -170,7 +171,7 @@ internal sealed partial class ElectionsPeople
             + "Over a long time, the shares of the people settle where these chances balance each other."));
         if (society.Traits.Count > 1)
         {
-            settings.Children.Add(VaryLine(society, trait, "Chances", with, given, chosen => givenMove = chosen,
+            settings.Children.Add(VaryLine(society, trait, "Chances", with, _ => false, given, chosen => givenMove = chosen,
                 other => Desk.ChangeTrait(trait.Id, "Change what chances vary with", now => SocietyEditing.MovesVaryingWith(now, other))));
         }
 
