@@ -2,14 +2,15 @@
 //
 // WHAT: the "Characters" window (format 1.13), opened by Map > Characters...
 // On the left, every character, in the list common to all objects
-// (ObjectBrowser, subset 3.5): search, folders, groups, a filter by family,
-// tag, date and attributes (ObjectFilterPanel.cs); under it, a box to add a new one. Several people can be selected at once: the right side then says
+// (ObjectBrowser, subset 3.5): search, folders, groups, a filter by dynasty,
+// tag, date, age and attributes (ObjectFilterPanel.cs); under it, a box to add a new one. Several people can be selected at once: the right side then says
 // who, and removes them all (CharactersWindowSelection.cs). On the right, the selected character:
 //   - name, sex, birth and death (a number on the history's scale, plus
 //     an optional text such as "c. 1032"), "born out of wedlock", notes,
 //     saved together by "Save changes" (one undo step), and also when
 //     another button is used or another person picked, so typing is never
 //     lost (CharactersWindowFields.cs);
+//   - the dynasty, at the top (CharactersWindowLineage.cs);
 //   - the portrait, a PNG or JPEG picture (CharactersWindowPortrait.cs);
 //   - the family (CharactersWindowFamily.cs): father, mother, adoptive
 //     parents, spouses with their marriage and divorce dates, children,
@@ -249,8 +250,8 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
         }
 
         SectionTabs sections = new SectionTabs(shownSection);
-        sections.Add("Person", MakePortraitArea(person), MakeFieldsArea(person));  // CharactersWindowPortrait.cs, ...Fields.cs
-        sections.Add("Family", MakeLineageLine(person), MakeFamilyArea(person));  // CharactersWindowLineage.cs, ...Family.cs
+        sections.Add("Person", MakeLineageLine(person), MakePortraitArea(person), MakeFieldsArea(person));  // CharactersWindowLineage.cs, ...Portrait.cs, ...Fields.cs
+        sections.Add("Family", MakeFamilyArea(person));  // CharactersWindowFamily.cs
         sections.Add("Offices", MakeFunctionsLines(person));  // CharactersWindowFunctions.cs
         sections.Add("Attributes", MakeAttributesArea(person));  // CharactersWindowAttributes.cs
         details.Children.Add(sections);

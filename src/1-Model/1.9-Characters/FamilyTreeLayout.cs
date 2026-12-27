@@ -2,8 +2,8 @@
 //
 // WHAT: places the boxes of a family tree around ONE person (the project
 // owner's choice D2, CK3-like): ancestors above, descendants below,
-// spouses to the right, brothers and sisters to the left. Clicking anyone
-// in the window draws the tree again around them.
+// spouses to the right, brothers and sisters to the left. This is the tree
+// at the start; FamilyTreeGrowth.cs makes it grow from there.
 //
 // HOW (four simple placements, each person at most once):
 //   1. The person at X = 0, row 0; spouses at X = 1, 2... (by marriage
@@ -69,7 +69,7 @@ public static partial class FamilyTreeLayout
         PlaceSpousesAndSiblings(book, focus, placed);
         PlaceAncestors(book, focus, Math.Clamp(generationsUp, 0, MaxGenerations), placed);
         PlaceDescendants(book, focus, Math.Clamp(generationsDown, 0, MaxGenerations), placed);
-        return new FamilyTree(placed.Boxes, FindLines(book, placed), placed.CutShort);
+        return new FamilyTree(placed.Boxes, FindLines(book, placed.Boxes), placed.CutShort);
     }
 
     // Step 1: spouses to the right, siblings to the left.
@@ -163,16 +163,26 @@ public static partial class FamilyTreeLayout
 
         return rows;
     }
-    // Step 4: the lines between boxes already placed.
-    private static List<TreeLine> FindLines(CharacterBook book, Placement placed)
+
+    /// <summary>Step 4: the lines between the boxes of a tree (also used by TreeGrower).</summary>
+    /// <param name="book">All characters and marriages.</param>
+    /// <param name="boxes">The boxes, each person once.</param>
+    /// <returns>The lines.</returns>
+    internal static List<TreeLine> FindLines(CharacterBook book, IReadOnlyList<TreeBox> boxes)
     {
+        HashSet<string> placed = new HashSet<string>(StringComparer.Ordinal);
+        foreach (TreeBox box in boxes)
+        {
+            placed.Add(box.CharacterId);
+        }
+
         List<TreeLine> lines = new List<TreeLine>();
-        foreach (TreeBox box in placed.Boxes)
+        foreach (TreeBox box in boxes)
         {
             Character character = book.Find(box.CharacterId)!;
             foreach (string? parentId in new[] { character.FatherId, character.MotherId })
             {
-                if (parentId != null && placed.Has(parentId))
+                if (parentId != null && placed.Contains(parentId))
                 {
                     lines.Add(new TreeLine(parentId, character.Id, TreeLineKind.Birth));
                 }
@@ -180,7 +190,7 @@ public static partial class FamilyTreeLayout
 
             foreach (string adoptiveId in character.AdoptiveParentIds)
             {
-                if (placed.Has(adoptiveId))
+                if (placed.Contains(adoptiveId))
                 {
                     lines.Add(new TreeLine(adoptiveId, character.Id, TreeLineKind.Adoptive));
                 }
@@ -189,7 +199,7 @@ public static partial class FamilyTreeLayout
 
         foreach (Marriage marriage in book.Marriages)
         {
-            if (placed.Has(marriage.FirstId) && placed.Has(marriage.SecondId))
+            if (placed.Contains(marriage.FirstId) && placed.Contains(marriage.SecondId))
             {
                 lines.Add(new TreeLine(marriage.FirstId, marriage.SecondId, TreeLineKind.Marriage));
             }

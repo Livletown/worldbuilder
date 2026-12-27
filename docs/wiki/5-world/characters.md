@@ -14,8 +14,8 @@ The people of your world: rulers, their families, anyone. **World** > **Characte
 
 | Part | Holds |
 |---|---|
-| Person | Name, sex, birth, death, portrait, tags, notes |
-| Family | Parents, adoptive parents, spouses, children, dynasty |
+| Person | Dynasty, name, sex, birth, death, portrait, tags, notes |
+| Family | Parents, adoptive parents, spouses, children |
 | Offices | What they held, and when. It is given in [Offices](offices.md) |
 | Attributes | Religion, traits...: you invent them, and they can change with time |
 
@@ -37,7 +37,13 @@ To change one: choose it, choose the value and the year from which it holds, the
 
 ## Find people
 
-Above the list: search, **Alive** at a date, family, attributes, tag. **With spouses** also keeps the husbands and wives of a family, if they have no parents, other marriage or other children on the map; **Only values at the date shown** leaves out what a person was before or after. See [Lists](../8-app/lists.md), which also explains folders and how to change several people at once.
+Above the list: search, then **Group, sort and filter**:
+
+- **Dynasty**: tick as many as you like, **No dynasty** included. Nothing ticked (**Untick all**) means everyone.
+- **Alive** at a date, and **Age**: "18" to "40", or only one of the two. Ages are counted at the date chosen beside **Alive**, or else at the date shown on the map. The dead, and people without a birth number, have no age: they are left out.
+- Attributes and tags.
+
+**With spouses** also keeps the husbands and wives of the dynasties ticked, if they have no parents, other marriage or other children on the map; **Only values at the date shown** leaves out what a person was before or after. See [Lists](../8-app/lists.md), which also explains folders and how to change several people at once.
 
 - **Select family** selects a person, all their descendants, and the husbands and wives who have no family of their own on the map.
 - **Family tree...** draws [their tree](family-trees.md).

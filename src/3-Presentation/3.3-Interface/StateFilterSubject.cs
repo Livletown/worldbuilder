@@ -32,7 +32,7 @@ public sealed class StateFilterSubject : IFilterSubject
     }
 
     /// <inheritdoc />
-    public bool HasFamilies => false;
+    public bool ArePeople => false;
 
     /// <inheritdoc />
     public string DateLabel => "With provinces";
