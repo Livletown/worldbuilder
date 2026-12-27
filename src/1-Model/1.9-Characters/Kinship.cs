@@ -35,14 +35,29 @@ public static class Kinship
     {
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(characterId);
-        Dictionary<string, int> found = new Dictionary<string, int>(StringComparer.Ordinal) { [characterId] = 0 };
-        List<string> level = new List<string> { characterId };
+        Character? known = book.Find(characterId);
+        return known == null
+            ? new Dictionary<string, int>(StringComparer.Ordinal) { [characterId] = 0 }
+            : AncestorsOf(book, known, generations);
+    }
+
+    /// <summary>Like the other AncestorsOf, for a person who may not be in the book yet (a child just made); their parents must be.</summary>
+    /// <param name="book">The characters.</param>
+    /// <param name="character">The person.</param>
+    /// <param name="generations">How many generations to climb (int.MaxValue for all of them).</param>
+    /// <returns>ID to generations: the person 0, a parent 1, a grandparent 2...</returns>
+    public static Dictionary<string, int> AncestorsOf(CharacterBook book, Character character, int generations)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(character);
+        Dictionary<string, int> found = new Dictionary<string, int>(StringComparer.Ordinal) { [character.Id] = 0 };
+        List<string> level = new List<string> { character.Id };
         for (int above = 1; above <= generations && level.Count > 0; above++)
         {
             List<string> next = new List<string>();
             foreach (string id in level)
             {
-                Character? person = book.Find(id);
+                Character? person = id == character.Id ? character : book.Find(id);
                 if (person == null)
                 {
                     continue;
@@ -99,6 +114,29 @@ public static class Kinship
         foreach (KeyValuePair<string, int> ancestor in first)
         {
             if (ancestor.Value <= generations && second.TryGetValue(ancestor.Key, out int above) && above <= generations)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// True when one person is a forebear, a brother or sister, or an uncle or
+    /// aunt (great-uncles included) of the other: they share an ancestor who is
+    /// one of the two people or a parent of one of them.
+    /// </summary>
+    /// <param name="first">One person's ancestors, from AncestorsOf (all generations).</param>
+    /// <param name="second">The other person's ancestors, from AncestorsOf (all generations).</param>
+    /// <returns>True when they are such close kin; false for cousins.</returns>
+    public static bool AreCloseKin(IReadOnlyDictionary<string, int> first, IReadOnlyDictionary<string, int> second)
+    {
+        ArgumentNullException.ThrowIfNull(first);
+        ArgumentNullException.ThrowIfNull(second);
+        foreach (KeyValuePair<string, int> ancestor in first)
+        {
+            if (second.TryGetValue(ancestor.Key, out int above) && Math.Min(ancestor.Value, above) <= 1)
             {
                 return true;
             }

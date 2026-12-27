@@ -11,6 +11,9 @@
 //   - "2.1" is the 1st child of the 2nd child; "2.1.3" goes one level deeper;
 //   - "2s" is the spouse of the 2nd child (and the other parent of "2.1").
 // The founder (an existing character) has no slot: they are never made.
+// A spouse chosen among the map's own characters (0.70.0) has a slot like
+// any spouse, but is listed in Joined, not in People: "Keep" adds only
+// their marriage.
 //
 // LOCKING (spec 5.2 "Lock people"): a locked person is kept by "Try
 // again". A person cannot be kept without the family that leads to them,
@@ -40,14 +43,17 @@ public sealed class GeneratedFamily
     /// <param name="settings">The numbers used (checked).</param>
     /// <param name="founderId">The founder's ID (an existing character).</param>
     /// <param name="people">The new people with their slots, parents before children.</param>
+    /// <param name="joined">The map's own characters who marry into the family, with their slots.</param>
     /// <param name="marriages">The new marriages with the slot of the descendant who married ("" for the founder).</param>
     /// <param name="preview">The map's characters with the new people and marriages added, for the preview.</param>
     /// <param name="note">A remark for the user, or "" (for example "Stopped at 5,000 people").</param>
     public GeneratedFamily(long seed, LineageSettings settings, string founderId,
-        IReadOnlyList<(string Slot, Character Person)> people, IReadOnlyList<(string Slot, Marriage Marriage)> marriages,
+        IReadOnlyList<(string Slot, Character Person)> people, IReadOnlyList<(string Slot, Character Person)> joined,
+        IReadOnlyList<(string Slot, Marriage Marriage)> marriages,
         CharacterBook preview, string note)
     {
         ArgumentNullException.ThrowIfNull(people);
+        ArgumentNullException.ThrowIfNull(joined);
         ArgumentNullException.ThrowIfNull(marriages);
         Seed = seed;
         Settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -64,6 +70,14 @@ public sealed class GeneratedFamily
             list.Add(person);
         }
 
+        List<Character> joinedList = new List<Character>();
+        foreach ((string slot, Character person) in joined)
+        {
+            bySlot[slot] = person;
+            slotById[person.Id] = slot;
+            joinedList.Add(person);
+        }
+
         marriageBySlot = new Dictionary<string, Marriage>();
         List<Marriage> marriageList = new List<Marriage>();
         foreach ((string slot, Marriage marriage) in marriages)
@@ -73,6 +87,7 @@ public sealed class GeneratedFamily
         }
 
         People = list;
+        Joined = joinedList;
         Marriages = marriageList;
     }
 
@@ -87,6 +102,9 @@ public sealed class GeneratedFamily
 
     /// <summary>The new people, parents before children (the order "Keep" adds them in).</summary>
     public IReadOnlyList<Character> People { get; }
+
+    /// <summary>The map's own characters who marry into the family (already in the map, so "Keep" does not add them).</summary>
+    public IReadOnlyList<Character> Joined { get; }
 
     /// <summary>The new marriages.</summary>
     public IReadOnlyList<Marriage> Marriages { get; }
@@ -105,9 +123,9 @@ public sealed class GeneratedFamily
         return bySlot.TryGetValue(slot, out Character? person) ? person : null;
     }
 
-    /// <summary>The slot of a new person.</summary>
+    /// <summary>The slot of a new person, or of someone in Joined.</summary>
     /// <param name="characterId">The person's ID.</param>
-    /// <returns>The slot, or null for someone who was not made by this run.</returns>
+    /// <returns>The slot, or null for someone who has no place in this run.</returns>
     public string? SlotOf(string characterId)
     {
         return slotById.TryGetValue(characterId, out string? slot) ? slot : null;

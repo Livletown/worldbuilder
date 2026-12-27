@@ -72,10 +72,16 @@ public sealed partial class LineageGeneratorWindow
             }
         }
 
+        foreach (Character person in family.Joined)
+        {
+            slots.Add(family.SlotOf(person.Id)!);
+        }
+
         slots.Sort(CompareSlots);
         HashSet<string> kept = GeneratedFamily.Expand(locked);
         summaryText.Text = family.People.Count + " new people (" + (family.People.Count - spouses) + " descendants, "
-            + CountWords.Of(spouses, "spouse") + "), " + CountWords.Of(family.Marriages.Count, "marriage") + ". Seed " + family.Seed + "."
+            + CountWords.Of(spouses, "spouse") + "), " + CountWords.Of(family.Marriages.Count, "marriage")
+            + (family.Joined.Count == 0 ? "" : ", " + family.Joined.Count + " of them with existing families") + ". Seed " + family.Seed + "."
             + (slots.Count > MostLinesShown ? " The first " + MostLinesShown + " are shown; Keep adds them all." : "")
             + (locked.Count > 0 ? " Locked people come from earlier tries: the seed alone will not remake this family." : "");
 
@@ -109,6 +115,7 @@ public sealed partial class LineageGeneratorWindow
                 locked.Remove(slot);
             }
         };
+        bool isFromMap = isSpouse && session.Editor.Characters.Find(person.Id) != null;
         string role = isSpouse
             ? (person.Sex == Sex.Male ? "husband" : "wife")
             : (person.Sex == Sex.Male ? "son" : "daughter");
@@ -116,7 +123,7 @@ public sealed partial class LineageGeneratorWindow
         line.Children.Add(lockBox);
         line.Children.Add(new TextBlock
         {
-            Text = Capital(role) + ": " + Describe(person),
+            Text = Capital(role) + ": " + Describe(person) + (isFromMap ? ", already in the map" + KinshipWords(slot, person) : ""),
             VerticalAlignment = VerticalAlignment.Center,
             Opacity = isSpouse ? 0.8 : 1,
         });
@@ -149,6 +156,21 @@ public sealed partial class LineageGeneratorWindow
         }
 
         return text;
+    }
+
+    // " (they share a grandparent)" when a spouse from the map is a relative, else "".
+    private string KinshipWords(string spouseSlot, Character spouse)
+    {
+        string descendantSlot = spouseSlot.TrimEnd('s');
+        Character? descendant = spouseSlot == GeneratedFamily.FounderSpouseSlot ? founder : family!.InSlot(descendantSlot);
+        if (descendant == null)
+        {
+            return "";
+        }
+
+        CharacterBook book = family!.Preview;
+        int? shared = Kinship.SharedAncestor(Kinship.AncestorsOf(book, descendant, int.MaxValue), Kinship.AncestorsOf(book, spouse, int.MaxValue));
+        return shared == null ? "" : " (they " + Kinship.InWords(shared.Value) + ")";
     }
 
     private static string Capital(string word)

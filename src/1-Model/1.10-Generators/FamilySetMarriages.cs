@@ -115,7 +115,7 @@ public sealed partial class FamilySetGenerator
 
             taken.Add(person.Id);
             taken.Add(spouse.Id);
-            (int earliest, int latest) = WeddingYears(person, spouse);
+            (int earliest, int latest) = YearsFor(person, spouse);
             double married = Math.Max(BirthOf(person), BirthOf(spouse)) + random.Between(earliest, latest);
             couples.Add(AddMarriage(person, spouse, married, out Marriage marriage));
             between.Add(new MarriageBetweenFamilies(marriage, Kinship.SharedAncestor(ancestors[person.Id], ancestors[spouse.Id])));
@@ -134,7 +134,7 @@ public sealed partial class FamilySetGenerator
                 continue;
             }
 
-            (int earliest, int latest) = WeddingYears(person, other);
+            (int earliest, int latest) = YearsFor(person, other);
             if (earliest <= latest)
             {
                 candidates.Add(other);
@@ -159,13 +159,9 @@ public sealed partial class FamilySetGenerator
 
     // The years, counted from the younger one's birth, when two people can
     // marry; the first is above the second when there is none.
-    private (int Earliest, int Latest) WeddingYears(Character one, Character other)
+    private (int Earliest, int Latest) YearsFor(Character one, Character other)
     {
-        double youngerBirth = Math.Max(BirthOf(one), BirthOf(other));
-        double elderBirth = Math.Min(BirthOf(one), BirthOf(other));
-        double firstDeath = Math.Min(DeathOf(one), DeathOf(other));
-        double last = Math.Min(elderBirth + settings.MarriageAgeMax, firstDeath - 1);  // both live at least a year after the wedding
-        return (settings.MarriageAgeMin, (int)Math.Floor(last - youngerBirth));
+        return WeddingYears.Between(settings, BirthOf(one), DeathOf(one), BirthOf(other), DeathOf(other));
     }
 
     // Point 3 of the file header: a new spouse from outside, who belongs to no

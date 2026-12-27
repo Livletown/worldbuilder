@@ -6,7 +6,7 @@
 //   - on the left, the numbers (generations, children per couple,
 //     lifespan...), the presets ("Medieval", "Elves", "Modern", saved, removed,
 //     exported, imported: LineageNumbersPanel.cs), the spouses' lineage,
-//     the name list ("Names from") and the seed;
+//     the families of the map to marry into, the name list ("Names from") and the seed;
 //   - on the right, the PREVIEW: the generated family as an indented tree,
 //     with a lock box on each person (LineageGeneratorWindowPreview.cs);
 //   - "Generate" makes the family of the seed in the box (the same seed,
@@ -35,6 +35,7 @@ using Avalonia.Media;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Generators;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -136,7 +137,7 @@ public sealed partial class LineageGeneratorWindow : Window
     /// <returns>The message shown (in the window when refused, in the main window when done).</returns>
     internal string Keep()
     {
-        if (family == null || family.People.Count == 0)
+        if (family == null || family.Marriages.Count + family.People.Count == 0)
         {
             statusText.Text = "There is nobody to add: change the numbers and try again.";
             return statusText.Text;
@@ -145,7 +146,8 @@ public sealed partial class LineageGeneratorWindow : Window
         AddFamilyCommand command = new AddFamilyCommand(family.People, family.Marriages);
         CommandResult result = session.Editor.Execute(command);
         string message = result.WasDone
-            ? "Generate family: " + family.People.Count + " people added (Ctrl+Z to undo)."
+            ? "Generate family: " + family.People.Count + " people added"
+                + (family.Joined.Count == 0 ? "" : ", " + CountWords.Of(family.Joined.Count, "marriage") + " with existing families") + " (Ctrl+Z to undo)."
             : "Generate family: " + result.RefusalReason;
         status(message);
         statusText.Text = message;
@@ -163,12 +165,14 @@ public sealed partial class LineageGeneratorWindow : Window
     {
         LineageSettings? settings = numbers.ReadSettings(out string? problem);
         double? birth = settings == null ? null : ReadFounderBirth(out problem);
-        if (settings == null || birth == null)
+        int? share = birth == null ? null : ReadFamiliesPercent(out problem);
+        if (settings == null || birth == null || share == null)
         {
             statusText.Text = problem ?? "";
             return statusText.Text;
         }
 
+        ShowUnmarried(settings);  // LineageGeneratorWindowFamilies.cs
         MapEditor editor = session.Editor;
         double shown = CharactersWindow.ShownNumber(editor) ?? 0;
         LineageRequest request = new LineageRequest(editor.Characters, founder.Id, settings, seed, session.Names.Library)
@@ -176,6 +180,9 @@ public sealed partial class LineageGeneratorWindow : Window
             FounderBirthIfUnknown = birth.Value,
             ShownNumber = shown,
             SpouseLineageId = SpouseLineageId(),
+            FamilyIds = TickedFamilies(),
+            FamiliesPercent = share.Value,
+            AvoidedKinship = kinship.AvoidedKinship,
             PickedList = session.Names.PickedList,
             Previous = family,
             Locked = new List<string>(locked),

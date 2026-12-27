@@ -19,6 +19,7 @@ using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Generators;
 using Worldbuilder.Model.Examples;
 using Worldbuilder.Model.Geometry;
@@ -182,9 +183,40 @@ public sealed class WikiPictures
         _ = FamilySetWindow.ShowAsync(window, session, message => { });
         Save(Opened<FamilySetWindow>(window), "generate-families");
         Opened<FamilySetWindow>(window).Close();
+        AddUnmarriedPeople(session, "ln-est", "ln-old");
+        _ = LineageGeneratorWindow.ShowAsync(window, session, "ch-6", message => { });
+        LineageGeneratorWindow family = Opened<LineageGeneratorWindow>(window);
+        CharactersWindowTests.Press(family, "Tick all");
+        CharactersWindowTests.FindBox(family, "Who marry into these families (%)").Text = "100";
+        CharactersWindowTests.FindBox(family, "Seed").Text = "3";
+        CharactersWindowTests.Press(family, "Generate");
+        Save(family, "generate-family");
+        family.Close();
         _ = NameListsWindow.ShowAsync(window, session.Names, message => { });
         Save(Opened<NameListsWindow>(window), "name-lists");
         window.Close();
+    }
+
+    // The example world has almost nobody left to marry: a few people more for the picture.
+    private static void AddUnmarriedPeople(EditingSession session, params string[] lineageIds)
+    {
+        string[] men = { "Rowan", "Alaric", "Tobias", "Corin", "Lucan" };
+        string[] women = { "Isolde", "Maren", "Linnet", "Sabine", "Ysmay" };
+        List<Character> people = new List<Character>();
+        for (int year = 1040; year < 1160; year += 4)
+        {
+            Sex sex = year % 8 == 0 ? Sex.Male : Sex.Female;
+            people.Add(new Character("ch-more-" + year, (sex == Sex.Male ? men : women)[year / 8 % 5])
+            {
+                Sex = sex,
+                Birth = new CharacterDate(year, ""),
+                Death = new CharacterDate(year + 40 + (year * 7 % 30), ""),
+                LineageId = lineageIds[year / 4 % 3 % lineageIds.Length],
+            });
+        }
+
+        CommandResult result = session.Editor.Execute(new AddFamilyCommand(people, new List<Marriage>()));
+        Assert.True(result.WasDone, result.RefusalReason);
     }
 
     /// <summary>The windows of attributes, dates, looks and pictures.</summary>

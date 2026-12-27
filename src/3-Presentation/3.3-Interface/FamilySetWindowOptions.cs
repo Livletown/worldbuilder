@@ -5,9 +5,7 @@
 //   - how many families, and the year of the first weddings;
 //   - the share of the people marrying who look for a spouse in another
 //     family (0 % = separate families, 100 % = as tangled as possible);
-//   - "Avoid consanguinity": no marriage between relatives, up to the
-//     kinship picked beside it. Without it cousins may marry, as in many
-//     real dynasties, but never brother and sister;
+//   - which relatives may not marry (KinshipChooser.cs);
 //   - whose family the children join, and the word before the names ("House");
 //   - one drop-down list for each category attribute of the characters
 //     (culture, religion...): nothing, one choice for everyone, or one
@@ -27,21 +25,12 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>The choices of the Generate families window (see the file header).</summary>
 public sealed partial class FamilySetWindow
 {
-    // The kinships that can be avoided, in words, with their count for
-    // FamilySetRequest.AvoidedKinship (see Kinship.cs in subset 1.9).
-    private static readonly (string Words, int Generations)[] Kinships =
-    {
-        ("First cousins and closer", 2),
-        ("Second cousins and closer", 3),
-        ("Third cousins and closer", 4),
-        ("Any common ancestor", int.MaxValue),
-    };
-
     private readonly TextBox familiesBox = new TextBox { PlaceholderText = "Families", Text = "4", Width = 70 };
     private readonly TextBox startBox = new TextBox { PlaceholderText = "First weddings in", Width = 90 };
     private readonly TextBox betweenBox = new TextBox { PlaceholderText = "Who marry into another family (%)", Text = "50", Width = 70 };
-    private readonly CheckBox avoidBox = new CheckBox { Content = "No marriages between relatives" };
-    private readonly ComboBox kinshipChoice = new ComboBox { Width = 210, IsEnabled = false };
+    private readonly KinshipChooser kinship = new KinshipChooser(
+        "No marriage between the relatives picked below. Unticked, cousins may marry, but never brother and sister.");
+
     private readonly ComboBox ruleChoice = new ComboBox { Width = 200, ItemsSource = new[] { "The father's", "The mother's" }, SelectedIndex = 0 };
     private readonly TextBox labelBox = new TextBox { PlaceholderText = "Title of the dynasties", Text = "House", Width = 200 };
 
@@ -57,20 +46,7 @@ public sealed partial class FamilySetWindow
         area.Children.Add(LineageNumbersPanel.Line("First weddings in (year)", startBox));
         string betweenInfo = "Of the people who marry, how many look for a spouse in another of these families. 0: separate families. 100: as tangled as ages and kinship allow.";
         area.Children.Add(LineageNumbersPanel.Line("Marry another family (%)", betweenBox, betweenInfo));
-
-        List<string> kinships = new List<string>();
-        foreach ((string words, int _) in Kinships)
-        {
-            kinships.Add(words);
-        }
-
-        kinshipChoice.ItemsSource = kinships;
-        kinshipChoice.SelectedIndex = 1;
-        string avoidInfo = "No marriage between the relatives picked below. Unticked, cousins may marry, but never brother and sister.";
-        avoidBox.IsCheckedChanged += (sender, e) => kinshipChoice.IsEnabled = avoidBox.IsChecked == true;
-        area.Children.Add(InfoButton.Beside(avoidBox, avoidInfo));
-        area.Children.Add(LineageNumbersPanel.Line("Relatives who may not marry", kinshipChoice));
-
+        area.Children.Add(kinship);
         string ruleInfo = "The rule of each new dynasty. The founder is a man for the father's family, a woman for the mother's. When that parent comes from outside, the children join the other parent's family.";
         area.Children.Add(LineageNumbersPanel.Line("Children join the family of", ruleChoice, ruleInfo));
         area.Children.Add(LineageNumbersPanel.Line("Title of the dynasties", labelBox));
@@ -128,7 +104,7 @@ public sealed partial class FamilySetWindow
             Families = count.Value,
             Start = start,
             BetweenFamiliesPercent = share.Value,
-            AvoidedKinship = avoidBox.IsChecked == true ? Kinships[kinshipChoice.SelectedIndex].Generations : 1,
+            AvoidedKinship = kinship.AvoidedKinship,
             Rule = ruleChoice.SelectedIndex == 1 ? LineageRule.Mother : LineageRule.Father,
             Label = (labelBox.Text ?? "").Trim(),
             Values = ReadValues(),

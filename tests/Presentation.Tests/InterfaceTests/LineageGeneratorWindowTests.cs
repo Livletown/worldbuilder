@@ -5,7 +5,8 @@
 // first family in the preview; the seed in the box remakes the same
 // family; a locked person survives "Try again"; "Keep" adds everyone as
 // one undo step; a number that is not whole is said; presets are saved,
-// exported and imported through the store; the preview's order.
+// exported and imported through the store; the preview's order; the
+// families of the map ticked to marry into.
 
 using System.Collections.Generic;
 using System.Linq;
@@ -210,6 +211,58 @@ public sealed class LineageGeneratorWindowTests
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(99, generator.Family!.Seed);
             Assert.Single(window.Session!.Editor.Characters.Characters);  // nothing kept
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Ticked_families_of_the_map_marry_in()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            List<Character> members = new List<Character>();
+            for (int year = 1000; year <= 1120; year += 2)
+            {
+                foreach (Sex sex in new[] { Sex.Male, Sex.Female })
+                {
+                    members.Add(new Character("ch-" + sex + year, "Beorn") { Sex = sex, Birth = new CharacterDate(year, ""), LineageId = "ln-b" });
+                }
+            }
+
+            Lineage house = new Lineage("ln-b", "Beorning", new Model.Attributes.MapColour(0, 200, 0)) { Label = "House" };
+            Lineage empty = new Lineage("ln-c", "Carrow", new Model.Attributes.MapColour(0, 0, 200)) { Label = "House" };
+            MapEditor editor = window.Session!.Editor;
+            Assert.True(editor.Execute(new AddFamilyCommand(members, new List<Marriage>(), lineages: new[] { house, empty })).WasDone);
+            LineageGeneratorWindow generator = Open(window);
+            Assert.Empty(generator.Family!.Joined);  // nothing ticked: only new spouses
+            CheckBox BoxOf(string words) => Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(generator).OfType<CheckBox>().Single(box => box.Content as string == words);
+            Assert.False(BoxOf("House Carrow (nobody unmarried)").IsEnabled);
+            CharactersWindowTests.Press(generator, "Tick all");
+            Assert.True(BoxOf("House Beorning (122 unmarried)").IsChecked);
+            Assert.False(BoxOf("House Carrow (nobody unmarried)").IsChecked);
+
+            TextBox share = CharactersWindowTests.FindBox(generator, "Who marry into these families (%)");
+            share.Text = "120";
+            Assert.Contains("from 0 to 100", generator.GenerateFromSeedBox());
+            share.Text = "100";
+            CharactersWindowTests.FindBox(generator, "Children per couple (from)").Text = "3";
+            CharactersWindowTests.FindBox(generator, "Seed").Text = "6";
+            CharactersWindowTests.Press(generator, "Generate");
+            GeneratedFamily family = generator.Family!;
+            Assert.NotEmpty(family.Joined);
+            Assert.Equal(family.Joined.Count, CharactersWindowTests.Texts(generator).Count(text => text.Contains("already in the map")));
+
+            int before = editor.Characters.Characters.Count;
+            CharactersWindowTests.Press(generator, "Keep");
+            Assert.Equal(before + family.People.Count, editor.Characters.Characters.Count);
+            Assert.Equal(family.Marriages.Count, editor.Characters.Marriages.Count);
+            editor.Undo();
+            Assert.Empty(editor.Characters.Marriages);
+            Assert.Equal(before, editor.Characters.Characters.Count);
         }
         finally
         {

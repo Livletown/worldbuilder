@@ -5,6 +5,7 @@ Makes people, marriages and children for several generations. You see the result
 | You want | Button, in the window [Characters](characters.md) |
 |---|---|
 | Descendants of one person | **Generate family...** |
+| Descendants of one person who marry into families of the map | **Generate family...**, then tick those families |
 | Several new families that marry into each other | **Generate families...** |
 
 ![Several families, before they are kept](../pictures/generate-families.jpg)
@@ -22,7 +23,22 @@ In **Generate family...**, tick **Lock** beside the people you like. **Try again
 
 The same seed with the same numbers gives the same family again, as long as the founder and your name lists have not changed and nobody was locked. Note it to find a result back.
 
-## Marriages between families
+## Marry into existing families
+
+In **Generate family...**, under **Marry into existing families**:
+
+![A family that marries into two houses of the map](../pictures/generate-family.jpg)
+
+1. Tick the families (dynasties) that may marry in. The number beside each one says how many of its members are unmarried. **Tick all** and **Untick all** act on the families shown.
+2. **Marry into these families (%)**: of the people who marry, how many look for a spouse there. The others marry a new person, and so does whoever finds nobody.
+3. **No marriages between relatives**: choose from which degree. Even without it, brother and sister, or uncle and niece, never marry.
+4. **Generate**.
+
+A person can be chosen when their birth and sex are known, their age fits, and they never had a spouse. They stay as they are: **Keep** only adds the marriage. The preview says "already in the map" beside them.
+
+The founder's own family is not in the list. Children follow the rule of their parents' dynasties, so a daughter's children usually belong to her husband's family.
+
+## Marriages between new families
 
 In **Generate families...**:
 

@@ -6,6 +6,7 @@
 //     shared with the window that makes several families);
 //   - the founder's birth when it is not known (the generator needs a start);
 //   - the lineage given to new spouses (none by default, spec 5.2);
+//   - the families of the map to marry into (LineageGeneratorWindowFamilies.cs);
 //   - "Names from": the name list for everyone made (NameListChooser.cs).
 
 using System.Collections.Generic;
@@ -40,6 +41,7 @@ public sealed partial class LineageGeneratorWindow
             area.Children.Add(LineageNumbersPanel.Line(founder.ShownName + " has no birth year; born in", founderBirth));
         }
 
+        area.Children.Add(MakeFamiliesArea());  // LineageGeneratorWindowFamilies.cs
         area.Children.Add(MakeSpouseLineageLine());
         area.Children.Add(new NameListChooser(session.Names));
         return area;
