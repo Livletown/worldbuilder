@@ -4,7 +4,7 @@
 // functions of states and who holds them (format 1.15, spec section 3).
 //   - questions: FindFunction, FunctionsOf (a state's functions),
 //     HeadOf (a state's head-of-state function), HoldingsOf (a function's
-//     holdings), HoldingsOfCharacter, HoldersAt (who holds a function at a
+//     holdings), HoldingsInOrder (the same by time), HoldingsOfCharacter, HoldersAt (who holds a function at a
 //     number);
 //   - changes, each giving a NEW book: WithFunction (add),
 //     WithFunctionChanged, WithoutFunction (its holdings go too),
@@ -122,6 +122,41 @@ public sealed partial class CharacterBook
         }
 
         return holdingsByFunction.TryGetValue(functionId, out List<Holding>? found) ? new List<Holding>(found) : new List<Holding>();
+    }
+
+    /// <summary>
+    /// A function's holdings in time order: earliest start first (no start
+    /// = first of all), then in the order they were made.
+    /// </summary>
+    /// <param name="functionId">The function's ID.</param>
+    /// <returns>A new list (empty when none).</returns>
+    public List<Holding> HoldingsInOrder(string functionId)
+    {
+        List<Holding> made = HoldingsOf(functionId);
+
+        // Where each holding stands in the order of making, to break ties.
+        Dictionary<string, int> placeOf = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (int place = 0; place < made.Count; place++)
+        {
+            placeOf[made[place].Id] = place;
+        }
+
+        // A holding with no start holds the function "from the beginning"
+        // (Holding.cs), so it comes first. List.Sort is not "stable" (equal
+        // items may swap), so equal starts are ordered by the order of making.
+        List<Holding> sorted = new List<Holding>(made);
+        sorted.Sort((a, b) =>
+        {
+            double first = a.Start ?? double.NegativeInfinity;
+            double second = b.Start ?? double.NegativeInfinity;
+            if (first != second)
+            {
+                return first.CompareTo(second);
+            }
+
+            return placeOf[a.Id].CompareTo(placeOf[b.Id]);
+        });
+        return sorted;
     }
 
     /// <summary>The holdings of one character, in the order they were made in.</summary>

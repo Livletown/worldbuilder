@@ -158,11 +158,38 @@ public sealed class WikiPictures
         states = null!;
         FunctionsWindow offices = FunctionsWindow.Open(window, session, "st-valmere", "Valmere", "fn-king", message => { });
         Save(offices, "offices");
+        NextHolderWindow next = NextHolderWindow.Open(window, session, "fn-king", message => { });
+        Save(next, "next-holder");
+        next.Close();
+        AppointMoreKings(session.Editor);
+        FamilyTreeWindow succession = FamilyTreeWindow.OpenSuccession(window, session, "fn-king");
+        Dispatcher.UIThread.RunJobs();
+        succession.FitZoom();
+        Save(succession, "succession");
+        succession.Close();
         offices.Close();
         ParliamentWindow parliament = ParliamentWindow.Open(window, session, "fn-council", message => { });
         Save(parliament, "parliament");
         parliament.Close();
         window.Close();
+    }
+
+    // Three kings are of one family: for the picture, a few more, with two families that follow them.
+    private static void AppointMoreKings(MapEditor editor)
+    {
+        SuccessionLaw family = new SuccessionLaw { Rule = SuccessionRule.YoungestChild, Sexes = SuccessionSexes.Alike };
+        SuccessionLaw stranger = new SuccessionLaw { Rule = SuccessionRule.Stranger };
+        NameLibrary names = NameLibrary.Empty.WithList(NameList.Empty("Kings")
+            .With(NameKind.MaleFirstName, new[] { "Rowan", "Alaric", "Tobias", "Corin", "Lucan", "Bertram" })
+            .With(NameKind.FemaleFirstName, new[] { "Isolde", "Maren", "Linnet", "Sabine", "Ysmay" }));
+        NewPeople people = new NewPeople(LineageSettings.Medieval, names, null);
+        int seed = 4;
+        foreach ((SuccessionLaw law, int count) in new[] { (family, 1), (stranger, 1), (family, 2), (stranger, 1), (family, 1) })
+        {
+            Appointments made = NextHolder.Appoint(editor.Characters, "fn-king", null, count, law, people, new Worldbuilder.Model.Generators.SeededRandom(seed++));
+            CommandResult result = editor.Execute(new AppointHoldersCommand(made.People, made.Holdings));
+            Assert.True(result.WasDone, result.RefusalReason);
+        }
     }
 
     /// <summary>The windows of people and dynasties.</summary>

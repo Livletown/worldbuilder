@@ -122,8 +122,8 @@ public sealed partial class FamilyTreeWindow
         zoomHolder.Child = canvas;
     }
 
-    // "Fit": the largest step at which the whole drawing fits the window.
-    private void FitZoom()
+    /// <summary>"Fit": the largest step at which the whole drawing fits the window.</summary>
+    public void FitZoom()
     {
         if (zoomHolder.Child is not Canvas canvas)
         {

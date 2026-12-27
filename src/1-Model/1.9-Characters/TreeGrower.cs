@@ -89,6 +89,17 @@ internal sealed partial class TreeGrower
         Space(RoughSweeps);
     }
 
+    /// <summary>Says who is shown in another tree of the same window (TreeFamilies.cs), and must not come into this one.</summary>
+    public Func<string, bool> ShownElsewhere { get; set; } = id => false;
+
+    /// <summary>True when a person is in this tree.</summary>
+    /// <param name="characterId">The person.</param>
+    /// <returns>True or false.</returns>
+    public bool Shows(string characterId)
+    {
+        return shown.ContainsKey(characterId);
+    }
+
     /// <summary>Shows all the direct relatives of a person shown.</summary>
     /// <param name="characterId">The person; nothing happens when they are not shown.</param>
     public void Open(string characterId)
@@ -140,38 +151,53 @@ internal sealed partial class TreeGrower
     }
 
     /// <summary>
-    /// Shows someone further away, with the relatives in between: the
-    /// shortest way from anyone shown, found by looking one tie further at a
-    /// time ("breadth-first search"). Nothing happens when no tie leads there,
-    /// or when the relatives in between would not fit in the tree.
+    /// Shows someone further away, with the relatives in between. Nothing
+    /// happens when no tie leads there, or when the relatives in between
+    /// would not fit in the tree.
     /// </summary>
     /// <param name="characterId">The person to show.</param>
     public void Reach(string characterId)
     {
-        if (shown.ContainsKey(characterId) || book.Find(characterId) == null)
+        if (!shown.ContainsKey(characterId) && book.Find(characterId) != null)
         {
-            return;
+            ReachNearest(new HashSet<string>(StringComparer.Ordinal) { characterId }, withSiblings: true, int.MaxValue);
         }
+    }
 
+    /// <summary>
+    /// Shows the one of several people who is the fewest ties away from
+    /// anyone shown, with the relatives in between: found by looking one tie
+    /// further at a time ("breadth-first search").
+    /// </summary>
+    /// <param name="wanted">The people, none of them shown yet.</param>
+    /// <param name="withSiblings">False: the way goes through a parent of two brothers, not straight from one to the other, so that a line shows it.</param>
+    /// <param name="mostTies">The longest way allowed, in ties.</param>
+    /// <returns>False when nobody was added: no tie leads there, the way is too long, or the tree is full.</returns>
+    public bool ReachNearest(IReadOnlySet<string> wanted, bool withSiblings, int mostTies)
+    {
         Dictionary<string, (string From, RelativeKind Kind)> cameFrom = new Dictionary<string, (string From, RelativeKind Kind)>(StringComparer.Ordinal);
         Queue<string> toLookAt = new Queue<string>(shown.Keys);
-        while (toLookAt.Count > 0 && !cameFrom.ContainsKey(characterId))
+        string? nearest = null;
+        while (toLookAt.Count > 0 && nearest == null)
         {
             string from = toLookAt.Dequeue();
             foreach ((string id, RelativeKind kind) in DirectRelatives.Of(book, from))
             {
-                if (!shown.ContainsKey(id) && cameFrom.TryAdd(id, (from, kind)))
+                bool counts = (withSiblings || kind != RelativeKind.Sibling) && !shown.ContainsKey(id) && !ShownElsewhere(id);
+                if (counts && cameFrom.TryAdd(id, (from, kind)))
                 {
                     toLookAt.Enqueue(id);
+                    nearest ??= wanted.Contains(id) ? id : null;
                 }
             }
         }
 
-        if (!cameFrom.ContainsKey(characterId))
-        {
-            return;
-        }
+        return nearest != null && BringAlong(nearest, cameFrom, mostTies);
+    }
 
+    // Shows a person found by ReachNearest and everyone on the way to them; false when that is not possible.
+    private bool BringAlong(string characterId, Dictionary<string, (string From, RelativeKind Kind)> cameFrom, int mostTies)
+    {
         // The way, read backwards from the person to someone shown.
         List<string> way = new List<string>();
         for (string id = characterId; !shown.ContainsKey(id); id = cameFrom[id].From)
@@ -179,10 +205,15 @@ internal sealed partial class TreeGrower
             way.Insert(0, id);
         }
 
+        if (way.Count > mostTies)
+        {
+            return false;
+        }
+
         if (shown.Count + way.Count > MaxShown)
         {
             cutShort = true;
-            return;  // half a way would lead nowhere
+            return false;  // half a way would lead nowhere
         }
 
         foreach (string id in way)
@@ -190,6 +221,8 @@ internal sealed partial class TreeGrower
             Bring(shown[cameFrom[id].From], id, cameFrom[id].Kind);
             Space(RoughSweeps);  // so that the next one is placed from where this one really stands
         }
+
+        return true;
     }
 
     /// <summary>The tree as it is now.</summary>
@@ -210,7 +243,7 @@ internal sealed partial class TreeGrower
             // The start person was shown first and never leaves, but a
             // Dictionary does not promise its order: put them first here.
             boxes.Insert(person == start ? 0 : boxes.Count, new TreeBox(person.Id, person.X - start.X, person.Row, person.Role));
-            hidden[person.Id] = DirectRelatives.Of(book, person.Id).FindAll(relative => !shown.ContainsKey(relative.Id)).Count;
+            hidden[person.Id] = DirectRelatives.Of(book, person.Id).FindAll(relative => !shown.ContainsKey(relative.Id) && !ShownElsewhere(relative.Id)).Count;
             for (Person? before = person.BroughtBy; before != null; before = before.BroughtBy)
             {
                 through[before.Id] = through.GetValueOrDefault(before.Id) + 1;
@@ -224,7 +257,7 @@ internal sealed partial class TreeGrower
     // Adds one relative of a person shown, unless already shown or the tree is full.
     private void Bring(Person by, string id, RelativeKind kind)
     {
-        if (shown.ContainsKey(id))
+        if (shown.ContainsKey(id) || ShownElsewhere(id))
         {
             return;
         }

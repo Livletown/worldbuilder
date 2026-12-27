@@ -16,6 +16,8 @@
 // The same window also shows the HOUSE VIEW (format 1.14, spec 4): boxes
 // are lineages instead of people; "Dynasties" and "People" switch between the
 // two (FamilyTreeWindowHouses.cs).
+// "See succession" in the Offices window shows the holders of an office in it
+// (0.82.0, FamilyTreeWindowSuccession.cs).
 //
 // WHY ITS OWN WINDOW (the project owner's choice D1): a tree needs room;
 // it can be moved to a second screen while the map stays visible. It does
@@ -208,9 +210,9 @@ public sealed partial class FamilyTreeWindow : Window
     private void Redraw()
     {
         modeButton.Content = ShowingHouses ? "People" : "Dynasties";
-        generationsPanel.IsVisible = !ShowingHouses;
+        generationsPanel.IsVisible = !ShowingHouses && growth.OfficeId == null;  // an office has no start person
         startHereButton.IsVisible = !ShowingHouses;
-        info.Info = ShowingHouses ? HousesHelp : PeopleHelp;
+        info.Info = ShowingHouses ? HousesHelp : growth.OfficeId != null ? SuccessionHelp : PeopleHelp;
         if (ShowingHouses)
         {
             RedrawHouses();  // FamilyTreeWindowHouses.cs

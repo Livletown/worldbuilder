@@ -117,6 +117,24 @@ public sealed record Holding
         }
     }
 
+    /// <summary>
+    /// The number at which the office is really left: the end, or the
+    /// holder's death when that comes first or no end was typed.
+    /// Example: End 1100 and a death in 1050: 1050.
+    /// </summary>
+    /// <param name="holder">The holder.</param>
+    /// <returns>The number, or null when neither is known (still held).</returns>
+    public double? LastNumber(Character holder)
+    {
+        ArgumentNullException.ThrowIfNull(holder);
+        if (end == null || holder.Death.Number == null)
+        {
+            return end ?? holder.Death.Number;
+        }
+
+        return Math.Min(end.Value, holder.Death.Number.Value);
+    }
+
     private static double? Checked(double? number)
     {
         if (number != null && !double.IsFinite(number.Value))

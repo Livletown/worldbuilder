@@ -24,6 +24,49 @@ A click on the name of a holder opens their family tree.
 
 **Years** and the search above the table find one holder among many. A click on the title of a column sorts.
 
+## The next holder
+
+**Next holder...** finds who follows the last one who left, by the law you choose. When nobody is left, it makes up an heir.
+
+![The line of succession](../pictures/next-holder.jpg)
+
+1. Choose the **Succession** and **Who** counts. The list shows the living people who may take the office, the first in line at the top.
+2. The first is selected. You can select another one, or the new person of the last line.
+3. **Appoint**. The window goes on with the holder after them.
+
+| Succession | Who comes next |
+|---|---|
+| **Eldest child** | The eldest child, or their children if they are dead; then the next child; then brothers and sisters, uncles and aunts |
+| **Youngest child** | The same, the youngest first |
+| **Closest relative** | The fewest steps away in the family tree, then the elder |
+| **Brothers and sisters first** | The generation of the holder, then the next one |
+| **Eldest of the dynasty** | Its oldest living member |
+| **Elected in the dynasty** | One of its members, at random |
+| **Elected among everyone** | Anyone on the map, at random, even from another state |
+| **Someone new** | Always a new person, without family |
+
+- **Who**: with **Men first**, a son comes before every daughter. With **Men only**, women and those related through them are left out. **Women first** and **Women only** do the reverse. **Men and women alike** looks only at the age. In a dynasty or an election, only the person counts, not their ancestors: with **Men first**, a woman comes only when no man can.
+- **Youngest age**: 0 lets a baby inherit.
+- **Born out of wedlock too** and **Adopted children too** let them succeed.
+- **New people live like**: how long new people live, from the presets of [Generate families](generate-families.md).
+- **Draw again**: another new person, another election.
+- **How many**: with 10, the nine holders after the first follow at once, in one step that <kbd>Ctrl+Z</kbd> takes back. It stops at someone without a year of death.
+
+The new person is a child of the holder when the dates allow it, else a distant relative of the same dynasty. In an election among everyone, they have no family.
+
+A holder still in office has no successor: give them a last year or a year of death first. The first holder of all is chosen with **Add holder...**.
+
+## See the succession
+
+**See succession** draws the [family tree](family-trees.md) of all the holders.
+
+![The kings of Valmere, of three families](../pictures/succession.jpg)
+
+- Strong boxes are the holders, with their number and their years in office.
+- Pale boxes are the relatives between them.
+- Holders without a family tie stand side by side, in the order of time. More than 12 steps apart counts as no tie.
+- The + and - of each person, and all the rest, work as in any family tree. The tree follows the changes you make in the offices.
+
 ## Parliament
 
 An office with several seats can be seen as an assembly: **Parliament view...** in the window of offices, or **Parliament** on the state card.

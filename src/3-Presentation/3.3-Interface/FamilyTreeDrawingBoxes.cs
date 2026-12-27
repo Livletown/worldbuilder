@@ -4,6 +4,8 @@
 // box, with the person's name, years and age, the band of their lineage's
 // colour and their portrait. See the header of FamilyTreeDrawing.cs.
 
+using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -28,8 +30,13 @@ public sealed partial class FamilyTreeDrawing
             text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = years, [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.TinySize), Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Center });
         }
 
-        bool alive = shownNumber == null || LifeSpan.IsAliveAt(person, shownNumber.Value);
-        if (shownNumber != null)
+        // In the tree of an office, a holder shows their years in office; paler means "not a holder".
+        bool strong = holderMarks != null ? IsHolder(person.Id) : shownNumber == null || LifeSpan.IsAliveAt(person, shownNumber.Value);
+        if (holderMarks != null && holderMarks.TryGetValue(person.Id, out string? mark))
+        {
+            text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = mark, [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.TinySize), FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center });
+        }
+        else if (shownNumber != null)
         {
             text.Children.Add(new TextBlock { [!TextBlock.ForegroundProperty] = UiColours.Live(UiColours.CardTextBrush), Text = LifeSpan.InWords(person, shownNumber.Value), [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.TinySize), Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Center });
         }
@@ -40,15 +47,17 @@ public sealed partial class FamilyTreeDrawing
             Height = BoxHeight,
             [!Border.BackgroundProperty] = UiColours.Live(UiColours.CardBrush),
             CornerRadius = new CornerRadius(6),
-            Opacity = alive ? 1 : 0.55,
+            Opacity = strong ? 1 : 0.55,
             Child = WithLineageBand(text, lineage, portrait),
             Cursor = new Cursor(StandardCursorType.Hand),
             Tag = person.Id,
         };
-        SetFrame(frame, false);
-        if (lineage != null)
+        SetFrame(frame, false, IsHolder(person.Id));
+        string? holderMark = holderMarks?.GetValueOrDefault(person.Id);
+        string tip = string.Join("\n", new[] { lineage?.FullName, holderMark }.Where(line => line != null));
+        if (tip.Length > 0)
         {
-            ToolTip.SetTip(frame, lineage.FullName);
+            ToolTip.SetTip(frame, tip);  // the years in office may be cut off in the box
         }
 
         frame.PointerPressed += (sender, e) => OnBoxPressed(person.Id, e);

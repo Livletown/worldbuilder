@@ -17,6 +17,9 @@
 // (GrownTree, subset 1.9); each is there only when it has something to do.
 // When several families share the room between two generations, each has
 // its own height for its horizontal lines (FamilyTreeLanes, subset 1.9).
+// In the tree of an office ("See succession", 0.82.0) the holders stand out:
+// thicker frame, their number and years in office instead of their age; the
+// relatives between them are paler, whatever the date shown.
 // The other parts of the class: FamilyTreeDrawingBoxes.cs (one box) and
 // FamilyTreeDrawingLines.cs (the lines).
 //
@@ -64,6 +67,7 @@ public sealed partial class FamilyTreeDrawing
     private readonly Dictionary<string, Point> topLeft = new Dictionary<string, Point>(StringComparer.Ordinal);
     private readonly Dictionary<string, Border> frames = new Dictionary<string, Border>(StringComparer.Ordinal);
     private readonly FamilyTreeActions actions;
+    private readonly IReadOnlyDictionary<string, string>? holderMarks;
     private string? selectedId;
 
     // Who was pressed last: a double-click counts only when both presses are
@@ -76,13 +80,16 @@ public sealed partial class FamilyTreeDrawing
     /// <param name="shownNumber">The number of the date shown (ages, paler boxes), or null for none.</param>
     /// <param name="actions">What clicks do.</param>
     /// <param name="portraitOf">Gives the portrait of a character's ID (null for none).</param>
-    public FamilyTreeDrawing(CharacterBook book, GrownTree grown, double? shownNumber, FamilyTreeActions actions, Func<string, Bitmap?> portraitOf)
+    /// <param name="holderMarks">For the tree of an office: what to write on the box of each holder (SuccessionFamilies.MarksOf); null for any other tree.</param>
+    public FamilyTreeDrawing(CharacterBook book, GrownTree grown, double? shownNumber, FamilyTreeActions actions, Func<string, Bitmap?> portraitOf,
+        IReadOnlyDictionary<string, string>? holderMarks = null)
     {
         ArgumentNullException.ThrowIfNull(portraitOf);
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(grown);
         ArgumentNullException.ThrowIfNull(actions);
         this.actions = actions;
+        this.holderMarks = holderMarks;
         FamilyTree tree = grown.Tree;
         Dictionary<TreeLine, TreeLane> lanes = FamilyTreeLanes.Of(tree);
         PlaceBoxes(tree, lanes);
@@ -121,22 +128,27 @@ public sealed partial class FamilyTreeDrawing
     {
         if (selectedId != null && frames.TryGetValue(selectedId, out Border? before))
         {
-            SetFrame(before, false);
+            SetFrame(before, false, IsHolder(selectedId));
             SetLines(selectedId, false);
         }
 
         selectedId = characterId;
         if (frames.TryGetValue(characterId, out Border? now))
         {
-            SetFrame(now, true);
+            SetFrame(now, true, IsHolder(characterId));
             SetLines(characterId, true);
         }
     }
 
-    private static void SetFrame(Border frame, bool selected)
+    private bool IsHolder(string characterId)
+    {
+        return holderMarks != null && holderMarks.ContainsKey(characterId);
+    }
+
+    private static void SetFrame(Border frame, bool selected, bool holder)
     {
         frame[!Border.BorderBrushProperty] = UiColours.Live(selected ? UiColours.FocusLineBrush : UiColours.TreeLineBrush);
-        frame.BorderThickness = new Thickness(selected ? 3 : 1);
+        frame.BorderThickness = new Thickness(selected ? 3 : holder ? 2 : 1);
     }
 
     // Slots to pixels: the leftmost box and the top row start at the margin.

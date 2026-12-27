@@ -60,3 +60,5 @@ Format 1.30 (folders of the lists, 0.58.0): `MapEditor.Folders` (`MapEditorFolde
 **Format 1.31.** The Cartography layer (subset 1.14): `MapEditorCartography.cs` and `ChangeDrawingsCommand.cs` (add, change or remove drawings, one undo step). Its look (paper, coasts, shown or not) is saved but is not an undo step, like the look of names; undo keeps the present look.
 
 0.81.0 (merge tiny provinces, no format change): `TinyProvinces` finds the provinces much smaller than the typical one; `MergeTinyProvincesCommand` merges the given ones with their neighbours, all in one undo step; `TinyProvinceMerge` chooses the neighbour (one on the same side of a river first).
+
+0.82.0 (next holder, no format change): `AppointHoldersCommand` gives an office to one or several holders, with the new people made up for it (`NextHolder`, 1.10), in one undo step.
