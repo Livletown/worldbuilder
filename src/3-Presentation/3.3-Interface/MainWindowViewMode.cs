@@ -207,7 +207,7 @@ public sealed partial class MainWindow
 
         Control[] alsoGreyedElsewhere =
         {
-            ImportSharedMenuItem, UndoButton, RedoButton, CutMenuItem, PasteMenuItem, DeleteMenuItem, MergeButton, FitButton,
+            ImportSharedMenuItem, UndoButton, RedoButton, CutMenuItem, PasteMenuItem, DeleteMenuItem, MergeButton, MergeTinyMenuItem, FitButton,
             NewDateMenuItem, ChangeDateMenuItem, DeleteDateMenuItem, NewStyleMenuItem, MakeStatesMenuItem, ImageMenuItem,
             NewAttributeMenuItem, UndoQuickButton, RedoQuickButton,
             ImageButton, RemoveImageButton, AddImageButton, NextImageButton,

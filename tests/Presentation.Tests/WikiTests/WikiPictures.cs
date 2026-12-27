@@ -15,6 +15,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Media.Imaging;
@@ -250,6 +251,22 @@ public sealed class WikiPictures
         window.Close();
     }
 
+    /// <summary>The window "Merge tiny provinces", and the map with its slivers selected.</summary>
+    [AvaloniaFact]
+    public void Picture_of_merging_tiny_provinces()
+    {
+        MainWindow window = OpenWorld();
+        AddRiverBesideBorders(window.Session!.Editor);
+        window.FindControl<MenuItem>("MergeTinyMenuItem")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        TinyProvincesWindow tiny = Opened<TinyProvincesWindow>(window);
+        Save(tiny, "merge-tiny-provinces");
+        tiny.ShowNext();
+        Save(window, "merge-tiny-provinces-before");
+        tiny.Merge();
+        Save(window, "merge-tiny-provinces-after");
+        window.Close();
+    }
+
     /// <summary>A map exported on parchment.</summary>
     [AvaloniaFact]
     public void Picture_of_an_exported_map()
@@ -268,6 +285,35 @@ public sealed class WikiPictures
             Directory.CreateDirectory(folder);
             picture.Save(Path.Combine(folder, "export-parchment.jpg"), new JpegBitmapEncoderOptions { Quality = 82 });
         }
+    }
+
+    // A river that cuts provinces and winds round the longest border between
+    // two of them, a little to one side and then to the other: it leaves slivers.
+    private static void AddRiverBesideBorders(MapEditor editor)
+    {
+        List<Position> longest = new List<Position>();
+        foreach (Worldbuilder.Model.Geometry.Border border in editor.Map.Borders)
+        {
+            List<Position> line = editor.Map.FullLine(border);
+            bool between = editor.Map.ProvinceOnLeftOf(new BorderStep(border.Id, false)) != null
+                && editor.Map.ProvinceOnLeftOf(new BorderStep(border.Id, true)) != null;
+            if (between && line.Count > longest.Count)
+            {
+                longest = line;
+            }
+        }
+
+        List<Position> river = new List<Position>();
+        int step = Math.Max(1, longest.Count / 12);
+        for (int i = 0; i < longest.Count; i += step)
+        {
+            double aside = river.Count % 2 == 0 ? 3 : -3;
+            river.Add(new Position(longest[i].X + aside, longest[i].Y + aside));
+        }
+
+        RiverEffects cuts = new RiverEffects(false, true, false, 10);
+        CommandResult result = editor.Execute(new AddRiverCommand(new River(StableIds.NewRiverId(), "Winding", river, null, cuts), 0.5));
+        Assert.True(result.WasDone, result.RefusalReason);
     }
 
     private static MainWindow OpenEmpty()

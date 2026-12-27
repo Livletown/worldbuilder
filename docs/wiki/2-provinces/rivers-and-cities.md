@@ -15,6 +15,8 @@ Hold the left button and draw, from the source to the sea or the other way. The 
 
 The line style and the roughness of the bar also count for rivers.
 
+**Cut provinces** can leave tiny provinces where a river runs close to a border: [merge them all at once](select-and-move.md).
+
 To change a river: click it. Its name and settings appear in the side panel.
 
 - Move it: drag its square handle.

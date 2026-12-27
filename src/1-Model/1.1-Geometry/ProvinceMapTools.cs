@@ -45,6 +45,15 @@ public sealed partial class ProvinceMap
         return graph.DegreeOf(pointId);
     }
 
+    /// <summary>The area a province covers, its holes left out.</summary>
+    /// <param name="provinceId">An existing province's ID.</param>
+    /// <returns>The area, in square map units. Example: 10000 for a square 100 wide.</returns>
+    public double AreaOf(string provinceId)
+    {
+        ArgumentNullException.ThrowIfNull(provinceId);
+        return store.TwiceAreaOf(provinceId) / 2;
+    }
+
     /// <summary>
     /// Gives a province a new name (step 7). Only its name changes. Call it
     /// only through a command (RenameProvinceCommand in 1.5), for undo.
