@@ -125,6 +125,54 @@ internal sealed class HeadFamily
         return child;
     }
 
+    /// <summary>The husband or wife with whom this person can have children; made when there is none.</summary>
+    /// <returns>Their ID, or null when nobody is possible.</returns>
+    public string? SpouseId()
+    {
+        ParentPair? pair = PairOnTheMap(null) ?? NewPair(null);
+        return pair == null ? null : OtherOf(pair).Id;
+    }
+
+    /// <summary>
+    /// Makes children with a given partner, as the numbers give them (some die young), in years where the couple has no child yet.
+    /// </summary>
+    /// <param name="partnerId">The other parent, who has a year of birth.</param>
+    /// <param name="count">How many; fewer when the years are full.</param>
+    /// <returns>The new children.</returns>
+    public List<Character> AddChildrenWith(string partnerId, int count)
+    {
+        ParentPair pair = PairOf(world.Person(partnerId));
+        BirthYears years = YearsOf(pair);
+        HashSet<int> taken = new HashSet<int>();
+        foreach (Character parent in new[] { pair.Father, pair.Mother })
+        {
+            foreach (Character child in world.Book.ChildrenOf(parent.Id, adoptive: false))
+            {
+                taken.Add((int)Math.Floor(child.Birth.Number ?? double.MinValue));
+            }
+        }
+
+        List<int> free = new List<int>();
+        for (int year = (int)Math.Ceiling(years.First); year <= Math.Min(years.Last, world.LastYear); year++)
+        {
+            if (!taken.Contains(year))
+            {
+                free.Add(year);
+            }
+        }
+
+        List<Character> children = new List<Character>();
+        for (int i = 0; i < count && free.Count > 0; i++)
+        {
+            int drawn = world.Random.NextBelow(free.Count);
+            children.Add(world.Maker.MakeChild(world.Book, pair, HeadIsMother, free[drawn]));
+            free.RemoveAt(drawn);
+        }
+
+        world.Add(children);
+        return children;
+    }
+
     private Character OtherOf(ParentPair pair)
     {
         return pair.Father.Id == headId ? pair.Mother : pair.Father;

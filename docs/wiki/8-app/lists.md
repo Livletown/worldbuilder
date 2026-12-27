@@ -11,7 +11,7 @@ Characters, dynasties, states, groups, attributes, offices, leagues, dates and n
 |---|---|
 | **Group by**, **then by** | By your folders, or automatically: by tag, by attribute, by dynasty... |
 | **Sort by** | By name, by birth, last used... |
-| Filters | For people: dynasties, alive at a date, age. Then tags... **+ Attribute** adds one for a value, such as a religion |
+| Filters | For people: dynasties, alive at a date, age, married or not, with children or not, with an office or not. Then tags... **+ Attribute** adds one for a value, such as a religion |
 
 The triangle beside a title folds the group.
 

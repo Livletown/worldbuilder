@@ -12,6 +12,8 @@
 //     age is counted in whole years, as the lists show it: someone aged
 //     34.5 is 34. Only the living whose birth is known have an age, so the
 //     dead, the unborn and people without a birth number are left out;
+//   - married or not, with children or not, with an office or not
+//     (FamilyStatus.cs), at the number AliveAt, or at any time without one;
 //   - the attributes: any number of conditions (AttributeCondition), such as
 //     "Religion is Catholic"; a person must meet ALL of them.
 //
@@ -57,6 +59,15 @@ public sealed record CharacterFilter
     /// <summary>The number at which ages are counted; null: ages cannot be told, and the two limits are not used.</summary>
     public double? AgesAt { get; init; }
 
+    /// <summary>True for married people, false for the others, null for both.</summary>
+    public bool? Married { get; init; }
+
+    /// <summary>True for people with children, false for those without, null for both.</summary>
+    public bool? WithChildren { get; init; }
+
+    /// <summary>True for people with an office, false for those without, null for both.</summary>
+    public bool? WithOffice { get; init; }
+
     /// <summary>The conditions on attributes; all must be met.</summary>
     public IReadOnlyList<AttributeCondition> Conditions { get; init; } = new List<AttributeCondition>();
 
@@ -66,7 +77,11 @@ public sealed record CharacterFilter
     /// <summary>True when the filter keeps everyone.</summary>
     public bool KeepsEveryone
     {
-        get { return LineageIds.Count == 0 && !NoLineage && AliveAt == null && !LimitsAge && Conditions.Count == 0; }
+        get
+        {
+            return LineageIds.Count == 0 && !NoLineage && AliveAt == null && !LimitsAge && Conditions.Count == 0
+                && Married == null && WithChildren == null && WithOffice == null;
+        }
     }
 
     // The same rule as FilterChoices.LimitsAge (subset 3.3): change both together.
@@ -82,10 +97,14 @@ public sealed record CharacterFilter
     {
         ArgumentNullException.ThrowIfNull(book);
         HashSet<string> kept = OfTheFamilies(book);
+        HashSet<string> holders = WithOffice == null ? new HashSet<string>() : FamilyStatus.OfficeHolders(book, AliveAt);
         kept.RemoveWhere(id =>
         {
             Character person = book.Find(id)!;
-            return !IsAliveThen(person) || !IsOfAge(person) || !MeetsConditions(person);
+            return !IsAliveThen(person) || !IsOfAge(person) || !MeetsConditions(person)
+                || (Married != null && Married != FamilyStatus.IsMarried(book, person, AliveAt))
+                || (WithChildren != null && WithChildren != FamilyStatus.HasChildren(book, person, AliveAt))
+                || (WithOffice != null && WithOffice != holders.Contains(id));
         });
         return kept;
     }

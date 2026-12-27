@@ -554,7 +554,7 @@ public sealed class CharacterSelectionTests
     private static List<ComboBox> Boxes(CharactersWindow characters)
     {
         return characters.GetLogicalDescendants().OfType<ObjectFilterPanel>().Single().GetLogicalDescendants().OfType<ComboBox>()
-            .Where(box => box != AliveBox(characters) && box.ItemsSource?.Cast<string>().First() != "(all)").ToList();
+            .Where(box => box != AliveBox(characters) && box.ItemsSource?.Cast<string>().First() is not ("(all)" or "any")).ToList();
     }
 
     internal static ComboBox AliveBox(CharactersWindow characters)

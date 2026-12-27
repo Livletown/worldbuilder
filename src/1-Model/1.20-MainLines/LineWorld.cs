@@ -27,6 +27,7 @@ internal sealed class LineWorld
     private readonly HashSet<string> heads;
     private readonly HashSet<string> settled;  // the heads whose family is made
     private readonly List<string> notes;
+    private readonly List<ParentLink> newParents = new List<ParentLink>();
 
     /// <summary>Starts from the people of the map.</summary>
     /// <param name="book">The characters.</param>
@@ -160,6 +161,21 @@ internal sealed class LineWorld
         Book = Book.WithChanged(person);
     }
 
+    /// <summary>
+    /// Gives parents to someone who had none: the one thing that may change for a
+    /// person of the map, because it adds what was not known (subset 1.23).
+    /// </summary>
+    /// <param name="link">The new parents.</param>
+    public void Link(ParentLink link)
+    {
+        Character child = Person(link.ChildId);
+        Book = Book.WithChanged(child with { FatherId = link.FatherId ?? child.FatherId, MotherId = link.MotherId ?? child.MotherId });
+        if (!MayChange(link.ChildId))
+        {
+            newParents.Add(link);  // someone made in this run is added with their parents
+        }
+    }
+
     /// <summary>Gives someone made in this run another year of death.</summary>
     /// <param name="id">Their ID.</param>
     /// <param name="death">The number.</param>
@@ -215,6 +231,7 @@ internal sealed class LineWorld
             Lineages = Book.Lineages.Where(lineage => map.FindLineage(lineage.Id) == null).ToList(),
             People = MadePeople(),
             Marriages = Book.Marriages.Where(marriage => map.FindMarriage(marriage.Id) == null).ToList(),
+            Parents = newParents,
         };
     }
 
