@@ -56,7 +56,7 @@ public sealed class StateNamesWindowTests
     {
         TextBox? shortBox = null;
         StateNameBoxes boxes = new StateNameBoxes(state, box => shortBox = box);
-        return (boxes, shortBox!, BoxIn(boxes, 1), BoxIn(boxes, 3));
+        return (boxes, shortBox!, BoxIn(boxes, 0), BoxIn(boxes, 3));
     }
 
     private static TextBox BoxIn(StateNameBoxes boxes, int row)

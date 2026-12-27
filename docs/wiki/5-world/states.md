@@ -40,8 +40,8 @@ On the left the list of states, on the right the chosen one, in five parts:
 
 | Box | Holds | Examples |
 |---|---|---|
+| **Title** | What comes before the short name in the long one; may stay empty | Kingdom of, Duché d' |
 | **Short name** | The country's name alone, or an abbreviation | France, USSR |
-| **Title** | What comes before it in the long name; may stay empty | Kingdom of, Duché d' |
 | **Long name** | Leave it empty: the title and the short name make it, shown in grey. Or write one | Kingdom of France, Union of Soviet Socialist Republics |
 
 A state already called Kingdom of France: type Kingdom of in **Title** and save. The short name becomes France; a line shows it before you save.

@@ -1,7 +1,8 @@
 // StateNameBoxes.cs (subset 3.3 Interface)
 //
 // WHAT: the three boxes of a state's names in the States window (0.74.0,
-// format 1.34): short name (with its Generate button), title, long name.
+// format 1.34): title, short name (with its Generate button), long name, in
+// the order they are read: "Kingdom of", "France", "Kingdom of France".
 //
 // WHY THE LONG NAME SHOWS IN GREY: most long names are the title and the
 // short name. The empty box shows that name in grey while the user types,
@@ -45,8 +46,8 @@ public sealed class StateNameBoxes : StackPanel
         title.TextChanged += (sender, e) => ShowNamesToCome();
         ShowNamesToCome();
 
-        Children.Add(Row("Short name", withGenerate(shortName), "The country's name alone, or an abbreviation."));
         Children.Add(Row("Title", title, "What comes before the short name in the long one. A short name that already begins with it loses it when you save."));
+        Children.Add(Row("Short name", withGenerate(shortName), "The country's name alone, or an abbreviation."));
         Children.Add(shortNameToCome);
         Children.Add(Row("Long name", longName, "Leave it empty: the title and the short name make it (in grey). Or write one without a title, "
             + "such as Union of Soviet Socialist Republics. View > State names chooses which name the map writes."));

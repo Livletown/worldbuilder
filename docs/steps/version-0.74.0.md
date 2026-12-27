@@ -8,8 +8,8 @@ short and long names, "especially in the parentheses of a vassal"; perhaps
 later, titles that change through time. File format 1.34.
 
 ## What was built
-- **World > States..., part State**: three boxes, **Short name**, **Title**
-  and **Long name**. The long name made from the first two shows in grey;
+- **World > States..., part State**: three boxes, **Title**, **Short name**
+  and **Long name** (the title first: the project owner's choice). The long name made from the first two shows in grey;
   writing one replaces it.
 - **View > State names**: **Short** or **Long** for the state, and **Short
   overlord in brackets** or **Long overlord in brackets** for a vassal, for
