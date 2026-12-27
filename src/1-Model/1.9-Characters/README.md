@@ -20,6 +20,8 @@
 
 **A tree that grows (0.72.0).** `FamilyTreeGrowth` keeps the steps taken since the tree of the start (open, fold, reach) and does them again on the book as it is now: everyone shown stays shown until folded. `TreeGrower` (three files) does the work: who is shown and through whom, the place in the row, the distances. `FamilyTreeLanes` gives each family its own height for its lines. Limit: 1,000 people.
 
+**Nicknames (format 1.35, 0.83.0).** `Character.Nickname` is kept without quotation marks. `CharacterNames` writes the whole name, Charles “The Bold” Karling; `CharacterBook.WholeNameOf` finds the dynasty for it. `Character.ShownName` is the same without the dynasty, for messages and narrow boxes. Generated names still use only `Name`: a child named after Charles is not called "The Bold".
+
 **Tags and copies (format 1.30, 0.58.0).** People and lineages have `Tags`, as groups do. `CharacterCopies` makes copies of people (with the marriages between them) or of lineages under new IDs, for "Copy" and "Paste", and its header says what a copy keeps.
 
 **The tree of an office (0.82.0).** `FamilyTreeGrowth.OfOffice` starts a tree from all the holders of an office: `SuccessionFamilies` groups those who are related (at most 12 ties apart) and writes their number and years; `TreeFamilies` grows one tree for each group and places them side by side. `KinWords` names a family tie ("son", "niece").

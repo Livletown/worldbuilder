@@ -54,7 +54,11 @@ public sealed partial class FamilyTreeDrawing
         };
         SetFrame(frame, false, IsHolder(person.Id));
         string? holderMark = holderMarks?.GetValueOrDefault(person.Id);
-        string tip = string.Join("\n", new[] { lineage?.FullName, holderMark }.Where(line => line != null));
+
+        // A nickname may be cut off in the box: the tip gives the whole name
+        // (as CharacterBook.WholeNameOf does; the drawing has the lineage, not the book).
+        string? wholeName = person.Nickname.Length == 0 ? null : CharacterNames.Write(person.Name, person.Nickname, lineage?.Name ?? "");
+        string tip = string.Join("\n", new[] { wholeName, lineage?.FullName, holderMark }.Where(line => line != null));
         if (tip.Length > 0)
         {
             ToolTip.SetTip(frame, tip);  // the years in office may be cut off in the box

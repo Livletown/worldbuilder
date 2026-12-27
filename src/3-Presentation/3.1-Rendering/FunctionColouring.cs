@@ -185,7 +185,8 @@ public sealed class FunctionColouring : IProvinceColouring, ICityColouring, IReg
             }
             else
             {
-                name = people.Find(id)?.ShownName ?? people.FindLineage(id)?.FullName;
+                Character? person = people.Find(id);
+                name = person == null ? people.FindLineage(id)?.FullName : people.WholeNameOf(person);
             }
 
             if (name != null && !names.Contains(name))

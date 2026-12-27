@@ -3,7 +3,7 @@
 // WHAT: the part of the Functions window ("partial class") that decides
 // which holders the table shows, and in which order
 // (FunctionsWindowHolders.cs draws them):
-//   - Filtered: the holders whose name contains the searched text, and
+//   - Filtered: the holders whose name holds every word searched, and
 //     who hold the function at some time between the two years typed;
 //   - Sorted: by name, by start (time order) or by end, possibly reversed.
 // Kept apart so the table's drawing and its choices each stay short.
@@ -11,6 +11,7 @@
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -27,8 +28,8 @@ public sealed partial class FunctionsWindow
         foreach (Holding holding in all)
         {
             Character? holder = book.Find(holding.CharacterId);
-            string name = holder?.ShownName ?? "";
-            bool nameMatches = search.Length == 0 || name.Contains(search, StringComparison.CurrentCultureIgnoreCase);
+            string name = NameOf(book, holding);
+            bool nameMatches = ObjectListing.MatchesWords(name, search);
 
             // Held from Start (included) to End (excluded), and never after the holder's death
             // (Holding.cs): it meets [lowest, highest] when it starts no later than highest and
@@ -45,6 +46,13 @@ public sealed partial class FunctionsWindow
         return kept;
     }
 
+    // The holder's whole name, "" for a person no longer in the map.
+    private static string NameOf(CharacterBook book, Holding holding)
+    {
+        Character? holder = book.Find(holding.CharacterId);
+        return holder == null ? "" : book.WholeNameOf(holder);
+    }
+
     // The lines in the chosen order; ties keep time order (the list comes in time order).
     private List<Holding> Sorted(CharacterBook book, List<Holding> holdings)
     {
@@ -54,8 +62,7 @@ public sealed partial class FunctionsWindow
         {
             int compared = order switch
             {
-                HolderOrder.Name => string.Compare(book.Find(a.CharacterId)?.ShownName ?? "", book.Find(b.CharacterId)?.ShownName ?? "",
-                    StringComparison.CurrentCultureIgnoreCase),
+                HolderOrder.Name => string.Compare(NameOf(book, a), NameOf(book, b), StringComparison.CurrentCultureIgnoreCase),
                 HolderOrder.End => (a.End ?? double.PositiveInfinity).CompareTo(b.End ?? double.PositiveInfinity),
                 _ => 0,  // Start: the list already comes in time order
             };

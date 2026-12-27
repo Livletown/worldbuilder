@@ -76,14 +76,31 @@ public static class ObjectListing
         List<ObjectRow> found = new List<ObjectRow>();
         foreach (ObjectRow row in rows)
         {
-            string haystack = Plain(row.Name + " " + row.Detail + " " + row.LargerName + " " + string.Join(" ", row.Tags) + " " + row.SearchText);
-            if (Array.TrueForAll(words, word => haystack.Contains(word, StringComparison.Ordinal)))
+            if (HoldsAll(row.Name + " " + row.Detail + " " + row.LargerName + " " + string.Join(" ", row.Tags) + " " + row.SearchText, words))
             {
                 found.Add(row);
             }
         }
 
         return found;
+    }
+
+    /// <summary>True when a text holds every word of a search, in any order; an empty search fits every text.</summary>
+    /// <param name="text">The text, for example the name of a person.</param>
+    /// <param name="search">The text typed, for example "charles karling".</param>
+    /// <returns>True when it fits.</returns>
+    public static bool MatchesWords(string text, string search)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(search);
+        return HoldsAll(text, Plain(search).Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    // The words are already plain (see Plain).
+    private static bool HoldsAll(string text, string[] words)
+    {
+        string plain = Plain(text);
+        return Array.TrueForAll(words, word => plain.Contains(word, StringComparison.Ordinal));
     }
 
     /// <summary>The rows in an order, favourites first.</summary>
@@ -137,13 +154,14 @@ public static class ObjectListing
     }
 
     // Lower case without accents: "Éloïse" becomes "eloise". The accents are
-    // split from their letters (Unicode "form D") and dropped.
+    // split from their letters (Unicode "form D") and dropped. Double quotation
+    // marks are dropped too: typing "The Bold" finds the nickname “The Bold”.
     private static string Plain(string text)
     {
         StringBuilder plain = new StringBuilder(text.Length);
         foreach (char letter in text.Normalize(NormalizationForm.FormD))
         {
-            if (CharUnicodeInfo.GetUnicodeCategory(letter) != UnicodeCategory.NonSpacingMark)
+            if (CharUnicodeInfo.GetUnicodeCategory(letter) != UnicodeCategory.NonSpacingMark && letter != '"' && letter != '“' && letter != '”')
             {
                 plain.Append(char.ToLowerInvariant(letter));
             }

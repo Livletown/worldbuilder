@@ -163,6 +163,7 @@ internal static partial class CharactersJson
 
         return new Character(id.Length > 0 ? id : "?", OptionalText(item, FieldNames.Name))
         {
+            Nickname = OptionalText(item, Nickname),
             Sex = sex,
             Birth = ReadDate(item, Born, BornText),
             Death = ReadDate(item, Died, DiedText),

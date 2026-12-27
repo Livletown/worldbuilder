@@ -23,6 +23,8 @@
 // lists (format 1.18) in StateAttributesJson.cs, the "relationKinds",
 // "relations" and "leagues" lists (format 1.19) in RelationsJson.cs, the
 // "flags" list (format 1.20) in FlagsJson.cs.
+// "nickname" (format 1.35) is a text without quotation marks: "nickname":
+// "The Bold" (the app adds the marks, CharacterNames.cs).
 // "portrait" (format 1.29) is the plain file name of a picture beside the
 // map file (written and read by subset 2.2, PictureFiles.cs). A name with a
 // folder or of another kind is refused, so a map can never make the app
@@ -55,6 +57,7 @@ namespace Worldbuilder.Storage.FormatAndVersions;
 /// <summary>Reads and writes the characters and marriages of a map file (see the file header).</summary>
 internal static partial class CharactersJson
 {
+    private const string Nickname = "nickname";
     private const string SexField = "sex";
     private const string Born = "born";
     private const string BornText = "bornText";
@@ -75,7 +78,7 @@ internal static partial class CharactersJson
 
     private static readonly string[] KnownInCharacter =
     {
-        FieldNames.Id, FieldNames.Name, SexField, Born, BornText, Died, DiedText, Father, Mother, AdoptiveParents, OutOfWedlock, Notes, LineageField,
+        FieldNames.Id, FieldNames.Name, Nickname, SexField, Born, BornText, Died, DiedText, Father, Mother, AdoptiveParents, OutOfWedlock, Notes, LineageField,
         CharacterAttributesJson.Values, Portrait, FieldNames.Tags,
     };
 
@@ -138,6 +141,7 @@ internal static partial class CharactersJson
             writer.WriteString(FieldNames.Name, character.Name);
         }
 
+        WriteOptionalText(writer, Nickname, character.Nickname.Length > 0 ? character.Nickname : null);
         if (character.Sex != Sex.Unknown)
         {
             writer.WriteString(SexField, SexWords[(int)character.Sex]);

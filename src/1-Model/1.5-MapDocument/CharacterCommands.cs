@@ -97,7 +97,7 @@ public sealed class ChangeCharacterCommand : ICharacterCommand
             sameAdoptive = a.AdoptiveParentIds[i] == b.AdoptiveParentIds[i];
         }
 
-        return sameAdoptive && a.Name == b.Name && a.Sex == b.Sex && a.Birth == b.Birth && a.Death == b.Death
+        return sameAdoptive && a.Name == b.Name && a.Nickname == b.Nickname && a.Sex == b.Sex && a.Birth == b.Birth && a.Death == b.Death
             && a.FatherId == b.FatherId && a.MotherId == b.MotherId && a.OutOfWedlock == b.OutOfWedlock && a.Notes == b.Notes
             && a.LineageId == b.LineageId && a.PortraitFileName == b.PortraitFileName && TagList.Same(a.Tags, b.Tags);
     }

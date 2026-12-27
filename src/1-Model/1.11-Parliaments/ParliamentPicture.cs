@@ -131,7 +131,7 @@ public sealed class ParliamentPicture
         List<SeatGroup> ordered = new List<SeatGroup>();
         foreach (KeyValuePair<string, (string Label, MapColour Colour, double Order, List<Character> Members)> pair in groups)
         {
-            pair.Value.Members.Sort((a, b) => string.Compare(a.ShownName, b.ShownName, StringComparison.CurrentCultureIgnoreCase));
+            pair.Value.Members.Sort((a, b) => string.Compare(book.WholeNameOf(a), book.WholeNameOf(b), StringComparison.CurrentCultureIgnoreCase));
             ordered.Add(new SeatGroup(pair.Key, pair.Value.Label, pair.Value.Colour, pair.Value.Members));
         }
 
@@ -171,7 +171,7 @@ public sealed class ParliamentPicture
     {
         if (mode == ParliamentLook.ByPerson)
         {
-            return (member.Id, member.ShownName, CharacterColours.Of(member.Id), 0);
+            return (member.Id, book.WholeNameOf(member), CharacterColours.Of(member.Id), 0);
         }
 
         if (mode == ParliamentLook.ByLineage)

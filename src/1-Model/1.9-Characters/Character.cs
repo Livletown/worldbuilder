@@ -4,6 +4,8 @@
 // dated values of the character attributes (format 1.16).
 //   - Id: "ch-..." (StableIds), never changes;
 //   - Name, Sex, Birth, Death, Notes;
+//   - Nickname (format 1.35): "The Bold", written between quotation marks
+//     after the name (CharacterNames.cs);
 //   - FatherId, MotherId: at most one of each (null for none);
 //   - AdoptiveParentIds: any number, drawn with a dashed line in the tree;
 //   - OutOfWedlock: the "born out of wedlock" mark, shown in the tree;
@@ -39,6 +41,7 @@ namespace Worldbuilder.Model.Characters;
 public sealed record Character
 {
     private readonly string name = "";
+    private readonly string nickname = "";
     private readonly IReadOnlyList<string> adoptiveParentIds = new List<string>();
     private readonly List<CharacterValue> values = new List<CharacterValue>();
     private readonly IReadOnlyList<string> tags = TagList.None;
@@ -58,7 +61,7 @@ public sealed record Character
     /// <summary>The character's unique ID ("ch-...").</summary>
     public string Id { get; }
 
-    /// <summary>The name, for example "Robert the Wise" ("" when none was given).</summary>
+    /// <summary>The name, for example "Robert" ("" when none was given).</summary>
     public string Name
     {
         get
@@ -70,6 +73,23 @@ public sealed record Character
         {
             ArgumentNullException.ThrowIfNull(value);
             name = value.Trim();
+        }
+    }
+
+    /// <summary>
+    /// The nickname, without quotation marks, for example "The Bold" ("" for
+    /// none; format 1.35). Marks typed around it are taken off.
+    /// </summary>
+    public string Nickname
+    {
+        get
+        {
+            return nickname;
+        }
+
+        init
+        {
+            nickname = CharacterNames.CleanNickname(value);
         }
     }
 
@@ -171,10 +191,13 @@ public sealed record Character
     /// <summary>Fields written by a newer app version, kept unchanged.</summary>
     public ExtraFields Extras { get; init; } = ExtraFields.None;
 
-    /// <summary>The name to show: the name, or "(no name)".</summary>
+    /// <summary>
+    /// The short name to show: the name and the nickname, or "(no name)".
+    /// Example: <c>Charles “The Bold”</c>. With the dynasty: <see cref="CharacterBook.WholeNameOf"/>.
+    /// </summary>
     public string ShownName
     {
-        get { return Name.Length > 0 ? Name : "(no name)"; }
+        get { return CharacterNames.Write(Name, Nickname, ""); }
     }
 
     /// <summary>

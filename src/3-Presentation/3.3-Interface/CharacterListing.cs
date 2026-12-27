@@ -1,7 +1,7 @@
 // CharacterListing.cs (subset 3.3 Interface)
 //
 // WHAT: the rows of the lists of characters (format 1.13): one row per
-// character (name, years, and the date shown's "alive, 34"), sorted by
+// character (name with nickname, years, and the date shown's "alive, 34"), sorted by
 // name, then by birth. The notes are searched too (ObjectListing.cs).
 //
 // WHY APART FROM THE WINDOWS: the Characters window and the "choose a
@@ -28,7 +28,7 @@ public static class CharacterListing
         List<Character> people = new List<Character>(book.Characters);
         people.Sort((a, b) =>
         {
-            int byName = string.Compare(a.ShownName, b.ShownName, StringComparison.CurrentCultureIgnoreCase);
+            int byName = string.Compare(book.WholeNameOf(a), book.WholeNameOf(b), StringComparison.CurrentCultureIgnoreCase);
             return byName != 0 ? byName : CharacterBook.CompareByBirth(a, b);
         });
 
@@ -36,7 +36,7 @@ public static class CharacterListing
         foreach (Character person in people)
         {
             string alive = shownNumber == null ? "" : LifeSpan.InWords(person, shownNumber.Value);
-            rows.Add(new ObjectRow(person.Id, person.ShownName, person.YearsText, alive, person.Notes)
+            rows.Add(new ObjectRow(person.Id, book.WholeNameOf(person), person.YearsText, alive, person.Notes)
             {
                 Tags = person.Tags,
                 Date = person.Birth.Number,

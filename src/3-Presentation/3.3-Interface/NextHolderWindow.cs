@@ -184,7 +184,7 @@ public sealed partial class NextHolderWindow : Window
         shown = vacancy;
         drawButton.IsEnabled = vacancy != null;
         appointButton.IsEnabled = false;
-        seatText.Text = vacancy == null ? problem : "After " + vacancy.Before.ShownName + ", from " + CharacterDate.NumberText(vacancy.At);
+        seatText.Text = vacancy == null ? problem : "After " + book.WholeNameOf(vacancy.Before) + ", from " + CharacterDate.NumberText(vacancy.At);
         if (vacancy == null)
         {
             return;
@@ -236,7 +236,7 @@ public sealed partial class NextHolderWindow : Window
         }
 
         double? age = LifeSpan.AgeAt(person, vacancy.At);
-        return person.ShownName + ", " + kin
+        return book.WholeNameOf(person) + ", " + kin
             + (age == null ? "" : ", aged " + CharacterDate.NumberText(Math.Floor(age.Value)))
             + (person.YearsText.Length == 0 ? "" : " (" + person.YearsText + ")");
     }

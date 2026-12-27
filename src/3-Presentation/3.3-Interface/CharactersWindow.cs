@@ -242,7 +242,7 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
             return;
         }
 
-        details.Children.Add(new TextBlock { Text = person.ShownName, Classes = { "name" } });
+        details.Children.Add(new TextBlock { Text = session.Editor.Characters.WholeNameOf(person), Classes = { "name" } });
         string? when = WhenShown(person);
         if (when != null)
         {

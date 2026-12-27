@@ -41,7 +41,7 @@ public sealed partial class AttributePanel
                 List<Character> holders = book.HoldersAt(function.Id, at);
                 if (holders.Count > 0 && lines.Children.Count < MaxLines)
                 {
-                    lines.Children.Add(MakeHolderLine(function, holders));
+                    lines.Children.Add(MakeHolderLine(book, function, holders));
                 }
             }
         }
@@ -49,7 +49,7 @@ public sealed partial class AttributePanel
         return lines;
     }
 
-    private Control MakeHolderLine(StateFunction function, List<Character> holders)
+    private Control MakeHolderLine(CharacterBook book, StateFunction function, List<Character> holders)
     {
         WrapPanel line = new WrapPanel { Orientation = Orientation.Horizontal };
         line.Children.Add(new TextBlock { Text = function.ShownName + ": ", VerticalAlignment = VerticalAlignment.Center });
@@ -58,7 +58,7 @@ public sealed partial class AttributePanel
             string holderId = holders[i].Id;
             Button name = new Button
             {
-                Content = holders[i].ShownName + (i < holders.Count - 1 ? "," : ""),
+                Content = book.WholeNameOf(holders[i]) + (i < holders.Count - 1 ? "," : ""),
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
                 Padding = new Thickness(0, 0, 4, 0),

@@ -228,7 +228,7 @@ public sealed partial class ParliamentWindow : Window
     }
 
     // "Anna, Sun Church (click to open her in the Characters window)", or a hint.
-    private static string SeatInWords(FilledSeat? seat)
+    private string SeatInWords(FilledSeat? seat)
     {
         if (seat == null)
         {
@@ -240,7 +240,7 @@ public sealed partial class ParliamentWindow : Window
             return "An empty seat.";
         }
 
-        return seat.Member.ShownName + ", " + seat.Label + "  (click to open this person in the Characters window)";
+        return session.Editor.Characters.WholeNameOf(seat.Member) + ", " + seat.Label + "  (click to open this person in the Characters window)";
     }
 
     // The date shown in words: its label, else its number; "the starting values" without one.

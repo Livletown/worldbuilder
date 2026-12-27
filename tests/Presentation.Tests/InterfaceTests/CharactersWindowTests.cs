@@ -15,6 +15,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
@@ -89,6 +90,51 @@ public sealed class CharactersWindowTests
             Assert.Equal("ch-robert", editor.Characters.Find(child.Id)!.FatherId);
             characters.Close();
             Dispatcher.UIThread.RunJobs();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [Fact]
+    public void A_search_finds_first_name_and_dynasty_around_a_nickname()
+    {
+        Assert.True(ObjectListing.MatchesWords("Charles “The Bold” Karling", "charles karling"));
+        Assert.True(ObjectListing.MatchesWords("Charles “The Bold” Karling", "\"The Bold\""));
+        Assert.True(ObjectListing.MatchesWords("Charles", " "));
+        Assert.False(ObjectListing.MatchesWords("Charles", "charles karling"));
+    }
+
+    [AvaloniaFact]
+    public void A_nickname_is_typed_shown_and_found()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            EditingSession session = window.Session!;
+            MapEditor editor = session.Editor;
+            editor.Execute(new AddLineageCommand(new Lineage("ln-1", "Karling", new MapColour(170, 70, 60))));
+            editor.Execute(new AddCharacterCommand(new Character("ch-1", "Charles") { LineageId = "ln-1" }));
+            _ = CharactersWindow.ShowAsync(window, session, "ch-1", message => { });
+            Dispatcher.UIThread.RunJobs();
+            CharactersWindow characters = Assert.IsType<CharactersWindow>(Assert.Single(window.OwnedWindows));
+            Assert.Contains("Charles", Texts(characters));
+
+            FindBox(characters, "For example The Bold").Text = "\"The Bold\"";
+            Press(characters, "Save changes");
+            Assert.Equal("The Bold", editor.Characters.Find("ch-1")!.Nickname);
+            Assert.Contains("Charles “The Bold” Karling", Texts(characters));
+            Assert.Single(ObjectListing.Matching(CharacterListing.RowsOf(editor.Characters, null), "bold"));
+            Assert.Single(ObjectListing.Matching(CharacterListing.RowsOf(editor.Characters, null), "\"The Bold\""));
+
+            // The box of the tree has little room: it leaves the dynasty to its band of colour.
+            _ = FamilyTreeWindow.ShowAsync(window, session, "ch-1");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Contains("Charles “The Bold”", Texts(window.OwnedWindows.OfType<FamilyTreeWindow>().Single()));
+
+            editor.Undo();
+            Assert.Equal("", editor.Characters.Find("ch-1")!.Nickname);
         }
         finally
         {
