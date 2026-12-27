@@ -69,7 +69,7 @@ public sealed partial class FunctionsWindow : Window
         this.stateId = stateId;
         this.status = status;
         Title = "Offices: " + stateName;
-        Width = 1120;
+        Width = 1200;
         Height = 700;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         browser = FunctionList.Make(session, stateId, status);
@@ -261,7 +261,7 @@ public sealed partial class FunctionsWindow : Window
         ToolTip.SetTip(seats, "Seats: how many people may hold it at the same time (2 for co-rulers, 12 for a council).");
         CheckBox head = new CheckBox { Content = "Head of state", IsChecked = function.IsHeadOfState };
         ToolTip.SetTip(head, "Its holders are the state's rulers (one head-of-state office per state).");
-        CheckBox numbers = MakeNumbersBox(function);  // FunctionsWindowNumbers.cs
+        CheckBox numbers = MakeNumbersBox(function, head, seats);  // FunctionsWindowNumbers.cs
         Button save = new Button { Content = "Save" };
         save.Click += (sender, e) =>
         {
@@ -272,7 +272,7 @@ public sealed partial class FunctionsWindow : Window
             }
 
             StateFunction typed = function with { Name = (name.Text ?? "").Trim(), Seats = count, IsHeadOfState = head.IsChecked == true };
-            Run(new ChangeFunctionCommand(WithNumbersChoice(typed, function, numbers.IsChecked == true)));
+            Run(new ChangeFunctionCommand(WithNumbersChoice(typed, numbers.IsChecked == true)));
         };
         Button remove = new Button { Content = "Remove office" };
         ToolTip.SetTip(remove, "Removes the office and its holders' dates. Ctrl+Z brings them back.");

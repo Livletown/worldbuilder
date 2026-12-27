@@ -65,18 +65,26 @@ public static class RegnalNumbers
     }
 
     /// <summary>
-    /// The number the user set for a person in an office: 0 for "no
-    /// number", null when the app counts. Two times in office share one
-    /// number: the first one set by hand decides.
+    /// The numbers the user set for the holders of an office: 0 for "no
+    /// number". Several times in office share one number: the first one that
+    /// has a number decides.
     /// </summary>
     /// <param name="book">The characters, offices and holdings.</param>
-    /// <param name="characterId">The person.</param>
     /// <param name="functionId">The office.</param>
-    /// <returns>The number set, or null.</returns>
-    public static int? SetByHand(CharacterBook book, string characterId, string functionId)
+    /// <returns>Character ID to number; people whom the app counts are left out.</returns>
+    public static Dictionary<string, int> SetByHand(CharacterBook book, string functionId)
     {
         ArgumentNullException.ThrowIfNull(book);
-        return book.HoldingsInOrder(functionId).Find(holding => holding.CharacterId == characterId && holding.RegnalNumber != null)?.RegnalNumber;
+        Dictionary<string, int> numbers = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (Holding holding in book.HoldingsInOrder(functionId))
+        {
+            if (holding.RegnalNumber != null)
+            {
+                numbers.TryAdd(holding.CharacterId, holding.RegnalNumber.Value);
+            }
+        }
+
+        return numbers;
     }
 
     // One person to count: the number set by hand or typed in the name, or null.
@@ -85,21 +93,10 @@ public static class RegnalNumbers
     // Everyone who counts, one list for each shared name, in the order of their first time in office.
     private static IEnumerable<List<Counted>> GroupsByName(CharacterBook book, string functionId)
     {
-        List<Holding> holdings = book.HoldingsInOrder(functionId);
-
-        // The number set by hand on any of a person's times in office (the first one wins).
-        Dictionary<string, int> setNumbers = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (Holding holding in holdings)
-        {
-            if (holding.RegnalNumber != null)
-            {
-                setNumbers.TryAdd(holding.CharacterId, holding.RegnalNumber.Value);
-            }
-        }
-
+        Dictionary<string, int> setNumbers = SetByHand(book, functionId);
         Dictionary<string, List<Counted>> groups = new Dictionary<string, List<Counted>>(StringComparer.OrdinalIgnoreCase);
         HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (Holding holding in holdings)
+        foreach (Holding holding in book.HoldingsInOrder(functionId))
         {
             Character? holder = book.Find(holding.CharacterId);
             bool diedBefore = holder?.Death.Number < holding.Start;

@@ -246,8 +246,10 @@ public sealed partial class GenerateFamiliesWindow
         return values;
     }
 
-    private static string WithYears(Character person)
+    // "Harold II (1024 – 1090)"; the number of a ruler comes from the map, which knows the offices.
+    private string WithYears(Character person)
     {
-        return person.YearsText.Length > 0 ? person.ShownName + " (" + person.YearsText + ")" : person.ShownName;
+        string name = session.Editor.Characters.ShortNameOf(person);
+        return person.YearsText.Length > 0 ? name + " (" + person.YearsText + ")" : name;
     }
 }

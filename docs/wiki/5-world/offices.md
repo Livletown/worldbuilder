@@ -24,12 +24,13 @@ A click on the name of a holder opens their family tree.
 
 ## Rulers of the same name
 
-The second Harold on a throne is written **Harold II**, and the first one becomes **Harold I**. The app counts them, in the order of time. Add an older Harold, and the others move up.
+The second Harold on a throne is written Harold II, and the first one becomes Harold I. The app counts them, in the order of time. Add an older Harold, and the others move up.
 
 - A name held only once has no number.
 - Each office counts for itself. Someone with two thrones may have two numbers: James VI on one, James I on the other, and James VI and I in the lists and on the map.
 - Whoever loses the throne and takes it back keeps their number.
-- Only the first name counts: Philippe de Valois and Philippe d'Anjou are Philippe I de Valois and Philippe II d'Anjou.
+- The end of a name does not count when it is the person's dynasty or begins with a small word: Philippe de Valois and Philippe d'Anjou become Philippe I de Valois and Philippe II d'Anjou. John Paul is not a John.
+- A holder without a first year counts as the earliest.
 
 The column **Number** corrects the app:
 

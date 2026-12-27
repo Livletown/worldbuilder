@@ -72,15 +72,27 @@ public sealed partial class CharacterBook
     public string SortNameOf(Character person)
     {
         ArgumentNullException.ThrowIfNull(person);
+        List<(string FunctionId, int Number)> numbers = RegnalNumbersOf(person.Id);
+        return SortName(person, numbers.Count > 0 ? numbers[0].Number : null);
+    }
+
+    /// <summary>The name to sort by among the holders of one office: with the number they have there.</summary>
+    /// <param name="person">The person.</param>
+    /// <param name="functionId">The office.</param>
+    /// <returns>A text for sorting only, never shown.</returns>
+    public string SortNameOf(Character person, string functionId)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        return SortName(person, NumberOf(person.Id, functionId));
+    }
+
+    // A number typed in the name counts before the one the app found.
+    private string SortName(Character person, int? counted)
+    {
         string dynasty = DynastyNameOf(person);
         NumberedName name = NumberedName.Of(person.Name, dynasty);
-        int? number = name.TypedNumber;
-        if (number == null && RegnalNumbersOf(person.Id) is { Count: > 0 } numbers)
-        {
-            number = numbers[0].Number;
-        }
-
-        return CharacterNames.Write(name.With(number?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? ""), person.Nickname, dynasty);
+        string digits = (name.TypedNumber ?? counted)?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
+        return CharacterNames.Write(name.With(digits), person.Nickname, dynasty);
     }
 
     /// <summary>The number of a person among the holders of an office who share their name.</summary>

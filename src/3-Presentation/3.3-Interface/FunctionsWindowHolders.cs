@@ -48,7 +48,7 @@ public sealed partial class FunctionsWindow
 
     // The column widths, shared by the titles and every line, so they line up.
     // The second one, for the ruler's number, has no width in an office that does not number its holders.
-    private const string ColumnsWithNumbers = "230,125,75,75,Auto,Auto,Auto";
+    private const string ColumnsWithNumbers = "280,125,80,80,Auto,Auto,Auto";
     private const string ColumnsWithoutNumbers = "240,0,80,80,Auto,Auto,Auto";
 
     private string searchText = "";
@@ -91,10 +91,11 @@ public sealed partial class FunctionsWindow
         DockPanel.SetDock(below, Dock.Bottom);
         right.Children.Add(below);
 
+        Dictionary<string, int> setByHand = RegnalNumbers.SetByHand(book, function.Id);
         StackPanel lines = new StackPanel { Spacing = 2 };
         foreach (Holding holding in shown)
         {
-            lines.Children.Add(MakeHolderLine(function, holding, book.Find(holding.CharacterId)));
+            lines.Children.Add(MakeHolderLine(function, holding, book.Find(holding.CharacterId), setByHand));
         }
 
         // The scroll position is kept across refreshes (see the file header).
@@ -200,7 +201,7 @@ public sealed partial class FunctionsWindow
     }
 
     // One holder: name (opens the family tree), from, to, generate, Save, remove.
-    private Control MakeHolderLine(StateFunction function, Holding holding, Character? holder)
+    private Control MakeHolderLine(StateFunction function, Holding holding, Character? holder, Dictionary<string, int> setByHand)
     {
         Grid line = new Grid { ColumnDefinitions = new ColumnDefinitions(ColumnsOf(function)) };
         Button person = new Button
@@ -239,7 +240,7 @@ public sealed partial class FunctionsWindow
         ToolTip.SetTip(remove, "Remove this holder (Ctrl+Z brings them back)");
         remove.Click += (sender, e) => Run(new RemoveHoldingCommand(holding.Id));
 
-        Control number = holder != null && function.NumbersNames ? MakeNumberCell(function, holder) : new Panel();  // FunctionsWindowNumbers.cs
+        Control number = holder != null && function.NumbersNames ? MakeNumberCell(function, holder, setByHand) : new Panel();  // FunctionsWindowNumbers.cs
         Control[] cells = { person, number, start, end, generate, save, remove };
         for (int column = 0; column < cells.Length; column++)
         {

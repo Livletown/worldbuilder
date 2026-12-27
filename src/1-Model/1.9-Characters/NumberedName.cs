@@ -7,6 +7,7 @@
 //     "Philippe de Valois"   shares "Philippe", gives Philippe II de Valois
 //     "Aldric the Old"       shares "Aldric",   gives Aldric II the Old
 //     "John Paul"            shares "John Paul", so he is not a John
+//     "Harold Godwinson"     shares all of it, unless Godwinson is his dynasty
 //
 // HOW THE NAME IS CUT: the app has one box for the whole name, so the end
 // is guessed. It begins at the name of the person's dynasty, when the name
@@ -14,8 +15,13 @@
 // the list below holds the usual ones of a few European languages; "al-"
 // and "ar-" are left out on purpose, since "Abd al-Rahman" is one name).
 //
+// The end also begins at a nickname typed in the name: Harold "The Bold".
+//
 // A NUMBER ALREADY TYPED: many authors have written "Harold II" in the box
-// by hand. That number is read, it counts, and nothing is written twice.
+// by hand. That number is read, it counts, and nothing is written twice. A
+// numeral of two letters or more is read anywhere after the first word
+// ("Harold II Karling" without a dynasty); a single I, V or X only at the end
+// of the shared part, since it may be an initial ("Malcolm X Little").
 
 using System;
 
@@ -49,19 +55,23 @@ public sealed record NumberedName(string First, int? TypedNumber, string End)
             dynastyWords = dynasty.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
         }
 
-        // The end begins at the dynasty, or at a small word before it. The first word always stays.
-        int end = Math.Max(1, words.Length - dynastyWords);
-        for (int i = 1; i < end; i++)
-        {
-            if (IsSmallWord(words[i]))
-            {
-                end = i;
-            }
-        }
-
         if (words.Length == 0)
         {
             return new NumberedName("", null, "");
+        }
+
+        // The end begins at the dynasty, or at a word before it that begins an end. The first word always stays.
+        int end = Math.Max(1, words.Length - dynastyWords);
+        for (int i = 1; i < end; i++)
+        {
+            if (words[i].Length >= 2 && RomanNumbers.Read(words[i]) != null)
+            {
+                end = i + 1;  // the numeral itself is read below
+            }
+            else if (BeginsEnd(words[i]))
+            {
+                end = i;
+            }
         }
 
         int? typed = end > 1 ? RomanNumbers.Read(words[end - 1]) : null;
@@ -69,11 +79,12 @@ public sealed record NumberedName(string First, int? TypedNumber, string End)
         return new NumberedName(string.Join(' ', words[..first]), typed, string.Join(' ', words[end..]));
     }
 
-    private static bool IsSmallWord(string word)
+    private static bool BeginsEnd(string word)
     {
-        // "d'Anjou" and "d’Anjou" are one word with the small one inside.
+        // "d'Anjou" and "d’Anjou" are one word with the small one inside; a quotation mark begins a nickname.
         return Array.IndexOf(SmallWords, word) >= 0
-            || word.StartsWith("d'", StringComparison.Ordinal) || word.StartsWith("d’", StringComparison.Ordinal);
+            || word.StartsWith("d'", StringComparison.Ordinal) || word.StartsWith("d’", StringComparison.Ordinal)
+            || word[0] == '"' || word[0] == '“' || word[0] == '«';
     }
 
     /// <summary>

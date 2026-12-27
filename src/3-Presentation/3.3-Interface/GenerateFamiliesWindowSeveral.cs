@@ -98,9 +98,9 @@ public sealed partial class GenerateFamiliesWindow
 
     // "House Alding, 24 members", with a square of the lineage's colour; for
     // an ancestor of the map: "House Alding, 24 descendants of Aldric".
-    private static Control MakeFamilyTitle(FamilySet set, FamilyOfSet family, int members)
+    private Control MakeFamilyTitle(FamilySet set, FamilyOfSet family, int members)
     {
-        string founder = set.Preview.Find(family.FounderId)!.ShownName;
+        string founder = session.Editor.Characters.ShortNameOf(set.Preview.Find(family.FounderId)!);
         string words = family.IsNew ? CountWords.Of(members, "member") : CountWords.Of(members, "descendant") + " of " + founder;
         StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(0, 8, 0, 0) };
         if (family.Lineage == null)

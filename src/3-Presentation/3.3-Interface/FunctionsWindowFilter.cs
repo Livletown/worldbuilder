@@ -59,7 +59,7 @@ public sealed partial class FunctionsWindow
     private static string SortNameOf(CharacterBook book, Holding holding)
     {
         Character? holder = book.Find(holding.CharacterId);
-        return holder == null ? "" : book.SortNameOf(holder);
+        return holder == null ? "" : book.SortNameOf(holder, holding.FunctionId);
     }
 
     // The holder's whole name in this office, "" for a person no longer in the map.
