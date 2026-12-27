@@ -24,8 +24,10 @@ public sealed class ExampleWorldTests
         Assert.NotNull(world.Attributes.Find(ExampleWorld.StatesId));
         Assert.NotNull(world.Timed.Timeline.Find(ExampleWorld.BestDateId));
 
-        // Every councillor has a name of their own.
-        Assert.Equal(world.Characters.Characters.Count, world.Characters.Characters.Select(person => person.Name).Distinct().Count());
+        // Everybody is shown under a name of their own: the two kings called
+        // Aldric are told apart by their numbers.
+        Assert.Equal(world.Characters.Characters.Count, world.Characters.Characters.Select(world.Characters.WholeNameOf).Distinct().Count());
+        Assert.Equal("Aldric II", world.Characters.ShortNameOf(world.Characters.Characters.Single(person => person.Id == "ch-3")));
 
         // The flag drawn here is the one the state names.
         Assert.Equal(StateFlagName(), Assert.Single(world.Characters.Flags).FileName);
