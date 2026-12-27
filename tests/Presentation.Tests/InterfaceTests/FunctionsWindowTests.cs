@@ -74,6 +74,19 @@ public sealed class FunctionsWindowTests
             // "Ruler 9" finds 9 and 90 to 99; the years 1300 to 1320 keep the three who reign then (29 died in 1295).
             Type(functions, "Find a holder (part of a name)", "Ruler 9");
             Assert.Contains("Showing 11 of 100 holders", StatesPanelTestsAccess.Texts(functions));
+
+            // A nickname is found with or without its marks, and so is the name typed without it.
+            Character king = editor.Characters.Find(editor.Characters.FindHolding("hd-1")!.CharacterId)!;
+            editor.Execute(new ChangeCharacterCommand(king with { Name = "Charles Karling", Nickname = "The Bold" }));
+            Dispatcher.UIThread.RunJobs();
+            foreach (string search in new[] { "\"The Bold\"", "karling “the", "charles karling" })
+            {
+                Type(functions, "Find a holder (part of a name)", search);
+                Assert.Contains("Showing 1 of 100 holders", StatesPanelTestsAccess.Texts(functions));
+            }
+
+            editor.Undo();
+            Dispatcher.UIThread.RunJobs();
             Type(functions, "Find a holder (part of a name)", "");
             Type(functions, "first year", "1300");
             Type(functions, "last year", "1320");

@@ -44,8 +44,8 @@ Charles "The Bold" Karling. File format 1.35.
 A separate review, without the writer's context, found no lost data and no crash.
 Fixed: the nickname came after "de" in "Philippe de Valois"; the dynasty was
 missing in the window of the next holder and the title of the family tree; a
-search with quotation marks, or with first name and dynasty in the holders of an
-office, found nobody; half a pair of quotation marks could stay.
+search with quotation marks found nobody, and neither did a holder's name typed
+without the nickname; half a pair of quotation marks could stay.
 
 ## What to try in the app
 1. File > Demo map, World > Characters..., Harold: change his nickname, Save changes.

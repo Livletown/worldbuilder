@@ -97,15 +97,6 @@ public sealed class CharactersWindowTests
         }
     }
 
-    [Fact]
-    public void A_search_finds_first_name_and_dynasty_around_a_nickname()
-    {
-        Assert.True(ObjectListing.MatchesWords("Charles “The Bold” Karling", "charles karling"));
-        Assert.True(ObjectListing.MatchesWords("Charles “The Bold” Karling", "\"The Bold\""));
-        Assert.True(ObjectListing.MatchesWords("Charles", " "));
-        Assert.False(ObjectListing.MatchesWords("Charles", "charles karling"));
-    }
-
     [AvaloniaFact]
     public void A_nickname_is_typed_shown_and_found()
     {
