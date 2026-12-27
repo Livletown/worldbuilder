@@ -4,7 +4,7 @@
 // then one stretch after the other up to each event, or to a return of the lawful
 // line, and the last stretch to the last year.
 //
-// ATTEMPTS (see also the README): each stretch is made several times from the same
+// ATTEMPTS (see also the README and Attempts.cs): each stretch is made several times from the same
 // beginning, with other random numbers, until one has no fault; else the one
 // with the fewest faults is kept. The first ruler belongs to the first stretch, so
 // that a founder too young for the first event is drawn again too.
@@ -21,9 +21,6 @@ namespace Worldbuilder.Model.ThroneHistories;
 /// <summary>Makes the history of a throne (see the file header).</summary>
 public static class ThroneMaker
 {
-    /// <summary>How many times a stretch is tried at most.</summary>
-    public const int MostAttempts = 40;
-
     /// <summary>Makes the history.</summary>
     /// <param name="request">What is asked for; ThroneCheck must have found no problem. Impossible events are left out.</param>
     /// <param name="stop">Stops the work when the user changes the plan meanwhile.</param>
@@ -44,7 +41,7 @@ public static class ThroneMaker
         waiting.Sort((a, b) => a.Year.CompareTo(b.Year));
         LineSettings settings = request.Settings with { Numbers = request.Settings.Numbers.Checked() };
         CharacterBook book = StartBook(request);
-        ThroneState state = new ThroneState(new LineWorld(book, settings, new SeededRandom(request.Seed)));
+        ThroneState state = new ThroneState(new LineWorld(book, settings, new SeededRandom(request.Seed)) { LastYear = plan.Until });
         int stretch = 0;
         while (true)
         {
@@ -71,13 +68,8 @@ public static class ThroneMaker
 
     private static ThroneState Best(ThroneRequest request, ThroneState from, int stretch, Action<ThroneState> make, CancellationToken stop)
     {
-        ThroneState? best = null;
-        for (int attempt = 0; attempt < MostAttempts && (best == null || best.World.Faults > 0); attempt++)
+        return Attempts.Best(request.Seed, stretch, seed =>
         {
-            stop.ThrowIfCancellationRequested();
-
-            // Any formula does, as long as each attempt gets its own seed. "unchecked": large numbers may wrap around.
-            long seed = unchecked((((request.Seed * 1000003) + stretch) * 1009) + attempt);
             ThroneState state = from.CopyFor(seed);
             if (state.HeadId.Length == 0)
             {
@@ -85,13 +77,8 @@ public static class ThroneMaker
             }
 
             make(state);
-            if (best == null || state.World.Faults < best.World.Faults)
-            {
-                best = state;
-            }
-        }
-
-        return best!;
+            return state;
+        }, state => state.World.Faults, stop);
     }
 
     private static string FirstRulerOf(LineWorld world, ThroneRequest request)
@@ -106,7 +93,7 @@ public static class ThroneMaker
                 WalkOrder order = new WalkOrder(before, plan.From, plan.From, LineAim.Anything) { OfficeId = plan.OfficeId };
                 return LineHeirs.Heir(world, before, plan.From, order)?.Id ?? LineWalker.Invented(world, before, plan.From, order);
             default:
-                return ThroneTakers.Founder(world, plan.From, plan.FirstDynastyName, null);
+                return Newcomers.Founder(world, plan.From, plan.FirstDynastyName, null);
         }
     }
 
@@ -189,11 +176,8 @@ public static class ThroneMaker
         ThronePlan plan = request.Plan;
         CharacterBook book = state.World.Book;
         List<Holding> holdings = book.HoldingsInOrder(plan.OfficeId).FindAll(holding => request.Book.FindHolding(holding.Id) == null);
-        BookAdditions additions = new BookAdditions
+        BookAdditions additions = state.World.AdditionsTo(request.Book) with
         {
-            Lineages = new List<Lineage>(book.Lineages).FindAll(lineage => request.Book.FindLineage(lineage.Id) == null),
-            People = state.World.MadePeople(),
-            Marriages = new List<Marriage>(book.Marriages).FindAll(marriage => request.Book.FindMarriage(marriage.Id) == null),
             Offices = plan.NewOffice == null ? new List<StateFunction>() : new List<StateFunction> { plan.NewOffice },
             Holdings = holdings,
             Claims = state.Claims,

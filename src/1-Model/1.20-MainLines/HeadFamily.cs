@@ -214,7 +214,7 @@ internal sealed class HeadFamily
             married = Math.Max(married, over.Value + 1);
         }
 
-        if (married >= death || (childYears != null && married >= childYears.Last))
+        if (married >= death || married > world.LastYear || (childYears != null && married >= childYears.Last))
         {
             return null;
         }
@@ -257,15 +257,20 @@ internal sealed class HeadFamily
     {
         int count = world.Random.Between(numbers.ChildrenMin, numbers.ChildrenMax);
         double birth = YearsOf(pair).First - 1;
+
+        // Added all at once: every change of the book checks everyone in it again.
+        List<Character> children = new List<Character>();
         for (int i = 0; i < count; i++)
         {
             birth += Math.Max(1, world.Random.Between(numbers.YearsBetweenChildrenMin, numbers.YearsBetweenChildrenMax));
-            if (world.Maker.TooLateForChild(pair, birth))
+            if (birth > world.LastYear || world.Maker.TooLateForChild(pair, birth))
             {
-                return;
+                break;
             }
 
-            world.Add(new[] { world.Maker.MakeChild(world.Book, pair, HeadIsMother, birth) });
+            children.Add(world.Maker.MakeChild(world.Book, pair, HeadIsMother, birth));
         }
+
+        world.Add(children);
     }
 }

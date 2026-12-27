@@ -50,6 +50,9 @@ internal sealed record WalkOrder(string HeadId, double From, double Until, LineA
     /// <summary>The office whose law is followed, or "" for a house without an office.</summary>
     public string OfficeId { get; init; } = "";
 
+    /// <summary>For a house: only members of this dynasty can be its heads, not the family it branched off from; null for a throne.</summary>
+    public string? OnlyDynasty { get; init; }
+
     /// <summary>True when the heads hold the office (then each reign is written into the world's book).</summary>
     public bool HoldOffice { get; init; }
 

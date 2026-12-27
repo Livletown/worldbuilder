@@ -137,7 +137,7 @@ internal sealed class EventMaker
                 bool possible = person != null && person.Id != ruler && person.Birth.Number != null && LifeSpan.IsAliveAt(person, at);
                 return OfTheMap(possible ? person!.Id : null, (person?.ShownName ?? "This person") + " is not alive then", at, ruler);
             default:
-                return ThroneTakers.Founder(world, at, happens.NewDynastyName, ruler);
+                return Newcomers.Founder(world, at, happens.NewDynastyName, ruler);
         }
     }
 
@@ -151,7 +151,7 @@ internal sealed class EventMaker
 
         problem = why + ", so a new dynasty took the throne.";
         world.AddFault(HeirMaking.Missed);
-        return ThroneTakers.Founder(world, at, "", ruler);
+        return Newcomers.Founder(world, at, "", ruler);
     }
 
     // The daughter (or the son, where women come first) who inherits: the eldest who is grown-up.

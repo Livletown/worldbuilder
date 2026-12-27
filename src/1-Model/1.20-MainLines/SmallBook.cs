@@ -1,7 +1,7 @@
 // SmallBook.cs
 //
-// WHAT: a book with only the people a throne's history can meet: the families
-// of the people it begins with.
+// WHAT: a book with only the people that the history of a throne, or a tree of
+// houses, can meet: the families of the people it begins with.
 //
 // WHY: each new person makes a new book, whose rules are checked again
 // (CharacterBook.cs). On a map of five thousand people, a history of three
@@ -16,7 +16,7 @@ using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 
-namespace Worldbuilder.Model.ThroneHistories;
+namespace Worldbuilder.Model.MainLines;
 
 /// <summary>Takes some families out of a book (see the file header).</summary>
 internal static class SmallBook
@@ -24,9 +24,9 @@ internal static class SmallBook
     /// <summary>The book with these people's families only.</summary>
     /// <param name="book">The whole book.</param>
     /// <param name="people">The people whose families are kept.</param>
-    /// <param name="office">The office, which may be new.</param>
+    /// <param name="office">The office, which may be new; null for houses without a throne.</param>
     /// <returns>A book with every dynasty and attribute, but no other office, state value or relation.</returns>
-    public static CharacterBook Of(CharacterBook book, IEnumerable<string> people, StateFunction office)
+    public static CharacterBook Of(CharacterBook book, IEnumerable<string> people, StateFunction? office)
     {
         HashSet<string> kept = FamiliesOf(book, people);
         List<Character> characters = new List<Character>();
@@ -47,8 +47,15 @@ internal static class SmallBook
             }
         }
 
-        List<Holding> holdings = book.HoldingsOf(office.Id).FindAll(holding => kept.Contains(holding.CharacterId));
-        return new CharacterBook(characters, marriages, book.Lineages, new[] { office }, holdings, book.CharacterAttributes);
+        List<StateFunction> offices = new List<StateFunction>();
+        List<Holding> holdings = new List<Holding>();
+        if (office != null)
+        {
+            offices.Add(office);
+            holdings = book.HoldingsOf(office.Id).FindAll(holding => kept.Contains(holding.CharacterId));
+        }
+
+        return new CharacterBook(characters, marriages, book.Lineages, offices, holdings, book.CharacterAttributes);
     }
 
     private static HashSet<string> FamiliesOf(CharacterBook book, IEnumerable<string> people)

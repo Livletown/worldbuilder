@@ -54,8 +54,11 @@ internal sealed class LineWorld
     /// <summary>The characters so far.</summary>
     public CharacterBook Book { get; private set; }
 
-    /// <summary>The choices.</summary>
-    public LineSettings Settings { get; }
+    /// <summary>The choices; a tree of houses changes them from one house to the next.</summary>
+    public LineSettings Settings { get; set; }
+
+    /// <summary>The last year of the history: nobody marries or is born after it (their deaths may come later).</summary>
+    public double LastYear { get; init; } = double.PositiveInfinity;
 
     /// <summary>The random numbers of this attempt.</summary>
     public SeededRandom Random { get; }
@@ -78,7 +81,10 @@ internal sealed class LineWorld
     public LineWorld CopyFor(long seed)
     {
         return new LineWorld(Book, Settings, new SeededRandom(seed), new HashSet<string>(made, StringComparer.Ordinal),
-            new HashSet<string>(heads, StringComparer.Ordinal), new HashSet<string>(settled, StringComparer.Ordinal), new List<string>(notes));
+            new HashSet<string>(heads, StringComparer.Ordinal), new HashSet<string>(settled, StringComparer.Ordinal), new List<string>(notes))
+        {
+            LastYear = LastYear,
+        };
     }
 
     /// <summary>Counts something that is not as asked.</summary>
@@ -193,11 +199,23 @@ internal sealed class LineWorld
         return heads.Contains(id);
     }
 
-    /// <summary>The people made in this run, parents before children.</summary>
-    /// <returns>A new list.</returns>
-    public List<Character> MadePeople()
+    // The people made in this run, parents before children.
+    private List<Character> MadePeople()
     {
         return Book.Characters.Where(person => made.Contains(person.Id)).ToList();
+    }
+
+    /// <summary>What this run adds to a book: the dynasties, people and marriages that are not in it yet.</summary>
+    /// <param name="map">The map's characters.</param>
+    /// <returns>The additions, without offices.</returns>
+    public BookAdditions AdditionsTo(CharacterBook map)
+    {
+        return new BookAdditions
+        {
+            Lineages = Book.Lineages.Where(lineage => map.FindLineage(lineage.Id) == null).ToList(),
+            People = MadePeople(),
+            Marriages = Book.Marriages.Where(marriage => map.FindMarriage(marriage.Id) == null).ToList(),
+        };
     }
 
     // A child gets the culture, faith... of the father, else of the mother.

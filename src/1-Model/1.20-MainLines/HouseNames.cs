@@ -27,6 +27,20 @@ internal static class HouseNames
     /// <returns>The new dynasty.</returns>
     public static Lineage Found(LineWorld world, string founderId, string typedName, double year, IReadOnlyList<string> older)
     {
+        Lineage lineage = Make(world, founderId, typedName, year, older);
+        world.Change(world.Person(founderId) with { LineageId = lineage.Id });
+        return lineage;
+    }
+
+    /// <summary>Makes a dynasty and adds it, without members: for a couple whose children begin it.</summary>
+    /// <param name="world">The people so far.</param>
+    /// <param name="founderId">Someone whose culture decides which name list is used.</param>
+    /// <param name="typedName">The name typed by the user, or "" to take one from the lists.</param>
+    /// <param name="year">When it was founded.</param>
+    /// <param name="older">The dynasties it comes from (none, one or two).</param>
+    /// <returns>The new dynasty.</returns>
+    public static Lineage Make(LineWorld world, string founderId, string typedName, double year, IReadOnlyList<string> older)
+    {
         Character founder = world.Person(founderId);
         string name = typedName.Trim();
         if (name.Length == 0)
@@ -51,7 +65,6 @@ internal static class HouseNames
             Rule = womenFirst ? LineageRule.Mother : LineageRule.Father,
         };
         world.Add(lineage);
-        world.Change(world.Person(founderId) with { LineageId = lineage.Id });
         return lineage;
     }
 

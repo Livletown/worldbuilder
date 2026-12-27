@@ -33,7 +33,7 @@ internal static class LineHeirs
         Vacancy vacancy = new Vacancy(office, world.Person(headId), at);
         HashSet<string> leftOut = WithDescendants(world.Book, order.LeftOut);
         List<Character> line = NextHolder.LineOf(world.Book, vacancy, world.Settings.Law, new SeededRandom(0), leftOut);
-        line.RemoveAll(person => person.Birth.Number == null);
+        line.RemoveAll(person => person.Birth.Number == null || (order.OnlyDynasty != null && person.LineageId != order.OnlyDynasty));
         return line;
     }
 

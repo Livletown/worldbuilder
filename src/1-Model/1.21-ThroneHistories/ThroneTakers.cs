@@ -1,7 +1,7 @@
 // ThroneTakers.cs
 //
-// WHAT: finds or makes the person who takes the throne in an event, and the
-// founder of the first dynasty.
+// WHAT: finds or makes the person who takes the throne in an event. Founders of
+// new dynasties come from subset 1.20 (Newcomers.cs).
 //
 // SOMEONE OF A DYNASTY OF THE MAP: the oldest grown-up alive that year. People
 // without a year of birth are passed over: nothing says that they lived then.
@@ -13,7 +13,6 @@
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Characters;
-using Worldbuilder.Model.Generators;
 using Worldbuilder.Model.MainLines;
 
 namespace Worldbuilder.Model.ThroneHistories;
@@ -21,23 +20,6 @@ namespace Worldbuilder.Model.ThroneHistories;
 /// <summary>Finds who takes a throne (see the file header).</summary>
 internal static class ThroneTakers
 {
-    /// <summary>The founder of a new dynasty, grown-up at the year given.</summary>
-    /// <param name="world">The people.</param>
-    /// <param name="at">When they take the throne.</param>
-    /// <param name="dynastyName">The name typed, or "".</param>
-    /// <param name="likeId">Someone whose culture and faith they share, or null.</param>
-    /// <returns>Their ID.</returns>
-    public static string Founder(LineWorld world, double at, string dynastyName, string? likeId)
-    {
-        LineageSettings numbers = world.Settings.Numbers;
-
-        // Some years above the marriage ages, so that a founder may already have children.
-        double married = Math.Floor(at) - Math.Max((numbers.MarriageAgeMax - numbers.MarriageAgeMin) / 2, world.Settings.GrownUpAge - numbers.MarriageAgeMin);
-        string id = Stranger(world, married, at, null, likeId);
-        HouseNames.Found(world, id, dynastyName, at, new List<string>());
-        return id;
-    }
-
     /// <summary>The oldest grown-up of a dynasty at a year.</summary>
     /// <param name="world">The people.</param>
     /// <param name="dynastyId">The dynasty.</param>
@@ -86,7 +68,7 @@ internal static class ThroneTakers
         }
 
         world.AddFault(5);
-        return Stranger(world, Math.Floor(at) - (world.Settings.GrownUpAge - world.Settings.Numbers.MarriageAgeMin), at, world.Person(rulerId).LineageId, rulerId);
+        return Newcomers.Stranger(world, Math.Floor(at) - (world.Settings.GrownUpAge - world.Settings.Numbers.MarriageAgeMin), at, world.Person(rulerId).LineageId, rulerId);
     }
 
     /// <summary>The first grown-up in line of the sex the law prefers, besides whoever took the throne.</summary>
@@ -120,22 +102,5 @@ internal static class ThroneTakers
         return line.Find(person => (preferred == null || person.Sex == preferred) && LifeSpan.AgeAt(person, at) < old)
             ?? line.Find(person => person.Sex == preferred)
             ?? (line.Count > 0 ? line[0] : null);
-    }
-
-    // A new grown-up without known parents, who has some years to live.
-    private static string Stranger(LineWorld world, double married, double at, string? dynastyId, string? likeId)
-    {
-        Sex sex = world.Settings.PreferredSex ?? (world.Random.Chance(50) ? Sex.Male : Sex.Female);
-        Character? like = world.Book.Find(likeId);
-        List<CharacterValue> values = like == null ? new List<CharacterValue>() : MapSpouses.ValuesAt(world.Book, like, null, at);
-        Character person = world.Maker.MakeGrownUp(world.Book, sex, married, dynastyId, values);
-        double atLeast = at + world.Settings.FewYears;
-        if (person.Death.Number < atLeast)
-        {
-            person = person with { Death = new CharacterDate(atLeast + world.Random.Between(1, world.Settings.FewYears * 3), "") };
-        }
-
-        world.Add(new[] { person });
-        return person.Id;
     }
 }

@@ -4,4 +4,4 @@
 
 **What it may use / must not do.** May use 1.1, 1.3, 1.9 Characters, 1.10 Generators and 1.20 Main lines. Changes nothing on the map: the window shows the result, and "Keep" adds it with a command of 1.5.
 
-**Why it is built this way.** The dates of the user are exact, so the people are made to fit the events, not the other way round. The stretch between two events is one attempt: when the people drawn cannot do what the event asks, that stretch is drawn again, up to `ThroneMaker.MostAttempts` times, and the best attempt is kept. The history before it stays.
+**Why it is built this way.** The dates of the user are exact, so the people are made to fit the events, not the other way round. The stretch between two events is one attempt: when the people drawn cannot do what the event asks, that stretch is drawn again, up to 40 times, and the best attempt is kept. The history before it stays.
