@@ -10,6 +10,7 @@
 
 using System;
 using System.Collections.Generic;
+using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Generators;
 using Worldbuilder.Model.HouseTrees;
 using Worldbuilder.Model.MainLines;
@@ -54,6 +55,12 @@ internal sealed class GeneratorMemory
 
     /// <summary>The plans of thrones not kept yet, by office.</summary>
     public Dictionary<string, ThronePlan> Thrones { get; } = new Dictionary<string, ThronePlan>(StringComparer.Ordinal);
+
+    /// <summary>The laws chosen for thrones without being saved with the office, by office.</summary>
+    public Dictionary<string, SuccessionLaw> Laws { get; } = new Dictionary<string, SuccessionLaw>(StringComparer.Ordinal);
+
+    /// <summary>Where husbands and wives come from.</summary>
+    public SpouseChoices Spouses { get; set; } = SpouseChoices.Usual;
 
     /// <summary>Who is made around each ruler.</summary>
     public PeopleAround Around { get; set; } = PeopleAround.Spouses;

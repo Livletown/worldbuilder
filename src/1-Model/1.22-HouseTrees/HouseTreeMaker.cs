@@ -33,7 +33,7 @@ public sealed class HouseTreeMaker
     private LineWorld world;
     private int step;
 
-    private HouseTreeMaker(HouseTreeRequest request)
+    private HouseTreeMaker(HouseTreeRequest request, CancellationToken stop)
     {
         this.request = request;
         plan = request.Plan;
@@ -47,7 +47,7 @@ public sealed class HouseTreeMaker
         }
 
         LineSettings settings = request.Settings with { Numbers = request.Settings.Numbers.Checked() };
-        world = new LineWorld(SmallBook.Of(request.Book, people, null), settings, new SeededRandom(request.Seed)) { LastYear = plan.Until };
+        world = new LineWorld(request.Book, SmallBook.Of(request.Book, people, null), settings, new SeededRandom(request.Seed)) { LastYear = plan.Until, Stop = stop };
     }
 
     /// <summary>Makes the tree.</summary>
@@ -64,7 +64,7 @@ public sealed class HouseTreeMaker
             throw new ArgumentException(problem);
         }
 
-        return new HouseTreeMaker(request).MakeAll(stop);
+        return new HouseTreeMaker(request, stop).MakeAll(stop);
     }
 
     private HouseTree MakeAll(CancellationToken stop)
@@ -190,8 +190,14 @@ public sealed class HouseTreeMaker
             return (null, 0, null);
         }
 
+        MadeHouse? other = made.GetValueOrDefault(house.SecondParent ?? "");
+        if (other is { DynastyId: null })
+        {
+            return (null, 0, null);  // asked from two houses, one of which could not be made
+        }
+
         Sex heir = attempt.Settings.PreferredSex ?? (attempt.Random.Chance(50) ? Sex.Male : Sex.Female);
-        string? second = made.GetValueOrDefault(house.SecondParent ?? "")?.DynastyId;
+        string? second = other?.DynastyId;
         if (second == null || second == first)
         {
             string? branch = HouseMembers.FindOrMake(attempt, first, heir, house.From, mustBeNew: true, null);
@@ -204,7 +210,7 @@ public sealed class HouseTreeMaker
     }
 
     // A house of two: the couple marry in the year of the founding, and their children begin it.
-    private static (string? HeadId, double From, string? DynastyId) FromWedding(LineWorld attempt, HousePlan house, Sex heir, string first, string second)
+    private (string? HeadId, double From, string? DynastyId) FromWedding(LineWorld attempt, HousePlan house, Sex heir, string first, string second)
     {
         Marriage? wedding = HouseWeddings.Marry(attempt, first, second, house.From);
         if (wedding == null)
@@ -212,6 +218,8 @@ public sealed class HouseTreeMaker
             return (null, 0, null);
         }
 
+        DieWithTheirHouse(attempt, wedding.FirstId);
+        DieWithTheirHouse(attempt, wedding.SecondId);
         Lineage lineage = HouseNames.Make(attempt, wedding.FirstId, house.Name, house.From, new[] { first, second });
         attempt.BecomesHead(wedding.FirstId);
         attempt.BecomesHead(wedding.SecondId);
@@ -219,7 +227,7 @@ public sealed class HouseTreeMaker
         HeadFamily couple = new HeadFamily(attempt, wedding.FirstId);
         couple.Make(null, mayHaveChildren: true);
         LineageSettings numbers = attempt.Settings.Numbers;
-        BirthYears soon = new BirthYears(house.From + 1, house.From + (numbers.MarriageAgeMax - numbers.MarriageAgeMin));
+        BirthYears soon = new BirthYears(house.From + 1, Math.Min(house.From + (numbers.MarriageAgeMax - numbers.MarriageAgeMin), LastYear(house) - attempt.Settings.GrownUpAge));
         Character? child = couple.AddChild(heir, soon, house.From + attempt.Settings.GrownUpAge + numbers.MarriageAgeMax);
         foreach (Character own in attempt.Book.ChildrenOf(wedding.FirstId, adoptive: false))
         {
@@ -271,7 +279,7 @@ public sealed class HouseTreeMaker
     private void DieWithTheirHouse(LineWorld attempt, string personId)
     {
         string? dynasty = attempt.Person(personId).LineageId;
-        HousePlan? house = plan.Houses.FirstOrDefault(row => row.DynastyId == null && dynasty != null && made[row.Key].DynastyId == dynasty);
+        HousePlan? house = plan.Houses.FirstOrDefault(row => row.DynastyId == null && dynasty != null && made.GetValueOrDefault(row.Key)?.DynastyId == dynasty);
         if (house != null && EndsInTree(house))
         {
             YoungerBranches.DieBefore(attempt, personId, LastYear(house));

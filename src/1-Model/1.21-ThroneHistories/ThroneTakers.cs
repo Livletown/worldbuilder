@@ -29,7 +29,7 @@ internal static class ThroneTakers
     public static string? MemberOf(LineWorld world, string dynastyId, double at, string notThisOne)
     {
         List<Character> members = world.Book.MembersOf(dynastyId);  // the oldest first
-        members.RemoveAll(person => person.Id == notThisOne || person.Birth.Number == null || !LifeSpan.IsAliveAt(person, at));
+        members.RemoveAll(person => person.Id == notThisOne || person.Birth.Number == null || !world.MayBeAlive(person, at) || world.HadTheirTurn(person.Id));
         members = members.FindAll(person => LifeSpan.AgeAt(person, at) >= world.Settings.GrownUpAge);
         Sex? preferred = world.Settings.PreferredSex;
         Character? found = members.Find(person => preferred == null || person.Sex == preferred) ?? (members.Count > 0 ? members[0] : null);

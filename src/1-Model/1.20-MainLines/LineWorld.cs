@@ -14,6 +14,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Generators;
@@ -26,28 +27,33 @@ internal sealed class LineWorld
     private readonly HashSet<string> made;
     private readonly HashSet<string> heads;
     private readonly HashSet<string> settled;  // the heads whose family is made
+    private readonly HashSet<string> served;   // see HadTheirTurn
     private readonly List<string> notes;
     private readonly List<ParentLink> newParents = new List<ParentLink>();
 
     /// <summary>Starts from the people of the map.</summary>
-    /// <param name="book">The characters.</param>
+    /// <param name="map">The map's characters.</param>
+    /// <param name="book">Those of them who can matter (SmallBook.cs).</param>
     /// <param name="settings">The choices.</param>
     /// <param name="random">The random numbers.</param>
-    public LineWorld(CharacterBook book, LineSettings settings, SeededRandom random)
-        : this(book, settings, random, new HashSet<string>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal),
-            new HashSet<string>(StringComparer.Ordinal), new List<string>())
+    public LineWorld(CharacterBook map, CharacterBook book, LineSettings settings, SeededRandom random)
+        : this(map, book, settings, random, new SpouseFinder(map, settings), new HashSet<string>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal),
+            new HashSet<string>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal), new List<string>())
     {
     }
 
-    private LineWorld(CharacterBook book, LineSettings settings, SeededRandom random, HashSet<string> made, HashSet<string> heads, HashSet<string> settled,
-        List<string> notes)
+    private LineWorld(CharacterBook map, CharacterBook book, LineSettings settings, SeededRandom random, SpouseFinder spouses, HashSet<string> made, HashSet<string> heads, HashSet<string> settled,
+        HashSet<string> served, List<string> notes)
     {
+        Map = map;
         Book = book;
         Settings = settings;
+        Spouses = spouses;
         Random = random;
         this.made = made;
         this.heads = heads;
         this.settled = settled;
+        this.served = served;
         this.notes = notes;
         Maker = new PersonMaker(settings.Numbers, random, settings.Names, settings.PickedList, 0, ValuesOfChild) { DifferentSiblings = true };
     }
@@ -60,6 +66,18 @@ internal sealed class LineWorld
 
     /// <summary>The last year of the history: nobody marries or is born after it (their deaths may come later).</summary>
     public double LastYear { get; init; } = double.PositiveInfinity;
+
+    /// <summary>The whole map before the run: Book may hold only a part of it (SmallBook.cs).</summary>
+    public CharacterBook Map { get; }
+
+    /// <summary>Finds husbands and wives who belong to a dynasty.</summary>
+    public SpouseFinder Spouses { get; private init; }
+
+    /// <summary>People of the map who are waited for elsewhere, such as someone who takes a throne in an event: nobody marries them.</summary>
+    public IReadOnlyCollection<string> Reserved { get; init; } = new List<string>();
+
+    /// <summary>Stops the work, also in the middle of a long line.</summary>
+    public CancellationToken Stop { get; init; }
 
     /// <summary>The random numbers of this attempt.</summary>
     public SeededRandom Random { get; }
@@ -81,10 +99,13 @@ internal sealed class LineWorld
     /// <returns>The copy, without faults so far.</returns>
     public LineWorld CopyFor(long seed)
     {
-        return new LineWorld(Book, Settings, new SeededRandom(seed), new HashSet<string>(made, StringComparer.Ordinal),
-            new HashSet<string>(heads, StringComparer.Ordinal), new HashSet<string>(settled, StringComparer.Ordinal), new List<string>(notes))
+        return new LineWorld(Map, Book, Settings, new SeededRandom(seed), Spouses, new HashSet<string>(made, StringComparer.Ordinal),
+            new HashSet<string>(heads, StringComparer.Ordinal), new HashSet<string>(settled, StringComparer.Ordinal),
+            new HashSet<string>(served, StringComparer.Ordinal), new List<string>(notes))
         {
             LastYear = LastYear,
+            Stop = Stop,
+            Reserved = Reserved,
         };
     }
 
@@ -133,6 +154,28 @@ internal sealed class LineWorld
         }
 
         AddNote(Maker.Note);
+    }
+
+    /// <summary>
+    /// Marries two people. When one is of the map but not of this book, they come in with their
+    /// ancestors, so that nobody marries a close relative by mistake.
+    /// </summary>
+    /// <param name="marriage">The marriage.</param>
+    public void Marry(Marriage marriage)
+    {
+        List<Character> missing = new List<Character>();
+        foreach (string id in new[] { marriage.FirstId, marriage.SecondId })
+        {
+            foreach (string relative in Kinship.AncestorsOf(Map, id, int.MaxValue).Keys)
+            {
+                if (Book.Find(relative) == null && !missing.Exists(known => known.Id == relative))
+                {
+                    missing.Add(Map.Find(relative)!);
+                }
+            }
+        }
+
+        Book = Book.WithMany(missing, new List<Marriage> { marriage });
     }
 
     /// <summary>Adds a new dynasty.</summary>
@@ -190,6 +233,37 @@ internal sealed class LineWorld
     public bool MayChange(string id)
     {
         return made.Contains(id);
+    }
+
+    /// <summary>Notes that someone rules, or claims to rule, now: they are not in line again later (LineHeirs.cs).</summary>
+    /// <param name="id">Their ID.</param>
+    public void TakesTheirTurn(string id)
+    {
+        served.Add(id);
+    }
+
+    /// <summary>
+    /// True for someone who already was a head in this run, of a throne or of the line that claims it:
+    /// they inherit neither a second time, nor in both lines at once. Only an event can bring them back.
+    /// </summary>
+    /// <param name="id">Their ID.</param>
+    /// <returns>True or false.</returns>
+    public bool HadTheirTurn(string id)
+    {
+        return served.Contains(id);
+    }
+
+    /// <summary>
+    /// True for someone alive at a number, as far as one can say: without a year
+    /// of death on the map, they are taken to reach the longest lifespan.
+    /// </summary>
+    /// <param name="person">The person, who has a year of birth.</param>
+    /// <param name="at">When.</param>
+    /// <returns>True or false.</returns>
+    public bool MayBeAlive(Character person, double at)
+    {
+        bool tooOld = person.Death.Number == null && at - person.Birth.Number > Settings.Numbers.LifespanMax;
+        return !tooOld && LifeSpan.IsAliveAt(person, at);
     }
 
     /// <summary>Notes that someone is the head of a line, or will be: they may no longer die young.</summary>

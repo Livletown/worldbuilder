@@ -5,8 +5,8 @@
 //   - a throne: its rulers between two years, with the events the user wants;
 //   - houses: a tree of dynasties the user defines, or families married at random;
 //   - people: the family around them, or their descendants.
-// On the left, the choices in a few parts; the last two, "Lives" (how people
-// live) and "Names", are shared by all. On the right, the picture of what is made.
+// On the left, the choices in a few parts; the last three, "Spouses" (where husbands
+// and wives come from), "Lives" (how people live) and "Names", are shared by all. On the right, the picture of what is made.
 // Below, the seed, "Try again" (another seed), "Keep" (adds everything as ONE
 // undo step) and "Cancel".
 //
@@ -46,6 +46,7 @@ public sealed partial class GeneratePeopleWindow : Window
     private readonly Dictionary<GeneratorStart, RadioButton> startButtons = new Dictionary<GeneratorStart, RadioButton>();
     private readonly ComboBox wayBox = new ComboBox { Width = 260 };
     private readonly LineageNumbersPanel numbers;
+    private readonly SpousesPanel spouses;
     private readonly TextBox labelBox = new TextBox { PlaceholderText = "Title of the dynasties", Width = 200 };
     private readonly NameListChooser nameLists;
     private readonly ContentControl partsHolder = new ContentControl();
@@ -66,6 +67,8 @@ public sealed partial class GeneratePeopleWindow : Window
         this.peopleIds = new List<string>(peopleIds);
         memory = session.Generator;
         numbers = new LineageNumbersPanel(session, message => Say(message));
+        spouses = new SpousesPanel(session, this, memory.Spouses);
+        spouses.Changed += (sender, e) => Restart();
         nameLists = new NameListChooser(session.Names);
         if (memory.Numbers != null)
         {
@@ -101,7 +104,7 @@ public sealed partial class GeneratePeopleWindow : Window
         ArgumentNullException.ThrowIfNull(peopleIds);
         ArgumentNullException.ThrowIfNull(status);
         Window main = ToolWindows.MainOf(owner);
-        ToolWindows.FindOpen<GeneratePeopleWindow>(main, window => window.session == session)?.Close();  // its plans are remembered
+        CloseOpen(main, session);
         GeneratePeopleWindow opened = new GeneratePeopleWindow(session, start, peopleIds, status);
         opened.TryAgain();
         if (session.Presets.LoadProblem != null)
@@ -113,6 +116,12 @@ public sealed partial class GeneratePeopleWindow : Window
         return opened.firstPersonKept;
     }
 
+    // Closes the window already open: it writes down its own choices, so this comes before any new ones.
+    private static void CloseOpen(Window owner, EditingSession session)
+    {
+        ToolWindows.FindOpen<GeneratePeopleWindow>(ToolWindows.MainOf(owner), window => window.session == session)?.Close();
+    }
+
     /// <summary>The same, for the rulers of an office.</summary>
     /// <param name="owner">The window it is opened from.</param>
     /// <param name="session">The open map's editing session.</param>
@@ -122,6 +131,7 @@ public sealed partial class GeneratePeopleWindow : Window
     public static Task<string?> ShowThroneAsync(Window owner, EditingSession session, string? officeId, Action<string> status)
     {
         ArgumentNullException.ThrowIfNull(session);
+        CloseOpen(owner, session);
         session.Generator.OfficeId = officeId ?? session.Generator.OfficeId;
         return ShowAsync(owner, session, GeneratorStart.Throne, new List<string>(), status);
     }
@@ -135,6 +145,7 @@ public sealed partial class GeneratePeopleWindow : Window
     public static Task<string?> ShowHousesAsync(Window owner, EditingSession session, string dynastyId, Action<string> status)
     {
         ArgumentNullException.ThrowIfNull(session);
+        CloseOpen(owner, session);
         session.Generator.HousesAtRandom = false;
         session.Generator.Houses = HousesMakerPart.PlanWith(session, dynastyId);
         return ShowAsync(owner, session, GeneratorStart.Houses, new List<string>(), status);
@@ -225,6 +236,7 @@ public sealed partial class GeneratePeopleWindow : Window
         }
 
         maker.Follow();
+        spouses.Follow();
         Restart();
     }
 
@@ -233,10 +245,11 @@ public sealed partial class GeneratePeopleWindow : Window
         StopWork();
         memory.Start = start;
         memory.Numbers = numbers.ReadSettings(out _) ?? memory.Numbers;
+        memory.Spouses = spouses.Read(out _) ?? memory.Spouses;
         memory.HouseLabel = (labelBox.Text ?? "").Trim();
         foreach (IPeopleMaker used in makers.Values)
         {
-            used.Remember(kept: firstPersonKept != null && used == maker);
+            used.Remember(kept: wasKept && used == maker);
         }
     }
 }

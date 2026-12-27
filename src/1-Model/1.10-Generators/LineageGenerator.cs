@@ -23,8 +23,8 @@
 //      (LineageInheritance, spec 1.4), a first name (NamePicker: sometimes
 //      a parent's or grandparent's);
 //   3. a grown-up child marries at the "share who marry": a new spouse of
-//      the other sex, of a marriage age too, with the spouse lineage
-//      picked in the window (none by default); the couple then has
+//      the other sex, of a marriage age too, some of them from another
+//      lineage (SpouseDynasties.cs); the couple then has
 //      children in the next generation (LineageGeneratorPeople.cs). When
 //      the user ticked families of the map, a share of the spouses are
 //      their unmarried members instead (MapSpouses.cs).
@@ -89,8 +89,11 @@ public sealed record LineageRequest
     /// <summary>The number of the date shown (for name lists of people without birth: unused by made people, who all have one).</summary>
     public double ShownNumber { get; init; }
 
-    /// <summary>The lineage given to every new spouse, or null for none.</summary>
-    public string? SpouseLineageId { get; init; }
+    /// <summary>Whether new spouses come from a dynasty, and which one (MarryPeopleOfTheMap is not used: FamilyIds says whom to marry on the map).</summary>
+    public SpouseChoices Spouses { get; init; } = SpouseChoices.WithoutDynasty;
+
+    /// <summary>The word in front of the names of the dynasties made for them.</summary>
+    public string Label { get; init; } = "";
 
     /// <summary>The lineage IDs of the families of the map whose unmarried members may be chosen as spouses (none: every spouse is new).</summary>
     public IReadOnlyCollection<string> FamilyIds { get; init; } = new List<string>();
@@ -134,6 +137,8 @@ public sealed partial class LineageGenerator
     private List<CharacterValue> startingValues = new List<CharacterValue>();
     private string? founderLineageId;
     private readonly MapSpouses mapSpouses;
+    private readonly SpouseDynasties spouseDynasties;
+    private readonly List<Lineage> madeLineages = new List<Lineage>();
 
     // The people of the map who marry in this run, with their slots.
     private readonly List<(string Slot, Character Person)> joined = new List<(string Slot, Character Person)>();
@@ -147,6 +152,8 @@ public sealed partial class LineageGenerator
         book = request.Book;
         people = new PersonMaker(settings, random, request.Names, request.PickedList, request.ShownNumber, child => ValuesOf(child.LineageId));
         mapSpouses = new MapSpouses(book, settings, random, request.FamilyIds, request.FamiliesPercent, request.AvoidedKinship, ReservedPeople());
+        DynastyNaming naming = new DynastyNaming(request.Names, request.PickedList, request.Label, LineageRule.Father);
+        spouseDynasties = new SpouseDynasties(request.Spouses, settings, naming, book);
     }
 
     /// <summary>Makes a family (see the file header).</summary>
@@ -194,7 +201,7 @@ public sealed partial class LineageGenerator
             people.AddNote(mapSpouses.Note);
         }
 
-        return new GeneratedFamily(request.Seed, settings, founder.Id, made, joined, madeMarriages, book, people.Note);
+        return new GeneratedFamily(request.Seed, settings, founder.Id, made, joined, madeMarriages, madeLineages, book, people.Note);
     }
 
     // The founder and their spouse: the latest marriage without a divorce,

@@ -19,11 +19,24 @@ internal static class TypedYear
         return double.TryParse((box.Text ?? "").Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out year) && double.IsFinite(year);
     }
 
+    /// <summary>Reads a year that may be left out.</summary>
+    /// <param name="box">The box.</param>
+    /// <returns>Null when the box is empty; "not a number" (NaN) when it holds something else, for the checks to say so.</returns>
+    public static double? ReadOptional(TextBox box)
+    {
+        if (string.IsNullOrWhiteSpace(box.Text))
+        {
+            return null;
+        }
+
+        return TryRead(box, out double year) ? year : double.NaN;
+    }
+
     /// <summary>Writes a year in a box, or empties it.</summary>
     /// <param name="box">The box.</param>
-    /// <param name="year">The year, or null for none.</param>
+    /// <param name="year">The year; null, or a year that could not be read, empties the box.</param>
     public static void Write(TextBox box, double? year)
     {
-        box.Text = year == null ? "" : year.Value.ToString(CultureInfo.InvariantCulture);
+        box.Text = year == null || !double.IsFinite(year.Value) ? "" : year.Value.ToString(CultureInfo.InvariantCulture);
     }
 }

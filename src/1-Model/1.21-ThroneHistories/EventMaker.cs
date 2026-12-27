@@ -133,12 +133,38 @@ internal sealed class EventMaker
             case ThroneTaker.DynastyOfMap:
                 return OfTheMap(ThroneTakers.MemberOf(world, happens.TakerDynastyId ?? "", at, ruler), "Nobody of this dynasty is alive and grown-up then", at, ruler);
             case ThroneTaker.PersonOfMap:
-                Character? person = world.Book.Find(happens.TakerPersonId);
-                bool possible = person != null && person.Id != ruler && person.Birth.Number != null && LifeSpan.IsAliveAt(person, at);
-                return OfTheMap(possible ? person!.Id : null, (person?.ShownName ?? "This person") + " is not alive then", at, ruler);
+                string? whyNot = WhyNot(world.Book.Find(happens.TakerPersonId), ruler, at);
+                return OfTheMap(whyNot == null ? happens.TakerPersonId : null, whyNot ?? "", at, ruler);
             default:
                 return Newcomers.Founder(world, at, happens.NewDynastyName, ruler);
         }
+    }
+
+    // Why the person chosen cannot take the throne, or null when they can.
+    private string? WhyNot(Character? person, string ruler, double at)
+    {
+        if (person == null)
+        {
+            return "This person is no longer on the map";
+        }
+
+        string name = person.ShownName;
+        if (person.Birth.Number == null)
+        {
+            return name + " has no year of birth";
+        }
+
+        if (!world.MayBeAlive(person, at))
+        {
+            return name + " is not alive then";
+        }
+
+        if (person.Id == ruler)
+        {
+            return name + " already rules";
+        }
+
+        return state.Claims.Exists(claim => claim.CharacterId == person.Id && (claim.End ?? person.Death.Number) > at) ? name + " already claims the throne" : null;
     }
 
     // Someone of the map, or a new dynasty when there is nobody, so that the history goes on.
@@ -185,7 +211,7 @@ internal sealed class EventMaker
         // The law is on the side of whoever took the throne: a relative may claim it all the same.
         isLawful = false;
         string? relative = ThroneTakers.OtherGrownUp(world, ruler, happens.Year, order, taker)?.Id;
-        if (relative == null && world.Settings.Law.Rule != SuccessionRule.Stranger)
+        if (relative == null)
         {
             problem = "Nobody was left to claim the throne.";
         }

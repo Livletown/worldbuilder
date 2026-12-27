@@ -25,11 +25,11 @@ public sealed class KinMaker
     private readonly KinRequest request;
     private readonly LineWorld world;
 
-    private KinMaker(KinRequest request)
+    private KinMaker(KinRequest request, CancellationToken stop)
     {
         this.request = request;
         LineSettings settings = request.Settings with { Numbers = request.Settings.Numbers.Checked(), Around = PeopleAround.SpousesAndChildren };
-        world = new LineWorld(SmallBook.Of(request.Book, request.PersonIds, null), settings, new SeededRandom(request.Seed));
+        world = new LineWorld(request.Book, SmallBook.Of(request.Book, request.PersonIds, null), settings, new SeededRandom(request.Seed)) { Stop = stop };
     }
 
     /// <summary>Makes them.</summary>
@@ -40,7 +40,7 @@ public sealed class KinMaker
     public static KinResult Make(KinRequest request, CancellationToken stop = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        KinMaker maker = new KinMaker(request);
+        KinMaker maker = new KinMaker(request, stop);
         foreach (string id in request.PersonIds)
         {
             stop.ThrowIfCancellationRequested();

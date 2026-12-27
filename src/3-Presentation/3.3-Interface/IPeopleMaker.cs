@@ -41,7 +41,8 @@ internal delegate PeopleMade PeopleWork(CancellationToken stop);
 /// <summary>The choices shared by every maker, as read from the window.</summary>
 /// <param name="Numbers">How people live.</param>
 /// <param name="HouseLabel">The word in front of the names of new dynasties.</param>
-internal sealed record SharedChoices(LineageSettings Numbers, string HouseLabel);
+/// <param name="Spouses">Where husbands and wives come from.</param>
+internal sealed record SharedChoices(LineageSettings Numbers, string HouseLabel, SpouseChoices Spouses);
 
 /// <summary>One way of generating people (see the file header).</summary>
 internal interface IPeopleMaker

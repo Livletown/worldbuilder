@@ -83,7 +83,7 @@ internal sealed class KinMakerPart : IPeopleMaker
             new TextBlock { Text = "Around whom", FontWeight = FontWeight.SemiBold },
             picker,
             InfoButton.Beside(new TextBlock { Text = "Which relatives", FontWeight = FontWeight.SemiBold, Margin = new Avalonia.Thickness(0, 8, 0, 0) },
-                "Each couple gets as many children as Lives says, those already on the map included: doing it twice adds nobody. "
+                "Each couple gets as many children as Lives says, those already on the map included. "
                 + "Parents who are not on the map are made when a brother or an uncle needs them. The people already there keep their years, their marriages and their dynasty."),
         };
         AddKind(part, KinKinds.Spouse, "Husband or wife");

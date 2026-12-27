@@ -41,51 +41,10 @@ internal static class HouseNames
     /// <returns>The new dynasty.</returns>
     public static Lineage Make(LineWorld world, string founderId, string typedName, double year, IReadOnlyList<string> older)
     {
-        Character founder = world.Person(founderId);
-        string name = typedName.Trim();
-        if (name.Length == 0)
-        {
-            FamilySetRequest request = new FamilySetRequest(world.Book, world.Settings.Numbers, 0, world.Settings.Names)
-            {
-                Label = world.Settings.HouseLabel,
-                PickedList = world.Settings.PickedList,
-            };
-            LineageNamer namer = new LineageNamer(request, world.Random);
-            name = namer.NameFor(world.Book, founder, world.BirthOf(founderId));
-            world.AddNote(namer.Note);
-        }
-
-        bool womenFirst = world.Settings.PreferredSex == Sex.Female;
-        Lineage lineage = new Lineage(StableIds.NewLineageId(), name, ColourFor(world, name))
-        {
-            Label = world.Settings.HouseLabel,
-            Founded = new CharacterDate(year, ""),
-            FirstParentId = older.Count > 0 ? older[0] : null,
-            SecondParentId = older.Count > 1 ? older[1] : null,
-            Rule = womenFirst ? LineageRule.Mother : LineageRule.Father,
-        };
+        (Lineage made, string note) = NewDynasty.Make(world.Book, world.Settings.Naming, world.Person(founderId), typedName, year, world.Random);
+        world.AddNote(note);
+        Lineage lineage = made with { FirstParentId = older.Count > 0 ? older[0] : null, SecondParentId = older.Count > 1 ? older[1] : null };
         world.Add(lineage);
         return lineage;
-    }
-
-    // A colour that no dynasty of the map has yet, when one of the first hundred is free.
-    private static MapColour ColourFor(LineWorld world, string name)
-    {
-        for (int number = 0; number < 100; number++)
-        {
-            MapColour colour = CharacterColours.Of(name + " " + number.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            bool taken = false;
-            foreach (Lineage lineage in world.Book.Lineages)
-            {
-                taken = taken || lineage.Colour == colour;
-            }
-
-            if (!taken)
-            {
-                return colour;
-            }
-        }
-
-        return CharacterColours.Of(name);
     }
 }

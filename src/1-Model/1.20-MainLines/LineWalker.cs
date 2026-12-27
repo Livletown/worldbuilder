@@ -29,6 +29,7 @@ internal static class LineWalker
         double from = order.From;
         while (true)
         {
+            world.Stop.ThrowIfCancellationRequested();
             LineSpan span = OneHead(world, headId, from, order);
             spans.Add(span);
             if (span.Until >= order.Until)
@@ -50,6 +51,14 @@ internal static class LineWalker
     /// <returns>The new person's ID.</returns>
     public static string Invented(LineWorld world, string beforeId, double at, WalkOrder order)
     {
+        // Long after the last head, no child of theirs can be of a usual age: someone of the same dynasty then.
+        LineageSettings numbers = world.Settings.Numbers;
+        double lastAlive = world.Person(beforeId).Death.Number ?? (world.BirthOf(beforeId) + numbers.LifespanMax);
+        if (at - lastAlive > numbers.LifespanMin)
+        {
+            return Newcomers.Stranger(world, Math.Floor(at) - (world.Settings.GrownUpAge - numbers.MarriageAgeMin), at, world.Person(beforeId).LineageId, beforeId);
+        }
+
         // Old enough to take the place at once, whatever the law says.
         SuccessionLaw law = world.Settings.Law with { YoungestAge = world.Settings.GrownUpAge };
         NewPeople people = new NewPeople(world.Settings.Numbers, world.Settings.Names, world.Settings.PickedList);
@@ -67,6 +76,7 @@ internal static class LineWalker
     private static LineSpan OneHead(LineWorld world, string headId, double from, WalkOrder order)
     {
         world.BecomesHead(headId);
+        world.TakesTheirTurn(headId);
         double end = HeadLife.EndOf(world, headId, from, order);
         bool isLast = end >= order.Until;
         LineAim aim = isLast ? order.Aim : LineAim.GrownUpHeir;

@@ -53,7 +53,7 @@ internal sealed partial class HousesMakerPart
         }
 
         LineSettings settings = new LineSettings(shared.Numbers, session.Names.Library, session.Names.PickedList,
-            new SuccessionLaw { Sexes = SuccessionSexes.MenFirst }, PeopleAround.Spouses) { HouseLabel = shared.HouseLabel };
+            new SuccessionLaw { Sexes = SuccessionSexes.MenFirst }, PeopleAround.Spouses) { HouseLabel = shared.HouseLabel, Spouses = shared.Spouses };
         HouseTreeRequest request = new HouseTreeRequest(session.Editor.Characters, PlanNow(), settings, seed);
         tree = tree != null && SameKeys(tree, request.Plan) ? tree : null;  // the names drawn stay in the lists until the new ones come
         OfferHouses();
@@ -211,7 +211,7 @@ internal sealed partial class HousesMakerPart
         }
 
         // With the husbands and wives of its members, who are new people too.
-        IEnumerable<Character> spouses = tree.Additions.People.Where(person => person.LineageId == null
+        IEnumerable<Character> spouses = tree.Additions.People.Where(person => person.LineageId != house!.DynastyId
             && tree.Preview.MarriagesOf(person.Id).Any(marriage => tree.Preview.Find(marriage.OtherThan(person.Id))?.LineageId == house!.DynastyId));
         FamilyTreeGrowth growth = PeoplePicture.With(new FamilyTreeGrowth(heads[0]), spouses);
         picture.ShowTree(new TreeToShow(tree.Preview, growth, 0, FamilyTreeLayout.MaxGenerations, marks, heads[0]));

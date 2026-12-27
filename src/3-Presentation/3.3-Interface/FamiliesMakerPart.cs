@@ -139,7 +139,7 @@ internal sealed partial class FamiliesMakerPart : IPeopleMaker
         if (couples.Count == 1 && request.Families == 0)
         {
             GeneratedFamily one = LineageGenerator.Generate(OneFamilyRequest(request, couples[0].Founder.Id, shown, previous, kept));  // FamiliesMakerPartOne.cs
-            BookAdditions made = new BookAdditions { Founded = dynasties, People = one.People, Marriages = one.Marriages };
+            BookAdditions made = new BookAdditions { Founded = dynasties, Lineages = one.Lineages, People = one.People, Marriages = one.Marriages };
             return new MadeFamilies(made, one.Preview, one, null, note) { FirstPersonId = one.FounderId };
         }
 

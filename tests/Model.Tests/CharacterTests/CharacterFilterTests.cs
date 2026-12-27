@@ -226,7 +226,12 @@ public sealed class CharacterFilterTests
         CharacterBook book = CharacterBook.Empty.WithLineage(Capet)
             .WithAdded(new Character("founder", "Founder") { Sex = Sex.Male, Birth = new CharacterDate(1000, "") })
             .WithAdded(new Character("stranger", "Stranger"));
-        LineageRequest request = new LineageRequest(book, "founder", LineageSettings.Medieval, 5, NameLibrary.Empty) { SpouseLineageId = spouseLineageId };
+        LineageRequest request = new LineageRequest(book, "founder", LineageSettings.Medieval, 5, NameLibrary.Empty) 
+        {
+            Spouses = spouseLineageId == null
+                ? SpouseChoices.WithoutDynasty
+                : new SpouseChoices { Percent = 100, Source = SpouseSource.Chosen, DynastyIds = new List<string> { spouseLineageId } },
+        };
         GeneratedFamily made = LineageGenerator.Generate(request);
         CharacterBook grown = book.WithMany(made.People, made.Marriages);
         Assert.True(grown.Characters.Count > 10);

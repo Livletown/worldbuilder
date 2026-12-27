@@ -6,8 +6,8 @@
 //     look there (0 % = separate families, 100 % = as tangled as possible),
 //     and "Mix the ancestors": prefer spouses who bring other ancestors;
 //   - with families already in the map (MapFamilyPicker.cs);
-//   - which relatives may not marry (KinshipChooser.cs), and the dynasty of
-//     new spouses from outside (none by default).
+//   - which relatives may not marry (KinshipChooser.cs).
+// The dynasty of new spouses from outside: SpousesPanel.cs, shared by every way of the window.
 // It also reads all the choices of the window into one request.
 
 using System.Collections.Generic;
@@ -28,8 +28,6 @@ internal sealed partial class FamiliesMakerPart
     private readonly KinshipChooser kinship = new KinshipChooser(
         "No marriage between the relatives picked below. Unticked, cousins may marry, but never brother and sister, nor uncle and niece. "
         + "With few families, avoiding distant cousins leaves nobody to marry after some generations.");
-    private readonly ComboBox spouseLineage = new ComboBox { Width = 200 };
-    private readonly List<string?> spouseLineageIds = new List<string?>();
 
     private Control[] MakeMarriagesPart()
     {
@@ -45,24 +43,7 @@ internal sealed partial class FamiliesMakerPart
             mapFamilies,
             new TextBlock { Text = "Limits", FontWeight = FontWeight.SemiBold },
             kinship,
-            MakeSpouseLineageLine(),
         };
-    }
-
-    // "New spouses' dynasty": None, or one of the map's lineages.
-    private Control MakeSpouseLineageLine()
-    {
-        spouseLineageIds.Add(null);
-        List<string> lineageNames = new List<string> { "None" };
-        foreach (Lineage lineage in session.Editor.Characters.Lineages)
-        {
-            spouseLineageIds.Add(lineage.Id);
-            lineageNames.Add(lineage.FullName);
-        }
-
-        spouseLineage.ItemsSource = lineageNames;
-        spouseLineage.SelectedIndex = 0;
-        return LineageNumbersPanel.Line("New spouses' dynasty", spouseLineage);
     }
 
     // All the choices of the window, or null with the problem when a box holds a wrong number.
@@ -98,7 +79,7 @@ internal sealed partial class FamiliesMakerPart
             MapFamilyIds = mapFamilies.Ticked(),
             MapFamiliesPercent = intoMap.Value,
             AvoidedKinship = kinship.AvoidedKinship,
-            SpouseLineageId = spouseLineageIds[spouseLineage.SelectedIndex],
+            Spouses = shared.Spouses,
             Rule = ruleChoice.SelectedIndex == 1 ? LineageRule.Mother : LineageRule.Father,
             Label = shared.HouseLabel,
             Values = ReadValues(),

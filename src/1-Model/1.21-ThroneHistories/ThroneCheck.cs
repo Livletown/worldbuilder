@@ -133,7 +133,7 @@ public static class ThroneCheck
             return null;
         }
 
-        if (one.FateYear == null || one.FateYear <= one.TakenFrom || one.FateYear >= plan.Until)
+        if (!(one.FateYear > one.TakenFrom && one.FateYear < plan.Until))  // also true for a year that is missing or not a number
         {
             string what = one.Fate switch
             {
@@ -149,12 +149,12 @@ public static class ThroneCheck
             bool isOther = !ReferenceEquals(other, one);
             if (one.Fate == LawfulFate.Returns && isOther && one.FateYear >= other.Year && one.FateYear <= other.TakenFrom)
             {
-                return "Another event happens in " + Year(one.FateYear.Value) + ": the return needs another year.";
+                return "Another event happens in " + Year(one.FateYear!.Value) + ": the return needs another year.";
             }
 
             if (one.Fate == LawfulFate.Returns && isOther && other.Fate == LawfulFate.Returns && other.MayLeaveClaims && other.FateYear == one.FateYear)
             {
-                return "Two lines return in " + Year(one.FateYear.Value) + ": give them different years.";
+                return "Two lines return in " + Year(one.FateYear!.Value) + ": give them different years.";
             }
         }
 

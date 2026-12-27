@@ -68,7 +68,7 @@ internal sealed class HouseTimeline : UserControl
     /// <param name="lookOf">The name, colour and problem of each house, by its key.</param>
     public void Show(HouseTreePlan shown, IReadOnlyDictionary<string, HouseLook> lookOf)
     {
-        plan = shown;
+        plan = shown with { Houses = shown.Houses.Where(house => house.DynastyId != null || double.IsFinite(house.From)).ToList() };  // the others have no place yet
         looks = lookOf;
         Draw();
     }
@@ -120,7 +120,7 @@ internal sealed class HouseTimeline : UserControl
     {
         HouseLook look = looks.GetValueOrDefault(house.Key) ?? new HouseLook(house.Name, null, "");
         double from = house.DynastyId == null ? house.From : first;
-        double until = Math.Min(house.Until ?? plan!.Until, plan!.Until);
+        double until = house.Until < plan!.Until ? house.Until.Value : plan.Until;
         double x = Math.Clamp(view.X(from), 0, width - 10);
         string years = house.DynastyId != null ? "on the map already" : YearBands.Words(from) + (house.Until == null ? ", goes on" : " to " + YearBands.Words(until));
         string tip = look.Name + "\n" + years + (look.Problem.Length == 0 ? "" : "\n" + look.Problem);

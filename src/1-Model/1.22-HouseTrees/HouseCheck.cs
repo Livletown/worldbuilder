@@ -16,6 +16,9 @@ public static class HouseCheck
     /// <summary>The most houses in one tree.</summary>
     public const int MostHouses = 50;
 
+    /// <summary>The longest time a house is made for at once, in years (as for a throne, ThroneCheck).</summary>
+    public const int MostYears = 3000;
+
     /// <summary>Why the whole tree cannot be made.</summary>
     /// <param name="request">The request.</param>
     /// <returns>A sentence, or null.</returns>
@@ -44,9 +47,19 @@ public static class HouseCheck
             return request.Book.FindLineage(house.DynastyId) == null ? "This dynasty is no longer on the map." : null;
         }
 
+        if (!double.IsFinite(house.From) || (house.Until != null && !double.IsFinite(house.Until.Value)))
+        {
+            return "Its years must be numbers, for example 1020.";
+        }
+
         if (house.From >= plan.Until)
         {
             return "It must be founded before the last year, " + Year(plan.Until) + ".";
+        }
+
+        if ((house.Until ?? plan.Until) - house.From > MostYears)
+        {
+            return "This is more than " + MostYears + " years.";
         }
 
         if (house.Until != null && house.Until - house.From < request.Settings.FewYears)
@@ -62,6 +75,12 @@ public static class HouseCheck
         if (house.FirstParent == house.SecondParent)
         {
             return "It comes from the same house twice.";
+        }
+
+        int generation = request.Settings.GrownUpAge + 1;
+        if (house.FirstParent != null && house.SecondParent != null && Math.Min(house.Until ?? plan.Until, plan.Until) - house.From < generation)
+        {
+            return "A child of the wedding must grow up in it: it needs at least " + generation + " years.";
         }
 
         return ParentProblem(request, house, house.FirstParent) ?? ParentProblem(request, house, house.SecondParent);

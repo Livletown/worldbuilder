@@ -3,13 +3,12 @@
 // WHAT: makes the family around one head: a husband or wife, their children,
 // and, when an heir of a fitting age is needed, one more child born in the right years.
 //
-// THE COUPLE: the first husband or wife on the map who could have had a child
-// at the right time; else a new one, if the head has none. A head who was
-// married on the map and has no fitting spouse gets a new one only when the
-// earlier ones are dead by then.
+// The husband or wife: HeadFamilySpouse.cs.
 //
-// THE WEDDING IS TIMED FOR THE HEIR: a king who needs a son of six in 1120
-// marries early enough, but not so early that his wife is too old in 1114.
+// THE CHILDREN OF A HEAD STAY IN THE HEAD'S DYNASTY, also those of a queen whose
+// husband has a dynasty of his own (as Habsburg went on through Maria Theresa): between
+// two events, a throne or a house never changes dynasty. This holds for the
+// couples made here; those of the map follow the rule of their dynasties.
 
 using System;
 using System.Collections.Generic;
@@ -24,7 +23,7 @@ namespace Worldbuilder.Model.MainLines;
 internal sealed record BirthYears(double First, double Last);
 
 /// <summary>Makes the family of one head (see the file header).</summary>
-internal sealed class HeadFamily
+internal sealed partial class HeadFamily
 {
     private readonly LineWorld world;
     private readonly LineageSettings numbers;
@@ -47,7 +46,12 @@ internal sealed class HeadFamily
 
     private bool HeadIsMother
     {
-        get { return Head.Sex == Sex.Female; }
+        get
+        {
+            // When their sex is not known, a husband says that they are the mother.
+            bool hasHusband = Head.Sex == Sex.Unknown && world.Book.MarriagesOf(headId).Exists(one => world.Book.Find(one.OtherThan(headId))?.Sex == Sex.Male);
+            return Head.Sex == Sex.Female || hasHusband;
+        }
     }
 
     /// <summary>The first and last years in which this head can have a child at all.</summary>
@@ -165,7 +169,7 @@ internal sealed class HeadFamily
         for (int i = 0; i < count && free.Count > 0; i++)
         {
             int drawn = world.Random.NextBelow(free.Count);
-            children.Add(world.Maker.MakeChild(world.Book, pair, HeadIsMother, free[drawn]));
+            children.Add(InDynasty(world.Maker.MakeChild(world.Book, pair, HeadIsMother, free[drawn]), pair));
             free.RemoveAt(drawn);
         }
 
@@ -186,7 +190,14 @@ internal sealed class HeadFamily
         double life = world.Random.Between((int)Math.Ceiling(shortest), Math.Max((int)Math.Ceiling(shortest), numbers.LifespanMax));
         string? fatherId = pair?.Father.Id ?? (HeadIsMother ? null : headId);
         string? motherId = pair?.Mother.Id ?? (HeadIsMother ? headId : null);
-        return world.Maker.MakeDecidedChild(world.Book, fatherId, motherId, chosen, birth, birth + life);
+        return InDynasty(world.Maker.MakeDecidedChild(world.Book, fatherId, motherId, chosen, birth, birth + life), pair);
+    }
+
+    // The child of a head joins the head's dynasty (see the file header).
+    private Character InDynasty(Character child, ParentPair? pair)
+    {
+        bool madeHere = pair != null && world.Book.MarriagesOf(headId).Exists(one => one.Joins(OtherOf(pair).Id) && world.Map.FindMarriage(one.Id) == null);
+        return madeHere && world.IsHead(headId) && Head.LineageId != null ? child with { LineageId = Head.LineageId } : child;
     }
 
     // The year of birth: early in the years wanted, and not the year of a brother or sister when possible.
@@ -208,98 +219,6 @@ internal sealed class HeadFamily
         return drawn;
     }
 
-    // A marriage of the book in which a child can be born (in the years given, when some are).
-    private ParentPair? PairOnTheMap(BirthYears? years)
-    {
-        foreach (Marriage marriage in world.Book.MarriagesOf(headId))
-        {
-            Character? spouse = world.Book.Find(marriage.OtherThan(headId));
-            if (spouse?.Birth.Number == null || (spouse.Sex != Sex.Unknown && spouse.Sex == Head.Sex))
-            {
-                continue;
-            }
-
-            ParentPair pair = PairOf(spouse);
-            BirthYears together = YearsOf(pair);
-            double first = Math.Max(together.First, years?.First ?? together.First);
-            double last = Math.Min(together.Last, years?.Last ?? together.Last);
-            if (Math.Ceiling(first) <= Math.Floor(last))
-            {
-                return pair;
-            }
-        }
-
-        return null;
-    }
-
-    // A new husband or wife, or null when the head is still married then or dies too young.
-    private ParentPair? NewPair(BirthYears? childYears)
-    {
-        double birth = world.BirthOf(headId);
-        double earliest = birth + numbers.MarriageAgeMin;
-        double death = Head.Death.Number ?? (birth + numbers.LifespanMax);
-        double married = birth + world.Random.Between(numbers.MarriageAgeMin, numbers.MarriageAgeMax);
-        if (childYears != null)
-        {
-            married = Math.Min(married, childYears.Last - 1);
-            if (!HeadIsMother)
-            {
-                // A wife is at most MarriageAgeMax at the wedding: later than this, she can still have the child.
-                married = Math.Max(married, childYears.First - (numbers.LastChildAge - numbers.MarriageAgeMax));
-            }
-        }
-
-        married = Math.Max(married, earliest);
-        foreach (Marriage before in world.Book.MarriagesOf(headId))
-        {
-            Character? spouse = world.Book.Find(before.OtherThan(headId));
-            double? over = before.Divorced.Number ?? spouse?.Death.Number;
-            if (over == null)
-            {
-                return null;  // still married, as far as the map says
-            }
-
-            married = Math.Max(married, over.Value + 1);
-        }
-
-        if (married >= death || married > world.LastYear || (childYears != null && married >= childYears.Last))
-        {
-            return null;
-        }
-
-        Sex sex = HeadIsMother ? Sex.Male : Sex.Female;
-        Character made = world.Maker.MakeGrownUp(world.Book, sex, married, null, MapSpouses.ValuesAt(world.Book, Head, null, married));
-        if (childYears != null && made.Death.Number <= childYears.Last)
-        {
-            made = made with { Death = new CharacterDate(childYears.Last + world.Settings.FewYears, "") };  // alive for the child needed
-        }
-
-        world.Add(new[] { made }, PersonMaker.MakeMarriage(Head, made, married));
-        return PairOf(made);
-    }
-
-    private ParentPair PairOf(Character spouse)
-    {
-        Character father = HeadIsMother ? spouse : Head;
-        Character mother = HeadIsMother ? Head : spouse;
-        return new ParentPair(father, LastYearOf(father), mother, mother.Birth.Number!.Value, LastYearOf(mother));
-    }
-
-    private double LastYearOf(Character person)
-    {
-        return person.Death.Number ?? (person.Birth.Number!.Value + numbers.LifespanMax);
-    }
-
-    // From the wedding to the mother's last child, or to the first death.
-    private BirthYears YearsOf(ParentPair pair)
-    {
-        Marriage? marriage = world.Book.MarriagesOf(headId).Find(one => one.Joins(OtherOf(pair).Id));
-        double youngest = Math.Max(pair.MotherBirth, pair.Father.Birth.Number!.Value) + numbers.MarriageAgeMin;
-        double first = Math.Max(youngest, marriage?.Married.Number ?? youngest) + 1;
-        double last = Math.Min(pair.MotherBirth + numbers.LastChildAge, Math.Min(pair.MotherDeath, pair.FatherDeath));
-        return new BirthYears(first, Math.Min(last, marriage?.Divorced.Number ?? last));
-    }
-
     // The children the numbers give, one after another; adopted children and children out of wedlock included.
     private void MakeChildren(ParentPair pair)
     {
@@ -316,7 +235,7 @@ internal sealed class HeadFamily
                 break;
             }
 
-            children.Add(world.Maker.MakeChild(world.Book, pair, HeadIsMother, birth));
+            children.Add(InDynasty(world.Maker.MakeChild(world.Book, pair, HeadIsMother, birth), pair));
         }
 
         world.Add(children);

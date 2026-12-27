@@ -189,7 +189,8 @@ public static class HoldingDates
         foreach (string id in ordered)
         {
             starts.Add((id, start));
-            start = chain ? book.Find(id)?.Death.Number ?? start : start;
+            double? death = book.Find(id)?.Death.Number;
+            start = chain && !(death <= start) ? death ?? start : start;  // never backwards
         }
 
         return starts;

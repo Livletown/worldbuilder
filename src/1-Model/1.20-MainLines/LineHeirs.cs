@@ -3,15 +3,18 @@
 // WHAT: who is in line after a head, asked from "Next holder" (subset 1.10)
 // under the law of the line.
 //
-// TWO THINGS ARE ADDED to that answer:
+// THREE THINGS ARE ADDED to that answer:
 //   - the rivals of a line and their descendants are left out: after a coup,
 //     the usurper's children never inherit from the king who was driven away;
 //   - when nobody is named beforehand (an election), the winner is drawn among
 //     the grown-ups in the order of the book, never by the letters of their IDs,
-//     so that a seed gives the same history again.
+//     so that a seed gives the same history again;
+//   - whoever already ruled or claimed in this run is no longer in line, nor
+//     someone who would be older than the longest lifespan.
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Generators;
 
@@ -33,8 +36,8 @@ internal static class LineHeirs
         Vacancy vacancy = new Vacancy(office, world.Person(headId), at);
         HashSet<string> leftOut = WithDescendants(world.Book, order.LeftOut);
         List<Character> line = NextHolder.LineOf(world.Book, vacancy, world.Settings.Law, new SeededRandom(0), leftOut);
-        line.RemoveAll(person => person.Birth.Number == null || (order.OnlyDynasty != null && person.LineageId != order.OnlyDynasty));
-        return line;
+        line.RemoveAll(person => person.Birth.Number == null || !world.MayBeAlive(person, at) || world.HadTheirTurn(person.Id) || (order.OnlyDynasty != null && person.LineageId != order.OnlyDynasty));
+        return world.Settings.Law.NamesAnHeir ? line : InOrderOfTheBook(world.Book, line);
     }
 
     /// <summary>
@@ -69,17 +72,15 @@ internal static class LineHeirs
     /// <returns>A new list.</returns>
     public static List<Character> GrownUps(LineWorld world, IReadOnlyCollection<Character> people, double at)
     {
-        HashSet<string> wanted = new HashSet<string>(StringComparer.Ordinal);
-        foreach (Character person in people)
-        {
-            if (LifeSpan.AgeAt(person, at) >= world.Settings.GrownUpAge)
-            {
-                wanted.Add(person.Id);
-            }
-        }
+        List<Character> grownUps = people.Where(person => LifeSpan.AgeAt(person, at) >= world.Settings.GrownUpAge).ToList();
+        return InOrderOfTheBook(world.Book, grownUps);
+    }
 
+    private static List<Character> InOrderOfTheBook(CharacterBook book, List<Character> people)
+    {
+        HashSet<string> wanted = people.Select(person => person.Id).ToHashSet(StringComparer.Ordinal);
         List<Character> found = new List<Character>();
-        foreach (Character person in world.Book.Characters)
+        foreach (Character person in book.Characters)
         {
             if (wanted.Contains(person.Id))
             {

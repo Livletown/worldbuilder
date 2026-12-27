@@ -3,7 +3,8 @@
 // WHAT: which relatives to make around which people, and the result.
 //
 // HOW MANY: a couple gets as many children as the numbers say (children per couple),
-// those already on the map included. So a second run adds nobody to a full family.
+// those already on the map included. The number is drawn again at each run, so a
+// second run can add some more to a small family.
 
 using System;
 using System.Collections.Generic;

@@ -5,8 +5,9 @@
 // mother alive at it.
 //
 // WHICH DYNASTY A NEW PARENT BELONGS TO: the child's, for the parent whose
-// dynasty a child joins by the rule of the child's dynasty (Lineage.Rule);
-// the other one has none.
+// dynasty a child joins by the rule of the child's dynasty (Lineage.Rule). A
+// mother who marries into it may come from another one (SpouseChoices.cs). A new
+// father has none then: his other children would join his dynasty, not their brother's.
 //
 // ONE PARENT KNOWN: the other one is the known parent's husband or wife who could have had the
 // child, else a new one. For a child born out of wedlock the missing parent stays
@@ -75,8 +76,12 @@ internal sealed class ParentMaker
         double wedding = birth - world.Random.Between(1, Math.Max(1, world.Settings.FewYears));
         List<CharacterValue> values = MapSpouses.ValuesAt(world.Book, child, null, birth);
         Character father = AliveAt(world.Maker.MakeGrownUp(world.Book, Sex.Male, wedding, throughMother ? null : dynasty?.Id, values), birth);
-        Character mother = AliveAt(world.Maker.MakeGrownUp(world.Book, Sex.Female, wedding, throughMother ? dynasty?.Id : null, values), birth);
-        world.Add(new[] { father, mother }, PersonMaker.MakeMarriage(father, mother, wedding));
+        world.Add(new[] { father });
+        Character mother = throughMother
+            ? world.Maker.MakeGrownUp(world.Book, Sex.Female, wedding, dynasty!.Id, values)
+            : NewMother(father, wedding, values);
+        mother = NotTooOld(AliveAt(mother, birth), birth);
+        world.Add(new[] { mother }, PersonMaker.MakeMarriage(father, mother, wedding));
         world.Link(new ParentLink(child.Id, father.Id, mother.Id));
         return (father.Id, mother.Id);
     }
@@ -96,10 +101,20 @@ internal sealed class ParentMaker
             {
                 return Linked(child, spouse!.Id, missingIsMother);
             }
+
+            // Still married to someone else then: a second husband or wife at the same time would be wrong.
+            bool weddingBefore = !(marriage.Married.Number > birth);
+            double? over = marriage.Divorced.Number ?? spouse?.Death.Number;
+            if (weddingBefore && !(over < birth))
+            {
+                world.AddNote(known.ShownName + " was married to " + (spouse?.ShownName ?? "someone") + ", who cannot be the other parent of " + child.ShownName
+                    + " by the years written: check them.");
+                return null;
+            }
         }
 
         double earliest = known.Birth.Number!.Value + numbers.MarriageAgeMin;
-        double wedding = Math.Max(birth - world.Random.Between(1, Math.Max(1, world.Settings.FewYears)), earliest);
+        double wedding = Math.Max(birth - world.Random.Between(1, Math.Max(1, world.Settings.FewYears)), Math.Max(earliest, FreeFrom(known, birth)));
         if (wedding > birth)
         {
             return null;  // the known parent was a child: nothing sound can be made
@@ -107,9 +122,66 @@ internal sealed class ParentMaker
 
         Sex sex = missingIsMother ? Sex.Female : Sex.Male;
         List<CharacterValue> values = MapSpouses.ValuesAt(world.Book, known, null, wedding);
-        Character made = AliveAt(world.Maker.MakeGrownUp(world.Book, sex, wedding, null, values), birth);
+        Character made = missingIsMother && known.LineageId != null && known.LineageId == child.LineageId
+            ? NewMother(known, wedding, values)
+            : world.Maker.MakeGrownUp(world.Book, sex, wedding, child.LineageId == known.LineageId ? null : child.LineageId, values);
+        made = AliveAt(made, birth);
+        made = missingIsMother ? NotTooOld(made, birth) : made;
+        double? next = NextWedding(known, birth);
+        if (made.Death.Number > next)
+        {
+            made = made with { Death = new CharacterDate(next.Value, "") };  // the known parent married again on the map
+        }
+
         world.Add(new[] { made }, PersonMaker.MakeMarriage(known, made, wedding));
         return Linked(child, made.Id, missingIsMother);
+    }
+
+    // A new mother, from another dynasty when the choices say so.
+    private Character NewMother(Character father, double wedding, IReadOnlyList<CharacterValue> values)
+    {
+        SpouseDynasties dynasties = world.Spouses.Dynasties;
+        SpouseOrigin origin = father.LineageId != null && dynasties.IsWanted(world.Random)
+            ? dynasties.Choose(world.Book, father, wedding, world.Random)
+            : SpouseOrigin.Nowhere;
+        if (origin.Made != null)
+        {
+            world.Add(origin.Made);
+        }
+
+        world.AddNote(origin.Note);
+        return world.Maker.MakeGrownUp(world.Book, Sex.Female, wedding, origin.DynastyId, origin.Values ?? values);
+    }
+
+    private Character NotTooOld(Character mother, double childBirth)
+    {
+        double earliest = childBirth - numbers.LastChildAge;
+        return mother.Birth.Number < earliest ? mother with { Birth = new CharacterDate(earliest, "") } : mother;
+    }
+
+    // The year after the end of the last marriage before a number.
+    private double FreeFrom(Character person, double before)
+    {
+        double free = double.NegativeInfinity;
+        foreach (Marriage marriage in world.Book.MarriagesOf(person.Id))
+        {
+            double? over = marriage.Divorced.Number ?? world.Book.Find(marriage.OtherThan(person.Id))?.Death.Number;
+            free = over < before ? Math.Max(free, over.Value) : free;
+        }
+
+        return free;
+    }
+
+    private double? NextWedding(Character person, double after)
+    {
+        double? next = null;
+        foreach (Marriage marriage in world.Book.MarriagesOf(person.Id))
+        {
+            double? wedding = marriage.Married.Number;
+            next = wedding > after && !(wedding >= next) ? wedding : next;
+        }
+
+        return next;
     }
 
     private string Linked(Character child, string parentId, bool isMother)

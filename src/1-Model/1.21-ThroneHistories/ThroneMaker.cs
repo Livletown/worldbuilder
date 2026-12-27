@@ -11,6 +11,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Generators;
@@ -41,7 +42,12 @@ public static class ThroneMaker
         waiting.Sort((a, b) => a.Year.CompareTo(b.Year));
         LineSettings settings = request.Settings with { Numbers = request.Settings.Numbers.Checked() };
         CharacterBook book = StartBook(request);
-        ThroneState state = new ThroneState(new LineWorld(book, settings, new SeededRandom(request.Seed)) { LastYear = plan.Until });
+        ThroneState state = new ThroneState(new LineWorld(request.Book, book, settings, new SeededRandom(request.Seed))
+        {
+            LastYear = plan.Until,
+            Stop = stop,
+            Reserved = ReservedPeople(plan),
+        });
         int stretch = 0;
         while (true)
         {
@@ -165,10 +171,22 @@ public static class ThroneMaker
 
         if (request.Settings.Law.Rule == SuccessionRule.ElectedFromEveryone)
         {
-            people.AddRange(System.Linq.Enumerable.Select(request.Book.Characters, person => person.Id));
+            people.AddRange(request.Book.Characters.Select(person => person.Id));
         }
 
         return SmallBook.Of(request.Book, people, office);
+    }
+
+    // Those who take the throne in an event: a ruler must not marry them before.
+    private static List<string> ReservedPeople(ThronePlan plan)
+    {
+        List<string> reserved = plan.Events.Where(one => one.TakerPersonId != null).Select(one => one.TakerPersonId!).ToList();
+        if (plan.FirstPersonId != null)
+        {
+            reserved.Add(plan.FirstPersonId);
+        }
+
+        return reserved;
     }
 
     private static ThroneHistory Finish(ThroneRequest request, ThroneState state)

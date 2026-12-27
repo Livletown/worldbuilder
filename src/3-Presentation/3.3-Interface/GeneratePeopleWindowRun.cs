@@ -36,6 +36,7 @@ public sealed partial class GeneratePeopleWindow
     private CancellationTokenSource? running;
     private bool again;               // the choices changed during the work: begin again after it
     private string? firstPersonKept;
+    private bool wasKept;
 
     /// <summary>The work under way, or the last one (tests wait for it).</summary>
     internal Task Work { get; private set; } = Task.CompletedTask;
@@ -76,13 +77,19 @@ public sealed partial class GeneratePeopleWindow
             return Say(problem ?? "");
         }
 
+        SpouseChoices? spouseChoices = spouses.Read(out problem);
+        if (spouseChoices == null)
+        {
+            return Say(problem ?? "");
+        }
+
         if (!long.TryParse(typed, NumberStyles.Integer, CultureInfo.InvariantCulture, out long seed))
         {
             return Say("The seed must be a whole number, for example 1234.");
         }
 
         bookUsed = session.Editor.Characters;
-        PeopleWork? work = maker.Read(new SharedChoices(lives, (labelBox.Text ?? "").Trim()), seed, out problem);
+        PeopleWork? work = maker.Read(new SharedChoices(lives, (labelBox.Text ?? "").Trim(), spouseChoices), seed, out problem);
         if (work == null)
         {
             StopWork();
@@ -121,6 +128,7 @@ public sealed partial class GeneratePeopleWindow
         Say(message);
         if (result.WasDone)
         {
+            wasKept = true;
             firstPersonKept = made.FirstPersonId ?? (people > 0 ? made.Additions.People[0].Id : null);
             Close();
         }
@@ -156,9 +164,9 @@ public sealed partial class GeneratePeopleWindow
             return;
         }
 
-        if (stop.IsCancellationRequested)
+        if (stop.IsCancellationRequested || asked != maker || typing.IsEnabled)
         {
-            return;
+            return;  // other choices were made at the end of the work: their people come after the pause
         }
 
         if (result != null)

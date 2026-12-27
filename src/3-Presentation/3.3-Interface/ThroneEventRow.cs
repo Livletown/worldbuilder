@@ -116,7 +116,7 @@ internal sealed class ThroneEventRow : Border
                 EmptyUntil = KindNow == ThroneEventKind.Interregnum && TypedYear.TryRead(emptyBox, out double again) ? again : null,
                 RulerLives = KindNow == ThroneEventKind.Coup && rulerBox.SelectedIndex == 1,
                 Fate = Fates[Math.Max(0, fateBox.SelectedIndex)],
-                FateYear = TypedYear.TryRead(fateYearBox, out double end) ? end : null,
+                FateYear = TypedYear.ReadOptional(fateYearBox),
             };
         }
     }

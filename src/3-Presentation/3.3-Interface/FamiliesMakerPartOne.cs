@@ -64,7 +64,8 @@ internal sealed partial class FamiliesMakerPart
         {
             FounderBirthIfUnknown = request.AncestorBirthIfUnknown,
             ShownNumber = shown,
-            SpouseLineageId = request.SpouseLineageId,
+            Spouses = request.Spouses,
+            Label = request.Label,
             FamilyIds = request.MapFamilyIds,
             FamiliesPercent = request.MapFamiliesPercent,
             AvoidedKinship = request.AvoidedKinship,

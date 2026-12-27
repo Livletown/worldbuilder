@@ -4,7 +4,7 @@
 // everything stands.
 //   ┌ What do you start from?  [A throne] [Houses] [People] ┐
 //   │ Make [...]              │                             │
-//   │ part | part | Lives | Names │   the picture           │
+//   │ part|part|Spouses|Lives|Names │   the picture         │
 //   │ the boxes of the part   │                             │
 //   ├─────────────────────────┤                             │
 //   │ Seed [   ] Generate  Try again                        │
@@ -127,6 +127,8 @@ public sealed partial class GeneratePeopleWindow
             parts.Add(name, Released(content));
         }
 
+        spouses.OfferPeopleOfTheMap(maker is not FamiliesMakerPart);
+        parts.Add("Spouses", spouses);
         numbers.ShowGenerations(maker is FamiliesMakerPart);
         parts.Add("Lives", numbers);
         parts.Add("Names", LineageNumbersPanel.Line("Title of new dynasties", labelBox, "The word before their names, such as House."), nameLists);
@@ -137,7 +139,7 @@ public sealed partial class GeneratePeopleWindow
 
     private void ReleaseShared()
     {
-        Released(new Control[] { numbers, labelBox, nameLists });
+        Released(new Control[] { spouses, numbers, labelBox, nameLists });
     }
 
     // Takes controls out of the panel they were shown in: a control can only be in one.

@@ -2,7 +2,7 @@
 //
 // WHAT: the words for the kinds of events and their answers, for the window
 // and for the messages. In the model, so that the tests and the checks
-// (EventCheck.cs) name an event as the user reads it.
+// (ThroneCheck.cs) name an event as the user reads it.
 
 using Worldbuilder.Model.Characters;
 

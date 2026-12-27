@@ -45,16 +45,18 @@ public sealed class GeneratedFamily
     /// <param name="people">The new people with their slots, parents before children.</param>
     /// <param name="joined">The map's own characters who marry into the family, with their slots.</param>
     /// <param name="marriages">The new marriages with the slot of the descendant who married ("" for the founder).</param>
+    /// <param name="lineages">The new lineages of some of the spouses.</param>
     /// <param name="preview">The map's characters with the new people and marriages added, for the preview.</param>
     /// <param name="note">A remark for the user, or "" (for example "Stopped at 5,000 people").</param>
     public GeneratedFamily(long seed, LineageSettings settings, string founderId,
         IReadOnlyList<(string Slot, Character Person)> people, IReadOnlyList<(string Slot, Character Person)> joined,
-        IReadOnlyList<(string Slot, Marriage Marriage)> marriages,
+        IReadOnlyList<(string Slot, Marriage Marriage)> marriages, IReadOnlyList<Lineage> lineages,
         CharacterBook preview, string note)
     {
         ArgumentNullException.ThrowIfNull(people);
         ArgumentNullException.ThrowIfNull(joined);
         ArgumentNullException.ThrowIfNull(marriages);
+        Lineages = lineages ?? throw new ArgumentNullException(nameof(lineages));
         Seed = seed;
         Settings = settings ?? throw new ArgumentNullException(nameof(settings));
         FounderId = founderId ?? throw new ArgumentNullException(nameof(founderId));
@@ -108,6 +110,9 @@ public sealed class GeneratedFamily
 
     /// <summary>The new marriages.</summary>
     public IReadOnlyList<Marriage> Marriages { get; }
+
+    /// <summary>The new lineages that some of the spouses come from.</summary>
+    public IReadOnlyList<Lineage> Lineages { get; }
 
     /// <summary>The map's characters with the new ones added: what the preview shows.</summary>
     public CharacterBook Preview { get; }

@@ -37,6 +37,15 @@ public sealed record LineSettings(LineageSettings Numbers, NameLibrary Names, Na
     /// <summary>The word in front of the name of a new dynasty, for example "House" ("" for none).</summary>
     public string HouseLabel { get; init; } = "House";
 
+    /// <summary>Whether husbands and wives come from a dynasty, and which one.</summary>
+    public SpouseChoices Spouses { get; init; } = SpouseChoices.WithoutDynasty;
+
+    /// <summary>How new dynasties are named, and whose dynasty their children join: the mother's where women come first.</summary>
+    internal DynastyNaming Naming
+    {
+        get { return new DynastyNaming(Names, PickedList, HouseLabel, PreferredSex == Sex.Female ? LineageRule.Mother : LineageRule.Father); }
+    }
+
     /// <summary>The age from which an heir is a grown-up: the youngest marriage age, or the law's own age when it is higher.</summary>
     public int GrownUpAge
     {
