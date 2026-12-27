@@ -2,8 +2,8 @@
 //
 // WHAT: the "Characters" window (format 1.13), opened by Map > Characters...
 // On the left, every character, in the list common to all objects
-// (ObjectBrowser, subset 3.5): search, folders, groups, a filter by family,
-// tag, date and attributes (ObjectFilterPanel.cs); under it, a box to add a new one. Several people can be selected at once: the right side then says
+// (ObjectBrowser, subset 3.5): search, folders, groups, a filter by dynasty,
+// tag, date, age and attributes (ObjectFilterPanel.cs); under it, a box to add a new one. Several people can be selected at once: the right side then says
 // who, and removes them all (CharactersWindowSelection.cs). On the right, the selected character:
 //   - name, sex, birth and death (a number on the history's scale, plus
 //     an optional text such as "c. 1032"), "born out of wedlock", notes,

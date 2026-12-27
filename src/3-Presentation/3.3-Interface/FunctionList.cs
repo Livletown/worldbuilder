@@ -168,7 +168,7 @@ public sealed class FunctionFilterSubject : IFilterSubject
     }
 
     /// <inheritdoc />
-    public bool HasFamilies => false;
+    public bool ArePeople => false;
 
     /// <inheritdoc />
     public string DateLabel => "Held";
