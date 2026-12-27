@@ -42,7 +42,7 @@ Children who join an existing dynasty take its culture and other values.
 
 Above the preview, the last generation is counted: how many of its people descend from all the families, and from how many on average.
 
-**To share more ancestors**: more children per couple and more generations (**Lives**). A marriage between two families makes one couple out of two children, so small families run out of people to marry. This is why several ancestors start with 3 to 6 children and 5 generations.
+To share more ancestors, choose more children per couple and more generations (**Lives**). A marriage between two families makes one couple out of two children, so small families run out of people to marry. This is why the boxes start at 3 to 6 children and 5 generations when there are several ancestors.
 
 ## Lives: how people live
 
