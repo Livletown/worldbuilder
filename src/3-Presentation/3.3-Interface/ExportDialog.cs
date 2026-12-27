@@ -86,8 +86,8 @@ public sealed class ExportDialog : Window
         content.Children.Add(Heading("Style"));
         content.Children.Add(screenStyleButton);
         content.Children.Add(InfoButton.Beside(oldStyleButton, "The colours of the map mode on parchment, with a frame, coasts, rivers and towns in ink, and old letters. "
-            + "When the Cartography layer is shown, your drawings and its look are kept. Your map is not changed."));
-        oldStylePanel.Children.Add(MakeTitleRow());
+            + "When the Cartography layer is shown, your drawings and its look are kept, on parchment. Your map is not changed."));
+        oldStylePanel.Children.Add(InfoButton.Beside(MakeTitleRow(), "Written in an ornate frame. Not added when you drew a title frame yourself."));
         oldStylePanel.Children.Add(InfoButton.Beside(seaCheck, "Placed where the sea is free. Not added when you drew ships or sea monsters yourself."));
         content.Children.Add(oldStylePanel);
         content.Children.Add(Heading("Size and area"));

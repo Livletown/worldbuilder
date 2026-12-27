@@ -81,6 +81,9 @@ public sealed class ExportScene
     /// <summary>The sheet of a picture in the cartographer style, or null for a picture as on screen (CartographerPicture.cs).</summary>
     public SheetPlan? Plan { get; init; }
 
+    /// <summary>The title drawn over everything (cartographer style), or null for none.</summary>
+    public PictureTitle? Title { get; init; }
+
     /// <summary>The colour of provinces without a value.</summary>
     public Color NoValueColour { get; init; } = AttributeColouring.NoValueColour;
 

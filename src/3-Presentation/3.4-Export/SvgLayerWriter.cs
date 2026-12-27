@@ -166,7 +166,9 @@ public static class SvgLayerWriter
             .Append(SvgMapWriter.FontFamilies).Append("\">\n");
         if (settings.ShowCities && !inkFeatures)
         {
+            svg.Append("<g").Append(cartography?.ScreenClipField).Append(">\n");
             WriteCities(svg, scene, settings, layout, fields, book, colouring as ICityColouring);
+            svg.Append("</g>\n");
         }
 
         if (settings.ShowLegend)

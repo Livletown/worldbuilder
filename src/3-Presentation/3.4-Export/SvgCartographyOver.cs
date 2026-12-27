@@ -64,6 +64,17 @@ internal sealed partial class SvgCartographyWriter
         svg.Append("</g>\n");
     }
 
+    /// <summary>Writes the title in a layer of its own, over every date.</summary>
+    /// <param name="title">The title.</param>
+    public void WriteTitle(PictureTitle title)
+    {
+        svg.Append("<g inkscape:groupmode=\"layer\" id=\"wb-title-layer\" inkscape:label=\"Title\" transform=\"")
+            .Append(SvgMapWriter.MapTransform(layout)).Append("\">\n");
+        WriteSymbols(new[] { title.Frame });
+        WriteText(title.Words);
+        svg.Append("</g>\n");
+    }
+
     private void WriteDrawings()
     {
         foreach (DrawnLine line in sheet.Lines)
@@ -214,12 +225,17 @@ internal sealed partial class SvgCartographyWriter
     }
 
     // The fonts the texts use, inside the file (their free licence, the OFL, allows it).
-    private void WriteFonts(bool legendShown, bool namesShown)
+    private void WriteFonts(bool legendShown, bool namesShown, PictureTitle? title)
     {
         HashSet<LetterStyle> used = new HashSet<LetterStyle>();
         if (legendShown)
         {
             used.Add(LetterStyle.Roman);  // LegendStyle.cs
+        }
+
+        if (title != null)
+        {
+            used.Add(title.Words.Style);
         }
 
         if (namesShown)

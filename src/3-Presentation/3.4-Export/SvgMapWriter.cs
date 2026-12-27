@@ -81,7 +81,7 @@ public static class SvgMapWriter
         svg.Append("<rect width=\"").Append(layout.Width).Append("\" height=\"").Append(layout.Height)
             .Append("\" fill=\"").Append(SvgText.Colour(MapPainter.BackgroundColour)).Append("\"/>\n");
         SvgCartographyWriter? cartography = sheet == null ? null : new SvgCartographyWriter(svg, sheet, layout, decimals, scene.OwnPictures);
-        cartography?.WriteUnder(settings.ShowLegend, settings.CartographerStyle && scene.Look.ShowNames);
+        cartography?.WriteUnder(settings.ShowLegend, settings.CartographerStyle && (scene.Look.ShowNames || scene.Look.Substates.Shown), scene.Title);
         if (settings.CartographerStyle)
         {
             AgedEdges.Write(svg, layout);
@@ -94,6 +94,11 @@ public static class SvgMapWriter
         {
             bool visible = dates[i] == shownDateId;
             SvgLayerWriter.WriteLayer(svg, scene, settings, layout, provinceIds, fields, dates[i], i, visible, cartography);
+        }
+
+        if (scene.Title != null)
+        {
+            cartography?.WriteTitle(scene.Title);
         }
 
         svg.Append("</svg>\n");

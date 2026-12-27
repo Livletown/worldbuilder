@@ -7,6 +7,7 @@
 // WHY: the project owner's request of 27 December 2026.
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -69,9 +70,8 @@ public sealed class CartographerExportTests
     {
         ExportScene scene = new ExportTestMap().Scene();
         ExportScene prepared = CartographerPicture.Prepare(scene, Old, null);
-        DrawnText title = Assert.Single(prepared.Cartography.Drawings.OfType<DrawnText>());
-        Assert.Equal("Armorica", title.Text);
-        Assert.True(title.Box.MaxY < 0, "the map starts at 0");
+        Assert.Equal("Armorica", prepared.Title!.Words.Text);
+        Assert.True(prepared.Title.Words.Box.MaxY < 0, "the map starts at 0");
         Assert.Contains(prepared.Cartography.Drawings.OfType<DrawnSymbol>(), symbol => symbol.Kind == "compass");
 
         CartographySheet sheet = prepared.CartographyAt(Old, null)!;
@@ -84,6 +84,7 @@ public sealed class CartographerExportTests
 
         ExportScene bare = CartographerPicture.Prepare(scene, Old with { Title = " ", SeaDecorations = false }, null);
         Assert.Empty(bare.Cartography.Drawings);
+        Assert.Null(bare.Title);
     }
 
     [AvaloniaFact]
@@ -130,9 +131,105 @@ public sealed class CartographerExportTests
         XDocument.Parse(svg);
         Assert.Contains("wb-aged", svg);
         Assert.Contains("Armorica &amp; &lt;Co&gt;", svg);
-        Assert.Contains("clip-path=\"url(#wb-inner)\" opacity", svg.Replace("\" opacity=\"0.62\" clip-path=\"url(#wb-inner)\"", "\" clip-path=\"url(#wb-inner)\" opacity"));
+        Assert.Contains(" opacity=\"0.62\" clip-path=\"url(#wb-inner)\"", svg);  // the pale map, cut at the frame
         Assert.DoesNotContain("avares:", svg);
         Assert.DoesNotContain("wb-aged", SvgMapWriter.Write(scene, Old with { CartographerStyle = false }, null));
+    }
+
+    [AvaloniaFact]
+    public void Every_date_has_the_title_over_it_and_no_ship_under_its_legend()
+    {
+        ExportScene scene = new ExportTestMap().Scene();
+        ExportSettings settings = Old with { Format = ExportFormat.Svg, AllDates = true };
+        string svg = SvgMapWriter.Write(scene, settings, null);
+        Assert.True(svg.IndexOf("wb-title-layer", StringComparison.Ordinal) > svg.LastIndexOf("wb-legend", StringComparison.Ordinal));
+        ExportScene prepared = CartographerPicture.Prepare(scene, settings, null);
+        CartographySheet sheet = prepared.CartographyAt(settings, null)!;
+        ExportLayout layout = ExportLayout.For(prepared, settings, sheet);
+        foreach (string? date in prepared.AllDateIds())
+        {
+            LegendLayout legend = prepared.LegendIn(layout, sheet.Look, sheet.Inner, date);
+            Position corner = layout.Viewport.ToMap(new Position(legend.BoxX, legend.BoxY));
+            Position opposite = layout.Viewport.ToMap(new Position(legend.BoxX + legend.BoxWidth, legend.BoxY + legend.BoxHeight));
+            BoundingBox box = new BoundingBox(corner.X, corner.Y, opposite.X, opposite.Y);
+            Assert.DoesNotContain(prepared.Cartography.Drawings, drawing => drawing.Box.Touches(box));
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_user_s_waves_do_not_prevent_ships_but_a_drawn_title_prevents_another()
+    {
+        CartographyLook look = CartographyLook.Default with { Shown = true };
+        DrawnSymbol waves = new DrawnSymbol("dr-1", "waves", new Position(-30, 100), 10, 0, false, ExtraFields.None);
+        DrawnSymbol title = new DrawnSymbol("dr-2", "title", new Position(200, -60), 100, 0, false, ExtraFields.None);
+        ExportScene prepared = CartographerPicture.Prepare(SceneWith(new CartographyBook(look, new[] { waves, title })), Old, null);
+        Assert.True(prepared.Cartography.Drawings.Count > 2);
+        Assert.Null(prepared.Title);
+    }
+
+    [AvaloniaFact]
+    public void The_grid_knows_land_lakes_and_islands()
+    {
+        LandGrid grid = new LandGrid(new[] { Square(0, 100), Square(20, 80), Square(40, 60) }, new BoundingBox(-50, -50, 150, 150), 1);
+        Assert.True(grid.IsLand(new Position(10, 50)));
+        Assert.False(grid.IsLand(new Position(30, 50)), "a lake");
+        Assert.True(grid.IsLand(new Position(50, 50)), "an island in the lake");
+        Assert.False(grid.IsLand(new Position(-10, 50)));
+        Assert.False(grid.IsLand(new Position(500, 50)), "outside the grid");
+    }
+
+    [AvaloniaFact]
+    public void Odd_maps_can_be_exported()
+    {
+        MapEditor empty = new MapEditor(new ProvinceMap());
+        MapEditor one = new MapEditor(GridMap.Build(1, 1));
+        MapEditor flat = new MapEditor(GridMap.Build(40, 1));
+        foreach (MapEditor editor in new[] { empty, one, flat })
+        {
+            ExportScene scene = new ExportScene(editor.Map, new ProvinceShapes(editor.Map), editor.Features, editor.Timed, null, null);
+            Assert.NotEmpty(PngMapPainter.Export(scene, Old, null));
+            XDocument.Parse(SvgMapWriter.Write(scene, Old with { Area = new BoundingBox(5000, 5000, 6000, 5010) }, null));
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_detailed_ocean_and_a_small_part_take_seconds()
+    {
+        using IDisposable speedLock = SpeedTestLock.Take();
+
+        // One island with a wild coast of 40,000 points.
+        List<Position> coast = new List<Position>();
+        for (int i = 0; i < 40000; i++)
+        {
+            double angle = 2 * Math.PI * i / 40000;
+            double reach = 1000 + (60 * Math.Sin(angle * 90)) + (6 * Math.Sin(angle * 2500));
+            coast.Add(new Position(reach * Math.Cos(angle), reach * Math.Sin(angle)));
+        }
+
+        // The coast is two borders between two points, half and half.
+        MapPoint[] ends = { new MapPoint("pt-1", coast[0]), new MapPoint("pt-2", coast[20000]) };
+        Border[] borders =
+        {
+            new Border("bd-1", "pt-1", "pt-2", coast.GetRange(1, 19999)),
+            new Border("bd-2", "pt-2", "pt-1", coast.GetRange(20001, 19999)),
+        };
+        ProvinceRing ring = new ProvinceRing(new[] { new BorderStep("bd-1", false), new BorderStep("bd-2", false) });
+        ProvinceMap map = new ProvinceMap(ends, borders, new[] { new Province("pv-1", "Island", new[] { ring }) });
+        MapEditor editor = new MapEditor(map);
+        ExportScene scene = new ExportScene(map, new ProvinceShapes(map), editor.Features, editor.Timed, null, null);
+        Stopwatch watch = Stopwatch.StartNew();
+        PngMapPainter.Export(scene, Old, null);
+        double whole = watch.Elapsed.TotalSeconds;
+        watch.Restart();
+        byte[] part = SvgMapWriter.Export(scene, Old with { Area = new BoundingBox(980, -20, 1020, 20) }, null);
+        TestContext.Current.SendDiagnosticMessage("Coast of 40,000 points: whole " + whole + " s; small part " + watch.Elapsed.TotalSeconds + " s, " + (part.Length / 1e6) + " MB");
+        Assert.InRange(whole, 0, 30);
+        Assert.InRange(watch.Elapsed.TotalSeconds, 0, 30);
+    }
+
+    private static List<Position> Square(double low, double high)
+    {
+        return new List<Position> { new Position(low, low), new Position(high, low), new Position(high, high), new Position(low, high) };
     }
 
     [AvaloniaFact]
@@ -170,7 +267,7 @@ public sealed class CartographerExportTests
             string folder = Path.Combine(MapImages.RepositoryFolder(), "artifacts", "visual-tests");
             File.WriteAllBytes(Path.Combine(folder, name + ".svg"), SvgMapWriter.Export(scene, settings with { Format = ExportFormat.Svg, AllDates = false }, editor.ShownDateId));
             BoundingBox part = new BoundingBox(400, 300, 900, 650);
-            using (RenderTargetBitmap picture = PngMapPainter.Paint(scene, settings with { Area = part, Title = "" }, editor.ShownDateId))
+            using (RenderTargetBitmap picture = PngMapPainter.Paint(scene, settings with { Area = part }, editor.ShownDateId))
             {
                 MapImages.Save(picture, name + "-part.png");
             }

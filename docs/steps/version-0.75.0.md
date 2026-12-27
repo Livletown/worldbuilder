@@ -16,7 +16,7 @@ or "Old map on parchment". The second gives, in PNG and in SVG:
 
 ## Where
 - `CartographerPicture.cs` (3.4) prepares a copy of the scene; `AgedEdges.cs`
-  browns the paper; `SheetPlan.cs` (1.15) fixes the size of the sheet.
+  browns the paper; `PictureTitle.cs` places the title; `LandGrid.cs` finds the sea; `SheetPlan.cs` (1.15) fixes the size of the sheet.
 - `ExportDialog.cs` (3.3): the choices. `MapExportConnector.cs` (4.1) hands them on.
 
 ## Why this way
@@ -27,7 +27,7 @@ that layer on in a copy, instead of drawing old maps a second time.
 - "As on screen" stays the first choice, even with the Cartographer theme.
 - A shown Cartography layer keeps its drawings, ink, coasts and strength; only the
   parchment is imposed, and a frame when there was none. A hidden layer stays hidden.
-- The ships are always at the same places for the same map.
+- The ships stay at the same places as long as the map, the settings and the legend do.
 
 ## What is not done
 - Towns drawn in ink do not hold the attribute values in an SVG (already so with
@@ -35,6 +35,13 @@ that layer on in a copy, instead of drawing old maps a second time.
 - Flags are not in exported pictures.
 - The colours of the legend are stronger than those of the map, which are paler.
 - In Inkscape the old letters show only if the fonts are installed on the computer.
+
+## Review
+A separate review read the change without knowing its reasons: 14 remarks, all
+dealt with. The main ones: towns and names could be drawn over the title; a typed
+title was replaced after saving under a new name; ships could lie under the legend
+of another date; a very detailed coast could freeze the window (now about 2 seconds
+for 40,000 points, measured).
 
 ## What to try in the app
 1. File > Demo map, then Ctrl+E, "Old map on parchment", a title, Export.

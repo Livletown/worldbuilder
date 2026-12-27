@@ -32,8 +32,9 @@ public sealed partial class MainWindow
     private readonly IMapExport? exporter;
     private ExportChoices lastExportChoices = ExportChoices.Default;
 
-    // The map file whose name was last suggested as the picture's title.
-    private string? titleSuggestedFor;
+    // The title last suggested, and the open map it was for.
+    private string suggestedTitle = "";
+    private EditingSession? titleSession;
 
     /// <summary>
     /// Exports the shown map mode and date to a file, without any window (the button's work after the questions; also used by tests).
@@ -91,6 +92,19 @@ public sealed partial class MainWindow
         }
     }
 
+    // Offers the map's name as the picture's title. A title the user typed is kept as long as the same map is open.
+    private void SuggestTitle()
+    {
+        bool untouched = lastExportChoices.Title == suggestedTitle;
+        if (session != titleSession || untouched)
+        {
+            string name = currentPath == null ? "" : ExportNames.MapName(currentPath);
+            suggestedTitle = name.Length > ExportChoices.LongestTitle ? name.Substring(0, ExportChoices.LongestTitle).Trim() : name;
+            titleSession = session;
+            lastExportChoices = lastExportChoices with { Title = suggestedTitle };
+        }
+    }
+
     // The Export window, then the save window, then the export.
     private async Task ExportWithQuestionsAsync()
     {
@@ -103,13 +117,7 @@ public sealed partial class MainWindow
         string modeName = ShownModeName();
         string dateLabel = ShownDateLabel();
         string whatIsShown = "Map mode: " + modeName + "." + (dateLabel.Length > 0 ? " Date: " + dateLabel + "." : "");
-        if (currentPath != titleSuggestedFor)
-        {
-            // Another map: its name takes the place of the last title. The user can change or empty it.
-            titleSuggestedFor = currentPath;
-            lastExportChoices = lastExportChoices with { Title = currentPath == null ? "" : ExportNames.MapName(currentPath) };
-        }
-
+        SuggestTitle();
         ExportChoices? choices = await ExportDialog.AskAsync(this, lastExportChoices, whatIsShown);
         if (choices == null)
         {

@@ -20,6 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -76,6 +77,12 @@ internal sealed partial class SvgCartographyWriter
         get { return sheet.Plan != null && sheet.Look.Frame != FrameChoice.None ? " clip-path=\"url(#wb-inner)\"" : ""; }
     }
 
+    /// <summary>The same, for a group written in the pixels of the pretend screen (cities as squares).</summary>
+    public string ScreenClipField
+    {
+        get { return ClipField.Replace("wb-inner", "wb-inner-screen", StringComparison.Ordinal); }
+    }
+
     // The thinnest line, in map units: as on screen.
     private double Finest
     {
@@ -85,9 +92,10 @@ internal sealed partial class SvgCartographyWriter
     /// <summary>Writes the layer under the map: paper, sea, land, frame.</summary>
     /// <param name="legendShown">True when the picture has a legend, which needs a font too.</param>
     /// <param name="namesShown">True when the names of regions are written in the old letters.</param>
-    public void WriteUnder(bool legendShown, bool namesShown)
+    /// <param name="title">The title written at the end (WriteTitle), which needs its font; or null.</param>
+    public void WriteUnder(bool legendShown, bool namesShown, PictureTitle? title)
     {
-        WriteFonts(legendShown, namesShown);
+        WriteFonts(legendShown, namesShown, title);
         WritePaper();
         svg.Append("<g inkscape:groupmode=\"layer\" id=\"wb-paper-layer\" inkscape:label=\"Paper\" transform=\"")
             .Append(SvgMapWriter.MapTransform(layout)).Append("\">\n");
@@ -100,10 +108,14 @@ internal sealed partial class SvgCartographyWriter
             if (framed)
             {
                 svg.Append("<clipPath id=\"wb-inner\"><rect ").Append(BoxFields(inner)).Append("/></clipPath>\n");
+                Position corner = layout.Viewport.ToScreen(new Position(inner.MinX, inner.MinY));
+                Position opposite = layout.Viewport.ToScreen(new Position(inner.MaxX, inner.MaxY));
+                svg.Append("<clipPath id=\"wb-inner-screen\"><rect ").Append(BoxFields(new BoundingBox(corner.X, corner.Y, opposite.X, opposite.Y)))
+                    .Append("/></clipPath>\n");
                 svg.Append("<g clip-path=\"url(#wb-inner)\">\n");
             }
 
-            WriteSea();
+            WriteSea(all);
             svg.Append("<use xlink:href=\"#wb-land\" fill=\"url(#wb-paper)\" stroke=\"").Append(ink).Append("\" stroke-width=\"")
                 .Append(SvgText.Number6(Math.Max(sheet.Unit * CoastDrawings.CoastWidth, Finest))).Append("\"/>\n");
             if (framed)
@@ -117,7 +129,7 @@ internal sealed partial class SvgCartographyWriter
         svg.Append("</g>\n");
     }
 
-    private void WriteSea()
+    private void WriteSea(BoundingBox visible)
     {
         // The coastlines, used again for the ripples, the watercolour and the land.
         svg.Append("<defs><path id=\"wb-land\" fill-rule=\"evenodd\" stroke-linejoin=\"round\" d=\"");
@@ -142,7 +154,14 @@ internal sealed partial class SvgCartographyWriter
             }
         }
 
-        WriteStrokes(sheet.CoastStrokes, Finest * CartographyPainter.SeaLines);
+        // With a part of the map only, the coasts of the rest would make the file many times larger.
+        IReadOnlyList<InkStroke> coastStrokes = sheet.CoastStrokes;
+        if (sheet.Plan != null)
+        {
+            coastStrokes = coastStrokes.Where(stroke => BoundingBox.Around(stroke.Points).Touches(visible)).ToList();
+        }
+
+        WriteStrokes(coastStrokes, Finest * CartographyPainter.SeaLines);
         WriteStrokes(sheet.WindLines, Finest * CartographyPainter.SeaLines);
         WriteSymbols(sheet.SeaWaves);
     }

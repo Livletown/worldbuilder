@@ -71,37 +71,11 @@ public static class PngMapPainter
             if (sheet == null)
             {
                 PaintMapAndFeatures(context, painter, scene, settings, layout);
+                painter.PaintNames(context, scene.Shapes, layout.Viewport, screen);
             }
             else
             {
-                // The same order as on screen: paper, the pale map, drawings, names.
-                CartographyPainter cartography = new CartographyPainter(sheet) { OwnPictures = scene.OwnPictures };
-                cartography.PaintUnder(context, layout.Viewport, screen);
-                if (settings.CartographerStyle)
-                {
-                    AgedEdges.Paint(context, screen);
-                }
-
-                painter.OnPaper = true;
-                using (ClipToFrame(context, sheet, layout))
-                using (context.PushOpacity(sheet.Look.MapStrength / 100))
-                {
-                    PaintMapAndFeatures(context, painter, scene, settings, layout);
-                }
-
-                using (ClipToFrame(context, sheet, layout))
-                {
-                    cartography.PaintOver(context, layout.Viewport, screen, colouring as ICityColouring, settings.ShowCityNames);
-                }
-            }
-
-            // Without the map's colours, its names go too, as on screen.
-            if (sheet == null || sheet.Look.MapStrength > 0)
-            {
-                using (ClipToFrame(context, sheet, layout))
-                {
-                    painter.PaintNames(context, scene.Shapes, layout.Viewport, screen);
-                }
+                PaintOnPaper(context, painter, scene, settings, layout, sheet);
             }
 
             if (settings.ShowLegend)
@@ -113,10 +87,44 @@ public static class PngMapPainter
         return picture;
     }
 
-    // On a sheet planned in advance the map may be larger than the frame: what sticks out is cut.
-    private static DrawingContext.PushedState? ClipToFrame(DrawingContext context, CartographySheet? sheet, ExportLayout layout)
+    // The map with the Cartography layer, in the same order as on screen: paper, the pale map, drawings, names.
+    private static void PaintOnPaper(DrawingContext context, MapPainter painter, ExportScene scene, ExportSettings settings, ExportLayout layout, CartographySheet sheet)
     {
-        if (sheet?.Plan == null || sheet.Look.Frame == FrameChoice.None)
+        Size screen = new Size(layout.ScreenPixelsWide, layout.ScreenPixelsHigh);
+        CartographyPainter cartography = new CartographyPainter(sheet) { OwnPictures = scene.OwnPictures };
+        cartography.PaintUnder(context, layout.Viewport, screen);
+        if (settings.CartographerStyle)
+        {
+            AgedEdges.Paint(context, screen);
+        }
+
+        painter.OnPaper = true;
+        using (ClipToFrame(context, sheet, layout))
+        {
+            using (context.PushOpacity(sheet.Look.MapStrength / 100))
+            {
+                PaintMapAndFeatures(context, painter, scene, settings, layout);
+            }
+
+            cartography.PaintOver(context, layout.Viewport, screen, painter.Colouring as ICityColouring, settings.ShowCityNames);
+
+            // Without the map's colours, its names go too, as on screen.
+            if (sheet.Look.MapStrength > 0)
+            {
+                painter.PaintNames(context, scene.Shapes, layout.Viewport, screen);
+            }
+        }
+
+        if (scene.Title != null)
+        {
+            cartography.PaintTitle(context, layout.Viewport, screen, scene.Title.Frame, scene.Title.Words);
+        }
+    }
+
+    // On a sheet planned in advance the map may be larger than the frame: what sticks out is cut.
+    private static DrawingContext.PushedState? ClipToFrame(DrawingContext context, CartographySheet sheet, ExportLayout layout)
+    {
+        if (sheet.Plan == null || sheet.Look.Frame == FrameChoice.None)
         {
             return null;
         }

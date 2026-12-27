@@ -73,6 +73,23 @@ public sealed partial class CartographyPainter
         }
     }
 
+    /// <summary>Paints the title of an exported picture, over everything else.</summary>
+    /// <param name="context">Where to draw; screen pixels.</param>
+    /// <param name="viewport">The current pan and zoom.</param>
+    /// <param name="size">The size of the drawing area in pixels.</param>
+    /// <param name="frame">The title's frame.</param>
+    /// <param name="words">The words inside it.</param>
+    public void PaintTitle(DrawingContext context, Viewport viewport, Size size, DrawnSymbol frame, DrawnText words)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(viewport);
+        using (context.PushTransform(MapToScreen(viewport)))
+        {
+            PaintSymbol(context, frame, viewport, viewport.VisibleMapBox(size.Width, size.Height));
+            PaintText(context, words, viewport);
+        }
+    }
+
     /// <summary>Paints one symbol, in map units (also used for the marks of the tool).</summary>
     /// <param name="context">Where to draw; map units.</param>
     /// <param name="symbol">The symbol.</param>
