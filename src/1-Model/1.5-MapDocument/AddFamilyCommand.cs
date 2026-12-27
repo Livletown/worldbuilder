@@ -32,7 +32,7 @@ public sealed class AddFamilyCommand : ICharacterCommand
     /// <param name="marriages">The new marriages (the list is copied).</param>
     /// <param name="name">The step's name, "Generate families" unless given.</param>
     /// <param name="lineages">The new lineages of these people (the list is copied), or null for none.</param>
-    /// <param name="founded">The dynasties founded by characters already in the map, who then belong to them (the list is copied), or null for none.</param>
+    /// <param name="founded">The dynasties founded by characters already in the map, who then belong to them with their descendants (the list is copied), or null for none.</param>
     public AddFamilyCommand(IEnumerable<Character> people, IEnumerable<Marriage> marriages, string name = "Generate families",
         IEnumerable<Lineage>? lineages = null, IEnumerable<FoundedDynasty>? founded = null)
     {

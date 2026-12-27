@@ -69,7 +69,7 @@ public sealed partial class GenerateFamiliesWindow
         };
         part.Add(add);
         part.Add(InfoButton.Beside(giveDynasty,
-            "An ancestor who has no dynasty, and whose husband or wife has none, founds a new one with a name from your name lists. Unticked, their descendants have no dynasty."));
+            "An ancestor who has no dynasty, and whose husband or wife has none, founds a new one with a name from your name lists. Their descendants already on the map join it too, except those who belong to a dynasty. Unticked, their descendants have no dynasty."));
         giveDynasty.IsCheckedChanged += (sender, e) =>
         {
             if (locked.Count > 0 && family != null)

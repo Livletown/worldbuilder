@@ -22,14 +22,15 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>The choices of the Next holder window (see the file header).</summary>
 public sealed partial class NextHolderWindow
 {
-    // The words of each choice, in the order of the enums SuccessionRule and SuccessionSexes.
-    private static readonly string[] RuleWords =
+    // The words of each choice, in the order of the enums SuccessionRule and
+    // SuccessionSexes; the Succession risks window uses them too.
+    internal static readonly string[] RuleWords =
     {
         "Eldest child", "Youngest child", "Closest relative", "Brothers and sisters first",
         "Eldest of the dynasty", "Elected in the dynasty", "Elected among everyone", "Someone new",
     };
 
-    private static readonly string[] SexWords = { "Men and women alike", "Men first", "Men only", "Women first", "Women only" };
+    internal static readonly string[] SexWords = { "Men and women alike", "Men first", "Men only", "Women first", "Women only" };
 
     private const string RuleHelp =
         "Eldest child: the eldest and their line, then the next child, then brothers and sisters, uncles and aunts, and so on.\n"

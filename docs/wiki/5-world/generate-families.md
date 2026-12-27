@@ -19,7 +19,7 @@ There is one window. The button you press in [Characters](characters.md) only de
 
 ![Three ancestors, whose descendants marry each other](../pictures/generate-ancestors.jpg)
 
-- **Ancestors from the map**: each one begins a family with their husband or wife, or finds one if they have none. **Add ancestor...** and **Remove** change the list. Two ancestors married to each other begin one family. Children they already have stay as they are.
+- **Ancestors from the map**: each one begins a family with their husband or wife, or finds one if they have none. **Add ancestor...** and **Remove** change the list. Two ancestors married to each other begin one family. Children they already have stay as they are, but follow into a dynasty founded here.
 - **Found a dynasty for those without one**: gives a name to the family of an ancestor who has no dynasty.
 - **New families (0 to 50)** and **First weddings in (year)**: families whose founders are made up, beside the ancestors' families.
 - **Children join the family of**: the father's or the mother's, in the new dynasties.

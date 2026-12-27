@@ -6,7 +6,7 @@
 //
 // It also gives a new dynasty to the couples that have none ("The Lords of
 // X" need a name to be told apart): FoundDynasties makes the lineages and a
-// book in which the ancestors belong to them (FoundedDynasty.cs in 1.9).
+// book in which the ancestors and their descendants belong to them (FoundedDynasty.cs in 1.9).
 // The map itself changes only with "Keep" (AddFamilyCommand, 1.5).
 
 using System;

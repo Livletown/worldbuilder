@@ -49,6 +49,7 @@ public static class ArchitectureTree
     public const string Cartography = "Worldbuilder.Model.Cartography";
     public const string InkDrawings = "Worldbuilder.Model.InkDrawings";
     public const string Examples = "Worldbuilder.Model.Examples";
+    public const string SuccessionRisks = "Worldbuilder.Model.SuccessionRisks";
     public const string FormatAndVersions = "Worldbuilder.Storage.FormatAndVersions";
     public const string FilesAndSaving = "Worldbuilder.Storage.FilesAndSaving";
     public const string OldFileUpgrades = "Worldbuilder.Storage.OldFileUpgrades";
@@ -65,7 +66,7 @@ public static class ArchitectureTree
     public const string Settings = "Worldbuilder.AppHost.Settings";
 #pragma warning restore CS1591
 
-    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings, Examples };
+    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings, Examples, SuccessionRisks };
     private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving, OldFileUpgrades };
     private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export, ObjectLists, Music, Look, Wiki };
 
@@ -136,6 +137,10 @@ public static class ArchitectureTree
         // 1.16 (the example world of File > Demo map) is made with the same
         // commands as the user's maps, so it uses all their subsets.
         new("1-Model/1.16-Examples", Examples, new[] { Geometry, Attributes, Time, MapDocument, Islands, Characters, Chronicle, Cartography, InkDrawings }),
+        // 1.17 (foreign inheritances and succession crises, 0.85.0) judges the
+        // lines of succession of 1.10 against the states at a date (1.3, 1.4).
+        // It changes nothing, so it needs no 1.5.
+        new("1-Model/1.17-SuccessionRisks", SuccessionRisks, new[] { Geometry, Attributes, Time, Characters, Generators }),
 
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),

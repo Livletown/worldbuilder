@@ -2,9 +2,11 @@
 //
 // WHAT: another part of the CharactersWindow class ("partial class"): the
 // selected character's lineage (format 1.14): the dynasty or house they
-// belong to, "Choose...", "None", and "By rule" (the lineage the father's
+// belong to, "Choose...", "None", and "From parents" (the lineage the father's
 // and mother's lineages and their rules give, LineageInheritance in
-// subset 1.9). Each button is one undo step.
+// subset 1.9). Each button is one undo step. The descendants of someone who
+// joins a dynasty follow, unless the list beside the buttons says otherwise
+// (DescendantsBox.cs).
 
 using System.Collections.Generic;
 using Avalonia;
@@ -19,7 +21,10 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>The lineage part of the Characters window (see the file header).</summary>
 public sealed partial class CharactersWindow
 {
-    // "Lineage: House Valois [Choose...] [None] [By rule]".
+    // Do the descendants follow? Kept while this window is open.
+    private DescendantsChoice descendantsChoice = DescendantsChoice.Follow;
+
+    // "Dynasty: House Valois [Choose...] [None] [From parents] [Descendants follow]".
     private Control MakeLineageLine(Character person)
     {
         WrapPanel line = new WrapPanel();
@@ -40,7 +45,7 @@ public sealed partial class CharactersWindow
             string? chosen = await CharacterChooserWindow.ChooseAsync(this, "Choose the dynasty of " + person.ShownName, LineageList.MakeChooser(session, person.LineageId));
             if (chosen != null)
             {
-                RunOnCurrent(person.Id, now => new ChangeCharacterCommand(now with { LineageId = chosen }, "Set dynasty"));
+                JoinDynasty(person.Id, chosen, "Set dynasty");
             }
         };
         line.Children.Add(choose);
@@ -59,16 +64,39 @@ public sealed partial class CharactersWindow
             Character? now = session.Editor.Characters.Find(person.Id);
             string? byRuleId = now == null ? null : LineageInheritance.LineageByRule(session.Editor.Characters, now,
                 FunctionRanks.StateLevelsOf(session.Editor.Attributes));
-            if (now != null && byRuleId == null && now.LineageId != null)
+            if (byRuleId == null)
             {
-                // A founder: the rule gives nothing, and quietly removing their lineage would surprise.
+                // Perhaps a founder: quietly removing their dynasty would surprise.
                 problemText.Text = "Neither parent has a dynasty.";
                 return;
             }
 
-            RunOnCurrent(person.Id, current => new ChangeCharacterCommand(current with { LineageId = byRuleId }, "Dynasty from parents"));
+            JoinDynasty(person.Id, byRuleId, "Dynasty from parents");
         };
         line.Children.Add(byRule);
+        if (HasChildren(person.Id))
+        {
+            line.Children.Add(new DescendantsBox(descendantsChoice, choice => descendantsChoice = choice) { Margin = new Thickness(6, 0, 0, 0) });
+        }
+
         return line;
+    }
+
+    private bool HasChildren(string characterId)
+    {
+        CharacterBook book = session.Editor.Characters;
+        return book.ChildrenOf(characterId, false).Count + book.ChildrenOf(characterId, true).Count > 0;
+    }
+
+    // One undo step; the message tells how many descendants followed.
+    private void JoinDynasty(string characterId, string lineageId, string stepName)
+    {
+        SaveTypedFields();
+        CharacterBook before = session.Editor.Characters;
+        Run(new JoinLineageCommand(characterId, lineageId, descendantsChoice, stepName));
+        if (lastProblem == null)
+        {
+            Tell(DescendantsBox.ResultWords(stepName, before, session.Editor.Characters, characterId));
+        }
     }
 }

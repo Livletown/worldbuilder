@@ -10,8 +10,10 @@
 //     any more and its branches forget it (CharacterBook.WithoutLineage);
 //   - FoundLineageCommand: "found a new lineage from these two" (spec 1.4):
 //     a new lineage whose older lineages are set, and the chosen
-//     characters moved into it, together.
-// A character's own lineage is changed with ChangeCharacterCommand.
+//     characters moved into it, together;
+//   - JoinLineageCommand: a character joins a lineage, and their descendants
+//     with them (DynastyFollowers in subset 1.9 says which).
+// A character leaves their lineage with ChangeCharacterCommand.
 // Every refusal says why in plain words, from LineageRules.
 
 using System;
@@ -164,5 +166,55 @@ public sealed class FoundLineageCommand : ICharacterCommand
         }
 
         return CharacterEdit.Try(() => book.WithFounded(lineage, memberIds));
+    }
+}
+
+/// <summary>A character joins a lineage, with their descendants. Example: <c>new JoinLineageCommand("ch-7", "ln-1", DescendantsChoice.Follow)</c>.</summary>
+public sealed class JoinLineageCommand : ICharacterCommand
+{
+    private readonly string characterId;
+    private readonly string lineageId;
+    private readonly DescendantsChoice descendants;
+
+    /// <summary>Creates the command.</summary>
+    /// <param name="characterId">The character who joins.</param>
+    /// <param name="lineageId">The lineage joined.</param>
+    /// <param name="descendants">Which of their descendants follow.</param>
+    /// <param name="name">The step's name, "Join dynasty" unless given.</param>
+    public JoinLineageCommand(string characterId, string lineageId, DescendantsChoice descendants, string name = "Join dynasty")
+    {
+        ArgumentException.ThrowIfNullOrEmpty(characterId);
+        ArgumentException.ThrowIfNullOrEmpty(lineageId);
+        ArgumentNullException.ThrowIfNull(name);
+        this.characterId = characterId;
+        this.lineageId = lineageId;
+        this.descendants = descendants;
+        Name = name;
+    }
+
+    /// <inheritdoc />
+    public string Name { get; }
+
+    /// <inheritdoc />
+    public CharacterEdit Apply(CharacterBook book)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        if (book.Find(characterId) == null)
+        {
+            return CharacterEdit.Refused("This character no longer exists.");
+        }
+
+        if (book.FindLineage(lineageId) == null)
+        {
+            return CharacterEdit.Refused("This dynasty no longer exists.");
+        }
+
+        List<string> members = DynastyFollowers.Of(book, characterId, lineageId, descendants);
+        if (members.TrueForAll(id => book.Find(id)!.LineageId == lineageId))
+        {
+            return CharacterEdit.Done(book);  // the same book: the editor reports "Nothing changed."
+        }
+
+        return CharacterEdit.Try(() => book.WithMembers(lineageId, members));
     }
 }

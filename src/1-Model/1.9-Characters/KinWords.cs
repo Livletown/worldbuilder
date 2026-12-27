@@ -10,7 +10,6 @@
 // children, as in Kinship.cs.
 
 using System;
-using System.Collections.Generic;
 
 namespace Worldbuilder.Model.Characters;
 
@@ -30,16 +29,7 @@ public static class KinWords
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(other);
-        Dictionary<string, int> aboveOther = Kinship.AncestorsOf(book, other, int.MaxValue);
-        (int Up, int Down)? nearest = null;
-        foreach ((string id, int down) in Kinship.AncestorsOf(book, person, int.MaxValue))
-        {
-            if (aboveOther.TryGetValue(id, out int up) && (nearest == null || up + down < nearest.Value.Up + nearest.Value.Down))
-            {
-                nearest = (up, down);
-            }
-        }
-
+        (int Up, int Down)? nearest = Kinship.NearestWay(book, other, person);
         if (nearest != null)
         {
             return Word(nearest.Value.Up, nearest.Value.Down, person.Sex);
@@ -54,6 +44,31 @@ public static class KinWords
         }
 
         return "";
+    }
+
+    /// <summary>
+    /// A person as the lines of succession write them.
+    /// Example: "Hugh, son, aged 23", or "Ada, no family tie".
+    /// </summary>
+    /// <param name="book">The characters.</param>
+    /// <param name="person">The person described; they may be new, but their parents must be in the book.</param>
+    /// <param name="other">The person they are related to.</param>
+    /// <param name="at">The number at which the age is given.</param>
+    /// <returns>The words.</returns>
+    public static string Describe(CharacterBook book, Character person, Character other, double at)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(person);
+        ArgumentNullException.ThrowIfNull(other);
+        string kin = Of(book, person, other);
+        if (kin.Length == 0)
+        {
+            bool sameDynasty = person.LineageId != null && person.LineageId == other.LineageId;
+            kin = sameDynasty ? "of the same dynasty" : "no family tie";
+        }
+
+        double? age = LifeSpan.AgeAt(person, at);
+        return book.WholeNameOf(person) + ", " + kin + (age == null ? "" : ", aged " + CharacterDate.NumberText(Math.Floor(age.Value)));
     }
 
     // "up" steps from the other person to the shared ancestor, then "down" steps to the person.
