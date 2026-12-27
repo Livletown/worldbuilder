@@ -23,6 +23,7 @@ using Avalonia.Media;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Generators;
+using Worldbuilder.Presentation.ObjectLists;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -58,14 +59,11 @@ public sealed partial class GenerateFamiliesWindow
                 + "Children they already have stay as they are."),
             ancestorLines,
         };
-        Button add = new Button { Content = "Add ancestor..." };
+        Button add = new Button { Content = "Add ancestors..." };
         add.Click += async (sender, e) =>
         {
-            string? id = await CharacterChooserWindow.ChooseAsync(this, "Choose an ancestor", CharacterList.MakeChooser(session, person => !ancestorIds.Contains(person)));
-            if (id != null)
-            {
-                AddAncestor(id);
-            }
+            ObjectBrowser list = CharacterList.MakeChooser(session, person => !ancestorIds.Contains(person), several: true);
+            AddAncestors(await CharacterChooserWindow.ChooseSeveralAsync(this, "Choose ancestors", list));
         };
         part.Add(add);
         part.Add(InfoButton.Beside(giveDynasty,
@@ -98,12 +96,15 @@ public sealed partial class GenerateFamiliesWindow
         return part.ToArray();
     }
 
-    /// <summary>Adds an ancestor and makes the families again (the "Add ancestor..." button, after the choice).</summary>
-    /// <param name="characterId">The person's ID.</param>
-    internal void AddAncestor(string characterId)
+    /// <summary>Adds ancestors and makes the families again (the "Add ancestors..." button, after the choice).</summary>
+    /// <param name="characterIds">The people's IDs; nothing happens when there are none.</param>
+    internal void AddAncestors(IReadOnlyList<string> characterIds)
     {
-        ancestorIds.Add(characterId);
-        AncestorsChanged();
+        if (characterIds.Count > 0)
+        {
+            ancestorIds.AddRange(characterIds);
+            AncestorsChanged();
+        }
     }
 
     private void AncestorsChanged()

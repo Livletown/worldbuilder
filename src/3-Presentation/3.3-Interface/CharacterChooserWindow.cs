@@ -6,6 +6,10 @@
 // chosen (the person being edited) are left out of the list. The same
 // window chooses a lineage (format 1.14): its rows are lineages then.
 //
+// SEVERAL AT ONCE (ChooseSeveralAsync, 0.91.0, the project owner's request): wherever
+// people are ADDED to something (ancestors, members of a dynasty), the list takes
+// Ctrl+click, Shift+click and Ctrl+A like every other list, and the button counts them.
+//
 // WHO HOLDS A FUNCTION (ChooseHolderAsync, 0.56.0, the project owner's
 // request): the window starts with only the people alive when
 // the new holder would start, since the dead cannot rule. The user can
@@ -16,6 +20,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -29,7 +34,7 @@ namespace Worldbuilder.Presentation.Interface;
 public sealed class CharacterChooserWindow : Window
 {
     private readonly ObjectBrowser browser;
-    private string? chosenId;
+    private IReadOnlyList<string> chosenIds = new List<string>();
 
     private CharacterChooserWindow(string title, ObjectBrowser browser, string note = "")
     {
@@ -38,16 +43,18 @@ public sealed class CharacterChooserWindow : Window
         Width = 620;
         Height = 680;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        browser.Picked += (sender, row) => Choose(row);
+        browser.Picked += (sender, row) => Choose(new[] { row.Id });
 
         Button choose = new Button { Content = "Choose", IsDefault = true };
         choose.Click += (sender, e) =>
         {
-            if (browser.SelectedRow != null)
+            if (browser.SelectedIds.Count > 0)
             {
-                Choose(browser.SelectedRow);
+                Choose(browser.SelectedIds);
             }
         };
+        browser.SelectionChanged += (sender, e) =>
+            choose.Content = browser.SelectedIds.Count > 1 ? "Choose these " + browser.SelectedIds.Count.ToString(CultureInfo.InvariantCulture) : "Choose";
         Button cancel = new Button { Content = "Cancel", IsCancel = true };
         cancel.Click += (sender, e) => Close();
         StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
@@ -80,9 +87,22 @@ public sealed class CharacterChooserWindow : Window
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(list);
+        IReadOnlyList<string> chosen = await ChooseSeveralAsync(owner, title, list);
+        return chosen.Count == 0 ? null : chosen[0];
+    }
+
+    /// <summary>The same for one or several rows; the list must have been made for several (CharacterList.MakeChooser, "several").</summary>
+    /// <param name="owner">The window it belongs to.</param>
+    /// <param name="title">What is chosen, for example "Choose ancestors".</param>
+    /// <param name="list">The list to choose from.</param>
+    /// <returns>The chosen rows' IDs, in the order of the list; empty when cancelled.</returns>
+    public static async Task<IReadOnlyList<string>> ChooseSeveralAsync(Window owner, string title, ObjectBrowser list)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(list);
         CharacterChooserWindow window = new CharacterChooserWindow(title, list);
         await ToolWindows.AskAsync(window, owner);
-        return window.chosenId;
+        return window.chosenIds;
     }
 
     /// <summary>Opens the window, with a filter, to choose who holds a function (see the file header).</summary>
@@ -109,12 +129,12 @@ public sealed class CharacterChooserWindow : Window
         ObjectBrowser browser = CharacterList.MakeChooser(session, null, filter);
         CharacterChooserWindow window = new CharacterChooserWindow(title, browser, note);
         await ToolWindows.AskAsync(window, owner);
-        return window.chosenId;
+        return window.chosenIds.Count == 0 ? null : window.chosenIds[0];
     }
 
-    private void Choose(ObjectRow row)
+    private void Choose(IReadOnlyList<string> ids)
     {
-        chosenId = row.Id;
+        chosenIds = ids;
         Close();
     }
 }

@@ -49,7 +49,8 @@ public sealed partial class CharacterBook
             Joined(relationKinds, other.relationKinds),
             Joined(relations, other.relations),
             Joined(leagues, other.leagues),
-            Joined(flags, other.flags));
+            Joined(flags, other.flags),
+            Joined(claims, other.claims));
     }
 
     // One list after the other, in a new list.

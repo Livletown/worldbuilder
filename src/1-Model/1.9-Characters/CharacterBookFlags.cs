@@ -131,6 +131,6 @@ public sealed partial class CharacterBook
     private CharacterBook WithFlagList(IEnumerable<StateFlag> flagList)
     {
         return new CharacterBook(characters, marriages, lineages, functions, holdings, characterAttributes, stateAttributes, stateValues,
-            relationKinds, relations, leagues, flagList);
+            relationKinds, relations, leagues, flagList, claims);
     }
 }

@@ -1,0 +1,200 @@
+// LineWorld.cs
+//
+// WHAT: the people as they are while a line is being made: the book so far, who
+// was made in this run, who was a head, and how good the result is.
+//
+// ATTEMPTS: some draws lead to a dead end (an event asks for a child heir, and
+// the ruler drawn is seventy). The generators then try again from a copy
+// (CopyFor) with other random numbers, and keep the copy with the fewest
+// Faults. A copy is cheap: the book never changes in place, so both share it.
+//
+// ONLY PEOPLE MADE HERE MAY CHANGE: MayChange is false for everyone who was
+// on the map before the run.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Worldbuilder.Model.Attributes;
+using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Generators;
+
+namespace Worldbuilder.Model.MainLines;
+
+/// <summary>The people while a line is being made (see the file header).</summary>
+internal sealed class LineWorld
+{
+    private readonly HashSet<string> made;
+    private readonly HashSet<string> heads;
+    private readonly List<string> notes;
+
+    /// <summary>Starts from the people of the map.</summary>
+    /// <param name="book">The characters.</param>
+    /// <param name="settings">The choices.</param>
+    /// <param name="random">The random numbers.</param>
+    public LineWorld(CharacterBook book, LineSettings settings, SeededRandom random)
+        : this(book, settings, random, new HashSet<string>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal), new List<string>())
+    {
+    }
+
+    private LineWorld(CharacterBook book, LineSettings settings, SeededRandom random, HashSet<string> made, HashSet<string> heads, List<string> notes)
+    {
+        Book = book;
+        Settings = settings;
+        Random = random;
+        this.made = made;
+        this.heads = heads;
+        this.notes = notes;
+        Maker = new PersonMaker(settings.Numbers, random, settings.Names, settings.PickedList, 0, ValuesOfChild);
+    }
+
+    /// <summary>The characters so far.</summary>
+    public CharacterBook Book { get; private set; }
+
+    /// <summary>The choices.</summary>
+    public LineSettings Settings { get; }
+
+    /// <summary>The random numbers of this attempt.</summary>
+    public SeededRandom Random { get; }
+
+    /// <summary>Makes single people.</summary>
+    public PersonMaker Maker { get; }
+
+    /// <summary>How far the result is from what was asked: 0 is perfect; 100 or more means that an event could not happen.</summary>
+    public int Faults { get; private set; }
+
+    /// <summary>Remarks for the user.</summary>
+    public IReadOnlyList<string> Notes
+    {
+        get { return notes; }
+    }
+
+    /// <summary>A copy to try something with other random numbers; this one stays as it is.</summary>
+    /// <param name="seed">The seed of the copy.</param>
+    /// <returns>The copy, without faults so far.</returns>
+    public LineWorld CopyFor(long seed)
+    {
+        return new LineWorld(Book, Settings, new SeededRandom(seed), new HashSet<string>(made, StringComparer.Ordinal),
+            new HashSet<string>(heads, StringComparer.Ordinal), new List<string>(notes));
+    }
+
+    /// <summary>Counts something that is not as asked.</summary>
+    /// <param name="weight">How bad it is.</param>
+    public void AddFault(int weight)
+    {
+        Faults += weight;
+    }
+
+    /// <summary>Adds a remark for the user, once.</summary>
+    /// <param name="note">A whole sentence.</param>
+    public void AddNote(string note)
+    {
+        if (note.Length > 0 && !notes.Contains(note))
+        {
+            notes.Add(note);
+        }
+    }
+
+    /// <summary>The person as they are now.</summary>
+    /// <param name="id">Their ID, someone of the book.</param>
+    /// <returns>The person.</returns>
+    public Character Person(string id)
+    {
+        return Book.Find(id) ?? throw new InvalidOperationException("Unknown person '" + id + "'.");
+    }
+
+    /// <summary>Their year of birth; the generators only choose heads who have one.</summary>
+    /// <param name="id">Their ID.</param>
+    /// <returns>The number.</returns>
+    public double BirthOf(string id)
+    {
+        return Person(id).Birth.Number ?? 0;
+    }
+
+    /// <summary>Adds new people, with their marriage when they come as a couple.</summary>
+    /// <param name="people">The new people, parents first.</param>
+    /// <param name="marriage">A new marriage, or null.</param>
+    public void Add(IReadOnlyList<Character> people, Marriage? marriage = null)
+    {
+        Book = Book.WithMany(people, marriage == null ? new List<Marriage>() : new List<Marriage> { marriage });
+        foreach (Character person in people)
+        {
+            made.Add(person.Id);
+        }
+
+        AddNote(Maker.Note);
+    }
+
+    /// <summary>Adds a new dynasty.</summary>
+    /// <param name="lineage">The dynasty.</param>
+    public void Add(Lineage lineage)
+    {
+        Book = Book.WithLineage(lineage);
+    }
+
+    /// <summary>Adds a reign, so that the next successions follow the parent who ruled (BloodLine.cs).</summary>
+    /// <param name="holding">The holding.</param>
+    public void Add(Holding holding)
+    {
+        Book = Book.WithHolding(holding);
+    }
+
+    /// <summary>Replaces someone made in this run by a changed version.</summary>
+    /// <param name="person">The changed person.</param>
+    public void Change(Character person)
+    {
+        if (!MayChange(person.Id))
+        {
+            throw new InvalidOperationException("Someone of the map must not change.");
+        }
+
+        Book = Book.WithChanged(person);
+    }
+
+    /// <summary>Gives someone made in this run another year of death.</summary>
+    /// <param name="id">Their ID.</param>
+    /// <param name="death">The number.</param>
+    public void SetDeath(string id, double death)
+    {
+        Change(Person(id) with { Death = new CharacterDate(death, "") });
+    }
+
+    /// <summary>True for the people made in this run.</summary>
+    /// <param name="id">Their ID.</param>
+    /// <returns>True or false.</returns>
+    public bool MayChange(string id)
+    {
+        return made.Contains(id);
+    }
+
+    /// <summary>Notes that someone is, or was, the head of a line.</summary>
+    /// <param name="id">Their ID.</param>
+    /// <returns>False when they already were one: their family is then made.</returns>
+    public bool BecomesHead(string id)
+    {
+        return heads.Add(id);
+    }
+
+    /// <summary>True for someone who was the head of a line.</summary>
+    /// <param name="id">Their ID.</param>
+    /// <returns>True or false.</returns>
+    public bool IsHead(string id)
+    {
+        return heads.Contains(id);
+    }
+
+    /// <summary>The people made in this run, parents before children.</summary>
+    /// <returns>A new list.</returns>
+    public List<Character> MadePeople()
+    {
+        return Book.Characters.Where(person => made.Contains(person.Id)).ToList();
+    }
+
+    // A child gets the culture, faith... of the father, else of the mother.
+    private List<CharacterValue> ValuesOfChild(Character child)
+    {
+        Character? father = Book.Find(child.FatherId ?? (child.AdoptiveParentIds.Count > 0 ? child.AdoptiveParentIds[0] : null));
+        Character? mother = Book.Find(child.MotherId);
+        Character? first = father ?? mother;
+        return first == null ? new List<CharacterValue>() : MapSpouses.ValuesAt(Book, first, mother, child.Birth.Number ?? 0);
+    }
+}

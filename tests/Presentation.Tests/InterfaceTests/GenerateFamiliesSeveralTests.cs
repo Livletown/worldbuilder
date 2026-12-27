@@ -191,7 +191,7 @@ public sealed class GenerateFamiliesSeveralTests
             Assert.Equal(new[] { "ch-Ada", "ch-Bela", "ch-Ciro" }, generator.Families!.Families.Select(family => family.FounderId));
             Assert.All(generator.Families.Families, family => Assert.NotNull(family.Lineage));  // each founds a dynasty
 
-            generator.AddAncestor("ch-Dag");
+            generator.AddAncestors(new[] { "ch-Dag" });
             Assert.Equal(4, generator.Families!.Families.Count);
             CharactersWindowTests.FindBox(generator, "Children per couple (from)").Text = "3";
             CharactersWindowTests.FindBox(generator, "Seed").Text = "5";
@@ -226,11 +226,11 @@ public sealed class GenerateFamiliesSeveralTests
             editor.Execute(new AddFamilyCommand(new[] { "a", "b" }.Select(id => new Character(id, id) { Sex = Sex.Female }).ToList(), new List<Marriage>()));
             CharactersWindowTests.FindBox(generator, "New families").Text = "0";
             CharactersWindowTests.FindBox(generator, "Ancestors born in").Text = "1200";
-            generator.AddAncestor("a");
+            generator.AddAncestors(new[] { "a" });
             Assert.NotNull(generator.Family);
             Assert.All(generator.Family!.People, person => Assert.True(person.Birth.Number > 1150));
             Assert.Equal("1", CharactersWindowTests.FindBox(generator, "Children per couple (from)").Text);
-            generator.AddAncestor("b");
+            generator.AddAncestors(new[] { "b" });
             Assert.Equal(2, generator.Families!.Families.Count);
             Assert.Equal("3", CharactersWindowTests.FindBox(generator, "Children per couple (from)").Text);
             Assert.Equal("100", CharactersWindowTests.FindBox(generator, "Who marry into another family (%)").Text);

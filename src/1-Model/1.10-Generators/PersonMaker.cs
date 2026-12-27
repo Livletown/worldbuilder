@@ -136,6 +136,32 @@ internal sealed class PersonMaker
         return child with { Name = FirstNameOf(book, child) };
     }
 
+    /// <summary>
+    /// Makes a child whose sex, birth and death are already decided (the heir a
+    /// succession needs, subset 1.20); only the name is drawn.
+    /// </summary>
+    /// <param name="book">The characters so far, with the parents.</param>
+    /// <param name="fatherId">The father's ID, or null when he is not known.</param>
+    /// <param name="motherId">The mother's ID, or null when she is not known.</param>
+    /// <param name="sex">The sex.</param>
+    /// <param name="birth">The birth number.</param>
+    /// <param name="death">The death number.</param>
+    /// <returns>The child.</returns>
+    public Character MakeDecidedChild(CharacterBook book, string? fatherId, string? motherId, Sex sex, double birth, double death)
+    {
+        Character child = new Character(StableIds.NewCharacterId(), "")
+        {
+            Sex = sex,
+            Birth = new CharacterDate(birth, ""),
+            Death = new CharacterDate(death, ""),
+            FatherId = fatherId,
+            MotherId = motherId,
+            LineageId = LineageInheritance.LineageOfChild(book, fatherId, motherId, birth),
+        };
+        child = child with { Values = valuesOf(child) };
+        return child with { Name = FirstNameOf(book, child) };
+    }
+
     /// <summary>Makes a grown-up without known parents, old enough to marry at a number and alive then.</summary>
     /// <param name="book">The characters so far.</param>
     /// <param name="sex">Their sex.</param>

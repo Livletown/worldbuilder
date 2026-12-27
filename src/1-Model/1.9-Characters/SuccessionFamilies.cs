@@ -12,6 +12,10 @@
 // HOW: from each holder, one tie further at a time ("breadth-first search"),
 // the other holders in reach are noted. Holders tied together get the same
 // group ("connected components").
+//
+// CLAIMANTS (format 1.38, Claim.cs) stand in the same tree as the holders, with
+// "claims" and their years instead of a number: after a coup, the line that
+// rules and the lawful line are seen side by side.
 
 using System;
 using System.Collections.Generic;
@@ -43,10 +47,28 @@ public static class SuccessionFamilies
         return holders;
     }
 
-    /// <summary>What is written on the box of each holder: their number in the succession and their years.</summary>
+    /// <summary>The holders (HoldersOf), then the people who only claimed the office, by the start of their claim.</summary>
     /// <param name="book">The book.</param>
     /// <param name="functionId">The office's ID.</param>
-    /// <returns>Person to words. Example: "2 · 1032 to 1050"; someone who came back: "1, 3 · 1000 to 1010, 1020 to 1031".</returns>
+    /// <returns>The people's IDs, each once.</returns>
+    public static List<string> PeopleOf(CharacterBook book, string functionId)
+    {
+        List<string> people = HoldersOf(book, functionId);
+        foreach (Claim claim in book.ClaimsOn(functionId))
+        {
+            if (book.Find(claim.CharacterId) != null && !people.Contains(claim.CharacterId))
+            {
+                people.Add(claim.CharacterId);
+            }
+        }
+
+        return people;
+    }
+
+    /// <summary>What is written on the box of each holder (their number in the succession and their years) and of each claimant.</summary>
+    /// <param name="book">The book.</param>
+    /// <param name="functionId">The office's ID.</param>
+    /// <returns>Person to words. Example: "2 · 1032 to 1050"; someone who came back: "1, 3 · 1000 to 1010, 1020 to 1031"; a claimant: "claims · 1050 to 1071".</returns>
     public static Dictionary<string, string> MarksOf(CharacterBook book, string functionId)
     {
         ArgumentNullException.ThrowIfNull(book);
@@ -76,7 +98,24 @@ public static class SuccessionFamilies
             marks[id] = text + " · " + years[id];
         }
 
+        AddClaims(book, functionId, marks);
         return marks;
+    }
+
+    // Someone who held the office and claimed it at another time gets both: "4 · 1071 to 1090 · claims 1050 to 1071".
+    private static void AddClaims(CharacterBook book, string functionId, Dictionary<string, string> marks)
+    {
+        foreach (Claim claim in book.ClaimsOn(functionId))
+        {
+            Character? claimant = book.Find(claim.CharacterId);
+            if (claimant == null)
+            {
+                continue;
+            }
+
+            string words = "claims · " + claim.YearsInWords(claimant);
+            marks[claimant.Id] = marks.TryGetValue(claimant.Id, out string? before) ? before + " · " + words.Replace(" · ", " ", StringComparison.Ordinal) : words;
+        }
     }
 
     /// <summary>The holders grouped by family; the groups and the people in them in the order of the holders.</summary>
