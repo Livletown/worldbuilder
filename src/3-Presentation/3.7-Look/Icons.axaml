@@ -39,6 +39,8 @@
   <StreamGeometry x:Key="Icon.List">M7,5 H17 M7,10 H17 M7,15 H17 M3,5 H3.6 M3,10 H3.6 M3,15 H3.6</StreamGeometry>
   <StreamGeometry x:Key="Icon.Search">M3,8.5 a5.5,5.5 0 1 0 11,0 a5.5,5.5 0 1 0 -11,0 M12.6,12.6 L17.5,17.5</StreamGeometry>
   <StreamGeometry x:Key="Icon.Settings">M3,5 H8 M12,5 H17 M3,10 H5 M9,10 H17 M3,15 H11 M15,15 H17 M8,5 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 M5,10 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 M11,15 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Plus">M10,3 V17 M3,10 H17</StreamGeometry>
+  <StreamGeometry x:Key="Icon.Minus">M3,10 H17</StreamGeometry>
   <StreamGeometry x:Key="Icon.ZoomIn">M3,8.5 a5.5,5.5 0 1 0 11,0 a5.5,5.5 0 1 0 -11,0 M12.6,12.6 L17.5,17.5 M8.5,6 V11 M6,8.5 H11</StreamGeometry>
   <StreamGeometry x:Key="Icon.ZoomOut">M3,8.5 a5.5,5.5 0 1 0 11,0 a5.5,5.5 0 1 0 -11,0 M12.6,12.6 L17.5,17.5 M6,8.5 H11</StreamGeometry>
   <StreamGeometry x:Key="Icon.ZoomAll">M3,7 V3 H7 M13,3 H17 V7 M17,13 V17 H13 M7,17 H3 V13 M7,8 H13 V12 H7 Z</StreamGeometry>

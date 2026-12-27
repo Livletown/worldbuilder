@@ -10,6 +10,7 @@
 //     saved together by "Save changes" (one undo step), and also when
 //     another button is used or another person picked, so typing is never
 //     lost (CharactersWindowFields.cs);
+//   - the dynasty, at the top (CharactersWindowLineage.cs);
 //   - the portrait, a PNG or JPEG picture (CharactersWindowPortrait.cs);
 //   - the family (CharactersWindowFamily.cs): father, mother, adoptive
 //     parents, spouses with their marriage and divorce dates, children,
@@ -249,8 +250,8 @@ public sealed partial class CharactersWindow : Window, IHoldsTypedText
         }
 
         SectionTabs sections = new SectionTabs(shownSection);
-        sections.Add("Person", MakePortraitArea(person), MakeFieldsArea(person));  // CharactersWindowPortrait.cs, ...Fields.cs
-        sections.Add("Family", MakeLineageLine(person), MakeFamilyArea(person));  // CharactersWindowLineage.cs, ...Family.cs
+        sections.Add("Person", MakeLineageLine(person), MakePortraitArea(person), MakeFieldsArea(person));  // CharactersWindowLineage.cs, ...Portrait.cs, ...Fields.cs
+        sections.Add("Family", MakeFamilyArea(person));  // CharactersWindowFamily.cs
         sections.Add("Offices", MakeFunctionsLines(person));  // CharactersWindowFunctions.cs
         sections.Add("Attributes", MakeAttributesArea(person));  // CharactersWindowAttributes.cs
         details.Children.Add(sections);
