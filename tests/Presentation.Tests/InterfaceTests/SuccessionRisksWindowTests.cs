@@ -28,7 +28,7 @@ public sealed class SuccessionRisksWindowTests
     private static SuccessionRisksWindow OpenRisks(MainWindow window)
     {
         MapEditor editor = window.Session!.Editor;
-        Assert.True(editor.Execute(new CreateAttributeCommand(AttributeDefinition.MakeStates("at-s", "States", new LinkKind[0],
+        Assert.True(editor.Execute(new CreateAttributeCommand(AttributeDefinition.MakeStates("at-s", "States", new[] { new LinkKind("lk-vassal", "Vassal", false) },
             new[] { new PoliticalState("st-a", "Arles", new MapColour(1, 2, 3), null, null, title: "Kingdom of") }))).WasDone);
         editor.Execute(new AddFunctionCommand(new StateFunction("fn-king", "st-a", "King") { IsHeadOfState = true }));
         editor.Execute(new AddCharacterCommand(new Character("robert", "Robert") { Sex = Sex.Male, Birth = new CharacterDate(1000, ""), Death = new CharacterDate(1050, "") }));
@@ -41,6 +41,11 @@ public sealed class SuccessionRisksWindowTests
         window.FindControl<MenuItem>("SuccessionRisksMenuItem")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         SuccessionRisksWindow risks = window.OwnedWindows.OfType<SuccessionRisksWindow>().Single();
         Wait(risks);
+        Assert.Equal("Second offices", risks.KindBox.SelectedItem);
+        Assert.Equal(0, risks.List.ItemCount);  // one state: nobody can hold an office in another one
+        risks.KindBox.SelectedIndex = 1;        // foreign inheritances and crises
+        Wait(risks);  // "Rulers only" is ticked there, so it looks again
+        Assert.True(risks.RulersBox.IsChecked);
         return risks;
     }
 
@@ -83,21 +88,47 @@ public sealed class SuccessionRisksWindowTests
         {
             SuccessionRisksWindow risks = OpenRisks(window);
             Assert.Equal(new[] { "1050 Child heir", "1085 Empty throne" }, Shown(risks));
-            Assert.Contains("2 successions looked at: 0 with a foreign inheritance, 2 with a crisis.", risks.TextShown);
+            Assert.Contains("2 successions looked at: 0 by someone who already held an office in another state, 0 with a foreign inheritance, 2 with a crisis.", risks.TextShown);
             Assert.Contains("1050, Arles, King: Hugh after Robert", CharactersWindowTests.Texts(risks));
             risks.List.SelectedIndex = 0;
             Assert.Contains("Law: Eldest child, men first (this office has none of its own).", risks.TextShown);
             Assert.Contains("In line: 1. Hugh, son, aged 10; 2. Ada, daughter, aged 28; 3. Ivo, grandson, aged 5.", risks.TextShown);
 
-            risks.KindBox.SelectedIndex = 1;  // foreign inheritances
+            risks.KindBox.SelectedIndex = 2;  // foreign inheritances
             Assert.Empty(Shown(risks));
-            risks.KindBox.SelectedIndex = 2;
+            risks.KindBox.SelectedIndex = 3;
             Assert.Equal(2, Shown(risks).Length);
 
             risks.AgeOfMajorityBox.Value = 10;
             Assert.StartsWith("Looking...", risks.TextShown);
             Wait(risks);
             Assert.Equal(new[] { "1085 Empty throne" }, Shown(risks));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Second_offices_are_shown_first_a_vassal_and_its_overlord_included()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            SuccessionRisksWindow risks = OpenRisks(window);
+            risks.KindBox.SelectedIndex = 0;
+            Wait(risks);
+            MapEditor editor = window.Session!.Editor;
+            PoliticalState county = new PoliticalState("st-c", "Coire", new MapColour(4, 5, 6), null, null);
+            Assert.True(editor.Execute(new AddStateCommand("at-s", county)).WasDone);
+            Assert.True(editor.Execute(new SetStateLinkCommand("at-s", "st-c", "st-a", "lk-vassal", null)).WasDone);
+            editor.Execute(new AddFunctionCommand(new StateFunction("fn-count", "st-c", "Count") { IsHeadOfState = true }));
+            Assert.True(editor.Execute(new AddHoldingCommand(new Holding("hd-4", "ivo", "fn-count") { Start = 1070 })).WasDone);
+            Wait(risks);
+            Assert.Contains("2 successions looked at: 1 by someone who already held an office in another state, 0 with a foreign", risks.TextShown);
+            Assert.Equal(1085, Assert.IsType<Succession>(Assert.Single(risks.List.Items)).TakenAt);
+            Assert.Contains("Ivo already ruled Coire.", CharactersWindowTests.Texts(risks));
         }
         finally
         {
@@ -156,6 +187,18 @@ public sealed class SuccessionRisksWindowTests
             editor.Execute(new RemoveHoldingCommand("hd-2"));
             Wait(risks);
             Assert.Contains("No head of state has followed another one yet.", risks.TextShown);
+            risks.RulersBox.IsChecked = false;
+            Wait(risks);
+            Assert.Contains("No office holder has followed another one yet.", risks.TextShown);
+
+            // Each choice of "Look for" remembers its own tick.
+            risks.KindBox.SelectedIndex = 0;
+            risks.RulersBox.IsChecked = true;
+            risks.KindBox.SelectedIndex = 3;
+            Assert.False(risks.RulersBox.IsChecked);
+            risks.KindBox.SelectedIndex = 0;
+            Assert.True(risks.RulersBox.IsChecked);
+            Wait(risks);
         }
         finally
         {

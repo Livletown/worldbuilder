@@ -318,8 +318,12 @@ public sealed class WikiPictures
         window.FindControl<MenuItem>("SuccessionRisksMenuItem")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         SuccessionRisksWindow risks = Opened<SuccessionRisksWindow>(window);
         SuccessionRisksWindowTests.Wait(risks);
-        risks.List.SelectedIndex = 1;
+        risks.List.SelectedIndex = 0;
         Save(risks, "succession-risks");
+        risks.KindBox.SelectedIndex = 1;
+        SuccessionRisksWindowTests.Wait(risks);
+        risks.List.SelectedIndex = 1;
+        Save(risks, "succession-crises");
         window.Close();
     }
 
