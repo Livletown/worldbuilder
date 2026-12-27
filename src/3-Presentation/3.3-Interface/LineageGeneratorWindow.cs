@@ -225,7 +225,7 @@ public sealed partial class LineageGeneratorWindow : Window
                 GenerateFromSeedBox();
             }
         };
-        seedLine.Children.Add(InfoButton.Beside(new TextBlock { Text = "Seed", VerticalAlignment = VerticalAlignment.Center }, "The same seed with the same settings gives the same family again."));
+        seedLine.Children.Add(InfoButton.Beside(new TextBlock { Text = "Seed", VerticalAlignment = VerticalAlignment.Center }, "The same seed with the same settings gives the same family again, unless the map's characters changed."));
         seedLine.Children.Add(seedBox);
         seedLine.Children.Add(generate);
         seedLine.Children.Add(again);

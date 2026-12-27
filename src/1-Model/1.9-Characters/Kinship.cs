@@ -1,8 +1,8 @@
 // Kinship.cs
 //
 // WHAT: tells whether two people are related, and how closely: the nearest
-// ancestor they share, counted in generations. The generator of several
-// families (subset 1.10) uses it to avoid marriages between relatives.
+// ancestor they share, counted in generations. The generators of
+// families (subset 1.10) use it to avoid marriages between relatives.
 //
 // HOW IT IS COUNTED: a person is 0 generations above themselves, their
 // parents 1, their grandparents 2... For an ancestor shared by two people,

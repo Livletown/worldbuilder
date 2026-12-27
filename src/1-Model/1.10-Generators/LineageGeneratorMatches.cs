@@ -24,7 +24,8 @@
 // THE CHILDREN follow the lineages' own rules, so a daughter's children
 // usually join her husband's family. Children who join a family of the map
 // take that family's values (culture...), seen on the first person who
-// married in, instead of the founder's (inferred).
+// married in, instead of the founder's (inferred). The founder's value is
+// used where that person has none, so nobody loses a culture.
 
 using System;
 using System.Collections.Generic;
@@ -195,8 +196,35 @@ public sealed partial class LineageGenerator
         joined.Add((slot, person));
         if (person.LineageId != null && person.LineageId != founderLineageId && !valuesByLineage.ContainsKey(person.LineageId))
         {
-            valuesByLineage[person.LineageId] = ValuesAt(person, null, married);
+            List<CharacterValue> values = ValuesAt(person, null, married);
+            foreach (CharacterValue value in startingValues)
+            {
+                if (!values.Exists(own => own.AttributeId == value.AttributeId))
+                {
+                    values.Add(value);
+                }
+            }
+
+            valuesByLineage[person.LineageId] = values;
         }
+    }
+
+    // One person's (else their partner's) character values at a number, as
+    // values "from the start": the founder's at their birth are given to
+    // the people made (see ValuesOf).
+    private List<CharacterValue> ValuesAt(Character person, Character? partner, double at)
+    {
+        List<CharacterValue> values = new List<CharacterValue>();
+        foreach (AttributeDefinition attribute in book.CharacterAttributes)
+        {
+            AttributeValue? value = person.ValueAt(attribute.Id, at) ?? partner?.ValueAt(attribute.Id, at);
+            if (value != null)
+            {
+                values.Add(new CharacterValue(attribute.Id, null, value));
+            }
+        }
+
+        return values;
     }
 
     // The values of the people made: those of the family they belong to when
@@ -213,7 +241,7 @@ public sealed partial class LineageGenerator
         if (foundNobody > 0)
         {
             people.AddNote(foundNobody.ToString(CultureInfo.InvariantCulture)
-                + " looked for a spouse in the families ticked but found nobody unmarried, of a fitting age and not too closely related: they married someone new.");
+                + " looked for a spouse in the families ticked but found nobody who is unmarried, of another family than their own, of a fitting age and not too closely related. New spouses were made instead.");
         }
     }
 }

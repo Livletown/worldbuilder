@@ -240,10 +240,10 @@ public sealed class LineageGeneratorWindowTests
             LineageGeneratorWindow generator = Open(window);
             Assert.Empty(generator.Family!.Joined);  // nothing ticked: only new spouses
             CheckBox BoxOf(string words) => Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(generator).OfType<CheckBox>().Single(box => box.Content as string == words);
-            Assert.False(BoxOf("House Carrow (nobody unmarried)").IsEnabled);
+            Assert.False(BoxOf("House Carrow (nobody free)").IsEnabled);
             CharactersWindowTests.Press(generator, "Tick all");
-            Assert.True(BoxOf("House Beorning (122 unmarried)").IsChecked);
-            Assert.False(BoxOf("House Carrow (nobody unmarried)").IsChecked);
+            Assert.True(BoxOf("House Beorning (122 free)").IsChecked);
+            Assert.False(BoxOf("House Carrow (nobody free)").IsChecked);
 
             TextBox share = CharactersWindowTests.FindBox(generator, "Who marry into these families (%)");
             share.Text = "120";

@@ -29,12 +29,14 @@
 //      the user ticked families of the map, a share of the spouses are
 //      their unmarried members instead (LineageGeneratorMatches.cs).
 // Each person is made by PersonMaker.cs.
-// Every person made gets the founder's character values (culture,
+// Every person made, except those who belong to a family of the map that
+// was married into (LineageGeneratorMatches.cs), gets the founder's character values (culture,
 // religion...) as they were at the founder's birth (inferred from spec
 // 5.2 "the couple's culture value"), so names come from the same list.
 //
 // REPEATABLE: all chances come from SeededRandom, always drawn in the same
-// order, so the same seed, numbers, founder and lists make the same family
+// order, so the same seed, numbers, founder and lists make the same family (with
+// families ticked: also the same ticks and the same unmarried people)
 // (only the people's IDs differ). People locked in the preview are taken
 // from the previous try instead of being drawn (GeneratedFamily.Expand).
 //
@@ -224,24 +226,6 @@ public sealed partial class LineageGenerator
         }
 
         return MakeSpouse("", founder, founderBirth, founderDeath, 0, mustMarry: true);
-    }
-
-    // One person's (else their partner's) character values at a number, as
-    // values "from the start": the founder's at their birth are given to
-    // every person made.
-    private List<CharacterValue> ValuesAt(Character person, Character? partner, double at)
-    {
-        List<CharacterValue> values = new List<CharacterValue>();
-        foreach (AttributeDefinition attribute in book.CharacterAttributes)
-        {
-            AttributeValue? value = person.ValueAt(attribute.Id, at) ?? partner?.ValueAt(attribute.Id, at);
-            if (value != null)
-            {
-                values.Add(new CharacterValue(attribute.Id, null, value));
-            }
-        }
-
-        return values;
     }
 
     // The people made since the last call join the book, so that the next

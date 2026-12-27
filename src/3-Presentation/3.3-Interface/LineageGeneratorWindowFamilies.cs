@@ -4,7 +4,7 @@
 // class"): "Marry into existing families" on the left side (the project
 // owner's request, 0.70.0):
 //   - the families (dynasties) of the map, each with a tick box and how
-//     many of its members are unmarried; a search box when there are many;
+//     many of its members are free to marry; a search box when there are many;
 //   - the share of the people marrying who look for a spouse there;
 //   - which relatives may not marry (KinshipChooser.cs).
 // Nothing is ticked at first: then every spouse is a new person, as before.
@@ -13,7 +13,7 @@
 // two different families (LineageGeneratorMatches.cs in subset 1.10), and
 // the founder's children usually belong to the founder's family.
 //
-// WHY A FAMILY WITHOUT UNMARRIED MEMBERS IS GREYED, not left out: the user
+// WHY A FAMILY WITHOUT FREE MEMBERS IS GREYED, not left out: the user
 // would otherwise look for it in vain.
 
 using System;
@@ -46,7 +46,8 @@ public sealed partial class LineageGeneratorWindow
         StackPanel area = new StackPanel { Spacing = 6 };
         area.Children.Add(InfoButton.Beside(
             new TextBlock { Text = "Marry into existing families", FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center },
-            "Tick the families whose unmarried members may marry the people generated. They must be of a fitting age. "
+            "Tick the families whose unmarried members may marry the people generated. Free: never married, birth year and sex known. "
+            + "They must also be of a fitting age and of another family than the person they marry. "
             + "They stay as they are: only the marriage is added. Nothing ticked: every spouse is a new person."));
 
         StackPanel lines = new StackPanel();
@@ -123,7 +124,7 @@ public sealed partial class LineageGeneratorWindow
         foreach ((Lineage family, CheckBox box) in familyBoxes)
         {
             int count = counts.GetValueOrDefault(family.Id);
-            box.Content = family.FullName + (count == 0 ? " (nobody unmarried)" : " (" + count.ToString(CultureInfo.InvariantCulture) + " unmarried)");
+            box.Content = family.FullName + (count == 0 ? " (nobody free)" : " (" + count.ToString(CultureInfo.InvariantCulture) + " free)");
             box.IsEnabled = count > 0 || box.IsChecked == true;  // a ticked family can always be unticked
         }
     }

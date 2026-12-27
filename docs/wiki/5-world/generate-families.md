@@ -21,7 +21,7 @@ In **Generate family...**, tick **Lock** beside the people you like. **Try again
 
 ## The seed
 
-The same seed with the same numbers gives the same family again, as long as the founder and your name lists have not changed and nobody was locked. Note it to find a result back.
+The same seed with the same numbers gives the same family again, as long as the founder and your name lists have not changed and nobody was locked. With existing families ticked, their unmarried members must be the same too: after **Keep**, those chosen are married, so the seed gives another family. Note it to find a result back.
 
 ## Marry into existing families
 
@@ -29,14 +29,14 @@ In **Generate family...**, under **Marry into existing families**:
 
 ![A family that marries into two houses of the map](../pictures/generate-family.jpg)
 
-1. Tick the families (dynasties) that may marry in. The number beside each one says how many of its members are unmarried. **Tick all** and **Untick all** act on the families shown.
+1. Tick the families (dynasties) that may marry in. The number beside each one says how many of its members are free to marry. **Tick all** and **Untick all** act on the families shown.
 2. **Marry into these families (%)**: of the people who marry, how many look for a spouse there. The others marry a new person, and so does whoever finds nobody.
 3. **No marriages between relatives**: choose from which degree. Even without it, brother and sister, or uncle and niece, never marry.
 4. **Generate**.
 
-A person can be chosen when their birth and sex are known, their age fits, and they never had a spouse. They stay as they are: **Keep** only adds the marriage. The preview says "already in the map" beside them.
+A person is free when their birth year and sex are known, they never had a spouse and did not die a child. Their age must also fit, and they must be of another family than the person they marry. They stay as they are: **Keep** only adds the marriage. The preview says "already in the map" beside them.
 
-The founder's own family is not in the list. Children follow the rule of their parents' dynasties, so a daughter's children usually belong to her husband's family.
+The founder's own family is not in the list. Children follow the rule of their parents' dynasties, so a daughter's children usually belong to her husband's family. They then take the culture and other values of that family, and can no longer marry into it.
 
 ## Marriages between new families
 

@@ -4,7 +4,7 @@
 // (LineageGeneratorMatches.cs in subset 1.10): only members of the ticked
 // families, unmarried, of a fitting age and not too closely related; they
 // are not changed; locked ones survive "Try again"; "Keep" adds the
-// marriages in one undo step; nothing ticked gives the families of before.
+// marriages but not the people chosen; nothing ticked gives the families of before.
 
 using System.Collections.Generic;
 using System.Linq;
@@ -195,7 +195,16 @@ public sealed class LineageGeneratorMatchesTests
     }
 
     [Fact]
-    public void Keep_adds_the_marriages_with_the_map_in_one_undo_step()
+    public void Children_keep_the_founders_values_where_the_family_of_the_map_has_none()
+    {
+        CharacterBook book = World().WithCharacterValue("ch-founder", "at-culture", null, AttributeValue.FromChoice("cu-runian"));
+        GeneratedFamily family = LineageGenerator.Generate(Request(book, 8, "ln-b"));
+        Assert.Contains(family.People, person => person.LineageId == "ln-b");
+        Assert.All(family.People, person => Assert.Equal("cu-runian", person.ValueAt("at-culture", 2000)!.ChoiceId));
+    }
+
+    [Fact]
+    public void Keep_adds_only_the_new_people_and_every_marriage()
     {
         CharacterBook book = World();
         GeneratedFamily family = LineageGenerator.Generate(Request(book, 4, "ln-b"));
