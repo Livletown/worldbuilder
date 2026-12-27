@@ -25,6 +25,8 @@ What cannot be is written in red under the house, for example a wedding after it
 - **Add wedding**: two houses and a year. The app picks who marries, and writes their names under it.
 - **Add a wedding that founds a house**: a new house that comes from two others.
 
+Other husbands and wives come from the dynasties chosen in the part **Spouses**: see [Generate people](generate-people.md).
+
 ## The picture
 
 One band for each house, along the years. A line goes from a house to those that come from it; two rings are a wedding. Click a band to see the family tree of that house.

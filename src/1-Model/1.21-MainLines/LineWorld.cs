@@ -76,6 +76,9 @@ internal sealed class LineWorld
     /// <summary>People of the map who are waited for elsewhere, such as someone who takes a throne in an event: nobody marries them.</summary>
     public IReadOnlyCollection<string> Reserved { get; init; } = new List<string>();
 
+    /// <summary>Dynasties already made that die out in a given year: they get no new member, and no husband comes from them, whose children would live on in them.</summary>
+    public HashSet<string> DyingOut { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+
     /// <summary>Stops the work, also in the middle of a long line.</summary>
     public CancellationToken Stop { get; init; }
 
@@ -106,6 +109,7 @@ internal sealed class LineWorld
             LastYear = LastYear,
             Stop = Stop,
             Reserved = Reserved,
+            DyingOut = DyingOut,
         };
     }
 

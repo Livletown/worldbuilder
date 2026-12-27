@@ -34,7 +34,7 @@ public sealed partial class WikiPictures
         ((ThroneMakerPart)generator.Maker).AddEvent(ThroneEventKind.DaughterInherits);
         GeneratorSteps.Generate(generator);
         Save(generator, "generate-throne");
-        SaveParts(generator, "generate-throne", "Events", "Lives");
+        SaveParts(generator, "generate-throne", "Events", "Spouses");
 
         generator.StartFrom(GeneratorStart.Houses);
         GeneratorSteps.Wait(generator);

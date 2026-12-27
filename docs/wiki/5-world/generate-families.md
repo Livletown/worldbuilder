@@ -8,7 +8,7 @@ Several generations of descendants, whose families marry each other. This is a p
 | Families that share the same ancestors, such as the lords of an oligarchy | Select all the ancestors (Ctrl + click), **Generate descendants...** |
 | New families only | **World** > **Generate people...**, **Houses**, then **Families married at random** |
 
-1. Go through the four parts on the left: who begins, Marriages, Lives, Names.
+1. Go through the five parts on the left: who begins, Marriages, Spouses, Lives, Names.
 2. Read the preview. Not good: **Try again**.
 3. **Keep** adds everyone, in one step that <kbd>Ctrl+Z</kbd> takes back.
 
@@ -33,7 +33,7 @@ When the ancestors lived at different times, the oldest families get more genera
 - **Marry into existing families**: tick dynasties of the map whose members may marry in. The number beside each one says how many are free: birth year and sex known, never married, not dead as a child. **Tick all** and **Untick all** act on the families shown. Only the marriage is added to them.
 - **Marry into these families (%)**: of the people who marry outside the families generated, how many look there. Whoever finds nobody marries a new person.
 - **No marriages between relatives**: choose from which degree, for example second cousins. Even without it, brother and sister, or uncle and niece, never marry. With few ancestors, everyone is soon a cousin: a strict limit then leaves nobody to marry.
-- **New spouses' dynasty**: a dynasty given to every new person who marries in.
+- Whether the new people who marry in belong to a dynasty is chosen in **Spouses**, see [Generate people](generate-people.md).
 
 Children who join an existing dynasty take its culture and other values.
 

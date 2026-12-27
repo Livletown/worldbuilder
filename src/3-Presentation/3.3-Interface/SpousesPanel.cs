@@ -26,7 +26,7 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>Chooses where husbands and wives come from (see the file header).</summary>
 internal sealed class SpousesPanel : StackPanel
 {
-    private static readonly string[] SourceWords = { "Any dynasty, sometimes a new one", "Dynasties of the map only", "New dynasties only", "The dynasties I choose" };
+    private static readonly string[] SourceWords = { "Any, sometimes a new one", "Dynasties of the map only", "New dynasties only", "The dynasties I choose" };
 
     private readonly EditingSession session;
     private readonly Window window;

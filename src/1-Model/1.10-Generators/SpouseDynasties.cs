@@ -96,12 +96,13 @@ internal sealed class SpouseDynasties
     /// <param name="partner">Whom they marry: their own dynasty is left out.</param>
     /// <param name="year">When.</param>
     /// <param name="random">The random numbers.</param>
+    /// <param name="leftOut">Dynasties that are not possible, or null.</param>
     /// <returns>Where they come from; nowhere when no dynasty is possible.</returns>
-    public SpouseOrigin Choose(CharacterBook book, Character partner, double year, SeededRandom random)
+    public SpouseOrigin Choose(CharacterBook book, Character partner, double year, SeededRandom random, IReadOnlySet<string>? leftOut = null)
     {
         Dictionary<string, List<Character>> made = new Dictionary<string, List<Character>>(StringComparer.Ordinal);
         Group(book.Characters.Where(person => map.Find(person.Id) == null), made);
-        List<Lineage> possible = book.Lineages.Where(dynasty => dynasty.Id != partner.LineageId && Allows(dynasty.Id)
+        List<Lineage> possible = book.Lineages.Where(dynasty => dynasty.Id != partner.LineageId && Allows(dynasty.Id) && leftOut?.Contains(dynasty.Id) != true
             && (choices.Source == SpouseSource.Chosen || Exists(dynasty, MembersOf(dynasty.Id, made), year))).ToList();
         bool mayBeNew = choices.Source is SpouseSource.AnyDynasty or SpouseSource.NewDynasties;
         if (possible.Count == 0 && !mayBeNew)

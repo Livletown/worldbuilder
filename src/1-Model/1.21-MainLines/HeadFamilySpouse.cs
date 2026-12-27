@@ -104,7 +104,7 @@ internal sealed partial class HeadFamily
     // Someone new, whose dynasty is made too when it is a new one.
     private Character NewSpouse(Sex sex, double married, bool fromDynasty)
     {
-        SpouseOrigin origin = fromDynasty ? world.Spouses.Dynasties.Choose(world.Book, Head, married, world.Random) : SpouseOrigin.Nowhere;
+        SpouseOrigin origin = fromDynasty ? world.Spouses.Dynasties.Choose(world.Book, Head, married, world.Random, world.DyingOut) : SpouseOrigin.Nowhere;
         if (origin.Made != null)
         {
             world.Add(origin.Made);

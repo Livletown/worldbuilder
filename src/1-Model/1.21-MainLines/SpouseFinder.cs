@@ -59,6 +59,11 @@ internal sealed class SpouseFinder
         candidates.RemoveAll(person => person.Id == partner.Id || person.Sex != sex || person.LineageId == partner.LineageId || !Fits(world, person, year, childYears));
         candidates.RemoveAll(person => world.IsHead(person.Id) || world.Book.MarriagesOf(person.Id).Count > 0 || HasChildren(world.Book, person.Id));
 
+        if (sex == Sex.Male)
+        {
+            candidates.RemoveAll(person => world.DyingOut.Contains(person.LineageId!));
+        }
+
         // Kinship is slower to check than ages, so it is checked only on the person drawn.
         Dictionary<string, int> ancestors = Kinship.AncestorsOf(world.Book, partner, int.MaxValue);
         while (candidates.Count > 0)

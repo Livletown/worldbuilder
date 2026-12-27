@@ -211,7 +211,9 @@ internal sealed class EventMaker
         // The law is on the side of whoever took the throne: a relative may claim it all the same.
         isLawful = false;
         string? relative = ThroneTakers.OtherGrownUp(world, ruler, happens.Year, order, taker)?.Id;
-        if (relative == null)
+
+        // Where the law always brings a stranger, no family stands behind the ruler: only a return that was asked for is missed.
+        if (relative == null && (world.Settings.Law.Rule != SuccessionRule.Stranger || happens.Fate == LawfulFate.Returns))
         {
             problem = "Nobody was left to claim the throne.";
         }

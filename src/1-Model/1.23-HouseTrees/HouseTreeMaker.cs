@@ -74,6 +74,10 @@ public sealed class HouseTreeMaker
             made[house.Key] = house.DynastyId != null
                 ? new MadeHouse(house.Key, house.DynastyId, new List<string>(), HouseCheck.Problem(request, house) ?? "")
                 : MakeHouse(house, stop);
+            if (EndsInTree(house) && made[house.Key].DynastyId is string dying)
+            {
+                world.DyingOut.Add(dying);
+            }
         }
 
         Dictionary<WeddingPlan, MadeWedding> weddings = new Dictionary<WeddingPlan, MadeWedding>(ReferenceEqualityComparer.Instance);
@@ -91,6 +95,12 @@ public sealed class HouseTreeMaker
                 UseHouse(world, house);
                 YoungerBranches.Make(world, dynasty, LastYear(house), EndsInTree(house));
             }
+        }
+
+        // A house already made may have given a wife to a younger one: she dies with her house too.
+        foreach (HousePlan house in plan.Houses.Where(house => house.DynastyId == null && EndsInTree(house) && made[house.Key].DynastyId != null))
+        {
+            world.Book.MembersOf(made[house.Key].DynastyId!).ForEach(member => YoungerBranches.DieBefore(world, member.Id, LastYear(house)));
         }
 
         BookAdditions additions = world.AdditionsTo(request.Book);

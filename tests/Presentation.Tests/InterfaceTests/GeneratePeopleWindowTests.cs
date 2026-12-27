@@ -156,8 +156,8 @@ public sealed class GeneratePeopleWindowTests
             int people = houses.Tree!.Additions.People.Count;
             CharactersWindowTests.Press(generator, "Keep");
             Assert.Equal(people, editor.Characters.Characters.Count);
-            Assert.Equal(3, editor.Characters.Lineages.Count);
-            Assert.NotNull(editor.Characters.Lineages[2].SecondParentId);
+            Assert.True(editor.Characters.Lineages.Count >= 3);  // the three houses, and those that spouses came from
+            Assert.Single(editor.Characters.Lineages, lineage => lineage.SecondParentId != null);
             editor.Undo();
             Assert.Empty(editor.Characters.Lineages);
         }
@@ -184,7 +184,7 @@ public sealed class GeneratePeopleWindowTests
             GeneratePeopleWindow generator = GeneratorSteps.Opened(window);
             HousesMakerPart houses = (HousesMakerPart)generator.Maker;
             Assert.Equal(first.Id, houses.PlanNow().Houses[0].DynastyId);
-            Lineage branch = Assert.Single(houses.Tree!.Additions.Lineages);
+            Lineage branch = Assert.Single(houses.Tree!.Additions.Lineages, lineage => lineage.FirstParentId != null);  // the others: dynasties of spouses
             Assert.Equal(first.Id, branch.FirstParentId);
         }
         finally

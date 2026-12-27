@@ -14,9 +14,9 @@ Makes all the rulers of an office between two years, with their families. You sa
 - **Office**: a state without a head of state is offered too. Its office is then made at the same time, with the title you type.
 - **Years**: the app proposes the first years without a ruler. Your two years are exact.
 - **The first ruler**: the founder of a new dynasty, the heir of the last one, or a person of the map.
-- **People around rulers**: nobody, husbands and wives, or their children too.
+- **People around rulers**: nobody, husbands and wives, or their children too. The part **Spouses** says which dynasties the husbands and wives come from: see [Generate people](generate-people.md).
 - **The last one still rules**: ticked, the last ruler is still in office after the last year.
-- **Succession law**: the rules are explained in [Offices](offices.md).
+- **Succession law**: the rules are explained in [Offices](offices.md). **Save this law with the office** keeps it on the map with the rulers.
 - **Only the next holder...**: to choose one successor yourself.
 
 ## Events

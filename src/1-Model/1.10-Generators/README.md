@@ -6,4 +6,6 @@
 
 **Why it is built this way.** The lists belong to the computer, not to a map (the project owner's choice), so a map only stores a list's NAME on a value or a lineage (format 1.17), and works where the list is missing. `SeededRandom` uses plain integer arithmetic (SplitMix64) instead of .NET's `Random`, whose algorithm may change between .NET versions: the same seed must remake the same family on every computer, now and later.
 
+**Spouses from dynasties (the project owner's wish).** `SpouseChoices` says how many husbands and wives belong to a dynasty, and to which; `SpouseDynasties` picks one for each of them, and `NewDynasty` makes a new one. The descendants, the families, and the generators of 1.21 to 1.24 all follow it.
+
 **The next holder of an office (0.82.0, the project owner's request).** `Vacancy` finds the seat that waits for a successor. `NextHolder` lists who may take it under a `SuccessionLaw` (1.9: the rule, men or women first, the youngest age...), makes up someone when nobody is left, and can fill many seats in a row. `BloodLine` walks the family tree in the order of succession; `HeirMaker` makes the new person from the numbers of `LineageSettings`. `AppointHoldersCommand` (1.5) adds the result in one undo step.

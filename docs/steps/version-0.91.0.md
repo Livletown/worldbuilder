@@ -15,6 +15,9 @@ people; make the family around one person. One window, well organised, in place 
 3. **People.** The family around the people selected (husband or wife, children, brothers and sisters,
    uncles and aunts, cousins), or their descendants, as before.
 
+**Husbands and wives** belong to a dynasty too, for everyone generated: how many (75 % at first), and which
+dynasties (any, the map's, new ones, or those chosen). Unmarried people of the map are married first if you wish.
+
 For all: a picture that follows the choices, "Try again", a seed, "Keep" as one undo step. What was
 not kept is found again. It replaces the window "Generate families", with all it did.
 
@@ -28,12 +31,15 @@ Also:
 - 1.21 MainLines (a line of heads year by year), 1.22 ThroneHistories, 1.23 HouseTrees, 1.24 Relatives.
 - 1.9: `Claim`, `CharacterBookClaims`, `BookAdditions`, `FamilyStatus`. 1.5: `ClaimCommands`, `AddGeneratedPeopleCommand`.
 - 2.1: `ClaimsJson`.
-- 3.3: `GeneratePeopleWindow*`, the makers `*MakerPart*`, `PeoplePicture`, `ReignBar`, `HouseTimeline`, `DrawingViewer`.
+- 1.10: `SpouseChoices`, `SpouseDynasties`, `NewDynasty`; 1.21: `SpouseFinder`.
+- 3.3: `SpousesPanel`, `GeneratePeopleWindow*`, the makers `*MakerPart*`, `PeoplePicture`, `ReignBar`, `HouseTimeline`, `DrawingViewer`.
 
 ## Why this way
 - The dates are exact, so people are made to fit them. The law asks "Next holder" who inherits, so calm
   successions are also lawful for "Succession risks".
 - A claim is not a reign: a claimant never counts as a ruler on the map or in the seats.
+- The children of a ruler, or of the head of a house, stay in that dynasty, also when the ruler is a queen;
+  otherwise every daughter would end the dynasty [inferred].
 - Few cousins: only the relatives asked for, and those an event needs [the owner's wish].
 - "Next holder..." stays a window of its own, to choose one successor by hand [inferred]. The new window opens it.
 - An event that cannot happen is left out with its reason; the others still happen [inferred].
@@ -45,7 +51,12 @@ Also:
 - Someone already on the map keeps their dates: a coup makes them lose the throne, not their life.
 
 ## Review
-REVIEW
+A separate session, without the writer's context, read the code and tried thousands of random plans. It found
+23 points: 12 mistakes (among them: someone who ruled and claimed at once, a second wife beside a living one, houses
+whose members outlived them, a law forgotten when the window closed) and 11 smaller ones. All were fixed, and the main
+ones are now tests (`HistoryRulesTests`, `GeneratePeopleMemoryTests`). Afterwards about 2000 random
+histories, houses and families, with spouses from dynasties, were checked against the same rules without a new mistake.
+Known and left: someone of the map keeps their dates, so an event that needs their death only takes their throne.
 
 ## What to try in the app
 1. File > Demo map. World > Generate people... > A throne: choose Estval. Events > Suggest events.

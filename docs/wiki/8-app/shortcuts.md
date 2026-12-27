@@ -91,6 +91,7 @@ On a Mac, Ctrl is the Cmd key.
 | **Timeline** | <kbd>F5</kbd> |
 | **Dynasties** | <kbd>F6</kbd> |
 | **Family tree** | <kbd>F7</kbd> |
+| **Generate people** | <kbd>Shift+F7</kbd> |
 | **Play music** | <kbd>F8</kbd> |
 | **Full screen** | <kbd>F11</kbd> |
 | **Toolbox and side panel** | <kbd>F12</kbd> |
