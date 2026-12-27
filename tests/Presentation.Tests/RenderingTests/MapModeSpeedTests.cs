@@ -4,7 +4,7 @@
 // every province is placed in a three-level group family (area, region,
 // empire) and given a category; then the time to switch map mode (new
 // colouring + a whole-map picture) and to make the legend is measured.
-// Since 0.73.0 also: a map where every province is a vassal striped with its
+// Since 0.78.0 also: a map where every province is a vassal striped with its
 // overlord's colour (the slowest picture of states).
 // The numbers go to artifacts/visual-tests/map-mode-speed.txt and the
 // test output.

@@ -59,7 +59,7 @@ public readonly record struct FormatVersion(int Major, int Minor)
     /// characters and lineages, 0.64.0 (1.31) the optional "cartography"
     /// (the layer of drawings in old-map style), 0.67.0 (1.32) the optional
     /// "picture" and "height" of its symbols (the user's own pictures) and
-    /// "colour" and "filled" of its lines (the pen), 0.73.0 (1.33) the
+    /// "colour" and "filled" of its lines (the pen), 0.78.0 (1.33) the
     /// optional "lowerColour" and "namedWithUpper" of kinds of link (how
     /// vassals look on the map), 0.74.0 (1.34) the optional "title" and
     /// "longName" of states, and "stateNames" and "overlordNames" of "look";
