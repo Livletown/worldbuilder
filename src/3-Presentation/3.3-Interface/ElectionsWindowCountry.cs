@@ -80,10 +80,8 @@ public sealed partial class ElectionsWindow
 
     private Button MakeCountryMenu()
     {
-        MenuFlyout menu = new MenuFlyout();
-        menu.Opening += (sender, e) =>
+        MenuFlyout countryMenu = LateMenu.Make(menu =>
         {
-            menu.Items.Clear();
             MenuItem add = new MenuItem { Header = "New country" };
             for (int i = 0; i < ReadySocieties.Names.Count; i++)
             {
@@ -102,8 +100,8 @@ public sealed partial class ElectionsWindow
                 menu.Items.Add(Entry("Rename...", RenameCountry));
                 menu.Items.Add(Entry("Remove", RemoveCountry));
             }
-        };
-        return new Button { Name = "CountryMenu", Content = UiIcon.WordsWithArrow("Country"), Flyout = menu };
+        });
+        return new Button { Name = "CountryMenu", Content = UiIcon.WordsWithArrow("Country"), Flyout = countryMenu };
     }
 
     private static MenuItem Entry(string words, Action click)

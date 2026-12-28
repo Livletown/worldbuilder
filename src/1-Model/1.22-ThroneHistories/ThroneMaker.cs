@@ -112,6 +112,14 @@ public static class ThroneMaker
     // The lawful line takes the throne back.
     private static void ComeBack(ThroneState state, ThronePlan plan, ComingBack back)
     {
+        if (state.ThroneIsGone)
+        {
+            // Nobody has to leave the throne: it is empty.
+            state.Returns.Remove(back);
+            state.Crown(back.PersonId, back.Year, back.LeftOut);
+            return;
+        }
+
         LineWorld world = state.World;
         WalkOrder order = new WalkOrder(state.HeadId, state.HeadFrom, back.Year, LineAim.Anything)
         {
@@ -129,6 +137,11 @@ public static class ThroneMaker
 
     private static void LastStretch(ThroneState state, ThronePlan plan)
     {
+        if (state.ThroneIsGone)
+        {
+            return;  // the throne never comes back: nobody rules any more
+        }
+
         WalkOrder order = new WalkOrder(state.HeadId, state.HeadFrom, plan.Until, LineAim.GrownUpHeir)
         {
             LastHeadDies = !plan.LastStillRules,

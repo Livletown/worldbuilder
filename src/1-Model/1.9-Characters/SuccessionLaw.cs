@@ -111,4 +111,10 @@ public sealed record SuccessionLaw
     {
         get { return Rule is SuccessionRule.EldestOfDynasty or SuccessionRule.ElectedFromDynasty; }
     }
+
+    /// <summary>True when the throne stays in a family or a dynasty; false when anybody can come next (elected from everyone, always a stranger).</summary>
+    public bool StaysInFamily
+    {
+        get { return FollowsBlood || FollowsDynasty; }
+    }
 }

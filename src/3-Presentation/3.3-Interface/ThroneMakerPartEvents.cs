@@ -33,7 +33,7 @@ internal sealed partial class ThroneMakerPart
     {
         ("The heir", new[] { ThroneEventKind.ChildRuler, ThroneEventKind.DaughterInherits, ThroneEventKind.DisputedSuccession, ThroneEventKind.DynastyEnds }),
         ("The ruler", new[] { ThroneEventKind.Coup, ThroneEventKind.Abdication, ThroneEventKind.SuddenDeath }),
-        ("The throne", new[] { ThroneEventKind.Interregnum, ThroneEventKind.Election }),
+        ("The throne", new[] { ThroneEventKind.Interregnum, ThroneEventKind.NoThrone, ThroneEventKind.Election }),
     };
 
     private readonly StackPanel eventRows = new StackPanel { Spacing = 8 };
@@ -50,9 +50,7 @@ internal sealed partial class ThroneMakerPart
     private Control[] MakeEventsPart()
     {
         Button add = new Button { Content = UiIcon.WordsWithArrow("Add event") };
-        MenuFlyout kinds = new MenuFlyout();
-        kinds.Opening += (sender, e) => FillKinds(kinds);
-        add.Flyout = kinds;
+        add.Flyout = LateMenu.Make(FillKinds);
         Button suggest = new Button { Content = UiIcon.WithWords("Dice", "Suggest events") };
         ToolTip.SetTip(suggest, "Draws events that this law and these years allow, about one for each lifetime. Those in the list stay.");
         suggest.Click += (sender, e) => SuggestEvents();
@@ -67,7 +65,6 @@ internal sealed partial class ThroneMakerPart
     // The kinds in their three groups, named by the law chosen now.
     private void FillKinds(MenuFlyout menu)
     {
-        menu.Items.Clear();
         foreach ((string name, ThroneEventKind[] kinds) in Groups)
         {
             if (menu.Items.Count > 0)
@@ -90,7 +87,7 @@ internal sealed partial class ThroneMakerPart
     /// <param name="kind">The kind.</param>
     internal void AddEvent(ThroneEventKind kind)
     {
-        AddRow(VotesNow().UsualEvent(kind, FreeYear(), office?.Office.Id ?? ""));
+        AddRow(EndingInTime(VotesNow().UsualEvent(kind, FreeYear(), office?.Office.Id ?? "")));
         SortRows();
         Tell();
     }
@@ -171,6 +168,19 @@ internal sealed partial class ThroneMakerPart
         eventRows.Children.AddRange(rows);
     }
 
+    // A time without a ruler that ends before the next event, or before the last year.
+    private ThroneEvent EndingInTime(ThroneEvent one)
+    {
+        double next = TypedYear.TryRead(untilBox, out double until) ? until : double.PositiveInfinity;
+        foreach (ThroneEvent other in EventsNow().Where(other => other.Year > one.Year))
+        {
+            next = Math.Min(next, other.Year);
+        }
+
+        double half = Math.Max(1, Math.Floor((next - one.Year) / 2));
+        return one.EmptyUntil >= next ? one with { EmptyUntil = one.Year + half } : one;
+    }
+
     private double FreeYear()
     {
         if (!TypedYear.TryRead(fromBox, out double from) || !TypedYear.TryRead(untilBox, out double until) || until <= from)
@@ -178,19 +188,26 @@ internal sealed partial class ThroneMakerPart
             return 0;  // the row then says between which years it must be
         }
 
-        List<double> years = EventsNow().ConvertAll(one => one.TakenFrom);
-        years.Add(from);
-        years.Add(until);
-        years.Sort();
+        // Someone rules from the end of an event to the beginning of the next one: the middle of the longest such time.
+        List<ThroneEvent> events = EventsNow();
+        events.Sort((a, b) => a.Year.CompareTo(b.Year));
         double best = from;
         double longest = 0;
-        for (int i = 1; i < years.Count; i++)
+        double ruledFrom = from;
+        foreach (ThroneEvent one in events)
         {
-            if (years[i] - years[i - 1] > longest)
+            if (one.Year - ruledFrom > longest)
             {
-                longest = years[i] - years[i - 1];
-                best = years[i - 1] + Math.Floor(longest / 2);
+                longest = one.Year - ruledFrom;
+                best = ruledFrom + Math.Floor(longest / 2);
             }
+
+            ruledFrom = Math.Max(ruledFrom, one.TakenFrom);  // infinity after a republic without an end
+        }
+
+        if (until - ruledFrom > longest)
+        {
+            best = ruledFrom + Math.Floor((until - ruledFrom) / 2);
         }
 
         return best;
