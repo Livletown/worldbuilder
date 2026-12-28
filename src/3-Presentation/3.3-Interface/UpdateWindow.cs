@@ -1,8 +1,8 @@
 // UpdateWindow.cs (subset 3.3 Interface)
 //
 // WHAT: Help > "Check for updates..." and the button "Version ... available"
-// of the menu bar: says whether there is a newer version, and updates the
-// app in one click. What it shows follows AppUpdateDesk.cs.
+// of the menu bar: says whether there is a newer version and what it
+// changes, and updates the app in one click. What it shows follows AppUpdateDesk.cs.
 //
 // WHY A WINDOW BESIDE THE MAP: the download takes a while; one can go on
 // drawing. The app must never close itself in the middle of other work: at
@@ -26,6 +26,8 @@ public sealed class UpdateWindow : Window
     private readonly TextBlock title = new TextBlock { Classes = { "title" }, TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock words = new TextBlock { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock problem = new TextBlock { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.SemiBold };
+    private readonly StackPanel newsList = new StackPanel { Spacing = 4, Margin = new Thickness(0, 0, 14, 0) };  // the margin leaves room for the scroll bar
+    private readonly ScrollViewer newsArea;
     private readonly ProgressBar bar = new ProgressBar { Minimum = 0, Maximum = 1, Height = 8 };
     private readonly Button updateButton = new Button { Content = "Update now" };
     private readonly Button installButton = new Button { Content = "Install" };
@@ -34,13 +36,15 @@ public sealed class UpdateWindow : Window
     private readonly Button skipButton = new Button { Content = "Skip this version" };
     private readonly Button cancelButton = new Button { Content = "Cancel" };
 
+    private AppUpdate? newsShown;
+
     private UpdateWindow(AppUpdateDesk desk, PreferenceKeeper preferences, Action install)
     {
         this.desk = desk;
         this.preferences = preferences;
         IsInFront = () => IsActive;
         Title = "Updates";
-        Width = 460;
+        Width = 500;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -66,9 +70,12 @@ public sealed class UpdateWindow : Window
             buttons.Children.Add(button);
         }
 
+        // Focusable: Tab reaches the list, and the arrow keys then scroll it.
+        newsArea = new ScrollViewer { Content = newsList, MaxHeight = 300, Focusable = true };
         StackPanel content = new StackPanel { Margin = new Thickness(20), Spacing = 14 };
         content.Children.Add(title);
         content.Children.Add(words);
+        content.Children.Add(newsArea);
         content.Children.Add(bar);
         content.Children.Add(problem);
         content.Children.Add(buttons);
@@ -151,6 +158,8 @@ public sealed class UpdateWindow : Window
         bar.IsVisible = step == UpdateStep.Downloading;
         bar.Value = desk.Progress;
 
+        ShowNews(update);
+
         updateButton.IsVisible = step == UpdateStep.Found && installable;
         installButton.IsVisible = step == UpdateStep.Ready;
 
@@ -159,6 +168,33 @@ public sealed class UpdateWindow : Window
         againButton.IsVisible = step == UpdateStep.NotAsked || step == UpdateStep.UpToDate;
         skipButton.IsVisible = step == UpdateStep.Found && preferences.Current.SkippedVersion != update?.Version;
         cancelButton.IsVisible = step == UpdateStep.Downloading;
+    }
+
+    // What changes, under the title of each version. Made once: the progress
+    // of a download calls ShowStep a hundred times, which must not scroll the list back.
+    private void ShowNews(AppUpdate? update)
+    {
+        newsArea.IsVisible = update != null && update.News.Count > 0;
+        if (update == newsShown)
+        {
+            return;
+        }
+
+        newsShown = update;
+        newsList.Children.Clear();
+        foreach (VersionNews version in update?.News ?? Array.Empty<VersionNews>())
+        {
+            newsList.Children.Add(new TextBlock { Text = "New in " + version.Version, Classes = { "heading" } });
+            foreach (string change in version.Changes)
+            {
+                Grid line = new Grid { ColumnDefinitions = new ColumnDefinitions("16,*") };
+                TextBlock sentence = new TextBlock { Text = change, TextWrapping = TextWrapping.Wrap };
+                Grid.SetColumn(sentence, 1);
+                line.Children.Add(new TextBlock { Text = "\u2022" });  // a round dot
+                line.Children.Add(sentence);
+                newsList.Children.Add(line);
+            }
+        }
     }
 
     // No more notice for this version; the next one is announced again.

@@ -1,6 +1,6 @@
 # 4.4 Updates
 
-**What it does.** Finds a newer version of the app on GitHub, downloads it, checks it and starts its installer (`AppUpdates`, which carries out `IAppUpdates` of 3.3). `ReleaseList` reads GitHub's list of versions and picks the right file for this copy of the app. `CheckedDownload` downloads it. `RunningMark` tells the installer that the app is still open. `ThisCopy` says what is running: version, installed or portable, number of its music library.
+**What it does.** Finds a newer version of the app on GitHub, downloads it, checks it and starts its installer (`AppUpdates`, which carries out `IAppUpdates` of 3.3). `ReleaseList` reads GitHub's list of versions and picks the right file for this copy of the app. `NewsText` reads what each version changed. `CheckedDownload` downloads the file. `RunningMark` tells the installer that the app is still open. `ThisCopy` says what is running: version, installed or portable, number of its music library.
 
 **What it may use / must not do.** May use: 3.3. Must not use 4.1. It never downloads or installs anything by itself: the window asks, after a click of the user.
 
