@@ -36,7 +36,7 @@ public sealed partial class CharactersWindow
     // rebuilt (a Ctrl+click, a change of the map); a new selection starts without it.
     private bool alsoRemoveLineages;
 
-    // "Family tree...", "Generate descendants...", "Generate relatives...", "Select family" and "Remove character".
+    // "Family tree...", "Generate descendants...", "Generate relatives...", "Link with...", "Select family" and "Remove character".
     private Control MakeLastButtons(Character person)
     {
         WrapPanel buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };  // wraps when the buttons do not fit
@@ -59,7 +59,7 @@ public sealed partial class CharactersWindow
         Button family = new Button { Content = "Select family" };
         ToolTip.SetTip(family, "Selects this person, all their descendants, and the husbands and wives who have no parents, other marriages or other children on the map. Nothing is changed.");
         family.Click += (sender, e) => browser.SelectRows(FamilyMembers.DescendantsAndSpouses(session.Editor.Characters, person.Id));
-        foreach (Button button in new[] { tree, generate, MakeRelativesButton(new[] { person.Id }), family, remove })
+        foreach (Button button in new[] { tree, generate, MakeRelativesButton(new[] { person.Id }), MakeLinkButton(new[] { person.Id }), family, remove })
         {
             button.Margin = new Thickness(0, 0, 8, 6);
             buttons.Children.Add(button);
@@ -81,6 +81,11 @@ public sealed partial class CharactersWindow
         StackPanel generators = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 8) };
         generators.Children.Add(generate);
         generators.Children.Add(MakeRelativesButton(selectedIds));
+        if (ids.Count == 2)
+        {
+            generators.Children.Add(MakeLinkButton(selectedIds));
+        }
+
         details.Children.Add(generators);
 
         RemovalEffects effects = RemovalEffects.Of(book, ids);

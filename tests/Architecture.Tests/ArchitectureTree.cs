@@ -57,6 +57,7 @@ public static class ArchitectureTree
     public const string ThroneHistories = "Worldbuilder.Model.ThroneHistories";
     public const string HouseTrees = "Worldbuilder.Model.HouseTrees";
     public const string Relatives = "Worldbuilder.Model.Relatives";
+    public const string FamilyLinks = "Worldbuilder.Model.FamilyLinks";
     public const string HistoricalElections = "Worldbuilder.Model.HistoricalElections";
     public const string FormatAndVersions = "Worldbuilder.Storage.FormatAndVersions";
     public const string FilesAndSaving = "Worldbuilder.Storage.FilesAndSaving";
@@ -75,7 +76,7 @@ public static class ArchitectureTree
     public const string Updates = "Worldbuilder.AppHost.Updates";
 #pragma warning restore CS1591
 
-    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings, Examples, SuccessionRisks, Elections, ElectionRuns, MapElections, MainLines, ThroneHistories, HouseTrees, Relatives, HistoricalElections };
+    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings, Examples, SuccessionRisks, Elections, ElectionRuns, MapElections, MainLines, ThroneHistories, HouseTrees, Relatives, HistoricalElections, FamilyLinks };
     private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving, OldFileUpgrades };
     private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export, ObjectLists, Music, Look, Wiki };
 
@@ -174,6 +175,8 @@ public static class ArchitectureTree
         // 1.25 (elections taken from history) makes countries of 1.18 and fits them to a
         // state with 1.20. It changes nothing: a command of 1.20 adds what it made.
         new("1-Model/1.25-HistoricalElections", HistoricalElections, new[] { Geometry, Attributes, Characters, Elections, MapElections }),
+        // 1.26 (ways to link two people) makes the people missing as 1.21 and 1.24 do.
+        new("1-Model/1.26-FamilyLinks", FamilyLinks, new[] { Geometry, Attributes, Characters, Generators, MainLines, Relatives }),
 
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),

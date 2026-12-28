@@ -19,6 +19,11 @@ namespace Worldbuilder.Model.Characters;
 /// <param name="MotherId">The mother, or null to leave the mother as she is.</param>
 public sealed record ParentLink(string ChildId, string? FatherId, string? MotherId);
 
+/// <summary>A new adoptive parent of someone already in the book.</summary>
+/// <param name="ChildId">The person who is adopted.</param>
+/// <param name="ParentId">Who adopts them.</param>
+public sealed record AdoptionLink(string ChildId, string ParentId);
+
 /// <summary>The law of succession to save with an office.</summary>
 /// <param name="FunctionId">The office.</param>
 /// <param name="Law">Its law.</param>
@@ -42,6 +47,9 @@ public sealed record BookAdditions
     /// <summary>The new parents of people of the book.</summary>
     public IReadOnlyList<ParentLink> Parents { get; init; } = new List<ParentLink>();
 
+    /// <summary>The new adoptive parents of people of the book.</summary>
+    public IReadOnlyList<AdoptionLink> Adoptions { get; init; } = new List<AdoptionLink>();
+
     /// <summary>The new offices.</summary>
     public IReadOnlyList<StateFunction> Offices { get; init; } = new List<StateFunction>();
 
@@ -57,7 +65,11 @@ public sealed record BookAdditions
     /// <summary>True when there is nobody and nothing to add.</summary>
     public bool IsEmpty
     {
-        get { return People.Count == 0 && Marriages.Count == 0 && Lineages.Count == 0 && Holdings.Count == 0 && Claims.Count == 0; }
+        get
+        {
+            return People.Count == 0 && Marriages.Count == 0 && Lineages.Count == 0 && Holdings.Count == 0 && Claims.Count == 0
+                && Parents.Count == 0 && Adoptions.Count == 0;
+        }
     }
 
     /// <summary>The book with all of this added.</summary>
@@ -72,6 +84,11 @@ public sealed record BookAdditions
         foreach (ParentLink link in Parents)
         {
             after = after.WithChanged(WithParents(after, link));
+        }
+
+        foreach (AdoptionLink link in Adoptions)
+        {
+            after = after.WithAdoption(link);
         }
 
         after = after.WithFunctionsAdded(Offices);

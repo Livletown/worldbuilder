@@ -217,6 +217,18 @@ public sealed partial class CharacterBook
         return Copy(list, marriageList, lineageList, functions, holdings);
     }
 
+    /// <summary>A copy where someone has one more adoptive parent.</summary>
+    /// <param name="link">Who adopts whom.</param>
+    /// <returns>The new book.</returns>
+    /// <exception cref="ArgumentException">When the person is gone, or the result would break a rule.</exception>
+    public CharacterBook WithAdoption(AdoptionLink link)
+    {
+        ArgumentNullException.ThrowIfNull(link);
+        Character child = Find(link.ChildId) ?? throw new ArgumentException("This person is no longer on the map.");
+        List<string> adoptive = new List<string>(child.AdoptiveParentIds) { link.ParentId };
+        return WithChanged(child with { AdoptiveParentIds = adoptive });
+    }
+
     /// <summary>A copy with one more marriage.</summary>
     /// <param name="marriage">The new marriage (its ID must be new).</param>
     /// <returns>The new book.</returns>

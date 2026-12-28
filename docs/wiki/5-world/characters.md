@@ -9,6 +9,7 @@ The people of your world: rulers, their families, anyone. **World** > **Characte
 - Type a name under the list and press Enter.
 - Or **Generate** a name from your [name lists](name-lists.md).
 - Or **Generate people...** under the list: rulers, houses, whole families at once. For the people selected: **Generate relatives...** and **Generate descendants...**. See [Generate people](generate-people.md).
+- To tie two people who are already there: **Link with...**, or **Link these two...** with two people selected. See [Link two people](link-two-people.md).
 
 ## The four parts
 

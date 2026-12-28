@@ -68,6 +68,18 @@ public sealed partial class WikiPictures
         CharactersWindowTests.FindBox(generator, "Seed").Text = "3";
         GeneratorSteps.Generate(generator);
         Save(generator, "generate-relatives");
+        generator.Close();
+        _ = GeneratePeopleWindow.ShowAsync(window, session, GeneratorStart.TwoPeople, new[] { "ch-6", "ch-more-1044" }, message => { });
+        generator = GeneratorSteps.Opened(window);
+        CharactersWindowTests.FindBox(generator, "Seed").Text = "3";
+        LinkMakerPart links = (LinkMakerPart)generator.Maker;
+        links.Ways.Filters.Kind.SelectedIndex = 2;
+        GeneratorSteps.Wait(generator);
+        Save(generator, "link-two-people-ancestors");
+        links.Ways.Filters.Kind.SelectedIndex = 0;
+        links.Ways.Choose(links.Ways.Shown[0].Idea);
+        GeneratorSteps.Generate(generator);
+        Save(generator, "link-two-people");
         window.Close();
     }
 

@@ -30,6 +30,9 @@ public enum GeneratorStart
 
     /// <summary>People: their relatives.</summary>
     People,
+
+    /// <summary>Two people: the ways to link them.</summary>
+    TwoPeople,
 }
 
 /// <summary>What the window remembers (see the file header).</summary>
@@ -43,6 +46,9 @@ internal sealed class GeneratorMemory
 
     /// <summary>People: true for their descendants, false for the family around them.</summary>
     public bool Descendants { get; set; } = true;
+
+    /// <summary>The two people linked last (their IDs), or fewer.</summary>
+    public IReadOnlyList<string> Linked { get; set; } = new List<string>();
 
     /// <summary>How people live, or null before the first time.</summary>
     public LineageSettings? Numbers { get; set; }

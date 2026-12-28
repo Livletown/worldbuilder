@@ -12,6 +12,10 @@
 // people, then without them. It is contradicted when it was lawful without them, and the
 // heir passed over is now a descendant of this person.
 //
+// THE SAME FOR A NEW FAMILY LINK (OfNewLink, 0.106.0): two people who get a common ancestor, or a new
+// father, may have deserved what somebody else inherited. Every succession in their families is judged twice then,
+// and contradicted when it is no longer lawful, whoever the new heir is.
+//
 // WHICH OFFICES: heads of state, and the offices that have a law of their own. For another
 // office, a chancellor for example, nothing says that it is inherited.
 
@@ -37,11 +41,40 @@ public static class ContradictedSuccessions
     {
         ArgumentNullException.ThrowIfNull(before);
         ArgumentNullException.ThrowIfNull(after);
+        double birth = before.Find(parentId)?.Birth.Number ?? double.NegativeInfinity;
+        return Compare(before, after, timed, FamilyOf(before, parentId), birth,
+            heir => Kinship.AncestorsOf(after, heir.Id, int.MaxValue).ContainsKey(parentId), stop);
+    }
+
+    /// <summary>The same for a new link between two people: a parent, an ancestor, an adoption, a child.</summary>
+    /// <param name="before">The characters of the map.</param>
+    /// <param name="after">The same with the link and the new people.</param>
+    /// <param name="timed">The states and the dates.</param>
+    /// <param name="personIds">The two people.</param>
+    /// <param name="stop">Stops the work.</param>
+    /// <returns>A new list, empty when there is none.</returns>
+    public static List<string> OfNewLink(CharacterBook before, CharacterBook after, TimedAttributes timed, IEnumerable<string> personIds, CancellationToken stop = default)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(after);
+        ArgumentNullException.ThrowIfNull(personIds);
+        HashSet<string> families = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string id in personIds)
+        {
+            families.UnionWith(FamilyOf(after, id));
+        }
+
+        return Compare(before, after, timed, families, double.NegativeInfinity, heir => true, stop);
+    }
+
+    // The successions after someone of these families, from a year on, that were lawful and are not any more.
+    // "counts" says which new heirs matter.
+    private static List<string> Compare(CharacterBook before, CharacterBook after, TimedAttributes timed, HashSet<string> family, double from,
+        Func<Character, bool> counts, CancellationToken stop)
+    {
         CheckChoices choices = CheckChoices.Usual with { RulersOnly = false };
         SuccessionCheck with = new SuccessionCheck(after, timed, choices);
         SuccessionCheck without = new SuccessionCheck(before, timed, choices);
-        HashSet<string> family = FamilyOf(before, parentId);
-        double birth = before.Find(parentId)?.Birth.Number ?? double.NegativeInfinity;
         List<string> found = new List<string>();
         foreach (StateFunction office in without.OfficesToLookAt())
         {
@@ -53,13 +86,13 @@ public static class ContradictedSuccessions
             foreach (Handover handover in Handovers.Of(before, office))
             {
                 stop.ThrowIfCancellationRequested();
-                if (handover.At < birth || !family.Contains(handover.Seat.Before.Id))
+                if (handover.At < from || !family.Contains(handover.Seat.Before.Id))
                 {
-                    continue;  // no child of this person could be in line: most successions of a large map
+                    continue;  // nobody new could be in line: most successions of a large map
                 }
 
                 Character? heir = with.WithoutWarnings(office, handover).Heir;
-                bool passedOver = heir != null && heir.Id != handover.Taker.Id && Kinship.AncestorsOf(after, heir.Id, int.MaxValue).ContainsKey(parentId);
+                bool passedOver = heir != null && heir.Id != handover.Taker.Id && counts(heir);
                 if (passedOver && SuccessionCheck.IsLawful(without.WithoutWarnings(office, handover)))
                 {
                     found.Add(office.Name + ", " + CharacterDate.NumberText(handover.At) + ": " + before.WholeNameOf(handover.Taker) + " followed "

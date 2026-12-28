@@ -234,6 +234,13 @@ internal sealed class LineWorld
         }
     }
 
+    /// <summary>Gives someone an adoptive parent (subset 1.26, which also writes it in the additions).</summary>
+    /// <param name="link">Who adopts whom.</param>
+    public void Adopt(AdoptionLink link)
+    {
+        Book = Book.WithAdoption(link);
+    }
+
     /// <summary>Gives someone made in this run another year of death.</summary>
     /// <param name="id">Their ID.</param>
     /// <param name="death">The number.</param>

@@ -112,6 +112,23 @@ public sealed partial class GeneratePeopleWindow
         return "";
     }
 
+    /// <summary>A click on "Keep": asks first when the maker has a question, for example about a succession of the map.</summary>
+    /// <returns>A task that ends once the people are kept, or the question refused.</returns>
+    internal async Task AskAndKeepAsync()
+    {
+        PeopleMade? shown = made;
+        if (shown?.Question != null)
+        {
+            int answer = await ChoiceDialog.AskAsync(this, shown.Question.Title, shown.Question.Text, shown.Question.Yes, "Cancel");
+            if (answer != 0 || made != shown)
+            {
+                return;  // refused, or the picture changed meanwhile
+            }
+        }
+
+        Keep();
+    }
+
     /// <summary>"Keep": adds what the picture shows as one undo step and closes the window.</summary>
     /// <returns>The message shown (in the window when refused, in the main window when done).</returns>
     internal string Keep()
@@ -125,7 +142,7 @@ public sealed partial class GeneratePeopleWindow
         CommandResult result = session.Editor.Execute(command);
         int people = made.Additions.People.Count;
         string message = maker.StepName + ": " + (result.WasDone
-            ? PeoplePicture.PeopleWords(people) + " added (Ctrl+Z to undo)."
+            ? (people == 0 ? "done" : PeoplePicture.PeopleWords(people) + " added") + " (Ctrl+Z to undo)."
             : result.RefusalReason);
         status(message);
         Say(message);
