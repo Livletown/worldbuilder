@@ -3,6 +3,11 @@
 // WHAT: what is written on the chart of the Elections window: the names at the
 // end of the lines, and the card with the numbers of the year under the mouse.
 // WHY APART: the other file draws the lines; each stays short enough to read.
+//
+// WHY SOME ENDED LINES HAVE NO NAME: a long history has hundreds of parties that
+// came and went. A name is written where a line stops only if it covers no other
+// name, the parties that lived longest first. Zooming on some years shows the
+// others, and the card of the mouse names them all.
 
 using System;
 using System.Collections.Generic;
@@ -23,9 +28,10 @@ internal sealed partial class ElectionChart
         List<(double Y, ChartLine Line)> names = new List<(double, ChartLine)>();
         foreach (ChartLine line in content.Lines)
         {
-            if (line.Points.Count > 0 && !double.IsNaN(line.Points[^1].Value))
+            double last = line.ValueAt(lastShown, content.IsSteps);
+            if (!double.IsNaN(last))
             {
-                names.Add((HeightOf(line.Points[^1].Value), line));
+                names.Add((HeightOf(last), line));
             }
         }
 
@@ -49,6 +55,42 @@ internal sealed partial class ElectionChart
             text.MaxLineCount = 1;
             text.Trimming = TextTrimming.CharacterEllipsis;
             context.DrawText(text, new Point(x + 11, y - (text.Height / 2)));
+        }
+    }
+
+    // The names of the lines that stop before the end (parties that are gone), each where its line stops.
+    private void DrawEndedNames(DrawingContext context)
+    {
+        List<(ChartLine Line, int Last, double Long)> ended = new List<(ChartLine, int, double)>();
+        foreach (ChartLine line in content.Lines)
+        {
+            List<(int Cycle, double Value)> there = new List<(int Cycle, double Value)>(line.Points).FindAll(one => !double.IsNaN(one.Value));
+            if (there.Count > 0 && there[^1].Cycle >= firstShown && double.IsNaN(line.ValueAt(lastShown, content.IsSteps)) && there[0].Cycle < lastShown)
+            {
+                ended.Add((line, there[^1].Cycle, PlaceOf(there[^1].Cycle) - PlaceOf(Math.Max(firstShown, there[0].Cycle))));
+            }
+        }
+
+        ended.Sort((a, b) => b.Long.CompareTo(a.Long));
+        IBrush ink = UiColours.BrushOf(this, UiColours.CardTextBrush);
+        List<Rect> written = new List<Rect>();
+        foreach ((ChartLine line, int last, double width) in ended)
+        {
+            Point end = new Point(PlaceOf(last), HeightOf(line.ValueAt(last, false)));
+            FormattedText text = Words(line.Name, ink);
+            Rect place = new Rect(end.X + 7, end.Y - (text.Height / 2), text.Width, text.Height);
+            bool isLongEnough = width > text.Width + NameHeight;  // or the names would hide the lines: zooming shows them
+            if (isLongEnough && place.Right <= Bounds.Width - RightRoom && !written.Exists(one => one.Intersects(place)))
+            {
+                written.Add(place.Inflate(2));
+                context.DrawEllipse(new SolidColorBrush(line.Colour), null, end, 3, 3);
+                using (context.PushOpacity(0.75))
+                {
+                    context.FillRectangle(UiColours.BrushOf(this, UiColours.CardBrush), place.Inflate(1), 3);  // the lines behind it stay visible, but do not cross the letters
+                }
+
+                context.DrawText(text, place.TopLeft);
+            }
         }
     }
 

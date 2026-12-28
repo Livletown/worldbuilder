@@ -14,6 +14,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Media;
+using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Elections;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -59,12 +60,18 @@ internal sealed partial class ElectionsOffices
                 Cross("Remove this reform", () => Desk.ChangeElection(election.Id, "Remove reform", now => openLaw < now.Laws.Count ? SocietyEditing.WithLaw(now, now.Laws[openLaw], null) : now))));
         }
 
-        bool linked = Desk.Editor.Characters.FindFunction(election.OfficeId) != null;
+        StateFunction? office = Desk.Editor.Characters.FindFunction(election.OfficeId);
+        Action<double> changeSeats = seats => ChangeLaw(election.Id, "Change seats", now => now.ForSeats((int)seats));
+        if (office != null)
+        {
+            changeSeats = seats => ChangeOffice(office.Id, now => now with { Seats = (int)seats });
+        }
+
         settings.Children.Add(Line(Word("An election every"), new NumberField("Term", law.TermYears, 0.01, 1000, years => ChangeLaw(election.Id, "Change term", now => now with { TermYears = years }), false, 50),
             Word(law.TermYears == 1 ? "year for" : "years for"),
-            new NumberField("Seats", law.Seats, 1, ElectionLaw.MostSeats, seats => ChangeLaw(election.Id, "Change seats", now => now.ForSeats((int)seats)), true, 60) { IsEnabled = !linked },
-            Word(law.Seats == 1 ? "seat" : "seats"), new InfoButton(linked ? "The number of seats is the one of the office on the map: change it in World > States..., or unlink the office above."
-                : "With one seat (a president), one party wins everything. With several, the seats are shared as chosen below. A term is rounded to whole cycles (page People).")));
+            new NumberField("Seats", law.Seats, 1, ElectionLaw.MostSeats, changeSeats, true, 60),
+            Word(law.Seats == 1 ? "seat" : "seats"), new InfoButton((office != null ? "The seats are those of the office on the map, the same in every reform: changed here, they change there too.\n\n" : "")
+                + "With one seat (a president), one party wins everything. With several, the seats are shared as chosen below. A term is rounded to whole cycles (page People).")));
 
         WrapPanel system = Line(SystemChoice(election.Id, law));
         settings.Children.Add(system);

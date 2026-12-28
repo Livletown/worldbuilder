@@ -172,4 +172,12 @@ public sealed partial class MainWindow
             ElectionsWindow.Open(this, session, message => StatusText.Text = message);
         }
     }
+
+    private void OnPartiesClick(object? sender, RoutedEventArgs e)
+    {
+        if (session != null)
+        {
+            PartiesWindow.Open(this, session, null, message => StatusText.Text = message);
+        }
+    }
 }

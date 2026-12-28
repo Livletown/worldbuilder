@@ -14,6 +14,7 @@ using Avalonia.Media;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Elections;
 using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.MapElections;
 using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -50,12 +51,12 @@ public sealed partial class ElectionsWindow
             if (!fillingCountries)
             {
                 string? stateId = stateBox.SelectedIndex <= 0 ? null : states[stateBox.SelectedIndex - 1].Id;
-                desk.Change("Link country to a state", now => now with { StateId = stateId });
+                desk.Change("Link country to a state", now => LinkedOffices.InState(now, desk.Editor.Characters, stateId));
             }
         };
         Button roll = new Button { Name = "RollButton", Content = RollWords() };
         ToolTip.SetTip(roll, "Same country, other luck: another history");
-        roll.Click += (sender, e) => desk.Change("Roll again", now => now with { Seed = Random.Shared.Next(1, int.MaxValue) });
+        roll.Click += (sender, e) => desk.Change("Roll again", now => now with { Seed = Random.Shared.Next(1, int.MaxValue), Rules = Society.RulesNow });
 
         countryTools.Children.Add(new TextBlock { Text = "State on the map", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
         countryTools.Children.Add(stateBox);
@@ -90,7 +91,7 @@ public sealed partial class ElectionsWindow
                 add.Items.Add(Entry(ReadySocieties.Names[i], () => AddCountry(which)));
             }
 
-            MenuItem fromMap = Entry("From a state of the map...", AskState);
+            MenuItem fromMap = Entry("From a state of the map...", () => AskState(null));
             fromMap.IsEnabled = states.Count > 0;
             add.Items.Add(fromMap);
             menu.Items.Add(add);
@@ -144,9 +145,12 @@ public sealed partial class ElectionsWindow
         Put("Add country", made);
     }
 
-    private void Put(string name, Society society)
+    private void Put(string name, Society society, bool withOffices = false)
     {
-        CommandResult result = desk.Editor.Execute(new PutSocietyCommand(name, society));
+        // The offices of its elections are made with it, in one undo step.
+        List<string> missing = LinkedOffices.WithoutOffice(society, desk.Editor.Characters).ConvertAll(one => one.Id);
+        CommandResult result = society.StateId == null || !withOffices ? desk.Editor.Execute(new PutSocietyCommand(name, society))
+            : desk.Editor.Execute(new CreateOfficesCommand(name, society, missing));
         desk.Say(result.WasDone ? name + ": " + society.Name + "." : result.RefusalReason ?? "");
         if (result.WasDone)
         {
@@ -194,19 +198,19 @@ public sealed partial class ElectionsWindow
         }
     }
 
-    // Shows the form that makes a country from a state, in place of the rest.
-    private void AskState()
+    // Shows the form that makes a country from a state, in place of the rest; the office is one to elect, or null.
+    private void AskState(string? officeId)
     {
-        CountryFromMapForm form = new CountryFromMapForm(desk, states, made =>
+        CountryFromMapForm form = new CountryFromMapForm(desk, states, (made, withOffices) =>
         {
             asking = false;
             List<string> taken = new List<Society>(desk.Editor.Societies.Societies).ConvertAll(one => one.Name);
-            Put("Add country", made with { Name = ElectionsPeople.FreeName(made.Name, taken) });
+            Put("Add country", made with { Name = ElectionsPeople.FreeName(made.Name, taken) }, withOffices);
         }, () =>
         {
             asking = false;
             ShowCountry();
-        });
+        }, officeId);
         asking = true;
         start.Content = form;
         start.IsVisible = true;
@@ -237,7 +241,7 @@ public sealed partial class ElectionsWindow
 
         if (states.Count > 0)
         {
-            cards.Children.Add(Card("Start:map", "From a state of the map", "Its cultures, religions and regions become its people, as the provinces have them.", AskState));
+            cards.Children.Add(Card("Start:map", "From a state of the map", "Its cultures, religions and regions become its people, as the provinces have them, and its offices are what they elect.", () => AskState(null)));
         }
 
         return cards;

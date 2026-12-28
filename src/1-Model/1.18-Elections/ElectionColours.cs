@@ -9,6 +9,7 @@
 // kinds of colour blindness, and each shows on parchment, on white and on the
 // dark theme. The others are only for a very long list.
 
+using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Attributes;
 
@@ -36,5 +37,24 @@ public static class ElectionColours
     public static MapColour At(int index)
     {
         return List[index % List.Count];
+    }
+
+    /// <summary>The first colour that no party of a year has yet: two parties that never met may have the same.</summary>
+    /// <param name="society">The society.</param>
+    /// <param name="year">The year, or null to look at the parties of every year.</param>
+    /// <returns>The colour.</returns>
+    public static MapColour FreeIn(Society society, double? year)
+    {
+        ArgumentNullException.ThrowIfNull(society);
+        List<Party> parties = new List<Party>(society.Parties).FindAll(party => year == null || party.ExistsAt(year.Value));
+        foreach (MapColour colour in List)
+        {
+            if (!parties.Exists(party => party.Colour == colour))
+            {
+                return colour;
+            }
+        }
+
+        return At(society.Parties.Count);
     }
 }

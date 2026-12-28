@@ -65,7 +65,7 @@ internal static class OfficesFilled
             return book;
         }
 
-        return WithLists(book, people, holdings, offices, WithPartyAttribute(book, society, partyAttribute));
+        return WithLists(book, people, holdings, offices, WithPartyAttribute(book, society, partyAttribute, PutResultsCommand.PartyChoices(history, choice)));
     }
 
     private static ElectedPeople Elect(CharacterBook book, List<Holding> holdings, StateFunction office, ElectionTrack track, ElectionHistory history, ResultsChoice choice, NameList? names)
@@ -127,9 +127,9 @@ internal static class OfficesFilled
         return PutResultsCommand.IdStart(prefix, society) + StableIds.NewIdLike("x").Substring(2);
     }
 
-    // The attribute "Party" with the parties as they are now, and a party that is gone if someone on
-    // the map still has it: the map refuses a value that is not among the choices.
-    private static List<AttributeDefinition> WithPartyAttribute(CharacterBook book, Society society, string id)
+    // The attribute "Party" with the parties as they are now, and any other one that someone on
+    // the map still has: the map refuses a value that is not among the choices.
+    private static List<AttributeDefinition> WithPartyAttribute(CharacterBook book, Society society, string id, List<CategoryChoice> parties)
     {
         List<AttributeDefinition> attributes = new List<AttributeDefinition>(book.CharacterAttributes);
         AttributeDefinition? old = book.FindCharacterAttribute(id);
@@ -141,13 +141,13 @@ internal static class OfficesFilled
                 used.UnionWith(person.ValuesOf(id).ConvertAll(value => value.Value.ChoiceId ?? ""));
             }
 
-            List<CategoryChoice> choices = PutResultsCommand.PartyChoices(society);
-            choices.AddRange(new List<CategoryChoice>(old.Choices).FindAll(one => used.Contains(one.Id) && society.FindParty(one.Id) == null));
+            List<CategoryChoice> choices = new List<CategoryChoice>(parties);
+            choices.AddRange(new List<CategoryChoice>(old.Choices).FindAll(one => used.Contains(one.Id) && !parties.Exists(party => party.Id == one.Id)));
             attributes[attributes.IndexOf(old)] = old.WithChoices(choices);
         }
         else
         {
-            attributes.Add(AttributeDefinition.MakeCategory(id, PutResultsCommand.AttributeName("Party", society, attributes), PutResultsCommand.PartyChoices(society)));
+            attributes.Add(AttributeDefinition.MakeCategory(id, PutResultsCommand.AttributeName("Party", society, attributes), parties));
         }
 
         return attributes;

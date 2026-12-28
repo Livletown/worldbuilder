@@ -87,6 +87,10 @@ The new person is a child of the holder when the dates allow it, else a distant 
 
 A holder still in office has no successor: give them a last year or a year of death first. The first holder of all is chosen with **Add holders...**.
 
+## Elected offices
+
+**Make it elected...** opens the [election simulator](elections.md) with an election for this office. Once it has one, the line says how often it is elected, and **Elections...** opens it.
+
 ## Many rulers at once
 
 **Generate rulers...** makes a whole line of rulers between two years, with coups, crises and their families: see [Rulers of a throne](generate-throne.md).

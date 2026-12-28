@@ -143,7 +143,7 @@ internal sealed record ElectionChartContent
                 points.Add((cycle, party.ExistsAt(history.YearOf(cycle)) ? share : double.NaN));
             }
 
-            lines.Add(new ChartLine(party.Name, ColourOf(party.Colour), points));
+            lines.Add(new ChartLine(party.NameInShort, ColourOf(party.Colour), points));
         }
 
         List<ChartDot> dots = new List<ChartDot>();
@@ -179,7 +179,7 @@ internal sealed record ElectionChartContent
                 points.Add((history.LastCycle, points[^1].Item2));  // the last assembly sits to the end
             }
 
-            lines.Add(new ChartLine(party.Name, ColourOf(party.Colour), points));
+            lines.Add(new ChartLine(party.NameInShort, ColourOf(party.Colour), points));
         }
 
         return start with { Lines = lines, Top = most, IsSteps = true };

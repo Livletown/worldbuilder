@@ -2,6 +2,15 @@
 
 The newest version first. The number of yours is in **Help** > **About Worldbuilder...**. How to get a newer one: [New versions](updates.md).
 
+## 0.99.0
+
+- Elections: parties are objects of their own, with a long and a short name, tags, folders and notes, in the new window World, Parties
+- Elections: a party can split, merge, join another one or change its name, and its supporters follow
+- Elections: they begin with the offices of the state, and a parliament or a president without an office can create it
+- Elections: a page of its own shows how people change, from one religion to another for example
+- Elections: the chart of a long history can be zoomed with the wheel
+- Elections: the wiki explains the simulator step by step
+
 ## 0.98.0
 
 - When a new version is available, the app shows what it changes before you update

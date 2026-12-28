@@ -22,13 +22,14 @@ using Worldbuilder.Presentation.Look;
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The results of the simulation (see the file header).</summary>
-internal sealed class ElectionsResults : UserControl
+internal sealed partial class ElectionsResults : UserControl
 {
     private readonly ElectionDesk desk;
     private readonly WrapPanel elections = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
     private readonly ComboBox viewBox = new ComboBox { Name = "ViewBox", MinHeight = 28 };
     private readonly CheckBox pollsBox = new CheckBox { Name = "PollsBox", Content = "Published polls", IsChecked = true };
     private readonly ElectionChart chart = new ElectionChart();
+    private readonly Button allYears = new Button { Name = "AllYears", Content = "All years", IsVisible = false };  // only while the chart is zoomed
     private readonly ContentControl result = new ContentControl();
     private readonly Border working = new Border
     {
@@ -58,15 +59,18 @@ internal sealed class ElectionsResults : UserControl
             working.IsVisible = false;
             ShowAll();
         };
-        desk.RunBegan += (sender, e) => DispatcherTimer.RunOnce(() => working.IsVisible = !desk.Run.IsCompleted, TimeSpan.FromSeconds(0.6));  // a short run says nothing: it would only blink
+        desk.RunBegan += (sender, e) => DispatcherTimer.RunOnce(() => working.IsVisible = !desk.Running.IsCompleted, TimeSpan.FromSeconds(0.6));  // a short run says nothing: it would only blink
         UiColours.Paint(working, Border.BackgroundProperty, UiColours.CardBrush);
         desk.Opened += (sender, e) =>
         {
             year = double.NaN;
             votesBy = null;
+            chart.ShowAllYears();
         };
         viewBox.SelectionChanged += (sender, e) => ShowUnlessFilling();
         pollsBox.IsCheckedChanged += (sender, e) => ShowUnlessFilling();
+        chart.ZoomChanged += (sender, e) => allYears.IsVisible = chart.IsZoomed;
+        allYears.Click += (sender, e) => chart.ShowAllYears();
         chart.ElectionClicked += (sender, cycle) => ShowElectionAt(cycle);
         before.Click += (sender, e) => Step(-1);
         after.Click += (sender, e) => Step(1);
@@ -112,16 +116,27 @@ internal sealed class ElectionsResults : UserControl
         }
     }
 
+    /// <summary>Shows the shares of a trait on the chart.</summary>
+    /// <param name="traitId">The trait.</param>
+    public void ShowTrait(string traitId)
+    {
+        if (views.IndexOf(traitId) is int index && index >= 0)
+        {
+            viewBox.SelectedIndex = index;
+        }
+    }
+
     private Control MakeContent()
     {
         InfoButton info = new InfoButton("The lines are the true opinion: how people would really vote if there were an election at that time. Nobody in the country knows it.\n\n"
             + "The pale dots are the polls the institutes publish: they are near the lines, but never on them.\n\nThe upright lines are the elections: click on one to see its result below. "
-            + "The small triangles are the events you wrote. Point at a year to read its numbers.");
+            + "The small triangles are the events you wrote. Point at a year to read its numbers.\n\nTurn the wheel of the mouse to see fewer years, larger; then drag to move to other years.");
         WrapPanel top = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 10, LineSpacing = 4 };
         top.Children.Add(elections);
         top.Children.Add(viewBox);
         top.Children.Add(pollsBox);
         top.Children.Add(info);
+        top.Children.Add(allYears);
         foreach (Control one in top.Children)
         {
             one.VerticalAlignment = VerticalAlignment.Center;
@@ -212,6 +227,7 @@ internal sealed class ElectionsResults : UserControl
             return;
         }
 
+        desk.LookAt(track.Outcomes[index].Year);
         before.IsEnabled = index > 0;
         after.IsEnabled = index < track.Outcomes.Count - 1;
         title.Text = history.Society.FindElection(track.ElectionId)!.Name + ", " + NumberField.Write(track.Outcomes[index].Year);
@@ -222,7 +238,7 @@ internal sealed class ElectionsResults : UserControl
     /// <returns>The panel (for tests); null when there is no election to put there.</returns>
     internal ResultsOnMapPanel? PutOnMap()
     {
-        if (!desk.Run.IsCompleted)
+        if (!desk.Running.IsCompleted)
         {
             desk.Say("The elections are still being worked out: try again in a moment.");  // the results shown are those before the last change
             return null;
@@ -258,37 +274,5 @@ internal sealed class ElectionsResults : UserControl
             year = track.Outcomes[index].Year;
             ShowAll();
         }
-    }
-
-    // One button for each election (none when there is only one), and what the chart can show.
-    private void FillChoices(ElectionHistory history)
-    {
-        filling = true;
-        elections.Children.Clear();
-        elections.IsVisible = history.Society.Elections.Count > 1;
-        foreach (OfficeElection election in history.Society.Elections)
-        {
-            RadioButton button = new RadioButton { Content = election.Name, GroupName = "Elections", Classes = { "tool" }, IsChecked = election.Id == electionId, Margin = new Thickness(0, 0, 4, 0) };
-            button.Click += (sender, e) =>
-            {
-                Look(election.Id);
-                ElectionChosen?.Invoke(this, election.Id);
-            };
-            elections.Children.Add(button);
-        }
-
-        string? chosen = viewBox.SelectedIndex < 0 ? null : views[viewBox.SelectedIndex];
-        List<string> names = new List<string>(ElectionChartContent.UsualViews);
-        List<string> keys = new List<string>(ElectionChartContent.UsualViews);
-        foreach (Trait trait in history.Society.Traits)
-        {
-            names.Add("People: " + trait.Name);
-            keys.Add(trait.Id);
-        }
-
-        views = keys;
-        viewBox.ItemsSource = names;
-        viewBox.SelectedIndex = Math.Max(0, chosen == null ? 0 : keys.IndexOf(chosen));
-        filling = false;
     }
 }

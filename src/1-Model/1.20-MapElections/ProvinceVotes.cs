@@ -48,7 +48,7 @@ internal static class ProvinceVotes
         AttributeBook with = start.WithoutAttribute(id);
         string name = PutResultsCommand.AttributeName("Votes", society, with.Attributes);
         timed = timed.WithEdit(start, with, null);
-        timed = timed.WithEdit(with, with.WithNewAttribute(AttributeDefinition.MakeCategory(id, name, PutResultsCommand.PartyChoices(society))), null);
+        timed = timed.WithEdit(with, with.WithNewAttribute(AttributeDefinition.MakeCategory(id, name, PutResultsCommand.PartyChoices(history, choice))), null);
         int elections = 0;
         foreach (ElectionOutcome outcome in track.Outcomes)
         {
@@ -100,8 +100,13 @@ internal static class ProvinceVotes
         for (int p = 0; p < society.Parties.Count; p++)
         {
             double overall = outcome.ScoreOf(society.Parties[p].Id)?.Share ?? 0;
+            if (overall <= 0)
+            {
+                continue;  // it did not run, or nobody voted for it
+            }
+
             double share = overall;
-            for (int t = 0; t < outcome.ByTrait.Count && overall > 0; t++)
+            for (int t = 0; t < outcome.ByTrait.Count; t++)
             {
                 Trait trait = society.Traits[t];
                 int value = trait.AttributeId == null ? -1 : trait.IndexOf(StateOnMap.ValueIdIn(book, trait, province));

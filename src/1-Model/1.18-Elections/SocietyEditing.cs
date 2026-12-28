@@ -6,6 +6,8 @@
 //
 // WHY HERE: every window (and a later importer) then keeps societies whole in
 // the same way, and a test can check it without a window.
+//
+// What touches the parties is in SocietyEditingParties.cs.
 
 using System;
 using System.Collections.Generic;
@@ -13,31 +15,8 @@ using System.Collections.Generic;
 namespace Worldbuilder.Model.Elections;
 
 /// <summary>Changes a society while keeping it whole (see the file header).</summary>
-public static class SocietyEditing
+public static partial class SocietyEditing
 {
-    /// <summary>
-    /// A second country like the first. Its parties have IDs of their own: on the map, a party is a
-    /// choice of an attribute, and a file refuses two choices with the same ID.
-    /// </summary>
-    /// <param name="society">The country to copy.</param>
-    /// <param name="name">The name of the copy.</param>
-    /// <returns>The copy.</returns>
-    public static Society Copy(Society society, string name)
-    {
-        ArgumentNullException.ThrowIfNull(society);
-        Dictionary<string, string> newIds = new Dictionary<string, string>(StringComparer.Ordinal);
-        List<Party> parties = new List<Party>();
-        foreach (Party party in society.Parties)
-        {
-            newIds[party.Id] = SocietyBook.NewId("pa");
-            parties.Add(party with { Id = newIds[party.Id] });
-        }
-
-        List<OpinionEvent> events = new List<OpinionEvent>(society.Events)
-            .ConvertAll(one => newIds.TryGetValue(one.PartyId, out string? partyId) ? one with { PartyId = partyId } : one);
-        return society with { Id = SocietyBook.NewId("sy"), Name = name, Parties = parties, Events = events, Leanings = society.Leanings.WithNewIds(newIds) };
-    }
-
     /// <summary>A society with one trait changed, or added at the end when its ID is new.</summary>
     /// <param name="society">The society.</param>
     /// <param name="trait">The trait as it should be; for removed values use <see cref="WithoutValue"/> first.</param>
@@ -178,31 +157,6 @@ public static class SocietyEditing
         }
 
         return trait with { MovesVaryWith = with?.Id, Moves = moves };
-    }
-
-    /// <summary>A society with one party changed, or added at the end when its ID is new.</summary>
-    /// <param name="society">The society.</param>
-    /// <param name="party">The party as it should be.</param>
-    /// <returns>The new society.</returns>
-    public static Society WithParty(Society society, Party party)
-    {
-        ArgumentNullException.ThrowIfNull(society);
-        ArgumentNullException.ThrowIfNull(party);
-        return society with { Parties = Put(society.Parties, party, one => one.Id == party.Id) };
-    }
-
-    /// <summary>A society without one party, its leanings and its events.</summary>
-    /// <param name="society">The society.</param>
-    /// <param name="partyId">The party.</param>
-    /// <returns>The new society.</returns>
-    public static Society WithoutParty(Society society, string partyId)
-    {
-        ArgumentNullException.ThrowIfNull(society);
-        List<Party> parties = new List<Party>(society.Parties);
-        parties.RemoveAll(party => party.Id == partyId);
-        List<OpinionEvent> events = new List<OpinionEvent>(society.Events);
-        events.RemoveAll(one => one.PartyId == partyId);
-        return society with { Parties = parties, Events = events, Leanings = society.Leanings.Without(partyId) };
     }
 
     /// <summary>

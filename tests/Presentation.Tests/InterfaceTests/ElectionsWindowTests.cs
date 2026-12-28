@@ -50,7 +50,7 @@ public sealed class ElectionsWindowTests
     public void A_leaning_is_dragged()
     {
         (MainWindow window, ElectionsWindow elections) = Open(ReadySocieties.Make(3, "Valmere", 1900, 1950, 1));
-        elections.Pages.SelectedIndex = 1;
+        elections.Pages.SelectedIndex = 2;
         Dispatcher.UIThread.RunJobs();
         LeaningCell cell = elections.GetVisualDescendants().OfType<LeaningCell>().First();
         elections.MouseDown(Place(cell, cell.PlaceOf(0), elections), MouseButton.Left);
@@ -178,9 +178,9 @@ public sealed class ElectionsWindowTests
         Click(elections, Left(Board(elections).Pieces.Children[0], elections));
         list = Board(elections).OpenList!;
         list.Close();
-        elections.Pages.SelectedIndex = 1;
-        Dispatcher.UIThread.RunJobs();
         elections.Pages.SelectedIndex = 2;
+        Dispatcher.UIThread.RunJobs();
+        elections.Pages.SelectedIndex = 3;
         Dispatcher.UIThread.RunJobs();
         Assert.Same(list, Board(elections).OpenList);
         window.Close();
@@ -193,7 +193,7 @@ public sealed class ElectionsWindowTests
         (MainWindow window, ElectionsWindow elections) = Open(ManyTraitsPictures.Country());
         ElectionsWikiPictures.Wait(elections);
         Assert.NotNull(elections.Desk.History);
-        elections.Pages.SelectedIndex = 1;
+        elections.Pages.SelectedIndex = 2;
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(9, elections.GetVisualDescendants().OfType<LeaningCell>().Count());  // only the line Everybody
         TextBox find = elections.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "FindTrait");
@@ -210,6 +210,70 @@ public sealed class ElectionsWindowTests
         Click(elections, Middle(fold, elections));
         Assert.Equal(27, elections.GetVisualDescendants().OfType<LeaningCell>().Count());
         window.Close();
+    }
+
+    /// <summary>A short name is written over the column and beside the chart; emptied, the long name comes back.</summary>
+    [AvaloniaFact]
+    public void A_party_has_a_long_and_a_short_name()
+    {
+        (MainWindow window, ElectionsWindow elections) = Open(ReadySocieties.Make(3, "Valmere", 1900, 1950, 1));
+        elections.Pages.SelectedIndex = 2;
+        Dispatcher.UIThread.RunJobs();
+        Click(elections, Middle(PartyHead(elections), elections));
+        TypeIn("PartyName", "Such a Long Name");
+        TypeIn("PartyShortName", "SLN");
+        Assert.Equal(("Such a Long Name", "SLN"), (elections.Desk.Society!.Parties[0].Name, elections.Desk.Society.Parties[0].ShortName));
+        Assert.Contains("SLN", Words(PartyHead(elections)));
+        Assert.DoesNotContain("Such", Words(PartyHead(elections)));
+        Assert.Contains("Such a Long Name (SLN)", Words(elections.Results.Outcome!));
+
+        TypeIn("PartyShortName", "");
+        Assert.Equal("", elections.Desk.Society.Parties[0].ShortName);
+        Assert.Contains("Such a Long Name", Words(PartyHead(elections)));
+        window.Close();
+
+        void TypeIn(string box, string text)
+        {
+            TextField field = elections.GetVisualDescendants().OfType<TextField>().Single(one => one.Name == box);
+            field.Focus();
+            field.Text = text;
+            elections.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            ElectionsWikiPictures.Wait(elections);
+        }
+    }
+
+    /// <summary>The chances of changing have their own page: from a trait of People, typed in the table, seen in the bars, then on the chart.</summary>
+    [AvaloniaFact]
+    public void The_chances_of_changing_have_a_page()
+    {
+        (MainWindow window, ElectionsWindow elections) = Open(ReadySocieties.Make(0, "Valmere", 1900, 1950, 1));
+        Trait religion = elections.Desk.Society!.Traits.First(one => one.Name == "Religion");
+        elections.People.Toggle(religion.Id);
+        Dispatcher.UIThread.RunJobs();
+        Button changes = elections.GetVisualDescendants().OfType<Button>().Single(one => one.Name == "Changes:" + religion.Id);
+        changes.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1, elections.Pages.SelectedIndex);
+        string key = NumberTable.Key("", religion.Values[0].Id, religion.Values[1].Id);
+        NumberField chance = elections.GetVisualDescendants().OfType<NumberField>().Single(one => one.Name == "Move:" + key);
+        chance.Focus();
+        chance.Text = "40";
+        elections.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        ElectionsWikiPictures.Wait(elections);
+        Assert.Equal(40, elections.Desk.Society!.FindTrait(religion.Id)!.Moves.Of(key));
+        Assert.Contains("60 stay", Words(elections.Changes));
+        Assert.Equal(3, elections.Changes.GetVisualDescendants().OfType<ShareBar>().Count());
+
+        Button chart = elections.GetVisualDescendants().OfType<Button>().Single(one => one.Name == "ShowOnChart");
+        chart.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("People: Religion", elections.Results.ViewBox.SelectedItem);
+        window.Close();
+    }
+
+    private static Button PartyHead(ElectionsWindow elections)
+    {
+        return elections.GetVisualDescendants().OfType<Button>().First(button => (button.Name ?? "").StartsWith("Party:", System.StringComparison.Ordinal));
     }
 
     /// <summary>A number typed, then a click on a button without Enter: both the number and the button count.</summary>
@@ -262,6 +326,40 @@ public sealed class ElectionsWindowTests
         Assert.Equal(expected, NumberField.Read(typed, whole));
     }
 
+    /// <summary>The wheel zooms around the year under the mouse, a drag moves, a click still chooses an election, a button shows everything again.</summary>
+    [AvaloniaFact]
+    public void The_chart_zooms_and_moves()
+    {
+        (MainWindow window, ElectionsWindow elections) = Open(ReadySocieties.Make(0, "Valmere", 1900, 2000, 1));
+        ElectionChart chart = elections.Results.Chart;
+        Button all = elections.GetLogicalDescendants().OfType<Button>().First(one => one.Name == "AllYears");
+        Assert.False(all.IsVisible);
+        Point at = Place(chart, new Point(chart.PlaceOf(40), 60), elections);
+        for (int i = 0; i < 5; i++)
+        {
+            elections.MouseWheel(at, new Vector(0, 1));
+        }
+
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(chart.IsZoomed && all.IsVisible);
+        Assert.InRange(Place(chart, new Point(chart.PlaceOf(40), 60), elections).X, at.X - 12, at.X + 12);
+        double before = chart.PlaceOf(40);
+        elections.MouseDown(at, MouseButton.Left);
+        elections.MouseMove(at + new Point(60, 0), RawInputModifiers.LeftMouseButton);
+        elections.MouseUp(at + new Point(60, 0), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Assert.InRange(chart.PlaceOf(40), before + 40, before + 80);
+        Assert.Equal(2000, elections.Desk.Year);  // a drag is not a click
+
+        int election = elections.Desk.History!.Elections[0].Outcomes.First(one => one.Cycle >= 36).Cycle;
+        Click(elections, Place(chart, new Point(chart.PlaceOf(election), 60), elections));
+        Assert.Equal(elections.Desk.History!.YearOf(election), elections.Desk.Year);
+        Assert.True(chart.IsZoomed);  // the same years stay in view
+        all.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.False(chart.IsZoomed);
+        window.Close();
+    }
+
     /// <summary>The steps of the years under the chart are round.</summary>
     [Fact]
     public void Steps_are_round()
@@ -290,7 +388,7 @@ public sealed class ElectionsWindowTests
     {
         (MainWindow window, ElectionsWindow elections) = Open(ReadySocieties.Make(3, "Valmere", 1900, 1950, 1));
         elections.Height = 1000;
-        elections.Pages.SelectedIndex = 2;
+        elections.Pages.SelectedIndex = 3;
         Dispatcher.UIThread.RunJobs();
         return (window, elections);
     }

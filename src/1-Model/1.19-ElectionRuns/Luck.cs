@@ -41,13 +41,32 @@ internal sealed class Luck
     /// <returns>The stream.</returns>
     public static Luck For(long seed, string purpose, params int[] numbers)
     {
-        // Each letter and number is stirred in by the generator itself.
+        return From(SeedFor(seed, purpose), numbers);
+    }
+
+    /// <summary>The first half of <see cref="For"/>: worked out once when many streams have the same purpose.</summary>
+    /// <param name="seed">The society's seed.</param>
+    /// <param name="purpose">A word.</param>
+    /// <returns>The number to give to <see cref="From"/>.</returns>
+    public static long SeedFor(long seed, string purpose)
+    {
+        // Each letter is stirred in by the generator itself.
         long mixed = seed;
         foreach (char letter in purpose)
         {
             mixed = unchecked((long)new SeededRandom(mixed ^ letter).NextBits());
         }
 
+        return mixed;
+    }
+
+    /// <summary>The second half of <see cref="For"/>.</summary>
+    /// <param name="purposeSeed">What <see cref="SeedFor"/> gave.</param>
+    /// <param name="numbers">What tells the stream apart.</param>
+    /// <returns>The stream.</returns>
+    public static Luck From(long purposeSeed, params int[] numbers)
+    {
+        long mixed = purposeSeed;
         foreach (int number in numbers)
         {
             mixed = unchecked((long)new SeededRandom(mixed ^ number).NextBits());

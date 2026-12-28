@@ -117,12 +117,29 @@ public sealed class PutResultsCommand : IWorldCommand
         return prefix + "-" + society.Id + "-";
     }
 
-    /// <summary>The parties as the choices of an attribute, each with its colour.</summary>
-    /// <param name="society">The country.</param>
+    /// <summary>
+    /// The parties as the choices of an attribute, each with its colour and its short name: it is written on the
+    /// provinces. Only those that ran in an election put on the map: a long history has hundreds of others.
+    /// </summary>
+    /// <param name="history">The results.</param>
+    /// <param name="wanted">Which elections are put on the map.</param>
     /// <returns>One choice for each party; the choice has the party's ID.</returns>
-    internal static List<Attributes.CategoryChoice> PartyChoices(Society society)
+    internal static List<Attributes.CategoryChoice> PartyChoices(ElectionHistory history, ResultsChoice wanted)
     {
-        return new List<Party>(society.Parties).ConvertAll(party => new Attributes.CategoryChoice(party.Id, party.Name, party.Colour));
+        HashSet<string> ran = new HashSet<string>(StringComparer.Ordinal);
+        foreach (ElectionTrack track in history.Elections)
+        {
+            foreach (ElectionOutcome outcome in track.Outcomes)
+            {
+                if (wanted.Wants(outcome.Year))
+                {
+                    ran.UnionWith(new List<PartyScore>(outcome.Scores).ConvertAll(score => score.PartyId));
+                }
+            }
+        }
+
+        return new List<Party>(history.Society.Parties).FindAll(party => ran.Contains(party.Id))
+            .ConvertAll(party => new Attributes.CategoryChoice(party.Id, party.NameInShort, party.Colour));
     }
 
     /// <summary>A name no attribute has yet: "Party", or else "Party (Valmere)".</summary>

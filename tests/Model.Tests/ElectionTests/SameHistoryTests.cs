@@ -39,7 +39,7 @@ public sealed class SameHistoryTests
         };
         Society society = new Society("sy-1", "Fixed")
         {
-            Start = 1000, End = 1050, People = 3_000_000, Growth = 0.5, Seed = 42, Traits = new[] { age, faith },
+            Rules = 1, Start = 1000, End = 1050, People = 3_000_000, Growth = 0.5, Seed = 42, Traits = new[] { age, faith },
             Parties = new[] { new Party("pa-1", "Crown"), new Party("pa-2", "Towns"), new Party("pa-3", "Temple") },
             Leanings = NumberTable.Empty.With("pa-1|tv-3", 1).With("pa-2|tv-5", 1.5).With("pa-3|tv-4", 1).With("turnout|tv-3", 0.5),
             Elections = new[] { new OfficeElection("el-1", "Diet") { Governs = true, Laws = new[] { law } } },
@@ -47,7 +47,7 @@ public sealed class SameHistoryTests
 
         ElectionHistory history = ElectionRun.Of(society, TestContext.Current.CancellationToken);
         string seats = string.Join(" ", history.Elections[0].Outcomes.Select(one => string.Join("/", one.Scores.Select(score => score.Seats))));
-        Assert.Equal(1, Society.RulesNow);
+        Assert.Equal(2, Society.RulesNow);
         Assert.Equal("24/44/32 6/38/56 21/48/31 1/45/54 14/49/37 5/42/53 14/59/27 16/41/43 10/58/32 20/58/22", seats);
     }
 }

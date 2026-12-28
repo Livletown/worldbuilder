@@ -32,8 +32,15 @@ public sealed record Society(string Id, string Name)
     /// <summary>Stands for a party in <see cref="Leanings"/>: how likely each value is to go and vote.</summary>
     public const string TurnoutKey = "turnout";
 
-    /// <summary>The rules of the simulation used, saved so that a later app knows which ones made the results.</summary>
-    public const int RulesNow = 1;
+    /// <summary>
+    /// The rules of the simulation used, saved so that a country keeps its history. 1: all the parties share
+    /// their luck, so one more party changes everything. 2 (0.99.0): each party has a luck of its own, so a
+    /// party founded in 1950 changes nothing before 1950.
+    /// </summary>
+    public const int RulesNow = 2;
+
+    /// <summary>The first rules where each party has a luck of its own.</summary>
+    public const int RulesWithOwnLuck = 2;
 
     /// <summary>The state on the map ("st-..."), or null.</summary>
     public string? StateId { get; init; }

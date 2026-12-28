@@ -79,6 +79,7 @@ public sealed partial class FunctionsWindow : Window
         // Follow every change of the characters while open (see the file header).
         EventHandler follow = (sender, e) => Dispatcher.UIThread.Post(() => Refresh());
         session.Editor.CharactersChanged += follow;
+        session.Editor.SocietiesChanged += follow;  // whether an office is elected
         EventHandler followList = (sender, e) => Dispatcher.UIThread.Post(() => browser.Reload());
         session.Editor.FoldersChanged += followList;
         session.Editor.ShownDateChanged += followList;  // the filter and the groups "at the date shown"
@@ -86,6 +87,7 @@ public sealed partial class FunctionsWindow : Window
         Closed += (sender, e) =>
         {
             session.Editor.CharactersChanged -= follow;
+            session.Editor.SocietiesChanged -= follow;
             session.Editor.FoldersChanged -= followList;
             session.Editor.ShownDateChanged -= followList;
             session.Editor.EditRefused -= follow;
@@ -239,6 +241,7 @@ public sealed partial class FunctionsWindow : Window
         StackPanel top = new StackPanel { Spacing = 6, Margin = new Thickness(0, 0, 0, 6) };
         top.Children.Add(MakeFunctionFields(function));
         top.Children.Add(MakeLawLine(function));
+        top.Children.Add(MakeElectionLine(function));  // FunctionsWindowElections.cs
         string? overfilled = SeatCheck.Problem(session.Editor.Characters, function.Id);
         if (overfilled != null)
         {

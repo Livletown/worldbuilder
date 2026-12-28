@@ -22,7 +22,7 @@ using Worldbuilder.Presentation.Look;
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The people of a country (see the file header).</summary>
-internal sealed partial class ElectionsPeople : ElectionsPage
+internal sealed partial class ElectionsPeople : ElectionsTraitPage
 {
     private const double MostPeople = 1e11;
     private string? openTrait;  // the trait unfolded
@@ -34,13 +34,15 @@ internal sealed partial class ElectionsPeople : ElectionsPage
     {
     }
 
+    /// <summary>Raised with a trait when the user wants to see how people change it.</summary>
+    public event EventHandler<string>? ChangesRequested;
+
     /// <summary>Unfolds a trait, or folds it when it is unfolded.</summary>
     /// <param name="traitId">The trait.</param>
     internal void Toggle(string traitId)
     {
         openTrait = openTrait == traitId ? null : traitId;
         givenStart = "";
-        givenMove = "";
         MakeAgain();
     }
 
@@ -92,8 +94,7 @@ internal sealed partial class ElectionsPeople : ElectionsPage
             Trait trait = ReadySocieties.NewTrait(FreeName("New trait", new List<Trait>(society.Traits).ConvertAll(one => one.Name)));
             openTrait = trait.Id;
             givenStart = "";
-            givenMove = "";
-            Desk.Change("Add trait", now => SocietyEditing.WithTrait(now, trait));
+                Desk.Change("Add trait", now => SocietyEditing.WithTrait(now, trait));
         }
     }
 
@@ -158,7 +159,7 @@ internal sealed partial class ElectionsPeople : ElectionsPage
         return button;
     }
 
-    private static string ChangeInWords(TraitChange change)
+    internal static string ChangeInWords(TraitChange change)
     {
         return change switch
         {
