@@ -243,6 +243,10 @@ public sealed partial class WikiPictures
         SaveAndClose<CustomStyleDialog>(window, "line-style-window");
         _ = SettingsWindow.Show(window, window.Preferences, "Appearance");
         SaveAndClose<SettingsWindow>(window, "settings");
+        AppUpdateDesk desk = new AppUpdateDesk(new PretendUpdates());
+        desk.LookAsync().GetAwaiter().GetResult();  // the pretend answer is there at once
+        _ = UpdateWindow.Show(window, desk, window.Preferences, () => { });
+        SaveAndClose<UpdateWindow>(window, "updates");
         WikiWindow wiki = WikiWindow.Open(window, () => window.ShortcutKeysNow);
         wiki.Follow("1-start/first-map.md");  // a page without pictures: they would be the ones of before
         SaveAndClose<WikiWindow>(window, "wiki");

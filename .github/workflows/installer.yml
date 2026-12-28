@@ -1,0 +1,51 @@
+# installer.yml: tests the Windows installers.
+#
+# WHAT: builds the installers as for a release, then installs and updates the
+# app on GitHub's Windows machine (packaging/windows/test-update.ps1).
+#
+# WHY APART FROM ci.yml: it takes several minutes and matters only when the
+# packaging or the update system changes, so it runs only then. Nothing is published.
+
+name: Installer
+
+on:
+  pull_request:
+    paths:
+      - 'packaging/windows/**'
+      - 'src/4-AppHost/4.4-Updates/**'
+      - '.github/workflows/installer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  install-and-update:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      # The same version of Inno Setup as release.yml.
+      - name: Make sure Inno Setup 6.7.1 is installed
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          $have = if (Test-Path $iscc) { (Get-Item $iscc).VersionInfo.ProductVersion } else { "none" }
+          Write-Host "Inno Setup found: $have"
+          if (-not $have.StartsWith("6.7.1")) { choco install innosetup --version 6.7.1 -y --no-progress --allow-downgrade }
+      - name: Build the installers
+        shell: pwsh
+        run: |
+          $version = dotnet msbuild src/4-AppHost/Worldbuilder.AppHost.csproj -getProperty:Version
+          ./packaging/windows/make-windows.ps1 -Version $version -OutputDir out
+          Get-ChildItem out | Format-Table Name, @{ Name = "MB"; Expression = { [math]::Round($_.Length / 1MB) } }
+      - name: Install, update, remove
+        shell: pwsh
+        run: ./packaging/windows/test-update.ps1 -Folder out

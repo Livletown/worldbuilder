@@ -1,10 +1,12 @@
 # make-windows.ps1
 #
-# WHAT: builds the Windows installer (Worldbuilder-<version>-Windows-Setup.exe)
-# and a portable zip (unzip anywhere and run Worldbuilder.exe, no install).
+# WHAT: builds the Windows installer (Worldbuilder-<version>-Windows-Setup.exe),
+# a light installer without the music, with which the app updates itself
+# (Worldbuilder-<version>-Windows-Update-Music<number>.exe), and a portable
+# zip (unzip anywhere and run Worldbuilder.exe, no install).
 # USAGE: pwsh packaging/windows/make-windows.ps1 -Version 0.0.1 -OutputDir out
 #
-# WHY both: the installer adds a Start-menu entry and an uninstaller; the zip
+# WHY an installer and a zip: the installer adds a Start-menu entry and an uninstaller; the zip
 # is a fallback if a friend's computer blocks installers.
 
 param(
@@ -42,4 +44,10 @@ if (-not $Iscc) { throw "Inno Setup (ISCC.exe) not found. Install Inno Setup 6."
     (Join-Path $RepoRoot "packaging\windows\Worldbuilder.iss")
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
 
-Write-Host "Created installer and zip in $OutputDir"
+# 4. The light installer. Its name says which music library it counts on.
+$Music = (Get-Content (Join-Path $Publish "music\library-number.txt") -Raw).Trim()
+& $Iscc "/DAppVersion=$Version" "/DPublishDir=$Publish" "/DOutputDir=$OutputDir" "/DWithoutMusic=$Music" `
+    (Join-Path $RepoRoot "packaging\windows\Worldbuilder.iss")
+if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed for the light installer" }
+
+Write-Host "Created the installers and the zip in $OutputDir"

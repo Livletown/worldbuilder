@@ -49,8 +49,10 @@ public sealed partial class MainWindow : Window
     /// <param name="lineagePresets">Where the lineage generator's presets are kept, or null to keep them in memory only.</param>
     /// <param name="preferences">The app's settings (theme, shortcuts...), or null to keep them in memory only.</param>
     /// <param name="music">The ambient music player, or null for a window without music.</param>
+    /// <param name="updates">Finds and installs new versions of the app, or null for a window that never looks.</param>
     public MainWindow(IMapFiles? files, string? startupFile, IMapExport? exporter = null, INameListStore? nameLists = null,
-        ILineagePresetStore? lineagePresets = null, PreferenceKeeper? preferences = null, MusicPlayer? music = null)
+        ILineagePresetStore? lineagePresets = null, PreferenceKeeper? preferences = null, MusicPlayer? music = null,
+        IAppUpdates? updates = null)
     {
         names = new NameListKeeper(nameLists);
         presets = new LineagePresetKeeper(lineagePresets);
@@ -78,6 +80,7 @@ public sealed partial class MainWindow : Window
         ConnectDisplayTab();  // MainWindowLook.cs
         ConnectCommands();  // the shortcuts, MainWindowCommands.cs
         ConnectPreferences();  // MainWindowSettings.cs
+        ConnectUpdates(updates);  // MainWindowUpdates.cs
         ConnectStatePanelButtons();  // MainWindowStatePanel.cs
         ShowToolControls(ToolChoice.Pan);
         KeyDown += OnKeyDown;
@@ -102,6 +105,7 @@ public sealed partial class MainWindow : Window
         started = true;
         DemoMapShown = StartUpAsync(startupFile);
         MusicButtons.Player?.Start();
+        LookForUpdatesAtStart();  // MainWindowUpdates.cs
     }
 
     private async Task ShowDemoMapAsync()

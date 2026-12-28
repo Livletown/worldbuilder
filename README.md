@@ -50,6 +50,7 @@ src/
     4.1-StartupAndWiring  program start, connects screens to storage
     4.2-OsServices        file dialogs, folders
     4.3-Settings          preferences
+    4.4-Updates           new versions of the app, from GitHub
 tests/                automatic checks (architecture rules, windows)
 packaging/            installers for Windows and macOS (macOS paused)
 music/                the ambient music, with its credits and licence

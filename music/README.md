@@ -1,5 +1,9 @@
 # Ambient music
 
+`library-number.txt` is the number of this collection. Add 1 whenever an MP3 file
+is added, removed or changed: updates of the app then bring the music again.
+Otherwise they leave it out, which makes them four times smaller.
+
 The music played by Worldbuilder. It is not covered by the app's GPL licence:
 each piece keeps the licence of its author, written below (read in December
 2026). You may share and reuse the pieces; for the first two authors, keep

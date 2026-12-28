@@ -12,6 +12,7 @@ using System;
 using Avalonia;
 using Worldbuilder.AppHost.OsServices;
 using Worldbuilder.AppHost.Settings;
+using Worldbuilder.AppHost.Updates;
 using Worldbuilder.Presentation.Interface;
 using Worldbuilder.Presentation.Music;
 
@@ -30,6 +31,7 @@ public static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        using RunningMark running = new RunningMark();  // tells the installer that the app is open (4.4)
         string? startupFile = args.Length > 0 ? args[0] : null;
         using MapFilesConnector files = new MapFilesConnector(AppFolders.Recovery());
         MapExportConnector exporter = new MapExportConnector();
@@ -41,7 +43,8 @@ public static class Program
         using FirstCopyMark firstCopy = new FirstCopyMark(AppFolders.AppData());
         music.StartsByItself = firstCopy.IsFirst;  // two open copies must not play two pieces at once
         WindowTitleBars.Start();  // the theme's colours on the title bars (4.2)
-        BuildAvaloniaApp(() => new App(files, startupFile, exporter, nameLists, presets, preferences, music)).StartWithClassicDesktopLifetime(args);
+        using AppUpdates updates = new AppUpdates(AppFolders.Updates(), AppFolders.Music(), firstCopy.IsFirst);  // new versions of the app (4.4)
+        BuildAvaloniaApp(() => new App(files, startupFile, exporter, nameLists, presets, preferences, music, updates)).StartWithClassicDesktopLifetime(args);
         music.Save();  // a volume changed just before closing
 
         // Reached when the app closes normally ("using" then releases the

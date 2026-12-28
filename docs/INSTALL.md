@@ -14,6 +14,10 @@ shows one warning the first time. This is expected.
    name) moves it to "Worldbuilder" and deletes the old folder, unless saved
    maps are in it.
 
+**Later versions** (since 0.96.0): the app says when there is a new one and
+installs it in one click ([how](wiki/8-app/updates.md)). The file whose name
+contains `Update` on the Releases page is for that; do not download it by hand.
+
 No installer allowed? Download `Worldbuilder-<version>-Windows-Portable.zip`,
 unzip it anywhere, and open `Worldbuilder.exe`.
 

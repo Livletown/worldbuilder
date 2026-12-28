@@ -291,7 +291,7 @@ public static class ToolWindows
     /// Hide by tag, and also the Look window, Order of map modes and
     /// the state panel's "⚙" (their own closing code then finds them closed
     /// already, which is harmless). The Name lists, Settings,
-    /// Keyboard and Wiki windows stay: they belong to the app, not to a map.
+    /// Keyboard, Updates and Wiki windows stay: they belong to the app, not to a map.
     /// </summary>
     /// <param name="main">The main window.</param>
     public static void CloseMapWindows(Window main)
@@ -302,7 +302,7 @@ public static class ToolWindows
         List<Window> open = new List<Window>(main.OwnedWindows);
         foreach (Window window in open)
         {
-            if (window is not NameListsWindow && window is not SettingsWindow && window is not KeyboardWindow && window is not WikiWindow)
+            if (window is not NameListsWindow && window is not SettingsWindow && window is not KeyboardWindow && window is not WikiWindow && window is not UpdateWindow)
             {
                 window.Close();
             }

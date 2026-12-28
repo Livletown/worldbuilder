@@ -71,6 +71,7 @@ public static class ArchitectureTree
     public const string StartupAndWiring = "Worldbuilder.AppHost.StartupAndWiring";
     public const string OsServices = "Worldbuilder.AppHost.OsServices";
     public const string Settings = "Worldbuilder.AppHost.Settings";
+    public const string Updates = "Worldbuilder.AppHost.Updates";
 #pragma warning restore CS1591
 
     private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings, Examples, SuccessionRisks, Elections, ElectionRuns, MapElections, MainLines, ThroneHistories, HouseTrees, Relatives };
@@ -192,12 +193,15 @@ public static class ArchitectureTree
         new("3-Presentation/3.8-Wiki", Wiki, new string[0]),
 
         // 4 Application host: uses sets 1, 2, 3. Startup (4.1) wires everything,
-        // so it may also use 4.2 and 4.3; those two must not use 4.1.
+        // so it may also use 4.2, 4.3 and 4.4; those three must not use 4.1.
         new("4-AppHost/4.1-StartupAndWiring", StartupAndWiring,
-            AllOfModel.Concat(AllOfStorage).Concat(AllOfPresentation).Concat(new[] { OsServices, Settings }).ToArray()),
+            AllOfModel.Concat(AllOfStorage).Concat(AllOfPresentation).Concat(new[] { OsServices, Settings, Updates }).ToArray()),
         new("4-AppHost/4.2-OsServices", OsServices,
             AllOfModel.Concat(AllOfStorage).Concat(AllOfPresentation).ToArray()),
         new("4-AppHost/4.3-Settings", Settings,
             AllOfModel.Concat(AllOfStorage).Concat(AllOfPresentation).ToArray()),
+        // 4.4 (new versions of the app) answers the window's questions (3.3)
+        // and knows nothing of maps.
+        new("4-AppHost/4.4-Updates", Updates, new[] { Interface }),
     };
 }

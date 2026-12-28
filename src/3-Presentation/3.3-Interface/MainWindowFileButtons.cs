@@ -151,22 +151,27 @@ public sealed partial class MainWindow
                 return;
             }
 
-            autosaveTimer.Stop();
-            if (files != null)
-            {
-                IMapFiles service = files;
-                QueueAutosaveWork(() => Task.Run(service.ForgetAutosave));
-            }
-
-            await autosaveQueue;
+            await CloseWithoutAskingAsync();
         }
         catch (Exception problem)
         {
             closeAsked = false;
             MessageText.Text = "Something went wrong: " + problem.Message;
-            return;
+        }
+    }
+
+    // Closes the window once the question about unsaved changes is answered:
+    // the recovery copy goes first, or the next start would offer it.
+    private async Task CloseWithoutAskingAsync()
+    {
+        autosaveTimer.Stop();
+        if (files != null)
+        {
+            IMapFiles service = files;
+            QueueAutosaveWork(() => Task.Run(service.ForgetAutosave));
         }
 
+        await autosaveQueue;
         closeConfirmed = true;
         Close();
     }
