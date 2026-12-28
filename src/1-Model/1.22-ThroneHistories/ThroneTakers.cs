@@ -81,7 +81,11 @@ internal static class ThroneTakers
 
         // Born late enough never to have been first in line before.
         BirthYears years = new BirthYears(double.NegativeInfinity, at - world.Settings.GrownUpAge);
-        new HeadFamily(world, rulerId).AddChild(world.Settings.PreferredSex, years, at);
+        if (rulerId != world.StaysChildless)
+        {
+            new HeadFamily(world, rulerId).AddChild(world.Settings.PreferredSex, years, at);
+        }
+
         rival = SecondInLine(world, rulerId, at, order);
         string? parent = world.Person(rulerId).FatherId ?? world.Person(rulerId).MotherId;
         if (rival == null && parent != null && world.MayChange(parent))

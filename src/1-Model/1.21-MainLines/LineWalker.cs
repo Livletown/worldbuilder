@@ -52,9 +52,11 @@ internal static class LineWalker
     public static string Invented(LineWorld world, string beforeId, double at, WalkOrder order)
     {
         // Long after the last head, no child of theirs can be of a usual age: someone of the same dynasty then.
+        // The same when the user wants no children for them.
         LineageSettings numbers = world.Settings.Numbers;
         double lastAlive = world.Person(beforeId).Death.Number ?? (world.BirthOf(beforeId) + numbers.LifespanMax);
-        if (at - lastAlive > numbers.LifespanMin)
+        bool childless = beforeId == world.StaysChildless && world.Settings.Law.Rule != SuccessionRule.Stranger;
+        if (at - lastAlive > numbers.LifespanMin || childless)
         {
             return Newcomers.Stranger(world, Math.Floor(at) - (world.Settings.GrownUpAge - numbers.MarriageAgeMin), at, world.Person(beforeId).LineageId, beforeId);
         }
@@ -107,7 +109,7 @@ internal static class LineWalker
 
         if (world.Settles(headId))
         {
-            bool mayHaveChildren = aim != LineAim.NobodyLeft || world.Random.Chance(50);
+            bool mayHaveChildren = headId != world.StaysChildless && !HeirMaking.LeavesOnlySmallChildren(world, headId, end) && (aim != LineAim.NobodyLeft || world.Random.Chance(50));
             new HeadFamily(world, headId).Make(HeirMaking.YearsFor(world, end, aim, order), mayHaveChildren);
         }
 

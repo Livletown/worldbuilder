@@ -84,7 +84,9 @@ internal sealed partial class HeadFamily
 
         ParentPair? pair = PairOnTheMap(null) ?? NewPair(heirYears);
         bool everyChild = world.Settings.Around == PeopleAround.SpousesAndChildren;
-        if (pair != null && everyChild && mayHaveChildren && world.MayChange(OtherOf(pair).Id))
+        // A couple of the map has the children the map says; a head who needs children gets them all the same.
+        bool mayAdd = pair != null && (headId == world.NeedsChildren || world.MayChange(OtherOf(pair).Id));
+        if (pair != null && everyChild && mayHaveChildren && mayAdd)
         {
             MakeChildren(pair);
         }
@@ -118,6 +120,12 @@ internal sealed partial class HeadFamily
         else if (world.Settings.Around != PeopleAround.Nobody && world.MayChange(headId))
         {
             return null;
+        }
+        else if (world.Settings.Around != PeopleAround.Nobody)
+        {
+            // Someone of the map who is still married, to a person too old or without a year of birth.
+            string name = world.Book.WholeNameOf(Head);
+            world.AddNote("The other parent of the child of " + name + " is not known: the marriage on the map leaves no room for this child.");
         }
 
         if (Math.Ceiling(wanted.First) > Math.Floor(wanted.Last))
