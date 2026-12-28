@@ -85,7 +85,7 @@ public sealed partial class GeneratePeopleWindow : Window
         maker = MakerNow();
         Content = MakeLayout();  // GeneratePeopleWindowLayout.cs
         ShowMaker();
-        UndoKeys.Listen(this, session, status);
+        UndoKeys.Listen(this, session, status, () => maker is HousesMakerPart houses && houses.UndoDrawing());
         ToolWindows.FollowChanges(this, session.Editor, OnMapChanged);
         Closed += (sender, e) => OnClosed();
     }

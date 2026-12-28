@@ -7,8 +7,11 @@
 //        │   [Beorning  |                    ]
 //        └─[Alding of Westhold       ]           a branch
 //                 [Carrow            ]            born of a wedding: two lines
+//   Drag here to draw a house                        a row that is always empty
 //   ──┬────────┬────────┬─────────┬────  years
 // A click on a house shows its people. A house that cannot be made is outlined in red.
+// The mouse also draws: HouseTimelinePointer.cs and HouseTimelineDrag.cs, other parts of this
+// class ("partial class").
 //
 // WHY ALONG THE YEARS and not as boxes one under the other: the years are what the user
 // types; here one sees at once that a house ends before the wedding it should have.
@@ -35,32 +38,39 @@ namespace Worldbuilder.Presentation.Interface;
 internal sealed record HouseLook(string Name, MapColour? Colour, string Problem);
 
 /// <summary>Draws the houses along the years (see the file header).</summary>
-internal sealed class HouseTimeline : UserControl
+internal sealed partial class HouseTimeline : UserControl
 {
     private const double RowHeight = 24;
     private const double RowStep = 32;
     private const double Top = 6;
 
-    private readonly Canvas canvas = new Canvas();
-    private readonly Action<string> housePressed;
+    private const double RoomBefore = 0.06;  // a part of the years, free on the left: an older house can be drawn there
+
+    private readonly Canvas canvas = new Canvas { Background = Brushes.Transparent, Focusable = true };  // with no background, the mouse would not be felt between the houses
+    private readonly HouseTimelineActions actions;
+
+    // The places drawn: the row of each house and the two sides of its band.
+    private readonly Dictionary<string, (double Left, double Right)> bands = new Dictionary<string, (double Left, double Right)>(StringComparer.Ordinal);
     private readonly Dictionary<string, int> rows = new Dictionary<string, int>(StringComparer.Ordinal);
     private HouseTreePlan? plan;
     private IReadOnlyDictionary<string, HouseLook> looks = new Dictionary<string, HouseLook>();
     private TimelineView view = new TimelineView(0, 1);
 
     /// <summary>Creates the drawing, empty.</summary>
-    /// <param name="housePressed">Called with the key of a house when its band is clicked.</param>
-    public HouseTimeline(Action<string> housePressed)
+    /// <param name="actions">What to call when something is clicked or drawn.</param>
+    public HouseTimeline(HouseTimelineActions actions)
     {
-        this.housePressed = housePressed;
+        this.actions = actions;
         Content = new ScrollViewer { Content = canvas, MaxHeight = 330 };  // some fifty houses must leave room for the people
         SizeChanged += (sender, e) =>
         {
             if (e.WidthChanged)
             {
+                StopDrag();
                 Draw();
             }
         };
+        ListenToTheMouse();  // HouseTimelinePointer.cs
     }
 
     /// <summary>Shows a plan.</summary>
@@ -70,23 +80,29 @@ internal sealed class HouseTimeline : UserControl
     {
         plan = shown with { Houses = shown.Houses.Where(house => house.DynastyId != null || double.IsFinite(house.From)).ToList() };  // the others have no place yet
         looks = lookOf;
-        Draw();
+        if (!IsDragging)
+        {
+            Draw();  // else at the end of the drag: nothing may jump under the mouse
+        }
     }
 
     private void Draw()
     {
         canvas.Children.Clear();
+        dragShapes.Clear();
         rows.Clear();
+        bands.Clear();
         double width = Bounds.Width - 14;  // the scroll bar
-        if (plan == null || plan.Houses.Count == 0 || width < 50)
+        if (plan == null || width < 50)
         {
             canvas.Height = 0;
             return;
         }
 
         // A house of the map has no years in the plan: its band runs over the whole picture.
-        double first = plan.Houses.Where(house => house.DynastyId == null).Select(house => house.From).DefaultIfEmpty(plan.Until - 100).Min();
+        double first = plan.Houses.Where(house => house.DynastyId == null).Select(house => house.From).DefaultIfEmpty(plan.Until - 200).Min();
         first = Math.Min(first, plan.Until - 1);
+        first -= Math.Ceiling((plan.Until - first) * RoomBefore);
         view = YearBands.Fitting(first, plan.Until, width);
         List<HousePlan> sorted = plan.Houses.OrderBy(house => house.DynastyId == null ? house.From : double.NegativeInfinity).ToList();
         for (int i = 0; i < sorted.Count; i++)
@@ -94,7 +110,7 @@ internal sealed class HouseTimeline : UserControl
             rows[sorted[i].Key] = i;
         }
 
-        double axisTop = Top + (sorted.Count * RowStep);
+        double axisTop = Top + ((sorted.Count + 1) * RowStep);
         YearBands.DrawAxis(canvas, view, axisTop, width, Top);
         foreach (HousePlan house in sorted)
         {
@@ -112,6 +128,7 @@ internal sealed class HouseTimeline : UserControl
             DrawWedding(wedding);
         }
 
+        DrawEmptyRow(width);
         canvas.Height = axisTop + YearBands.AxisHeight;
         canvas.Width = width;
     }
@@ -123,8 +140,10 @@ internal sealed class HouseTimeline : UserControl
         double until = house.Until < plan!.Until ? house.Until.Value : plan.Until;
         double x = Math.Clamp(view.X(from), 0, width - 10);
         string years = house.DynastyId != null ? "on the map already" : YearBands.Words(from) + (house.Until == null ? ", goes on" : " to " + YearBands.Words(until));
-        string tip = look.Name + "\n" + years + (look.Problem.Length == 0 ? "" : "\n" + look.Problem);
-        Border band = YearBands.Make(view.X(until) - x, RowHeight, look.Name, look.Colour, tip, () => housePressed(house.Key));
+        string tip = look.Name + "\n" + years + (look.Problem.Length == 0 ? "" : "\n" + look.Problem)
+            + (house.DynastyId == null ? "\nDrag it to move it, or one of its ends." : "") + "\nDrag it onto another house for a wedding, down to the empty line for a branch.";
+        Border band = YearBands.Make(view.X(until) - x, RowHeight, look.Name, look.Colour, tip, null);
+        bands[house.Key] = (x, view.X(until));
         if (look.Problem.Length > 0)
         {
             band.BorderThickness = new Thickness(2);
@@ -132,6 +151,17 @@ internal sealed class HouseTimeline : UserControl
         }
 
         YearBands.Put(canvas, band, x, RowTop(house.Key));
+    }
+
+    // The words in the row that is always empty.
+    private void DrawEmptyRow(double width)
+    {
+        TextBlock words = new TextBlock
+        {
+            Text = "Drag here to draw a house", Opacity = 0.75, Width = width, TextAlignment = TextAlignment.Center, IsHitTestVisible = false,
+            [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.TinySize),
+        };
+        YearBands.Put(canvas, words, 0, Top + (rows.Count * RowStep) + 4);
     }
 
     // From the house it comes from, down (or up) to its beginning.
@@ -162,7 +192,7 @@ internal sealed class HouseTimeline : UserControl
             Ellipse ring = new Ellipse { Width = 9, Height = 9, StrokeThickness = 2 };
             UiColours.Paint(ring, Shape.StrokeProperty, UiColours.MarriageBrush);
             UiColours.Paint(ring, Shape.FillProperty, UiColours.CardBrush);
-            ToolTip.SetTip(ring, "Wedding in " + YearBands.Words(wedding.Year));
+            ToolTip.SetTip(ring, "Wedding in " + YearBands.Words(wedding.Year) + "\nDrag it to another year, or down to the empty line: the house it founds.");
             YearBands.Put(canvas, ring, x - 4.5, y - 4.5);
         }
     }

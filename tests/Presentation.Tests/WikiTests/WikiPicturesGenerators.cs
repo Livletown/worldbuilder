@@ -5,8 +5,11 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Worldbuilder.Model.Characters;
@@ -43,6 +46,7 @@ public sealed partial class WikiPictures
         ((HousesMakerPart)generator.Maker).AddWedding();
         GeneratorSteps.Wait(generator);
         SaveParts(generator, "generate-houses", "Houses", "Weddings");
+        SaveDrag(generator);
         generator.ChooseWay(second: true);
         GeneratorSteps.Wait(generator);
         Save(generator, "generate-families");
@@ -63,6 +67,24 @@ public sealed partial class WikiPictures
         GeneratorSteps.Generate(generator);
         Save(generator, "generate-relatives");
         window.Close();
+    }
+
+    // A house being drawn with the mouse, on the empty line under the others.
+    private static void SaveDrag(GeneratePeopleWindow generator)
+    {
+        HousesMakerPart houses = (HousesMakerPart)generator.Maker;
+        double until = houses.PlanNow().Until;
+        Point[] places = new[] { until - 130, until - 100, until - 40 }.Select(year =>
+        {
+            (Point at, Canvas of) = houses.Timeline.PlaceOf(null, year);
+            return of.TranslatePoint(at, generator)!.Value;
+        }).ToArray();
+        generator.MouseDown(places[0], MouseButton.Left);
+        generator.MouseMove(places[1], RawInputModifiers.LeftMouseButton);
+        generator.MouseMove(places[2], RawInputModifiers.LeftMouseButton);
+        Save(generator, "generate-houses-draw");
+        generator.MouseUp(places[2], MouseButton.Left);
+        GeneratorSteps.Wait(generator);
     }
 
     // The same throne, given by a vote of the election simulator.

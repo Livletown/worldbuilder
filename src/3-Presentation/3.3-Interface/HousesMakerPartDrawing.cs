@@ -1,0 +1,113 @@
+// HousesMakerPartDrawing.cs (subset 3.3 Interface)
+//
+// WHAT: another part of the HousesMakerPart class ("partial class"): what is drawn with the mouse
+// on the picture (HouseTimeline.cs) goes into the rows of the form, and the row
+// that changed is shown. So the form and the picture always say the same (the
+// project owner's choice: both ways, side by side).
+//
+// CTRL+Z takes back what was drawn, step by step, as long as nothing was typed in the
+// rows since. The map has no part in it: nothing is on the map before "Keep".
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Worldbuilder.Model.HouseTrees;
+
+namespace Worldbuilder.Presentation.Interface;
+
+/// <summary>Drawing the houses with the mouse (see the file header).</summary>
+internal sealed partial class HousesMakerPart
+{
+    private readonly Stack<(HouseTreePlan Before, HouseTreePlan After)> drawings = new Stack<(HouseTreePlan Before, HouseTreePlan After)>();
+
+    private void OnDrawn(HouseEdit edit)
+    {
+        if (TypedYear.TryRead(untilBox, out _))
+        {
+            Apply(edit);  // else the picture is an old one, and the window says that the last year must be a number
+        }
+    }
+
+    private void Apply(HouseEdit edit)
+    {
+        HouseTreePlan before = PlanNow();
+        HouseTreePlan after = edit.Change(before);
+        if (HouseTreeEdits.AreSame(before, after))
+        {
+            return;
+        }
+
+        ShowDrawn(after);
+        drawings.Push((before, PlanNow()));
+        ShowRowOf(edit, before);
+    }
+
+    /// <summary>Takes back the last thing drawn.</summary>
+    /// <returns>False when nothing was drawn, or when the rows were changed since.</returns>
+    internal bool UndoDrawing()
+    {
+        if (drawings.Count == 0)
+        {
+            return false;
+        }
+
+        (HouseTreePlan before, HouseTreePlan after) = drawings.Pop();
+        if (!HouseTreeEdits.AreSame(after, PlanNow()))
+        {
+            drawings.Clear();
+            return false;
+        }
+
+        ShowDrawn(before);
+        return true;
+    }
+
+    // The rows, and at once the picture; the people come after the usual pause.
+    private void ShowDrawn(HouseTreePlan plan)
+    {
+        ShowRows(plan);
+        if (asked != null)
+        {
+            ShowProblems(asked with { Plan = plan });
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    // Shows the row of what was drawn: a new one is the last of its list.
+    private void ShowRowOf(HouseEdit edit, HouseTreePlan before)
+    {
+        if (edit.IsWedding)
+        {
+            // Where the lists differ is the wedding drawn or moved; for a removal there may be none.
+            List<WeddingRow> rows = WeddingRows;
+            int place = Enumerable.Range(0, rows.Count).FirstOrDefault(i => i >= before.Weddings.Count || before.Weddings[i] != rows[i].Wedding, -1);
+            ShowRow("Weddings", place < 0 ? null : rows[place]);
+        }
+        else
+        {
+            ShowRow("Houses", HouseRows.FirstOrDefault(row => row.Key == edit.HouseKey));
+        }
+    }
+
+    // A click on a wedding in the picture.
+    private void ShowWeddingRow(WeddingPlan wedding)
+    {
+        ShowRow("Weddings", WeddingRows.FirstOrDefault(row => row.Wedding == wedding));
+    }
+
+    private void ShowRow(string part, Control? row)
+    {
+        if (houseRows.Parent?.Parent is SectionTabs parts)
+        {
+            parts.Select(part);
+        }
+
+        if (row != null)
+        {
+            Dispatcher.UIThread.Post(row.BringIntoView, DispatcherPriority.Background);  // once the new rows have their places
+        }
+    }
+}
