@@ -124,7 +124,7 @@ public sealed class ThroneVoteTests
     [Fact]
     public void When_nobody_votes_the_event_fails_and_the_history_goes_on()
     {
-        RuleGroup nobody = new RuleGroup(RuleGroupKind.None, new List<VoterRule> { RuleGroup.Everybody });
+        RuleGroup nobody = new RuleGroup(RuleGroupKind.None, new List<VoterRule> { new RuleIs(Country.Traits[0].Id, Country.Traits[0].Values.Select(value => value.Id)) });
         List<OfficeElection> elections = Country.Elections.Select(one => one with
         {
             Laws = one.Laws.Select(law => law with { WhoVotes = nobody }).ToList(),

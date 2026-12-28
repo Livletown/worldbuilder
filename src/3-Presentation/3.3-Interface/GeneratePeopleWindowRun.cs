@@ -20,6 +20,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Elections;
 using Worldbuilder.Model.Generators;
 using Worldbuilder.Model.MapDocument;
 
@@ -33,6 +34,7 @@ public sealed partial class GeneratePeopleWindow
     private readonly DispatcherTimer typing = new DispatcherTimer { Interval = TypingPause };
     private PeopleMade? made;         // what the picture shows; null when it is not the one of the choices
     private CharacterBook? bookUsed;  // the characters it was made from
+    private SocietyBook? countriesUsed;  // the countries of the election simulator then: a throne may be given by a vote
     private CancellationTokenSource? running;
     private bool again;               // the choices changed during the work: begin again after it
     private string? firstPersonKept;
@@ -89,6 +91,7 @@ public sealed partial class GeneratePeopleWindow
         }
 
         bookUsed = session.Editor.Characters;
+        countriesUsed = session.Editor.Societies;
         PeopleWork? work = maker.Read(new SharedChoices(lives, (labelBox.Text ?? "").Trim(), spouseChoices), seed, out problem);
         if (work == null)
         {

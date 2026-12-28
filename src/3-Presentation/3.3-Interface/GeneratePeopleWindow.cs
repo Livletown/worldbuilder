@@ -230,9 +230,9 @@ public sealed partial class GeneratePeopleWindow : Window
     // The map changed (here, by Ctrl+Z, or in another window).
     private void OnMapChanged()
     {
-        if (ReferenceEquals(bookUsed, session.Editor.Characters))
+        if (ReferenceEquals(bookUsed, session.Editor.Characters) && ReferenceEquals(countriesUsed, session.Editor.Societies))
         {
-            return;  // the people are the same: a province was painted, for example
+            return;  // the people and the countries that vote are the same: a province was painted, for example
         }
 
         maker.Follow();

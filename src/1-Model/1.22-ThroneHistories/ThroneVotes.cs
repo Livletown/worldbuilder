@@ -79,6 +79,17 @@ public sealed class ThroneVotes
         return All.Any(one => one.Election.OfficeId == officeId);
     }
 
+    /// <summary>An event with the usual answers: for an election, a vote when the office has its own election in the simulator.</summary>
+    /// <param name="kind">The kind.</param>
+    /// <param name="year">When.</param>
+    /// <param name="officeId">The throne.</param>
+    /// <returns>The event.</returns>
+    public ThroneEvent UsualEvent(ThroneEventKind kind, double year, string officeId)
+    {
+        ThroneEvent usual = ThroneEvent.Of(kind, year);
+        return kind == ThroneEventKind.Election && HasOwn(officeId) ? usual with { Taker = ThroneTaker.ElectionWinner, Vote = Usual(officeId) } : usual;
+    }
+
     /// <summary>The parties that people can vote for in a year.</summary>
     /// <param name="vote">The vote.</param>
     /// <param name="year">The year.</param>
