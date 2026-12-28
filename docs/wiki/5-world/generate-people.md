@@ -9,6 +9,7 @@ Makes people, their marriages, their dynasties and their reigns. You see the res
 | **A throne** | The rulers of an office between two years, with the events you choose: coups, crises, elections | [Rulers of a throne](generate-throne.md) |
 | **Houses** | The houses you define, their weddings, and the people in them; or families married at random | [Houses](generate-houses.md) |
 | **People** | The family around some people, or their descendants | [Relatives](generate-relatives.md), [Descendants and families](generate-families.md) |
+| **Two people** | Every way to link them: a wedding, a common ancestor, a child, an adoption | [Link two people](link-two-people.md) |
 
 The other windows open it already filled in: **Generate rulers...** in [Offices](offices.md), **Generate houses...** in [Dynasties](dynasties.md), **Generate relatives...** and **Generate descendants...** in [Characters](characters.md).
 

@@ -29,7 +29,7 @@ internal sealed partial class HeadFamily
         foreach (Marriage marriage in world.Book.MarriagesOf(headId))
         {
             Character? spouse = world.Book.Find(marriage.OtherThan(headId));
-            if (spouse?.Birth.Number == null || (spouse.Sex != Sex.Unknown && spouse.Sex == Head.Sex))
+            if (spouse?.Birth.Number == null || spouse.Id == world.StaysChildless || (spouse.Sex != Sex.Unknown && spouse.Sex == Head.Sex))
             {
                 continue;
             }

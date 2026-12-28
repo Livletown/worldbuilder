@@ -22,7 +22,7 @@ using Worldbuilder.Model.Generators;
 namespace Worldbuilder.Model.MainLines;
 
 /// <summary>The people while a line is being made (see the file header).</summary>
-internal sealed class LineWorld
+internal sealed partial class LineWorld
 {
     private readonly HashSet<string> made;
     private readonly HashSet<string> heads;
@@ -110,6 +110,8 @@ internal sealed class LineWorld
             Stop = Stop,
             Reserved = Reserved,
             DyingOut = DyingOut,
+            NeedsChildren = NeedsChildren,
+            StaysChildless = StaysChildless,
         };
     }
 
@@ -223,6 +225,13 @@ internal sealed class LineWorld
         }
     }
 
+    /// <summary>Gives someone an adoptive parent (subset 1.26, which also writes it in the additions).</summary>
+    /// <param name="link">Who adopts whom.</param>
+    public void Adopt(AdoptionLink link)
+    {
+        Book = Book.WithAdoption(link);
+    }
+
     /// <summary>Gives someone made in this run another year of death.</summary>
     /// <param name="id">Their ID.</param>
     /// <param name="death">The number.</param>
@@ -239,24 +248,6 @@ internal sealed class LineWorld
         return made.Contains(id);
     }
 
-    /// <summary>Notes that someone rules, or claims to rule, now: they are not in line again later (LineHeirs.cs).</summary>
-    /// <param name="id">Their ID.</param>
-    public void TakesTheirTurn(string id)
-    {
-        served.Add(id);
-    }
-
-    /// <summary>
-    /// True for someone who already was a head in this run, of a throne or of the line that claims it:
-    /// they inherit neither a second time, nor in both lines at once. Only an event can bring them back.
-    /// </summary>
-    /// <param name="id">Their ID.</param>
-    /// <returns>True or false.</returns>
-    public bool HadTheirTurn(string id)
-    {
-        return served.Contains(id);
-    }
-
     /// <summary>
     /// True for someone alive at a number, as far as one can say: without a year
     /// of death on the map, they are taken to reach the longest lifespan.
@@ -268,29 +259,6 @@ internal sealed class LineWorld
     {
         bool tooOld = person.Death.Number == null && at - person.Birth.Number > Settings.Numbers.LifespanMax;
         return !tooOld && LifeSpan.IsAliveAt(person, at);
-    }
-
-    /// <summary>Notes that someone is the head of a line, or will be: they may no longer die young.</summary>
-    /// <param name="id">Their ID.</param>
-    public void BecomesHead(string id)
-    {
-        heads.Add(id);
-    }
-
-    /// <summary>Notes that the family of a head is being made.</summary>
-    /// <param name="id">Their ID.</param>
-    /// <returns>False when it was made before.</returns>
-    public bool Settles(string id)
-    {
-        return settled.Add(id);
-    }
-
-    /// <summary>True for someone who is, was or will be the head of a line.</summary>
-    /// <param name="id">Their ID.</param>
-    /// <returns>True or false.</returns>
-    public bool IsHead(string id)
-    {
-        return heads.Contains(id);
     }
 
     // The people made in this run, parents before children.

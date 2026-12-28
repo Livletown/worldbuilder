@@ -230,6 +230,7 @@
           <MenuItem x:Name="PartiesMenuItem" Header="_Parties..." Click="OnPartiesClick" ToolTip.Tip="The political parties of every country: founded, split, merged, dissolved" />
           <Separator x:Name="WorldMakeSeparator" />
           <MenuItem x:Name="GeneratePeopleMenuItem" Header="_Generate people..." Click="OnGeneratePeopleClick" ToolTip.Tip="The rulers of a throne, houses and their weddings, relatives, descendants" />
+          <MenuItem x:Name="LinkPeopleMenuItem" Header="_Link two people..." Click="OnLinkPeopleClick" ToolTip.Tip="Every way to link them: a wedding, a common ancestor, a child, an adoption" />
           <MenuItem x:Name="MakeStatesMenuItem" Header="_Turn a category into states..." Click="OnMakeStatesClick" ToolTip.Tip="Each value of a category such as Owner becomes a state with the same provinces" />
           <MenuItem x:Name="NameListsMenuItem" Header="_Name lists..." Click="OnNameListsClick" ToolTip.Tip="The names the Generate buttons pick from, kept on this computer" />
         </MenuItem>

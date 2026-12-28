@@ -157,6 +157,14 @@ public sealed partial class MainWindow
         }
     }
 
+    private void OnLinkPeopleClick(object? sender, RoutedEventArgs e)
+    {
+        if (session != null)
+        {
+            _ = GeneratePeopleWindow.ShowAsync(this, session, GeneratorStart.TwoPeople, Array.Empty<string>(), message => StatusText.Text = message);
+        }
+    }
+
     private void OnSuccessionRisksClick(object? sender, RoutedEventArgs e)
     {
         if (session != null)

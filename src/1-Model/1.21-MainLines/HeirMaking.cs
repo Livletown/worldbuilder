@@ -82,7 +82,8 @@ internal static class HeirMaking
     // The calm case: a grown-up of the preferred sex, who has some years to live.
     private static void ReachGrownUp(LineWorld world, string headId, double end, WalkOrder order)
     {
-        if (HasGrownUpFirst(world, headId, end, order))
+        bool needsChild = NeedsOwnChild(world, headId);
+        if (HasGrownUpFirst(world, headId, end, order) && (!needsChild || HasChildFirst(world, headId, end, order)))
         {
             return;
         }
@@ -90,11 +91,11 @@ internal static class HeirMaking
         double last = LastBirthOfHeir(world, end, order);
         HeadFamily family = new HeadFamily(world, headId);
         BirthYears anyYear = new BirthYears(double.NegativeInfinity, end - world.Settings.GrownUpAge);
-        Character? child = family.AddChild(world.Settings.PreferredSex, new BirthYears(double.NegativeInfinity, last), end)
-            ?? family.AddChild(world.Settings.PreferredSex, anyYear, end);
+        Character? child = headId == world.StaysChildless ? null
+            : family.AddChild(world.Settings.PreferredSex, new BirthYears(double.NegativeInfinity, last), end) ?? family.AddChild(world.Settings.PreferredSex, anyYear, end);
         if (child != null)
         {
-            ReachFirst(world, headId, end, child, order);
+            ReachFirst(world, headId, end, child, order, needsChild ? 5 : Missed);  // 5: a relative of the map may stand before the child
             return;
         }
 
@@ -107,6 +108,33 @@ internal static class HeirMaking
         {
             world.AddFault(20);
         }
+    }
+
+    /// <summary>
+    /// True when someone of the map, who should get children (LineWorld.NeedsChildren), dies too young to leave a grown-up one.
+    /// None is made then: a child ruler is an event that the user asks for, so all of them would have to die young.
+    /// </summary>
+    /// <param name="world">The people.</param>
+    /// <param name="headId">The head.</param>
+    /// <param name="end">When they stop.</param>
+    /// <returns>True or false.</returns>
+    public static bool LeavesOnlySmallChildren(LineWorld world, string headId, double end)
+    {
+        return NeedsOwnChild(world, headId) && new HeadFamily(world, headId).ChildYears().First > end - world.Settings.GrownUpAge;
+    }
+
+    // Someone of the map who should not leave the throne to a brother (LineWorld.NeedsChildren),
+    // unless the law itself prefers brothers, the eldest of the dynasty, or a vote.
+    private static bool NeedsOwnChild(LineWorld world, string headId)
+    {
+        bool childrenFirst = world.Settings.Law.Rule is SuccessionRule.EldestChild or SuccessionRule.YoungestChild or SuccessionRule.ClosestRelative;
+        return childrenFirst && headId == world.NeedsChildren;
+    }
+
+    private static bool HasChildFirst(LineWorld world, string headId, double end, WalkOrder order)
+    {
+        List<Character> line = LineHeirs.InLine(world, headId, end, order);
+        return line.Count > 0 && line[0].AllParentIds().Contains(headId);
     }
 
     // Only children of the other sex: a kingdom whose king leaves only daughters.
@@ -159,8 +187,8 @@ internal static class HeirMaking
         return family.AddChild(sex, asAChild, end) ?? Siblings.Add(world, headId, sex, asAChild, end);
     }
 
-    // Whoever stands before the child dies young.
-    private static void ReachFirst(LineWorld world, string headId, double end, Character? child, WalkOrder order)
+    // Whoever stands before the child dies young. The fault is counted when that is not enough.
+    private static void ReachFirst(LineWorld world, string headId, double end, Character? child, WalkOrder order, int fault = Missed)
     {
         if (child == null)
         {
@@ -181,7 +209,7 @@ internal static class HeirMaking
 
         if (line.Count == 0 || line[0].Id != child.Id)
         {
-            world.AddFault(Missed);
+            world.AddFault(fault);
         }
     }
 

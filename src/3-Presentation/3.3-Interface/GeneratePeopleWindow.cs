@@ -4,7 +4,8 @@
 // request; it replaces "Generate families"). At the top, WHAT IT STARTS FROM:
 //   - a throne: its rulers between two years, with the events the user wants;
 //   - houses: a tree of dynasties the user defines, or families married at random;
-//   - people: the family around them, or their descendants.
+//   - people: the family around them, or their descendants;
+//   - two people: every way to link them.
 // On the left, the choices in a few parts; the last three, "Spouses" (where husbands
 // and wives come from), "Lives" (how people live) and "Names", are shared by all. On the right, the picture of what is made.
 // Below, the seed, "Try again" (another seed), "Keep" (adds everything as ONE
@@ -219,6 +220,7 @@ public sealed partial class GeneratePeopleWindow : Window
             (GeneratorStart.Throne, _) => new ThroneMakerPart(session, this),
             (GeneratorStart.Houses, false) => new HousesMakerPart(session, this),
             (GeneratorStart.Houses, true) => new FamiliesMakerPart(session, this, numbers, new List<string>(), atRandom: true),
+            (GeneratorStart.TwoPeople, _) => new LinkMakerPart(session, this, peopleIds),
             (_, false) => new KinMakerPart(session, this, peopleIds),
             _ => new FamiliesMakerPart(session, this, numbers, peopleIds, atRandom: false),
         };

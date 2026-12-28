@@ -91,6 +91,7 @@ All the menus, from left to right. To look for one in the app, by any word of it
 | **Elections...** | <kbd>F9</kbd> | [People, parties, polls and elections over a history](../5-world/elections.md) |
 | **Parties...** | <kbd>Shift+F9</kbd> | [The parties of every country, past and present](../5-world/parties.md) |
 | **Generate people...** | <kbd>Shift+F7</kbd> | [Rulers, houses, relatives, descendants](../5-world/generate-people.md) |
+| **Link two people...** | | [The ways to tie two people: a wedding, a common ancestor...](../5-world/link-two-people.md) |
 | **Turn a category into states...** | | [Makes states from an attribute](../5-world/states.md) |
 | **Name lists...** | | [The names that Generate picks from](../5-world/name-lists.md) |
 

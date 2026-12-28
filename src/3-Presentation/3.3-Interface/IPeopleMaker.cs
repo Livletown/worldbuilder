@@ -1,12 +1,13 @@
 // IPeopleMaker.cs (subset 3.3 Interface)
 //
 // WHAT: one way of generating people, as the window "Generate people"
-// (GeneratePeopleWindow.cs) sees it. There are four:
+// (GeneratePeopleWindow.cs) sees it. There are five:
 //   A throne  ThroneMakerPart     rulers between two years, with events
 //   Houses    HousesMakerPart     a tree of houses the user defines
 //             FamiliesMakerPart   families married at random
 //   People    KinMakerPart        the family around people
 //             FamiliesMakerPart   their descendants
+//   Two people  LinkMakerPart     the ways to link them (a wedding, a common ancestor...)
 //
 // WHO DOES WHAT: the window has what they share (how people live, their
 // names, the seed, "Keep"); a maker has its own choices and its own picture.
@@ -24,6 +25,12 @@ using Worldbuilder.Model.Generators;
 
 namespace Worldbuilder.Presentation.Interface;
 
+/// <summary>What is asked before "Keep" adds what was made.</summary>
+/// <param name="Title">The title of the small window.</param>
+/// <param name="Text">The question.</param>
+/// <param name="Yes">The button that keeps it.</param>
+internal sealed record KeepQuestion(string Title, string Text, string Yes);
+
 /// <summary>What a maker made; nothing is added to the map yet.</summary>
 /// <param name="Additions">Everything to add.</param>
 /// <param name="Preview">The map's characters with all of it added.</param>
@@ -31,6 +38,9 @@ internal abstract record PeopleMade(BookAdditions Additions, CharacterBook Previ
 {
     /// <summary>The person to show once it is kept, or null for the first one made.</summary>
     public string? FirstPersonId { get; init; }
+
+    /// <summary>What to ask before it is kept, or null.</summary>
+    public KeepQuestion? Question { get; init; }
 }
 
 /// <summary>Makes the people, given a way to stop. Called beside the app (see the file header).</summary>

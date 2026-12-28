@@ -142,7 +142,7 @@ public sealed partial class MainWindow
             ImportSharedMenuItem,                                                        // File menu
             StatePanelMenuItem, NamesMenuItem, SubstatesMenuItem, StateNamesMenuItem, BordersMenu, LookMenuItem, ModeOrderMenuItem, TagsMenuItem,  // View menu: the saved look
             NewAttributeMenuItem, NewStyleMenuItem, ImageMenuItem, MapDatesSeparator, NewDateMenuItem, ChangeDateMenuItem, DeleteDateMenuItem,  // Map menu
-            WorldMakeSeparator, GeneratePeopleMenuItem, MakeStatesMenuItem, NameListsMenuItem,                   // World menu
+            WorldMakeSeparator, GeneratePeopleMenuItem, LinkPeopleMenuItem, MakeStatesMenuItem, NameListsMenuItem,                   // World menu
         };
         foreach (Control part in editingParts)
         {

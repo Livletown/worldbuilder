@@ -2,6 +2,18 @@
 
 The newest version first. The number of yours is in **Help** > **About Worldbuilder...**. How to get a newer one: [New versions](updates.md).
 
+## 0.106.0
+
+- Link two people: choose two characters, and the app lists the ways to link them: a wedding between them or their relatives, common ancestors, one who descends from the other, a child together, an adoption
+- Link two people: each way says what they become to each other and how many new people it needs, and you see the family tree before keeping it
+- Link two people: when a new brother or ancestor makes an old succession unlawful, the app says which one and asks before adding anything
+- Generate relatives: a child born long before a wedding no longer gets the later husband or wife of its parent as its other parent
+
+## 0.105.0
+
+- Generate people: a first ruler who is on the map without children now gets some, married or not, so that a child can inherit instead of a brother.
+- Generate people: when these children contradict a succession that is on the map, the app lists it and asks whether to keep the children.
+
 ## 0.104.0
 
 - Generate people: every event of a throne now gets the people it needs. When a daughter inherits and nobody is left to claim the throne against her, the app makes a brother or a cousin of the ruler.
