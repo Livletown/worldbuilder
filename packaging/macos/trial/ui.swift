@@ -52,5 +52,12 @@ case "wheel":  // wheel x y lines
 case "key":    // key code [keys]
   for down in [true, false] { let e = CGEvent(keyboardEventSource: src, virtualKey: CGKeyCode(args[1])!, keyDown: down)!
     e.flags = args.count > 2 ? flags(args[2]) : []; e.post(tap: .cghidEventTap); nap(0.06) }
+case "wins":   // every window on the screen, also those without a title bar
+  let l = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]
+  print(l.filter { ($0["kCGWindowOwnerName"] as? String) == "Worldbuilder" }.map { w -> String in let b = w["kCGWindowBounds"] as! [String: Any]; return "\(b["Width"]!)x\(b["Height"]!)" }.joined(separator: " "))
+case "front":  // x y width height of the front window
+  if let w = windows().first { let r = frame(w); print("\(Int(r.minX)) \(Int(r.minY)) \(Int(r.width)) \(Int(r.height))") }
+case "close":  // the red button of the front window
+  if let w = windows().first, let b = attr(w, "AXCloseButton") { AXUIElementPerformAction(b as! AXUIElement, "AXPress" as CFString) }
 default: print("?")
 }
