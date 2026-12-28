@@ -121,6 +121,12 @@ internal sealed partial class HeadFamily
         {
             return null;
         }
+        else if (world.Settings.Around != PeopleAround.Nobody)
+        {
+            // Someone of the map who is still married, to a person too old or without a year of birth.
+            string name = world.Book.WholeNameOf(Head);
+            world.AddNote("The other parent of the child of " + name + " is not known: the marriage on the map leaves no room for this child.");
+        }
 
         if (Math.Ceiling(wanted.First) > Math.Floor(wanted.Last))
         {

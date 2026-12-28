@@ -73,6 +73,13 @@ internal sealed partial class ThroneMakerPart : IPeopleMaker
         memory = session.Generator;
         personButton = new PickButton("Choose a person...", ChoosePersonAsync);
         personButton.Changed += (sender, e) => OnFirstRulerChanged();
+        window.PropertyChanged += (sender, e) =>
+        {
+            if (e.Property == Avalonia.Input.InputElement.IsEnabledProperty && window.IsEnabled)
+            {
+                Avalonia.Threading.Dispatcher.UIThread.Post(AskAboutChildren);  // a question that waited for another one
+            }
+        };
         childrenBox.IsCheckedChanged += (sender, e) => OnChildrenTicked();
         lawBoxes = new SuccessionLawBoxes(() => LineageSettings.Medieval.MarriageAgeMin);
         lawBoxes.Changed += (sender, e) => Tell();
@@ -81,7 +88,7 @@ internal sealed partial class ThroneMakerPart : IPeopleMaker
         titleLine = LineageNumbersPanel.Line("Title of the ruler", titleBox, "This state has no head of state yet: this office is added with its rulers.");
         dynastyLine = LineageNumbersPanel.Line("Name of the dynasty", dynastyBox);
         personLine = LineageNumbersPanel.Line("Who", personButton);
-        childrenLine = InfoButton.Beside(childrenBox, "The first ruler has no children on the map. Ticked: the app makes some, and one of them inherits. Not ticked: a relative inherits. When a new child contradicts a succession of the map, the app asks you.");
+        childrenLine = InfoButton.Beside(childrenBox, "The first ruler has no children on the map. Ticked: the app makes some; the law says who inherits, usually the eldest son. No child is made for a ruler who dies too young to leave a grown-up one. Not ticked: no child, unless an event asks for one, and a relative inherits. When a new child contradicts a succession of the map, the app asks you.");
         officeBox.SelectionChanged += (sender, e) => OnOfficeChosen();
         firstBox.SelectionChanged += (sender, e) =>
         {
@@ -188,7 +195,7 @@ internal sealed partial class ThroneMakerPart : IPeopleMaker
             First = (FirstRuler)Math.Max(0, firstBox.SelectedIndex),
             FirstDynastyName = (dynastyBox.Text ?? "").Trim(),
             FirstPersonId = personButton.PickedId,
-            FirstStaysChildless = childrenBox.IsChecked == false,
+            ChildlessFirstId = childlessId,
             LastStillRules = stillRulesBox.IsChecked == true,
             SaveLaw = saveLawBox.IsChecked == true,
             Events = EventsNow(),

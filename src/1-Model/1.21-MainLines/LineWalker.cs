@@ -109,7 +109,7 @@ internal static class LineWalker
 
         if (world.Settles(headId))
         {
-            bool mayHaveChildren = headId != world.StaysChildless && (aim != LineAim.NobodyLeft || world.Random.Chance(50));
+            bool mayHaveChildren = headId != world.StaysChildless && !HeirMaking.LeavesOnlySmallChildren(world, headId, end) && (aim != LineAim.NobodyLeft || world.Random.Chance(50));
             new HeadFamily(world, headId).Make(HeirMaking.YearsFor(world, end, aim, order), mayHaveChildren);
         }
 

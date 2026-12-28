@@ -110,6 +110,19 @@ internal static class HeirMaking
         }
     }
 
+    /// <summary>
+    /// True when someone of the map, who should get children (LineWorld.NeedsChildren), dies too young to leave a grown-up one.
+    /// None is made then: a child ruler is an event that the user asks for, so all of them would have to die young.
+    /// </summary>
+    /// <param name="world">The people.</param>
+    /// <param name="headId">The head.</param>
+    /// <param name="end">When they stop.</param>
+    /// <returns>True or false.</returns>
+    public static bool LeavesOnlySmallChildren(LineWorld world, string headId, double end)
+    {
+        return NeedsOwnChild(world, headId) && new HeadFamily(world, headId).ChildYears().First > end - world.Settings.GrownUpAge;
+    }
+
     // Someone of the map who should not leave the throne to a brother (LineWorld.NeedsChildren),
     // unless the law itself prefers brothers, the eldest of the dynasty, or a vote.
     private static bool NeedsOwnChild(LineWorld world, string headId)

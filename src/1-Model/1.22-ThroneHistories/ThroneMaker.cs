@@ -86,7 +86,7 @@ public static class ThroneMaker
             if (state.HeadId.Length == 0)
             {
                 string first = FirstRulerOf(state.World, request);
-                DecideChildren(state.World, first, request.Plan.FirstStaysChildless);
+                DecideChildren(state.World, first, request.Plan.ChildlessFirstId == first);
                 state.Crown(first, request.Plan.From, new List<string>(), first);
             }
 

@@ -4,7 +4,7 @@ The newest version first. The number of yours is in **Help** > **About Worldbuil
 
 ## 0.105.0
 
-- Generate people: a first ruler who is on the map without children now gets some, married or not, and one of them inherits instead of a brother.
+- Generate people: a first ruler who is on the map without children now gets some, married or not, so that a child can inherit instead of a brother.
 - Generate people: when these children contradict a succession that is on the map, the app lists it and asks whether to keep the children.
 
 ## 0.104.0

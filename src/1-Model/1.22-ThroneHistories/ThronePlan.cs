@@ -46,11 +46,12 @@ public sealed record ThronePlan(string OfficeId, double From, double Until)
     public string? FirstPersonId { get; init; }
 
     /// <summary>
-    /// For a first ruler who is on the map without children: false to make children for them, one of whom inherits;
-    /// true to make none, so that a relative inherits. The user is asked when a new child contradicts
+    /// A first ruler who is on the map without children gets some, one of whom inherits, unless this is their ID: then
+    /// none is made, and a relative inherits. An ID and not yes or no, because "the heir of the last one" may become
+    /// somebody else when the years change. The user is asked when a new child contradicts
     /// a succession that is on the map (ContradictedSuccessions, subset 1.17).
     /// </summary>
-    public bool FirstStaysChildless { get; init; }
+    public string? ChildlessFirstId { get; init; }
 
     /// <summary>True when the last ruler still rules after the last year; false when they die in it.</summary>
     public bool LastStillRules { get; init; }

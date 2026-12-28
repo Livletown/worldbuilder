@@ -8,15 +8,18 @@
 // The user is asked before one of them makes an old succession unlawful (the project owner's
 // decision, 28 December 2026).
 //
-// HOW: each succession is judged twice, as "Succession risks" does it: with the new
-// people, then without them. It is contradicted when it was lawful without them, and the
-// heir passed over is now a descendant of this person.
+// HOW: each succession is judged twice, as "Succession risks" does it: without the new
+// people, then with them. It is contradicted when it was lawful without them and no longer
+// is, and the heir of that day is now a descendant of this person.
+//
+// WHICH SUCCESSIONS: after someone of the family of the new children, on the side of either parent.
 //
 // WHICH OFFICES: heads of state, and the offices that have a law of their own. For another
 // office, a chancellor for example, nothing says that it is inherited.
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Time;
@@ -32,7 +35,7 @@ public static class ContradictedSuccessions
     /// <param name="timed">The states and the dates.</param>
     /// <param name="parentId">The person who gets children.</param>
     /// <param name="stop">Stops the work.</param>
-    /// <returns>A new list, empty when there is none. Example: "Duke of Berne, 1050: Aldric followed Edwin. Osric would have been the lawful heir."</returns>
+    /// <returns>A new list, empty when there is none. Example: "Duke of Berne, 1050: Aldric inherited it from Edwin. With the new children, it should have gone to Osric."</returns>
     public static List<string> Of(CharacterBook before, CharacterBook after, TimedAttributes timed, string parentId, CancellationToken stop = default)
     {
         ArgumentNullException.ThrowIfNull(before);
@@ -40,9 +43,16 @@ public static class ContradictedSuccessions
         CheckChoices choices = CheckChoices.Usual with { RulersOnly = false };
         SuccessionCheck with = new SuccessionCheck(after, timed, choices);
         SuccessionCheck without = new SuccessionCheck(before, timed, choices);
-        HashSet<string> family = FamilyOf(before, parentId);
-        double birth = before.Find(parentId)?.Birth.Number ?? double.NegativeInfinity;
+        List<Character> children = after.ChildrenOf(parentId, adoptive: false).FindAll(child => before.Find(child.Id) == null);
+        children.AddRange(after.ChildrenOf(parentId, adoptive: true).FindAll(child => before.Find(child.Id) == null));
         List<string> found = new List<string>();
+        if (children.Count == 0)
+        {
+            return found;
+        }
+
+        HashSet<string> family = FamilyOf(after, children);
+        double firstBirth = children.Min(child => child.Birth.Number ?? double.NegativeInfinity);
         foreach (StateFunction office in without.OfficesToLookAt())
         {
             if (!office.IsHeadOfState && office.Law == null)
@@ -53,17 +63,22 @@ public static class ContradictedSuccessions
             foreach (Handover handover in Handovers.Of(before, office))
             {
                 stop.ThrowIfCancellationRequested();
-                if (handover.At < birth || !family.Contains(handover.Seat.Before.Id))
+                if (handover.At < firstBirth || !family.Contains(handover.Seat.Before.Id))
                 {
-                    continue;  // no child of this person could be in line: most successions of a large map
+                    continue;  // none of these children could be in line: most successions of a large map
                 }
 
-                Character? heir = with.WithoutWarnings(office, handover).Heir;
-                bool passedOver = heir != null && heir.Id != handover.Taker.Id && Kinship.AncestorsOf(after, heir.Id, int.MaxValue).ContainsKey(parentId);
-                if (passedOver && SuccessionCheck.IsLawful(without.WithoutWarnings(office, handover)))
+                Succession old = without.WithoutWarnings(office, handover);
+                if (!SuccessionCheck.IsLawful(old) || SuccessionCheck.IsLawful(with.WithoutWarnings(office, handover)))
                 {
-                    found.Add(office.Name + ", " + CharacterDate.NumberText(handover.At) + ": " + before.WholeNameOf(handover.Taker) + " followed "
-                        + before.WholeNameOf(handover.Seat.Before) + ". " + after.WholeNameOf(heir!) + " would have been the lawful heir.");
+                    continue;
+                }
+
+                Character? heir = with.HeirAtTheSameDate(old, office);
+                if (heir != null && heir.Id != parentId && Kinship.AncestorsOf(after, heir.Id, int.MaxValue).ContainsKey(parentId))
+                {
+                    found.Add(office.Name + ", " + CharacterDate.NumberText(handover.At) + ": " + before.WholeNameOf(handover.Taker) + " inherited it from "
+                        + before.WholeNameOf(handover.Seat.Before) + ". With the new children, it should have gone to " + after.WholeNameOf(heir) + ".");
                 }
             }
         }
@@ -71,12 +86,11 @@ public static class ContradictedSuccessions
         return found;
     }
 
-    // Everyone related by blood, in any number of steps, and the members of the same dynasty: a law may name the eldest of them.
-    private static HashSet<string> FamilyOf(CharacterBook book, string personId)
+    // Everyone related to these children by blood, in any number of steps, and the members of their dynasties: a law may name the eldest of them.
+    private static HashSet<string> FamilyOf(CharacterBook book, List<Character> children)
     {
         HashSet<string> family = new HashSet<string>(StringComparer.Ordinal);
-        Queue<string> toVisit = new Queue<string>();
-        toVisit.Enqueue(personId);
+        Queue<string> toVisit = new Queue<string>(children.Select(child => child.Id));
         while (toVisit.Count > 0)
         {
             Character? person = book.Find(toVisit.Dequeue());
@@ -90,10 +104,12 @@ public static class ContradictedSuccessions
             book.ChildrenOf(person.Id, adoptive: true).ForEach(child => toVisit.Enqueue(child.Id));
         }
 
-        string? dynasty = book.Find(personId)?.LineageId;
-        if (dynasty != null)
+        foreach (string? dynasty in children.Select(child => child.LineageId).Distinct())
         {
-            book.MembersOf(dynasty).ForEach(member => family.Add(member.Id));
+            if (dynasty != null)
+            {
+                book.MembersOf(dynasty).ForEach(member => family.Add(member.Id));
+            }
         }
 
         return family;

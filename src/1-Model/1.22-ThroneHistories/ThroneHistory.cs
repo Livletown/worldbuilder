@@ -40,6 +40,6 @@ public sealed record EventOutcome(ThroneEvent Event, bool Worked, string Words)
 public sealed record ThroneHistory(long Seed, BookAdditions Additions, CharacterBook Preview, IReadOnlyList<ThroneSpan> Spans,
     IReadOnlyList<EventOutcome> Outcomes, IReadOnlyList<string> Notes)
 {
-    /// <summary>The first ruler, when they were on the map without children: ThronePlan.FirstStaysChildless is about them. Else null.</summary>
+    /// <summary>The first ruler, when they were on the map without children: ThronePlan.ChildlessFirstId may name them. Else null.</summary>
     public string? FirstWithoutChildren { get; init; }
 }
