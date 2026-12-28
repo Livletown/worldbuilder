@@ -18,53 +18,44 @@ at() { local x y w h; read -r x y w h < <(ui front); awk -v x=$x -v y=$y -v a=$1
 ditto -x -k "$1"/*.zip /Applications
 codesign --verify --deep --strict "$APP"; echo "codesign: $?"
 
-echo "== splash: nothing pressed, key, click"
-appear; ui wins; sleep 1; echo "nothing: $(ui wins)"; sleep 3; echo "after 4 s: $(ui wins)"; stop
-appear; ui key 49; sleep 1; echo "key: $(ui wins)"; stop
-appear; read -r SW SH < <(system_profiler SPDisplaysDataType | awk '/Resolution/{print $2, $4; exit}'); echo "screen $SW $SH"; C=$(osascript -e 'tell application "Finder" to get bounds of window of desktop' | tr -d ','); set -- "$@" $C; ui click $(( $5 / 2 )) $(( $6 / 2 )); sleep 1; echo "click: $(ui wins)"; stop
 
-echo "== select tool"
-begin; shot start; clickon Select
-read -r X Y W H < <(ui front); P="$((X + W * 30 / 100)) $((Y + H * 57 / 100))"
-ui click $P; shot select-click
-ui click $P cmd; shot select-cmd-click
-ui right $P cmd; shot select-cmd-right
-ui click $P ctrl; shot select-ctrl-click
-ui click $P; ui key 6 cmd
+# line <name>: "x y width height" of a named thing (x y = its middle)
+line() { ui dump | grep -F "[$1" | head -1 | sed -E 's/.*\] (-?[0-9]+),(-?[0-9]+) ([0-9]+)x([0-9]+)$/\1 \2 \3 \4/'; }
+elected() { ui dump | grep -E "AXStaticText \[(Parliament|President), " | head -1; }
 
-echo "== elections: parties and chart"
-menu World "Elections..."; clickon "Modern democracy"; sleep 3; shot modern
-ui click $(at 149 62); sleep 1; ui dump | sed '/Untitled map/,$d'; shot parties
-ui drag $(at 222 327) $(at 246 327); shot parties-dragged
-ui click $(at 640 200); shot chart-click
-ui wheel $(at 680 180) 3; shot chart-wheel
-ui drag $(at 760 180) $(at 640 180); shot chart-drag
-echo "== elections: who can vote"
-ui click $(at 205 62); sleep 1; ui dump | sed '/Untitled map/,$d'; shot laws
-V=$(ui find "Who can vote"); set -- "$1" "$2" $V; VY=$4; read -r FX FY FW FH < <(ui front)
-ui drag $((FX + 105)) $((VY + 33)) $((FX + 210)) $((VY + 85)); shot block-in
-ui drag $((FX + 360)) $((VY + 33)) $((FX + 210)) $((VY + 85)); shot block-not-in
-ui drag $((FX + 60)) $((VY + 85)) $((FX + 500)) $((VY + 280)); shot rule-pulled
-ui drag $((FX + 210)) $((VY + 85)) $((FX + 500)) $((VY + 280)); shot block-out
-ui click $((FX + 75)) $((VY + 33)); shot list-open
-ui click $((FX + 500)) $((VY + 280)); shot list-closed
+echo "== parties and chart"
+begin; menu World "Elections..."; clickon "Modern democracy"; sleep 3
+clickon Parties; read -r WX WY _ < <(line Workers); read -r GX _ < <(line Greens); echo "cell $GX $WY"
+ui drag $GX $WY $((GX + 16)) $WY; shot parties-dragged
+read -r FX FY FW FH < <(ui front); elected
+CX=$((FX + FW * 62 / 100)); CY=$((FY + FH * 38 / 100))
+ui click $CX $CY; sleep 1; elected; ui click $((CX + 60)) $CY; sleep 1; elected; shot chart-click
+ui wheel $CX $CY 3; sleep 1; ui click $CX $CY; sleep 1; elected; shot chart-wheel-click
+ui drag $CX $CY $((CX + 90)) $CY; sleep 1; elected; shot chart-drag
 
-echo "== historical model"
-begin; menu World "Elections..."; clickon "A historical model"; sleep 2; ui dump | sed '/Untitled map/,$d'; shot models
-clickon "Read more in Wikipedia"; sleep 4; pgrep -x Safari >/dev/null && echo "OK browser opened" || echo "browser NOT opened"; shot browser; pkill -x Safari
+echo "== who can vote"
+begin; menu World "Elections..."; clickon "Modern democracy"; sleep 3
+read -r TX TY _ < <(line Opinion); read -r PX _ < <(line Parties); ui click $(( (TX + PX) / 2 )) $TY; sleep 1
+read -r VX VY _ < <(line "Who can vote"); read -r FX FY FW FH < <(ui front)
+ui drag $((FX + 105)) $((VY + 33)) $((FX + 210)) $((VY + 74)); sleep 1
+ui click $((FX + 420)) $((VY - 140)); shot values-closed-elsewhere
+ui drag $((FX + 32)) $((VY + 82)) $((FX + 420)) $((VY - 140)); shot rule-dragged
+ui drag $((FX + 225)) $((VY + 78)) $((FX + 420)) $((VY - 140)); shot block-dragged-out
+ui drag $((FX + 325)) $((VY + 33)) $((FX + 170)) $((VY + 74)); shot not-dragged-in
+
+echo "== historical models"
+begin; menu World "Elections..."; clickon "A historical model"; sleep 2
+read -r AX AY AW _ < <(line "Ancient world"); ui click $((AX - AW / 2 - 19)) $AY; shot branch-closed
+ui click $((AX - AW / 2 - 19)) $AY; shot branch-open
 
 echo "== houses"
-begin; menu World "Generate people..."; clickon Houses; sleep 1; ui dump | sed '/Untitled map/,$d'; shot houses
-ui drag $(at 640 180) $(at 870 180); shot house-drawn
-ui click $(at 760 180) ctrl; shot house-ctrl-click; ui key 53
-ui right $(at 760 180); shot house-right-click; ui key 53
-ui key 6 cmd; shot house-undone
-echo "== link two people"
-begin; ui click $(ui find World); shot world-menu; ui dump | grep AXMenuItem; ui key 53
-
-echo "== a copy that believes it is 0.81.0"
-stop; rm -rf "$APP"; ditto -x -k "$2"/*.zip /Applications; begin; sleep 3
-clickon "Version 0.82.0 available"; sleep 1; ui dump | sed '/Untitled map/,$d'; shot update-window
-clickon "Open the download page"; sleep 4; pgrep -x Safari >/dev/null && echo "OK browser opened" || echo "browser NOT opened"; shot update-page
-ls ~/Library/Logs/DiagnosticReports 2>/dev/null
+begin; menu World "Generate people..."; clickon Houses; sleep 1; read -r FX FY FW FH < <(ui front)
+NY=$(line "3 new houses" | cut -d' ' -f2); BX=$((FX + FW * 80 / 100)); echo "band $BX $NY"
+ui click $BX $((NY + 35)) ctrl; shot house-ctrl-menu
+ui click $((FX + FW * 25 / 100)) $NY; sleep 1
+ui right $BX $((NY + 35)); shot house-right-menu
+ui click $((FX + FW * 25 / 100)) $NY; sleep 1
+ui drag $BX $((NY + 35)) $BX $((NY + 67)); sleep 1; shot house-wedding
+ui drag $BX $((NY + 67)) $BX $((NY + 131)); sleep 1; shot house-branch
+ui key 6 cmd; sleep 1; ui key 6 cmd; sleep 1; shot house-undone-twice
 exit 0
