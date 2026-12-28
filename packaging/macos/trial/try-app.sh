@@ -7,12 +7,12 @@ swiftc -O -o /tmp/ui "$HERE/ui.swift" 2>&1 | grep error
 ui() { /tmp/ui "$@"; }
 shot() { sleep 0.8; screencapture -x /tmp/s.png; sips -s format jpeg -s formatOptions 50 -Z 1100 /tmp/s.png --out /tmp/s.jpg >/dev/null
   echo "PICTURE-START $1"; base64 -i /tmp/s.jpg | fold -w 4000; echo "PICTURE-END"; pgrep -x Worldbuilder >/dev/null || echo "FAULT not running: $1"; }
-clickon() { local p; p=$(ui find "$1" "${2:-0}") && ui click $p; sleep 1.2; }
+clickon() { local p i; for i in $(seq 1 30); do p=$(ui find "$1" 2>/dev/null) && break; sleep 0.5; done; [ -n "$p" ] && ui click $p || echo "NOT FOUND $1"; sleep 1.5; }
 menu() { clickon "$1"; clickon "$2"; sleep 1.5; }
 APP=/Applications/Worldbuilder.app
 appear() { open "$APP"; for i in $(seq 1 60); do sleep 0.25; [ -n "$(ui wins)" ] && break; done; }
 stop() { pkill -x Worldbuilder; sleep 1.5; rm -rf "$HOME/Library/Application Support/Worldbuilder/Recovery"; }
-begin() { stop; appear; sleep 6; }
+begin() { stop; appear; for i in $(seq 1 80); do ui find "Demo map" >/dev/null 2>&1 && break; sleep 0.5; done; sleep 1; }
 # at <x> <y>: a place in the front window, in the units of the wiki's pictures at 1000 dots wide
 at() { local x y w h; read -r x y w h < <(ui front); awk -v x=$x -v y=$y -v a=$1 -v b=$2 'BEGIN { printf "%d %d", x + a * 1.24, y + 28 + b * 1.24 }'; }
 ditto -x -k "$1"/*.zip /Applications
@@ -20,9 +20,11 @@ codesign --verify --deep --strict "$APP"; echo "codesign: $?"
 
 
 # line <name>: "x y width height" of a named thing (x y = its middle)
-line() { ui dump | grep -F "[$1" | head -1 | sed -E 's/.*\] (-?[0-9]+),(-?[0-9]+) ([0-9]+)x([0-9]+)$/\1 \2 \3 \4/'; }
+line() { for i in $(seq 1 20); do ui dump | grep -qF "[$1" && break; sleep 0.5; done; ui dump | grep -F "[$1" | head -1 | sed -E 's/.*\] (-?[0-9]+),(-?[0-9]+) ([0-9]+)x([0-9]+)$/\1 \2 \3 \4/'; }
 elected() { ui dump | grep -E "AXStaticText \[(Parliament|President), " | head -1; }
 
+echo "== splash on a slow Mac"
+appear; for i in $(seq 1 12); do echo "$i: $(ui wins)"; sleep 1; done
 echo "== parties and chart"
 begin; menu World "Elections..."; clickon "Modern democracy"; sleep 3
 clickon Parties; read -r WX WY _ < <(line Workers); read -r GX _ < <(line Greens); echo "cell $GX $WY"
