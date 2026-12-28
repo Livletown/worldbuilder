@@ -3,6 +3,7 @@
 // WHAT: the models in use today (see HistoricalModel.cs). The rules follow the pages
 // named in ReadMore; the shares and the likings are rough estimates.
 
+using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Elections;
 using static Worldbuilder.Model.HistoricalElections.ModelParts;
@@ -55,7 +56,7 @@ internal static class ModelsToday
             {
                 new ModelOffice("President", VotingSystem.OneWinnerTwoRounds, 1, 5) { VotingAge = 18, Governs = true },
                 new ModelOffice("National Assembly", VotingSystem.DistrictsTwoRounds, 577, 5) { VotingAge = 18 },
-                new ModelOffice("Senate", VotingSystem.Proportional, 348, 3) { Parts = 2, VotingAge = 18, Franchise = Franchise.AFewElectors, Voters = new[] { Only(TraitRole.Status, "Local councillors") } },
+                new ModelOffice("Senate", VotingSystem.Proportional, 348, 3) { Parts = 2, VotingAge = 18, SittingAge = 24, Sitters = Array.Empty<ModelCondition>(), Franchise = Franchise.AFewElectors, Voters = new[] { Only(TraitRole.Status, "Local councillors") } },
             },
         };
     }
@@ -109,7 +110,7 @@ internal static class ModelsToday
             People = 1_400_000_000, Turnout = 66, Swings = 4, Institutes = 2,
             Traits = new[]
             {
-                Trait(TraitRole.Region, "Region", ("North", 31), ("Centre", 8), ("East", 22), ("West", 14), ("South", 21), ("North-east", 4)), Trait(TraitRole.Religion, "Religion", ("Hindus", 80), ("Muslims", 14), ("Others", 6)), Ages(18, 60),
+                Trait(TraitRole.Region, "Region", ("North", 31), ("Centre", 8), ("East", 22), ("West", 14), ("South", 21), ("North-east", 4)), Trait(TraitRole.Religion, "Religion", ("Hindus", 80), ("Muslims", 14), ("Others", 6)), Ages(18, 25, 30, 60),
             },
             Parties = new[]
             {
@@ -117,8 +118,8 @@ internal static class ModelsToday
             },
             Offices = new[]
             {
-                new ModelOffice("Lok Sabha", VotingSystem.DistrictsOneRound, 543, 5) { SeatsBy = TraitRole.Region, VotingAge = 18, Governs = true },
-                new ModelOffice("Rajya Sabha", VotingSystem.Proportional, 233, 2) { SeatsBy = TraitRole.Region, Parts = 3, VotingAge = 18 },
+                new ModelOffice("Lok Sabha", VotingSystem.DistrictsOneRound, 543, 5) { SeatsBy = TraitRole.Region, VotingAge = 18, SittingAge = 25, Governs = true },
+                new ModelOffice("Rajya Sabha", VotingSystem.Proportional, 233, 2) { SeatsBy = TraitRole.Region, Parts = 3, VotingAge = 18, SittingAge = 30 },
             },
         };
     }
@@ -131,13 +132,13 @@ internal static class ModelsToday
             Simplified = "Parties often join for one election and part again: use Replace in the window Parties for it.",
             ReadMore = Page("Knesset"),
             People = 9_500_000, Turnout = 70, Swings = 4, Institutes = 4,
-            Traits = new[] { Trait(TraitRole.Religion, "Community", ("Secular Jews", 37), ("Traditional Jews", 24), ("Religious Jews", 8), ("Ultra-Orthodox Jews", 10), ("Arabs", 21)), Ages(18, 60) },
+            Traits = new[] { Trait(TraitRole.Religion, "Community", ("Secular Jews", 37), ("Traditional Jews", 24), ("Religious Jews", 8), ("Ultra-Orthodox Jews", 10), ("Arabs", 21)), Ages(18, 21, 60) },
             Parties = new[]
             {
                 Party("Arab lists", 2, (Everybody, -3), ("Arabs", 3)), Party("Left", 1, (Everybody, -0.5), ("Secular Jews", 0.5), ("Ultra-Orthodox Jews", -3)), Party("Centre", 3, ("Secular Jews", 1), ("Ultra-Orthodox Jews", -3), ("Arabs", -1)),
                 Party("Right", 0, (Everybody, 0.5), ("Traditional Jews", 1), ("Arabs", -2.5)), Party("Religious Zionists", 5, (Everybody, -1), ("Religious Jews", 2), ("Arabs", -3), ("Secular Jews", -1)), Party("Ultra-Orthodox lists", 11, (Everybody, -2.5), ("Ultra-Orthodox Jews", 3)),
             },
-            Offices = new[] { new ModelOffice("Knesset", VotingSystem.Proportional, 120, 4) { Threshold = 3.25, VotingAge = 18, Governs = true } },
+            Offices = new[] { new ModelOffice("Knesset", VotingSystem.Proportional, 120, 4) { Threshold = 3.25, VotingAge = 18, SittingAge = 21, Governs = true } },
         };
     }
 
@@ -152,7 +153,7 @@ internal static class ModelsToday
             Traits = new[]
             {
                 Trait(TraitRole.Region, "State", ("São Paulo", 30), ("Minas Gerais", 14), ("Rio de Janeiro", 11), ("Bahia", 10), ("Paraná", 8), ("Rio Grande do Sul", 7), ("Pernambuco", 6), ("Ceará", 6), ("Amazonas and the North", 8)),
-                Trait(TraitRole.Religion, "Religion", ("Catholics", 57), ("Evangelicals", 27), ("Others", 16)), Trait(TraitRole.Wealth, "Wealth", ("Poor", 55), ("Middle class", 40), ("Rich", 5)), Ages(18, 60),
+                Trait(TraitRole.Religion, "Religion", ("Catholics", 57), ("Evangelicals", 27), ("Others", 16)), Trait(TraitRole.Wealth, "Wealth", ("Poor", 55), ("Middle class", 40), ("Rich", 5)), Ages(18, 21, 35, 60),
             },
             Parties = new[]
             {
@@ -161,9 +162,9 @@ internal static class ModelsToday
             },
             Offices = new[]
             {
-                new ModelOffice("President", VotingSystem.OneWinnerTwoRounds, 1, 4) { VotingAge = 18, Governs = true, Compulsory = true },
-                new ModelOffice("Chamber of Deputies", VotingSystem.Proportional, 513, 4) { SeatsBy = TraitRole.Region, ForEach = 8, VotingAge = 18, Compulsory = true },
-                new ModelOffice("Senate", VotingSystem.RegionsFirst, 0, 4) { SeatsEach = 3, SeatsBy = TraitRole.Region, Sharing = SeatSharing.Same, Parts = 2, VotingAge = 18, Compulsory = true },
+                new ModelOffice("President", VotingSystem.OneWinnerTwoRounds, 1, 4) { VotingAge = 18, SittingAge = 35, Governs = true, Compulsory = true },
+                new ModelOffice("Chamber of Deputies", VotingSystem.Proportional, 513, 4) { SeatsBy = TraitRole.Region, ForEach = 8, VotingAge = 18, SittingAge = 21, Compulsory = true },
+                new ModelOffice("Senate", VotingSystem.RegionsFirst, 0, 4) { SeatsEach = 3, SeatsBy = TraitRole.Region, Sharing = SeatSharing.Same, Parts = 2, VotingAge = 18, SittingAge = 35, Compulsory = true },
             },
         };
     }

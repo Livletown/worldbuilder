@@ -248,7 +248,8 @@ internal sealed partial class HistoricalModelCard : UserControl
             words += "\n" + regions.Name + ": " + RegionWords(society, law, regions) + ".";
         }
 
-        return words + (law.System == VotingSystem.ByLot ? "\nWho can be drawn: " : "\nWho votes: ") + VoterRuleWords.Of(law.WhoVotes, society.Traits) + (law.Compulsory ? "; it is a duty." : ".");
+        words += (law.System == VotingSystem.ByLot ? "\nWho can be drawn: " : "\nWho votes: ") + VoterRuleWords.Of(law.WhoVotes, society.Traits) + (law.Compulsory ? "; it is a duty." : ".");
+        return words + (law.WhoCanSit.Blocks.Count == 0 ? "" : "\nWho can be elected: " + VoterRuleWords.Of(law.WhoCanSit, society.Traits) + ".");
     }
 
     // "Ohio 2, Texas 2", or "2 seats for each of the 50".

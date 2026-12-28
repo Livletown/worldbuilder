@@ -31,7 +31,7 @@ The box above the tree finds a word: a country, a party, an office.
 4. **Parties**: tick to take the parties of the time too.
 5. **Make the country**, or **Add to** your country.
 
-The line under each office is the law as your country will have it: how many seats, for which regions, and who votes. One <kbd>Ctrl+Z</kbd> takes everything back. **Close the models** changes nothing.
+The line under each office is the law as your country will have it: how many seats, for which regions, who votes, and who can be elected when it is not the same people. One <kbd>Ctrl+Z</kbd> takes everything back. **Close the models** changes nothing.
 
 ## What stays yours
 
@@ -45,7 +45,7 @@ A new trait changes the luck of the country, so its history may be another one f
 
 ## How true they are
 
-- The seats, the terms, the ages and who could vote follow history, as far as it could be checked. **Read more in Wikipedia** opens the page about it.
+- The seats, the terms, the ages, who could vote and who could be elected follow history, as far as it could be checked. **Read more in Wikipedia** opens the page about it.
 - The shares of the people and who likes which party are rough estimates, to be changed as you wish.
 - **What is simplified** says what the simulator does otherwise: votes in several stages, reigns until death, factions that had no name.
 - Where a handful of people voted (cardinals, princes, rich electors), they stand here for 1 or 2 people in 100, because people are counted in groups.

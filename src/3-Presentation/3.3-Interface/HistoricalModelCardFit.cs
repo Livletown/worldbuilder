@@ -170,7 +170,7 @@ internal sealed partial class HistoricalModelCard
     private static string NeedWords(ModelNeed need)
     {
         string name = need.Trait.Role == TraitRole.Age ? "Age" : need.Trait.Name;
-        return name + (need.ForSeats && need.ForVoters ? " (seats, voters)" : need.ForSeats ? " (seats)" : need.ForVoters ? " (voters)" : " (likings)");
+        return name + (need.ForSeats && need.ForVoters ? " (seats, rules)" : need.ForSeats ? " (seats)" : need.ForVoters ? " (rules)" : " (likings)");
     }
 
     private static string AnswerWords(ModelNeed need, TraitFit answer)

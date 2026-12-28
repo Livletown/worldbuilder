@@ -38,7 +38,7 @@ public enum FitKind
 /// <summary>One thing the model needs from the people.</summary>
 /// <param name="Trait">The trait, as the model has it.</param>
 /// <param name="ForSeats">Its values each elect their own seats.</param>
-/// <param name="ForVoters">It says who can vote.</param>
+/// <param name="ForVoters">It says who can vote, or who can be elected.</param>
 public sealed record ModelNeed(ModelTrait Trait, bool ForSeats, bool ForVoters);
 
 /// <summary>One answer to a need.</summary>
@@ -68,7 +68,9 @@ public static class ModelFit
             foreach (ModelOffice office in offices)
             {
                 forSeats = forSeats || office.SeatsBy == trait.Role;
-                forVoters = forVoters || (trait.Role == TraitRole.Age && office.VotingAge > 0) || new List<ModelCondition>(office.Voters).Exists(one => one.Role == trait.Role);
+                forVoters = forVoters || (trait.Role == TraitRole.Age && (office.VotingAge > 0 || office.SittingAge > 0))
+                    || new List<ModelCondition>(office.Voters).Exists(one => one.Role == trait.Role)
+                    || (office.Sitters != null && new List<ModelCondition>(office.Sitters).Exists(one => one.Role == trait.Role));
             }
 
             if (forSeats || forVoters || (withParties && IsLikedFor(model, trait)))

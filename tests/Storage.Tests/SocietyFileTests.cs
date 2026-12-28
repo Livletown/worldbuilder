@@ -50,6 +50,7 @@ public sealed class SocietyFileTests
         {
             System = VotingSystem.RegionsFirst, Seats = 9, TermYears = 2, Parts = 3, Sharing = SeatSharing.Chosen, SeatsByTrait = society.Traits[0].Id,
             SeatsForEach = 1, ElectorCount = 50, SeatsOf = NumberTable.Empty.With(society.Traits[0].Values[0].Id, 3),
+            WhoCanSit = new RuleGroup(RuleGroupKind.All, new[] { new RuleIs(society.Traits[0].Id, new[] { society.Traits[0].Values[0].Id }) }), LikeThemselves = 35,
         };
         society = SocietyEditing.WithElection(society, new OfficeElection("el-senate", "Senate") { Laws = new[] { senate, senate with { From = 1920, System = VotingSystem.ByLot } } });
         string text = MapJsonWriter.Write(Saved(society));

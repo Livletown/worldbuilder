@@ -134,6 +134,12 @@ public sealed record ElectionOutcome
     /// <summary>The parts of the seats renewed: one, or all of them at the first election and when there are no parts.</summary>
     public IReadOnlyList<PartWon> Renewed { get; init; } = new List<PartWon>();
 
+    /// <summary>The people elected this time (Candidates.cs).</summary>
+    public IReadOnlyList<ElectedGroup> Elected { get; init; } = new List<ElectedGroup>();
+
+    /// <summary>True when the law let nobody sit: the seats then went to anybody.</summary>
+    public bool NobodyCouldSit { get; init; }
+
     /// <summary>In how many parts the seats are renewed; 1 when all of them are, at every election.</summary>
     public int Parts
     {

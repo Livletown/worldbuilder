@@ -32,8 +32,13 @@ internal static class ModelLaw
         ElectionLaw law = new ElectionLaw
         {
             TermYears = office.Term, System = regions == null ? WithoutRegions(office.System) : office.System, Seats = Math.Max(1, seats), Threshold = office.Threshold,
-            Parts = office.Parts, Compulsory = office.Compulsory, WhoVotes = Voters(society, model, office, traitIds),
+            Parts = office.Parts, Compulsory = office.Compulsory, WhoVotes = Rule(society, model, office.VotingAge, office.Voters, traitIds),
         };
+        if (office.SittingAge > 0 || office.Sitters != null)
+        {
+            law = law with { WhoCanSit = Rule(society, model, office.SittingAge, office.Sitters ?? office.Voters, traitIds) };
+        }
+
         law = office.Bonus > 0 ? law with { Bonus = office.Bonus } : law;
         if (regions == null)
         {
@@ -128,15 +133,16 @@ internal static class ModelLaw
         return law with { SeatsOf = numbers };
     }
 
-    private static RuleGroup Voters(Society society, HistoricalModel model, ModelOffice office, IReadOnlyDictionary<TraitRole, string> traitIds)
+    // An age and some conditions, all of them needed.
+    private static RuleGroup Rule(Society society, HistoricalModel model, int age, IReadOnlyList<ModelCondition> conditions, IReadOnlyDictionary<TraitRole, string> traitIds)
     {
         List<VoterRule> blocks = new List<VoterRule>();
-        if (office.VotingAge > 0 && society.FindTrait(traitIds.GetValueOrDefault(TraitRole.Age)) is Trait ages)
+        if (age > 0 && society.FindTrait(traitIds.GetValueOrDefault(TraitRole.Age)) is Trait ages)
         {
-            AddBlock(blocks, ages, AgesBetween(ages, office.VotingAge, Oldest));
+            AddBlock(blocks, ages, AgesBetween(ages, age, Oldest));
         }
 
-        foreach (ModelCondition condition in office.Voters)
+        foreach (ModelCondition condition in conditions)
         {
             if (society.FindTrait(traitIds.GetValueOrDefault(condition.Role)) is Trait trait)
             {

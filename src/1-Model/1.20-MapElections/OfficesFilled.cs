@@ -2,7 +2,8 @@
 //
 // WHAT: puts the elected people (ElectedPeople.cs) in the offices their election
 // is linked to. Each has a value of the attribute "Party", made when missing, and
-// the parliament view of an office of several seats is coloured by it.
+// one for each trait of the country (MemberTraits.cs); the parliament view of an
+// office of several seats is coloured by the party.
 // Those of an earlier use are taken away first (EarlierPeople.cs).
 
 using System;
@@ -32,6 +33,7 @@ internal static class OfficesFilled
         Society society = history.Society;
         book = EarlierPeople.TakenAway(book, society);
         string partyAttribute = "at-" + society.Id + "-party";
+        MemberTraits traits = new MemberTraits(society);
         List<Character> people = new List<Character>(book.Characters);
         List<Holding> holdings = new List<Holding>(book.Holdings);
         List<StateFunction> offices = new List<StateFunction>(book.Functions);
@@ -48,7 +50,13 @@ internal static class OfficesFilled
             ElectedPeople elected = Elect(book, holdings, office, track, history, choice, names);
             foreach (Member member in elected.Members)
             {
-                people.Add(member.Person with { Values = new List<CharacterValue> { new CharacterValue(partyAttribute, null, AttributeValue.FromChoice(member.PartyId)) } });
+                List<CharacterValue> values = new List<CharacterValue> { new CharacterValue(partyAttribute, null, AttributeValue.FromChoice(member.PartyId)) };
+                if (choice.Traits && member.Kind.Values.Count > 0)
+                {
+                    values.AddRange(traits.ValuesFor(member.Kind.Values));
+                }
+
+                people.Add(member.Person with { Values = values });
                 holdings.Add(new Holding(NewId("hd", society), member.Person.Id, office.Id) { Start = member.Start, End = member.End });
             }
 
@@ -65,17 +73,33 @@ internal static class OfficesFilled
             return book;
         }
 
-        return WithLists(book, people, holdings, offices, WithPartyAttribute(book, society, partyAttribute, PutResultsCommand.PartyChoices(history, choice)));
+        List<AttributeDefinition> attributes = new List<AttributeDefinition>(book.CharacterAttributes);
+        PutAttribute(attributes, book, society, partyAttribute, "Party", PutResultsCommand.PartyChoices(history, choice));
+        foreach (Trait trait in choice.Traits ? traits.ForAttributes() : new List<Trait>())
+        {
+            List<CategoryChoice> values = new List<TraitValue>(trait.Values).ConvertAll(value => new CategoryChoice(value.Id, value.Name, value.Colour));
+            PutAttribute(attributes, book, society, MemberTraits.AttributeId(society, trait.Id), trait.Name, values);
+        }
+
+        return WithLists(book, people, holdings, offices, attributes);
     }
 
     private static ElectedPeople Elect(CharacterBook book, List<Holding> holdings, StateFunction office, ElectionTrack track, ElectionHistory history, ResultsChoice choice, NameList? names)
     {
         // Each election has its own luck, or the first senator and the first president would be twins.
         SeededRandom random = new SeededRandom(history.Society.Seed + (1000003L * history.Society.Elections.ToList().FindIndex(one => one.Id == track.ElectionId)));
-        ElectedPeople elected = new ElectedPeople(random, choice.WomenPercent, (sex, luck) => NameFor(names, sex, luck), () => NewId("ch", history.Society));
+        ElectedPeople elected = new ElectedPeople(new MemberTraits(history.Society), random, choice.WomenPercent, (sex, luck) => NameFor(names, sex, luck), () => NewId("ch", history.Society));
+        SeatWinners? winners = null;
+        ElectionOutcome? outcome = null;
         foreach (SeatTerm term in SeatTerms.Of(history.Society, track, choice))
         {
-            elected.Elect(term, term.TakenHere(SeatsTaken(book, holdings, office, term.Start, term.End)));
+            if (winners == null || !ReferenceEquals(outcome, term.Outcome))
+            {
+                outcome = term.Outcome;  // the parts of the seats renewed together share the same winners
+                winners = new SeatWinners(history.Society, outcome, random);
+            }
+
+            elected.Elect(term, term.TakenHere(SeatsTaken(book, holdings, office, term.Start, term.End)), winners);
         }
 
         return elected;
@@ -122,30 +146,26 @@ internal static class OfficesFilled
         return PutResultsCommand.IdStart(prefix, society) + StableIds.NewIdLike("x").Substring(2);
     }
 
-    // The attribute "Party" with the parties as they are now, and any other one that someone on
+    // An attribute with its choices as they are now, and any other one that someone on
     // the map still has: the map refuses a value that is not among the choices.
-    private static List<AttributeDefinition> WithPartyAttribute(CharacterBook book, Society society, string id, List<CategoryChoice> parties)
+    private static void PutAttribute(List<AttributeDefinition> attributes, CharacterBook book, Society society, string id, string name, List<CategoryChoice> now)
     {
-        List<AttributeDefinition> attributes = new List<AttributeDefinition>(book.CharacterAttributes);
         AttributeDefinition? old = book.FindCharacterAttribute(id);
-        if (old != null)
+        if (old == null)
         {
-            HashSet<string> used = new HashSet<string>(StringComparer.Ordinal);
-            foreach (Character person in book.Characters)
-            {
-                used.UnionWith(person.ValuesOf(id).ConvertAll(value => value.Value.ChoiceId ?? ""));
-            }
-
-            List<CategoryChoice> choices = new List<CategoryChoice>(parties);
-            choices.AddRange(new List<CategoryChoice>(old.Choices).FindAll(one => used.Contains(one.Id) && !parties.Exists(party => party.Id == one.Id)));
-            attributes[attributes.IndexOf(old)] = old.WithChoices(choices);
-        }
-        else
-        {
-            attributes.Add(AttributeDefinition.MakeCategory(id, PutResultsCommand.AttributeName("Party", society, attributes), parties));
+            attributes.Add(AttributeDefinition.MakeCategory(id, PutResultsCommand.AttributeName(name, society, attributes), now));
+            return;
         }
 
-        return attributes;
+        HashSet<string> used = new HashSet<string>(StringComparer.Ordinal);
+        foreach (Character person in book.Characters)
+        {
+            used.UnionWith(person.ValuesOf(id).ConvertAll(value => value.Value.ChoiceId ?? ""));
+        }
+
+        List<CategoryChoice> choices = new List<CategoryChoice>(now);
+        choices.AddRange(new List<CategoryChoice>(old.Choices).FindAll(one => used.Contains(one.Id) && !now.Exists(kept => kept.Id == one.Id)));
+        attributes[attributes.IndexOf(old)] = old.WithChoices(choices);
     }
 
     /// <summary>The same book with other people, holdings, offices and attributes of characters.</summary>

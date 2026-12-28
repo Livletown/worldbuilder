@@ -2,6 +2,13 @@
 
 The newest version first. The number of yours is in **Help** > **About Worldbuilder...**. How to get a newer one: [New versions](updates.md).
 
+## 0.101.0
+
+- Elections: say who can be elected, with the same blocks as who can vote: only nobles, only men of 30 and more, only one religion
+- Elections: the results show who was elected, and these people keep their traits on the map
+- Elections: voters can prefer parties whose candidates are like them
+- Elections: the historical models follow the old rules on who could be elected
+
 ## 0.100.0
 
 - Elections: 42 historical models, from Athens to today, in a tree sorted by time, place, who votes or how votes count

@@ -39,7 +39,7 @@ public sealed class HistoricalModelsTests
         {
             Assert.True(office.Seats > 0 || office.SeatsEach > 0);
             Assert.True(office.SeatsBy == null || model.FindTrait(office.SeatsBy.Value) != null);
-            Assert.All(office.Voters, condition => Assert.All(condition.Values, value => Assert.Contains(value, model.FindTrait(condition.Role)!.Values.Select(one => one.Name))));
+            Assert.All(office.Voters.Concat(office.Sitters ?? Array.Empty<ModelCondition>()), condition => Assert.All(condition.Values, value => Assert.Contains(value, model.FindTrait(condition.Role)!.Values.Select(one => one.Name))));
             Assert.All(office.SeatsOf, one => Assert.Contains(one.Value, model.FindTrait(office.SeatsBy!.Value)!.Values.Select(value => value.Name)));
         }
 

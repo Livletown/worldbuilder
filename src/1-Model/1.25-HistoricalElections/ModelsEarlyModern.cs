@@ -85,7 +85,7 @@ internal static class ModelsEarlyModern
             Parties = new[] { Party("Whigs", 2, (Everybody, 0.5), ("Freeholders and merchants", 0.5)), Party("Tories", 0, ("Landowners", 1), ("Wales", 0.5)) },
             Offices = new[]
             {
-                new ModelOffice("House of Commons", VotingSystem.DistrictsOneRound, 558, 7) { VotingAge = 21, Governs = true, Franchise = Franchise.ByWealth, Voters = new[] { Only(TraitRole.Wealth, "Landowners", "Freeholders and merchants"), Only(TraitRole.Sex, Men) } },
+                new ModelOffice("House of Commons", VotingSystem.DistrictsOneRound, 558, 7) { VotingAge = 21, Sitters = new[] { Only(TraitRole.Wealth, "Landowners"), Only(TraitRole.Sex, Men) }, Governs = true, Franchise = Franchise.ByWealth, Voters = new[] { Only(TraitRole.Wealth, "Landowners", "Freeholders and merchants"), Only(TraitRole.Sex, Men) } },
             },
         };
     }
@@ -129,12 +129,12 @@ internal static class ModelsEarlyModern
             Simplified = "The taxpayers chose the electors, who chose the councils: here, the electors only, as 1 man in 50. They voted by department, not in proportion.",
             ReadMore = Page("Constitution_of_the_Year_III"),
             People = 28_000_000, Turnout = 60, Swings = 7,
-            Traits = new[] { Trait(TraitRole.Wealth, "Wealth", ("Electors", 2), ("Taxpayers", 58), ("Others", 40)), Sexes(), Ages(25, 30, 60) },
-            Parties = new[] { Party("Jacobins", 1, ("30 to 59", 0.5)), Party("Friends of the Directory", 3, ("Electors", 0.5)), Party("Royalists", 0, ("Electors", 0.5), ("60 and over", 0.5)) },
+            Traits = new[] { Trait(TraitRole.Wealth, "Wealth", ("Electors", 2), ("Taxpayers", 58), ("Others", 40)), Sexes(), Ages(25, 30, 40, 60) },
+            Parties = new[] { Party("Jacobins", 1, ("30 to 39", 0.5)), Party("Friends of the Directory", 3, ("Electors", 0.5)), Party("Royalists", 0, ("Electors", 0.5), ("60 and over", 0.5)) },
             Offices = new[]
             {
-                new ModelOffice("Council of Five Hundred", VotingSystem.Proportional, 500, 1) { Parts = 3, VotingAge = 25, Voters = voters, Franchise = Franchise.ByWealth, Governs = true },
-                new ModelOffice("Council of Ancients", VotingSystem.Proportional, 250, 1) { Parts = 3, VotingAge = 25, Voters = voters, Franchise = Franchise.ByWealth },
+                new ModelOffice("Council of Five Hundred", VotingSystem.Proportional, 500, 1) { Parts = 3, VotingAge = 25, SittingAge = 30, Sitters = new[] { Only(TraitRole.Sex, Men), Only(TraitRole.Wealth, "Electors", "Taxpayers") }, Voters = voters, Franchise = Franchise.ByWealth, Governs = true },
+                new ModelOffice("Council of Ancients", VotingSystem.Proportional, 250, 1) { Parts = 3, VotingAge = 25, SittingAge = 40, Sitters = new[] { Only(TraitRole.Sex, Men), Only(TraitRole.Wealth, "Electors", "Taxpayers") }, Voters = voters, Franchise = Franchise.ByWealth },
             },
         };
     }

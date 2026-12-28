@@ -437,7 +437,10 @@ public sealed class ElectionsWindowTests
         return control.TranslatePoint(at, window)!.Value;
     }
 
-    private static void Click(Window window, Point at)
+    /// <summary>A real click of the mouse.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="at">Where.</param>
+    internal static void Click(Window window, Point at)
     {
         window.MouseMove(at);
         window.MouseDown(at, MouseButton.Left);

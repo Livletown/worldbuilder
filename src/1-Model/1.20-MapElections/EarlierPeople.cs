@@ -30,11 +30,11 @@ internal static class EarlierPeople
     {
         string holdingStart = PutResultsCommand.IdStart("hd", society);
         string personStart = PutResultsCommand.IdStart("ch", society);
-        string partyAttribute = "at-" + society.Id + "-party";
+        string ownAttributes = PutResultsCommand.IdStart("at", society);  // the party, and the traits of the country
         List<Holding> holdings = new List<Holding>(book.Holdings).FindAll(holding => !holding.Id.StartsWith(holdingStart, StringComparison.Ordinal));
         HashSet<string> tied = TiedToOthers(book, holdings);
         List<Character> people = new List<Character>(book.Characters).FindAll(person =>
-            !person.Id.StartsWith(personStart, StringComparison.Ordinal) || tied.Contains(person.Id) || WasWorkedOn(person, partyAttribute));
+            !person.Id.StartsWith(personStart, StringComparison.Ordinal) || tied.Contains(person.Id) || WasWorkedOn(person, ownAttributes));
         bool same = people.Count == book.Characters.Count && holdings.Count == book.Holdings.Count;
         return same ? book : OfficesFilled.WithLists(book, people, holdings, book.Functions, book.CharacterAttributes);
     }
@@ -74,11 +74,11 @@ internal static class EarlierPeople
         return tied;
     }
 
-    private static bool WasWorkedOn(Character person, string partyAttribute)
+    private static bool WasWorkedOn(Character person, string ownAttributes)
     {
         bool hasMore = person.AllParentIds().Count > 0 || person.LineageId != null || person.OutOfWedlock || person.Notes.Length > 0
             || person.PortraitFileName != null || person.Nickname.Length > 0 || person.Tags.Count > 0 || person.Extras.Count > 0
-            || new List<CharacterValue>(person.Values).Exists(value => value.AttributeId != partyAttribute);
+            || new List<CharacterValue>(person.Values).Exists(value => !value.AttributeId.StartsWith(ownAttributes, StringComparison.Ordinal));
         return hasMore || !person.Id.EndsWith("-" + MarkOf(person.Name, person.Sex, person.Birth.Number, person.Death.Number), StringComparison.Ordinal);
     }
 }

@@ -18,7 +18,8 @@ namespace Worldbuilder.Model.MapElections;
 /// <param name="Part">Which part of the office they are, from 0 on.</param>
 /// <param name="Parts">In how many parts the office is renewed.</param>
 /// <param name="Seats">The seats of each party.</param>
-internal sealed record SeatTerm(double Start, double End, int Part, int Parts, IReadOnlyList<KeyValuePair<string, int>> Seats)
+/// <param name="Outcome">The election.</param>
+internal sealed record SeatTerm(double Start, double End, int Part, int Parts, IReadOnlyList<KeyValuePair<string, int>> Seats, ElectionOutcome Outcome)
 {
     /// <summary>How many of the seats held by people the user chose belong to this part: they are shared between the parts.</summary>
     /// <param name="taken">Those of the whole office.</param>
@@ -48,7 +49,7 @@ internal static class SeatTerms
                 double end = EndOf(track.Outcomes, i, renewed.Part);
                 if (choice.Wants(outcome.Year) || (outcome.Parts > 1 && SitsThen(track, choice.OnlyYear, outcome.Year, end)))
                 {
-                    terms.Add(new SeatTerm(outcome.Year, end, renewed.Part, outcome.Parts, SeatsOf(society, renewed)));
+                    terms.Add(new SeatTerm(outcome.Year, end, renewed.Part, outcome.Parts, SeatsOf(society, renewed), outcome));
                 }
             }
         }

@@ -152,6 +152,20 @@ Without any block, everybody votes. Drag a block into the rule, or click on it.
 
 The line under the blocks says how many of the people can vote. With **They must vote**, almost all of them do.
 
+### Who can be elected
+
+Whoever can vote can be elected, except children. To choose others, tick **Only some people** and build a rule with the same blocks: men of 30 and more, landowners, one religion only.
+
+![Who can be elected, in blocks](../pictures/elections-sitting.jpg)
+
+- Voters still vote for parties. For each seat, a person is then drawn among those who can be elected and who like the party that won it. When the seats belong to regions, this person lives there if possible.
+- **Who was elected**, at the end of the results, says what these people are. [On the map](elections-and-map.md), they carry the same traits.
+- **People like them** makes the rule change the votes too: the more it is, the more voters prefer a party whose candidates have their class, their religion or their region. At 0 %, the rule changes no vote.
+- With **By lot**, the seats are drawn among those who can vote, so there is no second rule.
+- When nobody in the country fits the rule, the seats go to anybody, and the results say so.
+
+![An assembly of men, elected by men and women](../pictures/elections-who-was-elected.jpg)
+
 ### Reforms
 
 **+ Reform** changes the laws from a year on: another way to count, a longer term, a larger right to vote.

@@ -14,4 +14,4 @@
 
 **Format 1.39.** `ClaimsJson.cs`: the claims on offices, one `claims` list left out while there is none.
 
-**Format 1.41.** `SocietiesJsonLaws.cs`: electors, all the seats of a region to its first party, drawing by lot, and seats renewed in parts.
+**Format 1.41.** `SocietiesJsonLaws.cs`: electors, all the seats of a region to its first party, drawing by lot, and seats renewed in parts. **Format 1.42**, same file: who can be elected.

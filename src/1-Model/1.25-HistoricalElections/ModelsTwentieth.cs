@@ -29,7 +29,7 @@ internal static class ModelsTwentieth
             People = 63_000_000, Turnout = 78, Swings = 8,
             Traits = new[]
             {
-                Trait(TraitRole.Wealth, "Work", ("Workers", 45), ("Unemployed", 7), ("Middle class", 28), ("Farmers", 20)), Trait(TraitRole.Religion, "Religion", ("Protestants", 65), ("Catholics", 35)), Ages(20, 60),
+                Trait(TraitRole.Wealth, "Work", ("Workers", 45), ("Unemployed", 7), ("Middle class", 28), ("Farmers", 20)), Trait(TraitRole.Religion, "Religion", ("Protestants", 65), ("Catholics", 35)), Ages(20, 25, 35, 60),
             },
             Parties = new[]
             {
@@ -39,8 +39,8 @@ internal static class ModelsTwentieth
             },
             Offices = new[]
             {
-                new ModelOffice("Reichstag", VotingSystem.Proportional, 500, 4) { VotingAge = 20, Governs = true },
-                new ModelOffice("President", VotingSystem.OneWinnerTwoRounds, 1, 7) { VotingAge = 20 },
+                new ModelOffice("Reichstag", VotingSystem.Proportional, 500, 4) { VotingAge = 20, SittingAge = 25, Governs = true },
+                new ModelOffice("President", VotingSystem.OneWinnerTwoRounds, 1, 7) { VotingAge = 20, SittingAge = 35 },
             },
         };
     }
@@ -138,7 +138,7 @@ internal static class ModelsTwentieth
             People = 3_500_000, Turnout = 48, Swings = 3,
             Traits = new[]
             {
-                Trait(TraitRole.Religion, "Community", ("Sunni", 28), ("Shia", 29), ("Druze", 5), ("Alawite", 1), ("Maronite", 21), ("Greek Orthodox", 7), ("Greek Catholic", 4), ("Armenian Orthodox", 3), ("Other Christians", 2)), Ages(21, 60),
+                Trait(TraitRole.Religion, "Community", ("Sunni", 28), ("Shia", 29), ("Druze", 5), ("Alawite", 1), ("Maronite", 21), ("Greek Orthodox", 7), ("Greek Catholic", 4), ("Armenian Orthodox", 3), ("Other Christians", 2)), Ages(21, 25, 60),
             },
             Parties = new[]
             {
@@ -149,7 +149,7 @@ internal static class ModelsTwentieth
             {
                 new ModelOffice("Parliament", VotingSystem.Proportional, 128, 4)
                 {
-                    SeatsBy = TraitRole.Religion, Sharing = SeatSharing.Chosen, VotingAge = 21, Governs = true,
+                    SeatsBy = TraitRole.Religion, Sharing = SeatSharing.Chosen, VotingAge = 21, SittingAge = 25, Governs = true,
                     SeatsOf = new[] { ("Sunni", 27), ("Shia", 27), ("Druze", 8), ("Alawite", 2), ("Maronite", 34), ("Greek Orthodox", 14), ("Greek Catholic", 8), ("Armenian Orthodox", 5), ("Other Christians", 3) },
                 },
             },

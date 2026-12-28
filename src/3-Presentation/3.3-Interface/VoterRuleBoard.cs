@@ -33,12 +33,20 @@ using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
-/// <summary>The blocks of who can vote (see the file header).</summary>
+/// <summary>What a board is about: it serves for two rules.</summary>
+/// <param name="OnBlock">The words on the orange block. Example: "People can vote if".</param>
+/// <param name="AfterShare">The words after the share of the people. Example: "of the people can vote at the start".</param>
+/// <param name="WithoutRule">What a rule without blocks means. Example: "Everybody".</param>
+/// <param name="ShareOf">Works out this share, from 0 to 1.</param>
+internal sealed record RuleBoardWords(string OnBlock, string AfterShare, string WithoutRule, Func<RuleGroup, double> ShareOf);
+
+/// <summary>The blocks of who can vote, or of who can be elected (see the file header).</summary>
 internal sealed partial class VoterRuleBoard : Panel
 {
     private readonly ElectionDesk desk;
     private readonly Society society;
     private readonly RuleGroup rule;
+    private readonly RuleBoardWords about;
     private readonly Action<RuleGroup, VoterRule?> set;
     private readonly WrapPanel pieces = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 6, LineSpacing = 4 };
     private readonly RuleStack stack;
@@ -48,17 +56,19 @@ internal sealed partial class VoterRuleBoard : Panel
     /// <param name="desk">What the parts of the window share.</param>
     /// <param name="society">The country whose traits the blocks ask about.</param>
     /// <param name="rule">The rule.</param>
+    /// <param name="about">What the rule is for.</param>
     /// <param name="justAdded">The question just put in, whose list of values opens at once; null for none.</param>
     /// <param name="set">Called with the new rule after each act, and with the question just put in, if any.</param>
-    public VoterRuleBoard(ElectionDesk desk, Society society, RuleGroup rule, VoterRule? justAdded, Action<RuleGroup, VoterRule?> set)
+    public VoterRuleBoard(ElectionDesk desk, Society society, RuleGroup rule, RuleBoardWords about, VoterRule? justAdded, Action<RuleGroup, VoterRule?> set)
     {
         this.desk = desk;
         this.society = society;
         this.rule = rule;
+        this.about = about;
         this.set = set;
         Background = Brushes.Transparent;  // so that the whole board feels the mouse
         FillPieces(FirstTraitNotAsked());
-        stack = new RuleStack("People can vote if", Whole());
+        stack = new RuleStack(about.OnBlock, Whole());
         StackPanel content = new StackPanel { Spacing = 6 };
         content.Children.Add(pieces);
         content.Children.Add(stack);
@@ -94,9 +104,9 @@ internal sealed partial class VoterRuleBoard : Panel
     // The rule as a sentence, and a bar of who can vote.
     private Control InWords()
     {
-        double share = ElectionRun.ShareWhoCanVote(society, rule);
+        double share = about.ShareOf(rule);
         StackPanel words = new StackPanel { Spacing = 3 };
-        words.Children.Add(new TextBlock { Text = VoterRuleWords.Of(rule, society.Traits), TextWrapping = TextWrapping.Wrap });
+        words.Children.Add(new TextBlock { Text = rule.Blocks.Count == 0 ? about.WithoutRule : VoterRuleWords.Of(rule, society.Traits), TextWrapping = TextWrapping.Wrap });
         Grid bar = new Grid { ColumnDefinitions = new ColumnDefinitions(new GridLength(Math.Max(0.001, share), GridUnitType.Star) + "," + new GridLength(Math.Max(0.001, 1 - share), GridUnitType.Star)), Height = 8, Width = 160, HorizontalAlignment = HorizontalAlignment.Left };
         Border can = new Border { CornerRadius = new CornerRadius(3) };
         Border cannot = new Border { CornerRadius = new CornerRadius(3), Margin = new Thickness(2, 0, 0, 0) };
@@ -107,7 +117,7 @@ internal sealed partial class VoterRuleBoard : Panel
         bar.Children.Add(cannot);
         StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         line.Children.Add(bar);
-        line.Children.Add(new TextBlock { Text = OutcomeWords.Percent(share) + " of the people can vote at the start", FontSize = 12 });
+        line.Children.Add(new TextBlock { Text = OutcomeWords.Percent(share) + " " + about.AfterShare, FontSize = 12 });
         words.Children.Add(line);
         return words;
     }

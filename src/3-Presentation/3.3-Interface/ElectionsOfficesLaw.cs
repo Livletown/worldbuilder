@@ -3,8 +3,8 @@
 // WHAT: another part of the ElectionsOffices class ("partial class"): the laws of
 // the open election. The first law holds from the start; each reform replaces it
 // from its year on. A law says how often, how many seats, how votes become seats,
-// and who can vote (VoterRuleBoard.cs). What the regions elect
-// is in ElectionsOfficesRegions.cs.
+// and who can vote and be elected (ElectionsOfficesPeople.cs). What the regions
+// elect is in ElectionsOfficesRegions.cs.
 //
 // WHY ONLY THE SETTINGS THAT MATTER ARE SHOWN: a threshold means nothing in
 // districts, and a bonus nothing without a proportional vote.
@@ -42,8 +42,6 @@ internal sealed partial class ElectionsOffices
         "Each region gives all its electors to its first party (President of the United States).",
         "Drawn among those who can vote, without any vote (Council of Athens).",
     };
-
-    private VoterRule? justAddedBlock;  // the question just put in "who can vote": the new page opens its values
 
     private void AddLaws(StackPanel settings, Society society, OfficeElection election)
     {
@@ -86,19 +84,7 @@ internal sealed partial class ElectionsOffices
         settings.Children.Add(system);
         AddSystemSettings(settings, system, society, election.Id, law);
 
-        settings.Children.Add(Heading("Who can vote", "Drag blocks into the rule, or click on them. A blue block asks one question about a trait: choose the trait and the values in its round fields, and click on is to turn it into is not.\n\n"
-            + "The green blocks join questions: and (all must be true), or (at least one), not (none). Drop them on a question to take it in, and drop questions in their empty places. Click on the word itself to change it.\n\nDrag a block out of the rule to remove it."));
-        VoterRule? justAdded = justAddedBlock;
-        justAddedBlock = null;
-        Board = new VoterRuleBoard(Desk, society, law.WhoVotes, justAdded, (rule, added) =>
-        {
-            justAddedBlock = added;
-            ChangeLaw(election.Id, "Change who can vote", now => now with { WhoVotes = rule });
-        });
-        settings.Children.Add(Board);
-        CheckBox compulsory = new CheckBox { Name = "Compulsory", Content = "They must vote", IsChecked = law.Compulsory };
-        compulsory.IsCheckedChanged += (sender, e) => ChangeLaw(election.Id, "Change compulsory voting", now => now with { Compulsory = compulsory.IsChecked == true });
-        settings.Children.Add(InfoButton.Beside(compulsory, "Voting is compulsory: almost everybody who can vote does, even those who like no party."));
+        AddVoters(settings, society, election.Id, law);  // ElectionsOfficesPeople.cs
     }
 
     // "From the start | From 1950 | + Reform".
@@ -187,7 +173,7 @@ internal sealed partial class ElectionsOffices
 
             return SocietyEditing.WithElection(society, SocietyEditing.WithLaw(election, election.Laws[index], with(election.Laws[index], number)));
         });
-        return InfoButton.Beside(new Border { Width = 240, Child = slider }, info);
+        return InfoButton.Beside(new Border { Width = 260, Child = slider }, info);
     }
 
     private void ChangeLaw(string electionId, string name, Func<ElectionLaw, ElectionLaw> change)

@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30", "1.31", "1.32", "1.33", "1.34", "1.35", "1.36", "1.37", "1.38", "1.39", "1.40", "1.41" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30", "1.31", "1.32", "1.33", "1.34", "1.35", "1.36", "1.37", "1.38", "1.39", "1.40", "1.41", "1.42" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -338,7 +338,7 @@ public sealed class OldFileTests
             Assert.Equal(AtLeast(version, 40) ? "towns / They met at the mill. / pa-elsewhere" : " /  / ", string.Join(",", commons.Tags) + " / " + commons.Notes + " / " + commons.LuckOf);
             Assert.Equal(AtLeast(version, 40) ? 2 : 1, society.Rules);
 
-            CheckSenate(society.FindElection("el-senate"), AtLeast(version, 41));
+            CheckSenate(society.FindElection("el-senate"), AtLeast(version, 41), AtLeast(version, 42));
         }
 
         // 1.38: Edwin is the second of his name (set by hand), and the council numbers its members too.
@@ -347,7 +347,7 @@ public sealed class OldFileTests
     }
 
     // What format 1.41 brought: a senate renewed by thirds, then electors, then a drawing by lot.
-    private static void CheckSenate(Model.Elections.OfficeElection? senate, bool isThere)
+    private static void CheckSenate(Model.Elections.OfficeElection? senate, bool isThere, bool isOnlyForOwners)
     {
         Assert.Equal(isThere, senate != null);
         if (senate != null)
@@ -355,6 +355,9 @@ public sealed class OldFileTests
             Assert.Equal(new[] { Model.Elections.VotingSystem.RegionsFirst, Model.Elections.VotingSystem.Electors, Model.Elections.VotingSystem.ByLot }, new List<Model.Elections.ElectionLaw>(senate.Laws).ConvertAll(law => law.System));
             Assert.Equal((Model.Elections.SeatSharing.Chosen, 4, 3), (senate.Laws[0].Sharing, senate.Laws[0].SeatsOf.Of("tv-hills"), senate.Laws[0].Parts));
             Assert.Equal((2, 20, 1), (senate.Laws[1].SeatsForEach, senate.Laws[1].ElectorCount, senate.Laws[1].Parts));
+
+            // 1.42: only owners can sit.
+            Assert.Equal(isOnlyForOwners ? (1, 40) : (0, 0), (senate.Laws[0].WhoCanSit.Blocks.Count, senate.Laws[0].LikeThemselves));
         }
     }
 

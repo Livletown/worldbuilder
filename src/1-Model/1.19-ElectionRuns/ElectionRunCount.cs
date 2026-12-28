@@ -13,7 +13,7 @@ namespace Worldbuilder.Model.ElectionRuns;
 /// <summary>The result of a vote (see the file header).</summary>
 public sealed partial class ElectionRun
 {
-    private ElectionOutcome Count(OfficeElection election, ElectionLaw law, int cycle, Ballot ballot, List<Poll> polls, Chamber chamber)
+    private ElectionOutcome Count(OfficeElection election, ElectionLaw law, int cycle, Ballot ballot, List<Poll> polls, Chamber chamber, Candidates standing)
     {
         double year = ElectionHistory.YearOf(society, cycle);
         SeatsWon won = new SeatCount(society, election, law, ballot, chamber.PartUp(law), cycle).Count();
@@ -43,6 +43,7 @@ public sealed partial class ElectionRun
             ElectionId = election.Id, Cycle = cycle, Year = year, Law = law, Scores = scores, SecondRound = won.SecondRound,
             Regions = RegionsOf(law, won), Renewed = renewed,
             CouldVote = ballot.CanVote * society.GroupSize, Voted = ballot.Voted * society.GroupSize, People = people.Total * society.GroupSize,
+            Elected = standing.Winners(won, law.HasOneWinner ? -1 : RegionTrait(law), Luck.For(society.Seed, "who" + election.Id, cycle)), NobodyCouldSit = !standing.Exist(),
             Government = government.ConvertAll(p => society.Parties[p].Id), ByTrait = WhoVotedWhat(ballot),
         };
     }
