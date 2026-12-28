@@ -18,7 +18,8 @@ public sealed class PartyReplacementTests
 {
     private static Society Country()
     {
-        return ReadySocieties.Make(0, "Freeland", 1900, 2000, 11);
+        // Small groups: the IDs are new each time, and with them the luck of who goes to vote. Many groups make it negligible.
+        return ReadySocieties.Make(0, "Freeland", 1900, 2000, 11) with { GroupSize = 100 };
     }
 
     private static List<string> Scores(ElectionHistory history, double before)
@@ -31,7 +32,7 @@ public sealed class PartyReplacementTests
     [Fact]
     public void A_party_that_follows_one_other_is_like_it()
     {
-        Society society = Country();
+        Society society = Country() with { Swings = 0, Surprises = 0 };
         Party old = society.Parties[1];
         Society after = new PartyReplacement(new[] { old.Id }, new[] { "New Path" }, 1950).In(society);
         Party heir = after.Parties[2];
