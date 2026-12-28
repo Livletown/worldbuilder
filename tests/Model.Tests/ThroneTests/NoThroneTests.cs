@@ -204,7 +204,7 @@ public sealed class NoThroneTests
         ThroneEvent one = Occupation(1100, null) with { Fate = LawfulFate.GivesUp };  // no year: it is not asked
         ThroneHistory history = ThroneMakerTests.Make(ThroneMakerTests.Ask(1, new SuccessionLaw { Rule = SuccessionRule.Stranger }, one));
         Assert.Empty(Claimed(history));
-        Assert.EndsWith("nobody claims it.", Assert.Single(history.Outcomes).Words);
+        Assert.EndsWith(" does not claim it.", Assert.Single(history.Outcomes).Words);
     }
 
     [Fact]

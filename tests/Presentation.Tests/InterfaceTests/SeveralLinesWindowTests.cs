@@ -76,6 +76,20 @@ public sealed class SeveralLinesWindowTests
             GeneratorSteps.Wait(generator);
             Assert.StartsWith("Nobody claims the throne after the event of 50", occupation.OutcomeWords);
             Assert.Equal(coup.Event.Id, occupation.Event.TakerLineId);
+
+            // The event of the line is removed: the line is no longer there. Another coup, and the button takes its line.
+            coup.GetLogicalDescendants().OfType<Button>().First(button => ToolTip.GetTip(button) as string == "Remove this event")
+                .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            GeneratorSteps.Wait(generator);
+            Assert.Equal("Which line?", occupation.Taker.LineWords);
+            throne.AddEvent(ThroneEventKind.Coup);
+            ThroneEventRow another = throne.EventRows.Single(row => row.Event.Kind == ThroneEventKind.Coup);
+            SetYear(another, "40");
+            GeneratorSteps.Wait(generator);
+            occupation.Taker.Choose(ThroneTaker.LawfulHeir, null);
+            occupation.Taker.Choose(ThroneTaker.ClaimantLine, null);
+            GeneratorSteps.Wait(generator);
+            Assert.Equal(another.Event.Id, occupation.Event.TakerLineId);
             generator.Close();
         }
         finally

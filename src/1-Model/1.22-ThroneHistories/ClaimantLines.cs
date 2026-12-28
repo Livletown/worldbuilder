@@ -20,18 +20,18 @@ public static class ClaimantLines
     /// <summary>The lines that claim the throne when an event happens and can take it.</summary>
     /// <param name="request">The request.</param>
     /// <param name="one">The event; it need not be in the plan yet.</param>
-    /// <returns>For each line the event in which it lost the throne, the earliest first.</returns>
-    public static List<ThroneEvent> For(ThroneRequest request, ThroneEvent one)
+    /// <returns>The lines, the one that lost the throne first at the top.</returns>
+    public static List<ClaimantLine> For(ThroneRequest request, ThroneEvent one)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(one);
-        List<ThroneEvent> found = new List<ThroneEvent>();
-        foreach (ThroneEvent lost in request.Plan.Events.Where(lost => lost.Id.Length > 0 && lost.Id != one.Id).OrderBy(lost => lost.Year))
+        List<ClaimantLine> found = new List<ClaimantLine>();
+        foreach (ClaimantLine line in LinesOf(request.Plan.Events.Where(lost => lost.Id != one.Id)).OrderBy(line => line.From))
         {
-            ThroneEvent asked = one with { Taker = ThroneTaker.ClaimantLine, TakerLineId = lost.Id };
+            ThroneEvent asked = one with { Taker = ThroneTaker.ClaimantLine, TakerLineId = line.Id };
             if (Problem(request, asked) == null && ProblemOfItsEvent(request, asked) == null)
             {
-                found.Add(lost);
+                found.Add(line);
             }
         }
 
@@ -53,13 +53,22 @@ public static class ClaimantLines
             return one;
         }
 
-        List<ThroneEvent> lines = For(request, one);
+        List<ClaimantLine> lines = For(request, one);
         return lines.Count == 0 ? one : one with { Taker = ThroneTaker.ClaimantLine, TakerLineId = lines[0].Id };
+    }
+
+    /// <summary>A line by its Id.</summary>
+    /// <param name="events">The events.</param>
+    /// <param name="lineId">The Id, or null.</param>
+    /// <returns>The line, or null when no event leaves it.</returns>
+    public static ClaimantLine? Find(IEnumerable<ThroneEvent> events, string? lineId)
+    {
+        return string.IsNullOrEmpty(lineId) ? null : LinesOf(events).FirstOrDefault(line => line.Id == lineId);
     }
 
     /// <summary>The event that brings a line to the throne.</summary>
     /// <param name="events">Events that can all happen.</param>
-    /// <param name="lineId">The Id of the event in which the line lost the throne.</param>
+    /// <param name="lineId">The Id of the line, or "".</param>
     /// <returns>The event, or null when there is none.</returns>
     internal static ThroneEvent? TakenBy(IReadOnlyList<ThroneEvent> events, string lineId)
     {
@@ -77,37 +86,19 @@ public static class ClaimantLines
             return null;
         }
 
-        ThroneEvent? lost = LostIn(request, one);
-        if (lost == null)
+        ClaimantLine? line = Find(request.Plan.Events, one.TakerLineId);
+        if (line == null)
         {
             return "Choose which line takes the throne.";
         }
 
-        string year = CharacterDate.NumberText(lost.Year);
-        if (lost.Year >= one.Year)
-        {
-            return "This line claims the throne only from " + year + " on.";
-        }
-
-        if (!lost.MayLeaveClaims || lost.Fate == LawfulFate.Accepts)
-        {
-            return "Nobody claims the throne after the event of " + year + ": choose there that the line claims it.";
-        }
-
-        if (lost.Fate == LawfulFate.Returns)
-        {
-            return "This line returns in " + CharacterDate.NumberText(lost.FateYear ?? 0) + " already: choose \"" + EventWords.Of(LawfulFate.GoesOn) + "\" in the event of " + year + ".";
-        }
-
-        // In the very year in which it ends, the last claimant has just died or given up.
-        if (lost.Fate != LawfulFate.GoesOn && lost.FateYear <= one.TakenFrom)
-        {
-            return (lost.Fate == LawfulFate.GivesUp ? "This line gives up in " : "This line dies out in ") + CharacterDate.NumberText(lost.FateYear.Value) + ": see the event of " + year + ".";
-        }
-
+        // The first event that brings it back takes it. That event is not asked for its own line again:
+        // it is the same one, and many events that name one line would ask each other without end.
         ThroneEvent? before = request.Plan.Events.FirstOrDefault(other =>
-            other.GoesToClaimants && other.TakerLineId == lost.Id && other.Year < one.Year && ThroneCheck.OwnProblem(request, other) == null);
-        return before == null ? null : "This line takes the throne in " + CharacterDate.NumberText(before.Year) + " already.";
+            other.GoesToClaimants && other.TakerLineId == line.Id && other.Year < one.Year && ThroneCheck.IsAloneInItsYear(request, other)
+            && ThroneCheck.ProblemWithoutLines(request, other) == null && ProblemOfTheLine(line, other) == null);
+        return ProblemOfTheLine(line, one)
+            ?? (before == null ? null : "This line takes the throne in " + CharacterDate.NumberText(before.Year) + " already.");
     }
 
     /// <summary>The line chosen never lost the throne, because that event cannot happen.</summary>
@@ -116,16 +107,65 @@ public static class ClaimantLines
     /// <returns>A sentence, or null.</returns>
     internal static string? ProblemOfItsEvent(ThroneRequest request, ThroneEvent one)
     {
-        ThroneEvent? lost = one.GoesToClaimants ? LostIn(request, one) : null;
+        ThroneEvent? lost = one.GoesToClaimants ? Find(request.Plan.Events, one.TakerLineId)?.Lost : null;
 
         // Only an earlier event: two events that name each other would ask this for ever.
         return lost != null && lost.Year < one.Year && ThroneCheck.Problem(request, lost) != null
-            ? "The event of " + CharacterDate.NumberText(lost.Year) + ", in which this line loses the throne, cannot happen."
+            ? "The event of " + CharacterDate.NumberText(lost.Year) + ", which this line comes from, cannot happen."
             : null;
     }
 
-    private static ThroneEvent? LostIn(ThroneRequest request, ThroneEvent one)
+    /// <summary>
+    /// False when the line chosen cannot have lost the throne, because that event cannot happen. Unlike
+    /// <see cref="ProblemOfItsEvent"/> it does not look at the years without a ruler, which are found with its help.
+    /// </summary>
+    /// <param name="request">The request.</param>
+    /// <param name="one">The event.</param>
+    /// <returns>True or false; true when the event gives the throne to someone else.</returns>
+    internal static bool MayHaveLostIt(ThroneRequest request, ThroneEvent one)
     {
-        return string.IsNullOrEmpty(one.TakerLineId) ? null : request.Plan.Events.FirstOrDefault(lost => lost.Id == one.TakerLineId);
+        ThroneEvent? lost = one.GoesToClaimants ? Find(request.Plan.Events, one.TakerLineId)?.Lost : null;
+        return lost == null || lost.Year >= one.Year
+            || (ThroneCheck.IsAloneInItsYear(request, lost) && ThroneCheck.OwnProblem(request, lost) == null && MayHaveLostIt(request, lost));
+    }
+
+    // Why a line cannot take the throne, looking at nothing but the event that left it.
+    private static string? ProblemOfTheLine(ClaimantLine line, ThroneEvent one)
+    {
+        string year = CharacterDate.NumberText(line.Lost.Year);
+        if (!line.Lost.MayLeaveClaims || line.Fate == LawfulFate.Accepts || (line.AfterReturn && line.Lost.Fate != LawfulFate.Returns))
+        {
+            return "Nobody claims the throne after the event of " + year + ": choose there that the line claims it.";
+        }
+
+        if (double.IsInfinity(line.From))
+        {
+            return "The event of " + year + " needs the year of the return first.";
+        }
+
+        if (line.From >= one.Year)
+        {
+            return "This line claims the throne only from " + CharacterDate.NumberText(line.From) + " on.";
+        }
+
+        if (line.Fate == LawfulFate.Returns)
+        {
+            return "This line returns by itself already: choose \"" + EventWords.Of(LawfulFate.GoesOn) + "\" in the event of " + year + ".";
+        }
+
+        // In the very year in which it ends, the last claimant has just died or given up.
+        return line.Fate != LawfulFate.GoesOn && line.FateYear <= one.TakenFrom
+            ? (line.Fate == LawfulFate.GivesUp ? "This line gives up in " : "This line dies out in ") + CharacterDate.NumberText(line.FateYear.Value) + ": see the event of " + year + "."
+            : null;
+    }
+
+    // Every line that these events leave, by the events; those without an Id cannot be named.
+    private static IEnumerable<ClaimantLine> LinesOf(IEnumerable<ThroneEvent> events)
+    {
+        foreach (ThroneEvent lost in events.Where(lost => lost.Id.Length > 0))
+        {
+            yield return new ClaimantLine(lost, false);
+            yield return new ClaimantLine(lost, true);
+        }
     }
 }

@@ -33,20 +33,20 @@ internal sealed partial class ThroneMakerPart
     private IReadOnlyList<LineChoice> LinesFor(ThroneEvent one)
     {
         ThroneRequest? now = RequestNow();
-        return now == null ? new List<LineChoice>() : ClaimantLines.For(now, one).ConvertAll(lost => new LineChoice(lost.Id, WordsOf(lost)));
+        return now == null ? new List<LineChoice>() : ClaimantLines.For(now, one).ConvertAll(line => new LineChoice(line.Id, WordsOf(line)));
     }
 
     private string? WordsOfLine(string lineId)
     {
-        ThroneEvent? lost = EventsNow().Find(one => one.Id == lineId);
-        return lost == null ? null : WordsOf(lost);
+        ClaimantLine? line = ClaimantLines.Find(EventsNow(), lineId);
+        return line == null ? null : WordsOf(line);
     }
 
     // "House Alding, coup of 1120". The name is the one in the history shown, when that history has this very event.
-    private string WordsOf(ThroneEvent lost)
+    private string WordsOf(ClaimantLine line)
     {
-        string what = EventWords.LostIn(lost, lawBoxes.Law);
-        ThroneSpan? first = History?.Outcomes.Any(outcome => outcome.Event == lost) == true ? History.Spans.FirstOrDefault(span => span.LineId == lost.Id) : null;
+        string what = EventWords.LostIn(line, lawBoxes.Law);
+        ThroneSpan? first = History?.Outcomes.Any(outcome => outcome.Event == line.Lost) == true ? History.Spans.FirstOrDefault(span => span.LineId == line.Id) : null;
         Character? claimant = History?.Preview.Find(first?.PersonId);
         if (claimant == null)
         {

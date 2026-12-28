@@ -18,13 +18,31 @@ namespace Worldbuilder.Model.ThroneHistories;
 /// <summary>Checks the years of the events (see the file header).</summary>
 public static partial class ThroneCheck
 {
+    /// <summary>As <see cref="OwnProblem"/>, without looking at the line that takes the throne.</summary>
+    /// <param name="request">The request.</param>
+    /// <param name="one">The event.</param>
+    /// <returns>A sentence, or null.</returns>
+    internal static string? ProblemWithoutLines(ThroneRequest request, ThroneEvent one)
+    {
+        return OwnYearProblem(request.Plan, one) ?? KindProblem(request.Settings, one) ?? OwnFateProblem(request, one);
+    }
+
+    /// <summary>True when no other event is written for the same year.</summary>
+    /// <param name="request">The request.</param>
+    /// <param name="one">The event, which is in the plan.</param>
+    /// <returns>True or false.</returns>
+    internal static bool IsAloneInItsYear(ThroneRequest request, ThroneEvent one)
+    {
+        return request.Plan.Events.Count(other => other.Year == one.Year) == 1;
+    }
+
     /// <summary>Why an event is impossible by itself: whatever happens in the same years, votes aside.</summary>
     /// <param name="request">The request.</param>
     /// <param name="one">The event.</param>
     /// <returns>A sentence, or null.</returns>
     internal static string? OwnProblem(ThroneRequest request, ThroneEvent one)
     {
-        return OwnYearProblem(request.Plan, one) ?? KindProblem(request.Settings, one) ?? OwnFateProblem(request, one) ?? ClaimantLines.Problem(request, one);
+        return ProblemWithoutLines(request, one) ?? ClaimantLines.Problem(request, one);
     }
 
     private static string? OwnYearProblem(ThronePlan plan, ThroneEvent one)
@@ -119,8 +137,7 @@ public static partial class ThroneCheck
         double emptyUntil = double.NegativeInfinity;
         foreach (ThroneEvent one in request.Plan.Events.Where(one => one.TakenFrom > one.Year).OrderBy(one => one.Year))
         {
-            bool aloneThatYear = request.Plan.Events.Count(other => other.Year == one.Year) == 1;
-            if (aloneThatYear && one.Year > emptyUntil && OwnProblem(request, one) == null)
+            if (IsAloneInItsYear(request, one) && one.Year > emptyUntil && OwnProblem(request, one) == null && ClaimantLines.MayHaveLostIt(request, one))
             {
                 found.Add(one);
                 emptyUntil = one.TakenFrom;

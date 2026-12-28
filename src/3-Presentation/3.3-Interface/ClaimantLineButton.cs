@@ -15,7 +15,7 @@ using Worldbuilder.Presentation.Look;
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>A line that claims a throne, as the user reads it.</summary>
-/// <param name="Id">The Id of the event in which it lost the throne.</param>
+/// <param name="Id">Its Id (ClaimantLine.cs, subset 1.22).</param>
 /// <param name="Words">For example "House Alding, coup of 1120"; without the name as long as nobody has it.</param>
 internal sealed record LineChoice(string Id, string Words);
 
@@ -48,10 +48,14 @@ internal sealed class ClaimantLineButton : UserControl
         get { return shown; }
     }
 
-    /// <summary>Chooses the first line offered when none is chosen yet: there is often only one.</summary>
+    /// <summary>Chooses the first line offered, unless one of them is chosen already: there is often only one.</summary>
     public void PickFirst()
     {
-        PickedId ??= offered().FirstOrDefault()?.Id;
+        IReadOnlyList<LineChoice> lines = offered();
+        if (!lines.Any(line => line.Id == PickedId))
+        {
+            PickedId = lines.FirstOrDefault()?.Id;
+        }
     }
 
     /// <summary>Shows the name of the line again.</summary>

@@ -170,6 +170,64 @@ public sealed class SeveralLinesTests
     }
 
     [Fact]
+    public void The_family_that_had_to_leave_can_be_brought_back()
+    {
+        ThroneEvent returns = First with { Fate = LawfulFate.Returns, FateYear = 1140, RulersFate = LawfulFate.GoesOn };
+        ThroneEvent back = Brings(ThroneEventKind.Coup, 1200, "ev-1/rulers");
+        for (int seed = 1; seed <= 20; seed++)
+        {
+            ThroneRequest request = ThroneMakerTests.Ask(seed, null, returns, back);
+            Assert.Equal("ev-1/rulers", Assert.Single(ClaimantLines.For(request, back)).Id);
+            ThroneHistory history = ThroneMakerTests.Make(request);
+            CheckNobodyTwice(history);
+            CheckLine(Line(history, "ev-1/rulers"), 1140, 1200);
+            Assert.Equal(Line(history, "ev-1/rulers")[^1].PersonId, history.Spans.First(span => span.Rules && span.From == 1200).PersonId);
+            CheckLine(Line(history, "ev-back"), 1200, 1300);
+        }
+    }
+
+    // An occupation whose line does not exist brings the last family back; a later event cannot bring that family back again.
+    [Fact]
+    public void A_line_that_is_missing_never_leaves_two_rulers()
+    {
+        int missing = 0;
+        for (int seed = 1; seed <= 60; seed++)
+        {
+            ThroneHistory history = ThroneMakerTests.Make(ThroneMakerTests.Ask(seed, null,
+                ThroneEvent.Of(ThroneEventKind.DaughterInherits, 1090) with { Id = "ev-1", Fate = LawfulFate.GoesOn },
+                Brings(ThroneEventKind.NoThrone, 1130, "ev-1") with { Id = "ev-2", EmptyUntil = 1150 },
+                Brings(ThroneEventKind.Coup, 1220, "ev-2")));
+            CheckNobodyTwice(history);
+            CheckLine(history.Spans.Where(span => span.Rules && span.From < 1130).ToList(), 1000, 1130);
+            CheckLine(history.Spans.Where(span => span.Rules && span.From >= 1130).ToList(), 1150, 1300);
+            missing += history.Spans.Any(span => span.LineId == "ev-1") ? 0 : 1;
+        }
+
+        Assert.True(missing > 0);
+    }
+
+    // A son overthrows his father: the throne stays with the son's own family, and never goes to the father's other children.
+    [Fact]
+    public void The_family_of_the_overthrown_king_does_not_inherit_from_the_usurper()
+    {
+        foreach (SuccessionRule rule in new[] { SuccessionRule.EldestChild, SuccessionRule.BrothersFirst, SuccessionRule.EldestOfDynasty, SuccessionRule.ElectedFromDynasty })
+        {
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                ThroneEvent coup = First with { Taker = ThroneTaker.Relative, RulerLives = true };
+                ThroneHistory history = ThroneMakerTests.Make(ThroneMakerTests.Ask(seed, new SuccessionLaw { Rule = rule }, coup));
+                string king = Line(history, "ev-1")[0].PersonId;
+                string usurper = history.Spans.First(span => span.Rules && span.From == 1050).PersonId;
+                foreach (ThroneSpan later in history.Spans.Where(span => span.Rules && span.From > 1050))
+                {
+                    HashSet<string> before = Kinship.AncestorsOf(history.Preview, later.PersonId, int.MaxValue).Keys.ToHashSet();
+                    Assert.True(!before.Contains(king) || before.Contains(usurper), rule + ", seed " + seed);
+                }
+            }
+        }
+    }
+
+    [Fact]
     public void The_line_that_lost_it_first_returns_at_first()
     {
         ThroneEvent occupation = ThroneEvent.Of(ThroneEventKind.NoThrone, 1180) with { Id = "ev-3" };
@@ -198,11 +256,26 @@ public sealed class SeveralLinesTests
         Assert.Equal("Choose which line takes the throne.", Said(back with { TakerLineId = null }, First));
         Assert.Equal("This line claims the throne only from 1200 on.", Said(back, First with { Year = 1200 }));
         Assert.StartsWith("Nobody claims the throne after the event of 1050", Said(back, First with { Fate = LawfulFate.Accepts }));
-        Assert.StartsWith("This line returns in 1100 already", Said(back, First with { Fate = LawfulFate.Returns, FateYear = 1100 }));
+        Assert.StartsWith("This line returns by itself already", Said(back, First with { Fate = LawfulFate.Returns, FateYear = 1100 }));
         Assert.StartsWith("This line gives up in 1180", Said(back, First with { Fate = LawfulFate.GivesUp, FateYear = 1180 }));
         Assert.Null(Said(back, First with { Fate = LawfulFate.GivesUp, FateYear = 1181 }));
         Assert.Equal("This line takes the throne in 1150 already.", Said(back, First, back with { Id = "ev-x", Year = 1150 }));
-        Assert.StartsWith("The event of 1050, in which", Said(back, First, ThroneEvent.Of(ThroneEventKind.SuddenDeath, 1050)));
+        Assert.StartsWith("The event of 1050, which this line comes from", Said(back, First, ThroneEvent.Of(ThroneEventKind.SuddenDeath, 1050)));
+
+        // The family that had to leave when a line returned.
+        ThroneEvent rulers = back with { TakerLineId = "ev-1/rulers" };
+        ThroneEvent returns = First with { Fate = LawfulFate.Returns, FateYear = 1100, RulersFate = LawfulFate.GoesOn };
+        Assert.Null(Said(rulers, returns));
+        Assert.StartsWith("Nobody claims the throne after the event of 1050", Said(rulers, returns with { RulersFate = LawfulFate.Accepts }));
+        Assert.StartsWith("Nobody claims the throne after the event of 1050", Said(rulers, returns with { Fate = LawfulFate.DiesOut }));
+        Assert.StartsWith("The event of 1050 needs the year of the return", Said(rulers, returns with { FateYear = null }));
+        Assert.StartsWith("This line claims the throne only from 1200 on.", Said(rulers, returns with { FateYear = 1200 }));
+
+        // A refused event takes the line from nobody, and its years without a ruler do not count.
+        ThroneEvent twice = back with { Id = "ev-x", Year = 1150 };
+        Assert.Null(Said(back, First, twice, ThroneEvent.Of(ThroneEventKind.SuddenDeath, 1150)));
+        ThroneEvent never = Brings(ThroneEventKind.NoThrone, 1110, "ev-1") with { EmptyUntil = 1160 };
+        Assert.Null(Said(ThroneEvent.Of(ThroneEventKind.SuddenDeath, 1140), First, ThroneEvent.Of(ThroneEventKind.SuddenDeath, 1050), never));
 
         // Two events that name each other: said, not asked for ever.
         ThroneEvent other = Brings(ThroneEventKind.Coup, 1100, "ev-back") with { Id = "ev-1" };

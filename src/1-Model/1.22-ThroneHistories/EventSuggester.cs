@@ -98,7 +98,7 @@ public static class EventSuggester
             return ClaimantLines.WithUsualReturn(request, one);
         }
 
-        List<ThroneEvent> lines = ClaimantLines.For(request, one);
+        List<ClaimantLine> lines = ClaimantLines.For(request, one);
         return lines.Count == 0 ? one : one with { Taker = ThroneTaker.ClaimantLine, TakerLineId = lines[random.NextBelow(lines.Count)].Id };
     }
 

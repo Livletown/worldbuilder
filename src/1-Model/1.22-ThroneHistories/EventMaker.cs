@@ -18,9 +18,10 @@ namespace Worldbuilder.Model.ThroneHistories;
 /// <summary>Makes one event happen (see the file header).</summary>
 internal sealed partial class EventMaker
 {
-    private const string NotAllowed = "People of the map, or the years left, did not allow all of this.";
+    /// <summary>What is said when something could not be as asked.</summary>
+    public const string NotAllowed = "People of the map, or the years left, did not allow all of this.";
 
-    private const string NobodyOfTheLine = "Nobody of this line was left to claim the throne";
+    private const string NobodyOfTheLine = "This line does not claim the throne then";
 
     private readonly ThroneState state;
     private readonly LineWorld world;
@@ -46,6 +47,7 @@ internal sealed partial class EventMaker
             OfficeId = plan.OfficeId,
             HoldOffice = true,
             LeftOut = state.LeftOut,
+            FounderId = state.FounderId,
         };
     }
 
@@ -77,10 +79,8 @@ internal sealed partial class EventMaker
         string taker = FindTaker(ruler, taken, lawful);
         string? claimant = ClaimantAfter(ruler, taker, last, lawful, out bool isLawful);
         string claims = "";
-        List<string> rivals = new List<string>();
         if (claimant != null)
         {
-            rivals.Add(claimant);
             world.BecomesHead(taker);
             claims = MakeClaims(new ClaimOrder(claimant, year, happens.Fate, happens.FateYear)
             {
@@ -90,19 +90,29 @@ internal sealed partial class EventMaker
                 After = happens,
             });
         }
-        else if (lawful != null && lawful.Id != taker && happens.Kind != ThroneEventKind.Abdication)
+
+        CrownTaker(taker, taken, claimant ?? lawful?.Id);
+        string words = EventStory.Tell(world, happens, last, taker, lawful, plan) + claims + (problem == null ? "" : " " + problem);
+        state.Outcomes.Add(new EventOutcome(happens, problem == null, words));
+    }
+
+    // The new ruler: of the family that ruled when they inherit, of a line that claimed the throne, or of a family of their own.
+    private void CrownTaker(string taker, double from, string? rival)
+    {
+        string founder = happens.Taker == ThroneTaker.LawfulHeir ? state.FounderId : taker;
+        List<string> rivals = new List<string>();
+        if (rival != null && rival != taker && happens.Kind != ThroneEventKind.Abdication)
         {
-            rivals.Add(lawful.Id);
+            rivals.Add(rival);
         }
 
         if (happens.GoesToClaimants && state.Lines.TryGetValue(happens.TakerLineId ?? "", out ComingBack? line))
         {
+            founder = line.FounderId;
             rivals.AddRange(line.LeftOut);
         }
 
-        state.Crown(taker, taken, state.RivalsOf(taker, rivals));
-        string words = EventStory.Tell(world, happens, last, taker, lawful, plan) + claims + (problem == null ? "" : " " + problem);
-        state.Outcomes.Add(new EventOutcome(happens, problem == null, words));
+        state.Crown(taker, from, state.RivalsOf(founder, rivals), founder);
     }
 
     /// <summary>Notes the reigns of a walk.</summary>

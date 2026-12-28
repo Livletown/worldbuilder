@@ -102,14 +102,15 @@ public static class EventWords
     }
 
     /// <summary>The event in which a line lost the throne, in words.</summary>
-    /// <param name="lost">The event.</param>
+    /// <param name="line">The line.</param>
     /// <param name="law">The law (see <see cref="Of(ThroneEventKind, SuccessionLaw)"/>).</param>
-    /// <returns>For example "Coup of 1120" or "Republic of 1200".</returns>
-    public static string LostIn(ThroneEvent lost, SuccessionLaw law)
+    /// <returns>For example "Coup of 1120", "Republic of 1200" or "Return of 1140".</returns>
+    public static string LostIn(ClaimantLine line, SuccessionLaw law)
     {
-        ArgumentNullException.ThrowIfNull(lost);
-        string what = lost.Kind == ThroneEventKind.NoThrone ? InsteadOfThrone(lost) : Of(lost.Kind, law);
-        return what + " of " + CharacterDate.NumberText(lost.Year);
+        ArgumentNullException.ThrowIfNull(line);
+        ThroneEvent lost = line.Lost;
+        string what = line.AfterReturn ? "Return" : lost.Kind == ThroneEventKind.NoThrone ? InsteadOfThrone(lost) : Of(lost.Kind, law);
+        return what + " of " + CharacterDate.NumberText(line.From);
     }
 
     /// <summary>What the line that loses the throne does, in words.</summary>

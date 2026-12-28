@@ -51,6 +51,7 @@ Any number of families can claim the same throne at once, whatever took it from 
 - To let a family claim the throne to the last year, choose **Claims it, goes on**.
 - To give the throne back to one of them, add an event, for example a coup or an occupation that ends, and choose **A line that claims it**. The button beside it lists the families that claim the throne then. The others go on claiming it.
 - The law is on the side of one family at most: the one that lost the throne first, as long as it claims it.
+- When everybody can be elected, a descendant of one of these families may inherit the claim of another one.
 - Families that claim the throne on the map from an earlier **Keep** stay as they are: a new period does not make their next heirs.
 
 ## An occupation, a republic
@@ -65,7 +66,7 @@ The event **Occupation, republic** is for a state that has no ruler any more.
 - **Who rules then**: the last ruling family, or another line that claims it. When there is one, the app first proposes the one that lost the throne the longest ago.
 - **The line that loses it** is asked when the last ruling family does not come back: its claim goes on, dies out or is given up, or it accepts what happened.
 - **The ruler** lives on without the throne, or dies.
-- Where the law keeps the throne in no family, nobody claims it.
+- Where the law keeps the throne in no family, the family of the last ruler does not claim it.
 - Only the throne changes. The provinces of the state stay as they are on the map.
 
 ## An election with real votes
@@ -87,7 +88,7 @@ The event **Election** can ask the [election simulator](elections.md) who wins.
 - The bands are the reigns, in the colours of the dynasties. Under them, the paler bands are those who claim the throne without having it, one row for each family.
 - A pale band, for example **Republic**, stands where there is no ruler.
 - The marks above are the events: click one to find it on the left.
-- The tree shows both lines together, the rulers with their numbers.
+- The tree shows all the families together, the rulers with their numbers.
 
 After **Keep**, the claimants are in the [Offices](offices.md) window, under the holders.
 

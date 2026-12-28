@@ -20,7 +20,7 @@ using Worldbuilder.Model.MainLines;
 
 namespace Worldbuilder.Model.ThroneHistories;
 
-/// <summary>A line to make (see the file header).</summary>
+/// <summary>A line of the family that rules until then (see the file header).</summary>
 /// <param name="ClaimantId">Its first head.</param>
 /// <param name="From">When they begin to claim the throne.</param>
 /// <param name="Fate">What it does; never Accepts.</param>
@@ -54,19 +54,20 @@ internal static class ClaimMaker
         ThroneEvent? takes = ClaimantLines.TakenBy(plan.Events, claimed.LineId);
         LawfulFate fate = takes == null ? claimed.Fate : LawfulFate.Returns;
         double until = takes?.TakenFrom ?? EndOf(state, plan, claimed);
-        List<string> leftOut = state.RivalsOf(claimed.ClaimantId, claimed.LeftOut);
+        List<string> leftOut = state.RivalsOf(state.FounderId, claimed.LeftOut);
         WalkOrder order = new WalkOrder(claimed.ClaimantId, claimed.From, until, AimOf(fate))
         {
             LastHeadDies = fate == LawfulFate.DiesOut,
             OfficeId = plan.OfficeId,
             LeftOut = leftOut,
+            FounderId = state.FounderId,
         };
         int faultsBefore = world.Faults;
         List<LineSpan> spans = LineWalker.Walk(world, order);
-        state.FirstClaimants.Add(claimed.ClaimantId);
+        state.FirstClaimants.Add((claimed.ClaimantId, state.FounderId));
         Write(state, plan, claimed, spans, fate == LawfulFate.GoesOn);
 
-        ComingBack head = new ComingBack(until, spans[spans.Count - 1].PersonId, leftOut, claimed.After);
+        ComingBack head = new ComingBack(until, spans[spans.Count - 1].PersonId, leftOut, state.FounderId, claimed.After);
         if (takes != null)
         {
             state.Lines[claimed.LineId] = head;
@@ -94,20 +95,24 @@ internal static class ClaimMaker
 
         string? claimant = last.DiesThen ? LineHeirs.Heir(state.World, last.PersonId, back.Year, order)?.Id : last.PersonId;
         string words = " Nobody of the family that ruled until then was left to claim it.";
+        bool missed = true;
         if (claimant != null)
         {
             ClaimOrder claimed = new ClaimOrder(claimant, back.Year, back.After.RulersFate, null)
             {
+                LineId = back.After.Id.Length == 0 ? "" : new ClaimantLine(back.After, true).Id,
                 LeftOut = new List<string>(order.LeftOut) { back.PersonId },
                 IsLawful = !state.IsClaimedByLaw(back.Year),
                 After = back.After,
             };
-            words = " From " + CharacterDate.NumberText(back.Year) + " on," + Make(state, plan, claimed).Words;
+            (string story, missed) = Make(state, plan, claimed);
+            words = " From " + CharacterDate.NumberText(back.Year) + " on," + story + (missed ? " " + EventMaker.NotAllowed : "");
         }
 
         // The return belongs to the story of the event in which the line had lost the throne.
         int place = state.Outcomes.FindIndex(outcome => ReferenceEquals(outcome.Event, back.After));
-        state.Outcomes[place] = state.Outcomes[place] with { Words = state.Outcomes[place].Words + words };
+        EventOutcome told = state.Outcomes[place];
+        state.Outcomes[place] = told with { Worked = told.Worked && !missed, Words = told.Words + words };
     }
 
     // When the line ends, if no later event brings it to the throne.
