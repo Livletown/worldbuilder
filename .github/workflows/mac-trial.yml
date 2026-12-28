@@ -5,43 +5,8 @@ on:
     branches: [claude/project-thread-6zx0le]
 permissions:
   contents: read
-concurrency:
-  group: mac-trial
-  cancel-in-progress: true
 jobs:
-  tests:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-15-intel]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
-      - run: dotnet build --configuration Release
-      - run: dotnet test --configuration Release --no-build
-  build:
-    runs-on: macos-15
-    strategy:
-      matrix:
-        rid: [osx-arm64, osx-x64]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
-      - run: |
-          version=$(dotnet msbuild src/4-AppHost/Worldbuilder.AppHost.csproj -getProperty:Version)
-          ./packaging/macos/make-macos.sh ${{ matrix.rid }} "$version" out
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: macos-${{ matrix.rid }}
-          path: out/*
   try-app:
-    needs: build
     strategy:
       fail-fast: false
       matrix:
@@ -51,13 +16,15 @@ jobs:
           - { os: macos-14, rid: osx-arm64 }
           - { os: macos-15-intel, rid: osx-x64 }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          name: macos-${{ matrix.rid }}
-          path: app
+          global-json-file: global.json
+      - run: |
+          version=$(dotnet msbuild src/4-AppHost/Worldbuilder.AppHost.csproj -getProperty:Version)
+          ./packaging/macos/make-macos.sh ${{ matrix.rid }} "$version" app
       - run: bash packaging/macos/try-app.sh app shots
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
