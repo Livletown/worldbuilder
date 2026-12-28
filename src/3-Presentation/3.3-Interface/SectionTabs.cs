@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.LogicalTree;
 
 namespace Worldbuilder.Presentation.Interface;
 
@@ -88,6 +89,14 @@ public sealed class SectionTabs : DockPanel
                 names.SelectedIndex = i;
             }
         }
+    }
+
+    /// <summary>Shows the part of a window that a click elsewhere is about, for example on the picture beside it.</summary>
+    /// <param name="inside">Something in one of the parts of the window.</param>
+    /// <param name="name">The name of the part to show.</param>
+    public static void SelectAround(Control inside, string name)
+    {
+        inside.FindLogicalAncestorOfType<SectionTabs>()?.Select(name);
     }
 
     // Adding the first part selects it before the remembered one is there:

@@ -177,7 +177,7 @@ internal sealed partial class EventMaker
             case ThroneTaker.ClaimantLine:
                 return OfTheMap(state.Lines.GetValueOrDefault(happens.TakerLineId ?? "")?.PersonId, NobodyOfTheLine, at, ruler);
             default:
-                return Newcomers.Founder(world, at, happens.NewDynastyName, ruler);
+                return ThroneTakers.Founder(world, at, happens.NewDynastyName, ruler);
         }
     }
 
@@ -227,11 +227,13 @@ internal sealed partial class EventMaker
     {
         Sex other = world.Settings.PreferredSex == Sex.Female ? Sex.Male : Sex.Female;
         List<Character> children = AliveThen(world.Book.ChildrenOf(ruler, adoptive: false), other);
-        string? parent = world.Person(ruler).FatherId ?? world.Person(ruler).MotherId;
-        if (children.Count == 0 && parent != null)
+        foreach (string? parent in new[] { world.Person(ruler).FatherId, world.Person(ruler).MotherId })
         {
-            children = AliveThen(world.Book.ChildrenOf(parent, adoptive: false), other);
-            children.RemoveAll(sister => sister.Id == ruler || world.HadTheirTurn(sister.Id));
+            if (children.Count == 0 && parent != null)
+            {
+                children = AliveThen(world.Book.ChildrenOf(parent, adoptive: false), other);
+                children.RemoveAll(sister => sister.Id == ruler || world.HadTheirTurn(sister.Id));
+            }
         }
 
         return children.Find(child => LifeSpan.AgeAt(child, happens.Year) >= world.Settings.GrownUpAge) ?? (children.Count > 0 ? children[0] : null);
@@ -271,8 +273,7 @@ internal sealed partial class EventMaker
         // The law is on the side of whoever took the throne: a relative claims it all the same. When a brother
         // had to be made for that, the law may be on his side after all: where only men inherit, he comes before a daughter.
         string rival = RivalMaker.Rival(world, ruler, happens.Year, order, taker);
-        List<Character> line = LineHeirs.InLine(world, ruler, happens.Year, order);
-        isLawful = world.Settings.Law.NamesAnHeir && line.Count > 0 && line[0].Id == rival;
+        isLawful = RivalMaker.IsFirstInLine(world, ruler, happens.Year, order, rival);
         return rival;
     }
 }

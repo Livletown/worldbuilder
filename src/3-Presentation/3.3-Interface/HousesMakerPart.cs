@@ -249,10 +249,7 @@ internal sealed partial class HousesMakerPart : IPeopleMaker
     {
         List<HousePlan> houses = PlanNow().Houses.ToList();
         AddHouse(houses.Count > 1 ? houses[^2].Key : null, houses.Count > 1 ? houses[^1].Key : null);
-        if (houseRows.Parent?.Parent is SectionTabs parts)
-        {
-            parts.Select("Houses");
-        }
+        SectionTabs.SelectAround(houseRows, "Houses");
     }
 
     private void AddRow(HousePlan house)

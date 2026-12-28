@@ -13,7 +13,7 @@ namespace Worldbuilder.Model.MainLines;
 /// <summary>Makes grown-ups without a family (see the file header).</summary>
 internal static class Newcomers
 {
-    /// <summary>The founder of a new dynasty, grown-up at the year given. When a dynasty has the name typed already, they join it.</summary>
+    /// <summary>The founder of a new dynasty, grown-up at the year given.</summary>
     /// <param name="world">The people.</param>
     /// <param name="at">When they take the throne.</param>
     /// <param name="dynastyName">The name typed, or "".</param>
@@ -26,16 +26,7 @@ internal static class Newcomers
         // Some years above the marriage ages, so that a founder may already have children.
         double married = Math.Floor(at) - Math.Max((numbers.MarriageAgeMax - numbers.MarriageAgeMin) / 2, world.Settings.GrownUpAge - numbers.MarriageAgeMin);
         string id = Stranger(world, married, at, null, likeId);
-        Lineage? known = NewDynasty.WithName(world.Book, dynastyName, at);
-        if (known == null)
-        {
-            HouseNames.Found(world, id, dynastyName, at, new List<string>());
-            return id;
-        }
-
-        // A second dynasty of the same name would look like a mistake in every list and every tree.
-        world.Change(world.Person(id) with { LineageId = known.Id });
-        world.AddNote(known.FullName + " exists already: the new ruler joins it.");
+        HouseNames.Found(world, id, dynastyName, at, new List<string>());
         return id;
     }
 

@@ -14,6 +14,7 @@
 //      also serves when the ruler's parents were on the map before: they never get new children.
 
 using System;
+using System.Collections.Generic;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.MainLines;
 
@@ -52,7 +53,44 @@ internal static class RivalMaker
     {
         world.AddFault(CousinFault);
         double married = Math.Floor(at) - (world.Settings.GrownUpAge - world.Settings.Numbers.MarriageAgeMin);
-        return Newcomers.Stranger(world, married, at, world.Person(rulerId).LineageId, rulerId);
+        string id = Newcomers.Stranger(world, married, at, world.Person(rulerId).LineageId, rulerId);
+        if (world.Settings.Law.Rule == SuccessionRule.EldestOfDynasty)
+        {
+            MakeYounger(world, id, world.BirthOf(rulerId) + 1, at);
+        }
+
+        return id;
+    }
+
+    // Where the eldest of the dynasty inherits, a cousin older than the ruler would have come before the ruler.
+    private static void MakeYounger(LineWorld world, string id, double born, double at)
+    {
+        Character cousin = world.Person(id);
+        if (world.BirthOf(id) >= born)
+        {
+            return;
+        }
+
+        if (at - born < world.Settings.GrownUpAge)
+        {
+            world.AddFault(20);  // the ruler was a child: another attempt may find someone else
+            return;
+        }
+
+        world.Change(cousin with { Birth = new CharacterDate(born, "") });
+    }
+
+    /// <summary>True when the law names this person after the ruler.</summary>
+    /// <param name="world">The people.</param>
+    /// <param name="rulerId">The ruler who leaves.</param>
+    /// <param name="at">When.</param>
+    /// <param name="order">The walk that ends then.</param>
+    /// <param name="id">The person.</param>
+    /// <returns>True or false; false when the law names nobody beforehand.</returns>
+    public static bool IsFirstInLine(LineWorld world, string rulerId, double at, WalkOrder order, string id)
+    {
+        List<Character> line = LineHeirs.InLine(world, rulerId, at, order);
+        return world.Settings.Law.NamesAnHeir && line.Count > 0 && line[0].Id == id;
     }
 
     // True when a brother or sister could be made.
@@ -60,6 +98,12 @@ internal static class RivalMaker
     {
         Sex rulerSex = world.Person(rulerId).Sex;
         Sex? preferred = world.Settings.PreferredSex;
+        bool oneSexOnly = world.Settings.Law.Sexes is SuccessionSexes.MenOnly or SuccessionSexes.WomenOnly;
+        if (oneSexOnly && rulerSex != preferred)
+        {
+            return false;  // a sister of the queen cannot claim it, and a brother would have come before the queen
+        }
+
         Sex? sex = preferred == null || rulerSex == preferred ? preferred : rulerSex;
 
         // Not older than people usually become, so that there are some years left to claim the throne.

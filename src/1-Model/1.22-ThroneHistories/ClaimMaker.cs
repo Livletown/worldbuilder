@@ -93,13 +93,14 @@ internal static class ClaimMaker
             return;
         }
 
-        string claimant = !last.DiesThen ? last.PersonId
-            : LineHeirs.Heir(state.World, last.PersonId, back.Year, order)?.Id ?? RivalMaker.Rival(state.World, last.PersonId, back.Year, order, back.PersonId);
+        string? found = last.DiesThen ? LineHeirs.Heir(state.World, last.PersonId, back.Year, order)?.Id : last.PersonId;
+        string claimant = found ?? RivalMaker.Rival(state.World, last.PersonId, back.Year, order, back.PersonId);
+        bool ofTheLaw = found != null || RivalMaker.IsFirstInLine(state.World, last.PersonId, back.Year, order, claimant);
         ClaimOrder claimed = new ClaimOrder(claimant, back.Year, back.After.RulersFate, null)
         {
             LineId = back.After.Id.Length == 0 ? "" : new ClaimantLine(back.After, true).Id,
             LeftOut = new List<string>(order.LeftOut) { back.PersonId },
-            IsLawful = !state.IsClaimedByLaw(back.Year),
+            IsLawful = ofTheLaw && !state.IsClaimedByLaw(back.Year),
             After = back.After,
         };
         (string story, bool missed) = Make(state, plan, claimed);

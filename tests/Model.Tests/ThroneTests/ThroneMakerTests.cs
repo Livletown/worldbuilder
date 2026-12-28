@@ -127,7 +127,7 @@ public sealed class ThroneMakerTests
     }
 
     // Between the events, "Next holder" gives the same heir as the history.
-    private static void CheckCalmSuccessions(ThroneHistory history, List<ThroneSpan> reigns, SuccessionLaw law)
+    internal static void CheckCalmSuccessions(ThroneHistory history, List<ThroneSpan> reigns, SuccessionLaw law)
     {
         HashSet<double> unusual = new HashSet<double> { 1085, 1120, 1207, 1235, 1270 };
         HashSet<string> claimants = history.Spans.Where(span => !span.Rules).Select(span => span.PersonId).ToHashSet();

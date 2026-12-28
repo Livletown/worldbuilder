@@ -10,6 +10,7 @@
 //
 // WHERE THE LAW KEEPS THE THRONE IN NO FAMILY (a ruler elected from everyone, or
 // always a stranger) the family of the last ruler does not claim it: at the end, the law names somebody.
+// Unless a later event brings this family back: then it claims the throne, but not by the law.
 
 using System.Collections.Generic;
 using Worldbuilder.Model.Characters;
@@ -40,9 +41,7 @@ internal sealed partial class EventMaker
         }
         else if (fate != LawfulFate.Accepts)
         {
-            string claimant = last.DiesThen
-                ? LineHeirs.Heir(world, last.PersonId, happens.Year, order)?.Id ?? LineWalker.Invented(world, last.PersonId, happens.Year, order)
-                : last.PersonId;
+            string claimant = last.DiesThen ? HeirWithoutThrone(last.PersonId) : last.PersonId;
             List<string> leftOut = new List<string>(state.LeftOut);
             if (other != null)
             {
@@ -53,7 +52,7 @@ internal sealed partial class EventMaker
             {
                 LineId = rulersReturn ? "" : happens.Id,  // a line that returns now cannot be brought back later
                 LeftOut = leftOut,
-                IsLawful = !state.IsClaimedByLaw(happens.Year),
+                IsLawful = world.Settings.Law.StaysInFamily && !state.IsClaimedByLaw(happens.Year),
                 After = happens,
             });
         }
@@ -65,6 +64,14 @@ internal sealed partial class EventMaker
         }
 
         state.Outcomes.Add(new EventOutcome(happens, problem == null, words + (problem == null ? "" : " " + problem)));
+    }
+
+    // Who claims the throne after a ruler who died when it ended.
+    private string HeirWithoutThrone(string ruler)
+    {
+        return world.Settings.Law.StaysInFamily
+            ? LineHeirs.Heir(world, ruler, happens.Year, order)?.Id ?? LineWalker.Invented(world, ruler, happens.Year, order)
+            : RivalMaker.Rival(world, ruler, happens.Year, order, ruler);
     }
 
     // Whom the law names when the throne comes back. Gives a sentence that begins with a space.

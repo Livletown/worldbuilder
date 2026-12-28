@@ -100,18 +100,16 @@ internal sealed partial class HousesMakerPart
         }
     }
 
-    // A click on a wedding in the picture.
-    private void ShowWeddingRow(WeddingPlan wedding)
+    /// <summary>A click on a wedding in the picture: shows its row.</summary>
+    /// <param name="wedding">The wedding.</param>
+    internal void ShowWeddingRow(WeddingPlan wedding)
     {
         ShowRow("Weddings", WeddingRows.FirstOrDefault(row => row.Wedding == wedding));
     }
 
     private void ShowRow(string part, Control? row)
     {
-        if (houseRows.Parent?.Parent is SectionTabs parts)
-        {
-            parts.Select(part);
-        }
+        SectionTabs.SelectAround(houseRows, part);
 
         if (row != null)
         {

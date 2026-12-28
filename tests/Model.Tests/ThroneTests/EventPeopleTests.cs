@@ -67,7 +67,7 @@ public sealed class EventPeopleTests
         {
             ThroneHistory history = ThroneMakerTests.Make(ThroneMakerTests.Ask(seed, new SuccessionLaw { Rule = rule },
                 ThroneEvent.Of(ThroneEventKind.Coup, 1050) with { Id = "ev-1", Taker = ThroneTaker.Relative, Fate = LawfulFate.GoesOn },
-                ThroneEvent.Of(ThroneEventKind.NoThrone, 1120) with { Id = "ev-2", EmptyUntil = 1150, Taker = ThroneTaker.ClaimantLine, TakerLineId = "ev-1", Fate = LawfulFate.GoesOn },
+                ThroneEvent.Of(ThroneEventKind.NoThrone, 1120) with { Id = "ev-2", EmptyUntil = 1150, RulerLives = seed % 2 == 0, Taker = ThroneTaker.ClaimantLine, TakerLineId = "ev-1", Fate = LawfulFate.GoesOn },
                 ThroneEvent.Of(ThroneEventKind.Coup, 1220) with { Id = "ev-3", Taker = ThroneTaker.ClaimantLine, TakerLineId = "ev-2" }));
             Assert.Equal(3, history.Outcomes.Count);
             Assert.All(history.Outcomes, outcome => Assert.True(outcome.Worked, "Seed " + seed + ": " + outcome.Words));
@@ -128,5 +128,31 @@ public sealed class EventPeopleTests
             history = ThroneMakerTests.Make(request with { Book = ThroneMakerTests.Ask(1, null).Book.WithLineage(later) });
             Assert.NotEqual("ln-1", history.Preview.Find(history.Spans[0].PersonId)!.LineageId);
         }
+    }
+    // The members of that dynasty are in line: the eldest of them inherits, as "Next holder" says.
+    [Fact]
+    public void The_members_of_the_dynasty_joined_are_in_line()
+    {
+        Lineage known = new Lineage("ln-1", "Valmere", new MapColour(10, 20, 30));
+        SuccessionLaw law = new SuccessionLaw { Rule = SuccessionRule.EldestOfDynasty };
+        for (int seed = 1; seed <= 10; seed++)
+        {
+            ThroneRequest request = ThroneMakerTests.Ask(seed, law);
+            Character member = new Character("ch-old", "Oswin") { Sex = Sex.Male, LineageId = "ln-1", Birth = new CharacterDate(990, ""), Death = new CharacterDate(1060, "") };
+            request = request with { Book = request.Book.WithLineage(known).WithAdded(member), Plan = request.Plan with { FirstDynastyName = "Valmere" } };
+            ThroneHistory history = ThroneMakerTests.Make(request);
+            ThroneMakerTests.CheckCalmSuccessions(history, history.Spans.Where(span => span.Rules).ToList(), law);
+        }
+    }
+
+    // The dynasty that rules cannot be the new one that takes its place.
+    [Fact]
+    public void The_name_of_the_dynasty_that_ends_is_not_used_again()
+    {
+        ThroneRequest request = ThroneMakerTests.Ask(1, null, ThroneEvent.Of(ThroneEventKind.DynastyEnds, 1100) with { Taker = ThroneTaker.NewDynasty, NewDynastyName = "Valmere" });
+        ThroneHistory history = ThroneMakerTests.Make(request with { Plan = request.Plan with { FirstDynastyName = "Valmere" } });
+        string? first = history.Preview.Find(history.Spans[0].PersonId)!.LineageId;
+        Assert.NotEqual(first, history.Preview.Find(history.Spans.First(span => span.From == 1100).PersonId)!.LineageId);
+        Assert.Single(history.Preview.Lineages, lineage => lineage.Name == "Valmere");
     }
 }
