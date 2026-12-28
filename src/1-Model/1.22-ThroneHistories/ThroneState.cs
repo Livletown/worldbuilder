@@ -32,6 +32,9 @@ internal sealed class ThroneState
     /// <summary>Who rules from HeadFrom on; "" before the first ruler is made.</summary>
     public string HeadId { get; set; } = "";
 
+    /// <summary>True while there is no throne (an occupation, a republic): nobody rules, and HeadId is the last ruler.</summary>
+    public bool ThroneIsGone { get; set; }
+
     /// <summary>When they began.</summary>
     public double HeadFrom { get; set; }
 
@@ -55,7 +58,7 @@ internal sealed class ThroneState
     /// <returns>The copy.</returns>
     public ThroneState CopyFor(long seed)
     {
-        ThroneState copy = new ThroneState(World.CopyFor(seed)) { HeadId = HeadId, HeadFrom = HeadFrom, LeftOut = LeftOut };
+        ThroneState copy = new ThroneState(World.CopyFor(seed)) { HeadId = HeadId, HeadFrom = HeadFrom, LeftOut = LeftOut, ThroneIsGone = ThroneIsGone };
         copy.Spans.AddRange(Spans);
         copy.Claims.AddRange(Claims);
         copy.Outcomes.AddRange(Outcomes);
@@ -73,5 +76,6 @@ internal sealed class ThroneState
         HeadId = personId;
         HeadFrom = from;
         LeftOut = leftOut;
+        ThroneIsGone = false;
     }
 }

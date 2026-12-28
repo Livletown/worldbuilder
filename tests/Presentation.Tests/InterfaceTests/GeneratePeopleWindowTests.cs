@@ -28,7 +28,7 @@ public sealed class GeneratePeopleWindowTests
     private static readonly System.Action<string> Quiet = message => { };
 
     // Two states with a crown never held; a list of names.
-    private static MapEditor Prepare(MainWindow window)
+    internal static MapEditor Prepare(MainWindow window)
     {
         window.Session!.Names.Replace(NameLibrary.Empty.WithList(NameList.Empty("Runian names")
             .With(NameKind.MaleFirstName, new[] { "Aldric", "Edwin", "Osric", "Godric", "Harold", "Leofric", "Wulfstan" })
@@ -41,7 +41,7 @@ public sealed class GeneratePeopleWindowTests
         return editor;
     }
 
-    private static GeneratePeopleWindow OpenThrone(MainWindow window)
+    internal static GeneratePeopleWindow OpenThrone(MainWindow window)
     {
         _ = GeneratePeopleWindow.ShowThroneAsync(window, window.Session!, "fn-king", Quiet);
         GeneratePeopleWindow generator = GeneratorSteps.Opened(window);

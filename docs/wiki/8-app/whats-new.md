@@ -11,6 +11,12 @@ The newest version first. The number of yours is in **Help** > **About Worldbuil
 - Elections: an assembly can be renewed by halves or by thirds
 - Elections: seats can be drawn by lot, or be given to each region in numbers you write
 
+## 0.99.1
+
+- Generate people: the menu "Add event" shows its events again; it opened empty
+- Elections: the menu "Country" and, in Offices, the menu of the numbers of rulers had the same fault
+- Generate people: a new event leaves a throne without a ruler, for an occupation, a republic or a reason you name, and the lawful dynasty claims it until its heir returns
+
 ## 0.99.0
 
 - Elections: parties are objects of their own, with a long and a short name, tags, folders and notes, in the new window World, Parties

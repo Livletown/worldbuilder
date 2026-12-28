@@ -40,6 +40,7 @@ public sealed partial class WikiPictures
         Save(generator, "generate-throne");
         SaveParts(generator, "generate-throne", "Events", "Spouses");
         SaveVote(generator, session);
+        SaveNoThrone(generator);
 
         generator.StartFrom(GeneratorStart.Houses);
         GeneratorSteps.Wait(generator);
@@ -93,16 +94,33 @@ public sealed partial class WikiPictures
         ThroneMakerPart throne = (ThroneMakerPart)generator.Maker;
         double from = throne.History!.Spans[0].From;
         Assert.True(session.Editor.Execute(new PutSocietyCommand("Add a country", ReadySocieties.Make(0, "Norland", from - 10, from + 400, 7))).WasDone);
+        RemoveEvents(throne);
+        throne.AddEvent(ThroneEventKind.Election);
+        throne.EventRows[0].Taker.Choose(ThroneTaker.ElectionWinner, null);
+        GeneratorSteps.Generate(generator);
+        SaveParts(generator, "generate-throne-vote", "Events");
+    }
+
+    // The same throne, empty while the state is a republic.
+    private static void SaveNoThrone(GeneratePeopleWindow generator)
+    {
+        ThroneMakerPart throne = (ThroneMakerPart)generator.Maker;
+        RemoveEvents(throne);
+        throne.AddEvent(ThroneEventKind.NoThrone);
+        throne.EventRows[0].GetLogicalDescendants().OfType<TextBox>().Single(box => box.PlaceholderText == "never").Text =
+            (throne.EventRows[0].Event.Year + 50).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        throne.EventRows[0].GetLogicalDescendants().OfType<ComboBox>().Single(box => box.ItemsSource is string[] words && words.Contains("A republic")).SelectedIndex = 1;
+        GeneratorSteps.Generate(generator);
+        SaveParts(generator, "generate-throne-republic", "Events");
+    }
+
+    private static void RemoveEvents(ThroneMakerPart throne)
+    {
         foreach (ThroneEventRow row in throne.EventRows)
         {
             Button cross = row.GetLogicalDescendants().OfType<Button>().First(button => ToolTip.GetTip(button) as string == "Remove this event");
             cross.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         }
-
-        throne.AddEvent(ThroneEventKind.Election);
-        throne.EventRows[0].Taker.Choose(ThroneTaker.ElectionWinner, null);
-        GeneratorSteps.Generate(generator);
-        SaveParts(generator, "generate-throne-vote", "Events");
     }
 
     // The example world has almost nobody left to marry: a few people more for the picture.

@@ -86,6 +86,37 @@ internal static class EventStory
         return words + (passedOver && last.DiesThen ? " instead of " + Name(world, lawful!.Id) + "." : ".");
     }
 
+    /// <summary>How the throne ended.</summary>
+    /// <param name="world">The people.</param>
+    /// <param name="happened">The event.</param>
+    /// <param name="last">The last reign before it.</param>
+    /// <returns>The sentences.</returns>
+    public static string TellNoThrone(LineWorld world, ThroneEvent happened, LineSpan last)
+    {
+        return HowItEnded(happened) + ": " + Name(world, last.PersonId) + (last.DiesThen ? " dies" : " loses the throne")
+            + (happened.EmptyUntil == null ? ", and there is no ruler any more." : ", and there is no ruler until " + CharacterDate.NumberText(happened.TakenFrom) + ".");
+    }
+
+    // "The state becomes a republic", or the name the user typed.
+    private static string HowItEnded(ThroneEvent happened)
+    {
+        return happened.Reason switch
+        {
+            NoThroneReason.Occupation => "The state is occupied",
+            NoThroneReason.Republic => "The state becomes a republic",
+            _ => EventWords.InsteadOfThrone(happened),
+        };
+    }
+
+    /// <summary>Who comes to the throne when no family claimed it meanwhile (EventMakerNoThrone.cs).</summary>
+    /// <param name="world">The people.</param>
+    /// <param name="personId">Who.</param>
+    /// <returns>A sentence that begins with a space.</returns>
+    public static string TellNextRuler(LineWorld world, string personId)
+    {
+        return " " + Name(world, personId) + " rules then.";
+    }
+
     /// <summary>What the claimants did.</summary>
     /// <param name="world">The people.</param>
     /// <param name="fate">How it ends.</param>
@@ -104,6 +135,7 @@ internal static class EventStory
         {
             LawfulFate.Returns => ", until " + last + (claims.Count == 1 ? " take it back in " : " takes it back in ") + year + ".",
             LawfulFate.GivesUp => ", and the claim is given up in " + year + ".",
+            LawfulFate.GoesOn => ", and the claim goes on.",
             _ => ", and the line dies out in " + year + ".",
         };
     }

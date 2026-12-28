@@ -29,12 +29,12 @@ public sealed class ThroneMakerTests
         return new LineSettings(LineageSettings.Medieval, NameLibrary.Empty, null, law ?? new SuccessionLaw(), PeopleAround.SpousesAndChildren);
     }
 
-    private static ThroneRequest Ask(long seed, SuccessionLaw? law, params ThroneEvent[] events)
+    internal static ThroneRequest Ask(long seed, SuccessionLaw? law, params ThroneEvent[] events)
     {
         return new ThroneRequest(Empty, new ThronePlan(King, 1000, 1300) { Events = events }, Settings(law), seed);
     }
 
-    private static ThroneHistory Make(ThroneRequest request)
+    internal static ThroneHistory Make(ThroneRequest request)
     {
         return ThroneMaker.Make(request, TestContext.Current.CancellationToken);
     }
@@ -98,7 +98,7 @@ public sealed class ThroneMakerTests
         Assert.Null(SeatCheck.Problem(history.Preview, King));
     }
 
-    private static void CheckPeople(ThroneHistory history)
+    internal static void CheckPeople(ThroneHistory history, int oldest = 80)
     {
         foreach (Character person in history.Additions.People)
         {
@@ -116,7 +116,7 @@ public sealed class ThroneMakerTests
                 Assert.True(person.Birth.Number <= father.Death.Number + 1, "A father died long before the birth.");
             }
 
-            Assert.InRange(person.Death.Number!.Value - person.Birth.Number!.Value, 0, 80);
+            Assert.InRange(person.Death.Number!.Value - person.Birth.Number!.Value, 0, oldest);
         }
 
         foreach (Marriage marriage in history.Additions.Marriages)
