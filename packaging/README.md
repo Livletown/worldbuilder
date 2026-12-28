@@ -2,7 +2,7 @@
 
 **What it does.** Turns the compiled app into files friends can download and
 install: a Windows installer (plus a portable zip) and a macOS app for Apple
-Silicon and for Intel Macs. The Mac app is paused: see `docs/mac-later.md`.
+Silicon and for Intel Macs. The Mac app is made only for some versions: see `docs/mac-later.md`.
 
 **Who runs it.** GitHub Actions (`.github/workflows/release.yml`) runs these
 scripts on its build machines. They can also be run by hand

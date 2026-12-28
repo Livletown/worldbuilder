@@ -55,9 +55,10 @@ be understandable by a beginner with a C# book at hand.
 - Every new package must have a GPL-3.0-compatible licence (MIT, Apache-2.0, BSD).
 
 ## The Mac is paused (the owner's decision, 27 December 2026)
-- No Mac tests and no Mac release for now. A pass on Windows is enough to merge.
+- No Mac tests and no Mac release, except when the owner asks for one version
+  (0.106.1 on 28 December 2026). A pass on Windows is enough to merge.
 - If a change can behave differently on a Mac, add a line to
-  `docs/mac-later.md`. No Mac version is released until that list is done.
+  `docs/mac-later.md`. The next Mac version waits until its section 1 is done.
 - Keep the Mac code and packaging working as far as you can tell: do not
   delete them, and keep rule 7 above.
 

@@ -10,8 +10,12 @@
    `git tag v0.1.0` then `git push origin v0.1.0`.
 3. GitHub Actions ("Release" workflow) runs all tests, builds the Windows
    installer, the light installer for updates and the Windows zip, and publishes them on the Releases page. It
-   refuses to publish if the tag and `<Version>` differ. There is no Mac app for
-   now: see [mac-later.md](mac-later.md).
+   refuses to publish if the tag and `<Version>` differ. A Mac app is made only
+   for the versions named in `release.yml`: see [mac-later.md](mac-later.md). Its
+   files come later on the page, when GitHub has a free Mac. If the job `macos` is
+   cancelled after 15 minutes, no Mac was free: run the failed jobs again.
+   If it fails for another reason, correct the fault and publish a new version, named
+   in `release.yml` too.
 
 The installed apps announce a version by themselves (since 0.96.0), as soon as its
 files are on the Releases page. **To take back a faulty version**, delete its

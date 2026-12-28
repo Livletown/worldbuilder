@@ -2,6 +2,11 @@
 
 The newest version first. The number of yours is in **Help** > **About Worldbuilder...**. How to get a newer one: [New versions](updates.md).
 
+## 0.106.1
+
+- On a Mac: there is a new version again, after 0.82.0. The menu bar at the top of the screen now says Worldbuilder
+- On Windows: nothing changes
+
 ## 0.106.0
 
 - Link two people: choose two characters, and the app lists the ways to link them: a wedding between them or their relatives, common ancestors, one who descends from the other, a child together, an adoption
