@@ -18,7 +18,7 @@ files are on the Releases page. **To take back a faulty version**, delete its
 release or mark it "pre-release": it is not announced any more. People who already
 have it need a new version with a higher number; the app never goes back.
 What is new comes from that wiki page: the ten newest versions are copied on the
-release page, and the app shows those the person does not have yet.
+release page, and the app shows those of the ten that the person does not have yet.
 Do not rename the files of a release: the app looks for their exact names.
 
 To get test builds without publishing: GitHub > Actions > Release > **Run

@@ -18,6 +18,10 @@
 - All the versions in between are shown: people skip versions, and some are never published.
 - A test fails when the current version has no lines, so that no version is announced without its changes.
 
+## Review
+A separate review found no fault in the code. Corrected after it: an old picture in the wiki, and two sentences that
+said a little too much.
+
 ## What is not done
 - Version 0.96.0 looks for updates but does not show this list: the list appears from 0.98.0 on, for the versions after it.
 - Someone more than ten versions behind sees the ten newest; the wiki has them all.

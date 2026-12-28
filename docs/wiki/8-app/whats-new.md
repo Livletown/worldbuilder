@@ -17,7 +17,7 @@ The newest version first. The number of yours is in **Help** > **About Worldbuil
 
 - Elections: the window stays readable with many traits and many parties
 - Elections: the conditions of who can vote are shorter, and their values are chosen in lists
-- Elections: countries with more than ten traits can be simulated
+- Elections: countries with ten traits or more can be simulated
 
 ## 0.93.0
 
