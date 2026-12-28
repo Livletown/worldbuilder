@@ -13,9 +13,20 @@ The [election simulator](elections.md) works alone. This page is about what goes
 5. **What they elect**: tick the offices of the state that are elected. **New office** adds one to the state, such as a parliament of 100 seats.
 6. **Create the country**.
 
+![A state with eight substates](../pictures/elections-from-federation.jpg)
+
 The people get the shares that the provinces have. Each large people of the first trait gets a party of its own. All of it can be changed.
 
 The country is read once: when provinces change hands later, its people stay as they were.
+
+## Elections in the substates
+
+When the state has [substates](states.md), **Substates** is the first trait of the list. A president can then be elected by the electors of each substate, and a senate can have two seats for each: choose **Electors** or **Regions, first takes all** as the **Voting system**, in the page **Elections**.
+
+- A country made before can get them too: page **People**, **+ Add a trait**, then **Substates**.
+- A province counts for the substate just under the country, even when it belongs to a county of that substate.
+- Each substate likes some parties a little more than the others do, by chance. These are ordinary likings: change them in the page **Parties**.
+- The fastest way is a ready-made one: [Historical models](historical-models.md) > United States.
 
 ## Elections and offices
 
@@ -29,6 +40,7 @@ First, **State on the map**, at the top of the window, must say which state the 
 |---|---|
 | The offices of the state | An election for an office you already have |
 | **New assembly**, **New president** | Adds the office to the state, with its election |
+| **From a historical model...** | The offices and the laws of a [historical model](historical-models.md) |
 | **Without an office** | An election that stays in this window |
 
 **Holders...** opens the office: who has held it.

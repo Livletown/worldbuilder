@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.40
+# Worldbuilder map file format, version 1.41
 
 A map is a JSON text, readable in any text editor (design decision 8). It is
 kept in one of three kinds of files (section 5): alone in a `.map.json` file,
@@ -855,7 +855,7 @@ takes the usual value, shown above for the plain numbers of a country.
   a value of the trait named by `startsVaryWith` or `movesVaryWith`. `pull`
   (0 to 100): how much people follow the crowd when they move. `attribute`
   (optional): the attribute of the provinces the trait was taken from; its
-  values then have the IDs of that attribute's choices or groups.
+  values then have the IDs of that attribute's choices, groups or states.
 - `shortName` (since 1.40, optional, in a party): its abbreviation, shown where
   there is little room; `name` is the long name. Also optional in a party since
   1.40: `replaces` (the IDs of the parties it comes from; they may be gone),
@@ -866,9 +866,15 @@ takes the usual value, shown above for the plain numbers of a country.
   everybody, and `turnout` in the place of the party is the wish to vote.
 - A law without `from` holds from the start. `system`: `proportional`,
   `proportionalWithBonus`, `districtsOneRound`, `districtsTwoRounds`,
-  `oneWinnerOneRound` or `oneWinnerTwoRounds`. `seatsByTrait`: the trait
+  `oneWinnerOneRound`, `oneWinnerTwoRounds`, and since 1.41 `regionsFirst`
+  (several seats, all those of a region for its first party), `electors` (one
+  seat, for whoever has the most electors) and `byLot`. `seatsByTrait`: the trait
   whose values are the regions sharing the seats, `sharing`: `byPeople`,
-  `byVoters` or `same`.
+  `byVoters`, `same`, or since 1.41 `chosen`. Also optional since 1.41:
+  `seatsForEach` (0; what each region gets before the rest is shared), `seatsOf`
+  (for `chosen`: the seats under the ID of each value), `electors` (100; how many
+  there are, for that system) and `parts` (1; 3 means that a third of the seats is
+  renewed at each election, so that a seat lasts three terms).
 - `whoVotes`: a group, `{ "all": [...] }`, `{ "any": [...] }` or
   `{ "none": [...] }`, of blocks: other groups, or
   `{ "trait": ..., "is": [values] }` and `{ "trait": ..., "isNot": [values] }`.
@@ -937,7 +943,7 @@ layer was never used.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.40`), even after opening
+- An app always saves in its own version (today `1.41`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -1057,11 +1063,15 @@ layer was never used.
   (each party has its own luck): an older app keeps such a country whole and
   unchanged, but does not show it. Countries with `rules` 1 keep them, and their
   history.
+  1.41 (0.100.0) adds to the laws of `societies` the systems `regionsFirst`,
+  `electors` and `byLot`, the sharing `chosen`, and the optional `seatsForEach`,
+  `seatsOf`, `electors` and `parts`. A 1.40 app keeps a country with one of these
+  words whole and unchanged, but does not show it.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.40) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.41) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

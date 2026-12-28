@@ -59,6 +59,7 @@ Worldbuilder draws province maps of imaginary worlds and gives them a history. T
 - [Elections](5-world/elections.md): people, parties, laws, polls and votes over a whole history
 - [Parties](5-world/parties.md): founded, split, merged, dissolved
 - [Elections and the map](5-world/elections-and-map.md): from a state to a country, from the results to the map
+- [Historical models](5-world/historical-models.md): elections of Athens, Venice, Prussia, the United States..., in your own states
 
 ### 6. Look
 

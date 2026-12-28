@@ -34,6 +34,10 @@ internal static partial class SocietiesJson
     private const string Bonus = "bonus";
     private const string SeatsByTrait = "seatsByTrait";
     private const string Sharing = "sharing";
+    private const string SeatsForEach = "seatsForEach";  // format 1.41
+    private const string SeatsOf = "seatsOf";            // format 1.41
+    private const string ElectorCount = "electors";      // format 1.41
+    private const string Parts = "parts";                // format 1.41
     private const string Compulsory = "compulsory";
     private const string WhoVotes = "whoVotes";
     private const string TraitField = "trait";
@@ -44,15 +48,16 @@ internal static partial class SocietiesJson
     private static readonly string[] SystemWords =
     {
         "proportional", "proportionalWithBonus", "districtsOneRound", "districtsTwoRounds", "oneWinnerOneRound", "oneWinnerTwoRounds",
+        "regionsFirst", "electors", "byLot",  // format 1.41
     };
 
-    private static readonly string[] SharingWords = { "byPeople", "byVoters", "same" };
+    private static readonly string[] SharingWords = { "byPeople", "byVoters", "same", "chosen" };
     private static readonly string[] GroupWords = { "all", "any", "none" };
 
     private static readonly string[] KnownInElection = { FieldNames.Id, FieldNames.Name, Office, Governs, Laws };
     private static readonly string[] KnownInLaw =
     {
-        From, TermYears, SystemField, Seats, Threshold, Bonus, SeatsByTrait, Sharing, Compulsory, WhoVotes,
+        From, TermYears, SystemField, Seats, Threshold, Bonus, SeatsByTrait, Sharing, SeatsForEach, SeatsOf, ElectorCount, Parts, Compulsory, WhoVotes,
     };
 
     private static void WriteElection(Utf8JsonWriter writer, OfficeElection election)
@@ -78,11 +83,37 @@ internal static partial class SocietiesJson
         writer.WriteNumber(Bonus, law.Bonus);
         WriteOptional(writer, SeatsByTrait, law.SeatsByTrait);
         writer.WriteString(Sharing, SharingWords[(int)law.Sharing]);
+        WriteRegionNumbers(writer, law);
         writer.WriteBoolean(Compulsory, law.Compulsory);
         writer.WritePropertyName(WhoVotes);
         WriteBlock(writer, law.WhoVotes);
         MapJsonWriter.WriteExtras(writer, law.Extras);
         writer.WriteEndObject();
+    }
+
+    // Only when they say something: most laws have none of them.
+    private static void WriteRegionNumbers(Utf8JsonWriter writer, ElectionLaw law)
+    {
+        ElectionLaw usual = new ElectionLaw();
+        if (law.SeatsForEach != usual.SeatsForEach)
+        {
+            writer.WriteNumber(SeatsForEach, law.SeatsForEach);
+        }
+
+        if (law.SeatsOf.All.Count > 0)
+        {
+            WriteTable(writer, SeatsOf, law.SeatsOf);
+        }
+
+        if (law.ElectorCount != usual.ElectorCount)
+        {
+            writer.WriteNumber(ElectorCount, law.ElectorCount);
+        }
+
+        if (law.Parts != usual.Parts)
+        {
+            writer.WriteNumber(Parts, law.Parts);
+        }
     }
 
     private static void WriteBlock(Utf8JsonWriter writer, VoterRule block)
@@ -148,6 +179,10 @@ internal static partial class SocietiesJson
             Bonus = source.Number(Bonus, usual.Bonus),
             SeatsByTrait = source.OptionalId(SeatsByTrait),
             Sharing = (SeatSharing)source.Word(Sharing, SharingWords, (int)usual.Sharing),
+            SeatsForEach = source.WholeNumber(SeatsForEach, usual.SeatsForEach),
+            SeatsOf = source.Table(SeatsOf),
+            ElectorCount = source.WholeNumber(ElectorCount, usual.ElectorCount),
+            Parts = source.WholeNumber(Parts, usual.Parts),
             Compulsory = source.TrueOrFalse(Compulsory),
             WhoVotes = rule as RuleGroup ?? RuleGroup.Everybody,
             Extras = source.Item.Extras(KnownInLaw),

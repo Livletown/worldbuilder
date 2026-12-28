@@ -44,6 +44,8 @@ Added since the pause:
       field and close by a click elsewhere; a block is still dragged after that.
 - [ ] World > Elections, 0.99.0: the wheel (and the trackpad with two fingers) over the chart
       shows fewer years, dragging moves it, and a click still chooses an election.
+- [ ] World > Elections > A historical model, 0.100.0: the arrows of the tree open and close
+      its branches; "Read more in Wikipedia" opens the browser.
 - [ ] The same country gives the same elections on Windows and Mac: `SameHistoryTests`
       passes (0.90.0).
 - [ ] World > Generate people... > Houses: draw a house, its ends, a branch and a wedding

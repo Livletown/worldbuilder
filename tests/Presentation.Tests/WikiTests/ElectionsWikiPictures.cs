@@ -59,6 +59,78 @@ public sealed class ElectionsWikiPictures
         window.Close();
     }
 
+    /// <summary>A federation: the form with its substates, a president by electors, a senate renewed by thirds.</summary>
+    [AvaloniaFact]
+    public void Pictures_of_a_federation()
+    {
+        MainWindow window = WikiPictures.OpenWorld();
+        FederationWorld.Make(window.Session!.Editor);
+        ElectionsWindow elections = Open(window);
+        elections.Width = 1240;
+        Press(elections, "Start:map");
+        Choose(elections, "FromState", "Valmere");
+        WikiPictures.Save(elections, "elections-from-federation");
+        Press(elections, "FromCreate");
+        Society society = elections.Desk.Society!;
+        elections.Pages.SelectedIndex = 3;
+        elections.Height = 940;
+        Wait(elections);
+        foreach ((string office, VotingSystem system) in new[] { ("President", VotingSystem.Electors), ("Senate", VotingSystem.RegionsFirst) })
+        {
+            OfficeElection election = society.Elections.First(one => one.Name == office);
+            Press<RadioButton>(elections, "Election:" + election.Id);
+            Wait(elections);
+            Choose(elections, "System", system);
+            Wait(elections);
+            if (office == "Senate")
+            {
+                Choose(elections, "Sharing", "the same number each");
+                Choose(elections, "Parts", "a third");
+            }
+
+            elections.Desk.ChangeLaw(election.Id, 0, "Change", law => law with { TermYears = office == "Senate" ? 2 : 4, SeatsForEach = 2, ElectorCount = 60 });
+            Wait(elections);
+            WikiPictures.Save(elections, "elections-" + office.ToLowerInvariant());
+        }
+
+        window.Close();
+    }
+
+    /// <summary>The historical models: the tree, Rome for a new country, the United States on eight substates.</summary>
+    [AvaloniaFact]
+    public void Pictures_of_the_historical_models()
+    {
+        MainWindow window = WikiPictures.OpenWorld();
+        FederationWorld.Make(window.Session!.Editor);
+        ElectionsWindow elections = Open(window);
+        elections.Width = 1240;
+        elections.Height = 860;
+        WikiPictures.Save(elections, "elections-start");
+        Press(elections, "Start:models");
+        Choose(elections, "ModelPlace", "Valmere (state of the map, new country)");
+        WikiPictures.Save(elections, "models-tree");
+        Select(elections, "Model:usa-today");
+        WikiPictures.Save(elections, "models-federation");
+        Press(elections, "UseModel");
+        Wait(elections);
+        WikiPictures.Save(elections, "models-used");
+        elections.Pages.SelectedIndex = 0;
+        WikiPictures.Save(elections, "models-used-people");
+        elections.ShowModels();
+        Wait(elections);
+        Choose(elections, "ModelOrder", "How votes count");
+        Select(elections, "Model:florence");
+        WikiPictures.Save(elections, "models-reform");
+        window.Close();
+    }
+
+    private static void Select(ElectionsWindow elections, string name)
+    {
+        TreeView tree = elections.Models!.Tree;
+        tree.SelectedItem = tree.Items.OfType<TreeViewItem>().SelectMany(group => group.Items.OfType<TreeViewItem>()).First(item => item.Name == name);
+        Dispatcher.UIThread.RunJobs();
+    }
+
     /// <summary>A country made from a state of the example world, and its results put on the map.</summary>
     [AvaloniaFact]
     public void Pictures_of_a_country_from_the_map()
@@ -96,9 +168,28 @@ public sealed class ElectionsWikiPictures
 
     private static void Press(ElectionsWindow elections, string name)
     {
-        Button button = elections.GetVisualDescendants().OfType<Button>().First(one => one.Name == name);
+        Press<Button>(elections, name);
+    }
+
+    private static void Press<T>(ElectionsWindow elections, string name)
+        where T : Button
+    {
+        T button = elections.GetVisualDescendants().OfType<T>().First(one => one.Name == name);
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
+    }
+
+    /// <summary>Chooses an entry of a list of the window.</summary>
+    /// <param name="elections">The window.</param>
+    /// <param name="name">The name of the list.</param>
+    /// <param name="entry">The entry.</param>
+    internal static void Choose(ElectionsWindow elections, string name, object entry)
+    {
+        ComboBox box = elections.GetVisualDescendants().OfType<ComboBox>().First(one => one.Name == name);
+        box.SelectedItem = entry;
+        Assert.Equal(entry, box.SelectedItem);
+        Dispatcher.UIThread.RunJobs();
+        Wait(elections);
     }
 
     /// <summary>The same in the dark theme, to look at (not for the wiki).</summary>

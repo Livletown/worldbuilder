@@ -2,7 +2,7 @@
 
 **What it does.** Runs a `Society` (1.18) from its first year to its last one: `ElectionRun.Of` gives an `ElectionHistory` with the people, the true opinion, the published polls, the events and the elections of every cycle.
 
-At each cycle, in this order: people change, age, die and are born (`Population`, `PeopleMoves`, `PeopleAges`); opinion moves (`Opinion`); everybody "votes" once in silence, which is the true opinion (`Ballot`); institutes publish polls about it (`Polls`); and where a term is over, a real election is held: `Ballot`, then votes become seats (`SeatCount`, `SeatShares`, `Districts`), then a government forms (`Coalition`).
+At each cycle, in this order: people change, age, die and are born (`Population`, `PeopleMoves`, `PeopleAges`); opinion moves (`Opinion`); everybody "votes" once in silence, which is the true opinion (`Ballot`); institutes publish polls about it (`Polls`); and where a term is over, a real election is held: `Ballot`, then votes become seats (`SeatCount`, `SeatShares`, `Districts`, `RegionSeats` for electors and senates; `Chamber` keeps the seats that are not renewed), then a government forms (`Coalition`).
 
 **What it may use / must not do.** May use 1.1, 1.3, 1.10 (`SeededRandom`) and 1.18. It changes nothing and saves nothing.
 

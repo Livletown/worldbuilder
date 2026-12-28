@@ -15,8 +15,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.ElectionRuns;
 using Worldbuilder.Model.Elections;
+using Worldbuilder.Model.MapElections;
 using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -63,7 +65,8 @@ internal sealed partial class ElectionsPeople : ElectionsTraitPage
             Word("growth"), new NumberField("Growth", society.Growth, -50, 50, value => Desk.Change("Change growth", now => now with { Growth = value }), false, 50), Word("% a year")));
 
         DockPanel title = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
-        Button add = Push("+ Add a trait", AddTrait);
+        Button add = new Button { Name = "AddTrait", Content = Desk.Society?.StateId == null ? "+ Add a trait" : UiIcon.WordsWithArrow("+ Add a trait") };
+        add.Click += (sender, e) => ShowTraitMenu(add);
         DockPanel.SetDock(add, Dock.Right);
         title.Children.Add(add);
         title.Children.Add(Heading("What makes people different", "Religion, age, work, region, culture, wealth, language, caste, species: anything you want. "
@@ -85,6 +88,46 @@ internal sealed partial class ElectionsPeople : ElectionsTraitPage
         double groups = society.GroupSize <= 0 ? 0 : Math.Floor(society.People / society.GroupSize);
         bool areFollowed = SocietyCheck.Kinds(society) > SocietyCheck.MostKinds && groups > SocietyCheck.MostKinds;
         return "= " + NumberField.Write(groups) + " groups" + (areFollowed ? " (" + NumberField.Write(SocietyCheck.MostKinds) + " followed)" : "");
+    }
+
+    // For a country with a state, what its provinces can still give is offered first.
+    private void ShowTraitMenu(Button button)
+    {
+        List<TraitSource> sources = Desk.Society is Society society ? MapTraits.Free(Desk.Editor.Attributes, society) : new List<TraitSource>();
+        if (sources.Count == 0)
+        {
+            AddTrait();
+            return;
+        }
+
+        MenuFlyout menu = new MenuFlyout();
+        menu.Items.Add(new MenuItem { Header = "From the map", IsEnabled = false });
+        foreach (TraitSource source in sources)
+        {
+            MenuItem entry = new MenuItem { Header = source.Name };
+            entry.Click += (sender, e) => AddFromMap(source);
+            menu.Items.Add(entry);
+        }
+
+        menu.Items.Add(new Separator());
+        MenuItem blank = new MenuItem { Header = "New trait" };
+        blank.Click += (sender, e) => AddTrait();
+        menu.Items.Add(blank);
+        menu.ShowAt(button);
+    }
+
+    /// <summary>Adds a trait read from the provinces of the state.</summary>
+    /// <param name="source">What it is made from.</param>
+    internal void AddFromMap(TraitSource source)
+    {
+        AttributeBook book = Desk.Editor.Attributes;
+        Desk.Change("Add trait from the map", now =>
+        {
+            Society with = MapTraits.Added(book, now, source, UsualCountry.PeopleId(book));
+            openTrait = with.Traits[^1].Id;
+            givenStart = "";
+            return with;
+        });
     }
 
     private void AddTrait()

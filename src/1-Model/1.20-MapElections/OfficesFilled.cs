@@ -73,14 +73,9 @@ internal static class OfficesFilled
         // Each election has its own luck, or the first senator and the first president would be twins.
         SeededRandom random = new SeededRandom(history.Society.Seed + (1000003L * history.Society.Elections.ToList().FindIndex(one => one.Id == track.ElectionId)));
         ElectedPeople elected = new ElectedPeople(random, choice.WomenPercent, (sex, luck) => NameFor(names, sex, luck), () => NewId("ch", history.Society));
-        for (int i = 0; i < track.Outcomes.Count; i++)
+        foreach (SeatTerm term in SeatTerms.Of(history.Society, track, choice))
         {
-            ElectionOutcome outcome = track.Outcomes[i];
-            if (choice.Wants(outcome.Year))
-            {
-                double until = i + 1 < track.Outcomes.Count ? track.Outcomes[i + 1].Year : outcome.Year + outcome.Law.TermYears;
-                elected.Elect(outcome, until, SeatsTaken(book, holdings, office, outcome.Year, until));
-            }
+            elected.Elect(term, term.TakenHere(SeatsTaken(book, holdings, office, term.Start, term.End)));
         }
 
         return elected;

@@ -58,12 +58,16 @@ public static class CountryFromMap
         List<double> people = StateOnMap.PeopleOf(book, provinces, choice.PeopleId);
         Trait ages = Ages();
         List<Trait> traits = new List<Trait>();
-        foreach (TraitSource source in choice.Traits)
+        List<TraitSource> sources = new List<TraitSource>(choice.Traits);
+        List<TraitSource> substates = sources.FindAll(source => source.UnderStateId != null);
+        sources.RemoveAll(substates.Contains);
+        sources.InsertRange(0, substates);  // first, so that the other shares are counted inside each substate
+        foreach (TraitSource source in sources)
         {
             traits.Add(StateOnMap.MakeTrait(book, source, provinces, people, traits.Count > 0 ? traits[0] : null));
         }
 
-        Trait? first = traits.Count > 0 ? traits[0] : null;
+        Trait? first = traits.Count > substates.Count ? traits[substates.Count] : null;
         traits.Add(ages);
         double sum = 0;
         people.ForEach(one => sum += one);
@@ -74,6 +78,11 @@ public static class CountryFromMap
             People = population, GroupSize = RoundSize(population / 2000), Traits = traits, Institutes = 0,
         };
         society = WithParties(society, first);
+        for (int i = 0; i < substates.Count; i++)
+        {
+            society = LocalTastes.In(society, traits[i].Id);
+        }
+
         return WithElections(society, characters, choice);
     }
 
