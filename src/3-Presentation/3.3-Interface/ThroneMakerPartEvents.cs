@@ -12,10 +12,15 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Elections;
 using Worldbuilder.Model.Generators;
+using Worldbuilder.Model.MapDocument;
+using Worldbuilder.Model.MapElections;
 using Worldbuilder.Model.ThroneHistories;
 using Worldbuilder.Presentation.Look;
 
@@ -36,6 +41,11 @@ internal sealed partial class ThroneMakerPart
 
     // What happened in the events of the last history shown.
     private IReadOnlyList<EventOutcome> outcomes = new List<EventOutcome>();
+
+    // The countries of the election simulator, and what they were made from (VotesNow).
+    private ThroneVotes votes = ThroneVotes.None;
+    private SocietyBook? votesSocieties;
+    private CharacterBook? votesBook;
 
     private Control[] MakeEventsPart()
     {
@@ -80,7 +90,7 @@ internal sealed partial class ThroneMakerPart
     /// <param name="kind">The kind.</param>
     internal void AddEvent(ThroneEventKind kind)
     {
-        AddRow(ThroneEvent.Of(kind, FreeYear()));
+        AddRow(VotesNow().UsualEvent(kind, FreeYear(), office?.Office.Id ?? ""));
         SortRows();
         Tell();
     }
@@ -122,7 +132,7 @@ internal sealed partial class ThroneMakerPart
 
     private void AddRow(ThroneEvent one)
     {
-        ThroneEventRow row = new ThroneEventRow(session, window, one);
+        ThroneEventRow row = new ThroneEventRow(session, window, () => (VotesNow(), office?.Office.Id ?? ""), one);
         row.Changed += (sender, e) => Tell();
         row.RemoveAsked += (sender, e) =>
         {
@@ -195,6 +205,7 @@ internal sealed partial class ThroneMakerPart
             rows[i].ShowLaw(request.Settings.Law);
             string? problem = ThroneCheck.Problem(request, request.Plan.Events[i]);
             rows[i].ShowOutcome(problem ?? "", problem == null);
+            rows[i].ShowVote(null);
         }
     }
 
@@ -208,6 +219,7 @@ internal sealed partial class ThroneMakerPart
                 if (outcome.Event == row.Event)
                 {
                     row.ShowOutcome(outcome.Words, outcome.Worked);
+                    row.ShowVote(outcome.Vote);
                 }
             }
         }
@@ -229,6 +241,21 @@ internal sealed partial class ThroneMakerPart
                 row.FocusYear();
             }
         }
+    }
+
+    // The countries of the election simulator. Made again only when the map changed: they remember
+    // the votes already held (ThroneVotes.cs).
+    private ThroneVotes VotesNow()
+    {
+        MapEditor editor = session.Editor;
+        if (!ReferenceEquals(votesSocieties, editor.Societies) || !ReferenceEquals(votesBook, editor.Characters))
+        {
+            votesSocieties = editor.Societies;
+            votesBook = editor.Characters;
+            votes = new ThroneVotes(editor.Societies.Societies.Select(country => LinkedOffices.WithTheirSeats(country, editor.Characters)).ToList());
+        }
+
+        return votes;
     }
 
     private void FollowEvents()

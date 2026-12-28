@@ -11,7 +11,8 @@
 //
 // WHAT IT BEGINS WITH: two houses and the one that their wedding founds, so that the
 // picture shows at once what can be done.
-// Reading the rows and showing the result: HousesMakerPartRun.cs.
+// Reading the rows and showing the result: HousesMakerPartRun.cs. The picture is drawn
+// with the mouse too: HousesMakerPartDrawing.cs.
 
 using System;
 using System.Collections.Generic;
@@ -48,14 +49,16 @@ internal sealed partial class HousesMakerPart : IPeopleMaker
         this.session = session;
         this.window = window;
         memory = session.Generator;
-        timeline = new HouseTimeline(ShowHouse);
+        timeline = new HouseTimeline(new HouseTimelineActions(ShowHouse, ShowWeddingRow, OnDrawn, NewKey));  // HousesMakerPartDrawing.cs
         StackPanel which = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         which.Children.Add(new TextBlock { Text = "of", VerticalAlignment = VerticalAlignment.Center });
         which.Children.Add(treeBox);
         picture = new PeoplePicture(session, timeline, list, beside: which);
         treeBox.SelectionChanged += (sender, e) => ShowTreeOfChosen();
         Parts = new (string Name, Control[] Content)[] { ("Houses", MakeHousesPart()), ("Weddings", MakeWeddingsPart()) };
-        ShowPlan(memory.Houses ?? Example());
+        HouseTreePlan plan = memory.Houses ?? Example();
+        TypedYear.Write(untilBox, plan.Until);
+        ShowRows(plan);
     }
 
     /// <inheritdoc />
@@ -92,7 +95,10 @@ internal sealed partial class HousesMakerPart : IPeopleMaker
         buttons.Children.Add(fromMap);
         buttons.Children.Add(new InfoButton("A house begins with a founder and goes on from head to head, by the law of the eldest son. "
             + "It comes from nobody, from one house (a younger son leaves it), or from two houses (their wedding founds it). "
-            + "People: how full each house is. Great houses can have everyone, small ones their heads only."));
+            + "People: how full each house is. Great houses can have everyone, small ones their heads only.\n\n"
+            + "With the mouse, in the picture on the right: drag on an empty place to draw a house; drag a house or one of its ends to change its years; "
+            + "drag it onto another house for a wedding, or down to the empty line for a branch; drag a wedding down to the empty line for the house it founds. "
+            + "The right button removes. Ctrl+Z takes back what was drawn."));
         return new Control[]
         {
             LineageNumbersPanel.Line("Last year of the tree", untilBox, "Nobody is born or married after it. Who is alive then goes on living."),
@@ -161,19 +167,37 @@ internal sealed partial class HousesMakerPart : IPeopleMaker
         return new HouseTreePlan(houses, new List<WeddingPlan>(), until);
     }
 
-    private void ShowPlan(HouseTreePlan plan)
+    // One row for each house and each wedding; the last year stays as it is typed. A row that says
+    // this already stays too: it may hold a number that cannot be read yet, such as "10a".
+    private void ShowRows(HouseTreePlan plan)
     {
-        TypedYear.Write(untilBox, plan.Until);
+        List<HouseRow> houses = HouseRows;
+        List<WeddingRow> weddings = WeddingRows;
         houseRows.Children.Clear();
         weddingRows.Children.Clear();
         foreach (HousePlan house in plan.Houses)
         {
+            HouseRow? same = houses.Find(row => row.House == house);
+            if (same != null)
+            {
+                houseRows.Children.Add(same);
+                continue;
+            }
+
             AddRow(house);
             nextKey = int.TryParse(house.Key, out int number) ? Math.Max(nextKey, number + 1) : nextKey;
         }
 
         foreach (WeddingPlan wedding in plan.Weddings)
         {
+            WeddingRow? same = weddings.Find(row => row.Wedding == wedding);
+            if (same != null)
+            {
+                weddingRows.Children.Add(same);
+                weddings.Remove(same);  // two rows may say the same: each is used once
+                continue;
+            }
+
             AddRow(wedding);
         }
 
@@ -234,11 +258,7 @@ internal sealed partial class HousesMakerPart : IPeopleMaker
     private void AddRow(HousePlan house)
     {
         HouseRow row = new HouseRow(house, session.Editor.Characters.FindLineage(house.DynastyId)?.FullName);
-        row.RemoveAsked += (sender, e) =>
-        {
-            houseRows.Children.Remove(row);
-            RowsChanged();
-        };
+        row.RemoveAsked += (sender, e) => Apply(new HouseEdit(tree => HouseTreeEdits.RemoveHouse(tree, house.Key), null, false));  // with its weddings
         houseRows.Children.Add(row);
     }
 

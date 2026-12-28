@@ -35,9 +35,23 @@ Makes all the rulers of an office between two years, with their families. You sa
 | Interregnum | Nobody rules for some years |
 | Election | The next ruler is elected |
 
-- **Who takes the throne**: a relative, a new dynasty, a dynasty of the map, or a person of the map that you choose.
+- **Who takes the throne**: a relative, a new dynasty, a dynasty of the map, or a person of the map that you choose. For an election, also the winner of a vote.
 - **The lawful line**: what the family that lost the throne does. It accepts it, or claims the throne until it dies out, gives up or returns, in the year you type.
 - An event that cannot happen is written in red with the reason. The others still happen.
+
+## An election with real votes
+
+![A vote of the election simulator gives the throne](../pictures/generate-throne-vote-events.jpg)
+
+The event **Election** can ask the [election simulator](elections.md) who wins.
+
+1. Make a country in **World** > **Elections...**, with its people and its parties.
+2. In the event, choose **The winner of a vote**, then the country and the election. When an election is tied to this very office, the app chooses both by itself.
+3. For each party, say who takes the throne if it wins: the lawful heir, a relative, a dynasty of the map...
+
+- The people of the country vote in the year of the event, for one winner, under the law of that election. When the simulator holds this election in that year anyway, its own result is taken.
+- Each party then shows its share of the votes; the winner is in bold.
+- Change the parties or the voters in the other window: the ruler here changes with them.
 
 ## Read the picture
 

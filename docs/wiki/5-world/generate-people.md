@@ -37,7 +37,7 @@ They can belong to a dynasty too, for rulers and for everyone else:
 - **Which dynasties**: any (those that have somebody alive, sometimes a new one), only those of the map, only new ones, or the ones you pick with **Choose dynasties...**.
 - **Marry unmarried people of the map first**: someone of the map who fits is married before anybody new is made. Only the marriage is added to them.
 
-The children of a ruler, or of the head of a house, stay in that dynasty, also when the ruler is a queen.
+- **Children of a queen stay in her dynasty** (for a throne only). Not ticked, they follow the rule of their parents' dynasties, like everybody's: by the usual rule, the father's, the children of a ruling queen belong to her husband's dynasty, which takes the throne after her. A husband without a dynasty changes nothing: her children are then in hers.
 
 ## Names
 

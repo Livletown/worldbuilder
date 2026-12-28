@@ -62,7 +62,8 @@ public static class EventWords
             ThroneTaker.Relative => "A relative",
             ThroneTaker.NewDynasty => "A new dynasty",
             ThroneTaker.DynastyOfMap => "A dynasty of the map",
-            _ => "A person of the map",
+            ThroneTaker.PersonOfMap => "A person of the map",
+            _ => "The winner of a vote",
         };
     }
 

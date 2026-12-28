@@ -55,7 +55,7 @@ internal sealed class HouseRow : Border
         key = house.Key;
         dynastyId = house.DynastyId;
         nameBox.Text = house.Name;
-        TypedYear.Write(fromBox, house.From);
+        TypedYear.Write(fromBox, double.IsFinite(house.From) ? house.From : null);  // not a number: nothing readable was typed
         TypedYear.Write(untilBox, house.Until);
         fullnessBox.SelectedIndex = (int)house.Fullness;
         FirstParent = house.FirstParent;
@@ -109,6 +109,12 @@ internal sealed class HouseRow : Border
 
     /// <summary>The key of the second one, or null.</summary>
     public string? SecondParent { get; private set; }
+
+    /// <summary>Its key in the plan.</summary>
+    public string Key
+    {
+        get { return key; }
+    }
 
     /// <summary>The house as the boxes say. A year that cannot be read is "not a number": HouseCheck then says so.</summary>
     public HousePlan House

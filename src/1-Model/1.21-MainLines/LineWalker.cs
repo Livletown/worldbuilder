@@ -63,6 +63,11 @@ internal static class LineWalker
         SuccessionLaw law = world.Settings.Law with { YoungestAge = world.Settings.GrownUpAge };
         NewPeople people = new NewPeople(world.Settings.Numbers, world.Settings.Names, world.Settings.PickedList);
         (Character person, string problem) = NextHolder.Invent(world.Book, new Vacancy(order.OfficeId, world.Person(beforeId), at), law, people, world.Random);
+        if (world.Settings.Spouses.ChildrenStayWithHeads && (person.FatherId == beforeId || person.MotherId == beforeId))
+        {
+            person = person with { LineageId = world.Person(beforeId).LineageId };  // as in HeadFamily.cs
+        }
+
         world.Add(new[] { person });
         world.AddNote(problem.Length == 0 ? "" : "Some people have no name: " + problem);
         if (law.Rule != SuccessionRule.Stranger)
@@ -91,13 +96,7 @@ internal static class LineWalker
             return new LineSpan(headId, from, end, false);
         }
 
-        if (world.Settles(headId))
-        {
-            bool mayHaveChildren = aim != LineAim.NobodyLeft || world.Random.Chance(50);
-            new HeadFamily(world, headId).Make(HeirMaking.YearsFor(world, end, aim, order), mayHaveChildren);
-        }
-
-        HeirMaking.Reach(world, headId, end, aim, order);
+        // The reign comes before the family: a dynasty whose children follow the parent of higher rank looks at it.
         bool dies = world.Person(headId).Death.Number == end;
         if (order.HoldOffice)
         {
@@ -106,6 +105,13 @@ internal static class LineWalker
             world.Add(new Holding(StableIds.NewHoldingId(), headId, order.OfficeId) { Start = from, End = open ? null : end });
         }
 
+        if (world.Settles(headId))
+        {
+            bool mayHaveChildren = aim != LineAim.NobodyLeft || world.Random.Chance(50);
+            new HeadFamily(world, headId).Make(HeirMaking.YearsFor(world, end, aim, order), mayHaveChildren);
+        }
+
+        HeirMaking.Reach(world, headId, end, aim, order);
         if (end - from < Math.Max(1, world.Settings.FewYears / 2))
         {
             world.AddFault(1);

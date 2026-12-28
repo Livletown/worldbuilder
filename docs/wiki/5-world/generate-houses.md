@@ -27,9 +27,27 @@ What cannot be is written in red under the house, for example a wedding after it
 
 Other husbands and wives come from the dynasties chosen in the part **Spouses**: see [Generate people](generate-people.md).
 
-## The picture
+## The picture, and drawing with the mouse
+
+![A house being drawn on the empty line](../pictures/generate-houses-draw.jpg)
 
 One band for each house, along the years. A line goes from a house to those that come from it; two rings are a wedding. Click a band to see the family tree of that house.
+
+The mouse draws in it, and the boxes on the left follow:
+
+| Drag | It makes |
+|---|---|
+| On an empty place, from one year to another | A new house. Up to the right side, it goes on |
+| One end of a house | Another first or last year |
+| A house, sideways | The same house, earlier or later |
+| A house, onto another house | A wedding between them, in the year under the mouse |
+| A house, down to the empty line | A branch, founded that year |
+| A wedding, sideways | Another year |
+| A wedding, down to the empty line | The house that this wedding founds |
+
+- The right button removes a house or a wedding.
+- The Escape key gives up a drag. <kbd>Ctrl+Z</kbd> takes back what was drawn.
+- Dynasties of the map keep their years, but they marry and have branches like the others.
 
 ## With a throne
 

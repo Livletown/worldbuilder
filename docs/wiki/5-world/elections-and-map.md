@@ -39,6 +39,10 @@ In the page **Elections**, **Office on the map** ties an election to an [office]
 
 ![Provinces coloured by their votes](../pictures/elections-map.jpg)
 
+## Give a throne by a vote
+
+In **World** > **Generate people...**, the event **Election** of a throne can take its winner from here: see [Rulers of a throne](generate-throne.md).
+
 ## Good to know
 
 - Provinces differ by the traits that come from the map. A country without such a trait gives provinces that differ only by chance.

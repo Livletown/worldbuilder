@@ -12,6 +12,7 @@
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Elections;
 using Worldbuilder.Model.Generators;
 using Worldbuilder.Model.MainLines;
 
@@ -62,7 +63,7 @@ public static class ThroneCheck
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(one);
-        return YearProblem(request.Plan, one) ?? KindProblem(request.Settings, one) ?? FateProblem(request.Plan, one);
+        return YearProblem(request.Plan, one) ?? KindProblem(request.Settings, one) ?? VoteProblem(request, one) ?? FateProblem(request.Plan, one);
     }
 
     private static string? YearProblem(ThronePlan plan, ThroneEvent one)
@@ -124,6 +125,32 @@ public static class ThroneCheck
         }
 
         return one.Taker == ThroneTaker.DynastyOfMap && one.TakerDynastyId == null ? "Choose which dynasty takes the throne." : null;
+    }
+
+    // The vote cannot be held, or a party has nobody to stand for it.
+    private static string? VoteProblem(ThroneRequest request, ThroneEvent one)
+    {
+        if (one.Taker != ThroneTaker.ElectionWinner)
+        {
+            return null;
+        }
+
+        string? problem = request.Votes.Problem(one.Vote, one.Year);
+        if (problem != null)
+        {
+            return problem;
+        }
+
+        foreach (Party party in request.Votes.PartiesAt(one.Vote, one.Year))
+        {
+            VoteCamp camp = request.Votes.CampOf(one.Vote!, one.Year, party.Id);
+            if ((camp.Taker == ThroneTaker.PersonOfMap && camp.PersonId == null) || (camp.Taker == ThroneTaker.DynastyOfMap && camp.DynastyId == null))
+            {
+                return "Choose who stands for " + party.Name + ".";
+            }
+        }
+
+        return null;
     }
 
     private static string? FateProblem(ThronePlan plan, ThroneEvent one)

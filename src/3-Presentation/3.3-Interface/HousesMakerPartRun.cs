@@ -21,12 +21,19 @@ namespace Worldbuilder.Presentation.Interface;
 internal sealed partial class HousesMakerPart
 {
     private HouseTree? tree;  // what is shown, or null
+    private HouseTreeRequest? asked;  // the last one read
     private bool fillingTrees;
 
     /// <summary>The houses shown with their people, or null (for tests).</summary>
     internal HouseTree? Tree
     {
         get { return tree; }
+    }
+
+    /// <summary>The houses along the years (for tests).</summary>
+    internal HouseTimeline Timeline
+    {
+        get { return timeline; }
     }
 
     /// <summary>The picture (for tests).</summary>
@@ -53,18 +60,13 @@ internal sealed partial class HousesMakerPart
         }
 
         LineSettings settings = new LineSettings(shared.Numbers, session.Names.Library, session.Names.PickedList,
-            new SuccessionLaw { Sexes = SuccessionSexes.MenFirst }, PeopleAround.Spouses) { HouseLabel = shared.HouseLabel, Spouses = shared.Spouses };
+            new SuccessionLaw { Sexes = SuccessionSexes.MenFirst }, PeopleAround.Spouses) { HouseLabel = shared.HouseLabel, Spouses = shared.Spouses with { ChildrenStayWithHeads = false } };  // that box belongs to a throne
         HouseTreeRequest request = new HouseTreeRequest(session.Editor.Characters, PlanNow(), settings, seed);
-        tree = tree != null && SameKeys(tree, request.Plan) ? tree : null;  // the names drawn stay in the lists until the new ones come
+        asked = request;  // the names drawn before ("tree") stay in the lists until the new ones come
         OfferHouses();
         ShowProblems(request);
         problem = HouseCheck.Problem(request);
         return problem != null ? null : stop => new MadeHouses(HouseTreeMaker.Make(request, stop), request);
-    }
-
-    private static bool SameKeys(HouseTree shown, HouseTreePlan plan)
-    {
-        return shown.Houses.Select(house => house.Key).SequenceEqual(plan.Houses.Select(house => house.Key));
     }
 
     private sealed record MadeHouses(HouseTree Tree, HouseTreeRequest Request) : PeopleMade(Tree.Additions, Tree.Preview);

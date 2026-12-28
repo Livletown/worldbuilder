@@ -42,6 +42,8 @@ Added since the pause:
       election in the chart (0.90.0).
 - [ ] The same country gives the same elections on Windows and Mac: `SameHistoryTests`
       passes (0.90.0).
+- [ ] World > Generate people... > Houses: draw a house, its ends, a branch and a wedding
+      with the mouse; the right-click menu (also with Ctrl + click); Cmd+Z takes back (0.93.0).
 
 ## 3. How to switch the Mac back on
 1. `.github/workflows/ci.yml`: write `os: [windows-2025, macos-15]`, and replace

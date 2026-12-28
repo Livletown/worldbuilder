@@ -60,7 +60,7 @@ internal static class HouseMembers
         double last = year - world.Settings.GrownUpAge;
         foreach (Character parent in parents)
         {
-            if (AreKin(world, parent.Id, notKinOf))
+            if (AreKin(world, parent.Id, notKinOf) || ChildrenGoElsewhere(world, parent.Id, dynastyId))
             {
                 continue;
             }
@@ -74,6 +74,24 @@ internal static class HouseMembers
         }
 
         return null;
+    }
+
+    // The children of this member belong to another house: a couple who founded one, or a daughter with a husband of another dynasty.
+    private static bool ChildrenGoElsewhere(LineWorld world, string parentId, string dynastyId)
+    {
+        // All of them: one child alone may have left to found a branch.
+        List<Character> children = world.Book.ChildrenOf(parentId, adoptive: false);
+        if (children.Count > 0 && children.TrueForAll(child => child.LineageId != dynastyId))
+        {
+            return true;
+        }
+
+        bool isMother = world.Person(parentId).Sex == Sex.Female;
+        return world.Book.MarriagesOf(parentId).Exists(marriage =>
+        {
+            string spouse = marriage.OtherThan(parentId);
+            return LineageInheritance.LineageOfChild(world.Book, isMother ? spouse : parentId, isMother ? parentId : spouse) != dynastyId;
+        });
     }
 
     // After the eldest child, so that the new one is a younger child, when that leaves a year.

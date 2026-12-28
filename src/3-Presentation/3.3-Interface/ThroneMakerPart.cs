@@ -196,7 +196,7 @@ internal sealed partial class ThroneMakerPart : IPeopleMaker
                 HouseLabel = shared.HouseLabel,
                 Spouses = shared.Spouses,
             };
-            asked = new ThroneRequest(session.Editor.Characters, plan, settings, seed);
+            asked = new ThroneRequest(session.Editor.Characters, plan, settings, seed) { Votes = VotesNow() };
             problem = ThroneCheck.Problem(asked);
             ShowEventProblems(asked);
         }
