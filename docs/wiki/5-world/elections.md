@@ -1,12 +1,41 @@
 # Elections
 
-Simulates the elections of a country over a whole history. You say who its people are, which parties they like and what the laws are. The app then makes the people change year after year, and holds the elections, with polls in between.
+Simulates the elections of a country over a whole history. You say who its people are, how they change, which parties they like and what the laws are. The app makes the people live year after year, and holds the elections, with polls in between.
 
-**World** > **Elections...**. It works alone, without any map. To begin with a state of your map, or to put the results on it, see [Elections and the map](elections-and-map.md).
+**World** > **Elections...** (<kbd>F9</kbd>). It works alone, without any map. To begin with a state of your map, or to put the results on it, see [Elections and the map](elections-and-map.md).
 
-![A country, its opinion and its parliament](../pictures/elections-people.jpg)
+![A country, its people and its parliament](../pictures/elections-people.jpg)
 
-At the left is what you decide, in four pages. At the right is what happens. Every change at the left runs the history again at once, and <kbd>Ctrl+Z</kbd> takes it back.
+At the left is what you decide, in five pages. At the right is what happens. Every change at the left runs the history again at once, and <kbd>Ctrl+Z</kbd> takes it back.
+
+## The idea
+
+| Page | The question it answers | Example |
+|---|---|---|
+| **People** | Who lives there? | 60 of 100 are Believers, 45 of 100 are Workers |
+| **Changes** | What do they become? | Each year, 1 of 100 Believers stops believing |
+| **Parties** | Who likes which party? | Believers like the Conservatives |
+| **Elections** | What do they elect, and how? | A parliament of 300 seats every 4 years; children do not vote |
+| **Opinion** | What else moves the votes? | Fashions, scandals, a war won |
+
+Then the app repeats the same thing until the last year. At each cycle:
+
+1. some people change, grow older, die or are born;
+2. the opinion moves, and institutes publish polls;
+3. when a term is over, people vote, the votes become seats, and a government is made.
+
+A cycle is one year, unless you choose otherwise in the page **People**.
+
+So in this example the Conservatives slowly lose their voters, without anybody changing their mind about them: there are fewer Believers.
+
+## Your first country, in six steps
+
+1. Open the window and click on **Modern democracy**. Its results are at the right already.
+2. Click on an upright line of the chart: this is an election. Its seats and its votes are under the chart.
+3. Page **Changes**: choose **Religion**. Type 5 in place of 1, in the line Believers. Look at **What they become**, then at the lines of the chart.
+4. Page **Parties**: in the line Workers, drag to the right in the box of the Greens. They win votes at once.
+5. Page **Elections**: choose another **Voting system**. The votes stay the same, the seats do not.
+6. **Roll again**: the same country, with another luck. What comes back each time is what you decided; what differs is chance.
 
 ## Start
 
@@ -21,7 +50,7 @@ Click on one of the ready-made countries. All of it can be changed afterwards.
 | Estates of a kingdom | Nobles, clergy and commoners send the same number of deputies |
 | Almost empty | Building your own, piece by piece |
 
-**From a state of the map** reads the people of one of your [states](states.md) instead.
+**From a state of the map** reads the people and the offices of one of your [states](states.md) instead.
 
 A map can hold several countries. The list at the top of the window goes from one to another, and **Country** copies, renames or removes one, or makes a **New country**.
 
@@ -29,13 +58,17 @@ A map can hold several countries. The list at the top of the window goes from on
 
 The people are not followed one by one. They are counted in groups, and everybody in a group does the same. You choose how many people make a group: small groups give a finer history.
 
-A cycle is the time between two looks at the people. At each cycle some of them change, the opinion moves and polls are published.
-
 **+ Add a trait** adds something that makes people different: religion, work, region, species... Click on a trait to open it. Its values each have a share of the people at the start. That share can be **the same for everybody**, or different for each value of another trait: more believers in the North, for example.
+
+This page says how the people are in the first year. **Changes...**, under a trait, leads to what they become later.
 
 There can be as many traits as you want. When they make more than 20,000 combinations (eight traits of four values, for example), the window follows at most 20,000 groups of people, like the people asked in a very large poll. The large groups stay right, but what fewer than one person in a thousand has may disappear by chance. With twenty traits and hundreds of years, the results take up to half a minute.
 
-A trait changes in one of three ways:
+## Changes
+
+![Believers who stop believing](../pictures/elections-changes.jpg)
+
+How people pass from one group to another: a Protestant becomes a Catholic, a farmer becomes a worker. Choose a trait, then how it changes:
 
 | Do people change? | What happens | For |
 |---|---|---|
@@ -43,16 +76,26 @@ A trait changes in one of three ways:
 | **By chance, at each cycle** | Some people move from one value to another | A religion, a job |
 | **By growing older** | Everybody goes from one value to the next, dies after the last one and is born in the first one | Generations |
 
-For a trait that changes by chance, a table asks: out of 100 people, how many change in one cycle? Each line is what people are, each column what they become. **Follow others** makes large groups attract more people than small ones.
+**By chance, at each cycle**: each line of the table is what people are, each column what they become. A 2 in the line Protestants and the column Catholics means: at each cycle, 2 Protestants out of 100 become Catholics. The rest stay.
+
+- The chances can be the same for everybody, or different for each value of another trait: more conversions in the towns, for example.
+- **Follow others**: at 0 %, the table alone decides. At 100 %, people go to a value in proportion to how many already have it: large religions grow and small ones may vanish.
+
+**By growing older**: write how many years each age lasts.
+
+**What they become** shows the shares at the start, in the middle and at the end. **See every year** draws them on the chart.
 
 ## Parties
 
 ![Who likes which party](../pictures/elections-parties.jpg)
 
-1. **+ Add a party**. Click on its name to change its name, its colour, its place, or the years when it was founded and dissolved.
-2. In the table, drag in a box. To the right, these people like the party; to the left, they do not.
+In the table, drag in a box. To the right, these people like the party; to the left, they do not.
 
-What a person feels is the sum of the lines they belong to: **Everybody**, then their age, their work, their religion... The column **Go and vote** says who takes part more often than others.
+What a person feels is the sum of the lines they belong to: **Everybody**, then their age, their work, their religion... Each point doubles the chance of a vote. If Workers have +1 for one party and 0 for the only other one, two Workers out of three vote for the first. The column **Go and vote** says who takes part more often than others.
+
+**+ Add a party** makes one more. A click on its name opens its **Long name**, its **Short name**, its colour, its place, and the years when it was founded and dissolved. The table shows the parties that exist in the year of the election at the right: go to another election, and it follows.
+
+Splits, mergers, tags and the list of all the parties are in a window of their own, **All parties...**: see [Parties](parties.md).
 
 ### With many traits
 
@@ -62,7 +105,9 @@ The table is folded: one line for each trait. The small marks show where its val
 
 ## Elections
 
-An election is about an office, not about a country: a parliament, a president and a mayor each have their own laws and their own calendar. They share the same people and the same parties. **+ Add an election** makes one more.
+An election is about an office, not about a country: a parliament, a president and a mayor each have their own laws and their own calendar. They share the same people and the same parties.
+
+**+ Add an election** makes one more. When the country is a state of the map, its [offices](offices.md) are in this list: see [Elections and the map](elections-and-map.md).
 
 ![Who can vote, in blocks](../pictures/elections-laws.jpg)
 
@@ -96,9 +141,11 @@ The line under the blocks says how many of the people can vote. With **They must
 
 **Its winners govern the country**: tick it for the election that makes the government. Those in power lose support with time.
 
-## Chance
+## Opinion
 
-![Chance and polls](../pictures/elections-chance.jpg)
+![What moves the opinion](../pictures/elections-opinion.jpg)
+
+The people and what they like decide most of a vote. This page adds the rest: what makes the opinion move although nobody changed.
 
 | Slider | What it does |
 |---|---|
@@ -119,9 +166,15 @@ The chart shows both, for the election chosen above it:
 - the lines are the true opinion: how people would really vote at that time. Nobody in the country knows it;
 - the dots are the **Published polls**. Like real ones, they ask only a few people, and each institute leans a little to one side.
 
-**Institutes**, **Each asks** and **Lean**, in the page **Chance**, say how many polls there are and how wrong they are. With no institute there are no polls, as before the 20th century.
+**Institutes**, **Each asks** and **Lean**, in the page **Opinion**, say how many polls there are and how wrong they are. With no institute there are no polls, as before the 20th century.
 
 The list above the chart shows other things too: the seats won, who takes part, the number of people, the people by trait.
+
+### A long history
+
+![Forty years of a history of five centuries](../pictures/elections-zoom.jpg)
+
+Turn the wheel over the chart to see fewer years, wider; drag it to go to other years. **All years** shows the whole history again. The name of a party that ended is written where its line stops, when there is room.
 
 ## Results
 

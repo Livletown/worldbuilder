@@ -212,8 +212,8 @@ internal sealed class ThroneVotePart : StackPanel
 
     private void AddLine(Party party, TakerChoice choice)
     {
-        TextBlock name = new TextBlock { Text = party.Name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-        ToolTip.SetTip(name, party.Name);
+        TextBlock name = new TextBlock { Text = party.NameInShort, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        ToolTip.SetTip(name, party.BothNames);
         TextBlock share = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
         Ellipse dot = new Ellipse
         {

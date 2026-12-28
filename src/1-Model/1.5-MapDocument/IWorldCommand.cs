@@ -1,14 +1,16 @@
 // IWorldCommand.cs
 //
 // WHAT: what a command looks like that changes the history of the provinces
-// (subset 1.4), the characters (1.9) AND the timeline (1.12) in one step. Its one
-// example so far: putting the results of elections on the map (subset 1.20).
+// (subset 1.4), the characters (1.9), the timeline (1.12) AND the election
+// simulator (1.18) in one step. Examples: putting the results of elections on the
+// map, and making the offices that elections fill (both in subset 1.20).
 //
 // WHY ONE MORE KIND OF COMMAND: the user presses one button and expects ONE undo
 // step: Ctrl+Z takes the elected people, the events and the colours back together.
 
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Chronicle;
+using Worldbuilder.Model.Elections;
 using Worldbuilder.Model.Time;
 
 namespace Worldbuilder.Model.MapDocument;
@@ -17,9 +19,10 @@ namespace Worldbuilder.Model.MapDocument;
 /// <param name="History">The attributes of the provinces, at every date.</param>
 /// <param name="Characters">The people, states' offices and states' values.</param>
 /// <param name="Timeline">The periods and events.</param>
-public sealed record WorldParts(TimedAttributes History, CharacterBook Characters, TimelineBook Timeline);
+/// <param name="Elections">The countries of the election simulator.</param>
+public sealed record WorldParts(TimedAttributes History, CharacterBook Characters, TimelineBook Timeline, SocietyBook Elections);
 
-/// <summary>A command on the provinces, the characters and the timeline together (see the file header).</summary>
+/// <summary>A command on several parts of the map together (see the file header).</summary>
 public interface IWorldCommand
 {
     /// <summary>What is done, for the undo list.</summary>

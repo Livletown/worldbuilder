@@ -30,11 +30,11 @@ public sealed class ManyTraitsPictures
         MainWindow window = WikiPictures.OpenWorld();
         window.Session!.Editor.Execute(new PutSocietyCommand("Add country", Country()));
         ElectionsWindow elections = ElectionsWikiPictures.Open(window);
-        for (int page = 0; page < 4; page++)
+        for (int page = 0; page < 5; page++)
         {
             elections.Pages.SelectedIndex = page;
             ElectionsWikiPictures.Wait(elections);
-            WikiPictures.Save(elections, page == 1 ? "elections-many" : "many-" + page);
+            WikiPictures.Save(elections, page == 2 ? "elections-many" : "many-" + page);
         }
 
         elections.People.Toggle("tr-Culture");
@@ -46,13 +46,13 @@ public sealed class ManyTraitsPictures
         Application.Current!.RequestedThemeVariant = ThemeVariant.Light;
         try
         {
-            elections.Pages.SelectedIndex = 1;
+            elections.Pages.SelectedIndex = 2;
             Dispatcher.UIThread.RunJobs();
             Button party = elections.GetVisualDescendants().OfType<Button>().First(button => button.Name == "Party:pa-more0");
             party.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs();
             WikiPictures.Save(elections, "many-party");
-            elections.Pages.SelectedIndex = 2;
+            elections.Pages.SelectedIndex = 3;
             Dispatcher.UIThread.RunJobs();
             WikiPictures.Save(elections, "many-light");
         }
@@ -97,7 +97,7 @@ public sealed class ManyTraitsPictures
 
         List<Party> parties = new List<Party>(society.Parties);
         string[] names = { "Union of the Valish People", "Pirates", "Old Faith", "Farmers" };
-        parties.AddRange(names.Select((name, i) => new Party("pa-more" + i, name) { Colour = ElectionColours.At(4 + i) }));
+        parties.AddRange(names.Select((name, i) => new Party("pa-more" + i, name) { ShortName = i == 0 ? "UVP" : "", Colour = ElectionColours.At(4 + i) }));
         VoterRule[] rule =
         {
             society.Elections[0].Laws[0].WhoVotes.Blocks[0],

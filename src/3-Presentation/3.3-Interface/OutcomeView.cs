@@ -77,7 +77,7 @@ internal sealed class OutcomeView : UserControl
             }
 
             bool governs = new List<string>(outcome.Government).Contains(party.Id);
-            TextBlock name = new TextBlock { Text = party.Name, FontWeight = governs ? FontWeight.SemiBold : FontWeight.Normal, MaxWidth = 130, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(6, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+            TextBlock name = new TextBlock { Text = party.BothNames, FontWeight = governs ? FontWeight.SemiBold : FontWeight.Normal, MaxWidth = 130, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(6, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
             Border bar = new Border { Width = Math.Max(1, MostBar * score.Share), Height = 8, CornerRadius = new CornerRadius(2), Background = ColourButton.BrushOf(party.Colour), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
             AddRow(table, new Control?[]
             {

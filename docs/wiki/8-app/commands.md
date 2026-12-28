@@ -88,7 +88,8 @@ All the menus, from left to right. To look for one in the app, by any word of it
 | **Family tree...** | <kbd>F7</kbd> | [Ancestors and descendants](../5-world/family-trees.md) |
 | **Dynasty tree...** | | [Dynasties and their branches](../5-world/family-trees.md) |
 | **Succession risks...** | | [Second offices, foreign inheritances and succession crises](../5-world/succession-risks.md) |
-| **Elections...** | | [People, parties, polls and elections over a history](../5-world/elections.md) |
+| **Elections...** | <kbd>F9</kbd> | [People, parties, polls and elections over a history](../5-world/elections.md) |
+| **Parties...** | <kbd>Shift+F9</kbd> | [The parties of every country, past and present](../5-world/parties.md) |
 | **Generate people...** | <kbd>Shift+F7</kbd> | [Rulers, houses, relatives, descendants](../5-world/generate-people.md) |
 | **Turn a category into states...** | | [Makes states from an attribute](../5-world/states.md) |
 | **Name lists...** | | [The names that Generate picks from](../5-world/name-lists.md) |

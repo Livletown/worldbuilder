@@ -1,8 +1,11 @@
-// ElectionsChance.cs (subset 3.3 Interface)
+// ElectionsOpinion.cs (subset 3.3 Interface)
 //
-// WHAT: the page "Chance" of the Elections window: what moves the opinion apart
+// WHAT: the page "Opinion" of the Elections window: what moves the opinion apart
 // from the people themselves (luck, the wear of power, places, what the user
 // writes), and how well polls see it.
+//
+// WHY NOT CALLED "CHANCE" ANY MORE: the name was taken for the chances that people
+// change (a Protestant who becomes a Catholic). Those are in the page Changes.
 
 using System;
 using System.Collections.Generic;
@@ -14,11 +17,11 @@ using Worldbuilder.Model.Elections;
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>Luck, events and polls (see the file header).</summary>
-internal sealed class ElectionsChance : ElectionsPage
+internal sealed class ElectionsOpinion : ElectionsPage
 {
     /// <summary>Creates the page.</summary>
     /// <param name="desk">What the parts of the window share.</param>
-    public ElectionsChance(ElectionDesk desk)
+    public ElectionsOpinion(ElectionDesk desk)
         : base(desk)
     {
     }
@@ -61,8 +64,9 @@ internal sealed class ElectionsChance : ElectionsPage
 
     private Control EventCard(Society society, OpinionEvent item)
     {
-        List<Party> parties = new List<Party>(society.Parties);
-        ComboBox party = new ComboBox { Name = "EventParty:" + item.Id, ItemsSource = parties.ConvertAll(one => one.Name), SelectedIndex = parties.FindIndex(one => one.Id == item.PartyId), MinHeight = 28 };
+        // Only the parties of that year, or the list would hold hundreds of names; and the one chosen, whatever happens.
+        List<Party> parties = new List<Party>(society.Parties).FindAll(one => one.ExistsAt(item.Year) || one.Id == item.PartyId);
+        ComboBox party = new ComboBox { Name = "EventParty:" + item.Id, ItemsSource = parties.ConvertAll(one => one.NameInShort), SelectedIndex = parties.FindIndex(one => one.Id == item.PartyId), MinHeight = 28 };
         party.SelectionChanged += (sender, e) => ChangeEvent(item.Id, "Change event", now => party.SelectedIndex < 0 ? now : now with { PartyId = parties[party.SelectedIndex].Id });
 
         // "among everybody", then every value of every trait.
@@ -101,9 +105,11 @@ internal sealed class ElectionsChance : ElectionsPage
 
     private void AddEvent()
     {
-        Desk.Change("Add event", now => now with
+        Desk.Change("Add event", now =>
         {
-            Events = new List<OpinionEvent>(now.Events) { new OpinionEvent(SocietyBook.NewId("ev"), Math.Round((now.Start + now.End) / 2), "Scandal", now.Parties[0].Id) },
+            double year = Math.Round((now.Start + now.End) / 2);
+            Party party = new List<Party>(now.Parties).Find(one => one.ExistsAt(year)) ?? now.Parties[0];
+            return now with { Events = new List<OpinionEvent>(now.Events) { new OpinionEvent(SocietyBook.NewId("ev"), year, "Scandal", party.Id) } };
         });
     }
 }

@@ -28,6 +28,9 @@ public static class FolderLists
     /// <summary>The list of the history's dates (0.59.0).</summary>
     public const string Dates = "dates";
 
+    /// <summary>The list of the parties of all the countries of the election simulator (0.99.0).</summary>
+    public const string Parties = "parties";
+
     /// <summary>The name lists of this computer (0.59.0). Their folders are in the app's settings, not in the map file.</summary>
     public const string NameLists = "name-lists";
 

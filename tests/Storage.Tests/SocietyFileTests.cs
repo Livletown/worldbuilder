@@ -44,11 +44,13 @@ public sealed class SocietyFileTests
     {
         Society society = ReadySocieties.Make(which, "Freeland", 1900, 1960, 5) with { StateId = "st-1" };
         society = society with { Events = new[] { new OpinionEvent("ev-1", 1930, "Scandal", society.Parties[0].Id) { OnlyTrait = "tr-x", OnlyValue = "tv-x" } } };
+        society = society with { Parties = new[] { society.Parties[0] with { ShortName = "P1" } }.Concat(society.Parties.Skip(1)).ToArray() };
         society = society with { Traits = new[] { society.Traits[0] with { AttributeId = "at-7" } }.Concat(society.Traits.Skip(1)).ToArray() };
         string text = MapJsonWriter.Write(Saved(society));
         Society read = Assert.Single(MapJsonReader.Read(text).Societies.Societies);
         Assert.Equal(text, MapJsonWriter.Write(MapJsonReader.Read(text)));
         Assert.Equal("st-1", read.StateId);
+        Assert.Equal(new[] { "P1", "" }, read.Parties.Take(2).Select(party => party.ShortName));
         Assert.Equal("tv-x", read.Events[0].OnlyValue);
         Assert.Equal("at-7", read.Traits[0].AttributeId);
 
@@ -110,7 +112,7 @@ public sealed class SocietyFileTests
     }
 
     [Theory]
-    [InlineData("""{ "id": "sy-9", "name": "Later", "rules": 2 }""")]
+    [InlineData("""{ "id": "sy-9", "name": "Later", "rules": 3 }""")]
     [InlineData("""{ "id": "sy-9", "name": "Later", "traits": [ { "id": "tr-1", "name": "Age", "change": "backwards" } ] }""")]
     [InlineData("""{ "id": "sy-9", "name": "Later", "elections": [ { "id": "el-1", "name": "King", "laws": [ { "system": "duel" } ] } ] }""")]
     [InlineData("""{ "id": "sy-9", "name": "Later", "elections": [ { "id": "el-1", "name": "King", "laws": [ { "whoVotes": { "most": [] } } ] } ] }""")]

@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30", "1.31", "1.32", "1.33", "1.34", "1.35", "1.36", "1.37", "1.38", "1.39" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30", "1.31", "1.32", "1.33", "1.34", "1.35", "1.36", "1.37", "1.38", "1.39", "1.40" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -328,6 +328,15 @@ public sealed class OldFileTests
         if (society != null)
         {
             CheckSociety(society);
+
+            // 1.40: a party has a long name and a short one. Before, its only name was the long one.
+            Model.Elections.Party commons = society.FindParty("pa-commons")!;
+            Assert.Equal(AtLeast(version, 40) ? ("Commons of Westmarch", "CW") : ("Commons", ""), (commons.Name, commons.ShortName));
+
+            // It is an object of its own, with the parties it comes from, tags and notes; and each party has its own luck.
+            Assert.Equal(AtLeast(version, 40) ? new[] { "pa-crown", "pa-gone" } : new string[0], commons.Replaces);
+            Assert.Equal(AtLeast(version, 40) ? "towns / They met at the mill. / pa-elsewhere" : " /  / ", string.Join(",", commons.Tags) + " / " + commons.Notes + " / " + commons.LuckOf);
+            Assert.Equal(AtLeast(version, 40) ? 2 : 1, society.Rules);
         }
 
         // 1.38: Edwin is the second of his name (set by hand), and the council numbers its members too.

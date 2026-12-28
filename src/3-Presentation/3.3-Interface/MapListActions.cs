@@ -139,6 +139,15 @@ public abstract class MapListActions : IObjectActions
         Tell(Session.Editor.Execute(command));
     }
 
+    /// <summary>Runs a command on the countries of the election simulator and tells the result.</summary>
+    /// <param name="command">The command.</param>
+    protected void Run(ISocietyCommand command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        beforeChange();
+        Tell(Session.Editor.Execute(command));
+    }
+
     /// <summary>Pastes copies and puts them in their folders, as one undo step (see the file header).</summary>
     /// <param name="add">Runs the command that adds the copies.</param>
     /// <param name="newIds">Gives, once it has run, each original's ID and the ID of its copy.</param>

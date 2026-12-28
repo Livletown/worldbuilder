@@ -76,7 +76,7 @@ internal static class ElectionEvents
         string text = "";
         foreach (PartyScore score in scores)
         {
-            text += "\n" + (society.FindParty(score.PartyId)?.Name ?? "?") + " " + OutcomeWords.Percent(score.Share)
+            text += "\n" + (society.FindParty(score.PartyId)?.BothNames ?? "?") + " " + OutcomeWords.Percent(score.Share)
                 + (outcome.Law.HasOneWinner ? "" : ", " + score.Seats + (score.Seats == 1 ? " seat" : " seats"));
         }
 

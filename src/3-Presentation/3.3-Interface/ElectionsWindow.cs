@@ -3,10 +3,11 @@
 // WHAT: the Elections window (World menu, 0.90.0, the project owner's request):
 // simulates the people of a country, their opinion, polls and elections.
 //   - at the top, which country (ElectionsWindowCountry.cs);
-//   - on the left, its settings: four pages, each one answering one question:
-//     who lives there (ElectionsPeople.cs), who likes which party
+//   - on the left, its settings: five pages, each one answering one question:
+//     who lives there (ElectionsPeople.cs), how they change from one year to the
+//     next (ElectionsChanges.cs), who likes which party
 //     (ElectionsParties.cs), what they vote for and how (ElectionsOffices.cs),
-//     and what is left to chance (ElectionsChance.cs);
+//     and what moves the opinion (ElectionsOpinion.cs);
 //   - on the right, always in view, what comes out (ElectionsResults.cs).
 // The simulation is in subsets 1.18 and 1.19; ElectionDesk.cs joins them.
 //
@@ -15,9 +16,12 @@
 // result.
 
 using System;
+using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Elections;
 using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -29,7 +33,8 @@ public sealed partial class ElectionsWindow : Window
     private readonly ElectionsPeople people;
     private readonly ElectionsParties parties;
     private readonly ElectionsOffices offices;
-    private readonly ElectionsChance chance;
+    private readonly ElectionsChanges changes;
+    private readonly ElectionsOpinion opinion;
     private readonly ElectionsResults results;
     private readonly TabControl pages = new TabControl { Padding = new Thickness(0) };
     private readonly Grid work = new Grid { ColumnDefinitions = new ColumnDefinitions("1.02*,12,1.2*") };
@@ -41,7 +46,8 @@ public sealed partial class ElectionsWindow : Window
         people = new ElectionsPeople(desk);
         parties = new ElectionsParties(desk);
         offices = new ElectionsOffices(desk);
-        chance = new ElectionsChance(desk);
+        changes = new ElectionsChanges(desk);
+        opinion = new ElectionsOpinion(desk);
         results = new ElectionsResults(desk);
         Title = "Elections";
         Width = 1240;
@@ -56,8 +62,16 @@ public sealed partial class ElectionsWindow : Window
             ShowCountry();
         };
         desk.Refused += (sender, e) => ShowCountries();  // the state box shows again what the map says
+        people.ChangesRequested += (sender, id) =>
+        {
+            changes.Open(id);
+            ShowPage(changes);
+        };
+        changes.ChartRequested += (sender, id) => results.ShowTrait(id);
         offices.ElectionOpened += (sender, id) => results.Look(id);
         results.ElectionChosen += (sender, id) => offices.Open(id);
+        desk.YearChanged += (sender, e) => parties.Refresh();  // the table shows the parties of that year
+        parties.PartyRequested += (sender, id) => PartiesWindow.Open(ToolWindows.MainOf(this), session, id, status);
         UndoKeys.Listen(this, session, status);
         Closed += (sender, e) => desk.Stop();
     }
@@ -91,7 +105,7 @@ public sealed partial class ElectionsWindow : Window
         get { return desk; }
     }
 
-    /// <summary>The four pages (for tests).</summary>
+    /// <summary>The five pages (for tests).</summary>
     internal TabControl Pages
     {
         get { return pages; }
@@ -101,6 +115,12 @@ public sealed partial class ElectionsWindow : Window
     internal ElectionsPeople People
     {
         get { return people; }
+    }
+
+    /// <summary>The page Changes (for tests).</summary>
+    internal ElectionsChanges Changes
+    {
+        get { return changes; }
     }
 
     /// <summary>The page Elections (for tests).</summary>
@@ -113,6 +133,37 @@ public sealed partial class ElectionsWindow : Window
     internal ElectionsResults Results
     {
         get { return results; }
+    }
+
+    /// <summary>
+    /// Shows the election of an office. When it has none, it is added to the country of its state; without
+    /// a country, the form that makes one is shown, with this office ticked.
+    /// </summary>
+    /// <param name="officeId">The office.</param>
+    internal void ShowOffice(string officeId)
+    {
+        List<Society> all = new List<Society>(desk.Editor.Societies.Societies);
+        StateFunction? office = desk.Editor.Characters.FindFunction(officeId);
+        Society? country = all.Find(one => new List<OfficeElection>(one.Elections).Exists(election => election.OfficeId == officeId))
+            ?? all.Find(one => office != null && one.StateId == office.StateId);
+        if (office == null || country == null)
+        {
+            AskState(officeId);
+            return;
+        }
+
+        desk.Open(country.Id);
+        ShowPage(offices);
+        OfficeElection? election = new List<OfficeElection>(country.Elections).Find(one => one.OfficeId == officeId);
+        if (election == null)
+        {
+            offices.Add(office, 0);
+        }
+        else
+        {
+            offices.Open(election.Id);
+            results.Look(election.Id);
+        }
     }
 
     // Shows the map as it is now.
@@ -134,17 +185,19 @@ public sealed partial class ElectionsWindow : Window
         }
 
         people.Refresh();
+        changes.Refresh();
         parties.Refresh();
         offices.Refresh();
-        chance.Refresh();
+        opinion.Refresh();
     }
 
     private Control MakeContent()
     {
         AddPage("People", people);
+        AddPage("Changes", changes);
         AddPage("Parties", parties);
         AddPage("Elections", offices);
-        AddPage("Chance", chance);
+        AddPage("Opinion", opinion);
         GridSplitter split = new GridSplitter { HorizontalAlignment = HorizontalAlignment.Stretch, Background = Avalonia.Media.Brushes.Transparent };
         Border line = new Border { Width = 1, HorizontalAlignment = HorizontalAlignment.Center, IsHitTestVisible = false };
         UiColours.Paint(line, Border.BackgroundProperty, UiColours.LineBrush);
@@ -165,6 +218,18 @@ public sealed partial class ElectionsWindow : Window
         content.Children.Add(top);
         content.Children.Add(body);
         return content;
+    }
+
+    // Opens one of the pages.
+    private void ShowPage(Control page)
+    {
+        foreach (object? item in pages.Items)
+        {
+            if (item is TabItem tab && ReferenceEquals(tab.Content, page))
+            {
+                pages.SelectedItem = tab;
+            }
+        }
     }
 
     private void AddPage(string name, Control page)

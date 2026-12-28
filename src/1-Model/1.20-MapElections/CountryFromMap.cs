@@ -3,7 +3,7 @@
 // WHAT: makes a country of the election simulator from a state of the map, ready
 // to run: its people are as the provinces say (StateOnMap.cs); each of the largest
 // peoples (of the first trait ticked) has a party of its own, beside one that is
-// for everybody; and there is an election for each office with several seats.
+// for everybody; and there is an election for each office that is usually elected.
 //
 // WHY PARTIES BY PEOPLE: the map says who lives there, not what they think. A
 // party for each people is a start that makes the first history mean something;
@@ -25,7 +25,17 @@ namespace Worldbuilder.Model.MapElections;
 /// <param name="Start">The first year.</param>
 /// <param name="End">The last year.</param>
 /// <param name="Seed">The number its luck comes from.</param>
-public sealed record CountryChoice(string StateId, string Name, IReadOnlyList<TraitSource> Traits, string? PeopleId, double Start, double End, int Seed);
+public sealed record CountryChoice(string StateId, string Name, IReadOnlyList<TraitSource> Traits, string? PeopleId, double Start, double End, int Seed)
+{
+    /// <summary>The offices of the state to elect; null for those that usually are (assemblies, presidents...).</summary>
+    public IReadOnlyList<string>? OfficeIds { get; init; }
+
+    /// <summary>The name of one more election, whose office does not exist yet; "" for none.</summary>
+    public string NewOffice { get; init; } = "";
+
+    /// <summary>The seats of that one.</summary>
+    public int NewOfficeSeats { get; init; } = 100;
+}
 
 /// <summary>Makes a country from a state (see the file header).</summary>
 public static class CountryFromMap
@@ -64,7 +74,7 @@ public static class CountryFromMap
             People = population, GroupSize = RoundSize(population / 2000), Traits = traits, Institutes = 0,
         };
         society = WithParties(society, first);
-        return society with { Elections = ElectionsFor(characters, choice.StateId, ages) };
+        return WithElections(society, characters, choice);
     }
 
     private static Trait Ages()
@@ -105,25 +115,23 @@ public static class CountryFromMap
         return society with { Parties = parties, Leanings = leanings };
     }
 
-    private static List<OfficeElection> ElectionsFor(CharacterBook characters, string stateId, Trait ages)
+    // One election for each office wanted, and one for a new parliament when there would be none.
+    private static Society WithElections(Society society, CharacterBook characters, CountryChoice choice)
     {
-        RuleGroup grownUps = new RuleGroup(RuleGroupKind.All, new List<VoterRule> { new RuleIs(ages.Id, new[] { ages.Values[0].Id }, true) });
-        List<OfficeElection> elections = new List<OfficeElection>();
-        foreach (StateFunction office in characters.FunctionsOf(stateId))
+        foreach (StateFunction office in LinkedOffices.FreeOffices(society, characters, choice.StateId))
         {
-            if (office.Seats > 1 && office.Seats <= ElectionLaw.MostSeats)
-            {
-                ElectionLaw law = new ElectionLaw { Seats = office.Seats, WhoVotes = grownUps };
-                elections.Add(new OfficeElection(SocietyBook.NewId("el"), office.ShownName) { OfficeId = office.Id, Governs = elections.Count == 0, Laws = new List<ElectionLaw> { law } });
-            }
+            bool isWanted = choice.OfficeIds == null ? LinkedOffices.IsUsuallyElected(office) : new List<string>(choice.OfficeIds).Contains(office.Id);
+            society = isWanted ? SocietyEditing.WithElection(society, LinkedOffices.ElectionFor(society, office)) : society;
         }
 
-        if (elections.Count == 0)
+        if (choice.NewOffice.Length > 0 || society.Elections.Count == 0)
         {
-            elections.Add(new OfficeElection(SocietyBook.NewId("el"), "Parliament") { Governs = true, Laws = new List<ElectionLaw> { new ElectionLaw { WhoVotes = grownUps } } });
+            string name = choice.NewOffice.Length > 0 ? choice.NewOffice : "Parliament";
+            StateFunction planned = new StateFunction("fn-new", choice.StateId, name) { Seats = choice.NewOfficeSeats };
+            society = SocietyEditing.WithElection(society, LinkedOffices.ElectionFor(society, planned) with { OfficeId = null });
         }
 
-        return elections;
+        return society;
     }
 
     // 1234 becomes 1000: a round size is easier to read.

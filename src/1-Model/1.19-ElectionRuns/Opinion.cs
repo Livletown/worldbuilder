@@ -25,6 +25,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Worldbuilder.Model.Elections;
 
 namespace Worldbuilder.Model.ElectionRuns;
@@ -48,11 +49,8 @@ internal sealed class Opinion
 
     private readonly Society society;
     private readonly Kinds kinds;
-    private readonly double[] fixedWeights;  // from the leanings: [kind * parties + party]
-    private readonly double[][] leanings;    // of everybody, then of each value of each trait: [party or "go and vote"][place]
-    private readonly double[][] factors;     // the same places, for followed people: e to the power of each leaning
-    private readonly double startingOdds;
-    private readonly double[] turnout;       // chance of voting of each kind, before the law
+    private readonly PartyLuck moodLuck;
+    private readonly PartyLuck lastDaysLuck;
     private readonly double[] mood;
     private readonly double[] wear;
     private readonly List<Wave> waves = new List<Wave>();
@@ -68,42 +66,20 @@ internal sealed class Opinion
         int parties = society.Parties.Count;
         mood = new double[parties];
         wear = new double[parties];
-        fixedWeights = new double[kinds.Count * parties];
-        turnout = new double[kinds.Count];
-        startingOdds = Odds(society.Turnout / 100);
-        leanings = new double[parties + 1][];
-        factors = new double[parties + 1][];
-        for (int p = 0; p <= parties; p++)
-        {
-            leanings[p] = LeaningsOf(p < parties ? society.Parties[p].Id : Society.TurnoutKey);
-            factors[p] = Array.ConvertAll(leanings[p], leaning => PlainNumbers.Exp(PointOfLeaning * leaning));
-        }
-
-        for (int kind = 0; kind < kinds.Count; kind++)
-        {
-            WorkOut(kind);
-        }
+        moodLuck = new PartyLuck(society, "mood");
+        lastDaysLuck = new PartyLuck(society, "lastdays");
+        Likings = new Likings(society, kinds);
     }
 
-    /// <summary>Works out what one kind of people likes, from its values: at the start, and when followed people have changed.</summary>
-    /// <param name="kind">The kind.</param>
-    public void WorkOut(int kind)
-    {
-        int parties = society.Parties.Count;
-        for (int p = 0; p < parties; p++)
-        {
-            fixedWeights[(kind * parties) + p] = LikingOf(p, kind);
-        }
-
-        double odds = startingOdds * LikingOf(parties, kind);
-        turnout[kind] = odds / (1 + odds);
-    }
+    /// <summary>What the leanings alone give, and which parties are present.</summary>
+    public Likings Likings { get; }
 
     /// <summary>The chance that each kind goes to vote.</summary>
     /// <param name="compulsory">True when voting is a duty: of 20 people who would have stayed at home, one still does.</param>
     /// <returns>One chance per kind, from 0 to 1.</returns>
     public double[] TurnoutUnder(bool compulsory)
     {
+        double[] turnout = Likings.Turnout;
         if (!compulsory)
         {
             return turnout;
@@ -120,7 +96,7 @@ internal sealed class Opinion
 
     /// <summary>Lets one cycle pass.</summary>
     /// <param name="cycle">The cycle that begins.</param>
-    /// <param name="governing">For each party, whether it governs.</param>
+    /// <param name="governing">For each party, whether it governs; a new party takes over the power of those it replaces.</param>
     /// <param name="luck">The draws.</param>
     /// <returns>The events that happened.</returns>
     public List<HistoryEvent> Pass(int cycle, bool[] governing, Luck luck)
@@ -130,9 +106,12 @@ internal sealed class Opinion
         double moodKept = PlainNumbers.Exp(-MoodFading * years);
         double wearKept = PlainNumbers.Exp(-WearFading * years);
         double waveKept = PlainNumbers.Exp(-WaveFading * years);
+        Likings.MoveTo(year);
+        PassOnToNewParties(year, governing);
+        double[] swings = moodLuck.Bells(luck, cycle);
         for (int p = 0; p < mood.Length; p++)
         {
-            mood[p] = (mood[p] * moodKept) + (society.Swings * SwingPerLevel * Math.Sqrt(years) * luck.Bell());
+            mood[p] = (mood[p] * moodKept) + (society.Swings * SwingPerLevel * Math.Sqrt(years) * swings[p]);
             wear[p] = governing[p] ? Math.Min(MostWear, wear[p] + (society.WearOfPower * WearPerLevel * years)) : wear[p] * wearKept;
         }
 
@@ -156,33 +135,36 @@ internal sealed class Opinion
         return happened;
     }
 
-    /// <summary>The weight of each party for each kind of people in a year.</summary>
-    /// <param name="year">The year: parties that do not exist weigh 0.</param>
-    /// <param name="lastMinute">Draws for the last days before an election; null for an ordinary day.</param>
-    /// <returns>The weights: [kind * number of parties + party].</returns>
-    public double[] WeightsAt(double year, Luck? lastMinute)
+    /// <summary>The weight of each party present for each kind of people in the cycle reached.</summary>
+    /// <param name="cycle">The cycle.</param>
+    /// <param name="isLastDay">True for the day of an election, when the last days have changed some minds; false for an ordinary day.</param>
+    /// <returns>The weights: [kind * number of parties present + place in Likings.Present].</returns>
+    public double[] WeightsAt(int cycle, bool isLastDay)
     {
-        int parties = society.Parties.Count;
-        double[] weights = (double[])fixedWeights.Clone();
-        for (int p = 0; p < parties; p++)
+        int[] present = Likings.Present;
+        double[] weights = (double[])Likings.Weights.Clone();
+        double[]? minds = isLastDay ? lastDaysLuck.Bells(Luck.For(society.Seed, "lastdays", cycle), cycle) : null;
+        for (int i = 0; i < present.Length; i++)
         {
+            int p = present[i];
             double sum = mood[p] - wear[p];
-            sum += lastMinute == null ? 0 : society.Swings * SwingPerLevel * 0.5 * lastMinute.Bell();
-            double factor = society.Parties[p].ExistsAt(year) ? PlainNumbers.Exp(sum) : 0;
+            sum += minds == null ? 0 : society.Swings * SwingPerLevel * 0.5 * minds[p];
+            double factor = PlainNumbers.Exp(sum);
             for (int kind = 0; kind < kinds.Count; kind++)
             {
-                weights[(kind * parties) + p] *= factor;
+                weights[(kind * present.Length) + i] *= factor;
             }
         }
 
         foreach (Wave wave in waves)
         {
+            int place = Array.IndexOf(present, wave.Party);
             double factor = PlainNumbers.Exp(wave.Size);
-            for (int kind = 0; kind < kinds.Count; kind++)
+            for (int kind = 0; place >= 0 && kind < kinds.Count; kind++)
             {
                 if (wave.Trait < 0 || kinds.ValueOf(kind, wave.Trait) == wave.Value)
                 {
-                    weights[(kind * parties) + wave.Party] *= factor;
+                    weights[(kind * present.Length) + place] *= factor;
                 }
             }
         }
@@ -190,51 +172,55 @@ internal sealed class Opinion
         return weights;
     }
 
-    // The leaning of everybody plus those of the kind's values, then e to the power of the sum.
-    //
-    // WHY TWO WAYS: followed people are worked out again at every cycle, and multiplying
-    // the ready-made powers (e^(a+b) = e^a * e^b) is about ten times faster. The other way
-    // stays for the countries whose kinds are counted: the last digit may differ, and the
-    // histories of maps already saved must not change.
-    private double LikingOf(int party, int kind)
+    // A party that replaces others begins as they were: with their mood, their wear of power and their waves
+    // (the average of them, when several merge). It also governs if one of them did, until the next election.
+    private void PassOnToNewParties(double year, bool[] governing)
     {
-        bool isReady = kinds.AreFollowed;
-        double[] numbers = isReady ? factors[party] : leanings[party];
-        double result = numbers[0];
-        int first = 1;  // the place of the trait's first value
-        for (int t = 0; t < kinds.Traits.Count; t++)
+        double before = year - society.CycleYears;
+        for (int p = 0; p < mood.Length; p++)
         {
-            if (kinds.Traits[t].Values.Count > 0)
+            Party party = society.Parties[p];
+            if (party.Replaces.Count == 0 || !party.ExistsAt(year) || party.ExistsAt(before))
             {
-                double number = numbers[first + kinds.ValueOf(kind, t)];
-                result = isReady ? result * number : result + number;
-                first += kinds.Traits[t].Values.Count;
+                continue;
+            }
+
+            List<int> old = new List<int>();
+            AddForerunners(party, before, old, new HashSet<string>(StringComparer.Ordinal) { party.Id });
+            if (old.Count > 0)
+            {
+                mood[p] = old.Average(one => mood[one]);
+                wear[p] = old.Average(one => wear[one]);
+                governing[p] = old.Exists(one => governing[one]);
+                foreach (Wave wave in waves.FindAll(one => old.Contains(one.Party)))
+                {
+                    waves.Add(wave with { Party = p, Size = wave.Size / old.Count });
+                }
             }
         }
-
-        return isReady ? result : PlainNumbers.Exp(PointOfLeaning * result);
     }
 
-    // The leanings towards one party in a plain list: looking them up by name for 20,000 rows would take too long.
-    private double[] LeaningsOf(string party)
+    // The parties of the cycle before that a party comes from. One that began and ended between two cycles was
+    // never seen: those before it are looked for instead.
+    private void AddForerunners(Party party, double before, List<int> found, HashSet<string> seen)
     {
-        List<double> found = new List<double> { society.Leanings.Of(NumberTable.Key(party, "")) };
-        foreach (Trait trait in kinds.Traits)
+        for (int other = 0; other < mood.Length; other++)
         {
-            foreach (TraitValue value in trait.Values)
+            Party old = society.Parties[other];
+            if (!new List<string>(party.Replaces).Contains(old.Id) || !seen.Add(old.Id))
             {
-                found.Add(society.Leanings.Of(NumberTable.Key(party, value.Id)));
+                continue;
+            }
+
+            if (old.ExistsAt(before))
+            {
+                found.Add(other);
+            }
+            else if (old.From > before)
+            {
+                AddForerunners(old, before, found, seen);
             }
         }
-
-        return found.ToArray();
-    }
-
-    // 0.75 gives 3 (three go for one who stays); never infinite.
-    private static double Odds(double chance)
-    {
-        chance = Math.Clamp(chance, 0, 0.9999);
-        return chance / (1 - chance);
     }
 
     private List<HistoryEvent> WrittenEvents(int cycle, double year)

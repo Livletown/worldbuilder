@@ -135,7 +135,7 @@ public static class OutcomeWords
 
     private static string NameOf(Society society, string partyId)
     {
-        return society.FindParty(partyId)?.Name ?? "?";
+        return society.FindParty(partyId)?.NameInShort ?? "?";
     }
 
     private static string Joined(List<string> names)

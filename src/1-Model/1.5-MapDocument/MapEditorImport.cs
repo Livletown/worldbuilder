@@ -46,7 +46,7 @@ public sealed partial class MapEditor
     }
 
     /// <summary>
-    /// Runs a command on the provinces, the characters and the timeline, and records it as ONE undo step.
+    /// Runs a command on the provinces, the characters, the timeline and the election simulator, and records it as ONE undo step.
     /// </summary>
     /// <param name="command">The command, for example the results of elections (subset 1.20).</param>
     /// <returns>What happened.</returns>
@@ -58,13 +58,14 @@ public sealed partial class MapEditor
             return RefusedInViewMode(command.Name);
         }
 
-        WorldParts before = new WorldParts(Timed, Characters, TimelineBook);
+        WorldParts before = new WorldParts(Timed, Characters, TimelineBook, Societies);
         WorldParts after = command.Apply(before);
-        if (ReferenceEquals(after.History, Timed) && ReferenceEquals(after.Characters, Characters) && ReferenceEquals(after.Timeline, TimelineBook))
+        if (ReferenceEquals(after.History, Timed) && ReferenceEquals(after.Characters, Characters) && ReferenceEquals(after.Timeline, TimelineBook)
+            && ReferenceEquals(after.Elections, Societies))
         {
             return CommandResult.Refused(command.Name, "Nothing changed.");
         }
 
-        return RecordAttributeStep(command.Name, after.History, null, after.Characters, after.Timeline);
+        return RecordAttributeStep(command.Name, after.History, null, after.Characters, after.Timeline, after.Elections);
     }
 }

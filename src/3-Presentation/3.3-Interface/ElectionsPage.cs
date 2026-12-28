@@ -1,7 +1,7 @@
 // ElectionsPage.cs (subset 3.3 Interface)
 //
-// WHAT: the common part of the four pages of the Elections window (People,
-// Parties, Elections, Chance): a page is made again from the country whenever
+// WHAT: the common part of the five pages of the Elections window (People,
+// Changes, Parties, Elections, Opinion): a page is made again from the country whenever
 // it changes, and the user must not notice it.
 //
 // WHY MADE AGAIN WHOLE: one change touches many places (a new party adds a
