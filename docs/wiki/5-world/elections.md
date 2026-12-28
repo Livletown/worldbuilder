@@ -33,6 +33,8 @@ A cycle is the time between two looks at the people. At each cycle some of them 
 
 **+ Add a trait** adds something that makes people different: religion, work, region, species... Click on a trait to open it. Its values each have a share of the people at the start. That share can be **the same for everybody**, or different for each value of another trait: more believers in the North, for example.
 
+There can be as many traits as you want. With very many (fourteen, for example), the window follows at most 20,000 groups of people, like the people asked in a very large poll.
+
 A trait changes in one of three ways:
 
 | Do people change? | What happens | For |
@@ -47,10 +49,16 @@ For a trait that changes by chance, a table asks: out of 100 people, how many ch
 
 ![Who likes which party](../pictures/elections-parties.jpg)
 
-1. **+ Add a party**. Click on its name to change its name, its colour, or the years when it was founded and dissolved.
+1. **+ Add a party**. Click on its name to change its name, its colour, its place, or the years when it was founded and dissolved.
 2. In the table, drag in a box. To the right, these people like the party; to the left, they do not.
 
 What a person feels is the sum of the lines they belong to: **Everybody**, then their age, their work, their religion... The column **Go and vote** says who takes part more often than others.
+
+### With many traits
+
+![Fourteen traits and eight parties](../pictures/elections-many.jpg)
+
+The table is folded: one line for each trait. The small marks show where its values stand, green for those who like the party, red for those who do not. Click on a trait to unfold it, use **Unfold all** and **Fold all**, or write a few letters in **Find**.
 
 ## Elections
 
@@ -58,7 +66,7 @@ An election is about an office, not about a country: a parliament, a president a
 
 ![Who can vote, in blocks](../pictures/elections-laws.jpg)
 
-### How votes become seats
+### Voting system
 
 | Choice | What it does |
 |---|---|
@@ -75,8 +83,9 @@ An election is about an office, not about a country: a parliament, a president a
 
 Without any block, everybody votes. Drag a block into the rule, or click on it.
 
-- A block asks one question about a trait. Click on the values you want. A click on **is** turns it into **is not**.
-- **All of...**, **At least one of...** and **None of...** hold other blocks. They can be put inside one another.
+- A blue block asks one question about a trait. Its round fields open lists: one for the trait, one where you tick the values. A click on **is** turns it into **is not**.
+- The green blocks **and**, **or** and **not** join questions, and can be put inside one another. Drop one on a question to take it in, then drop another question in its empty place.
+- A click on the word of a green block changes it, or takes it away and keeps what is inside.
 - Drag a block out of the rule to remove it.
 
 The line under the blocks says how many of the people can vote. With **They must vote**, almost all of them do.
@@ -118,7 +127,7 @@ The list above the chart shows other things too: the seats won, who takes part, 
 
 Click on an upright line of the chart, or use the arrows, to see an election: its seats, its votes, what changed since the one before, what the last polls said, who governs, and which events counted.
 
-**Who voted what** shows the votes of each age, religion or region.
+**Who voted what** shows the votes of each age, religion or region. With many traits it shows one at a time: the list begins with the one that divides the voters most.
 
 ## Good to know
 

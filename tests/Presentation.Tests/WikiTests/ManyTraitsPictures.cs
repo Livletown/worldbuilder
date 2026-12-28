@@ -34,7 +34,7 @@ public sealed class ManyTraitsPictures
         {
             elections.Pages.SelectedIndex = page;
             ElectionsWikiPictures.Wait(elections);
-            WikiPictures.Save(elections, "many-" + page);
+            WikiPictures.Save(elections, page == 1 ? "elections-many" : "many-" + page);
         }
 
         elections.People.Toggle("tr-Culture");

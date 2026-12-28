@@ -40,6 +40,8 @@ Added since the pause:
 - [ ] World > Elections: drag a block of "Who can vote" into the rule, inside another
       block and out of the rule; drag in the boxes of the page Parties; click on an
       election in the chart (0.90.0).
+- [ ] World > Elections, 0.94.0: the lists of a block (trait, values) open under their
+      field and close by a click elsewhere; a block is still dragged after that.
 - [ ] The same country gives the same elections on Windows and Mac: `SameHistoryTests`
       passes (0.90.0).
 - [ ] World > Generate people... > Houses: draw a house, its ends, a branch and a wedding
