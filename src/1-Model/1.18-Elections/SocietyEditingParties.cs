@@ -34,7 +34,7 @@ public static partial class SocietyEditing
 
         List<OpinionEvent> events = new List<OpinionEvent>(society.Events)
             .ConvertAll(one => newIds.TryGetValue(one.PartyId, out string? partyId) ? one with { PartyId = partyId } : one);
-        return society with { Id = SocietyBook.NewId("sy"), Name = name, Parties = parties, Events = events, Leanings = society.Leanings.WithNewIds(newIds) };
+        return society with { Id = SocietyBook.NewId("sy"), Name = name, Parties = parties, Events = events, Leanings = society.Leanings.WithNewIds(newIds), Dated = DatedEditing.WithNewIds(society.Dated, newIds) };
     }
 
     /// <summary>A society with one party changed, or added at the end when its ID is new.</summary>
@@ -62,7 +62,7 @@ public static partial class SocietyEditing
             : party);
         List<OpinionEvent> events = new List<OpinionEvent>(society.Events);
         events.RemoveAll(one => one.PartyId == partyId);
-        return society with { Parties = parties, Events = events, Leanings = society.Leanings.Without(partyId) };
+        return society with { Parties = parties, Events = events, Leanings = society.Leanings.Without(partyId), Dated = DatedEditing.Without(society.Dated, partyId) };
     }
 
     /// <summary>
@@ -82,6 +82,7 @@ public static partial class SocietyEditing
         ArgumentNullException.ThrowIfNull(partyIds);
         ArgumentNullException.ThrowIfNull(newIds);
         NumberTable leanings = society.Leanings;
+        IReadOnlyList<DatedSettings> dated = society.Dated;
         List<Party> parties = new List<Party>(society.Parties);
         foreach (string id in partyIds)
         {
@@ -93,6 +94,7 @@ public static partial class SocietyEditing
             newIds[id] = SocietyBook.NewId("pa");
             string name = parties.Exists(one => one.Name == party.Name) ? party.Name + " (copy)" : party.Name;
             parties.Add(party with { Id = newIds[id], Name = name, LuckOf = null, Replaces = society.Id == from.Id ? party.Replaces : new List<string>() });
+            dated = society.Id == from.Id ? DatedEditing.WithCopyOfParty(dated, id, newIds[id]) : dated;
             foreach (KeyValuePair<string, double> number in society.Id == from.Id ? from.Leanings.All : NumberTable.Empty.All)
             {
                 if (number.Key.StartsWith(id + "|", StringComparison.Ordinal))
@@ -102,6 +104,6 @@ public static partial class SocietyEditing
             }
         }
 
-        return society with { Parties = parties, Leanings = leanings };
+        return society with { Parties = parties, Leanings = leanings, Dated = dated };
     }
 }

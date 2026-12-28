@@ -48,12 +48,12 @@ internal static class FollowedPeople
     /// <summary>One cycle of a trait that changes by chance: each row keeps its value or takes another.</summary>
     /// <param name="people">The people.</param>
     /// <param name="t">The place of the trait.</param>
+    /// <param name="trait">The trait, with its chances of this year.</param>
     /// <param name="crowd">How much each value attracts (<see cref="PeopleMoves"/>).</param>
     /// <param name="luck">The draws.</param>
-    public static void Move(Population people, int t, double[] crowd, Luck luck)
+    public static void Move(Population people, int t, Trait trait, double[] crowd, Luck luck)
     {
         Kinds kinds = people.Kinds;
-        Trait trait = kinds.Traits[t];
         int varies = kinds.TraitIndex(trait.MovesVaryWith);
 
         // The chances are the same for all rows with the same value: worked out once.

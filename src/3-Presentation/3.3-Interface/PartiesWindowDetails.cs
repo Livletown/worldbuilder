@@ -113,30 +113,61 @@ public sealed partial class PartiesWindow
         StackPanel area = new StackPanel { Spacing = 2 };
         area.Children.Add(InfoButton.Line("How much these people like it", "Click or drag in a box: to the right, these people like the party; to the left, they do not. What a person feels is the sum of the lines they belong to.\n\n"
             + "The Elections window shows the same boxes for all the parties of a year, side by side, with the results beside them."));
-        area.Children.Add(SupportersLine(party, country, "Everybody", "Everybody", "", true));
+        if (country.Dated.Count > 0)
+        {
+            area.Children.Add(YearsBar.Buttons(country, SettingsYearIn(country), year =>
+            {
+                settingsYear = year;
+                ShowDetails();
+            }));
+        }
+
+        double? shownYear = SettingsYearIn(country);
+        NumberTable likings = shownYear == null ? country.Leanings : SettingsInTime.At(country, shownYear.Value).Leanings;
+        area.Children.Add(SupportersLine(party, country, likings, "Everybody", "Everybody", "", true));
         foreach (Trait trait in country.Traits)
         {
             area.Children.Add(new TextBlock { Text = trait.Name, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 6, 0, 0) });
             foreach (TraitValue value in trait.Values)
             {
-                area.Children.Add(SupportersLine(party, country, value.Name, trait.Name + " " + value.Name, value.Id, false));
+                area.Children.Add(SupportersLine(party, country, likings, value.Name, trait.Name + " " + value.Name, value.Id, false));
             }
         }
 
         return area;
     }
 
-    private DockPanel SupportersLine(Party party, Society country, string shown, string who, string valueId, bool isBold)
+    // The year whose likings are shown: one of the country's, or null for the start.
+    private double? SettingsYearIn(Society country)
+    {
+        return DatedEditing.Find(country, settingsYear)?.Year;
+    }
+
+    private DockPanel SupportersLine(Party party, Society country, NumberTable likings, string shown, string who, string valueId, bool isBold)
     {
         string key = NumberTable.Key(party.Id, valueId);
-        LeaningCell cell = new LeaningCell("Leaning:" + key, country.Leanings.Of(key), who, party.BothNames, value => { }, value =>
+        double? year = SettingsYearIn(country);
+        LeaningCell cell = new LeaningCell("Leaning:" + key, likings.Of(key), who, party.BothNames, value => { }, value =>
         {
             if (session.Editor.Societies.Find(country.Id) is Society now)
             {
-                Put("Change who likes " + party.Name, now with { Leanings = now.Leanings.With(key, value) });
+                Society Change(Society one) => one with { Leanings = one.Leanings.With(key, value) };
+                Put("Change who likes " + party.Name, year == null ? Change(now) : DatedEditing.Written(now, year.Value, Change));
             }
         })
-        { Width = LeaningCell.UsualWidth };
+        {
+            Width = LeaningCell.UsualWidth,
+            SetOrTakeBack = () =>
+            {
+                if (year != null && session.Editor.Societies.Find(country.Id) is Society now)
+                {
+                    string setting = SettingKeys.OfLeaning(key);
+                    bool isSet = DatedEditing.Find(now, year)?.Numbers.Has(setting) == true;
+                    Put((isSet ? "Take back who likes " : "Set who likes ") + party.Name, isSet ? DatedEditing.Forget(now, year.Value, one => one == setting) : DatedEditing.Keep(now, year.Value, new[] { setting }));
+                }
+            },
+        };
+        cell.Follow(likings.Of(key), year != null && !DatedEditing.Find(country, year)!.Numbers.Has(SettingKeys.OfLeaning(key)), year != null);
         TextBlock name = new TextBlock { Text = shown, Width = 190, Margin = new Thickness(isBold ? 0 : 14, 0, 8, 0), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, FontWeight = isBold ? FontWeight.SemiBold : FontWeight.Normal };
         name.Width -= isBold ? 0 : 14;
         DockPanel line = new DockPanel { HorizontalAlignment = HorizontalAlignment.Left };

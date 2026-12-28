@@ -47,7 +47,7 @@ internal sealed class Opinion
     // A wave of opinion: for one party, among everybody (Trait below 0) or the people with one value.
     private sealed record Wave(int Party, int Trait, int Value, double Size);
 
-    private readonly Society society;
+    private Society society;  // with the settings of the year reached (SettingsInTime)
     private readonly Kinds kinds;
     private readonly PartyLuck moodLuck;
     private readonly PartyLuck lastDaysLuck;
@@ -96,17 +96,19 @@ internal sealed class Opinion
 
     /// <summary>Lets one cycle pass.</summary>
     /// <param name="cycle">The cycle that begins.</param>
+    /// <param name="settings">The society with its settings of that year.</param>
     /// <param name="governing">For each party, whether it governs; a new party takes over the power of those it replaces.</param>
     /// <param name="luck">The draws.</param>
     /// <returns>The events that happened.</returns>
-    public List<HistoryEvent> Pass(int cycle, bool[] governing, Luck luck)
+    public List<HistoryEvent> Pass(int cycle, Society settings, bool[] governing, Luck luck)
     {
+        society = settings;
         double years = society.CycleYears;
         double year = ElectionHistory.YearOf(society, cycle);
         double moodKept = PlainNumbers.Exp(-MoodFading * years);
         double wearKept = PlainNumbers.Exp(-WearFading * years);
         double waveKept = PlainNumbers.Exp(-WaveFading * years);
-        Likings.MoveTo(year);
+        Likings.MoveTo(year, settings);
         PassOnToNewParties(year, governing);
         double[] swings = moodLuck.Bells(luck, cycle);
         for (int p = 0; p < mood.Length; p++)

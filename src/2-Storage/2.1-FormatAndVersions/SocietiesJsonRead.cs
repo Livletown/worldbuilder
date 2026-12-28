@@ -88,6 +88,7 @@ internal static partial class SocietiesJson
             PollSample = source.WholeNumber(PollSample, usual.PollSample),
             PollSlant = source.Number(PollSlant, usual.PollSlant),
             Elections = source.Many(Elections, ReadElection),
+            Dated = ReadDated(source),
             Seed = source.WholeNumber(Seed, usual.Seed),
             Rules = rules,
             Extras = item.Extras(KnownInSociety),
@@ -137,6 +138,24 @@ internal static partial class SocietiesJson
             Strength = source.Number(Strength, -2), OnlyTrait = source.OptionalId(OnlyTrait), OnlyValue = source.OptionalId(OnlyValue),
             Extras = item.Extras(KnownInEvent),
         };
+    }
+
+    // The settings of later years, in the order of the years. Two entries for one year would contradict each other.
+    private static List<DatedSettings> ReadDated(Source source)
+    {
+        List<DatedSettings> dated = DatedEditing.InOrder(source.Many(Dated, one => new DatedSettings(one.Item.Number(Year))
+        {
+            Numbers = one.Table(Numbers, NumberTable.EmptyWithZeros), Extras = one.Item.Extras(KnownInDated),
+        }));
+        for (int i = 1; i < dated.Count; i++)
+        {
+            if (dated[i].Year == dated[i - 1].Year)
+            {
+                source.Problems.Add(JsonFieldReader.Join(source.Path, Dated) + ": the year " + AttributeColours.FormatNumber(dated[i].Year) + " is there twice");
+            }
+        }
+
+        return dated;
     }
 
     // What is noticed while one country is read.
@@ -219,7 +238,12 @@ internal static partial class SocietiesJson
         // A table { "pa-1|tv-2": 1.5 }; empty when absent.
         public NumberTable Table(string name)
         {
-            NumberTable table = NumberTable.Empty;
+            return Table(name, NumberTable.Empty);
+        }
+
+        // The same, added to a table that may keep its zeros.
+        public NumberTable Table(string name, NumberTable table)
+        {
             JsonObject? source = Item.OptionalObject(name);
             if (source != null)
             {

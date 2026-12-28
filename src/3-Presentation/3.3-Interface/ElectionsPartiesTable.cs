@@ -6,6 +6,8 @@
 // WHY APART: ElectionsParties.cs decides what is shown; this file draws it.
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -43,10 +45,12 @@ internal sealed partial class ElectionsParties
         int row = table.RowDefinitions.Count - 1;
         StackPanel words = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
         words.Children.Add(FoldArrow(open));
-        words.Children.Add(new TextBlock { Text = trait.Name, FontWeight = FontWeight.SemiBold, MaxWidth = NameWidth - 24, TextTrimming = TextTrimming.CharacterEllipsis });
+        words.Children.Add(new TextBlock { Text = trait.Name, FontWeight = FontWeight.SemiBold, MaxWidth = NameWidth - (Desk.SettingsYear == null ? 24 : 54), TextTrimming = TextTrimming.CharacterEllipsis });
         Button name = new Button { Name = "Fold:" + trait.Id, Content = words, Classes = { "icon" }, Padding = new Thickness(0, 2), Margin = new Thickness(0, open ? 3 : 0, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
+        ToolTip.SetTip(name, trait.Name);  // a long name is cut
         name.Click += (sender, e) => Toggle(trait.Id, open);
         Put(table, name, row, 0);
+        PutTickBox(table, row, trait.Values.Select(value => value.Id));
         for (int p = 0; p <= shown.Count && !open; p++)
         {
             string party = p < shown.Count ? shown[p].Id : Society.TurnoutKey;
@@ -56,6 +60,28 @@ internal sealed partial class ElectionsParties
             marks.PointerPressed += (sender, e) => Toggle(trait.Id, open);
             Put(table, marks, row, p + 1);
         }
+    }
+
+    // In a year chosen: whether the likings of a whole trait are set in that year (or those of everybody).
+    private void PutTickBox(Grid table, int row, IEnumerable<string> valueIds)
+    {
+        if (Desk.SettingsYear == null)
+        {
+            return;
+        }
+
+        List<string> keys = new List<string>();
+        foreach (string valueId in valueIds)
+        {
+            keys.AddRange(shown.Select(party => SettingKeys.OfLeaning(NumberTable.Key(party.Id, valueId))));
+            keys.Add(SettingKeys.OfLeaning(NumberTable.Key(Society.TurnoutKey, valueId)));
+        }
+
+        CheckBox box = SetHere(keys);
+        box.HorizontalAlignment = HorizontalAlignment.Right;
+        box.Margin = new Thickness(0, 0, 6, 0);
+        followers.Add(_ => ShowWhetherSet(box, keys));
+        Put(table, box, row, 0);
     }
 
     private void Toggle(string traitId, bool isOpen)
@@ -83,17 +109,23 @@ internal sealed partial class ElectionsParties
         };
         ToolTip.SetTip(name, words);
         Put(table, name, row, 0);
+        if (!indented)
+        {
+            PutTickBox(table, row, new[] { valueId });
+        }
+
         for (int p = 0; p <= shown.Count; p++)
         {
             Party? party = p < shown.Count ? shown[p] : null;
             string key = NumberTable.Key(party?.Id ?? Society.TurnoutKey, valueId);
             LeaningCell cell = new LeaningCell("Leaning:" + key, society.Leanings.Of(key), who, party?.BothNames ?? "",
-                value => Desk.Try(now => now with { Leanings = now.Leanings.With(key, value) }),
-                value => Desk.Change(party == null ? "Change who goes and votes" : "Change who likes " + party.Name, now => now with { Leanings = now.Leanings.With(key, value) }))
+                value => Desk.TrySettings(now => now with { Leanings = now.Leanings.With(key, value) }),
+                value => Desk.ChangeSettings(party == null ? "Change who goes and votes" : "Change who likes " + party.Name, now => now with { Leanings = now.Leanings.With(key, value) }))
             {
-                Margin = CellMargin(party == null),
+                Margin = CellMargin(party == null), SetOrTakeBack = () => Desk.SetOrTakeBack(new[] { SettingKeys.OfLeaning(key) }),
             };
-            followers.Add(leanings => cell.Follow(leanings.Of(key)));
+            cell.Follow(society.Leanings.Of(key), !Desk.IsWritten(SettingKeys.OfLeaning(key)), Desk.SettingsYear != null);
+            followers.Add(leanings => cell.Follow(leanings.Of(key), !Desk.IsWritten(SettingKeys.OfLeaning(key)), Desk.SettingsYear != null));
             Put(table, cell, row, p + 1);
         }
     }

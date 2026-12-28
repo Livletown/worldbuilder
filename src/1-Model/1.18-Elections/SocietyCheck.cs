@@ -76,10 +76,11 @@ public static class SocietyCheck
     private static double MostPeopleReached(Society society)
     {
         double people = society.People;
-        double factor = 1 + (Math.Max(0, society.Growth) / 100 * Math.Max(0, society.CycleYears));
+        SettingsInTime settings = new SettingsInTime(society);
         for (int cycle = 0; cycle < Math.Min(Cycles(society), MostCycles); cycle++)
         {
-            people *= factor;
+            double growth = settings.NumberAt(SettingKeys.Growth, society.Start + ((cycle + 1) * society.CycleYears));
+            people *= 1 + (Math.Max(0, growth) / 100 * Math.Max(0, society.CycleYears));
         }
 
         return people;

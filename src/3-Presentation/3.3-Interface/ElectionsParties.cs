@@ -39,6 +39,7 @@ internal sealed partial class ElectionsParties : ElectionsPage
     private readonly Dictionary<string, bool> folds = new Dictionary<string, bool>(StringComparer.Ordinal);  // what the user folded (true) or unfolded
     private readonly TextBox find = new TextBox { Name = "FindTrait", PlaceholderText = "Find", Width = 110, MinHeight = 26, VerticalAlignment = VerticalAlignment.Center };
     private readonly Button foldAll = new Button { Name = "FoldAll", VerticalAlignment = VerticalAlignment.Center };
+    private static readonly IReadOnlyList<DatedSettings> NoYears = new List<DatedSettings>();
     private readonly List<Action<NumberTable>> followers = new List<Action<NumberTable>>();  // each shows again one box, or the marks of one folded trait
     private string? openParty;  // the party whose settings are shown under the table
     private List<Party> shown = new List<Party>();  // the parties that have a column
@@ -48,12 +49,13 @@ internal sealed partial class ElectionsParties : ElectionsPage
     public ElectionsParties(ElectionDesk desk)
         : base(desk)
     {
+        ChangesWithTime = true;
         find.TextChanged += (sender, e) => MakeAgain();
         foldAll.Click += (sender, e) => FoldOrUnfoldAll();
         Control heading = Heading("Who likes which party", "Click or drag in a box: to the right, these people like the party; to the left, they do not. The arrow keys work too.\n\n"
             + "What a person feels is the sum of the lines they belong to: a young worker has the line Everybody, the line Young and the line Workers. "
             + "The first line is how popular a party is with everybody.\n\nA folded trait shows a small mark for each of its values: green at the right for those who like the party, red at the left for those who do not. Click on it to unfold it.\n\n"
-            + "The column Go and vote says who takes part more often than others.\n\nClick on a party's name to change its name, its colour, its years or its place. The parties sit in parliament in this order, from left to right.");
+            + "The column Go and vote says who takes part more often than others.\n\nClick on a party's name to change its name, its colour, its years or its place. The parties sit in parliament in this order, from left to right.\n\nPeople may come to like other parties: + Year gives them other likings later. A pale box is not set in the year shown; a right click on a box sets it there as it is, or takes it back. The tick box of a line does the same for the whole line.");
         StackPanel right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         right.Children.Add(find);
         right.Children.Add(foldAll);
@@ -77,7 +79,7 @@ internal sealed partial class ElectionsParties : ElectionsPage
     public override void Refresh()
     {
         base.Refresh();
-        if (Desk.Society is Society society)
+        if (Shown is Society society)
         {
             followers.ForEach(show => show(society.Leanings));
         }
@@ -92,13 +94,14 @@ internal sealed partial class ElectionsParties : ElectionsPage
             return null;
         }
 
-        return (society with { Leanings = NumberTable.Empty }, string.Join(" ", PartiesToShow(society).ConvertAll(party => party.Id)), YearShown(society));
+        string years = string.Join(" ", new List<DatedSettings>(society.Dated).ConvertAll(one => NumberField.Write(one.Year))) + " / " + Desk.SettingsYear;
+        return (society with { Leanings = NumberTable.Empty, Dated = NoYears }, years, string.Join(" ", PartiesToShow(society).ConvertAll(party => party.Id)), YearShown(society));
     }
 
-    // The year of the election looked at; before the first history, the end.
+    // The year whose settings are shown, or that of the election looked at; before the first history, the end.
     private double YearShown(Society society)
     {
-        return Desk.Year ?? society.End;
+        return Desk.SettingsYear ?? Desk.Year ?? society.End;
     }
 
     // The parties of that year, and the one being edited: it must not vanish while its years are typed.
@@ -185,7 +188,7 @@ internal sealed partial class ElectionsParties : ElectionsPage
         return others == 0
             ? Line(all)
             : Line(new TextBlock { Name = "WhichParties", Text = CountWords.Of(shown.Count, "party") + " in " + NumberField.Write(YearShown(society)) + ", " + others + " at other times" }, all,
-                new InfoButton("The table shows the parties that exist in the year of the election at the right. Go to another election there, and the table follows."));
+                new InfoButton("The table shows the parties that exist in the year of the election at the right. Go to another election there, and the table follows. When you have chosen a year for the settings, it shows the parties of that year."));
     }
 
     /// <summary>The settings of the party clicked, always in view under the table.</summary>

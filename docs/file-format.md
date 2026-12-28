@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.42
+# Worldbuilder map file format, version 1.43
 
 A map is a JSON text, readable in any text editor (design decision 8). It is
 kept in one of three kinds of files (section 5): alone in a `.map.json` file,
@@ -881,6 +881,14 @@ takes the usual value, shown above for the plain numbers of a country.
 - `whoCanBeElected` (optional, since 1.42): a group of the same kind; without it,
   whoever can vote can be elected. `likeThemselves` (optional, 0 to 100, since 1.42):
   how much voters prefer the parties whose candidates are like them.
+- `dated` (optional, since 1.43): settings for later years,
+  `[ { "year": 1980, "numbers": { "wearOfPower": 6, "leaning|pa-1|tv-2": 0 } } ]`.
+  A setting moves in a straight line from its number at the start to that of the
+  next year where it is written, then stays. The keys: `swings`, `surprises`,
+  `wearOfPower`, `localDifferences`, `turnout`, `institutes`, `pollSlant`,
+  `pollSample`, `growth`, `leaning|party|value`, `move|trait|given|from|to` and
+  `pull|trait`. 0 is a number like another there; a key that is not known is kept
+  and not used. A year is there only once.
 - `rules`: which rules of simulation the history follows: 1, or 2 for the
   countries made since 0.99.0. A
   later app that simulates differently will write another number, so that an
@@ -947,7 +955,7 @@ layer was never used.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.42`), even after opening
+- An app always saves in its own version (today `1.43`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -1074,11 +1082,14 @@ layer was never used.
   1.42 (0.101.0) adds to the laws of `societies` the optional `whoCanBeElected` and
   `likeThemselves`. A 1.41 app keeps both as unknown fields; anybody can then be
   elected, and the votes of a country with `likeThemselves` are not the same there.
+  1.43 (0.103.0) adds to `societies` the optional `dated`. A 1.42 app keeps it as an
+  unknown field and uses the settings of the start for the whole history, so the
+  history of such a country is not the same there.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.42) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.43) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

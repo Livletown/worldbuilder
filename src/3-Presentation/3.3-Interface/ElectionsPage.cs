@@ -31,11 +31,12 @@ using Worldbuilder.Presentation.Look;
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>One page of the Elections window (see the file header).</summary>
-internal abstract class ElectionsPage : UserControl
+internal abstract partial class ElectionsPage : UserControl
 {
     private readonly ScrollViewer scroll = new ScrollViewer();  // up and down only: a wide table has its own (Wide)
     private readonly ScrollViewer sideways = new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
     private readonly DockPanel whole = new DockPanel();
+    private readonly ContentControl years = new ContentControl();  // for which year the settings hold (YearsBar.cs)
     private readonly ContentControl top = new ContentControl();
     private readonly ContentControl bottom = new ContentControl();
     private double leastWidth;
@@ -48,7 +49,7 @@ internal abstract class ElectionsPage : UserControl
     protected ElectionsPage(ElectionDesk desk)
     {
         Desk = desk;
-        foreach ((ContentControl part, Dock side) in new[] { (Tools, Dock.Top), (top, Dock.Top), (bottom, Dock.Bottom) })
+        foreach ((ContentControl part, Dock side) in new[] { (years, Dock.Top), (Tools, Dock.Top), (top, Dock.Top), (bottom, Dock.Bottom) })
         {
             DockPanel.SetDock(part, side);
             part.HorizontalContentAlignment = HorizontalAlignment.Stretch;
@@ -60,6 +61,7 @@ internal abstract class ElectionsPage : UserControl
         SizeChanged += (sender, e) => FitWidth();
         Content = sideways;
         desk.Refused += (sender, e) => MakeAgain();
+        desk.SettingsYearChanged += (sender, e) => Refresh();
         AddHandler(PointerPressedEvent, (sender, e) => mouseDown = true, RoutingStrategies.Tunnel, true);
         AddHandler(PointerReleasedEvent, (sender, e) => OnMouseUp(), RoutingStrategies.Tunnel | RoutingStrategies.Bubble, true);
         AddHandler(PointerCaptureLostEvent, (sender, e) => OnMouseUp(), RoutingStrategies.Bubble, true);
@@ -70,6 +72,15 @@ internal abstract class ElectionsPage : UserControl
 
     /// <summary>What stays at the very top and is never made again, such as a search box; empty unless a page fills it.</summary>
     protected ContentControl Tools { get; } = new ContentControl();
+
+    /// <summary>True for a page whose settings can be other ones in later years.</summary>
+    protected bool ChangesWithTime { get; init; }
+
+    /// <summary>The country as the page shows it: with the settings of the year chosen, if they can change.</summary>
+    protected Society? Shown
+    {
+        get { return ChangesWithTime ? Desk.SocietyThen : Desk.Society; }
+    }
 
     /// <summary>The width under which the page scrolls sideways as a whole (a table that cannot be narrower).</summary>
     protected double LeastWidth
@@ -108,7 +119,8 @@ internal abstract class ElectionsPage : UserControl
         shown = MadeFrom();
         string? place = (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control)?.Name;
         Vector offset = scroll.Offset;
-        Society? society = Desk.Society;
+        Society? society = Shown;
+        years.Content = society == null || !ChangesWithTime ? null : Padded(YearsBar.Of(Desk), 4, 0);
         scroll.Content = society == null ? null : Padded(Make(society), 4, 12);
         top.Content = society == null ? null : Padded(MakeTop(society), 4, 0);
         bottom.Content = society == null ? null : Padded(MakeBottom(society), 6, 6);
@@ -123,7 +135,7 @@ internal abstract class ElectionsPage : UserControl
     /// <returns>The country, unless a page needs more.</returns>
     protected virtual object? MadeFrom()
     {
-        return Desk.Society;
+        return ChangesWithTime ? (Desk.Society, Desk.SettingsYear) : Desk.Society;
     }
 
     /// <summary>Makes the content of the page.</summary>

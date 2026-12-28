@@ -37,6 +37,7 @@ internal sealed class ElectionsChanges : ElectionsTraitPage
     public ElectionsChanges(ElectionDesk desk)
         : base(desk)
     {
+        ChangesWithTime = true;
         desk.HistoryChanged += (sender, e) => ShowBecomes();
     }
 
@@ -53,7 +54,7 @@ internal sealed class ElectionsChanges : ElectionsTraitPage
     }
 
     // The trait shown: the one chosen, or else the first one that changes by chance.
-    private Trait? Shown(Society society)
+    private Trait? TraitShown(Society society)
     {
         return society.FindTrait(openTrait) ?? society.Traits.FirstOrDefault(one => one.Change == TraitChange.ByChance) ?? society.Traits.FirstOrDefault();
     }
@@ -67,7 +68,7 @@ internal sealed class ElectionsChanges : ElectionsTraitPage
         top.Children.Add(Heading("How people change", "At each cycle, some people change: a Protestant becomes a Catholic, a farmer becomes a worker. Choose a trait, then say how many people out of 100 pass from each of its values to each other one.\n\n"
             + "Only the people change here. How much they like the parties is set in the page Parties, and what moves the opinion in the page Opinion."));
         WrapPanel buttons = Line();
-        Trait? shown = Shown(society);
+        Trait? shown = TraitShown(society);
         foreach (Trait trait in society.Traits)
         {
             RadioButton button = new RadioButton { Name = "ChangesOf:" + trait.Id, Content = trait.Name, GroupName = "ChangesOf", IsChecked = trait.Id == shown?.Id, Classes = { "tool" }, Margin = new Thickness(0, 2, 4, 2) };
@@ -84,7 +85,7 @@ internal sealed class ElectionsChanges : ElectionsTraitPage
     protected override Control Make(Society society)
     {
         StackPanel page = new StackPanel { Spacing = 6 };
-        if (Shown(society) is not Trait trait)
+        if (TraitShown(society) is not Trait trait)
         {
             page.Children.Add(Remark("There is no trait yet: add one in the page People."));
             return page;
@@ -98,6 +99,13 @@ internal sealed class ElectionsChanges : ElectionsTraitPage
         else if (trait.Change == TraitChange.Ages)
         {
             AddAges(page, trait);
+        }
+
+        if (Desk.SettingsYear != null)
+        {
+            // The growth of the start is in the page People, among what the country is at first.
+            NumberField growth = new NumberField("GrowthThen", society.Growth, -50, 50, value => Desk.ChangeSettings("Change growth", now => now with { Growth = value }), false, 50);
+            page.Children.Add(InTime(Line(Word("The country grows by"), growth, Word("% a year")), "", SettingKeys.Growth));
         }
 
         // The same control is given again: it must first leave the old page.
@@ -138,14 +146,42 @@ internal sealed class ElectionsChanges : ElectionsTraitPage
         if (society.Traits.Count > 1)
         {
             page.Children.Add(VaryLine(society, trait, "Chances", with, _ => false, given, chosen => givenMove = chosen,
-                other => Desk.ChangeTrait(trait.Id, "Change what chances vary with", now => SocietyEditing.MovesVaryingWith(now, other))));
+                other => Desk.Change("Change what chances vary with", now => SocietyEditing.WithMovesVarying(now, trait.Id, other))));
         }
 
         page.Children.Add(Wide(MovesTable(trait, given, cycle)));
+        if (Desk.SettingsYear is double year)
+        {
+            page.Children.Add(Line(SetHere(KeysOfChances(trait, given)), Word("These chances are set in " + NumberField.Write(year))));
+        }
+
         SliderRow pull = new SliderRow("Follow others", 0, 100, 5, value => value + " %") { Value = trait.Pull };
-        Follow(pull, "Change pull of the crowd", (now, value) => now.FindTrait(trait.Id) is Trait fresh ? SocietyEditing.WithTrait(now, fresh with { Pull = value }) : now);
-        page.Children.Add(InfoButton.Beside(new Border { Width = 330, Child = pull }, "0 %: the chances are always the ones of the table. 100 %: people move towards a value in proportion to how many already have it, "
-            + "so a large religion attracts more, and a small one may vanish."));
+        FollowInTime(pull, "Change pull of the crowd", (now, value) => now.FindTrait(trait.Id) is Trait fresh ? SocietyEditing.WithTrait(now, fresh with { Pull = value }) : now);
+        page.Children.Add(InTime(new Border { Width = 330, Child = pull }, "0 %: the chances are always the ones of the table. 100 %: people move towards a value in proportion to how many already have it, "
+            + "so a large religion attracts more, and a small one may vanish.", SettingKeys.OfPull(trait.Id)));
+    }
+
+    // The keys of the chances shown, for the box that says whether they are set in the year chosen.
+    private static List<string> KeysOfChances(Trait trait, string given)
+    {
+        List<string> keys = new List<string>();
+        foreach (TraitValue from in trait.Values)
+        {
+            foreach (TraitValue to in trait.Values)
+            {
+                if (from != to)
+                {
+                    keys.Add(SettingKeys.OfMove(trait.Id, NumberTable.Key(given, from.Id, to.Id)));
+                }
+            }
+        }
+
+        return keys;
+    }
+
+    private void ChangeChance(string traitId, string key, double chance)
+    {
+        Desk.ChangeSettings("Change chances", now => now.FindTrait(traitId) is Trait fresh ? SocietyEditing.WithTrait(now, fresh with { Moves = fresh.Moves.With(key, chance) }) : now);
     }
 
     private Grid MovesTable(Trait trait, string given, string cycle)
@@ -169,8 +205,9 @@ internal sealed class ElectionsChanges : ElectionsTraitPage
                 {
                     string key = NumberTable.Key(given, from.Id, trait.Values[j].Id);
                     stay -= trait.Moves.Of(key);
-                    NumberField box = new NumberField("Move:" + key, trait.Moves.Of(key), 0, 100, chance => Desk.ChangeTrait(trait.Id, "Change chances", now => now with { Moves = now.Moves.With(key, chance) }), false, 60)
+                    NumberField box = new NumberField("Move:" + key, trait.Moves.Of(key), 0, 100, chance => ChangeChance(trait.Id, key, chance), false, 60)
                     {
+                        Opacity = Desk.IsWritten(SettingKeys.OfMove(trait.Id, key)) ? 1 : PaleOpacity,
                         Margin = new Thickness(2), HorizontalAlignment = HorizontalAlignment.Center,
                     };
                     ToolTip.SetTip(box, "Out of 100 people who are " + from.Name + ", how many become " + trait.Values[j].Name + " in " + cycle);
@@ -206,7 +243,7 @@ internal sealed class ElectionsChanges : ElectionsTraitPage
     private void ShowBecomes()
     {
         becomes.Content = null;
-        if (Desk.Society is not Society society || Shown(society) is not Trait trait || Desk.History is not ElectionHistory history
+        if (Desk.Society is not Society society || TraitShown(society) is not Trait trait || Desk.History is not ElectionHistory history
             || new List<TraitTrack>(history.Traits).Find(one => one.TraitId == trait.Id) is not TraitTrack track || track.Shares[0].Count != trait.Values.Count)
         {
             return;  // no history yet, or one from before a value was added: the next one comes in a moment

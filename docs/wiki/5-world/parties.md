@@ -50,6 +50,8 @@ To end a party without anything after it, write a year in **Dissolved in**. **Re
 
 The same boxes as in the page **Parties** of the simulator, for one party: to the right, these people like it.
 
+When the country has [settings that change through the history](elections.md), its years stand above the boxes: choose one to see and change who likes the party then.
+
 ## Results
 
 ![Its results, election after election](../pictures/parties-results.jpg)

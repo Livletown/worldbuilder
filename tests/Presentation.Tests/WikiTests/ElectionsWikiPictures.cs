@@ -59,6 +59,66 @@ public sealed class ElectionsWikiPictures
         window.Close();
     }
 
+    /// <summary>Settings that change through time: a small country, then one with many traits, in both themes.</summary>
+    [AvaloniaFact]
+    public void Pictures_of_the_years_of_settings()
+    {
+        MainWindow window = WikiPictures.OpenWorld();
+        ElectionsWindow elections = Open(window);
+        Society society = ReadySocieties.Make(0, "Valmere", 1900, 2000, 7);
+        string party = society.Parties[0].Id;
+        TraitValue[] faiths = society.Traits.First(one => one.Name == "Religion").Values.ToArray();
+        window.Session!.Editor.Execute(new PutSocietyCommand("Add country", society));
+        elections.Pages.SelectedIndex = 4;
+        Wait(elections);
+        WikiPictures.Save(elections, "elections-no-year");
+        elections.Desk.AddSettingsYear();
+        elections.Desk.ChangeSettings("Change", now => now with { Swings = 2 });
+        elections.Desk.AddSettingsYear();
+        elections.Desk.MoveSettingsYear(1980);
+        elections.Desk.ChangeSettings("Change", now => now with { WearOfPower = 6, Leanings = now.Leanings.With(party + "|" + faiths[0].Id, -2).With(party + "|" + faiths[1].Id, 3) });
+        Wait(elections);
+        WikiPictures.Save(elections, "elections-years");
+        elections.Pages.SelectedIndex = 1;
+        Wait(elections);
+        WikiPictures.Save(elections, "years-changes");
+        elections.Pages.SelectedIndex = 2;
+        Wait(elections);
+        WikiPictures.Save(elections, "elections-years-parties");
+
+        PartiesWindow parties = PartiesWindow.Open(window, window.Session!, party, _ => { });
+        Dispatcher.UIThread.RunJobs();
+        PartiesWikiPictures.Tab(parties, "Supporters");
+        parties.GetVisualDescendants().OfType<RadioButton>().Single(one => one.Name == "SettingsOf:1980").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        WikiPictures.Save(parties, "years-supporters");
+        parties.Close();
+
+        Society many = ManyTraitsPictures.Country();
+        foreach (double year in new[] { 1920.0, 1935, 1950, 1965, 1980, 1990 })
+        {
+            many = DatedEditing.Written(DatedEditing.WithYear(many, year), year, now => now with { Leanings = now.Leanings.With(many.Parties[0].Id + "|" + many.Traits[1].Values[0].Id, 3 - (year / 1000)) });
+        }
+
+        window.Session!.Editor.Execute(new PutSocietyCommand("Add country", many));
+        elections.Desk.Open(many.Id);
+        elections.Desk.ShowSettingsOf(1950);
+        Wait(elections);
+        WikiPictures.Save(elections, "years-many");
+        Application.Current!.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            WikiPictures.Save(elections, "years-many-light");
+        }
+        finally
+        {
+            Application.Current!.RequestedThemeVariant = Worldbuilder.Presentation.Look.UiThemes.CartographerVariant;
+        }
+
+        window.Close();
+    }
+
     /// <summary>Men and women vote, only men can be elected: the two rules, then who was elected.</summary>
     [AvaloniaFact]
     public void Pictures_of_who_can_be_elected()
