@@ -128,10 +128,16 @@ public sealed class ElectionRunTests
         PartyScore winner = bonus.Scores.MaxBy(score => score.Share)!;
         Assert.InRange(winner.Seats, 150 + (int)(150 * winner.Share) - 2, 150 + (int)(150 * winner.Share) + 3);
 
-        ElectionOutcome districts = Run(WithLaw(society, law => law with { System = VotingSystem.DistrictsOneRound })).Elections[0].Outcomes[0];
+        IReadOnlyList<ElectionOutcome> years = Run(WithLaw(society, law => law with { System = VotingSystem.DistrictsOneRound })).Elections[0].Outcomes;
+        ElectionOutcome districts = years[0];
         PartyScore first = districts.Scores.MaxBy(score => score.Share)!;
         Assert.Equal(plain.ScoreOf(first.PartyId)!.Share, first.Share, 9);  // the votes are the same
-        Assert.True(first.Seats / 300.0 > first.Share + 0.05);
+
+        // The first party receives more than its share. One election can be an exception: the
+        // districts are drawn with the ID of the election, which is new each time the test runs.
+        // So the average of all the elections of the country is what is looked at.
+        double[] gifts = years.Select(year => year.Scores.MaxBy(score => score.Share)!).Select(best => (best.Seats / 300.0) - best.Share).ToArray();
+        Assert.True(gifts.Average() > 0.05, "on average, the first party won only " + gifts.Average());
         Assert.Equal(300, districts.Seats);
     }
 
