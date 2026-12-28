@@ -18,7 +18,8 @@ internal static class UndoKeys
     /// <param name="window">The window.</param>
     /// <param name="session">The open map's editing session.</param>
     /// <param name="status">Shows a message in the main window's status line.</param>
-    public static void Listen(Window window, EditingSession session, Action<string> status)
+    /// <param name="undoHere">Takes back a step made in the window that is not on the map yet; gives false when there is none. Null when the window has no such steps.</param>
+    public static void Listen(Window window, EditingSession session, Action<string> status, Func<bool>? undoHere = null)
     {
         ArgumentNullException.ThrowIfNull(window);
         window.KeyDown += (sender, e) =>
@@ -31,6 +32,11 @@ internal static class UndoKeys
 
             e.Handled = true;
             bool redo = e.Key == Key.Y || (e.KeyModifiers & KeyModifiers.Shift) != 0;
+            if (!redo && undoHere != null && undoHere())
+            {
+                return;
+            }
+
             string? name = redo ? session.Editor.Redo() : session.Editor.Undo();
             string nothing = redo ? "Nothing to redo." : "Nothing to undo.";
             status(name == null ? nothing : (redo ? "Redone: " : "Undone: ") + name);

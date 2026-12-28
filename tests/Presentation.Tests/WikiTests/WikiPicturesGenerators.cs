@@ -5,11 +5,15 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Elections;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.ThroneHistories;
 using Worldbuilder.Presentation.Interface;
@@ -35,12 +39,14 @@ public sealed partial class WikiPictures
         GeneratorSteps.Generate(generator);
         Save(generator, "generate-throne");
         SaveParts(generator, "generate-throne", "Events", "Spouses");
+        SaveVote(generator, session);
 
         generator.StartFrom(GeneratorStart.Houses);
         GeneratorSteps.Wait(generator);
         ((HousesMakerPart)generator.Maker).AddWedding();
         GeneratorSteps.Wait(generator);
         SaveParts(generator, "generate-houses", "Houses", "Weddings");
+        SaveDrag(generator);
         generator.ChooseWay(second: true);
         GeneratorSteps.Wait(generator);
         Save(generator, "generate-families");
@@ -61,6 +67,42 @@ public sealed partial class WikiPictures
         GeneratorSteps.Generate(generator);
         Save(generator, "generate-relatives");
         window.Close();
+    }
+
+    // A house being drawn with the mouse, on the empty line under the others.
+    private static void SaveDrag(GeneratePeopleWindow generator)
+    {
+        HousesMakerPart houses = (HousesMakerPart)generator.Maker;
+        double until = houses.PlanNow().Until;
+        Point[] places = new[] { until - 130, until - 100, until - 40 }.Select(year =>
+        {
+            (Point at, Canvas of) = houses.Timeline.PlaceOf(null, year);
+            return of.TranslatePoint(at, generator)!.Value;
+        }).ToArray();
+        generator.MouseDown(places[0], MouseButton.Left);
+        generator.MouseMove(places[1], RawInputModifiers.LeftMouseButton);
+        generator.MouseMove(places[2], RawInputModifiers.LeftMouseButton);
+        Save(generator, "generate-houses-draw");
+        generator.MouseUp(places[2], MouseButton.Left);
+        GeneratorSteps.Wait(generator);
+    }
+
+    // The same throne, given by a vote of the election simulator.
+    private static void SaveVote(GeneratePeopleWindow generator, EditingSession session)
+    {
+        ThroneMakerPart throne = (ThroneMakerPart)generator.Maker;
+        double from = throne.History!.Spans[0].From;
+        Assert.True(session.Editor.Execute(new PutSocietyCommand("Add a country", ReadySocieties.Make(0, "Norland", from - 10, from + 400, 7))).WasDone);
+        foreach (ThroneEventRow row in throne.EventRows)
+        {
+            Button cross = row.GetLogicalDescendants().OfType<Button>().First(button => ToolTip.GetTip(button) as string == "Remove this event");
+            cross.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        }
+
+        throne.AddEvent(ThroneEventKind.Election);
+        throne.EventRows[0].Taker.Choose(ThroneTaker.ElectionWinner, null);
+        GeneratorSteps.Generate(generator);
+        SaveParts(generator, "generate-throne-vote", "Events");
     }
 
     // The example world has almost nobody left to marry: a few people more for the picture.

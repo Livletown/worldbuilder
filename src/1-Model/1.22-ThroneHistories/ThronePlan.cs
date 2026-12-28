@@ -60,4 +60,8 @@ public sealed record ThronePlan(string OfficeId, double From, double Until)
 /// <param name="Plan">What is asked for.</param>
 /// <param name="Settings">The people, their names and the law.</param>
 /// <param name="Seed">The seed: the same one and the same choices give the same history.</param>
-public sealed record ThroneRequest(CharacterBook Book, ThronePlan Plan, LineSettings Settings, long Seed);
+public sealed record ThroneRequest(CharacterBook Book, ThronePlan Plan, LineSettings Settings, long Seed)
+{
+    /// <summary>The countries of the election simulator, for the events that ask for a vote.</summary>
+    public ThroneVotes Votes { get; init; } = ThroneVotes.None;
+}

@@ -20,7 +20,11 @@ public sealed record ThroneSpan(string PersonId, double From, double Until, bool
 /// <param name="Event">The event.</param>
 /// <param name="Worked">False when the people of the map, or the years left, did not allow it.</param>
 /// <param name="Words">What happened, in one or two sentences with the names.</param>
-public sealed record EventOutcome(ThroneEvent Event, bool Worked, string Words);
+public sealed record EventOutcome(ThroneEvent Event, bool Worked, string Words)
+{
+    /// <summary>For an election by a vote: its result.</summary>
+    public VoteResult? Vote { get; init; }
+}
 
 /// <summary>The history of a throne (see the file header).</summary>
 /// <param name="Seed">The seed used.</param>
