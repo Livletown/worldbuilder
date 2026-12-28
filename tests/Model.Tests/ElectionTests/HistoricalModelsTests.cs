@@ -79,4 +79,22 @@ public sealed class HistoricalModelsTests
             }
         }
     }
+
+    /// <summary>Ages found in the laws of the time (sources: docs/steps/version-0.102.1.md).</summary>
+    /// <param name="id">The model.</param>
+    /// <param name="office">The office.</param>
+    /// <param name="toVote">The age to vote.</param>
+    /// <param name="toSit">The age to be elected.</param>
+    [Theory]
+    [InlineData("rome", "Consul", 17, 42)]
+    [InlineData("venice", "Senate", 25, 30)]
+    [InlineData("sweden", "Riksdag", 24, 24)]
+    [InlineData("france-1884", "Senate", 21, 40)]
+    [InlineData("spain-1933", "Congress of Deputies", 23, 23)]
+    public void The_ages_are_those_of_the_sources(string id, string office, int toVote, int toSit)
+    {
+        ModelOffice found = HistoricalModels.Find(id)!.Offices.Single(one => one.Name == office);
+        Assert.Equal(toVote, found.VotingAge);
+        Assert.Equal(toSit, Math.Max(found.VotingAge, found.SittingAge));
+    }
 }

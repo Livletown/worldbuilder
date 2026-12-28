@@ -1,7 +1,8 @@
 // ModelsNineteenth.cs
 //
 // WHAT: the models from 1815 to 1900 (see HistoricalModel.cs). The rules follow the pages
-// named in ReadMore; the shares and the likings are rough estimates.
+// named in ReadMore; the shares and the likings are rough estimates. The sources of
+// the ages are in docs/steps/version-0.102.1.md.
 
 using System.Collections.Generic;
 using Worldbuilder.Model.Elections;
