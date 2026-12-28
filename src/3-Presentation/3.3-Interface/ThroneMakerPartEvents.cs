@@ -175,19 +175,26 @@ internal sealed partial class ThroneMakerPart
             return 0;  // the row then says between which years it must be
         }
 
-        List<double> years = EventsNow().ConvertAll(one => Math.Min(one.TakenFrom, until));  // a republic may have no end
-        years.Add(from);
-        years.Add(until);
-        years.Sort();
+        // Someone rules from the end of an event to the beginning of the next one: the middle of the longest such time.
+        List<ThroneEvent> events = EventsNow();
+        events.Sort((a, b) => a.Year.CompareTo(b.Year));
         double best = from;
         double longest = 0;
-        for (int i = 1; i < years.Count; i++)
+        double ruledFrom = from;
+        foreach (ThroneEvent one in events)
         {
-            if (years[i] - years[i - 1] > longest)
+            if (one.Year - ruledFrom > longest)
             {
-                longest = years[i] - years[i - 1];
-                best = years[i - 1] + Math.Floor(longest / 2);
+                longest = one.Year - ruledFrom;
+                best = ruledFrom + Math.Floor(longest / 2);
             }
+
+            ruledFrom = Math.Max(ruledFrom, one.TakenFrom);  // infinity after a republic without an end
+        }
+
+        if (until - ruledFrom > longest)
+        {
+            best = ruledFrom + Math.Floor((until - ruledFrom) / 2);
         }
 
         return best;
