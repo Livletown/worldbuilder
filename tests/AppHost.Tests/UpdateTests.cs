@@ -159,6 +159,31 @@ public sealed class UpdateTests : IDisposable
         Assert.Equal(3, AppUpdates.InstallerStart(Path.Combine(folder, "setup.exe"), null).ArgumentList.Count);
     }
 
+    [Fact]
+    public void What_changed_since_the_running_version_is_read_from_the_release_page()
+    {
+        // As release.yml writes it: the versions, then the install guide.
+        string page = "## 0.99.0\\n\\n- One\\r\\n- Two\\n\\n## 0.97.0\\n\\n- Three\\n\\n## 0.96.0\\n\\n- Known\\n\\n# Installing\\n\\n- Not a change\\n";
+        AppUpdate update = ReleaseList.FindUpdate(List(Release("0.99.0", "\"body\": \"" + page + "\",")), Installed)!;
+        Assert.Equal(new[] { "0.99.0", "0.97.0" }, update.News.Select(news => news.Version));
+        Assert.Equal(new[] { "One", "Two" }, update.News[0].Changes);
+        Assert.Equal(new[] { "Three" }, update.News[1].Changes);
+        Assert.Empty(ReleaseList.FindUpdate(List(Release("0.99.0")), Installed)!.News);  // a page without the list
+    }
+
+    [Fact]
+    public void The_current_version_says_what_is_new()
+    {
+        string text = File.ReadAllText(Path.Combine(TopFolder(), "docs", "wiki", "8-app", "whats-new.md"));
+        Version current = ThisCopy.Read(AppFolders.Music()).Version;
+        IReadOnlyList<VersionNews> all = NewsText.Read(text, new Version(0, 0, 0), new Version(int.MaxValue, 0, 0));
+        Assert.True(all[0].Version == current.ToString(), "Write what version " + current + " changes at the top of docs/wiki/8-app/whats-new.md.");
+        Assert.All(all, news => Assert.NotEmpty(news.Changes));
+        Assert.All(all.SelectMany(news => news.Changes), change => Assert.DoesNotMatch("[*`<\\[]", change));  // the app shows the words as they are
+        List<Version> order = all.Select(news => Version.Parse(news.Version)).ToList();
+        Assert.Equal(order.Distinct().OrderDescending(), order);
+    }
+
     // WHY: a light update does not carry the music. If the tracks change under
     // the same number, people who update would never get them.
     [Fact]

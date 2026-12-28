@@ -92,7 +92,13 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      # What is new in the ten newest versions (the app shows it before an
+      # update: NewsText.cs, subset 4.4), then the install guide.
+      - name: Write the text of the release page
+        run: |
+          awk '/^## /{n++} n>=1 && n<=10' docs/wiki/8-app/whats-new.md | grep -v '^\[All pages\]' > release-page.md
+          cat docs/INSTALL.md >> release-page.md
       - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           files: dist/*
-          body_path: docs/INSTALL.md
+          body_path: release-page.md

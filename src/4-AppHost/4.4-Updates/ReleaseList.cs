@@ -71,19 +71,20 @@ public static class ReleaseList
             return null;
         }
 
+        IReadOnlyList<VersionNews> news = NewsText.Read(TextOf(release, "body") ?? "", copy.Version, version);
         string start = "Worldbuilder-" + version + "-";
         if (copy.Kind != CopyKind.WindowsInstalled)
         {
             string wanted = copy.Kind == CopyKind.Mac ? start + "macOS-" : start + "Windows-Portable.zip";
             bool isThere = FindFile(release, name => name.StartsWith(wanted, StringComparison.OrdinalIgnoreCase)) != null;
-            return isThere ? new AppUpdate(version.ToString(), page!, null) : null;
+            return isThere ? new AppUpdate(version.ToString(), page!, null, news) : null;
         }
 
         // The light installer when this copy already has the same music (make-windows.ps1 names it), else the whole one.
         string light = start + "Windows-Update-Music" + copy.MusicNumber + ".exe";
         AppUpdateFile? file = copy.MusicNumber == null ? null : FindFile(release, name => name.Equals(light, StringComparison.OrdinalIgnoreCase));
         file ??= FindFile(release, name => name.Equals(start + "Windows-Setup.exe", StringComparison.OrdinalIgnoreCase));
-        return file == null ? null : new AppUpdate(version.ToString(), page!, file);
+        return file == null ? null : new AppUpdate(version.ToString(), page!, file, news);
     }
 
     // The first file of a version whose name fits and that is complete, with its fingerprint; or null.
@@ -112,9 +113,7 @@ public static class ReleaseList
     // "v0.96.0" gives 0.96.0; anything else gives null.
     private static Version? VersionOf(string? tag)
     {
-        return tag != null && tag.StartsWith('v') && Version.TryParse(tag.Substring(1), out Version? version) && version.Build >= 0 && version.Revision < 0
-            ? version
-            : null;
+        return tag != null && tag.StartsWith('v') ? NewsText.VersionOf(tag.Substring(1)) : null;
     }
 
     private static bool IsOfProject(string? address)

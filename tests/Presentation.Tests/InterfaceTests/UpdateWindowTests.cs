@@ -208,6 +208,25 @@ public sealed class UpdateWindowTests
     }
 
     [AvaloniaFact]
+    public void What_is_new_is_listed_and_hidden_when_it_is_not_known()
+    {
+        MainWindow window = OpenWindow();
+        Look(window);
+        UpdateWindow opened = ToolWindows.FindOpen<UpdateWindow>(window, w => true)!;
+        ScrollViewer list = opened.GetLogicalDescendants().OfType<ScrollViewer>().First();
+        Assert.True(list.IsVisible);
+        string words = string.Join("|", list.GetLogicalDescendants().OfType<TextBlock>().Select(text => text.Text));
+        Assert.Contains("New in 0.999.0", words);
+        Assert.Contains("Dates can be dragged along the timeline", words);
+        Assert.Contains("New in 0.998.0", words);
+
+        updates.Answer = PretendUpdates.Newer with { News = Array.Empty<VersionNews>() };
+        Look(window);
+        Assert.False(list.IsVisible);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void The_newest_version_says_so()
     {
         updates.Answer = null;

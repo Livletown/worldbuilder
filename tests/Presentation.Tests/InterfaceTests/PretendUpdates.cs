@@ -17,7 +17,12 @@ public sealed class PretendUpdates : IAppUpdates
 {
     /// <summary>A version that this copy can install.</summary>
     public static readonly AppUpdate Newer = new AppUpdate("0.999.0", "https://github.com/Livletown/worldbuilder/releases/tag/v0.999.0",
-        new AppUpdateFile("Worldbuilder-0.999.0-Windows-Update-Music1.exe", "https://example.org/a.exe", 57671680, new string('a', 64)));
+        new AppUpdateFile("Worldbuilder-0.999.0-Windows-Update-Music1.exe", "https://example.org/a.exe", 57671680, new string('a', 64)),
+        new[]
+        {
+            new VersionNews("0.999.0", new[] { "Rivers can be given a width at each of their points", "Dates can be dragged along the timeline" }),
+            new VersionNews("0.998.0", new[] { "Maps with more than ten thousand provinces open twice as fast" }),
+        });
 
     /// <summary>What LookAsync answers.</summary>
     public AppUpdate? Answer { get; set; } = Newer;
