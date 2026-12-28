@@ -42,6 +42,8 @@ Added since the pause:
       election in the chart (0.90.0).
 - [ ] World > Elections, 0.94.0: the lists of a block (trait, values) open under their
       field and close by a click elsewhere; a block is still dragged after that.
+- [ ] World > Elections, 0.95.0: the wheel (and the trackpad with two fingers) over the chart
+      shows fewer years, dragging moves it, and a click still chooses an election.
 - [ ] The same country gives the same elections on Windows and Mac: `SameHistoryTests`
       passes (0.90.0).
 - [ ] World > Generate people... > Houses: draw a house, its ends, a branch and a wedding

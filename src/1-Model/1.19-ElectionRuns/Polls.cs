@@ -29,14 +29,15 @@ internal static class Polls
     public static List<Poll> Of(Society society, string electionId, int cycle, IReadOnlyList<double> opinion)
     {
         List<Poll> polls = new List<Poll>();
+        PartyLuck slantLuck = new PartyLuck(society, "slant" + electionId);
         for (int institute = 0; institute < Math.Min(society.Institutes, MostInstitutes); institute++)
         {
-            Luck slant = Luck.For(society.Seed, "slant" + electionId, institute);
+            double[] slants = slantLuck.Bells(Luck.For(society.Seed, "slant" + electionId, institute), institute);
             double[] reached = new double[opinion.Count];
             double sum = 0;
             for (int p = 0; p < reached.Length; p++)
             {
-                double error = society.PollSlant / 100 * slant.Bell();
+                double error = society.PollSlant / 100 * slants[p];
                 reached[p] = opinion[p] <= 0 ? 0 : Math.Max(0.001, opinion[p] + error);
                 sum += reached[p];
             }

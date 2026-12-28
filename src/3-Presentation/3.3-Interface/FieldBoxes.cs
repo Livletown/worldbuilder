@@ -37,6 +37,9 @@ internal class TextField : TextBox
         VerticalContentAlignment = VerticalAlignment.Center;
     }
 
+    /// <summary>True when an empty box means "none"; otherwise what was there before comes back.</summary>
+    public bool MayBeEmpty { get; init; }
+
     /// <summary>It looks like any other text box.</summary>
     protected override Type StyleKeyOverride => typeof(TextBox);
 
@@ -45,7 +48,7 @@ internal class TextField : TextBox
     /// <returns>The text to keep.</returns>
     protected virtual string? Checked(string typed)
     {
-        return typed.Length == 0 ? null : typed;
+        return typed.Length == 0 && !MayBeEmpty ? null : typed;
     }
 
     /// <inheritdoc/>

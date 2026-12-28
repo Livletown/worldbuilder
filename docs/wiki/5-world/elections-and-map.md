@@ -10,15 +10,32 @@ The [election simulator](elections.md) works alone. This page is about what goes
 2. Choose the state, at the date shown on the map.
 3. **People counted by**: the attribute that says how many people live in a province. Without one, every province counts for the same.
 4. Tick **What makes its people different**: culture, religion, region...
-5. **Create the country**.
+5. **What they elect**: tick the offices of the state that are elected. **New office** adds one to the state, such as a parliament of 100 seats.
+6. **Create the country**.
 
 The people get the shares that the provinces have. Each large people of the first trait gets a party of its own. All of it can be changed.
 
 The country is read once: when provinces change hands later, its people stay as they were.
 
-## Link an election to an office
+## Elections and offices
 
-In the page **Elections**, **Office on the map** ties an election to an [office](offices.md) of the state. The election then has as many seats as that office. Two elections of one country cannot fill the same office. When there is no such office yet, **Create it** adds one to the state.
+An election fills an [office](offices.md) of the state: the same Parliament is an office in the window of offices, and an election in the simulator. The office gives the election its name and its number of seats; change them in one window, and the other follows.
+
+![The election of an office of the state](../pictures/elections-offices.jpg)
+
+First, **State on the map**, at the top of the window, must say which state the country is. Then **+ Add an election**, in the page **Elections**, lists:
+
+| Choice | What it does |
+|---|---|
+| The offices of the state | An election for an office you already have |
+| **New assembly**, **New president** | Adds the office to the state, with its election |
+| **Without an office** | An election that stays in this window |
+
+**Holders...** opens the office: who has held it.
+
+An election without an office works too, but nobody can hold it on the map. The page says so in red, and **Create the office** adds it. When several are missing, **Create the offices** adds them all. **Office on the map** ties an election to an office that exists. Only one election of a country can fill an office: choosing it for another election takes it from the first.
+
+From the other side: in the window of [offices](offices.md), **Make it elected...** gives an office an election, and **Elections...** opens the one it has.
 
 ## Put the results on the map
 

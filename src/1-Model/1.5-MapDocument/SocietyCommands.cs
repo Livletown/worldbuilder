@@ -1,14 +1,16 @@
 // SocietyCommands.cs
 //
-// WHAT: the two commands of the election simulator: put a country (new, or
-// changed in any way), and remove one.
+// WHAT: the commands of the election simulator: put a country (new, or changed
+// in any way), put several at once (parties of several countries are changed
+// together in the Parties window), and remove one.
 //
-// WHY ONLY TWO: a country is one small object that never changes in place
+// WHY SO FEW: a country is one small object that never changes in place
 // (subset 1.18). Every edit of the window makes a changed copy with
 // SocietyEditing, and puts it back whole under a name that says what the edit
 // was. One command for each of the forty possible edits would only repeat this.
 
 using System;
+using System.Collections.Generic;
 using Worldbuilder.Model.Elections;
 
 namespace Worldbuilder.Model.MapDocument;
@@ -65,5 +67,39 @@ public sealed class RemoveSocietyCommand : ISocietyCommand
     {
         ArgumentNullException.ThrowIfNull(societies);
         return societies.Find(societyId) == null ? societies : societies.Without(societyId);
+    }
+}
+
+/// <summary>Changes several countries at once, or adds them: parties pasted, tagged or removed in more than one.</summary>
+public sealed class PutSocietiesCommand : ISocietyCommand
+{
+    private readonly List<Society> changed;
+
+    /// <summary>Prepares the command.</summary>
+    /// <param name="name">What was done, for the undo list. Example: "Remove 3 parties".</param>
+    /// <param name="changed">The countries as they must be now (the list is copied).</param>
+    public PutSocietiesCommand(string name, IEnumerable<Society> changed)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        Name = name;
+        this.changed = new List<Society>(changed);
+    }
+
+    /// <inheritdoc/>
+    public string Name { get; }
+
+    /// <inheritdoc/>
+    public SocietyBook Apply(SocietyBook societies)
+    {
+        ArgumentNullException.ThrowIfNull(societies);
+        foreach (Society society in changed)
+        {
+            if (!ReferenceEquals(societies.Find(society.Id), society))
+            {
+                societies = societies.With(society);
+            }
+        }
+
+        return societies;
     }
 }

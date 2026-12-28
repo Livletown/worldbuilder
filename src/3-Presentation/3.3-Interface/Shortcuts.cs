@@ -111,6 +111,8 @@ public static class Shortcuts
         new ShortcutCommand("Dynasties", Windows, "Dynasties", "F6", WhileTyping: true),
         new ShortcutCommand("FamilyTree", Windows, "Family tree", "F7", WhileTyping: true),
         new ShortcutCommand("GeneratePeople", Windows, "Generate people", "Shift+F7", WhileTyping: true),
+        new ShortcutCommand("Elections", Windows, "Elections", "F9", WhileTyping: true),
+        new ShortcutCommand("Parties", Windows, "Parties", "Shift+F9", WhileTyping: true),
         new ShortcutCommand("Music", Windows, "Play music", "F8", WhileTyping: true),
         new ShortcutCommand("FullScreen", Windows, "Full screen", "F11", WhileTyping: true),
         new ShortcutCommand("SidePanels", Windows, "Toolbox and side panel", "F12", WhileTyping: true),

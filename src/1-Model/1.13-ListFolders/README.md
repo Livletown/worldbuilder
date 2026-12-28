@@ -1,6 +1,6 @@
 # 1.13 List folders
 
-**What it does.** The folders the user makes in the lists of objects (format 1.30): characters, lineages, states, groups, attributes and, since 0.59.0, functions, leagues and dates. `ListFolder` is one folder (a name, the list it belongs to, the folder it lies in, hidden or not); `FolderBook` holds every folder of a map and says which object lies in which folder; `FolderLists` gives each list its key ("characters", "lineages"...).
+**What it does.** The folders the user makes in the lists of objects (format 1.30): characters, lineages, states, groups, attributes and, since 0.59.0, functions, leagues and dates (since 0.95.0 also parties). `ListFolder` is one folder (a name, the list it belongs to, the folder it lies in, hidden or not); `FolderBook` holds every folder of a map and says which object lies in which folder; `FolderLists` gives each list its key ("characters", "lineages"...).
 
 **What it may use / must not do.** May use 1.1 Geometry, only for `ExtraFields` (fields written by a newer app, kept unchanged). Knows nothing about what the objects are: it only stores their IDs. Never changed in place: every change gives a new book, so undo keeps the old one (the commands are in `FolderCommands.cs`, subset 1.5).
 

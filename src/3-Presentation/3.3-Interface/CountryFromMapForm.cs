@@ -1,8 +1,8 @@
 // CountryFromMapForm.cs (subset 3.3 Interface)
 //
 // WHAT: the form "From a state of the map" of the Elections window: which state,
-// what tells its people apart (its cultures, religions, regions...), and what
-// counts them. The country is then made by subset 1.20 (CountryFromMap.cs).
+// what tells its people apart (its cultures, religions, regions...), what counts
+// them, and which of its offices they elect (CountryOfficesPart.cs). The country is then made by subset 1.20 (CountryFromMap.cs).
 
 using System;
 using System.Collections.Generic;
@@ -19,10 +19,6 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>Asks what to make a country from (see the file header).</summary>
 internal sealed class CountryFromMapForm : UserControl
 {
-    private const int UsualTicks = 2;
-    private const double UsualYears = 100;
-    private static readonly string[] WordsAboutPeople = { "cultur", "relig", "faith", "ethni", "langu", "people", "class", "caste", "species", "race" };
-
     private readonly ElectionDesk desk;
     private readonly List<PoliticalState> states;
     private readonly ComboBox stateBox = new ComboBox { Name = "FromState", MinWidth = 220, MinHeight = 28 };
@@ -30,6 +26,8 @@ internal sealed class CountryFromMapForm : UserControl
     private readonly StackPanel ticks = new StackPanel { Spacing = 2 };
     private readonly TextBlock provincesText = new TextBlock { FontSize = 12, Opacity = 0.8, TextWrapping = TextWrapping.Wrap };
     private readonly Button create = new Button { Name = "FromCreate", Content = "Create the country" };
+    private readonly CountryOfficesPart offices = new CountryOfficesPart();
+    private readonly string? alsoElected;
     private readonly List<AttributeDefinition> numbers;
     private List<TraitSource> sources = new List<TraitSource>();
 
@@ -38,22 +36,25 @@ internal sealed class CountryFromMapForm : UserControl
     /// <param name="states">The states of the map.</param>
     /// <param name="made">Called with the new country.</param>
     /// <param name="cancelled">Called when the user gives up.</param>
-    public CountryFromMapForm(ElectionDesk desk, List<PoliticalState> states, Action<Society> made, Action cancelled)
+    /// <param name="officeId">An office to elect: its state is then chosen; null for the largest state.</param>
+    public CountryFromMapForm(ElectionDesk desk, List<PoliticalState> states, Action<Society, bool> made, Action cancelled, string? officeId = null)
     {
         this.desk = desk;
+        alsoElected = officeId;
         this.states = states;
-        numbers = new List<AttributeDefinition>(desk.Editor.Attributes.Attributes).FindAll(one => one.Kind == AttributeKind.Number);
+        (numbers, int people) = UsualCountry.Numbers(desk.Editor.Attributes);
         stateBox.ItemsSource = states.ConvertAll(state => state.Name);
         List<string> counts = new List<string> { "every province the same" };
         counts.AddRange(numbers.ConvertAll(one => one.Name));
         peopleBox.ItemsSource = counts;
-        peopleBox.SelectedIndex = 1 + numbers.FindIndex(one => one.Name.Contains("opulation", StringComparison.Ordinal));
+        peopleBox.SelectedIndex = 1 + people;
         stateBox.SelectionChanged += (sender, e) => ShowState();
-        create.Click += (sender, e) => made(Make());
+        create.Click += (sender, e) => made(Make(), offices.ElectsSomething);
         Button cancel = new Button { Content = "Cancel" };
         cancel.Click += (sender, e) => cancelled();
-        Content = MakeContent(cancel);
-        stateBox.SelectedIndex = LargestState();
+        Content = new ScrollViewer { Content = MakeContent(cancel) };
+        int ofOffice = states.FindIndex(state => state.Id == desk.Editor.Characters.FindFunction(officeId)?.StateId);
+        stateBox.SelectedIndex = ofOffice >= 0 ? ofOffice : LargestState();
     }
 
     private StackPanel MakeContent(Button cancel)
@@ -67,6 +68,9 @@ internal sealed class CountryFromMapForm : UserControl
             "Each tick becomes a trait of the people, with its shares worked out from the provinces. The first one ticked matters most: each of its largest peoples gets a party of its own, and the shares of the other traits are counted inside each of them.\n\nAn age is always added, so that children do not vote."));
         content.Children.Add(ticks);
         content.Children.Add(InfoButton.Beside(Row("People counted by", peopleBox), "A number of the provinces that says how many people live there. Without one, every province counts for the same."));
+        content.Children.Add(InfoButton.Beside(new TextBlock { Text = "What they elect", Classes = { "heading" } },
+            "Each tick makes an election for that office of the state, with its name and its seats. The elected people can then hold it on the map.\n\nA new office is added to the state with the country."));
+        content.Children.Add(offices);
         StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0) };
         buttons.Children.Add(create);
         buttons.Children.Add(cancel);
@@ -111,12 +115,9 @@ internal sealed class CountryFromMapForm : UserControl
         }
 
         AttributeBook book = desk.Editor.Attributes;
+        offices.Show(desk.Editor.Characters, states[stateBox.SelectedIndex].Id, alsoElected);
         List<string> provinces = StateOnMap.ProvincesOf(book, states[stateBox.SelectedIndex].Id);
-        sources = StateOnMap.Sources(book, provinces);
-        List<TraitSource> aboutPeople = sources.FindAll(IsAboutPeople);
-        sources.RemoveAll(aboutPeople.Contains);
-        sources.InsertRange(0, aboutPeople);
-        int ticked = aboutPeople.Count == 0 ? UsualTicks : Math.Min(UsualTicks, aboutPeople.Count);
+        (sources, int ticked) = UsualCountry.Sources(book, provinces);
         foreach (TraitSource source in sources)
         {
             ticks.Children.Add(new CheckBox { Content = source.Name, IsChecked = ticks.Children.Count < ticked });
@@ -129,12 +130,6 @@ internal sealed class CountryFromMapForm : UserControl
 
         provincesText.Text = provinces.Count == 0 ? "It has no province at the date shown on the map." : provinces.Count + (provinces.Count == 1 ? " province" : " provinces") + " at the date shown on the map";
         create.IsEnabled = provinces.Count > 0;
-    }
-
-    // Only a first guess at what matters, from the name: the culture of a province says more about its votes than its terrain.
-    private static bool IsAboutPeople(TraitSource source)
-    {
-        return Array.Exists(WordsAboutPeople, word => source.Name.Contains(word, StringComparison.OrdinalIgnoreCase));
     }
 
     private Society Make()
@@ -150,8 +145,8 @@ internal sealed class CountryFromMapForm : UserControl
         }
 
         string? peopleId = peopleBox.SelectedIndex <= 0 ? null : numbers[peopleBox.SelectedIndex - 1].Id;
-        double start = Math.Round(desk.Editor.Timed.Timeline.Find(desk.Editor.ShownDateId)?.Order ?? 1900);
-        CountryChoice choice = new CountryChoice(state.Id, state.Name, chosen, peopleId, start, start + UsualYears, Random.Shared.Next(1, int.MaxValue));
-        return CountryFromMap.Make(desk.Editor.Attributes, desk.Editor.Characters, choice);
+        double start = UsualCountry.Start(desk.Editor);
+        CountryChoice choice = new CountryChoice(state.Id, state.Name, chosen, peopleId, start, start + UsualCountry.Years, Random.Shared.Next(1, int.MaxValue));
+        return CountryFromMap.Make(desk.Editor.Attributes, desk.Editor.Characters, offices.In(choice));
     }
 }

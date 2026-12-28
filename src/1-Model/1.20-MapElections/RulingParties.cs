@@ -37,7 +37,6 @@ internal static class RulingParties
             return book;
         }
 
-        HashSet<string> ours = new HashSet<string>(new List<Party>(society.Parties).ConvertAll(party => party.Id), StringComparer.Ordinal);
         List<StateValue> values = new List<StateValue>(book.StateValues).FindAll(value => value.StateId != society.StateId || value.AttributeId != AttributeId);
         string? ruling = null;
         int changes = 0;
@@ -56,11 +55,12 @@ internal static class RulingParties
             return book;
         }
 
-        // The choices: the parties of this country as they are now, and those other states still use.
+        // The choices: the parties of this country's elections as they are now, and those other states still use.
         AttributeDefinition? old = book.FindStateAttribute(AttributeId);
+        List<CategoryChoice> parties = PutResultsCommand.PartyChoices(history, choice);
         List<CategoryChoice> choices = old == null ? new List<CategoryChoice>() : new List<CategoryChoice>(old.Choices)
-            .FindAll(one => !ours.Contains(one.Id) && values.Exists(value => value.AttributeId == AttributeId && value.Value.ChoiceId == one.Id));
-        choices.AddRange(PutResultsCommand.PartyChoices(society));
+            .FindAll(one => !parties.Exists(party => party.Id == one.Id) && values.Exists(value => value.AttributeId == AttributeId && value.Value.ChoiceId == one.Id));
+        choices.AddRange(parties);
         List<AttributeDefinition> attributes = new List<AttributeDefinition>(book.StateAttributes);
         if (old == null)
         {

@@ -1,6 +1,6 @@
 # Lists
 
-Characters, dynasties, states, groups, attributes, offices, leagues, dates and name lists: all their lists work in the same way.
+Characters, dynasties, states, groups, attributes, offices, parties, leagues, dates and name lists: all their lists work in the same way.
 
 ## Find
 

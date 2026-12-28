@@ -198,7 +198,7 @@ internal static partial class AttributesJson
         }
     }
 
-    private static void WriteTextList(Utf8JsonWriter writer, string name, IReadOnlyList<string> texts)
+    internal static void WriteTextList(Utf8JsonWriter writer, string name, IReadOnlyList<string> texts)
     {
         writer.WriteStartArray(name);
         foreach (string text in texts)

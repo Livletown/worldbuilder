@@ -28,6 +28,7 @@ internal sealed class Districts
     private readonly Society society;
     private readonly OfficeElection election;
     private readonly Ballot ballot;
+    private readonly PartyLuck luck;
     private readonly Dictionary<(int Region, int First, int Second), double> duels = new Dictionary<(int, int, int), double>();
 
     /// <summary>Prepares the count.</summary>
@@ -39,6 +40,7 @@ internal sealed class Districts
         this.society = society;
         this.election = election;
         this.ballot = ballot;
+        luck = new PartyLuck(society, "district" + election.Id);
     }
 
     /// <summary>The seats of each party in one region.</summary>
@@ -52,13 +54,13 @@ internal sealed class Districts
         int[] won = new int[parties];
         for (int district = 0; district < seats; district++)
         {
-            Luck luck = Luck.For(society.Seed, "district" + election.Id, region, district);
+            double[] differences = luck.Bells(Luck.For(society.Seed, "district" + election.Id, region, district), region, district);
             double[] strength = new double[parties];
             double[] votes = new double[parties];
             double sum = 0;
             for (int p = 0; p < parties; p++)
             {
-                strength[p] = PlainNumbers.Exp(society.LocalDifferences * DifferencePerLevel * luck.Bell());
+                strength[p] = PlainNumbers.Exp(society.LocalDifferences * DifferencePerLevel * differences[p]);
                 votes[p] = ballot.VotesOfRegion[region][p] * strength[p];
                 sum += votes[p];
             }

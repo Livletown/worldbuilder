@@ -63,6 +63,6 @@ Format 1.30 (folders of the lists, 0.58.0): `MapEditor.Folders` (`MapEditorFolde
 
 0.82.0 (next holder, no format change): `AppointHoldersCommand` gives an office to one or several holders, with the new people made up for it (`NextHolder`, 1.10), in one undo step.
 
-**Format 1.37** (0.90.0, elections): `MapEditor` keeps the countries of the election simulator (`SocietyBook`, 1.18), changed by `PutSocietyCommand` and `RemoveSocietyCommand`; the results are never saved, since the same settings always give the same history. `IWorldCommand` is a command that changes the values of provinces, the characters and the timeline together, in one undo step (`WorldParts`); the first one is `PutResultsCommand` (1.20).
+**Format 1.37** (0.90.0, elections): `MapEditor` keeps the countries of the election simulator (`SocietyBook`, 1.18), changed by `PutSocietyCommand` and `RemoveSocietyCommand`; the results are never saved, since the same settings always give the same history. `PutSocietiesCommand` changes several at once (0.95.0). `IWorldCommand` is a command that changes the values of provinces, the characters, the timeline and the countries together, in one undo step (`WorldParts`); the first one is `PutResultsCommand` (1.20).
 
 0.92.0 (format 1.39): `ClaimCommands.cs` adds, changes and removes claims on offices; `AddGeneratedPeopleCommand` adds all that a generator made (people, dynasties, reigns, claims) in one undo step; `JoinLineageCommand` takes several people.

@@ -1,4 +1,4 @@
-# Worldbuilder map file format, version 1.39
+# Worldbuilder map file format, version 1.40
 
 A map is a JSON text, readable in any text editor (design decision 8). It is
 kept in one of three kinds of files (section 5): alone in a `.map.json` file,
@@ -831,7 +831,7 @@ owner's request). They only arrange the lists: the map does not change.
   "traits": [ { "id": "tr-1", "name": "Work", "change": "byChance",
       "values": [ { "id": "tv-1", "name": "Workers", "colour": "#3a7bd5" }, { "id": "tv-2", "name": "Owners", "colour": "#d5533a" } ],
       "starts": { "|tv-1": 80, "|tv-2": 20 }, "moves": { "|tv-1|tv-2": 0.5 }, "pull": 30 } ],
-  "parties": [ { "id": "pa-1", "name": "Greens", "colour": "#2e7d32", "from": 1970 } ],
+  "parties": [ { "id": "pa-1", "name": "Green Party", "shortName": "GP", "colour": "#2e7d32", "from": 1970 } ],
   "leanings": { "pa-1|": -0.5, "pa-1|tv-1": 1, "turnout|tv-2": 0.5 },
   "turnout": 70, "swings": 3, "surprises": 3, "wearOfPower": 3, "localDifferences": 4,
   "events": [ { "id": "ev-1", "year": 1986, "name": "Oil spill", "party": "pa-1", "strength": 2, "onlyTrait": "tr-1", "onlyValue": "tv-1" } ],
@@ -856,6 +856,12 @@ takes the usual value, shown above for the plain numbers of a country.
   (0 to 100): how much people follow the crowd when they move. `attribute`
   (optional): the attribute of the provinces the trait was taken from; its
   values then have the IDs of that attribute's choices or groups.
+- `shortName` (since 1.40, optional, in a party): its abbreviation, shown where
+  there is little room; `name` is the long name. Also optional in a party since
+  1.40: `replaces` (the IDs of the parties it comes from; they may be gone),
+  `tags`, `notes`, and `luckOf` (the party of another country whose luck it has:
+  the parties of a copied country live the same history). The parties can have
+  folders: the list `parties` of `listFolders`.
 - `leanings`, from -3 to 3, under `"party|value"`; an empty value is
   everybody, and `turnout` in the place of the party is the wish to vote.
 - A law without `from` holds from the start. `system`: `proportional`,
@@ -866,7 +872,8 @@ takes the usual value, shown above for the plain numbers of a country.
 - `whoVotes`: a group, `{ "all": [...] }`, `{ "any": [...] }` or
   `{ "none": [...] }`, of blocks: other groups, or
   `{ "trait": ..., "is": [values] }` and `{ "trait": ..., "isNot": [values] }`.
-- `rules`: which rules of simulation the history follows, always 1 today. A
+- `rules`: which rules of simulation the history follows: 1, or 2 for the
+  countries made since 0.95.0. A
   later app that simulates differently will write another number, so that an
   old history never changes silently.
 - Unknown fields are kept everywhere except inside the blocks of `whoVotes`.
@@ -930,7 +937,7 @@ layer was never used.
 - **Major** version (1.x to 2.0): old apps refuse the file with a message
   naming the version needed. Newer apps upgrade old files step by step
   (1 to 2, then 2 to 3...) with one small, tested migration per step.
-- An app always saves in its own version (today `1.39`), even after opening
+- An app always saves in its own version (today `1.40`), even after opening
   a newer minor file; the newer fields are kept.
 - History: 1.0 (step 1); 1.1 (step 6) adds the optional `background`. A 1.0
   app keeps `background` as an unknown field. 1.2 (step 7) adds the optional
@@ -1044,11 +1051,17 @@ layer was never used.
   fields, unchanged, and shows no numbers.
   1.39 (0.92.0) adds the optional list `claims`; an older app keeps it as an
   unknown field, unchanged, and shows no claimants.
+  1.40 (0.95.0) adds the optional `shortName`, `replaces`, `tags`, `notes` and
+  `luckOf` of a party of `societies`; an older app keeps them as unknown fields,
+  unchanged, and shows the long name. It also brings `rules` 2 for new countries
+  (each party has its own luck): an older app keeps such a country whole and
+  unchanged, but does not show it. Countries with `rules` 1 keep them, and their
+  history.
 
 **Old files always open (the project owner's rule, step 12).** Every file
 made by an older app version must open in every newer one. One stored file
 per format version (`tests/Storage.Tests/TestFiles/old-versions/`, 1.0 to
-1.39) is opened by the tests on every change (`OldFileTests.cs`). When a
+1.40) is opened by the tests on every change (`OldFileTests.cs`). When a
 feature is removed or changed, the project owner chooses each time:
 - CONVERT its old data to the new feature: a migration (code in
   `src/2-Storage/2.3-OldFileUpgrades/`, the only place for code that exists

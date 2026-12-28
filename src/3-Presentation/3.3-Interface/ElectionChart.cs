@@ -3,7 +3,8 @@
 // WHAT: the chart of the Elections window: one line for each party (or each value
 // of a trait) over the years, published polls as pale dots, elections as upright
 // lines to click on, and the events the user wrote as small triangles. Pointing at a year shows
-// its numbers in a small card (ElectionChartWords.cs). What to draw is given by ElectionChartContent.cs.
+// its numbers in a small card (ElectionChartWords.cs), and the wheel of the mouse
+// zooms on some years (ElectionChartZoom.cs). What to draw is given by ElectionChartContent.cs.
 //
 // WHY THE NAMES STAND AT THE END OF THE LINES: a separate legend makes the eye
 // travel; here each name is where its line ends, and never on another one.
@@ -40,9 +41,11 @@ internal sealed partial class ElectionChart : Control
         MinHeight = 180;
         ClipToBounds = true;
         ActualThemeVariantChanged += (sender, e) => InvalidateVisual();  // its colours are read while painting
-        PointerMoved += (sender, e) => Point(CycleAt(e.GetPosition(this)));
+        PointerMoved += OnMoved;
         PointerExited += (sender, e) => Point(-1);
         PointerPressed += OnPressed;
+        PointerReleased += OnReleased;
+        PointerWheelChanged += OnWheel;
     }
 
     /// <summary>Raised with the cycle of the election nearest to a click.</summary>
@@ -59,6 +62,7 @@ internal sealed partial class ElectionChart : Control
     /// <param name="electionCycle">The cycle of the election shown under the chart, or -1.</param>
     public void Show(ElectionChartContent newContent, int electionCycle)
     {
+        KeepZoom(content, newContent);  // ElectionChartZoom.cs
         content = newContent;
         selected = electionCycle;
         InvalidateVisual();
@@ -66,10 +70,15 @@ internal sealed partial class ElectionChart : Control
 
     /// <summary>Where a cycle is, from the left (tests click there).</summary>
     /// <param name="cycle">The cycle.</param>
-    /// <returns>The distance in pixels.</returns>
-    internal double PlaceOf(int cycle)
+    /// <returns>The distance in pixels; outside the chart for a year that is not shown.</returns>
+    internal double PlaceOf(double cycle)
     {
-        return LeftRoom + ((Bounds.Width - LeftRoom - RightRoom) * cycle / Math.Max(1, content.LastCycle));
+        return LeftRoom + (PlotWidth * (cycle - firstShown) / Math.Max(1, lastShown - firstShown));
+    }
+
+    private double PlotWidth
+    {
+        get { return Bounds.Width - LeftRoom - RightRoom; }
     }
 
     /// <inheritdoc/>
@@ -83,11 +92,16 @@ internal sealed partial class ElectionChart : Control
         }
 
         DrawGrid(context);
-        DrawElections(context);
-        DrawDots(context);
-        foreach (ChartLine line in content.Lines)
+        using (context.PushClip(new Rect(LeftRoom - 5, 0, Math.Max(0, PlotWidth + 10), Bounds.Height)))  // the years that are not shown stay out
         {
-            DrawLine(context, line);
+            DrawElections(context);
+            DrawDots(context);
+            foreach (ChartLine line in content.Lines)
+            {
+                DrawLine(context, line);
+            }
+
+            DrawEndedNames(context);
         }
 
         DrawNames(context);
@@ -120,11 +134,12 @@ internal sealed partial class ElectionChart : Control
         }
 
         // A year about every 70 pixels, always a round number.
-        double years = content.YearOf(content.LastCycle) - content.YearOf(0);
-        double step = RoundStep(years * 70 / Math.Max(1, Bounds.Width - LeftRoom - RightRoom));
-        for (double year = Math.Ceiling(content.YearOf(0) / step) * step; year <= content.YearOf(content.LastCycle); year += step)
+        double first = content.YearOf(firstShown);
+        double years = content.YearOf(lastShown) - first;
+        double step = RoundStep(years * 70 / Math.Max(1, PlotWidth));
+        for (double year = Math.Ceiling(first / step) * step; year <= first + years; year += step)
         {
-            double x = LeftRoom + ((Bounds.Width - LeftRoom - RightRoom) * (year - content.YearOf(0)) / Math.Max(0.000001, years));
+            double x = LeftRoom + (PlotWidth * (year - first) / Math.Max(0.000001, years));
             FormattedText text = Words(NumberField.Write(year), soft);
             context.DrawText(text, new Point(x - (text.Width / 2), Bounds.Height - BottomRoom + 6));
         }
@@ -230,9 +245,8 @@ internal sealed partial class ElectionChart : Control
 
     private int CycleAt(Point at)
     {
-        double width = Bounds.Width - LeftRoom - RightRoom;
-        bool outside = content.Lines.Count == 0 || at.X < LeftRoom - 6 || at.X > LeftRoom + width + 6;
-        return outside ? -1 : Math.Clamp((int)Math.Round((at.X - LeftRoom) / width * content.LastCycle), 0, content.LastCycle);
+        bool outside = content.Lines.Count == 0 || at.X < LeftRoom - 6 || at.X > LeftRoom + PlotWidth + 6;
+        return outside ? -1 : Math.Clamp((int)Math.Round(firstShown + ((at.X - LeftRoom) / PlotWidth * (lastShown - firstShown))), firstShown, lastShown);
     }
 
     private void Point(int cycle)
@@ -241,21 +255,6 @@ internal sealed partial class ElectionChart : Control
         {
             pointed = cycle;
             InvalidateVisual();
-        }
-    }
-
-    private void OnPressed(object? sender, PointerPressedEventArgs e)
-    {
-        int cycle = CycleAt(e.GetPosition(this));
-        int nearest = -1;
-        foreach (int one in content.ElectionCycles)
-        {
-            nearest = nearest < 0 || Math.Abs(one - cycle) < Math.Abs(nearest - cycle) ? one : nearest;
-        }
-
-        if (cycle >= 0 && nearest >= 0)
-        {
-            ElectionClicked?.Invoke(this, nearest);
         }
     }
 }

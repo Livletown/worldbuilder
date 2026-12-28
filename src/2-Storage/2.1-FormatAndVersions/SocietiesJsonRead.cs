@@ -64,7 +64,7 @@ internal static partial class SocietiesJson
     {
         JsonFieldReader item = source.Item;
         Society usual = new Society("", "");
-        int rules = source.WholeNumber(Rules, usual.Rules);
+        int rules = source.WholeNumber(Rules, 1);  // always written by the app: without it, the oldest rules
         source.Notes.UsesNewerThings |= rules > Society.RulesNow;
         return new Society(source.Id(), item.Text(FieldNames.Name))
         {
@@ -122,7 +122,10 @@ internal static partial class SocietiesJson
     {
         return new Party(source.Id(), source.Item.Text(FieldNames.Name))
         {
-            Colour = source.Colour(), From = source.OptionalNumber(From), Until = source.OptionalNumber(Until), Extras = source.Item.Extras(KnownInParty),
+            ShortName = source.Item.Has(ShortName) ? source.Item.Text(ShortName) : "",
+            Colour = source.Colour(), From = source.OptionalNumber(From), Until = source.OptionalNumber(Until),
+            Replaces = source.Texts(Replaces), Tags = source.Texts(FieldNames.Tags), Notes = source.Item.Has(Notes) ? source.Item.Text(Notes) : "", LuckOf = source.OptionalId(LuckOf),
+            Extras = source.Item.Extras(KnownInParty),
         };
     }
 
@@ -192,6 +195,12 @@ internal static partial class SocietiesJson
         public MapColour Colour()
         {
             return Item.Has(FieldNames.Colour) ? AttributesJson.ReadColour(Item, FieldNames.Colour, Problems) : ElectionColours.At(0);
+        }
+
+        // An optional list of texts; empty when absent.
+        public List<string> Texts(string name)
+        {
+            return Item.Has(name) ? AttributesJson.ReadTextList(Item, name, Problems) : new List<string>();
         }
 
         // The place of a word in its list. An unknown word was written by a newer app.

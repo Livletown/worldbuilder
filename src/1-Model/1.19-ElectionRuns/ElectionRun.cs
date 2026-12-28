@@ -148,7 +148,7 @@ public sealed class ElectionRun
                 shares[t].Add(SharesOf(people.ByValue(t)));
             }
 
-            double[] weights = opinion.WeightsAt(ElectionHistory.YearOf(society, cycle), null);
+            double[] weights = opinion.WeightsAt(cycle, false);
             for (int e = 0; e < society.Elections.Count; e++)
             {
                 PassElection(e, cycle, weights);
@@ -175,7 +175,7 @@ public sealed class ElectionRun
     {
         foreach (int row in people.Kinds.Changed)
         {
-            opinion.WorkOut(row);
+            opinion.Likings.WorkOut(row);
             foreach (Notes noted in notes)
             {
                 foreach ((ElectionLaw law, bool[] mayVote) in noted.WhoFits)
@@ -205,7 +205,7 @@ public sealed class ElectionRun
         if (cycle - noted.LastElection >= term)
         {
             noted.LastElection = cycle;
-            double[] lastDay = opinion.WeightsAt(ElectionHistory.YearOf(society, cycle), Luck.For(society.Seed, "lastdays", cycle));
+            double[] lastDay = opinion.WeightsAt(cycle, true);
             Ballot real = Vote(election, law, noted, lastDay, Luck.For(society.Seed, "vote" + election.Id, cycle));
             noted.Outcomes.Add(Count(election, law, cycle, real, polls));
         }
@@ -220,7 +220,7 @@ public sealed class ElectionRun
         }
 
         int regions = law.HasOneWinner ? -1 : people.Kinds.TraitIndex(law.SeatsByTrait);
-        return Ballot.Hold(people, mayVote, opinion.TurnoutUnder(law.Compulsory), weights, society.Parties.Count, regions, luck);
+        return Ballot.Hold(people, mayVote, opinion.TurnoutUnder(law.Compulsory), weights, new PartiesPresent(opinion.Likings.Present, society.Parties.Count), regions, luck);
     }
 
     private ElectionOutcome Count(OfficeElection election, ElectionLaw law, int cycle, Ballot ballot, List<Poll> polls)

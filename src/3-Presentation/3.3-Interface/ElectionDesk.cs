@@ -49,6 +49,9 @@ internal sealed class ElectionDesk
     /// <summary>Raised when a new history, or the reason why there is none, is there to be shown.</summary>
     public event EventHandler? HistoryChanged;
 
+    /// <summary>Raised when the election looked at is in another year: the parties shown are those of that year.</summary>
+    public event EventHandler? YearChanged;
+
     /// <summary>Raised when the map refused a change (a read-only map): the boxes must show again what the map says.</summary>
     public event EventHandler? Refused;
 
@@ -67,6 +70,9 @@ internal sealed class ElectionDesk
         get { return Editor.Societies.Find(societyId); }
     }
 
+    /// <summary>The year of the election looked at in the results; null before the first history.</summary>
+    public double? Year { get; private set; }
+
     /// <summary>The last history worked out; null before the first one, or when the country cannot run.</summary>
     public ElectionHistory? History { get; private set; }
 
@@ -74,7 +80,7 @@ internal sealed class ElectionDesk
     public string Problem { get; private set; } = "";
 
     /// <summary>The run under way, or the last one (tests wait for it).</summary>
-    public Task Run { get; private set; } = Task.CompletedTask;
+    public Task Running { get; private set; } = Task.CompletedTask;
 
     /// <summary>Shows a message in the main window's status line.</summary>
     /// <param name="message">The message.</param>
@@ -83,12 +89,24 @@ internal sealed class ElectionDesk
         status(message);
     }
 
+    /// <summary>Notes the year of the election looked at.</summary>
+    /// <param name="year">The year.</param>
+    public void LookAt(double year)
+    {
+        if (Year != year)
+        {
+            Year = year;
+            YearChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     /// <summary>Opens a country of the map.</summary>
     /// <param name="id">Its ID, or null for none.</param>
     public void Open(string? id)
     {
         societyId = id;
         History = null;
+        Year = null;
         asked = null;
         Refresh();
         Opened?.Invoke(this, EventArgs.Empty);
@@ -115,6 +133,18 @@ internal sealed class ElectionDesk
                 Refresh();  // a slider may have tried a country that will not be
                 Refused?.Invoke(this, EventArgs.Empty);
             }
+        }
+    }
+
+    /// <summary>Runs a command that changes the country and the rest of the map together, in one undo step.</summary>
+    /// <param name="command">The command.</param>
+    public void Run(IWorldCommand command)
+    {
+        CommandResult result = Editor.Execute(command);
+        status(result.WasDone ? command.Name + "." : result.RefusalReason ?? "");
+        if (!result.WasDone)
+        {
+            Refused?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -200,7 +230,7 @@ internal sealed class ElectionDesk
     {
         // An election linked to an office of the map has the seats of that office.
         Society? toRun = society == null ? null : LinkedOffices.WithTheirSeats(society, Editor.Characters);
-        if (asked != null && toRun == asked)
+        if (asked != null && LinkedOffices.IsSame(toRun, asked))
         {
             return;
         }
@@ -208,7 +238,7 @@ internal sealed class ElectionDesk
         asked = toRun;
         running?.Cancel();
         running = new CancellationTokenSource();
-        Run = RunAsync(toRun, running.Token);
+        Running = RunAsync(toRun, running.Token);
         RunBegan?.Invoke(this, EventArgs.Empty);
     }
 

@@ -78,7 +78,7 @@ internal sealed class VotesByTrait : StackPanel
     private void Show(string shown)
     {
         Grid table = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
-        List<TraitValue> parties = new List<Party>(society.Parties).ConvertAll(party => new TraitValue(party.Id, party.Name) { Colour = party.Colour });
+        List<TraitValue> parties = new List<Party>(society.Parties).ConvertAll(party => new TraitValue(party.Id, party.BothNames) { Colour = party.Colour });
         foreach (TraitVotes trait in traits)
         {
             if (shown != Everything && trait.TraitId != shown)

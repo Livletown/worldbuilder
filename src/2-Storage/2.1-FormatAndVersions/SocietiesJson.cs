@@ -59,6 +59,10 @@ internal static partial class SocietiesJson
     private const string Pull = "pull";
     private const string Attribute = "attribute";
     private const string Years = "years";
+    private const string ShortName = "shortName";  // format 1.40
+    private const string Replaces = "replaces";    // format 1.40
+    private const string Notes = "notes";          // format 1.40
+    private const string LuckOf = "luckOf";        // format 1.40
     private const string From = "from";
     private const string Until = "until";
     private const string Year = "year";
@@ -78,7 +82,7 @@ internal static partial class SocietiesJson
 
     private static readonly string[] KnownInTrait = { FieldNames.Id, FieldNames.Name, Change, FieldNames.Values, StartsVaryWith, Starts, MovesVaryWith, Moves, Pull, Attribute };
     private static readonly string[] KnownInValue = { FieldNames.Id, FieldNames.Name, FieldNames.Colour, Years };
-    private static readonly string[] KnownInParty = { FieldNames.Id, FieldNames.Name, FieldNames.Colour, From, Until };
+    private static readonly string[] KnownInParty = { FieldNames.Id, FieldNames.Name, ShortName, FieldNames.Colour, From, Until, Replaces, FieldNames.Tags, Notes, LuckOf };
     private static readonly string[] KnownInEvent = { FieldNames.Id, Year, FieldNames.Name, PartyField, Strength, OnlyTrait, OnlyValue };
 
     /// <summary>Writes the "societies" list (left out when there is none).</summary>
@@ -170,9 +174,18 @@ internal static partial class SocietiesJson
         writer.WriteStartObject();
         writer.WriteString(FieldNames.Id, party.Id);
         writer.WriteString(FieldNames.Name, party.Name);
+        WriteOptional(writer, ShortName, party.ShortName.Length > 0 ? party.ShortName : null);
         writer.WriteString(FieldNames.Colour, party.Colour.ToHex());
         WriteOptional(writer, From, party.From);
         WriteOptional(writer, Until, party.Until);
+        if (party.Replaces.Count > 0)
+        {
+            AttributesJson.WriteTextList(writer, Replaces, party.Replaces);
+        }
+
+        CharactersJson.WriteTags(writer, party.Tags);
+        WriteOptional(writer, Notes, party.Notes.Length > 0 ? party.Notes : null);
+        WriteOptional(writer, LuckOf, party.LuckOf);
         MapJsonWriter.WriteExtras(writer, party.Extras);
         writer.WriteEndObject();
     }
