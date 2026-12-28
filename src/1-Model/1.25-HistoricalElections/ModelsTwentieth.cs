@@ -1,7 +1,8 @@
 // ModelsTwentieth.cs
 //
 // WHAT: the models from 1914 to 1990 (see HistoricalModel.cs). The rules follow the pages
-// named in ReadMore; the shares and the likings are rough estimates.
+// named in ReadMore; the shares and the likings are rough estimates. The sources of
+// the ages are in docs/steps/version-0.102.1.md.
 
 using System.Collections.Generic;
 using Worldbuilder.Model.Elections;
@@ -89,7 +90,7 @@ internal static class ModelsTwentieth
         return new HistoricalModel("soviet-union", "Soviet Union, 1937", HistoricalEra.Twentieth, HistoricalPlace.Europe, 1937, "1937 to 1989")
         {
             Summary = "One candidate per seat, chosen by the party. Everybody could vote, nearly everybody had to come, and 99 votes in 100 said yes. It shows what an election is without a choice.",
-            Simplified = "A second party, liked by nobody, stands for the votes against. The chamber of the nationalities gave each republic as many seats; here, 25 each.",
+            Simplified = "A second party, liked by nobody, stands for the votes against. The chamber of the nationalities gave each republic as many seats; here, 25 each. One could be elected at 18 by the law of 1936, as here, then at 23 from 1945 and at 21 from 1977.",
             ReadMore = Page("1937_Soviet_Union_legislative_election"),
             People = 162_000_000, Turnout = 97, Swings = 0,
             Traits = new[]
@@ -110,7 +111,7 @@ internal static class ModelsTwentieth
         return new HistoricalModel("south-africa-1948", "South Africa, white vote", HistoricalEra.Twentieth, HistoricalPlace.Africa, 1948, "1910 to 1994")
         {
             Summary = "Four people in five had almost no voice: the voters were nearly all white. In 1948, the National Party won more seats with fewer votes, 70 against 65, and built apartheid.",
-            Simplified = "In the Cape, some Coloured and Black men still voted in 1948; here, nobody but the Whites. The country districts were smaller than those of the towns, which helped the National Party.",
+            Simplified = "In the Cape, some Coloured and Black men still voted in 1948; here, nobody but the Whites. The country districts were smaller than those of the towns, which helped the National Party. Whites voted from the age of 21, as here, and from 18 after 1958.",
             ReadMore = Page("1948_South_African_general_election"),
             People = 11_400_000, Turnout = 80, Swings = 1,
             Traits = new[]

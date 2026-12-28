@@ -2,6 +2,11 @@
 
 The newest version first. The number of yours is in **Help** > **About Worldbuilder...**. How to get a newer one: [New versions](updates.md).
 
+## 0.102.1
+
+- Elections: the ages in the historical models were checked against sources: a consul of Rome is now 42 at least, a senator of Venice 30, and a noble of Sweden votes from 24
+- Elections: where an age changed over time, or where no source gives it, "What is simplified" says so
+
 ## 0.101.0
 
 - Elections: say who can be elected, with the same blocks as who can vote: only nobles, only men of 30 and more, only one religion

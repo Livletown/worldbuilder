@@ -1,7 +1,8 @@
 // ModelsAncient.cs
 //
 // WHAT: the models of the Ancient world (see HistoricalModel.cs). The rules follow
-// the pages named in ReadMore; the shares and the likings are rough estimates.
+// the pages named in ReadMore; the shares and the likings are rough estimates. The sources of
+// the ages are in docs/steps/version-0.102.1.md.
 
 using System.Collections.Generic;
 using Worldbuilder.Model.Elections;
@@ -51,7 +52,7 @@ internal static class ModelsAncient
         return new HistoricalModel("rome", "Roman Republic", HistoricalEra.Ancient, HistoricalPlace.Europe, -300, "509 to 27 BC")
         {
             Summary = "The people voted by centuries, sorted by wealth. The knights and the first class held 98 of the 193 centuries: when they agreed, the consul was elected before the poor had voted.",
-            Simplified = "No law kept the poor from being consul, but ten years in the cavalry did: here, the consul is a knight. Two consuls were elected each year; here, one. The tribunes are elected by the common people together, not by 35 tribes. The centuries are those told by Livy and Dionysius, until about 241 BC: later the first class had ten fewer.",
+            Simplified = "No law kept the poor from being consul, but ten years in the cavalry did: here, the consul is a knight. Two consuls were elected each year; here, one. The tribunes are elected by the common people together, not by 35 tribes. The centuries are those told by Livy and Dionysius, until about 241 BC: later the first class had ten fewer. The consul is 42 at least, the law since 180 BC: before, no age was written. No age is known for the tribunes.",
             ReadMore = Page("Centuriate_assembly"),
             People = 1_000_000, Turnout = 20, Swings = 4,
             Traits = new[]
@@ -59,7 +60,7 @@ internal static class ModelsAncient
                 Trait(TraitRole.Wealth, "Class", ("Knights", 1), ("First class", 6), ("Second class", 8), ("Third class", 10), ("Fourth class", 12), ("Fifth class", 23), ("Engineers and musicians", 2), ("Without property", 38)),
                 Trait(TraitRole.Estate, "Order", ("Patricians", 3), ("Plebeians", 97)),
                 Trait(TraitRole.Status, "Status", (Citizens, 75), ("Not citizens", 25)),
-                Sexes(), Ages(17, 46),
+                Sexes(), Ages(17, 42, 46),
             },
             Parties = new[]
             {
@@ -70,7 +71,7 @@ internal static class ModelsAncient
             {
                 new ModelOffice("Consul", VotingSystem.Electors, 1, 1)
                 {
-                    SeatsBy = TraitRole.Wealth, Sharing = SeatSharing.Chosen, VotingAge = 17, Voters = citizens, Sitters = new[] { Only(TraitRole.Wealth, "Knights"), Only(TraitRole.Status, Citizens), Only(TraitRole.Sex, Men) }, Franchise = Franchise.ByBirth, Governs = true, Electors = 193,
+                    SeatsBy = TraitRole.Wealth, Sharing = SeatSharing.Chosen, VotingAge = 17, Voters = citizens, Sitters = new[] { Only(TraitRole.Wealth, "Knights"), Only(TraitRole.Status, Citizens), Only(TraitRole.Sex, Men) }, Franchise = Franchise.ByBirth, Governs = true, SittingAge = 42, Electors = 193,
                     SeatsOf = new[] { ("Knights", 18), ("First class", 80), ("Second class", 20), ("Third class", 20), ("Fourth class", 20), ("Fifth class", 30), ("Engineers and musicians", 4), ("Without property", 1) },
                 },
                 new ModelOffice("Tribunes of the plebs", VotingSystem.Proportional, 10, 1)

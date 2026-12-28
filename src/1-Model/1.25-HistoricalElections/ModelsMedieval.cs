@@ -1,7 +1,8 @@
 // ModelsMedieval.cs
 //
 // WHAT: the models from 500 to 1500 (see HistoricalModel.cs). The rules follow the
-// pages named in ReadMore; the shares and the likings are rough estimates.
+// pages named in ReadMore; the shares and the likings are rough estimates. The sources of
+// the ages are in docs/steps/version-0.102.1.md.
 //
 // WHY THE FEW ELECTORS ARE 1 OR 2 PEOPLE IN 100: the simulator counts people in
 // groups. Seven princes among ten million people would be less than one group, and
@@ -56,7 +57,7 @@ internal static class ModelsMedieval
         return new HistoricalModel("iceland", "Icelandic Commonwealth", HistoricalEra.Medieval, HistoricalPlace.Europe, 1000, "930 to 1262")
         {
             Summary = "No king: the chieftains of the four quarters met each summer at the Althing. Every three years their Law Council chose the lawspeaker, who recited the laws from memory.",
-            Simplified = FewWords + " The factions are invented.",
+            Simplified = FewWords + " The factions are invented. The age of 16 is a guess.",
             ReadMore = Page("Lawspeaker"),
             People = 50_000, Turnout = 90, Swings = 3,
             Traits = new[]
@@ -78,7 +79,7 @@ internal static class ModelsMedieval
         return new HistoricalModel("conclave", "Papal conclave", HistoricalEra.Medieval, HistoricalPlace.Europe, 1300, "since 1059")
         {
             Summary = "The cardinals alone elect the pope, since 1059. Since 1179 he needs two thirds of the votes; since 1274 they are locked in until they agree.",
-            Simplified = FewWords + " Two rounds stand for the many ballots, and an election every 8 years for a reign that lasted until death.",
+            Simplified = FewWords + " Two rounds stand for the many ballots, and an election every 8 years for a reign that lasted until death. No age counts here; since 1970, cardinals of 80 and more no longer vote.",
             ReadMore = Page("Papal_conclave"),
             People = 500_000, Turnout = 100, Swings = 5,
             Traits = new[] { Trait(TraitRole.Status, "Rank", ("Cardinals", 2), ("Clergy", 8), ("Faithful", 90)), Trait(TraitRole.Region, "Nation", ("Italians", 60), ("French", 25), ("Others", 15)) },
@@ -96,7 +97,7 @@ internal static class ModelsMedieval
         return new HistoricalModel("novgorod", "Novgorod", HistoricalEra.Medieval, HistoricalPlace.Europe, 1300, "1136 to 1478")
         {
             Summary = "A trading republic. The assembly of the city chose the posadnik, its first magistrate, among the great families of its five quarters, the \"ends\". By 1300 he served one year.",
-            Simplified = "Historians do not agree on who could speak in the assembly: here, all free men. The same men often came back, which the simulator leaves to luck.",
+            Simplified = "Historians do not agree on who could speak in the assembly: here, all free men. The same men often came back, which the simulator leaves to luck. The age of 16 is a guess.",
             ReadMore = Page("Posadnik"),
             People = 60_000, Turnout = 40, Swings = 6,
             Traits = new[]
@@ -123,20 +124,20 @@ internal static class ModelsMedieval
         return new HistoricalModel("venice", "Venice", HistoricalEra.Medieval, HistoricalPlace.Europe, 1400, "1297 to 1797")
         {
             Summary = "Only the men of about two hundred noble families, from the age of 25, sat in the Great Council. It elected the Senate each year, and chose the doge after five drawings by lot and as many votes, so that no family could plan the result.",
-            Simplified = "The doge ruled until his death: here, an election every 7 years, a usual reign. Two rounds stand for the mixture of votes and luck.",
+            Simplified = "The doge ruled until his death: here, an election every 7 years, a usual reign. Two rounds stand for the mixture of votes and luck. A senator had to be 30, as here, then 32 from 1431 and 35 from 1639. Some nobles entered the Great Council at 20, by lot. No age was found for the doge.",
             ReadMore = Page("Doge_of_Venice"),
             People = 150_000, Turnout = 80, Swings = 3,
             Traits = new[]
             {
                 Trait(TraitRole.Estate, "Order", ("Nobles", 2), ("Citizens", 6), ("People", 92)),
                 Regions("District", "San Marco", "Castello", "Cannaregio", "San Polo", "Santa Croce", "Dorsoduro"),
-                Sexes(), Ages(25, 60),
+                Sexes(), Ages(25, 30, 60),
             },
-            Parties = new[] { Party("Old houses", 0, ("60 and over", 0.5)), Party("New houses", 2, ("25 to 59", 0.5)), Party("Poor nobles", 1) },
+            Parties = new[] { Party("Old houses", 0, ("60 and over", 0.5)), Party("New houses", 2, ("25 to 29", 0.5), ("30 to 59", 0.5)), Party("Poor nobles", 1) },
             Offices = new[]
             {
                 new ModelOffice("Doge", VotingSystem.OneWinnerTwoRounds, 1, 7) { VotingAge = 25, Voters = nobles, Franchise = Franchise.ByBirth },
-                new ModelOffice("Senate", VotingSystem.Proportional, 60, 1) { VotingAge = 25, Voters = nobles, Franchise = Franchise.ByBirth, Governs = true },
+                new ModelOffice("Senate", VotingSystem.Proportional, 60, 1) { VotingAge = 25, SittingAge = 30, Voters = nobles, Franchise = Franchise.ByBirth, Governs = true },
             },
         };
     }
@@ -146,7 +147,7 @@ internal static class ModelsMedieval
         return new HistoricalModel("empire", "Holy Roman Empire", HistoricalEra.Medieval, HistoricalPlace.Europe, 1400, "1356 to 1806")
         {
             Summary = "The Golden Bull of 1356 names the seven who elect the king: three archbishops and four princes. One vote for each land, and four are enough.",
-            Simplified = FewWords + " In each land, the opinion of its court decides its vote. An election every 15 years stands for a reign until death.",
+            Simplified = FewWords + " In each land, the opinion of its court decides its vote. An election every 15 years stands for a reign until death. The law of 1356 let a prince vote from the age of 18; here, the age is left out.",
             ReadMore = Page("Prince-elector"),
             People = 10_000_000, Turnout = 100, Swings = 5,
             Traits = new[]
@@ -171,7 +172,7 @@ internal static class ModelsMedieval
         return new HistoricalModel("florence", "Florence", HistoricalEra.Medieval, HistoricalPlace.Europe, 1400, "1328 to 1434")
         {
             Summary = "Every two months, the nine men of the Signoria were drawn from leather bags that held the names of guild members over thirty. They left their homes and lived in the palace until the next drawing.",
-            Simplified = "The simulator counts by years: one drawing a year here instead of six. Relatives of those drawn, debtors and those who had just served were passed over.",
+            Simplified = "The simulator counts by years: one drawing a year here instead of six. Relatives of those drawn, debtors and those who had just served were passed over. The head of the Signoria had to be older, 40 or 45 according to the authors: here, all nine are 30 or more.",
             ReadMore = Page("Signoria_of_Florence"),
             People = 60_000, Turnout = 100, Swings = 4,
             Traits = new[]
@@ -193,7 +194,7 @@ internal static class ModelsMedieval
         return new HistoricalModel("england", "Kingdom of England", HistoricalEra.Medieval, HistoricalPlace.Europe, 1430, "1430 to 1832")
         {
             Summary = "Each county sent two knights to Parliament. From 1430, only those whose land brought in forty shillings a year could choose them, a rule that stayed for four centuries.",
-            Simplified = "Eight counties stand for the 37 that sent knights. Parliament met when the king called it: here, every two years. The towns had their own members and their own rules.",
+            Simplified = "Eight counties stand for the 37 that sent knights. Parliament met when the king called it: here, every two years. The towns had their own members and their own rules. The age of 21 is the one of the election law of 1695, and younger members were seldom sent away.",
             ReadMore = Page("Forty-shilling_freeholders"),
             People = 2_300_000, Turnout = 40, Swings = 4,
             Traits = new[]
@@ -215,7 +216,7 @@ internal static class ModelsMedieval
         return new HistoricalModel("haudenosaunee", "Haudenosaunee Confederacy", HistoricalEra.Medieval, HistoricalPlace.Americas, 1450, "before 1600 to today")
         {
             Summary = "Five nations, later six, under the Great Law of Peace. The mothers of the clans choose the fifty chiefs of the Grand Council among the men, and can take the title back from one who serves badly.",
-            Simplified = "A chief is named for life and the council decides by agreement: here, an election every 10 years. All grown women stand for the clan mothers, and the currents of opinion are invented. The date of the foundation is debated.",
+            Simplified = "A chief is named for life and the council decides by agreement: here, an election every 10 years. All grown women stand for the clan mothers, and the currents of opinion are invented. The date of the foundation is debated. The age of 20 is a guess: no age is known.",
             ReadMore = Page("Iroquois"),
             People = 20_000, Turnout = 90, Swings = 2,
             Traits = new[]

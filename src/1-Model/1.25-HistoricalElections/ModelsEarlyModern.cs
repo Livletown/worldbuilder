@@ -1,7 +1,8 @@
 // ModelsEarlyModern.cs
 //
 // WHAT: the models from 1500 to 1815 (see HistoricalModel.cs). The rules follow the pages
-// named in ReadMore; the shares and the likings are rough estimates.
+// named in ReadMore; the shares and the likings are rough estimates. The sources of
+// the ages are in docs/steps/version-0.102.1.md.
 
 using System.Collections.Generic;
 using Worldbuilder.Model.Elections;
@@ -25,7 +26,7 @@ internal static class ModelsEarlyModern
         return new HistoricalModel("poland", "Poland-Lithuania", HistoricalEra.EarlyModern, HistoricalPlace.Europe, 1573, "1573 to 1791")
         {
             Summary = "Every noble could come to a field near Warsaw and vote for the king, grouped by province: tens of thousands did in 1573, by some estimates. The nobles of each province also sent envoys to the Sejm, every two years.",
-            Simplified = "A king reigned until his death: here, an election every 17 years, the usual time between two. In the Sejm, one envoy could later stop everything (the liberum veto): the simulator only counts seats.",
+            Simplified = "A king reigned until his death: here, an election every 17 years, the usual time between two. In the Sejm, one envoy could later stop everything (the liberum veto): the simulator only counts seats. The law of 1791 asked 18 years to vote and 23 to be an envoy; here, 18 for both, because younger envoys were known before.",
             ReadMore = Page("Royal_elections_in_Poland"),
             People = 8_000_000, Turnout = 25, Swings = 5,
             Traits = new[]
@@ -52,16 +53,16 @@ internal static class ModelsEarlyModern
         return new HistoricalModel("sweden", "Sweden, Age of Liberty", HistoricalEra.EarlyModern, HistoricalPlace.Europe, 1740, "1719 to 1772")
         {
             Summary = "Four estates sat apart: nobles, priests, burghers and peasants. Three of them had to agree for a law to pass. Two parties, the Hats and the Caps, fought over war and money.",
-            Simplified = "Each estate had one voice, whatever its size: here, a hundred seats each. The heads of noble families sat by right, which the simulator turns into an election.",
+            Simplified = "Each estate had one voice, whatever its size: here, a hundred seats each. The heads of noble families sat by right, which the simulator turns into an election. The law of 1723 asks 24 years of the nobles; no age was found for the other estates, so 24 is used for all.",
             ReadMore = Page("Age_of_Liberty"),
             People = 1_800_000, Turnout = 60, Swings = 3,
-            Traits = new[] { Trait(TraitRole.Estate, "Estate", ("Nobles", 1), ("Priests", 1), ("Burghers", 4), ("Peasants with land", 40), ("Without land", 54)), Sexes(), Ages(25, 60) },
+            Traits = new[] { Trait(TraitRole.Estate, "Estate", ("Nobles", 1), ("Priests", 1), ("Burghers", 4), ("Peasants with land", 40), ("Without land", 54)), Sexes(), Ages(24, 60) },
             Parties = new[] { Party("Hats", 0, ("Nobles", 1), ("Burghers", 1), ("Peasants with land", -0.5)), Party("Caps", 2, ("Priests", 0.5), ("Peasants with land", 1)) },
             Offices = new[]
             {
                 new ModelOffice("Riksdag", VotingSystem.Proportional, 400, 3)
                 {
-                    SeatsBy = TraitRole.Estate, Sharing = SeatSharing.Same, VotingAge = 25, Governs = true, Franchise = Franchise.ByBirth,
+                    SeatsBy = TraitRole.Estate, Sharing = SeatSharing.Same, VotingAge = 24, Governs = true, Franchise = Franchise.ByBirth,
                     Voters = new[] { Only(TraitRole.Estate, "Nobles", "Priests", "Burghers", "Peasants with land"), Only(TraitRole.Sex, Men) },
                 },
             },
