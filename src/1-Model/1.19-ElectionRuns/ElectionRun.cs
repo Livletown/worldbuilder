@@ -276,7 +276,7 @@ public sealed partial class ElectionRun
             noted.WhoSits[law] = canSit;
         }
 
-        return new Candidates(people, canSit, weights, Present());
+        return new Candidates(society, people, canSit, weights, Present());
     }
 
     private static bool[] WhoCanSit(Society society, Kinds kinds, ElectionLaw law)

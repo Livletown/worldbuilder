@@ -63,7 +63,8 @@ internal static class ElectionEvents
             {
                 string id = start + election.Id + "-law-" + i.ToString(CultureInfo.InvariantCulture);
                 string text = "Who can vote: " + VoterRuleWords.Of(law.WhoVotes, society.Traits) + ".";
-                text += law.WhoCanSit.Blocks.Count == 0 ? "" : "\nWho can be elected: " + VoterRuleWords.Of(law.WhoCanSit, society.Traits) + ".";
+                string sitters = SittingRule.InWords(society, law);
+                text += sitters.Length == 0 ? "" : "\nWho can be elected: " + sitters + ".";
                 events.Add(new TimelineEvent(id, society.Name + ": reform of the elections (" + election.Name + ")", DateOf(law.From.Value)) { Text = text });
             }
         }

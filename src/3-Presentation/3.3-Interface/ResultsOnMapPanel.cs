@@ -84,7 +84,9 @@ internal sealed class ResultsOnMapPanel
             "What an earlier use put on the map for this country is replaced, never doubled. They all leave the office first; those you changed or gave something to (a name, a family, notes, a portrait...) stay among the characters.\n\nOne Ctrl+Z takes everything back."));
         Part(content, people, hasOffice ? "" : "Choose an office on the page Elections first (Office on the map).");
         content.Children.Add(InfoButton.Beside(traits, "Religion, estate, region...: each trait of the country becomes an attribute of characters, and the elected people have the values that the simulation drew for them."));
-        traits.IsEnabled = hasOffice && new MemberTraits(society).ForAttributes().Count > 0;
+        bool hasTraits = new MemberTraits(society).ForAttributes().Count > 0;
+        traits.IsEnabled = hasTraits && people.IsEnabled && people.IsChecked == true;
+        people.IsCheckedChanged += (sender, e) => traits.IsEnabled = hasTraits && people.IsChecked == true;
         content.Children.Add(women);
         women.IsVisible = hasOffice && !new MemberTraits(society).SayTheSex;  // else the country says it
         if (hasOffice && NamesToUse() == null)

@@ -22,8 +22,15 @@ attributes.
 ## Choices, and why
 - Alone, the rule changes no vote: voters choose parties, as before. So histories of older maps stay the same.
 - The draw has its own luck, so it never changes who wins.
-- When nobody fits, the seats go to anybody and the results say so: a law that is too strict must not stop a history.
+- When nobody fits, the seats go to any grown person and the results say so: a law that is too strict must not stop a history.
 - By lot, the seats go to those who can vote: a second rule would say the same thing twice.
+
+## Review
+A separate review found 20 points. Fixed: children elected when a value of ages went from 0 to 20; British members under
+21; senators given to the wrong states by a first election that fills all the thirds; traits changed by the user lost
+at the next "Put on the map"; a reform of the regions that sent everybody away; "People like them" too slow with many
+parties; words that were wrong for seats drawn by lot or renewed in parts; ages of the Directory, Italy, the French
+Senate and the United Kingdom.
 
 ## What is not done
 - Candidates are not persons before the election: nobody has a popularity of their own.

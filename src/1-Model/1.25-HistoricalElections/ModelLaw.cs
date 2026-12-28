@@ -36,7 +36,7 @@ internal static class ModelLaw
         };
         if (office.SittingAge > 0 || office.Sitters != null)
         {
-            law = law with { WhoCanSit = Rule(society, model, office.SittingAge, office.Sitters ?? office.Voters, traitIds) };
+            law = law with { WhoCanSit = Rule(society, model, office.SittingAge > 0 ? office.SittingAge : office.VotingAge, office.Sitters ?? office.Voters, traitIds) };
         }
 
         law = office.Bonus > 0 ? law with { Bonus = office.Bonus } : law;

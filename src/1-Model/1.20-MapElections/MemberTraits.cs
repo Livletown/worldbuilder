@@ -24,6 +24,8 @@ public sealed class MemberTraits
     private static readonly string[] MenWords = { "men", "man", "male", "males" };
     private static readonly string[] WomenWords = { "women", "woman", "female", "females" };
 
+    private const double UsualLife = 100;
+
     private readonly Society society;
     private readonly Trait? ages;
 
@@ -39,6 +41,37 @@ public sealed class MemberTraits
     public bool SayTheSex
     {
         get { return new List<Trait>(society.Traits).Exists(IsOfSexes); }
+    }
+
+    /// <summary>The longest life of these people, in years. Ages that add up to 60 to 120 years are those of ordinary people: 100.</summary>
+    public double LongestLife
+    {
+        get
+        {
+            double all = 0;
+            foreach (TraitValue value in ages?.Values ?? Array.Empty<TraitValue>())
+            {
+                all += value.Years;
+            }
+
+            return all <= 0 || (all >= 60 && all <= 120) ? UsualLife : all;
+        }
+    }
+
+    /// <summary>The place of a trait in the country.</summary>
+    /// <param name="traitId">The trait.</param>
+    /// <returns>Its place, or -1.</returns>
+    public int PlaceOf(string traitId)
+    {
+        return new List<Trait>(society.Traits).FindIndex(trait => trait.Id == traitId);
+    }
+
+    /// <summary>Whether a person is in the last value of the ages.</summary>
+    /// <param name="values">The place of their value for each trait.</param>
+    /// <returns>False without ages.</returns>
+    public bool AreTheOldest(IReadOnlyList<int> values)
+    {
+        return ages != null && values[PlaceOf(ages.Id)] == ages.Values.Count - 1;
     }
 
     /// <summary>The attribute that holds a trait. Example: "at-sy-3f9k-tr-7x".</summary>
@@ -85,7 +118,7 @@ public sealed class MemberTraits
             return (youngest, oldest);
         }
 
-        int place = new List<Trait>(society.Traits).IndexOf(ages);
+        int place = PlaceOf(ages.Id);
         (double from, double until) = SittingRule.YearsOf(ages, ages.Values[values[place]].Id);
         double grown = until > SittingRule.GrownAge ? Math.Max(from, SittingRule.GrownAge) : from;
         int first = (int)Math.Ceiling(grown);
@@ -101,7 +134,7 @@ public sealed class MemberTraits
     {
         return SittingRule.Fits(society, law, traitId =>
         {
-            int place = new List<Trait>(society.Traits).FindIndex(trait => trait.Id == traitId);
+            int place = PlaceOf(traitId);
             if (place < 0 || society.Traits[place].Values.Count == 0)
             {
                 return null;
@@ -120,7 +153,7 @@ public sealed class MemberTraits
         List<CharacterValue> given = new List<CharacterValue>();
         foreach (Trait trait in ForAttributes())
         {
-            int place = new List<Trait>(society.Traits).IndexOf(trait);
+            int place = PlaceOf(trait.Id);
             given.Add(new CharacterValue(AttributeId(society, trait.Id), null, AttributeValue.FromChoice(trait.Values[values[place]].Id)));
         }
 

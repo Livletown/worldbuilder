@@ -16,7 +16,8 @@ public sealed partial class ElectionRun
     private ElectionOutcome Count(OfficeElection election, ElectionLaw law, int cycle, Ballot ballot, List<Poll> polls, Chamber chamber, Candidates standing)
     {
         double year = ElectionHistory.YearOf(society, cycle);
-        SeatsWon won = new SeatCount(society, election, law, ballot, chamber.PartUp(law), cycle).Count();
+        int partUp = chamber.PartUp(law);
+        SeatsWon won = new SeatCount(society, election, law, ballot, partUp, cycle).Count();
         List<PartWon> renewed = chamber.Put(law, won, year);
         int[] seats = chamber.Seats();
         List<PartyScore> scores = new List<PartyScore>();
@@ -43,7 +44,8 @@ public sealed partial class ElectionRun
             ElectionId = election.Id, Cycle = cycle, Year = year, Law = law, Scores = scores, SecondRound = won.SecondRound,
             Regions = RegionsOf(law, won), Renewed = renewed,
             CouldVote = ballot.CanVote * society.GroupSize, Voted = ballot.Voted * society.GroupSize, People = people.Total * society.GroupSize,
-            Elected = standing.Winners(won, law.HasOneWinner ? -1 : RegionTrait(law), Luck.For(society.Seed, "who" + election.Id, cycle)), NobodyCouldSit = !standing.Exist(),
+            Elected = standing.Winners(won, law.HasOneWinner ? -1 : RegionTrait(law), partUp, Chamber.PartsOf(law), Luck.For(society.Seed, "who" + election.Id, cycle)),
+            NobodyCouldSit = !standing.Exist(),
             Government = government.ConvertAll(p => society.Parties[p].Id), ByTrait = WhoVotedWhat(ballot),
         };
     }

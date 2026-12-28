@@ -117,6 +117,88 @@ public sealed class WhoIsElectedTests
         Assert.DoesNotContain(editor.Characters.Characters, person => person.ValuesOf(order).Count > 0);
     }
 
+    /// <summary>A value of ages from 0 to 20 is one of children, one from 16 to 39 is not; when nobody fits the rule, grown people sit.</summary>
+    [Fact]
+    public void Children_are_not_elected()
+    {
+        ElectionLaw law = new ElectionLaw { Seats = 60, TermYears = 5 };
+        Assert.All(Run(WithAges(Kingdom(law), 20, 20, 40)).Outcomes, outcome => Assert.DoesNotContain(outcome.Elected, group => group.Values[1] == 0));
+        Assert.Contains(Run(WithAges(Kingdom(law), 16, 24, 40)).Outcomes, outcome => outcome.Elected.Any(group => group.Values[1] == 1));
+        RuleGroup nobody = new RuleGroup(RuleGroupKind.All, new[] { new RuleIs("order", new[] { "noble" }), new RuleIs("order", new[] { "peasant" }) });
+        Assert.All(Run(Kingdom(law with { WhoCanSit = nobody })).Outcomes, outcome => Assert.DoesNotContain(outcome.Elected, group => group.Values[1] == 0));
+        Assert.Equal("", SittingRule.InWords(Kingdom(law), law with { WhoCanSit = new RuleGroup(RuleGroupKind.All, new[] { new RuleIs("order", Array.Empty<string>()) }) }));
+    }
+
+    /// <summary>In a senate renewed by thirds, each region always has its own senators, from the first election on.</summary>
+    [Fact]
+    public void Each_region_keeps_its_senators()
+    {
+        MapEditor editor = Worldbuilder.Model.Examples.ExampleWorld.Build();
+        ElectionLaw law = new ElectionLaw { System = VotingSystem.RegionsFirst, Seats = 12, TermYears = 2, Parts = 3, SeatsByTrait = "order", Sharing = SeatSharing.Same };
+        Society society = OnTheMap(editor, law);
+        ElectionHistory history = Put(editor, society, true);
+        string order = MemberTraits.AttributeId(society, "order");
+        foreach (ElectionOutcome outcome in history.Elections[0].Outcomes)
+        {
+            List<string?> regions = editor.Characters.HoldersAt("fn-diet", outcome.Year).ConvertAll(person => person.ValuesOf(order).Single().Value.ChoiceId);
+            Assert.Equal(6, regions.Count(one => one == "noble"));
+            Assert.Equal(6, regions.Count(one => one == "peasant"));
+        }
+    }
+
+    /// <summary>A reform that stops sharing the seats between regions does not send everybody away.</summary>
+    [Fact]
+    public void Members_stay_after_a_reform_of_the_regions()
+    {
+        MapEditor editor = Worldbuilder.Model.Examples.ExampleWorld.Build();
+        ElectionLaw law = new ElectionLaw { Seats = 60, TermYears = 5, SeatsByTrait = "order", Sharing = SeatSharing.Same };
+        Society society = OnTheMap(editor, law, law with { From = 1920, SeatsByTrait = null });
+        Put(editor, society, true);
+        Assert.Contains(editor.Characters.Holdings, holding => holding.FunctionId == "fn-diet" && holding.Start < 1920 && holding.End > 1920);
+    }
+
+    /// <summary>A person whose trait the user corrected stays among the characters; one whose attribute was only removed does not.</summary>
+    [Fact]
+    public void A_corrected_trait_is_work_of_the_user()
+    {
+        MapEditor editor = Worldbuilder.Model.Examples.ExampleWorld.Build();
+        Society society = OnTheMap(editor, new ElectionLaw { Seats = 10, TermYears = 5 });
+        Put(editor, society, true);
+        string order = MemberTraits.AttributeId(society, "order");
+        Character member = editor.Characters.Characters.Last(person => person.ValuesOf(order).Count == 1);
+        string other = member.ValuesOf(order)[0].Value.ChoiceId == "noble" ? "peasant" : "noble";
+        Assert.True(editor.Execute(new SetCharacterValueCommand(member.Id, order, null, Worldbuilder.Model.Attributes.AttributeValue.FromChoice(other))).WasDone);
+        int people = editor.Characters.Characters.Count;
+        Put(editor, society, true);
+        Assert.NotNull(editor.Characters.Find(member.Id));
+        Assert.Equal(people + 1, editor.Characters.Characters.Count);
+    }
+
+    private static Society WithAges(Society society, params double[] years)
+    {
+        Trait age = society.Traits[1];
+        List<TraitValue> values = age.Values.Select((value, i) => value with { Years = years[i] }).ToList();
+        return society with { Traits = new[] { society.Traits[0], age with { Values = values } } };
+    }
+
+    // The kingdom in a state of the map, its diet an office of this state.
+    private static Society OnTheMap(MapEditor editor, params ElectionLaw[] laws)
+    {
+        editor.Execute(new AddFunctionCommand(new StateFunction("fn-diet", "st-valmere", "Diet") { Seats = laws[0].Seats }));
+        Society society = Kingdom(laws[0]) with { StateId = "st-valmere" };
+        society = society with { Elections = new[] { society.Elections[0] with { OfficeId = "fn-diet", Laws = laws } } };
+        Assert.True(editor.Execute(new PutSocietyCommand("Add country", society)).WasDone);
+        return society;
+    }
+
+    private static ElectionHistory Put(MapEditor editor, Society society, bool traits)
+    {
+        ElectionHistory history = ElectionRun.Of(society, TestContext.Current.CancellationToken);
+        CommandResult result = editor.Execute(new PutResultsCommand(history, new ResultsChoice { Events = false, RulingParty = false, Traits = traits }, null));
+        Assert.True(result.WasDone, result.RefusalReason);
+        return history;
+    }
+
     private static double SharesOfPeasants(ElectionLaw law)
     {
         ElectionTrack track = Run(Kingdom(law));

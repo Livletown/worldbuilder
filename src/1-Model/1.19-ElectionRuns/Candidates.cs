@@ -8,8 +8,8 @@
 //     the member lives in the region.
 //
 // WHEN NOBODY CAN SIT in a region, somebody from elsewhere does; when nobody can in
-// the whole country (the last noble has died), the seats go to anybody, and the
-// result says so: an empty throne would stop the history of the user.
+// the whole country (the last noble has died), the seats go to any grown person, and
+// the result says so: an empty throne would stop the history of the user.
 //
 // PEOPLE LIKE THEM (ElectionLaw.LikeThemselves): some voters prefer a party whose
 // candidates are like them. This is how the rule can change the votes: when only
@@ -27,24 +27,29 @@ internal sealed class Candidates
     // At 100 %, a party whose candidates are all like a voter gets this many points of liking (each doubles the chance).
     private const double MostPoints = 5;
 
+    private readonly Society society;
     private readonly Population people;
     private readonly bool[] canSit;     // for each kind
     private readonly double[] weights;  // [kind * width + place of the party among those present]
     private readonly PartiesPresent parties;
     private readonly int width;
+    private readonly double[] allWeights;  // for each kind, over all the parties
 
     /// <summary>Prepares the candidates.</summary>
+    /// <param name="society">The country.</param>
     /// <param name="people">The people.</param>
     /// <param name="canSit">For each kind, whether the law lets it sit.</param>
     /// <param name="weights">How much each kind likes each party present (Opinion.WeightsAt).</param>
     /// <param name="parties">The parties present.</param>
-    public Candidates(Population people, bool[] canSit, double[] weights, PartiesPresent parties)
+    public Candidates(Society society, Population people, bool[] canSit, double[] weights, PartiesPresent parties)
     {
+        this.society = society;
         this.people = people;
         this.canSit = canSit;
         this.weights = weights;
         this.parties = parties;
         width = parties.Places.Length;
+        allWeights = SumsOfWeights();
     }
 
     /// <summary>Whether somebody in the country can sit.</summary>
@@ -95,31 +100,42 @@ internal sealed class Candidates
     /// <summary>Draws who wins the seats.</summary>
     /// <param name="won">The seats of each party, and of each region.</param>
     /// <param name="regionTrait">The place of the trait whose values are regions, or -1.</param>
+    /// <param name="partUp">The part of the seats renewed, or -1 for all of them (Chamber.PartUp).</param>
+    /// <param name="parts">In how many parts the seats are renewed.</param>
     /// <param name="luck">The draws.</param>
-    /// <returns>The people elected, those of the same kind, party and region together.</returns>
-    public List<ElectedGroup> Winners(SeatsWon won, int regionTrait, Luck luck)
+    /// <returns>The people elected, those of the same kind, party, region and part together.</returns>
+    public List<ElectedGroup> Winners(SeatsWon won, int regionTrait, int partUp, int parts, Luck luck)
     {
         List<ElectedGroup> elected = new List<ElectedGroup>();
-        int[] others = (int[])won.Seats.Clone();  // the seats that belong to no region
         bool hasRegions = regionTrait >= 0 && won.OfRegions != null;
-        if (hasRegions)
+        int regions = hasRegions ? won.OfRegions!.Count : 0;
+        List<int>[] kinds = KindsOfRegions(regionTrait, regions);
+        int inRegions = 0;
+        for (int region = 0; region < regions; region++)
         {
-            List<int>[] kinds = KindsOfRegions(regionTrait, won.OfRegions!.Count);
-            for (int region = 0; region < won.OfRegions!.Count; region++)
-            {
-                AddWinners(elected, won.OfRegions[region], kinds[region], region, luck);
-                for (int p = 0; p < others.Length; p++)
-                {
-                    others[p] -= won.OfRegions[region][p];
-                }
-            }
+            inRegions += Sum(won.OfRegions![region]);
         }
 
-        AddWinners(elected, others, new List<int>(), -1, luck);
+        // The seats in their order: first those of no region (a bonus), then region after region.
+        int seat = 0;
+        for (int region = -1; region < regions; region++)
+        {
+            int count = region < 0 ? won.InOrder.Count - inRegions : Sum(won.OfRegions![region]);
+            int[,] seats = new int[parts, society.Parties.Count];
+            for (int i = 0; i < count; i++, seat++)
+            {
+                // When everything is renewed, the seats go to part 0, 1, 2, 0, 1, 2... as in Chamber.Put.
+                seats[partUp >= 0 ? partUp : seat % parts, won.InOrder[seat]]++;
+            }
+
+            List<int> from = region < 0 || kinds[region].Count == 0 ? KindsOfTheCountry() : kinds[region];
+            AddWinners(elected, seats, from, region, luck);
+        }
+
         return elected;
     }
 
-    // For each party and each trait, the share of each value among its candidates.
+    // For each party and each trait, the share of each value among its candidates: shares[party][trait][value].
     private double[][][] SharesOfCandidates()
     {
         double[][][] shares = new double[width][][];
@@ -131,7 +147,12 @@ internal sealed class Candidates
 
         for (int kind = 0; kind < canSit.Length; kind++)
         {
-            for (int p = 0; canSit[kind] && people.Groups[kind] > 0 && p < width; p++)
+            if (!canSit[kind] || people.Groups[kind] <= 0)
+            {
+                continue;
+            }
+
+            for (int p = 0; p < width; p++)
             {
                 double candidates = CandidatesOf(kind, p);
                 all[p] += candidates;
@@ -156,18 +177,39 @@ internal sealed class Candidates
         return shares;
     }
 
+    private static int Sum(int[] numbers)
+    {
+        int sum = 0;
+        foreach (int number in numbers)
+        {
+            sum += number;
+        }
+
+        return sum;
+    }
+
     // How many people of a kind would vote for a party.
     private double CandidatesOf(int kind, int place)
     {
-        double all = 0;
-        for (int p = 0; p < width; p++)
-        {
-            all += weights[(kind * width) + p];
-        }
-
-        return all <= 0 ? 0 : people.Groups[kind] * weights[(kind * width) + place] / all;
+        return allWeights[kind] <= 0 ? 0 : people.Groups[kind] * weights[(kind * width) + place] / allWeights[kind];
     }
 
+    // The sum of the weights of each kind.
+    private double[] SumsOfWeights()
+    {
+        double[] sums = new double[canSit.Length];
+        for (int kind = 0; kind < sums.Length; kind++)
+        {
+            for (int p = 0; p < width; p++)
+            {
+                sums[kind] += weights[(kind * width) + p];
+            }
+        }
+
+        return sums;
+    }
+
+    // For each region, the kinds of people there who can sit.
     private List<int>[] KindsOfRegions(int regionTrait, int regions)
     {
         List<int>[] kinds = new List<int>[regions];
@@ -176,7 +218,7 @@ internal sealed class Candidates
             kinds[region] = new List<int>();
         }
 
-        for (int kind = 0; kind < canSit.Length; kind++)
+        for (int kind = 0; kind < canSit.Length && regions > 0; kind++)
         {
             if (canSit[kind] && people.Groups[kind] > 0)
             {
@@ -187,32 +229,51 @@ internal sealed class Candidates
         return kinds;
     }
 
-    // The winners of one region: from there if somebody can sit, else from the whole country, else anybody.
-    private void AddWinners(List<ElectedGroup> elected, int[] seats, List<int> here, int region, Luck luck)
+    // Those who can sit; when nobody can, the grown people; when there are none, everybody.
+    private List<int> KindsOfTheCountry()
     {
-        List<int> from = here;
-        for (int party = 0; party < seats.Length; party++)
+        Trait? ages = SittingRule.AgesOf(society);
+        List<int> able = new List<int>();
+        List<int> grown = new List<int>();
+        List<int> all = new List<int>();
+        for (int kind = 0; kind < canSit.Length; kind++)
         {
-            if (seats[party] <= 0)
+            if (people.Groups[kind] <= 0)
             {
                 continue;
             }
 
-            if (from.Count == 0)
+            all.Add(kind);
+            if (canSit[kind])
             {
-                bool anybody = !Exist();
-                for (int kind = 0; kind < canSit.Length; kind++)
-                {
-                    if (people.Groups[kind] > 0 && (canSit[kind] || anybody))
-                    {
-                        from.Add(kind);
-                    }
-                }
+                able.Add(kind);
             }
 
-            foreach (KeyValuePair<int, int> one in Draw(from, party, seats[party], luck))
+            if (ages == null || SittingRule.IsGrown(ages, people.Kinds.ValueIdOf(kind, ages.Id)))
             {
-                elected.Add(new ElectedGroup(party, region, ValuesOf(one.Key), one.Value));
+                grown.Add(kind);
+            }
+        }
+
+        return able.Count > 0 ? able : grown.Count > 0 ? grown : all;
+    }
+
+    // The winners of one region. seats[part, party] says how many.
+    private void AddWinners(List<ElectedGroup> elected, int[,] seats, List<int> from, int region, Luck luck)
+    {
+        for (int part = 0; part < seats.GetLength(0); part++)
+        {
+            for (int party = 0; party < seats.GetLength(1); party++)
+            {
+                if (seats[part, party] == 0)
+                {
+                    continue;
+                }
+
+                foreach (KeyValuePair<int, int> one in Draw(from, party, seats[part, party], luck))
+                {
+                    elected.Add(new ElectedGroup(party, region, ValuesOf(one.Key), one.Value) { Part = part });
+                }
             }
         }
     }

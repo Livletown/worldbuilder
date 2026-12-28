@@ -66,6 +66,17 @@ public sealed class HistoricalModelsTests
             int seats = office.Seats > 0 ? office.Seats : office.SeatsEach * model.FindTrait(office.SeatsBy!.Value)!.Values.Count;
             Assert.NotEmpty(history.Elections[i].Outcomes);
             Assert.All(history.Elections[i].Outcomes, outcome => Assert.Equal(seats, outcome.Seats));
+
+            // Nobody too young is elected, and there is always somebody to elect.
+            Trait? ages = SittingRule.AgesOf(society);
+            Assert.All(history.Elections[i].Outcomes, outcome => Assert.False(outcome.NobodyCouldSit));
+            if (ages != null)
+            {
+                int place = society.Traits.ToList().IndexOf(ages);
+                int youngest = Math.Max(office.VotingAge, office.SittingAge);
+                Assert.All(history.Elections[i].Outcomes.SelectMany(outcome => outcome.Elected), group =>
+                    Assert.True(SittingRule.YearsOf(ages, ages.Values[group.Values[place]].Id).From >= youngest - 1, office.Name));
+            }
         }
     }
 }

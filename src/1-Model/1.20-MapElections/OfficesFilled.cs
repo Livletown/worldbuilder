@@ -51,11 +51,7 @@ internal static class OfficesFilled
             foreach (Member member in elected.Members)
             {
                 List<CharacterValue> values = new List<CharacterValue> { new CharacterValue(partyAttribute, null, AttributeValue.FromChoice(member.PartyId)) };
-                if (choice.Traits && member.Kind.Values.Count > 0)
-                {
-                    values.AddRange(traits.ValuesFor(member.Kind.Values));
-                }
-
+                values.AddRange(member.Person.Values);
                 people.Add(member.Person with { Values = values });
                 holdings.Add(new Holding(NewId("hd", society), member.Person.Id, office.Id) { Start = member.Start, End = member.End });
             }
@@ -88,7 +84,7 @@ internal static class OfficesFilled
     {
         // Each election has its own luck, or the first senator and the first president would be twins.
         SeededRandom random = new SeededRandom(history.Society.Seed + (1000003L * history.Society.Elections.ToList().FindIndex(one => one.Id == track.ElectionId)));
-        ElectedPeople elected = new ElectedPeople(new MemberTraits(history.Society), random, choice.WomenPercent, (sex, luck) => NameFor(names, sex, luck), () => NewId("ch", history.Society));
+        ElectedPeople elected = new ElectedPeople(new MemberTraits(history.Society), random, choice.WomenPercent, choice.Traits, (sex, luck) => NameFor(names, sex, luck), () => NewId("ch", history.Society));
         SeatWinners? winners = null;
         ElectionOutcome? outcome = null;
         foreach (SeatTerm term in SeatTerms.Of(history.Society, track, choice))

@@ -1,6 +1,6 @@
 // OutcomeDetails.cs
 //
-// WHAT: three details of an election (ElectionOutcome): what each region gave, and
+// WHAT: three details of an election (ElectionOutcome): what each region gave,
 // which part of the seats was renewed, and who was elected.
 // WHY: the seats of a whole country hide them. A president of the United States is
 // understood state by state, and people elected for six years keep their seat when
@@ -25,4 +25,8 @@ public sealed record PartWon(int Part, IReadOnlyList<int> Seats);
 /// <param name="Region">The place of their region in its trait; -1 when their seats belong to no region.</param>
 /// <param name="Values">The place of their value for each trait of the society, in its order.</param>
 /// <param name="Count">How many they are.</param>
-public sealed record ElectedGroup(int Party, int Region, IReadOnlyList<int> Values, int Count);
+public sealed record ElectedGroup(int Party, int Region, IReadOnlyList<int> Values, int Count)
+{
+    /// <summary>Which part of the seats they won, from 0 on: it says when their term ends (<see cref="PartWon"/>).</summary>
+    public int Part { get; init; }
+}

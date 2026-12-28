@@ -21,7 +21,7 @@ internal sealed partial class ElectionsOffices
 {
     private VoterRule? justAddedBlock;     // the question just put in "who can vote": the new page opens its values
     private VoterRule? justAddedSitBlock;  // the same for "who can be elected"
-    private string? sittingBoardOf;        // the election whose second board is open although it has no block yet
+    private (string ElectionId, int Law)? sittingBoardOf;  // the law whose second board is open although it has no block yet
 
     /// <summary>The blocks of who can be elected (for tests); null when they are not shown.</summary>
     internal VoterRuleBoard? SittingBoard { get; private set; }
@@ -54,10 +54,10 @@ internal sealed partial class ElectionsOffices
         settings.Children.Add(Heading("Who can be elected", "For each seat, the simulator draws a person among those who can be elected and who like the party that won it. The results say who they are, and on the map they carry these traits.\n\n"
             + "Without a rule, whoever can vote can be elected. Children are never elected, unless the rule speaks of ages."));
         bool hasRule = law.WhoCanSit.Blocks.Count > 0;
-        CheckBox tick = new CheckBox { Name = "OnlySome", Content = "Only some people", IsChecked = hasRule || sittingBoardOf == electionId };
+        CheckBox tick = new CheckBox { Name = "OnlySome", Content = "Only some people", IsChecked = hasRule || sittingBoardOf == (electionId, openLaw) };
         tick.IsCheckedChanged += (sender, e) =>
         {
-            sittingBoardOf = tick.IsChecked == true ? electionId : null;
+            sittingBoardOf = tick.IsChecked == true ? (electionId, openLaw) : null;
             if (hasRule)
             {
                 ChangeLaw(electionId, "Let whoever votes be elected", now => now with { WhoCanSit = RuleGroup.Everybody });
@@ -76,7 +76,7 @@ internal sealed partial class ElectionsOffices
             SittingBoard = new VoterRuleBoard(Desk, society, law.WhoCanSit, sitting, justAdded, (rule, added) =>
             {
                 justAddedSitBlock = added;
-                sittingBoardOf = electionId;  // the last block dragged out does not close the board
+                sittingBoardOf = (electionId, openLaw);  // the last block dragged out does not close the board
                 ChangeLaw(electionId, "Change who can be elected", now => now with { WhoCanSit = rule });
             });
             settings.Children.Add(SittingBoard);

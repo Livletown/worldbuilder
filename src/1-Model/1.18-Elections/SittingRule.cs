@@ -7,8 +7,9 @@
 //
 // TWO USUAL THINGS NEED NOT BE WRITTEN:
 //   - without a rule, whoever can vote can be elected;
-//   - children are not elected, unless the rule itself speaks of the ages. When a
-//     people has no value above 18 years (a species that lives 15 years), all can.
+//   - children are not elected, unless the rule itself speaks of the ages. A value of
+//     ages, such as "0 to 19", is one of children when the middle of its years is under
+//     18. When all the values are (a species that lives 15 years), all can be elected.
 
 using System;
 using System.Collections.Generic;
@@ -42,6 +43,34 @@ public static class SittingRule
 
         Trait? ages = AgesOf(society);
         return ages == null || Asks(rule, ages.Id) || IsGrown(ages, valueOf(ages.Id));
+    }
+
+    /// <summary>The rule in words, for a place that has nothing to say when there is none.</summary>
+    /// <param name="society">The country.</param>
+    /// <param name="law">The law.</param>
+    /// <returns>Example: "Order is Nobles"; empty when whoever can vote can be elected.</returns>
+    public static string InWords(Society society, ElectionLaw law)
+    {
+        ArgumentNullException.ThrowIfNull(society);
+        ArgumentNullException.ThrowIfNull(law);
+        return law.System == VotingSystem.ByLot || !SaysSomething(law.WhoCanSit) ? "" : VoterRuleWords.Of(law.WhoCanSit, society.Traits);
+    }
+
+    /// <summary>Whether a rule has a question with values chosen, at any depth.</summary>
+    /// <param name="rule">The rule.</param>
+    /// <returns>False for a rule that lets everybody through.</returns>
+    public static bool SaysSomething(RuleGroup rule)
+    {
+        ArgumentNullException.ThrowIfNull(rule);
+        foreach (VoterRule block in rule.Blocks)
+        {
+            if ((block is RuleIs question && question.ValueIds.Count > 0) || (block is RuleGroup inside && SaysSomething(inside)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>The trait of ages of a country.</summary>
@@ -100,14 +129,20 @@ public static class SittingRule
         return false;
     }
 
-    private static bool IsGrown(Trait ages, string? valueId)
+    /// <summary>Whether a value of ages is one of grown people (see the file header).</summary>
+    /// <param name="ages">The trait of ages.</param>
+    /// <param name="valueId">The value.</param>
+    /// <returns>False for children.</returns>
+    public static bool IsGrown(Trait ages, string? valueId)
     {
-        double longest = 0;
-        foreach (TraitValue value in ages.Values)
-        {
-            longest += value.Years;
-        }
+        ArgumentNullException.ThrowIfNull(ages);
+        bool someAreGrown = new List<TraitValue>(ages.Values).Exists(value => MiddleOf(ages, value.Id) >= GrownAge);
+        return !someAreGrown || MiddleOf(ages, valueId) >= GrownAge;
+    }
 
-        return longest <= GrownAge || YearsOf(ages, valueId).Until > GrownAge;
+    private static double MiddleOf(Trait ages, string? valueId)
+    {
+        (double from, double until) = YearsOf(ages, valueId);
+        return (from + until) / 2;
     }
 }

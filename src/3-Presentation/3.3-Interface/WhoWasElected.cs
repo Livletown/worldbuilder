@@ -2,7 +2,7 @@
 //
 // WHAT: under the results of an election, what the elected people are. For an
 // assembly, one bar for each trait: how many are nobles, how many Catholics. For one
-// seat, a sentence: "Elected: Nobles, 60 and over, of the North".
+// seat, a sentence: "Order: Nobles, Age: 60 and over, Region: North."
 //
 // WHY: an assembly seldom looks like its country, and a rule on who can be elected
 // only means something when its effect is seen.
@@ -40,13 +40,25 @@ internal sealed class WhoWasElected : StackPanel
             return;
         }
 
+        bool byLot = outcome.Law.System == VotingSystem.ByLot;
         Control title = InfoButton.Beside(new TextBlock { Text = "Who was elected", Classes = { "heading" } },
-            "One person is drawn for each seat, among those who can be elected and who like the party that won it.\n\n"
-            + "One bar for each trait: point at a colour to read it. To change them, use Who can be elected in the page Elections.");
+            (byLot ? "One person is drawn for each seat, among those who can vote.\n\n" : "One person is drawn for each seat, among those who can be elected and who like the party that won it.\n\n")
+            + "One bar for each trait: point at a colour to read it. To change them, use " + (byLot ? "Who can vote" : "Who can be elected") + " in the page Elections.");
         Children.Add(title);
+        if (outcome.RenewsOnlyAPart)
+        {
+            int renewed = 0;
+            foreach (ElectedGroup group in outcome.Elected)
+            {
+                renewed += group.Count;
+            }
+
+            Children.Add(new TextBlock { Name = "OnlyRenewed", Text = "Only the " + NumberField.Write(renewed) + " seats renewed this time.", FontSize = 12, TextWrapping = TextWrapping.Wrap });
+        }
+
         if (outcome.NobodyCouldSit)
         {
-            Children.Add(new TextBlock { Name = "NobodyCouldSit", Text = "Nobody in the country could be elected under this law, so the seats went to anybody.", TextWrapping = TextWrapping.Wrap });
+            Children.Add(new TextBlock { Name = "NobodyCouldSit", Text = "Nobody in the country could be elected under this law, so the seats went to any grown person.", TextWrapping = TextWrapping.Wrap });
         }
 
         Children.Add(outcome.Seats == 1 ? new TextBlock { Name = "ElectedPerson", Text = OnePerson(), TextWrapping = TextWrapping.Wrap } : Bars(false));
@@ -70,7 +82,7 @@ internal sealed class WhoWasElected : StackPanel
     private Control Bars(bool all)
     {
         Grid table = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
-        int hidden = 0;
+        bool someAreHidden = false;
         for (int t = 0; t < society.Traits.Count; t++)
         {
             Trait trait = society.Traits[t];
@@ -81,7 +93,7 @@ internal sealed class WhoWasElected : StackPanel
 
             if (!all && table.RowDefinitions.Count == ShownAtFirst)
             {
-                hidden++;
+                someAreHidden = true;
                 continue;
             }
 
@@ -103,12 +115,12 @@ internal sealed class WhoWasElected : StackPanel
             table.Children.Add(line);
         }
 
-        return hidden == 0 ? table : WithTheOthers(table, hidden);
+        return !someAreHidden ? table : WithTheOthers(table);
     }
 
-    private StackPanel WithTheOthers(Grid table, int hidden)
+    private StackPanel WithTheOthers(Grid table)
     {
-        Button others = new Button { Name = "OtherTraits", Content = "Show the others (" + hidden + ")", Classes = { "link" } };
+        Button others = new Button { Name = "OtherTraits", Content = "Show the others", Classes = { "link" } };
         StackPanel both = new StackPanel { Children = { table, others } };
         others.Click += (sender, e) => Children[Children.IndexOf(both)] = Bars(true);
         return both;

@@ -36,7 +36,7 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>What a board is about: it serves for two rules.</summary>
 /// <param name="OnBlock">The words on the orange block. Example: "People can vote if".</param>
 /// <param name="AfterShare">The words after the share of the people. Example: "of the people can vote at the start".</param>
-/// <param name="WithoutRule">What a rule without blocks means. Example: "Everybody".</param>
+/// <param name="WithoutRule">What a rule that asks nothing yet means. Example: "Everybody".</param>
 /// <param name="ShareOf">Works out this share, from 0 to 1.</param>
 internal sealed record RuleBoardWords(string OnBlock, string AfterShare, string WithoutRule, Func<RuleGroup, double> ShareOf);
 
@@ -106,7 +106,7 @@ internal sealed partial class VoterRuleBoard : Panel
     {
         double share = about.ShareOf(rule);
         StackPanel words = new StackPanel { Spacing = 3 };
-        words.Children.Add(new TextBlock { Text = rule.Blocks.Count == 0 ? about.WithoutRule : VoterRuleWords.Of(rule, society.Traits), TextWrapping = TextWrapping.Wrap });
+        words.Children.Add(new TextBlock { Text = !SittingRule.SaysSomething(rule) ? about.WithoutRule : VoterRuleWords.Of(rule, society.Traits), TextWrapping = TextWrapping.Wrap });
         Grid bar = new Grid { ColumnDefinitions = new ColumnDefinitions(new GridLength(Math.Max(0.001, share), GridUnitType.Star) + "," + new GridLength(Math.Max(0.001, 1 - share), GridUnitType.Star)), Height = 8, Width = 160, HorizontalAlignment = HorizontalAlignment.Left };
         Border can = new Border { CornerRadius = new CornerRadius(3) };
         Border cannot = new Border { CornerRadius = new CornerRadius(3), Margin = new Thickness(2, 0, 0, 0) };
