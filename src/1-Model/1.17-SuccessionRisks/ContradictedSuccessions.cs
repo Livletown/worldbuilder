@@ -14,6 +14,9 @@
 //
 // WHICH SUCCESSIONS: after someone of the family of the new children, on the side of either parent.
 //
+// THE SAME FOR A NEW FAMILY LINK (OfNewLink, 0.106.0): two people who get a common ancestor, or a new
+// father, may have deserved what somebody else inherited. Whoever the new heir is counts then.
+//
 // WHICH OFFICES: heads of state, and the offices that have a law of their own. For another
 // office, a chancellor for example, nothing says that it is inherited.
 
@@ -40,19 +43,44 @@ public static class ContradictedSuccessions
     {
         ArgumentNullException.ThrowIfNull(before);
         ArgumentNullException.ThrowIfNull(after);
+        List<Character> children = after.ChildrenOf(parentId, adoptive: false).FindAll(child => before.Find(child.Id) == null);
+        children.AddRange(after.ChildrenOf(parentId, adoptive: true).FindAll(child => before.Find(child.Id) == null));
+        if (children.Count == 0)
+        {
+            return new List<string>();
+        }
+
+        double firstBirth = children.Min(child => child.Birth.Number ?? double.NegativeInfinity);
+        return Compare(before, after, timed, new WhatToCompare(FamilyOf(after, children), firstBirth, "With the new children",
+            heir => heir.Id != parentId && Kinship.AncestorsOf(after, heir.Id, int.MaxValue).ContainsKey(parentId)), stop);
+    }
+
+    /// <summary>The same for a new link between two people: a parent, an ancestor, an adoption, a child.</summary>
+    /// <param name="before">The characters of the map.</param>
+    /// <param name="after">The same with the link and the new people.</param>
+    /// <param name="timed">The states and the dates.</param>
+    /// <param name="personIds">The two people.</param>
+    /// <param name="stop">Stops the work.</param>
+    /// <returns>A new list, empty when there is none. Example: "Duke of Berne, 1050: Aldric inherited it from Edwin. With this link, it should have gone to Osric."</returns>
+    public static List<string> OfNewLink(CharacterBook before, CharacterBook after, TimedAttributes timed, IEnumerable<string> personIds, CancellationToken stop = default)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(after);
+        ArgumentNullException.ThrowIfNull(personIds);
+        List<Character> people = personIds.Select(id => after.Find(id)).OfType<Character>().ToList();
+        return Compare(before, after, timed, new WhatToCompare(FamilyOf(after, people), double.NegativeInfinity, "With this link", heir => true), stop);
+    }
+
+    // The successions after someone of the family, from a year on; "Cause" begins the second sentence, and
+    // "Counts" says which new heirs matter.
+    private sealed record WhatToCompare(HashSet<string> Family, double From, string Cause, Func<Character, bool> Counts);
+
+    private static List<string> Compare(CharacterBook before, CharacterBook after, TimedAttributes timed, WhatToCompare what, CancellationToken stop)
+    {
         CheckChoices choices = CheckChoices.Usual with { RulersOnly = false };
         SuccessionCheck with = new SuccessionCheck(after, timed, choices);
         SuccessionCheck without = new SuccessionCheck(before, timed, choices);
-        List<Character> children = after.ChildrenOf(parentId, adoptive: false).FindAll(child => before.Find(child.Id) == null);
-        children.AddRange(after.ChildrenOf(parentId, adoptive: true).FindAll(child => before.Find(child.Id) == null));
         List<string> found = new List<string>();
-        if (children.Count == 0)
-        {
-            return found;
-        }
-
-        HashSet<string> family = FamilyOf(after, children);
-        double firstBirth = children.Min(child => child.Birth.Number ?? double.NegativeInfinity);
         foreach (StateFunction office in without.OfficesToLookAt())
         {
             if (!office.IsHeadOfState && office.Law == null)
@@ -63,9 +91,9 @@ public static class ContradictedSuccessions
             foreach (Handover handover in Handovers.Of(before, office))
             {
                 stop.ThrowIfCancellationRequested();
-                if (handover.At < firstBirth || !family.Contains(handover.Seat.Before.Id))
+                if (handover.At < what.From || !what.Family.Contains(handover.Seat.Before.Id))
                 {
-                    continue;  // none of these children could be in line: most successions of a large map
+                    continue;  // nobody new could be in line: most successions of a large map
                 }
 
                 Succession old = without.WithoutWarnings(office, handover);
@@ -75,10 +103,10 @@ public static class ContradictedSuccessions
                 }
 
                 Character? heir = with.HeirAtTheSameDate(old, office);
-                if (heir != null && heir.Id != parentId && Kinship.AncestorsOf(after, heir.Id, int.MaxValue).ContainsKey(parentId))
+                if (heir != null && what.Counts(heir))
                 {
                     found.Add(office.Name + ", " + CharacterDate.NumberText(handover.At) + ": " + before.WholeNameOf(handover.Taker) + " inherited it from "
-                        + before.WholeNameOf(handover.Seat.Before) + ". With the new children, it should have gone to " + after.WholeNameOf(heir) + ".");
+                        + before.WholeNameOf(handover.Seat.Before) + ". " + what.Cause + ", it should have gone to " + after.WholeNameOf(heir) + ".");
                 }
             }
         }
@@ -86,11 +114,11 @@ public static class ContradictedSuccessions
         return found;
     }
 
-    // Everyone related to these children by blood, in any number of steps, and the members of their dynasties: a law may name the eldest of them.
-    private static HashSet<string> FamilyOf(CharacterBook book, List<Character> children)
+    // Everyone related to these people by blood, in any number of steps, and the members of their dynasties: a law may name the eldest of them.
+    private static HashSet<string> FamilyOf(CharacterBook book, List<Character> people)
     {
         HashSet<string> family = new HashSet<string>(StringComparer.Ordinal);
-        Queue<string> toVisit = new Queue<string>(children.Select(child => child.Id));
+        Queue<string> toVisit = new Queue<string>(people.Select(one => one.Id));
         while (toVisit.Count > 0)
         {
             Character? person = book.Find(toVisit.Dequeue());
@@ -104,7 +132,7 @@ public static class ContradictedSuccessions
             book.ChildrenOf(person.Id, adoptive: true).ForEach(child => toVisit.Enqueue(child.Id));
         }
 
-        foreach (string? dynasty in children.Select(child => child.LineageId).Distinct())
+        foreach (string? dynasty in people.Select(one => one.LineageId).Distinct())
         {
             if (dynasty != null)
             {

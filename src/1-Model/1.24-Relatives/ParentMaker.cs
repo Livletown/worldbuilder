@@ -9,8 +9,8 @@
 // mother who marries into it may come from another one (SpouseChoices.cs). A new
 // father has none then: his other children would join his dynasty, not their brother's.
 //
-// ONE PARENT KNOWN: the other one is the known parent's husband or wife who could have had the
-// child, else a new one. For a child born out of wedlock the missing parent stays
+// ONE PARENT KNOWN: the other one is the known parent's husband or wife of that time who could have
+// had the child, else a new one. For a child born out of wedlock the missing parent stays
 // unknown: that is what the mark says (LineageSettings.cs).
 
 using System;
@@ -97,7 +97,8 @@ internal sealed class ParentMaker
             double? age = spouse?.Birth.Number == null ? null : birth - spouse.Birth.Number.Value;
             bool rightSex = spouse != null && spouse.Sex != (missingIsMother ? Sex.Male : Sex.Female);
             bool rightAge = age >= numbers.MarriageAgeMin && (!missingIsMother || age <= numbers.LastChildAge) && !(spouse!.Death.Number < birth - 1);
-            if (rightSex && rightAge)
+            bool marriedThen = !(marriage.Married.Number > birth) && !(marriage.Divorced.Number < birth - 1);
+            if (rightSex && rightAge && marriedThen)
             {
                 return Linked(child, spouse!.Id, missingIsMother);
             }

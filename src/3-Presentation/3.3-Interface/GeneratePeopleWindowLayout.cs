@@ -2,7 +2,7 @@
 //
 // WHAT: another part of the GeneratePeopleWindow class ("partial class"): where
 // everything stands.
-//   ┌ What do you start from?  [A throne] [Houses] [People] ┐
+//   ┌ What do you start from?  [A throne] [Houses] [People] [Two people] ┐
 //   │ Make [...]              │                             │
 //   │ part|part|Spouses|Lives|Names │   the picture         │
 //   │ the boxes of the part   │                             │
@@ -79,7 +79,7 @@ public sealed partial class GeneratePeopleWindow
         Restart();
     }
 
-    // The three starts, each with its name and a few words.
+    // The four starts, each with its name and a few words.
     private Control MakeStartLine()
     {
         StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 0, 0, 10) };
@@ -87,6 +87,7 @@ public sealed partial class GeneratePeopleWindow
         AddStart(line, GeneratorStart.Throne, "A throne", "Rulers and events between two years");
         AddStart(line, GeneratorStart.Houses, "Houses", "Dynasties, and who marries whom");
         AddStart(line, GeneratorStart.People, "People", "The relatives of people you pick");
+        AddStart(line, GeneratorStart.TwoPeople, "Two people", "The ways to link them");
         return line;
     }
 
@@ -113,7 +114,7 @@ public sealed partial class GeneratePeopleWindow
     {
         filling = true;
         startButtons[start].IsChecked = true;
-        wayLine.IsVisible = start != GeneratorStart.Throne;
+        wayLine.IsVisible = start == GeneratorStart.Houses || start == GeneratorStart.People;
         wayBox.ItemsSource = start == GeneratorStart.Houses ? HouseWays : PeopleWays;
         wayBox.SelectedIndex = SecondWay ? 1 : 0;
         wayInfo.Info = start == GeneratorStart.Houses
@@ -182,7 +183,7 @@ public sealed partial class GeneratePeopleWindow
     private Control MakeBottomLine()
     {
         ToolTip.SetTip(keepButton, "Add these people to the map, as one step (Ctrl+Z takes them all away).");
-        keepButton.Click += (sender, e) => Keep();
+        keepButton.Click += async (sender, e) => await AskAndKeepAsync();
         Button cancel = new Button { Content = "Cancel", IsCancel = true };
         cancel.Click += (sender, e) => Close();
         StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };

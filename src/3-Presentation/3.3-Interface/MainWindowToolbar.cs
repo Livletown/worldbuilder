@@ -207,6 +207,7 @@ public sealed partial class MainWindow
         ImportSharedMenuItem.IsEnabled = files != null && session != null;
         MakeStatesMenuItem.IsEnabled = session != null;
         GeneratePeopleMenuItem.IsEnabled = session != null;
+        LinkPeopleMenuItem.IsEnabled = session != null;
         MergeTinyMenuItem.IsEnabled = session != null;
         OpenButton.IsEnabled = files != null;
         OpenQuickButton.IsEnabled = files != null;

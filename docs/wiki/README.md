@@ -55,6 +55,7 @@ Worldbuilder draws province maps of imaginary worlds and gives them a history. T
 - [Houses and their weddings](5-world/generate-houses.md)
 - [Relatives of a person](5-world/generate-relatives.md)
 - [Descendants and families](5-world/generate-families.md)
+- [Link two people](5-world/link-two-people.md): by a wedding, a common ancestor, an adoption
 - [Name lists](5-world/name-lists.md)
 - [Elections](5-world/elections.md): people, parties, laws, polls and votes over a whole history
 - [Parties](5-world/parties.md): founded, split, merged, dissolved
