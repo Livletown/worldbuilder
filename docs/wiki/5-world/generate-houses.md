@@ -46,7 +46,7 @@ The mouse draws in it, and the boxes on the left follow:
 | A wedding, down to the empty line | The house that this wedding founds |
 
 - The right button removes a house or a wedding.
-- <kbd>Esc</kbd> gives up a drag. <kbd>Ctrl+Z</kbd> takes back what was drawn.
+- The Escape key gives up a drag. <kbd>Ctrl+Z</kbd> takes back what was drawn.
 - Dynasties of the map keep their years, but they marry and have branches like the others.
 
 ## With a throne
