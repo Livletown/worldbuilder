@@ -15,8 +15,12 @@
 //     because the state is occupied or has become a republic.
 //
 // NO THRONE is the one event after which nobody takes the throne: there is no ruler
-// for some years, or for good (NoThroneReason says why). The lawful line claims the throne
-// all that time, and takes it back in the year EmptyUntil.
+// for some years, or for good (NoThroneReason says why). The family that ruled last claims the
+// throne all that time. In the year EmptyUntil it takes it back, or another line does.
+//
+// SEVERAL LINES CAN CLAIM THE THRONE AT ONCE (0.102.0): every event that takes it from a family
+// may leave one. Later, an event can give the throne to one of them (ThroneTaker.ClaimantLine):
+// TakerLineId then holds the Id of the event in which that line lost it (ClaimantLines.cs).
 
 using System.Collections.Generic;
 
@@ -89,6 +93,9 @@ public enum ThroneTaker
 
     /// <summary>For Election: whoever stands for the party that wins a vote of the election simulator (ThroneVote.cs).</summary>
     ElectionWinner,
+
+    /// <summary>The head of a line that lost the throne in an earlier event and claims it since.</summary>
+    ClaimantLine,
 }
 
 /// <summary>What the lawful line does when somebody else rules.</summary>
@@ -106,7 +113,7 @@ public enum LawfulFate
     /// <summary>It claims the throne and takes it back in a given year.</summary>
     Returns,
 
-    /// <summary>For NoThrone: it still claims the throne in the last year.</summary>
+    /// <summary>It still claims the throne in the last year, unless a later event gives it the throne.</summary>
     GoesOn,
 }
 
@@ -118,8 +125,14 @@ public enum LawfulFate
 /// <param name="Year">When, exactly.</param>
 public sealed record ThroneEvent(ThroneEventKind Kind, double Year)
 {
-    /// <summary>Who takes the throne.</summary>
+    /// <summary>What other events call this one (TakerLineId); "" when none can.</summary>
+    public string Id { get; init; } = "";
+
+    /// <summary>Who takes the throne. For NoThrone: who rules when it ends, the family that ruled last (LawfulHeir) or another line.</summary>
     public ThroneTaker Taker { get; init; }
+
+    /// <summary>For ClaimantLine: the Id of the event in which this line lost the throne.</summary>
+    public string? TakerLineId { get; init; }
 
     /// <summary>For DynastyOfMap: the dynasty's ID.</summary>
     public string? TakerDynastyId { get; init; }
@@ -154,6 +167,9 @@ public sealed record ThroneEvent(ThroneEventKind Kind, double Year)
     /// <summary>For GivesUp and Returns: when. For DiesOut: when the last one dies, or null to let the app choose.</summary>
     public double? FateYear { get; init; }
 
+    /// <summary>For the fate Returns: what the family that rules then does. Accepts, GoesOn or DiesOut (in a year that the app chooses).</summary>
+    public LawfulFate RulersFate { get; init; }
+
     /// <summary>An event with the usual answers for its kind.</summary>
     /// <param name="kind">The kind.</param>
     /// <param name="year">When.</param>
@@ -177,11 +193,12 @@ public sealed record ThroneEvent(ThroneEventKind Kind, double Year)
     {
         return kind switch
         {
-            ThroneEventKind.DisputedSuccession => new[] { ThroneTaker.Relative, ThroneTaker.NewDynasty, ThroneTaker.DynastyOfMap, ThroneTaker.PersonOfMap },
-            ThroneEventKind.Election => new[] { ThroneTaker.Relative, ThroneTaker.NewDynasty, ThroneTaker.DynastyOfMap, ThroneTaker.PersonOfMap, ThroneTaker.ElectionWinner },
-            ThroneEventKind.DynastyEnds => new[] { ThroneTaker.NewDynasty, ThroneTaker.DynastyOfMap, ThroneTaker.PersonOfMap },
-            ThroneEventKind.Coup => new[] { ThroneTaker.NewDynasty, ThroneTaker.Relative, ThroneTaker.DynastyOfMap, ThroneTaker.PersonOfMap },
-            ThroneEventKind.Interregnum => new[] { ThroneTaker.LawfulHeir, ThroneTaker.Relative, ThroneTaker.NewDynasty, ThroneTaker.DynastyOfMap, ThroneTaker.PersonOfMap },
+            ThroneEventKind.DisputedSuccession => new[] { ThroneTaker.Relative, ThroneTaker.NewDynasty, ThroneTaker.DynastyOfMap, ThroneTaker.PersonOfMap, ThroneTaker.ClaimantLine },
+            ThroneEventKind.Election => new[] { ThroneTaker.Relative, ThroneTaker.NewDynasty, ThroneTaker.DynastyOfMap, ThroneTaker.PersonOfMap, ThroneTaker.ClaimantLine, ThroneTaker.ElectionWinner },
+            ThroneEventKind.DynastyEnds => new[] { ThroneTaker.NewDynasty, ThroneTaker.DynastyOfMap, ThroneTaker.PersonOfMap, ThroneTaker.ClaimantLine },
+            ThroneEventKind.Coup => new[] { ThroneTaker.NewDynasty, ThroneTaker.Relative, ThroneTaker.DynastyOfMap, ThroneTaker.PersonOfMap, ThroneTaker.ClaimantLine },
+            ThroneEventKind.Interregnum => new[] { ThroneTaker.LawfulHeir, ThroneTaker.Relative, ThroneTaker.NewDynasty, ThroneTaker.DynastyOfMap, ThroneTaker.PersonOfMap, ThroneTaker.ClaimantLine },
+            ThroneEventKind.NoThrone => new[] { ThroneTaker.LawfulHeir, ThroneTaker.ClaimantLine },
             _ => new[] { ThroneTaker.LawfulHeir },
         };
     }
@@ -194,18 +211,27 @@ public sealed record ThroneEvent(ThroneEventKind Kind, double Year)
         // For NoThrone the return is asked by EmptyUntil, not here.
         return kind == ThroneEventKind.NoThrone
             ? new[] { LawfulFate.GoesOn, LawfulFate.DiesOut, LawfulFate.GivesUp, LawfulFate.Accepts }
-            : new[] { LawfulFate.Accepts, LawfulFate.DiesOut, LawfulFate.GivesUp, LawfulFate.Returns };
+            : new[] { LawfulFate.Accepts, LawfulFate.GoesOn, LawfulFate.DiesOut, LawfulFate.GivesUp, LawfulFate.Returns };
+    }
+
+    /// <summary>What the family that rules may do when another line returns (RulersFate).</summary>
+    public static IReadOnlyList<LawfulFate> FatesOfRulers { get; } = new[] { LawfulFate.Accepts, LawfulFate.GoesOn, LawfulFate.DiesOut };
+
+    /// <summary>True when the throne goes to a line that claims it. Not for a throne that never comes back, whatever Taker says.</summary>
+    public bool GoesToClaimants
+    {
+        get { return Taker == ThroneTaker.ClaimantLine && !double.IsInfinity(TakenFrom); }
     }
 
     /// <summary>
     /// True when another line may claim the throne after this event, so that its fate must be asked.
-    /// Not when there is no throne for some years only: the lawful line then always comes back.
+    /// Not when there is no throne for some years only and the family that ruled last comes back.
     /// </summary>
     public bool MayLeaveClaims
     {
         get
         {
-            return Kind == ThroneEventKind.NoThrone ? EmptyUntil == null
+            return Kind == ThroneEventKind.NoThrone ? EmptyUntil == null || Taker == ThroneTaker.ClaimantLine
                 : Kind == ThroneEventKind.DaughterInherits || (Taker != ThroneTaker.LawfulHeir && Kind != ThroneEventKind.DynastyEnds);
         }
     }

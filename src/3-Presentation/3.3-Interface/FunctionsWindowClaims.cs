@@ -6,11 +6,13 @@
 //   ▸ Claimants (3)
 //     Edwin Alding  1040-1071   [1050] [to] [x] By the law  [Save] [×]
 //     [Add claimants...]
+// When several families claim it, each one stands under its name.
 //
 // WHY FOLDED: most offices have none, and the holders are what one comes for.
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -33,9 +35,18 @@ public sealed partial class FunctionsWindow
         CharacterBook book = session.Editor.Characters;
         List<Claim> claims = book.ClaimsOn(office.Id);
         StackPanel lines = new StackPanel { Spacing = 4 };
-        foreach (Claim claim in claims)
+        List<IGrouping<string, Claim>> families = claims.GroupBy(claim => FamilyOf(book, claim)).ToList();
+        foreach (IGrouping<string, Claim> family in families)
         {
-            lines.Children.Add(MakeClaimLine(claim, book.Find(claim.CharacterId)!));
+            if (families.Count > 1)
+            {
+                lines.Children.Add(new TextBlock { Text = family.Key, FontWeight = Avalonia.Media.FontWeight.SemiBold, Margin = new Thickness(0, 4, 0, 0) });
+            }
+
+            foreach (Claim claim in family)
+            {
+                lines.Children.Add(MakeClaimLine(claim, book.Find(claim.CharacterId)!));
+            }
         }
 
         Button add = new Button { Content = "Add claimants..." };
@@ -55,6 +66,11 @@ public sealed partial class FunctionsWindow
         part.Expanded += (sender, e) => claimantsOpen = true;
         part.Collapsed += (sender, e) => claimantsOpen = false;
         return part;
+    }
+
+    private static string FamilyOf(CharacterBook book, Claim claim)
+    {
+        return book.FindLineage(book.Find(claim.CharacterId)!.LineageId)?.FullName ?? "No dynasty";
     }
 
     // One claimant: their name, from, to, by the law or not, Save, remove.

@@ -85,7 +85,8 @@ public static class ThroneMaker
             ThroneState state = from.CopyFor(seed);
             if (state.HeadId.Length == 0)
             {
-                state.Crown(FirstRulerOf(state.World, request), request.Plan.From, new List<string>());
+                string first = FirstRulerOf(state.World, request);
+                state.Crown(first, request.Plan.From, new List<string>(), first);
             }
 
             make(state);
@@ -109,30 +110,31 @@ public static class ThroneMaker
         }
     }
 
-    // The lawful line takes the throne back.
+    // A line that lost the throne takes it back.
     private static void ComeBack(ThroneState state, ThronePlan plan, ComingBack back)
     {
         if (state.ThroneIsGone)
         {
             // Nobody has to leave the throne: it is empty.
             state.Returns.Remove(back);
-            state.Crown(back.PersonId, back.Year, back.LeftOut);
+            state.Crown(back.PersonId, back.Year, state.RivalsOf(back.FounderId, back.LeftOut), back.FounderId);
             return;
         }
 
         LineWorld world = state.World;
-        WalkOrder order = new WalkOrder(state.HeadId, state.HeadFrom, back.Year, LineAim.Anything)
+        WalkOrder order = new WalkOrder(state.HeadId, state.HeadFrom, back.Year, back.After.RulersFate == LawfulFate.Accepts ? LineAim.Anything : LineAim.GrownUpHeir)
         {
             LastHeadDies = world.Random.Chance(60),
             OfficeId = plan.OfficeId,
             HoldOffice = true,
             LeftOut = state.LeftOut,
+            FounderId = state.FounderId,
         };
         LineSpan last = EventMaker.AddReigns(state, LineWalker.Walk(world, order));
         List<string> leftOut = new List<string>(back.LeftOut) { last.PersonId };
-        leftOut.Remove(back.PersonId);
         state.Returns.Remove(back);
-        state.Crown(back.PersonId, back.Year, leftOut);
+        ClaimMaker.AfterReturn(state, plan, back, last, order);
+        state.Crown(back.PersonId, back.Year, state.RivalsOf(back.FounderId, leftOut), back.FounderId);
     }
 
     private static void LastStretch(ThroneState state, ThronePlan plan)
@@ -149,6 +151,7 @@ public static class ThroneMaker
             OfficeId = plan.OfficeId,
             HoldOffice = true,
             LeftOut = state.LeftOut,
+            FounderId = state.FounderId,
         };
         EventMaker.AddReigns(state, LineWalker.Walk(state.World, order));
     }

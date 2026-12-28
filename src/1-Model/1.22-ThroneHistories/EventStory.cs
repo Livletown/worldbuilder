@@ -117,6 +117,26 @@ internal static class EventStory
         return " " + Name(world, personId) + " rules then.";
     }
 
+    /// <summary>When the law keeps the throne in no family: the last ruler has no line that claims it.</summary>
+    /// <param name="world">The people.</param>
+    /// <param name="rulerId">The last ruler.</param>
+    /// <returns>A sentence that begins with a space.</returns>
+    public static string TellNoFamily(LineWorld world, string rulerId)
+    {
+        return " This law keeps the throne in no family: the family of " + Name(world, rulerId) + " does not claim it.";
+    }
+
+    /// <summary>Which other line takes the throne back after a time without one.</summary>
+    /// <param name="world">The people.</param>
+    /// <param name="personId">Who.</param>
+    /// <param name="year">When.</param>
+    /// <returns>A sentence that begins with a space.</returns>
+    public static string TellReturn(LineWorld world, string personId, double year)
+    {
+        string? house = world.Book.FindLineage(world.Person(personId).LineageId)?.FullName;
+        return " " + Name(world, personId) + (house == null ? "" : " of " + house) + " takes it back in " + CharacterDate.NumberText(year) + ".";
+    }
+
     /// <summary>What the claimants did.</summary>
     /// <param name="world">The people.</param>
     /// <param name="fate">How it ends.</param>

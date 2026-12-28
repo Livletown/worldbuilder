@@ -7,6 +7,13 @@ The newest version first. The number of yours is in **Help** > **About Worldbuil
 - Elections: the ages in the historical models were checked against sources: a consul of Rome is now 42 at least, a senator of Venice 30, and a noble of Sweden votes from 24
 - Elections: where an age changed over time, or where no source gives it, "What is simplified" says so
 
+## 0.102.0
+
+- Generate people: any number of families can claim the same throne side by side, after coups, disputed successions, elections, occupations or a return, each one with its own row in the picture
+- Generate people: an event can give the throne back to one of them, and you choose which one
+- Generate people: when a family returns to the throne, the one that ruled until then can claim it in its turn
+- Offices: when several families claim an office, each one stands under its name
+
 ## 0.101.0
 
 - Elections: say who can be elected, with the same blocks as who can vote: only nobles, only men of 30 and more, only one religion

@@ -61,6 +61,12 @@ internal sealed record WalkOrder(string HeadId, double From, double Until, LineA
 
     /// <summary>People who never inherit in this line, nor their descendants: the head of a rival line.</summary>
     public IReadOnlyList<string> LeftOut { get; init; } = new List<string>();
+
+    /// <summary>
+    /// Who founded this line, or "". When a son overthrows his father, the father and his other descendants are
+    /// left out, but not the son's own family.
+    /// </summary>
+    public string FounderId { get; init; } = "";
 }
 
 /// <summary>One head of a line.</summary>

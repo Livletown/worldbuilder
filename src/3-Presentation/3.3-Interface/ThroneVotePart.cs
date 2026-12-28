@@ -204,7 +204,10 @@ internal sealed class ThroneVotePart : StackPanel
         {
             VoteCamp camp = said.GetValueOrDefault(parties[place].Id) ?? VoteCamp.Usual(parties[place].Id, place);
             TakerChoice choice = new TakerChoice(session, window, year);
-            choice.Offer(ThroneVote.TakersOfCamps, camp.Taker, camp.DynastyId, camp.PersonId, camp.NewDynastyName);
+            choice.Offer(ThroneVote.TakersOfCamps, new ThroneEvent(ThroneEventKind.Election, 0)
+            {
+                Taker = camp.Taker, TakerDynastyId = camp.DynastyId, TakerPersonId = camp.PersonId, NewDynastyName = camp.NewDynastyName,
+            });
             choice.Changed += (sender, e) => Changed?.Invoke(this, EventArgs.Empty);
             AddLine(parties[place], choice);
         }

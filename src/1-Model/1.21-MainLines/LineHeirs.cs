@@ -34,10 +34,31 @@ internal static class LineHeirs
         // An office that does not exist has no holders: a house then follows the law alone.
         string office = order.OfficeId.Length > 0 ? order.OfficeId : "no office";
         Vacancy vacancy = new Vacancy(office, world.Person(headId), at);
-        HashSet<string> leftOut = WithDescendants(world.Book, order.LeftOut);
+        HashSet<string> leftOut = LeftOutOf(world.Book, headId, order);
         List<Character> line = NextHolder.LineOf(world.Book, vacancy, world.Settings.Law, new SeededRandom(0), leftOut);
         line.RemoveAll(person => person.Birth.Number == null || !world.MayBeAlive(person, at) || world.HadTheirTurn(person.Id) || (order.OnlyDynasty != null && person.LineageId != order.OnlyDynasty));
         return world.Settings.Law.NamesAnHeir ? line : InOrderOfTheBook(world.Book, line);
+    }
+
+    // The rivals and their descendants. Where the line itself descends from a rival, its own family stays in line.
+    private static HashSet<string> LeftOutOf(CharacterBook book, string headId, WalkOrder order)
+    {
+        HashSet<string> all = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string rival in order.LeftOut)
+        {
+            HashSet<string> family = WithDescendants(book, new[] { rival });
+            foreach (string own in new[] { order.FounderId, headId })
+            {
+                if (family.Contains(own))
+                {
+                    family.ExceptWith(WithDescendants(book, new[] { own }));
+                }
+            }
+
+            all.UnionWith(family);
+        }
+
+        return all;
     }
 
     /// <summary>
