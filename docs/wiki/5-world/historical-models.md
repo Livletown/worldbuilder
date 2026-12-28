@@ -45,7 +45,8 @@ A new trait changes the luck of the country, so its history may be another one f
 
 ## How true they are
 
-- The seats, the terms, the ages, who could vote and who could be elected follow history, as far as it could be checked. **Read more in Wikipedia** opens the page about it.
+- The seats, the terms, who could vote and who could be elected follow history, as far as it could be checked. **Read more in Wikipedia** opens the page about it.
+- The ages were checked against laws, constitutions and historians. Where an age changed over time, or where it is a guess because no source gives it, **What is simplified** says so.
 - The shares of the people and who likes which party are rough estimates, to be changed as you wish.
 - **What is simplified** says what the simulator does otherwise: votes in several stages, reigns until death, factions that had no name.
 - Where a handful of people voted (cardinals, princes, rich electors), they stand here for 1 or 2 people in 100, because people are counted in groups.

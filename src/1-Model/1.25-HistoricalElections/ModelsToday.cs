@@ -1,7 +1,8 @@
 // ModelsToday.cs
 //
 // WHAT: the models in use today (see HistoricalModel.cs). The rules follow the pages
-// named in ReadMore; the shares and the likings are rough estimates.
+// named in ReadMore; the shares and the likings are rough estimates. The sources of
+// the ages are in docs/steps/version-0.102.1.md.
 
 using System;
 using System.Collections.Generic;
@@ -43,7 +44,7 @@ internal static class ModelsToday
         return new HistoricalModel("france-today", "France, Fifth Republic", HistoricalEra.Today, HistoricalPlace.Europe, 2002, "since 1962")
         {
             Summary = "A president elected by all, in two rounds, then the deputies, in two rounds too: \"in the first you choose, in the second you eliminate\". The Senate, half of it renewed every three years, is chosen by local councillors.",
-            Simplified = "The councillors who choose the Senate stand here for 1 person in 50. More than two candidates can reach the second round for a deputy: here, two.",
+            Simplified = "The councillors who choose the Senate stand here for 1 person in 50. More than two candidates can reach the second round for a deputy: here, two. The ages are those since 2011: before, one had to be 23 to be president or deputy, and older to be senator. One voted at 21 until 1974.",
             ReadMore = Page("Elections_in_France"),
             People = 68_000_000, Turnout = 70, Swings = 5, Institutes = 4,
             Traits = new[] { Trait(TraitRole.Status, "Function", ("Local councillors", 2), ("Others", 98)), Trait(TraitRole.Region, "Place", ("Large cities", 45), ("Towns", 30), ("Villages", 25)), Trait(TraitRole.Wealth, "Work", ("Workers and employees", 50), ("Middle class", 35), ("Managers", 15)), AgesToday(18, 24, 35, 65) },
@@ -66,7 +67,7 @@ internal static class ModelsToday
         return new HistoricalModel("germany-today", "Germany", HistoricalEra.Today, HistoricalPlace.Europe, 2025, "since 1949")
         {
             Summary = "After the fall of Weimar, a threshold: no seat under 5 votes in 100. The seats follow the votes for the others, so parties must govern together.",
-            Simplified = "Each voter also has a vote for a member of the district; only the vote for a party counts here. A party that wins three districts can enter under the threshold.",
+            Simplified = "Each voter also has a vote for a member of the district; only the vote for a party counts here. A party that wins three districts can enter under the threshold. The ages are those since 1975: until 1970, one voted at 21 and could be elected at 25.",
             ReadMore = Page("Bundestag"),
             People = 84_000_000, Turnout = 80, Swings = 4, Institutes = 6,
             Traits = new[] { Trait(TraitRole.Region, "Region", ("West", 65), ("Bavaria", 16), ("East", 19)), Trait(TraitRole.Wealth, "Work", ("Workers", 40), ("Middle class", 60)), AgesToday(18, 35, 60) },
@@ -147,7 +148,7 @@ internal static class ModelsToday
         return new HistoricalModel("brazil", "Brazil", HistoricalEra.Today, HistoricalPlace.Americas, 2000, "since 1988")
         {
             Summary = "A president in two rounds, 513 deputies in proportion, three senators for each state, and a vote that is a duty. Many parties: a president never has a majority of their own.",
-            Simplified = "Nine states stand for the 26 and the federal district. The senators sit eight years, one third then two thirds renewed: here, half every four years. From 16 to 17 and over 70, voting is free.",
+            Simplified = "Nine states stand for the 26 and the federal district. The senators sit eight years, one third then two thirds renewed: here, half every four years. From 16 to 17 and over 70, voting is free: here, one votes from 18.",
             ReadMore = Page("National_Congress_of_Brazil"),
             People = 203_000_000, Turnout = 79, Swings = 5, Institutes = 3,
             Traits = new[]
@@ -194,7 +195,7 @@ internal static class ModelsToday
         return new HistoricalModel("european-parliament", "European Parliament", HistoricalEra.Today, HistoricalPlace.Europe, 2024, "since 1979")
         {
             Summary = "720 members for 27 countries, from 6 for the smallest to 96 for the largest: a small country has more seats for each of its people. Each country votes for its own parties, in proportion.",
-            Simplified = "Ten countries stand for the 27, each with some seats first and the others by its people. The groups of the Parliament stand for the national parties.",
+            Simplified = "Ten countries stand for the 27, each with some seats first and the others by its people. The groups of the Parliament stand for the national parties. Each country sets its ages: here, 18 for all. One votes from 16 in Germany and Malta, and can be elected from 21 in some countries, 23 in Romania and 25 in Italy.",
             ReadMore = Page("European_Parliament"),
             People = 450_000_000, Turnout = 51, Swings = 3, Institutes = 2,
             Traits = new[]

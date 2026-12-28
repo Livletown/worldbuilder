@@ -2,6 +2,11 @@
 
 The newest version first. The number of yours is in **Help** > **About Worldbuilder...**. How to get a newer one: [New versions](updates.md).
 
+## 0.102.1
+
+- Elections: the ages in the historical models were checked against sources: a consul of Rome is now 42 at least, a senator of Venice 30, and a noble of Sweden votes from 24
+- Elections: where an age changed over time, or where no source gives it, "What is simplified" says so
+
 ## 0.102.0
 
 - Generate people: any number of families can claim the same throne side by side, after coups, disputed successions, elections, occupations or a return, each one with its own row in the picture

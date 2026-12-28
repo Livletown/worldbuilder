@@ -6,4 +6,4 @@
 
 **Why it is built this way.** A model is a description, not a country: "five hundred seats, fifty for each tribe, drawn by lot among the men over thirty". The same words can then be fitted to a new country, or to a state with its own substates and people.
 
-**What is true and what is not.** The rules (seats, terms, ages, who votes) follow the page named in `ReadMore`; the shares of the people and who likes which party are rough estimates, and each model says what it leaves out (`Simplified`).
+**What is true and what is not.** The rules (seats, terms, who votes) follow the page named in `ReadMore`, and the ages the sources listed in `docs/steps/version-0.102.1.md`; the shares of the people and who likes which party are rough estimates, and each model says what it leaves out (`Simplified`).
