@@ -8,6 +8,7 @@
 // internet or an installer works, and tests can pretend there is a new version.
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -17,7 +18,13 @@ namespace Worldbuilder.Presentation.Interface;
 /// <param name="Version">Its number, for example "0.96.0".</param>
 /// <param name="PageAddress">The web page of this version, for people who download it by hand.</param>
 /// <param name="File">The file that updates this copy of the app; null when this copy cannot replace itself (portable copy, Mac).</param>
-public sealed record AppUpdate(string Version, string PageAddress, AppUpdateFile? File);
+/// <param name="News">What changed since the running version, the newest version first; empty when it is not known.</param>
+public sealed record AppUpdate(string Version, string PageAddress, AppUpdateFile? File, IReadOnlyList<VersionNews> News);
+
+/// <summary>What one version changed.</summary>
+/// <param name="Version">Its number, for example "0.98.0".</param>
+/// <param name="Changes">One sentence for each change.</param>
+public sealed record VersionNews(string Version, IReadOnlyList<string> Changes);
 
 /// <summary>The installer of a new version, on GitHub.</summary>
 /// <param name="Name">The file's name.</param>

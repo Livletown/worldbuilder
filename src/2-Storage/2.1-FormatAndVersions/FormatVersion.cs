@@ -69,7 +69,7 @@ public readonly record struct FormatVersion(int Major, int Minor)
     /// 0.91.0 (1.38) the optional function "numbersNames" and holding
     /// "regnalNumber" (Harold I, Harold II);
     /// 0.92.0 (1.39) the optional "claims" (who says an office is theirs);
-    /// 0.97.0 (1.40) the optional "shortName", "replaces", "tags", "notes" and "luckOf" of the parties of "societies", and rules 2;
+    /// 0.99.0 (1.40) the optional "shortName", "replaces", "tags", "notes" and "luckOf" of the parties of "societies", and rules 2;
     /// older files are read unchanged).
     /// </summary>
     public static readonly FormatVersion Current = new FormatVersion(1, 40);

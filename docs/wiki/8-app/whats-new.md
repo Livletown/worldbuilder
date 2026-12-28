@@ -1,0 +1,52 @@
+# What is new
+
+The newest version first. The number of yours is in **Help** > **About Worldbuilder...**. How to get a newer one: [New versions](updates.md).
+
+## 0.99.0
+
+- Elections: parties are objects of their own, with a long and a short name, tags, folders and notes, in the new window World, Parties
+- Elections: a party can split, merge, join another one or change its name, and its supporters follow
+- Elections: they begin with the offices of the state, and a parliament or a president without an office can create it
+- Elections: a page of its own shows how people change, from one religion to another for example
+- Elections: the chart of a long history can be zoomed with the wheel
+- Elections: the wiki explains the simulator step by step
+
+## 0.98.0
+
+- When a new version is available, the app shows what it changes before you update
+- The wiki has this page, with the changes of each version
+
+## 0.96.0
+
+- The app says when a newer version is available and installs it in one click, then opens your map again
+- A setting turns this off, and a version can be skipped
+- What you draw while a large map is being saved is no longer lost if you then close the app
+
+## 0.94.0
+
+- Elections: the window stays readable with many traits and many parties
+- Elections: the conditions of who can vote are shorter, and their values are chosen in lists
+- Elections: countries with ten traits or more can be simulated
+
+## 0.93.0
+
+- Generate people: a throne can be won by a simulated vote
+- Generate people: houses and weddings can be drawn with the mouse along the years
+- The children of a queen follow the rule of the dynasties, usually the father's
+
+## 0.92.0
+
+- One window to generate people: the rulers of a throne, houses and their weddings, the relatives of a person
+- Husbands and wives can come from dynasties of the map or from new ones
+- Offices have a list of claimants
+- Lists of people can be filtered by marriage, children and office
+
+## 0.91.0
+
+- Rulers with the same name are numbered: Harold I, Harold II
+
+## 0.90.0
+
+- A simulator of elections: people, parties, polls and votes over a whole history, with results on the map
+
+[All pages](../README.md)

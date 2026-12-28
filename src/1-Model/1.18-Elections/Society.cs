@@ -34,7 +34,7 @@ public sealed record Society(string Id, string Name)
 
     /// <summary>
     /// The rules of the simulation used, saved so that a country keeps its history. 1: all the parties share
-    /// their luck, so one more party changes everything. 2 (0.97.0): each party has a luck of its own, so a
+    /// their luck, so one more party changes everything. 2 (0.99.0): each party has a luck of its own, so a
     /// party founded in 1950 changes nothing before 1950.
     /// </summary>
     public const int RulesNow = 2;

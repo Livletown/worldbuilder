@@ -1,6 +1,6 @@
 // PartiesWindow.cs (subset 3.3 Interface)
 //
-// WHAT: the Parties window (World menu, 0.97.0, the project owner's request: "there may
+// WHAT: the Parties window (World menu, 0.99.0, the project owner's request: "there may
 // be hundreds of parties... parties should be proper objects like states, characters,
 // dynasties"). On the left, the parties of every country, in the list common to all
 // objects (PartyList.cs). On the right, the party selected, in four parts:
