@@ -128,7 +128,7 @@ public sealed partial class GeneratePeopleWindow
         }
 
         spouses.OfferPeopleOfTheMap(maker is not FamiliesMakerPart);
-        spouses.OfferChildrenOfQueens(maker is ThroneMakerPart or HousesMakerPart);
+        spouses.OfferChildrenOfQueens(maker is ThroneMakerPart);
         parts.Add("Spouses", spouses);
         numbers.ShowGenerations(maker is FamiliesMakerPart);
         parts.Add("Lives", numbers);

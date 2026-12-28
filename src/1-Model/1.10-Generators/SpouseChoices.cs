@@ -50,7 +50,7 @@ public sealed record SpouseChoices
     public bool MarryPeopleOfTheMap { get; init; } = true;
 
     /// <summary>
-    /// True when the children of a ruler, or of the head of a house, stay in the ruler's dynasty even against
+    /// True when the children of a head (a ruler) stay in the ruler's dynasty even against
     /// the rule of the dynasties: those of a queen then belong to hers. False: they follow the rule.
     /// </summary>
     public bool ChildrenStayWithHeads { get; init; }

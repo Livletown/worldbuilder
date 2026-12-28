@@ -136,6 +136,28 @@ public sealed class SpouseDynastyTests
         Assert.True(children > 0);
     }
 
+    [Theory]
+    [InlineData(false, "ln-h")]
+    [InlineData(true, "ln-q")]
+    public void The_heir_made_for_a_queen_of_the_map_follows_the_rule_unless_asked_otherwise(bool stay, string expected)
+    {
+        MapColour colour = new MapColour(170, 70, 60);
+        Character queen = new Character("ch-q", "Maud") { Sex = Sex.Female, Birth = new CharacterDate(1000, ""), Death = new CharacterDate(1050, ""), LineageId = "ln-q" };
+        Character husband = new Character("ch-h", "Hugh") { Sex = Sex.Male, Birth = new CharacterDate(998, ""), Death = new CharacterDate(1052, ""), LineageId = "ln-h" };
+        CharacterBook map = CharacterBook.Empty.WithLineage(new Lineage("ln-q", "Isle", colour)).WithLineage(new Lineage("ln-h", "Carrow", colour))
+            .WithFunction(new StateFunction("fn-k", "st-a", "King")).WithAdded(queen).WithAdded(husband)
+            .WithMarriage(new Marriage("ma-1", "ch-h", "ch-q") { Married = new CharacterDate(1020, "") })
+            .WithHolding(new Holding("ho-1", "ch-q", "fn-k") { Start = 1020 });
+        ThronePlan plan = new ThronePlan("fn-k", 1050, 1100) { First = FirstRuler.HeirOfTheLast };
+        for (int seed = 1; seed <= 10; seed++)
+        {
+            LineSettings settings = HistoryRules.Settings(Always(SpouseSource.NewDynasties) with { ChildrenStayWithHeads = stay });
+            ThroneHistory history = ThroneMaker.Make(new ThroneRequest(map, plan, settings, seed), TestContext.Current.CancellationToken);
+            Character heir = history.Preview.Find(history.Spans.First(span => span.Rules).PersonId)!;
+            Assert.Equal(("ch-q", expected), (heir.MotherId, heir.LineageId));
+        }
+    }
+
     [Fact]
     public void Houses_and_relatives_marry_into_dynasties_too()
     {

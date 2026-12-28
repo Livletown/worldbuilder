@@ -78,6 +78,46 @@ public sealed class ThroneVoteWindowTests
     }
 
     [AvaloniaFact]
+    public void Parties_come_and_go_with_the_year_and_choices_survive_a_country_that_goes_and_comes_back()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            MapEditor editor = window.Session!.Editor;
+            Society country = Prepare(editor, tied: true);
+            country = country with { Parties = country.Parties.Select((party, place) => place == 0 ? party with { From = 150 } : party).ToList() };
+            Assert.True(editor.Execute(new PutSocietyCommand("Add a country", country)).WasDone);
+            GeneratePeopleWindow generator = Open(window);
+            ThroneMakerPart throne = (ThroneMakerPart)generator.Maker;
+            throne.AddEvent(ThroneEventKind.Election);  // in 100
+            ThroneEventRow row = Assert.Single(throne.EventRows);
+            Assert.Equal(new[] { ThroneTaker.LawfulHeir, ThroneTaker.Relative }, row.VoteBoxes.Camps.Take(2).Select(camp => camp.Choice.Taker));
+
+            // The first party is founded: the others make room, nobody stands twice for the same person.
+            CharactersWindowTests.FindBox(row, "Year").Text = "160";
+            GeneratorSteps.Wait(generator);
+            Assert.Equal(new[] { ThroneTaker.LawfulHeir, ThroneTaker.Relative, ThroneTaker.NewDynasty }, row.VoteBoxes.Camps.Take(3).Select(camp => camp.Choice.Taker));
+
+            // Someone chosen for it stays chosen in a year without it, and while the country is away.
+            row.VoteBoxes.Camps[0].Choice.Choose(ThroneTaker.NewDynasty, null);
+            CharactersWindowTests.FindBox(row, "Year").Text = "100";
+            Assert.True(editor.Execute(new RemoveSocietyCommand(country.Id)).WasDone);
+            GeneratorSteps.Wait(generator);
+            Assert.StartsWith("The election simulator has no country yet", row.OutcomeWords);
+            editor.Undo();
+            CharactersWindowTests.FindBox(row, "Year").Text = "160";
+            GeneratorSteps.Wait(generator);
+            Assert.Equal(country.Parties[0].Id, row.VoteBoxes.Camps[0].PartyId);
+            Assert.Equal(ThroneTaker.NewDynasty, row.VoteBoxes.Camps[0].Choice.Taker);
+            Assert.StartsWith("Victory for", row.OutcomeWords);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void Without_a_country_the_row_says_where_to_make_one_and_follows_it()
     {
         MainWindow window = GroupPanelTests.OpenWithTwoProvinces();

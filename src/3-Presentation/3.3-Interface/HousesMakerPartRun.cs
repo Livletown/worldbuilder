@@ -60,7 +60,7 @@ internal sealed partial class HousesMakerPart
         }
 
         LineSettings settings = new LineSettings(shared.Numbers, session.Names.Library, session.Names.PickedList,
-            new SuccessionLaw { Sexes = SuccessionSexes.MenFirst }, PeopleAround.Spouses) { HouseLabel = shared.HouseLabel, Spouses = shared.Spouses };
+            new SuccessionLaw { Sexes = SuccessionSexes.MenFirst }, PeopleAround.Spouses) { HouseLabel = shared.HouseLabel, Spouses = shared.Spouses with { ChildrenStayWithHeads = false } };  // that box belongs to a throne
         HouseTreeRequest request = new HouseTreeRequest(session.Editor.Characters, PlanNow(), settings, seed);
         asked = request;  // the names drawn before ("tree") stay in the lists until the new ones come
         OfferHouses();

@@ -56,6 +56,9 @@ internal sealed partial class HouseTimeline : UserControl
     private IReadOnlyDictionary<string, HouseLook> looks = new Dictionary<string, HouseLook>();
     private TimelineView view = new TimelineView(0, 1);
 
+    // The last plan given: the one drawn, unless it came during a drag.
+    private (HouseTreePlan? Plan, IReadOnlyDictionary<string, HouseLook> Looks) waiting = (null, new Dictionary<string, HouseLook>());
+
     /// <summary>Creates the drawing, empty.</summary>
     /// <param name="actions">What to call when something is clicked or drawn.</param>
     public HouseTimeline(HouseTimelineActions actions)
@@ -78,12 +81,17 @@ internal sealed partial class HouseTimeline : UserControl
     /// <param name="lookOf">The name, colour and problem of each house, by its key.</param>
     public void Show(HouseTreePlan shown, IReadOnlyDictionary<string, HouseLook> lookOf)
     {
-        plan = shown with { Houses = shown.Houses.Where(house => house.DynastyId != null || double.IsFinite(house.From)).ToList() };  // the others have no place yet
-        looks = lookOf;
+        waiting = (shown with { Houses = shown.Houses.Where(house => house.DynastyId != null || double.IsFinite(house.From)).ToList() }, lookOf);  // the others have no place yet
         if (!IsDragging)
         {
-            Draw();  // else at the end of the drag: nothing may jump under the mouse
+            DrawWaiting();  // else at the end of the drag: nothing may jump, or disappear, under the mouse
         }
+    }
+
+    private void DrawWaiting()
+    {
+        (plan, looks) = waiting;
+        Draw();
     }
 
     private void Draw()

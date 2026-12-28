@@ -6,7 +6,7 @@
 // project owner's choice: both ways, side by side).
 //
 // CTRL+Z takes back what was drawn, step by step, as long as nothing was typed in the
-// rows since. The map has no part in it: nothing is on the map before "Keep".
+// rows since; then a message says so. The map has no part in it: nothing is on the map before "Keep".
 
 using System;
 using System.Collections.Generic;
@@ -45,9 +45,15 @@ internal sealed partial class HousesMakerPart
     }
 
     /// <summary>Takes back the last thing drawn.</summary>
-    /// <returns>False when nothing was drawn, or when the rows were changed since.</returns>
-    internal bool UndoDrawing()
+    /// <param name="say">Shows a message in the window.</param>
+    /// <returns>False when nothing was drawn: Ctrl+Z then undoes the last change of the map.</returns>
+    internal bool UndoDrawing(Action<string> say)
     {
+        if (timeline.IsDragging)
+        {
+            return true;  // not while something is held with the mouse
+        }
+
         if (drawings.Count == 0)
         {
             return false;
@@ -56,8 +62,10 @@ internal sealed partial class HousesMakerPart
         (HouseTreePlan before, HouseTreePlan after) = drawings.Pop();
         if (!HouseTreeEdits.AreSame(after, PlanNow()))
         {
+            // Not the map in silence: the user meant the drawing.
             drawings.Clear();
-            return false;
+            say("The boxes were changed since the last drawing, so nothing was taken back. Ctrl+Z now undoes the changes of the map.");
+            return true;
         }
 
         ShowDrawn(before);
@@ -68,7 +76,7 @@ internal sealed partial class HousesMakerPart
     private void ShowDrawn(HouseTreePlan plan)
     {
         ShowRows(plan);
-        if (asked != null)
+        if (asked != null && TypedYear.TryRead(untilBox, out _))
         {
             ShowProblems(asked with { Plan = plan });
         }

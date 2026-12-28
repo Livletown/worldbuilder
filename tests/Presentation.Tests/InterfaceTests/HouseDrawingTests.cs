@@ -12,7 +12,9 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Worldbuilder.Model.Elections;
 using Worldbuilder.Model.HouseTrees;
+using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Presentation.Interface;
 using Xunit;
 
@@ -133,6 +135,52 @@ public sealed class HouseDrawingTests
             Drag(window, At(window, houses, "2", 1100), At(window, houses, "2", 1100));
             Drag(window, At(window, houses, null, 1100), At(window, houses, null, 1100));
             Assert.True(HouseTreeEdits.AreSame(before, houses.PlanNow()));
+        });
+    }
+
+    [AvaloniaFact]
+    public void A_plan_that_changes_during_a_drag_waits_for_its_end()
+    {
+        WithTwoHouses((window, houses) =>
+        {
+            // Ctrl+Z while the house just drawn is held.
+            Drag(window, At(window, houses, null, 1040), At(window, houses, null, 1120));
+            Point to = At(window, houses, "3", 1090);
+            Press(window, At(window, houses, "3", 1080), to);
+            window.KeyPressQwerty(PhysicalKey.Z, RawInputModifiers.Control);
+            window.MouseMove(to + new Point(5, 0), RawInputModifiers.LeftMouseButton);
+            window.MouseUp(to, MouseButton.Left);
+            Assert.Equal(1050, houses.HouseRows[2].House.From);
+
+            // Its year is emptied, and the people are asked for while it is held.
+            CharactersWindowTests.FindBox(houses.HouseRows[2], "Year").Text = "";
+            Press(window, At(window, houses, "3", 1080), to);
+            window.GenerateFromSeedBox();
+            window.MouseMove(to + new Point(5, 0), RawInputModifiers.LeftMouseButton);
+            window.MouseUp(to, MouseButton.Left);
+            GeneratorSteps.Wait(window);
+            Assert.Equal(3, houses.HouseRows.Count);
+        });
+    }
+
+    [AvaloniaFact]
+    public void After_typing_ctrl_z_says_so_and_leaves_the_map_alone()
+    {
+        WithTwoHouses((window, houses) =>
+        {
+            MainWindow main = (MainWindow)window.Owner!;
+            CommandResult added = main.Session!.Editor.Execute(new PutSocietyCommand("Add a country", ReadySocieties.Make(0, "Norland", 0, 100, 1)));
+            Assert.True(added.WasDone);
+            Drag(window, At(window, houses, "1", 1060), At(window, houses, "1", 1080));
+            CharactersWindowTests.FindBox(houses.HouseRows[1], "Year").Text = "10x";
+            houses.Timeline.PlaceOf("1", 0).Of.Focus();
+            window.KeyPressQwerty(PhysicalKey.Z, RawInputModifiers.Control);
+            Assert.Single(main.Session.Editor.Societies.Societies);
+            Assert.Equal(1020, houses.HouseRows[0].House.From);
+
+            // Another drag leaves the box with its mistake as it is.
+            Drag(window, At(window, houses, "1", 1060), At(window, houses, "1", 1080));
+            Assert.Equal("10x", CharactersWindowTests.FindBox(houses.HouseRows[1], "Year").Text);
         });
     }
 

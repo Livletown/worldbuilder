@@ -63,6 +63,11 @@ internal static class LineWalker
         SuccessionLaw law = world.Settings.Law with { YoungestAge = world.Settings.GrownUpAge };
         NewPeople people = new NewPeople(world.Settings.Numbers, world.Settings.Names, world.Settings.PickedList);
         (Character person, string problem) = NextHolder.Invent(world.Book, new Vacancy(order.OfficeId, world.Person(beforeId), at), law, people, world.Random);
+        if (world.Settings.Spouses.ChildrenStayWithHeads && (person.FatherId == beforeId || person.MotherId == beforeId))
+        {
+            person = person with { LineageId = world.Person(beforeId).LineageId };  // as in HeadFamily.cs
+        }
+
         world.Add(new[] { person });
         world.AddNote(problem.Length == 0 ? "" : "Some people have no name: " + problem);
         if (law.Rule != SuccessionRule.Stranger)

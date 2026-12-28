@@ -26,6 +26,10 @@ internal sealed partial class HouseTimeline
     private const double RingGrip = 8;    // pixels around a wedding that grab it
     private const double DragStart = 4;   // pixels the mouse must move before a press becomes a drag
 
+    private static readonly Cursor Sideways = new Cursor(StandardCursorType.SizeWestEast);
+    private static readonly Cursor Hand = new Cursor(StandardCursorType.Hand);
+    private static readonly Cursor Cross = new Cursor(StandardCursorType.Cross);
+
     private enum Grip
     {
         Nothing,
@@ -43,7 +47,8 @@ internal sealed partial class HouseTimeline
     private Point pressedAt;
     private bool moved;        // the press became a drag
 
-    private bool IsDragging
+    /// <summary>True while a mouse button is held on something.</summary>
+    public bool IsDragging
     {
         get { return pressed != null; }
     }
@@ -191,16 +196,16 @@ internal sealed partial class HouseTimeline
 
         pressed = null;
         moved = false;
-        Draw();  // takes away what the drag showed
+        DrawWaiting();  // takes away what the drag showed
     }
 
     private static Cursor? CursorFor(Grip grip)
     {
         return grip switch
         {
-            Grip.Founding or Grip.End => new Cursor(StandardCursorType.SizeWestEast),
-            Grip.House or Grip.Wedding => new Cursor(StandardCursorType.Hand),
-            Grip.EmptySpace => new Cursor(StandardCursorType.Cross),
+            Grip.Founding or Grip.End => Sideways,
+            Grip.House or Grip.Wedding => Hand,
+            Grip.EmptySpace => Cross,
             _ => null,
         };
     }

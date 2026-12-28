@@ -38,10 +38,13 @@ internal sealed class ThroneVotePart : StackPanel
     private readonly ComboBox electionBox = new ComboBox { Width = 180, PlaceholderText = "No country yet" };
     private readonly TextBlock ifItWins = new TextBlock { Text = "Who takes the throne if this party wins:", Opacity = 0.8 };
     private readonly StackPanel campLines = new StackPanel { Spacing = 4 };
-    private readonly Dictionary<string, VoteCamp> said = new Dictionary<string, VoteCamp>();  // also for parties not shown: another year may bring them back
+
+    // What the user said, where it is not the usual answer; also for parties not shown: another year may bring them back.
+    private readonly SortedDictionary<string, VoteCamp> said = new SortedDictionary<string, VoteCamp>(StringComparer.Ordinal);
     private List<CampLine> lines = new List<CampLine>();
     private ThroneVotes votes = ThroneVotes.None;
     private IReadOnlyList<(Society Country, OfficeElection Election)> offered = new List<(Society Country, OfficeElection Election)>();
+    private ThroneVote? missing;  // the vote asked for, while its country is not in the simulator: it may come back (Ctrl+Z)
     private bool filling;
 
     /// <summary>Creates the boxes, empty.</summary>
@@ -62,7 +65,7 @@ internal sealed class ThroneVotePart : StackPanel
         first.Children.Add(electionBox);
         first.Children.Add(open);
         first.Children.Add(new InfoButton("The people of this country vote in the year of the event, under the law of this election, for one winner. "
-            + "When the simulator holds this election in that very year, its own result is taken.\n\nFor each party, say who takes the throne if it wins."));
+            + "When the simulator holds this election in that very year, its own result is taken. With cycles longer than a year, the people are those of the cycle under way.\n\nFor each party, say who takes the throne if it wins."));
         Children.Add(first);
         Children.Add(ifItWins);
         Children.Add(campLines);
@@ -79,11 +82,12 @@ internal sealed class ThroneVotePart : StackPanel
         {
             if (electionBox.SelectedIndex < 0 || electionBox.SelectedIndex >= offered.Count)
             {
-                return null;
+                return missing;
             }
 
+            KeepWhatIsSaid();
             (Society country, OfficeElection election) = offered[electionBox.SelectedIndex];
-            return new ThroneVote(country.Id, election.Id, lines.ConvertAll(CampOf));
+            return new ThroneVote(country.Id, election.Id, new List<VoteCamp>(said.Values));
         }
     }
 
@@ -103,6 +107,8 @@ internal sealed class ThroneVotePart : StackPanel
 
         electionBox.SelectedIndex = offered.ToList().FindIndex(one => one.Country.Id == vote?.SocietyId && one.Election.Id == vote?.ElectionId);
         filling = false;
+        missing = electionBox.SelectedIndex < 0 ? vote : null;
+        lines = new List<CampLine>();  // what they say is in the vote
         said.Clear();
         foreach (VoteCamp camp in vote?.Camps ?? new List<VoteCamp>())
         {
@@ -143,15 +149,26 @@ internal sealed class ThroneVotePart : StackPanel
         if (!filling)
         {
             KeepWhatIsSaid();
+            missing = null;
             MakeLines(true);
         }
     }
 
+    // A usual answer is not kept: it depends on the place of the party in the list, and two parties
+    // must not stand for the same person because a third one was founded.
     private void KeepWhatIsSaid()
     {
-        foreach (CampLine line in lines)
+        for (int place = 0; place < lines.Count; place++)
         {
-            said[line.Party.Id] = CampOf(line);
+            VoteCamp camp = CampOf(lines[place]);
+            if (camp == VoteCamp.Usual(camp.PartyId, place))
+            {
+                said.Remove(camp.PartyId);
+            }
+            else
+            {
+                said[camp.PartyId] = camp;
+            }
         }
     }
 

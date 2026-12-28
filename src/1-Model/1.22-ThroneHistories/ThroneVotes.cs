@@ -33,10 +33,11 @@ public sealed record VoteResult(ElectionOutcome Outcome, string? WinnerId, strin
 /// <summary>The votes for thrones in the countries of a map (see the file header).</summary>
 public sealed class ThroneVotes
 {
+    private const double Tiny = 0.000001;  // 1 / 0.1 must give 10, not 9
     private const string OutOfTurn = "throne-";  // begins the ID of the election that is added
 
     private readonly IReadOnlyList<Society> countries;
-    private readonly Dictionary<(string Society, string Election, int Cycle, bool InTurn), VoteResult> held = new Dictionary<(string Society, string Election, int Cycle, bool InTurn), VoteResult>();
+    private readonly Dictionary<(string Society, string Election, double Year), VoteResult> held = new Dictionary<(string Society, string Election, double Year), VoteResult>();
 
     /// <summary>Prepares the votes.</summary>
     /// <param name="countries">The countries, their elections with the seats of their offices (LinkedOffices, subset 1.20).</param>
@@ -162,9 +163,7 @@ public sealed class ThroneVotes
     {
         ArgumentNullException.ThrowIfNull(vote);
         Society country = CountryOf(vote) ?? throw new ArgumentException("This country is not in the simulator.", nameof(vote));
-        int cycle = CycleOf(country, year);
-        bool inTurn = year - ElectionHistory.YearOf(country, cycle) < 1;  // else the simulator's own vote was held years before
-        (string Id, string ElectionId, int Cycle, bool InTurn) key = (country.Id, vote.ElectionId, cycle, inTurn);
+        (string Id, string ElectionId, double Year) key = (country.Id, vote.ElectionId, year);
         lock (held)
         {
             if (held.TryGetValue(key, out VoteResult? known))
@@ -173,7 +172,7 @@ public sealed class ThroneVotes
             }
         }
 
-        VoteResult result = Run(country, country.FindElection(vote.ElectionId)!, cycle, inTurn, stop);
+        VoteResult result = Run(country, country.FindElection(vote.ElectionId)!, year, stop);
         lock (held)
         {
             held[key] = result;
@@ -182,31 +181,36 @@ public sealed class ThroneVotes
         return result;
     }
 
-    private static VoteResult Run(Society country, OfficeElection election, int cycle, bool inTurn, CancellationToken stop)
+    private static VoteResult Run(Society country, OfficeElection election, double year, CancellationToken stop)
     {
+        int cycle = CycleOf(country, year);
         double years = cycle * country.CycleYears;
         ElectionLaw law = election.LawAt(country.Start + years).ForSeats(1) with { From = null, TermYears = years };
         OfficeElection added = new OfficeElection(OutOfTurn + election.Id, election.Name) { Laws = new List<ElectionLaw> { law } };
         ElectionHistory history = ElectionRun.Of(country with
         {
-            End = country.Start + years,  // what comes later does not matter
+            // What comes after this year does not matter.
+            End = Math.Min(country.End, Math.Max(country.Start + years, Math.Floor(year) + 1)),
             Elections = new List<OfficeElection>(country.Elections) { added },
         }, stop);
 
-        ElectionTrack own = history.TrackOf(election.Id)!;
-        int last = own.Outcomes.Count - 1;
-        bool isHeld = inTurn && last >= 0 && own.Outcomes[last].Cycle == cycle && own.Outcomes[last].Law.HasOneWinner;
-        ElectionTrack track = isHeld ? own : history.TrackOf(added.Id)!;
-        last = track.Outcomes.Count - 1;
-        ElectionOutcome outcome = track.Outcomes[last];
-        bool hasWinner = outcome.Voted > 0 && outcome.Government.Count > 0;  // with no vote at all, the count still names the first party
-        return new VoteResult(outcome, hasWinner ? outcome.Government[0] : null, OutcomeWords.Of(history, track, last));
+        ElectionTrack track = history.TrackOf(election.Id)!;
+        int index = track.Outcomes.ToList().FindIndex(outcome => Math.Floor(outcome.Year + Tiny) == Math.Floor(year) && outcome.Law.HasOneWinner);
+        if (index < 0)
+        {
+            track = history.TrackOf(added.Id)!;
+            index = 0;  // held once its "term", from the start to this cycle, is over
+        }
+
+        ElectionOutcome result = track.Outcomes[index];
+        bool hasWinner = result.Voted > 0 && result.Government.Count > 0;  // with no vote at all, the count still names the first party
+        return new VoteResult(result, hasWinner ? result.Government[0] : null, OutcomeWords.Of(history, track, index));
     }
 
-    // The cycle under way in a year. 0.000001: 1 / 0.1 must give 10, not 9.
+    // The cycle under way in a year.
     private static int CycleOf(Society country, double year)
     {
-        return Math.Max(1, (int)Math.Floor(((year - country.Start) / country.CycleYears) + 0.000001));
+        return Math.Max(1, (int)Math.Floor(((year - country.Start) / country.CycleYears) + Tiny));
     }
 
     private Society? CountryOf(ThroneVote? vote)

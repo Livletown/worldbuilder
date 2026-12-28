@@ -167,19 +167,37 @@ internal sealed partial class HousesMakerPart : IPeopleMaker
         return new HouseTreePlan(houses, new List<WeddingPlan>(), until);
     }
 
-    // One row for each house and each wedding; the last year stays as it is typed.
+    // One row for each house and each wedding; the last year stays as it is typed. A row that says
+    // this already stays too: it may hold a number that cannot be read yet, such as "10a".
     private void ShowRows(HouseTreePlan plan)
     {
+        List<HouseRow> houses = HouseRows;
+        List<WeddingRow> weddings = WeddingRows;
         houseRows.Children.Clear();
         weddingRows.Children.Clear();
         foreach (HousePlan house in plan.Houses)
         {
+            HouseRow? same = houses.Find(row => row.House == house);
+            if (same != null)
+            {
+                houseRows.Children.Add(same);
+                continue;
+            }
+
             AddRow(house);
             nextKey = int.TryParse(house.Key, out int number) ? Math.Max(nextKey, number + 1) : nextKey;
         }
 
         foreach (WeddingPlan wedding in plan.Weddings)
         {
+            WeddingRow? same = weddings.Find(row => row.Wedding == wedding);
+            if (same != null)
+            {
+                weddingRows.Children.Add(same);
+                weddings.Remove(same);  // two rows may say the same: each is used once
+                continue;
+            }
+
             AddRow(wedding);
         }
 

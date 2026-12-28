@@ -74,17 +74,18 @@ public static class HouseTreeEdits
         return RemoveWedding(plan, wedding) with { Houses = plan.Houses.Append(founded).ToList() };
     }
 
-    /// <summary>Moves a house in time; how long it lasts stays the same.</summary>
+    /// <summary>Moves a house in time; how long it lasts stays the same, so it stops at the last year of the tree.</summary>
     /// <param name="plan">The tree.</param>
     /// <param name="key">The house.</param>
     /// <param name="years">By how many years, negative for earlier.</param>
     /// <returns>The changed tree.</returns>
     public static HouseTreePlan MoveHouse(HouseTreePlan plan, string key, double years)
     {
-        return Change(plan, key, house => house with
+        return Change(plan, key, house =>
         {
-            From = house.From + years,
-            Until = house.Until == null ? null : LastYear(plan, house.Until.Value + years),
+            double latest = house.Until == null ? plan.Until - 1 - house.From : plan.Until - house.Until.Value;
+            double moved = Math.Min(years, Math.Max(0, latest));
+            return house with { From = house.From + moved, Until = house.Until + moved };
         });
     }
 

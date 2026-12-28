@@ -38,7 +38,9 @@ public sealed class HouseTreeEditsTests
     {
         HousePlan moved = House(HouseTreeEdits.MoveHouse(Tree, "a", 30), "a");
         Assert.Equal((1030.0, 1130.0), (moved.From, moved.Until!.Value));
-        Assert.Null(House(HouseTreeEdits.MoveHouse(Tree, "a", 150), "a").Until);
+        HousePlan stopped = House(HouseTreeEdits.MoveHouse(Tree, "a", 500), "a");
+        Assert.Equal((1100.0, 1200.0), (stopped.From, stopped.Until!.Value));  // not longer, not shorter, not after the tree
+        Assert.Equal(1199, House(HouseTreeEdits.MoveHouse(Tree, "b", 500), "b").From);
         Assert.Equal(1099, House(HouseTreeEdits.SetFounded(Tree, "a", 1150), "a").From);
         Assert.Equal(1001, House(HouseTreeEdits.SetEnd(Tree, "a", 900), "a").Until);
         Assert.Null(House(HouseTreeEdits.SetEnd(Tree, "a", 1200), "a").Until);

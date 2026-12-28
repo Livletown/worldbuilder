@@ -156,6 +156,10 @@ public sealed partial class GeneratePeopleWindow
         {
             words = problem.Message;  // the map's characters refuse these people: say why
         }
+        catch (Exception failed)
+        {
+            words = "This could not be made: " + failed.Message;  // without this, the window would say "Working..." for ever
+        }
 
         running?.Dispose();
         running = null;

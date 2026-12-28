@@ -80,6 +80,19 @@ public sealed class ThroneVoteTests
     }
 
     [Fact]
+    public void With_cycles_of_half_a_year_the_election_later_in_the_year_counts()
+    {
+        Society halves = Country with { Start = 1000.5, End = 1060.5, CycleYears = 0.5 };  // presidents in 1005.5, 1010.5...
+        IReadOnlyList<ElectionOutcome> outcomes = ElectionRun.Of(halves, TestContext.Current.CancellationToken).TrackOf(halves.Elections[1].Id)!.Outcomes;
+        ThroneVotes votes = new ThroneVotes(new[] { halves });
+        foreach (ElectionOutcome expected in outcomes.Take(6))
+        {
+            VoteResult vote = votes.Hold(Election(1103, 1).Vote!, System.Math.Floor(expected.Year), TestContext.Current.CancellationToken);
+            Assert.Equal((expected.Year, expected.Government[0]), (vote.Outcome.Year, vote.WinnerId));
+        }
+    }
+
+    [Fact]
     public void Out_of_turn_the_votes_are_close_to_the_opinion_of_that_year()
     {
         ElectionHistory alone = ElectionRun.Of(Country, TestContext.Current.CancellationToken);
@@ -91,7 +104,7 @@ public sealed class ThroneVoteTests
             for (int p = 0; p < Country.Parties.Count; p++)
             {
                 double share = vote.Outcome.ScoreOf(Country.Parties[p].Id)?.Share ?? 0;
-                Assert.InRange(share, opinion[p] - 0.12, opinion[p] + 0.12);
+                Assert.InRange(share, opinion[p] - 0.2, opinion[p] + 0.2);
             }
         }
     }

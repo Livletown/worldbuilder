@@ -7,10 +7,11 @@
 //   - which dynasties: any, only the map's, only new ones, or those picked;
 //   - whether unmarried people of the map are married first;
 //   - whether the children of a queen stay in her dynasty (otherwise they follow the rule of
-//     the dynasties, like everybody's: the project owner's decision).
+//     the dynasties, like everybody's: the project owner's decision). Only for a throne: the heads
+//     of the houses are men, and elsewhere nobody rules.
 // The rules: SpouseChoices.cs (subset 1.10).
 //
-// THE LAST BOX IS HIDDEN for descendants and for families married at random: their
+// THE BOX ABOUT THE PEOPLE OF THE MAP IS HIDDEN for descendants and for families married at random: their
 // part "Marriages" already says, dynasty by dynasty, whom of the map to marry.
 
 using System;
@@ -65,7 +66,7 @@ internal sealed class SpousesPanel : StackPanel
         Children.Add(marryLine);
         stayLine = InfoButton.Beside(stayBox,
             "Not ticked: children follow the rule of their parents' dynasties, like everybody's. By the usual rule, the father's, the children of a ruling queen belong to her husband's dynasty, "
-            + "and it takes the throne after her. Ticked: the children of whoever rules, or heads a house, stay in that dynasty.");
+            + "and it takes the throne after her. Ticked: the children of whoever rules stay in the ruler's dynasty.");
         Children.Add(stayLine);
 
         percentBox.Text = choices.Percent.ToString(CultureInfo.InvariantCulture);
@@ -87,7 +88,7 @@ internal sealed class SpousesPanel : StackPanel
         marryLine.IsVisible = shown;
     }
 
-    /// <summary>Shows or hides the box about the children of a queen: it only matters where somebody rules, or heads a house.</summary>
+    /// <summary>Shows or hides the box about the children of a queen: it only matters for a throne.</summary>
     /// <param name="shown">True to show it.</param>
     public void OfferChildrenOfQueens(bool shown)
     {

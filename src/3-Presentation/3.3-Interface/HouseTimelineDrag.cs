@@ -60,7 +60,7 @@ internal sealed partial class HouseTimeline
         double first = Math.Min(one, other);
         double last = Math.Max(one, other);
         double top = Top + (Math.Clamp((int)Math.Floor((pressedAt.Y - Top) / RowStep), 0, rows.Count) * RowStep);
-        return new DrawnChange("New house, " + YearsInWords(first, last), Band(first, last, top), last - first < 1 ? null : () =>
+        return new DrawnChange("New house, " + YearsInWords(first, last >= plan!.Until ? null : last), Band(first, last, top), last - first < 1 ? null : () =>
         {
             string key = actions.NewKey();
             return new HouseEdit(tree => HouseTreeEdits.AddHouse(tree, key, first, last), key, false);
@@ -124,14 +124,14 @@ internal sealed partial class HouseTimeline
         HousePlan before = plan!.Houses.First(house => house.Key == key);
         HousePlan after = changed.Houses.First(house => house.Key == key);
         double last = after.Until ?? plan.Until;
-        string words = after.DynastyId != null ? "On the map: its years stay" : YearsInWords(after.From, last);
+        string words = after.DynastyId != null ? "On the map: its years stay" : YearsInWords(after.From, after.Until);
         Rect shape = after.DynastyId != null ? new Rect(bands[key].Left, RowTop(key), bands[key].Right - bands[key].Left, RowHeight) : Band(after.From, last, RowTop(key));
         return new DrawnChange(words, shape, before == after ? null : () => new HouseEdit(change, key, false));
     }
 
-    private string YearsInWords(double first, double last)
+    private static string YearsInWords(double first, double? last)
     {
-        return YearBands.Words(first) + (last >= plan!.Until ? ", goes on" : " to " + YearBands.Words(last));
+        return YearBands.Words(first) + (last == null ? ", goes on" : " to " + YearBands.Words(last.Value));
     }
 
     private double EmptyRowMiddle
