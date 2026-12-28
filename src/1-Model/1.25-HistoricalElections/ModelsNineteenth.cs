@@ -23,15 +23,15 @@ internal static class ModelsNineteenth
     {
         return new HistoricalModel("france-1831", "France, July Monarchy", HistoricalEra.Nineteenth, HistoricalPlace.Europe, 1831, "1830 to 1848")
         {
-            Summary = "To vote, a man had to be 25 and pay 200 francs of direct taxes: about 167,000 voters among 32 million people. \"Get rich\" was the answer to those who wanted more.",
+            Summary = "To vote, a man had to be 25 and pay 200 francs of direct taxes: about 167,000 voters among 32 million people. To be elected, he had to be 30 and pay 500 francs. \"Get rich\" was the answer to those who wanted more.",
             Simplified = "The voters are 1 man in 50 here, twice as many as in history, because the simulator counts people in groups.",
             ReadMore = Page("1831_French_legislative_election"),
             People = 32_000_000, Turnout = 75, Swings = 4,
-            Traits = new[] { Trait(TraitRole.Wealth, "Wealth", ("Pays 200 francs", 2), ("Pays less", 58), ("Pays nothing", 40)), Trait(TraitRole.Region, "Region", ("Paris", 3), ("North", 45), ("South", 52)), Sexes(), Ages(25, 60) },
-            Parties = new[] { Party("Movement", 1, ("Paris", 1)), Party("Resistance", 3, ("Pays 200 francs", 1)), Party("Legitimists", 0, ("60 and over", 0.5), ("South", 0.5)) },
+            Traits = new[] { Trait(TraitRole.Wealth, "Wealth", ("Pays 500 francs", 0.7), ("Pays 200 francs", 1.3), ("Pays less", 58), ("Pays nothing", 40)), Trait(TraitRole.Region, "Region", ("Paris", 3), ("North", 45), ("South", 52)), Sexes(), Ages(25, 30, 60) },
+            Parties = new[] { Party("Movement", 1, ("Paris", 1)), Party("Resistance", 3, ("Pays 500 francs", 1), ("Pays 200 francs", 1)), Party("Legitimists", 0, ("60 and over", 0.5), ("South", 0.5)) },
             Offices = new[]
             {
-                new ModelOffice("Chamber of Deputies", VotingSystem.DistrictsTwoRounds, 459, 5) { VotingAge = 25, Governs = true, Franchise = Franchise.ByWealth, Voters = new[] { Only(TraitRole.Wealth, "Pays 200 francs"), Only(TraitRole.Sex, Men) } },
+                new ModelOffice("Chamber of Deputies", VotingSystem.DistrictsTwoRounds, 459, 5) { VotingAge = 25, SittingAge = 30, Sitters = new[] { Only(TraitRole.Wealth, "Pays 500 francs"), Only(TraitRole.Sex, Men) }, Governs = true, Franchise = Franchise.ByWealth, Voters = new[] { Only(TraitRole.Wealth, "Pays 500 francs", "Pays 200 francs"), Only(TraitRole.Sex, Men) } },
             },
         };
     }
@@ -44,7 +44,7 @@ internal static class ModelsNineteenth
             Simplified = "Without half of the votes, the Assembly would have chosen the president: here, a single round. The Assembly was elected department by department, for three years.",
             ReadMore = Page("1848_French_presidential_election"),
             People = 35_000_000, Turnout = 76, Swings = 6,
-            Traits = new[] { Trait(TraitRole.Region, "Place", ("Villages", 75), ("Towns", 25)), Trait(TraitRole.Wealth, "Wealth", ("Owners", 15), ("Small farmers", 50), ("Workers", 35)), Sexes(), Ages(21, 60) },
+            Traits = new[] { Trait(TraitRole.Region, "Place", ("Villages", 75), ("Towns", 25)), Trait(TraitRole.Wealth, "Wealth", ("Owners", 15), ("Small farmers", 50), ("Workers", 35)), Sexes(), Ages(21, 25, 30, 60) },
             Parties = new[]
             {
                 Party("Bonapartists", 4, (Everybody, 0.5), ("Villages", 1.5), ("Small farmers", 0.5)), Party("Moderate Republicans", 3, ("Towns", 0.5)),
@@ -52,8 +52,8 @@ internal static class ModelsNineteenth
             },
             Offices = new[]
             {
-                new ModelOffice("President", VotingSystem.OneWinnerOneRound, 1, 4) { VotingAge = 21, Governs = true, Franchise = Franchise.AllMen, Voters = new[] { Only(TraitRole.Sex, Men) } },
-                new ModelOffice("National Assembly", VotingSystem.DistrictsOneRound, 750, 3) { VotingAge = 21, Franchise = Franchise.AllMen, Voters = new[] { Only(TraitRole.Sex, Men) } },
+                new ModelOffice("President", VotingSystem.OneWinnerOneRound, 1, 4) { VotingAge = 21, SittingAge = 30, Governs = true, Franchise = Franchise.AllMen, Voters = new[] { Only(TraitRole.Sex, Men) } },
+                new ModelOffice("National Assembly", VotingSystem.DistrictsOneRound, 750, 3) { VotingAge = 21, SittingAge = 25, Franchise = Franchise.AllMen, Voters = new[] { Only(TraitRole.Sex, Men) } },
             },
         };
     }
@@ -93,7 +93,7 @@ internal static class ModelsNineteenth
             Simplified = "The Landtag sat three years at first, five from 1888 on. The electors then chose the deputies, by district and in public: here, each class elects a third of the seats itself.",
             ReadMore = Page("Prussian_three-class_franchise"),
             People = 34_000_000, Turnout = 30, Swings = 2,
-            Traits = new[] { Trait(TraitRole.Wealth, "Tax class", ("First class", 3.3), ("Second class", 11.4), ("Third class", 85.3)), Trait(TraitRole.Religion, "Religion", ("Protestants", 63), ("Catholics", 37)), Sexes(), Ages(24, 60) },
+            Traits = new[] { Trait(TraitRole.Wealth, "Tax class", ("First class", 3.3), ("Second class", 11.4), ("Third class", 85.3)), Trait(TraitRole.Religion, "Religion", ("Protestants", 63), ("Catholics", 37)), Sexes(), Ages(24, 30, 60) },
             Parties = new[]
             {
                 Party("Social Democrats", 1, ("Third class", 1), ("First class", -3), ("Second class", -1.5), ("Catholics", -1)), Party("Centre", 5, ("Catholics", 2), ("Protestants", -3)),
@@ -101,7 +101,7 @@ internal static class ModelsNineteenth
             },
             Offices = new[]
             {
-                new ModelOffice("House of Representatives", VotingSystem.Proportional, 433, 5) { SeatsBy = TraitRole.Wealth, Sharing = SeatSharing.Same, VotingAge = 24, Governs = true, Franchise = Franchise.AllMen, Voters = new[] { Only(TraitRole.Sex, Men) } },
+                new ModelOffice("House of Representatives", VotingSystem.Proportional, 433, 5) { SeatsBy = TraitRole.Wealth, Sharing = SeatSharing.Same, VotingAge = 24, SittingAge = 30, Governs = true, Franchise = Franchise.AllMen, Voters = new[] { Only(TraitRole.Sex, Men) } },
             },
         };
     }
@@ -132,7 +132,7 @@ internal static class ModelsNineteenth
             Simplified = "A fifth curia, for all men over 24, was added in 1896. In the first curia, some women with land could vote; here, men only. The country voted in two stages.",
             ReadMore = Page("Imperial_Council_(Austria)"),
             People = 20_000_000, Turnout = 55, Swings = 3,
-            Traits = new[] { Trait(TraitRole.Estate, "Curia", ("Great landowners", 1), ("Chambers of commerce", 1), ("Towns", 7), ("Country", 30), ("No curia", 61)), Sexes(), Ages(24, 60) },
+            Traits = new[] { Trait(TraitRole.Estate, "Curia", ("Great landowners", 1), ("Chambers of commerce", 1), ("Towns", 7), ("Country", 30), ("No curia", 61)), Sexes(), Ages(24, 30, 60) },
             Parties = new[]
             {
                 Party("German Liberals", 3, ("Towns", 1), ("Chambers of commerce", 1.5)), Party("Conservatives", 0, ("Country", 1), ("Great landowners", 1)), Party("Slavic parties", 5, ("Country", 0.5)),
@@ -142,7 +142,7 @@ internal static class ModelsNineteenth
                 new ModelOffice("House of Deputies", VotingSystem.Proportional, 353, 6)
                 {
                     SeatsBy = TraitRole.Estate, Sharing = SeatSharing.Chosen, SeatsOf = new[] { ("Great landowners", 85), ("Chambers of commerce", 21), ("Towns", 118), ("Country", 129) },
-                    VotingAge = 24, Governs = true, Franchise = Franchise.ByWealth, Voters = new[] { Only(TraitRole.Estate, "Great landowners", "Chambers of commerce", "Towns", "Country"), Only(TraitRole.Sex, Men) },
+                    VotingAge = 24, SittingAge = 30, Governs = true, Franchise = Franchise.ByWealth, Voters = new[] { Only(TraitRole.Estate, "Great landowners", "Chambers of commerce", "Towns", "Country"), Only(TraitRole.Sex, Men) },
                 },
             },
         };
@@ -156,7 +156,7 @@ internal static class ModelsNineteenth
             Simplified = "In 1885, and from 1919 to 1927, the deputies were elected by lists. At first, 75 senators sat for life. The councillors who chose the Senate stand here for 1 man in 50. Governments fell about once a year without a new election, which the simulator does not show.",
             ReadMore = Page("Senate_(French_Third_Republic)"),
             People = 38_000_000, Turnout = 75, Swings = 3,
-            Traits = new[] { Trait(TraitRole.Status, "Function", ("Councillors", 2), ("Others", 98)), Trait(TraitRole.Religion, "Religion", ("Goes to church", 50), ("Seldom goes", 50)), Trait(TraitRole.Region, "Place", ("Villages", 65), ("Towns", 35)), Sexes(), Ages(21, 60) },
+            Traits = new[] { Trait(TraitRole.Status, "Function", ("Councillors", 2), ("Others", 98)), Trait(TraitRole.Religion, "Religion", ("Goes to church", 50), ("Seldom goes", 50)), Trait(TraitRole.Region, "Place", ("Villages", 65), ("Towns", 35)), Sexes(), Ages(21, 25, 40, 60) },
             Parties = new[]
             {
                 Party("Radicals", 1, ("Seldom goes", 1), ("Goes to church", -1), ("Towns", 0.5)), Party("Moderate Republicans", 3, (Everybody, 0.5), ("Councillors", 1)),
@@ -164,8 +164,8 @@ internal static class ModelsNineteenth
             },
             Offices = new[]
             {
-                new ModelOffice("Chamber of Deputies", VotingSystem.DistrictsTwoRounds, 576, 4) { VotingAge = 21, Governs = true, Franchise = Franchise.AllMen, Voters = new[] { Only(TraitRole.Sex, Men) } },
-                new ModelOffice("Senate", VotingSystem.DistrictsTwoRounds, 300, 3) { Parts = 3, VotingAge = 21, Franchise = Franchise.AFewElectors, Voters = new[] { Only(TraitRole.Status, "Councillors"), Only(TraitRole.Sex, Men) } },
+                new ModelOffice("Chamber of Deputies", VotingSystem.DistrictsTwoRounds, 576, 4) { VotingAge = 21, SittingAge = 25, Governs = true, Franchise = Franchise.AllMen, Voters = new[] { Only(TraitRole.Sex, Men) } },
+                new ModelOffice("Senate", VotingSystem.DistrictsTwoRounds, 300, 3) { Parts = 3, VotingAge = 21, SittingAge = 40, Sitters = new[] { Only(TraitRole.Sex, Men) }, Franchise = Franchise.AFewElectors, Voters = new[] { Only(TraitRole.Status, "Councillors"), Only(TraitRole.Sex, Men) } },
             },
         };
     }
@@ -178,11 +178,11 @@ internal static class ModelsNineteenth
             Simplified = "43 districts had two seats; here, all have one. The House of Peers was not elected by the people and is left out.",
             ReadMore = Page("1890_Japanese_general_election"),
             People = 40_000_000, Turnout = 90, Swings = 4,
-            Traits = new[] { Trait(TraitRole.Wealth, "Tax", ("Pays 15 yen", 5), ("Pays less", 95)), Trait(TraitRole.Region, "Region", ("East", 40), ("West", 45), ("Kyushu", 15)), Sexes(), Ages(25, 60) },
+            Traits = new[] { Trait(TraitRole.Wealth, "Tax", ("Pays 15 yen", 5), ("Pays less", 95)), Trait(TraitRole.Region, "Region", ("East", 40), ("West", 45), ("Kyushu", 15)), Sexes(), Ages(25, 30, 60) },
             Parties = new[] { Party("Liberal Party", 1, (Everybody, 0.5), ("East", 0.5)), Party("Progressive Party", 2, ("East", 0.5), ("Kyushu", -0.5)), Party("Friends of the government", 0, ("Pays 15 yen", 0.5), ("Kyushu", 1)) },
             Offices = new[]
             {
-                new ModelOffice("House of Representatives", VotingSystem.DistrictsOneRound, 300, 4) { VotingAge = 25, Franchise = Franchise.ByWealth, Voters = new[] { Only(TraitRole.Wealth, "Pays 15 yen"), Only(TraitRole.Sex, Men) } },
+                new ModelOffice("House of Representatives", VotingSystem.DistrictsOneRound, 300, 4) { VotingAge = 25, SittingAge = 30, Franchise = Franchise.ByWealth, Voters = new[] { Only(TraitRole.Wealth, "Pays 15 yen"), Only(TraitRole.Sex, Men) } },
             },
         };
     }
@@ -191,7 +191,7 @@ internal static class ModelsNineteenth
     {
         return new HistoricalModel("new-zealand", "New Zealand, women's vote", HistoricalEra.Nineteenth, HistoricalPlace.Oceania, 1893, "1893 to 1902")
         {
-            Summary = "In 1893, the first self-governing country where all women could vote for parliament. 70 seats for the general districts, and 4 for the Māori, who had voted apart since 1867.",
+            Summary = "In 1893, the first self-governing country where all women could vote for parliament. 70 seats for the general districts, and 4 for the Māori, who had voted apart since 1867. Women could vote but not be elected, until 1919.",
             Simplified = "The four Māori seats were four districts; here, they are shared in proportion, as the seventy others.",
             ReadMore = Page("1893_New_Zealand_general_election"),
             People = 670_000, Turnout = 75, Swings = 3,
@@ -199,7 +199,7 @@ internal static class ModelsNineteenth
             Parties = new[] { Party("Liberals", 2, (Everybody, 1), ("South Island", 0.5)), Party("Conservatives", 0, ("60 and over", 0.5)), Party("Independents", 7, ("Māori roll", 1)) },
             Offices = new[]
             {
-                new ModelOffice("House of Representatives", VotingSystem.Proportional, 74, 3) { SeatsBy = TraitRole.Origin, Sharing = SeatSharing.Chosen, SeatsOf = new[] { ("General roll", 70), ("Māori roll", 4) }, VotingAge = 21, Governs = true },
+                new ModelOffice("House of Representatives", VotingSystem.Proportional, 74, 3) { SeatsBy = TraitRole.Origin, Sharing = SeatSharing.Chosen, SeatsOf = new[] { ("General roll", 70), ("Māori roll", 4) }, VotingAge = 21, SittingAge = 21, Sitters = new[] { Only(TraitRole.Sex, Men) }, Governs = true },
             },
         };
     }

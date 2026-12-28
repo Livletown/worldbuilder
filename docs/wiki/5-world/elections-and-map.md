@@ -58,11 +58,12 @@ From the other side: in the window of [offices](offices.md), **Make it elected..
 | Choice | What appears |
 |---|---|
 | **Elected people, in their offices** | New [characters](characters.md), who hold the office for their term |
+| **With their traits** | What the simulation drew for each of them, such as a religion or an estate, as attributes of [characters](characters.md). An age becomes a year of birth |
 | **Events on the timeline** | One event for each election, on the [timeline](../4-time/timeline.md) |
 | **Ruling party of the state** | A new attribute of states, dated |
 | **Provinces, coloured by their votes** | A new attribute of provinces: the first party in each, at the dates of the map |
 
-- **Women**: how many of 100 elected people are women. Names come from your [name lists](name-lists.md).
+- **Women**: how many of 100 elected people are women. It is hidden when a trait of the country already says who is a man and who is a woman. Names come from your [name lists](name-lists.md).
 - Doing it again replaces what was put before; nothing is doubled. The elected people leave their office first; those you changed or gave something to (a name, a family, notes, a portrait...) stay among the characters, without the office.
 - One <kbd>Ctrl+Z</kbd> takes everything back.
 
@@ -75,7 +76,7 @@ In **World** > **Generate people...**, the event **Election** of a throne can ta
 ## Good to know
 
 - Provinces differ by the traits that come from the map. A country without such a trait gives provinces that differ only by chance.
-- Elected people stay until the end of their term: nobody dies in office.
+- Elected people stay until the end of their term: nobody dies in office. After a reform of who can be elected, those who no longer fit leave at the next election.
 - People you put in the office yourself keep their seats: the elected people share the others.
 - A province that leaves the state loses its colour at the next election.
 - At most 5000 people are made at once. For a large parliament, choose one election.

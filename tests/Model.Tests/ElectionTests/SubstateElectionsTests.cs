@@ -102,7 +102,7 @@ public sealed class SubstateElectionsTests
 
         Assert.Equal(new double[] { 2, 4, 6 }, terms.GetRange(0, 3).ConvertAll(term => term.End - term.Start));
         Assert.All(terms.Skip(3), term => Assert.Equal(6, term.End - term.Start));
-        Assert.Equal(5, new[] { 0, 1, 2 }.Sum(part => new SeatTerm(0, 1, part, 3, terms[0].Seats).TakenHere(5)));
+        Assert.Equal(5, new[] { 0, 1, 2 }.Sum(part => new SeatTerm(0, 1, part, 3, terms[0].Seats, terms[0].Outcome).TakenHere(5)));
 
         // Put on the map for one year, the office still has all its members.
         double year = history.Elections[0].Outcomes[5].Year;

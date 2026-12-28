@@ -34,9 +34,9 @@ public sealed class SliderRow : Grid
     public SliderRow(string word, double low, double high, double step, Func<double, string> write)
     {
         this.write = write;
-        ColumnDefinitions = new ColumnDefinitions("88,*,52");
+        ColumnDefinitions = new ColumnDefinitions("Auto,*,52");
         slider = new Slider { Margin = new Thickness(0, -8), VerticalAlignment = VerticalAlignment.Center, Minimum = low, Maximum = high, TickFrequency = step, IsSnapToTickEnabled = true, SmallChange = step, LargeChange = step * 5 };
-        TextBlock label = new TextBlock { Text = word, VerticalAlignment = VerticalAlignment.Center };
+        TextBlock label = new TextBlock { Text = word, VerticalAlignment = VerticalAlignment.Center, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
         SetColumn(slider, 1);
         SetColumn(number, 2);
         Children.Add(label);

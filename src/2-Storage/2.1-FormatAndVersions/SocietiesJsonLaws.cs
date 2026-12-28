@@ -1,7 +1,7 @@
 // SocietiesJsonLaws.cs
 //
 // WHAT: another part of the SocietiesJson class ("partial class"): writes and
-// reads one election, its laws, and the blocks of who can vote. Example:
+// reads one election, its laws, and the blocks of who can vote and who can be elected. Example:
 //   { "id": "el-1", "name": "Parliament", "office": "fn-2", "governs": true,
 //     "laws": [ { "termYears": 4, "system": "proportional", "seats": 300,
 //                 "threshold": 5, "bonus": 25, "sharing": "byPeople",
@@ -40,6 +40,8 @@ internal static partial class SocietiesJson
     private const string Parts = "parts";                // format 1.41
     private const string Compulsory = "compulsory";
     private const string WhoVotes = "whoVotes";
+    private const string WhoCanSit = "whoCanBeElected";       // format 1.42
+    private const string LikeThemselves = "likeThemselves";  // format 1.42
     private const string TraitField = "trait";
     private const string Is = "is";
     private const string IsNot = "isNot";
@@ -57,7 +59,7 @@ internal static partial class SocietiesJson
     private static readonly string[] KnownInElection = { FieldNames.Id, FieldNames.Name, Office, Governs, Laws };
     private static readonly string[] KnownInLaw =
     {
-        From, TermYears, SystemField, Seats, Threshold, Bonus, SeatsByTrait, Sharing, SeatsForEach, SeatsOf, ElectorCount, Parts, Compulsory, WhoVotes,
+        From, TermYears, SystemField, Seats, Threshold, Bonus, SeatsByTrait, Sharing, SeatsForEach, SeatsOf, ElectorCount, Parts, Compulsory, WhoVotes, WhoCanSit, LikeThemselves,
     };
 
     private static void WriteElection(Utf8JsonWriter writer, OfficeElection election)
@@ -87,6 +89,17 @@ internal static partial class SocietiesJson
         writer.WriteBoolean(Compulsory, law.Compulsory);
         writer.WritePropertyName(WhoVotes);
         WriteBlock(writer, law.WhoVotes);
+        if (law.WhoCanSit.Blocks.Count > 0)
+        {
+            writer.WritePropertyName(WhoCanSit);
+            WriteBlock(writer, law.WhoCanSit);
+        }
+
+        if (law.LikeThemselves != 0)
+        {
+            writer.WriteNumber(LikeThemselves, law.LikeThemselves);
+        }
+
         MapJsonWriter.WriteExtras(writer, law.Extras);
         writer.WriteEndObject();
     }
@@ -162,13 +175,6 @@ internal static partial class SocietiesJson
     private static ElectionLaw ReadLaw(Source source)
     {
         ElectionLaw usual = new ElectionLaw();
-        JsonObject? whoVotes = source.Item.OptionalObject(WhoVotes);
-        VoterRule? rule = whoVotes == null ? RuleGroup.Everybody : ReadBlock(source.Inside(whoVotes, WhoVotes));
-        if (rule is not RuleGroup)
-        {
-            source.Notes.UsesNewerThings = true;  // the outermost block is always a group in this app
-        }
-
         return new ElectionLaw
         {
             From = source.OptionalNumber(From),
@@ -184,9 +190,27 @@ internal static partial class SocietiesJson
             ElectorCount = source.WholeNumber(ElectorCount, usual.ElectorCount),
             Parts = source.WholeNumber(Parts, usual.Parts),
             Compulsory = source.TrueOrFalse(Compulsory),
-            WhoVotes = rule as RuleGroup ?? RuleGroup.Everybody,
+            WhoVotes = ReadRule(source, WhoVotes), WhoCanSit = ReadRule(source, WhoCanSit), LikeThemselves = source.Number(LikeThemselves, usual.LikeThemselves),
             Extras = source.Item.Extras(KnownInLaw),
         };
+    }
+
+    // A whole rule; everybody when the file has none.
+    private static RuleGroup ReadRule(Source source, string field)
+    {
+        JsonObject? rule = source.Item.OptionalObject(field);
+        if (rule == null)
+        {
+            return RuleGroup.Everybody;
+        }
+
+        if (ReadBlock(source.Inside(rule, field)) is RuleGroup group)
+        {
+            return group;
+        }
+
+        source.Notes.UsesNewerThings = true;  // the outermost block is always a group in this app
+        return RuleGroup.Everybody;
     }
 
     // One block; null when it is of a kind this app does not know (noted).

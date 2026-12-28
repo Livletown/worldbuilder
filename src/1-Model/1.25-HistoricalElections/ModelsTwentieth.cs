@@ -29,7 +29,7 @@ internal static class ModelsTwentieth
             People = 63_000_000, Turnout = 78, Swings = 8,
             Traits = new[]
             {
-                Trait(TraitRole.Wealth, "Work", ("Workers", 45), ("Unemployed", 7), ("Middle class", 28), ("Farmers", 20)), Trait(TraitRole.Religion, "Religion", ("Protestants", 65), ("Catholics", 35)), Ages(20, 60),
+                Trait(TraitRole.Wealth, "Work", ("Workers", 45), ("Unemployed", 7), ("Middle class", 28), ("Farmers", 20)), Trait(TraitRole.Religion, "Religion", ("Protestants", 65), ("Catholics", 35)), Ages(20, 25, 35, 60),
             },
             Parties = new[]
             {
@@ -39,8 +39,8 @@ internal static class ModelsTwentieth
             },
             Offices = new[]
             {
-                new ModelOffice("Reichstag", VotingSystem.Proportional, 500, 4) { VotingAge = 20, Governs = true },
-                new ModelOffice("President", VotingSystem.OneWinnerTwoRounds, 1, 7) { VotingAge = 20 },
+                new ModelOffice("Reichstag", VotingSystem.Proportional, 500, 4) { VotingAge = 20, SittingAge = 25, Governs = true },
+                new ModelOffice("President", VotingSystem.OneWinnerTwoRounds, 1, 7) { VotingAge = 20, SittingAge = 35 },
             },
         };
     }
@@ -53,7 +53,7 @@ internal static class ModelsTwentieth
             Simplified = "Under a quarter of the votes, there was no bonus: here, the first list always has it. Violence and fraud are not simulated.",
             ReadMore = Page("Acerbo_Law"),
             People = 39_000_000, Turnout = 64, Swings = 7,
-            Traits = new[] { Trait(TraitRole.Region, "Region", ("North", 45), ("Centre", 18), ("South and islands", 37)), Trait(TraitRole.Wealth, "Work", ("Workers and labourers", 55), ("Small farmers", 25), ("Middle class", 20)), Sexes(), Ages(21, 60) },
+            Traits = new[] { Trait(TraitRole.Region, "Region", ("North", 45), ("Centre", 18), ("South and islands", 37)), Trait(TraitRole.Wealth, "Work", ("Workers and labourers", 55), ("Small farmers", 25), ("Middle class", 20)), Sexes(), Ages(21, 25, 60) },
             Parties = new[]
             {
                 Party("Communists", 1, (Everybody, -1), ("Workers and labourers", 1)), Party("Socialists", 6, ("Workers and labourers", 1), ("South and islands", -1)), Party("People's Party", 5, ("Small farmers", 1)),
@@ -61,7 +61,7 @@ internal static class ModelsTwentieth
             },
             Offices = new[]
             {
-                new ModelOffice("Chamber of Deputies", VotingSystem.ProportionalWithBonus, 535, 5) { Bonus = 66.5, VotingAge = 21, Governs = true, Franchise = Franchise.AllMen, Voters = new[] { Only(TraitRole.Sex, Men) } },
+                new ModelOffice("Chamber of Deputies", VotingSystem.ProportionalWithBonus, 535, 5) { Bonus = 66.5, VotingAge = 21, SittingAge = 25, Governs = true, Franchise = Franchise.AllMen, Voters = new[] { Only(TraitRole.Sex, Men) } },
             },
         };
     }
@@ -138,7 +138,7 @@ internal static class ModelsTwentieth
             People = 3_500_000, Turnout = 48, Swings = 3,
             Traits = new[]
             {
-                Trait(TraitRole.Religion, "Community", ("Sunni", 28), ("Shia", 29), ("Druze", 5), ("Alawite", 1), ("Maronite", 21), ("Greek Orthodox", 7), ("Greek Catholic", 4), ("Armenian Orthodox", 3), ("Other Christians", 2)), Ages(21, 60),
+                Trait(TraitRole.Religion, "Community", ("Sunni", 28), ("Shia", 29), ("Druze", 5), ("Alawite", 1), ("Maronite", 21), ("Greek Orthodox", 7), ("Greek Catholic", 4), ("Armenian Orthodox", 3), ("Other Christians", 2)), Ages(21, 25, 60),
             },
             Parties = new[]
             {
@@ -149,7 +149,7 @@ internal static class ModelsTwentieth
             {
                 new ModelOffice("Parliament", VotingSystem.Proportional, 128, 4)
                 {
-                    SeatsBy = TraitRole.Religion, Sharing = SeatSharing.Chosen, VotingAge = 21, Governs = true,
+                    SeatsBy = TraitRole.Religion, Sharing = SeatSharing.Chosen, VotingAge = 21, SittingAge = 25, Governs = true,
                     SeatsOf = new[] { ("Sunni", 27), ("Shia", 27), ("Druze", 8), ("Alawite", 2), ("Maronite", 34), ("Greek Orthodox", 14), ("Greek Catholic", 8), ("Armenian Orthodox", 5), ("Other Christians", 3) },
                 },
             },

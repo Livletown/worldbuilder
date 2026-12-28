@@ -170,6 +170,12 @@ public sealed record ModelOffice(string Name, VotingSystem System, int Seats, do
     /// <summary>The other conditions to vote, all of them needed.</summary>
     public IReadOnlyList<ModelCondition> Voters { get; init; } = Array.Empty<ModelCondition>();
 
+    /// <summary>The age from which people can be elected; 0 when the law had no other rule than for voting.</summary>
+    public int SittingAge { get; init; }
+
+    /// <summary>The other conditions to be elected; null for those to vote. Example: women chose, men sat.</summary>
+    public IReadOnlyList<ModelCondition>? Sitters { get; init; }
+
     /// <summary>Who has a voice, to sort the offices.</summary>
     public Franchise Franchise { get; init; } = Franchise.AllAdults;
 }

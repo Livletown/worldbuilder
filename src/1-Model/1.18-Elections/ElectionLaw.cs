@@ -110,6 +110,12 @@ public sealed record ElectionLaw
     /// <summary>Who can vote.</summary>
     public RuleGroup WhoVotes { get; init; } = RuleGroup.Everybody;
 
+    /// <summary>Who can be elected; when it says nothing, whoever can vote (<see cref="SittingRule"/>).</summary>
+    public RuleGroup WhoCanSit { get; init; } = RuleGroup.Everybody;
+
+    /// <summary>How much voters prefer the parties whose candidates are like them, from 0 to 100.</summary>
+    public double LikeThemselves { get; init; }
+
     /// <summary>Fields written by a newer app version, kept unchanged.</summary>
     public ExtraFields Extras { get; init; } = ExtraFields.None;
 

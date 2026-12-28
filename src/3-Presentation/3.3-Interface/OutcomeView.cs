@@ -60,6 +60,7 @@ internal sealed class OutcomeView : UserControl
         content.Children.Add(new TextBlock { Text = TurnoutInWords(), FontSize = 12, TextWrapping = TextWrapping.Wrap });
         AddEvents(content);
         content.Children.Add(new VotesByTrait(history.Society, outcome, traitShown, traitChosen));
+        content.Children.Add(new WhoWasElected(history.Society, outcome));
         Content = content;
     }
 
