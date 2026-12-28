@@ -114,6 +114,11 @@
     <Setter Property="Background" Value="{DynamicResource ChosenBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ChosenLineBrush}" />
   </Style>
+  <!-- The round fields on the blocks of "who can vote": a little darker under the mouse, always with light writing. -->
+  <Style Selector="Button.ruleField:pointerover /template/ ContentPresenter, Button.ruleField:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#66000000" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
   <!-- The "+" and "−" of a family tree: a small round card on the edge of a box. -->
   <Style Selector="Button.icon.sign">
     <Setter Property="Background" Value="{DynamicResource CardBrush}" />

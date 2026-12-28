@@ -1,8 +1,9 @@
 // ElectionsOffices.cs (subset 3.3 Interface)
 //
 // WHAT: the page "Elections" of the Elections window: the elections of the
-// country, each one for one office (a parliament, a president, a doge...), and
-// the laws of the one that is open (ElectionsOfficesLaw.cs).
+// country, each one for one office (a parliament, a president, a doge...): one
+// button for each, and under them the settings and the laws of the one that is
+// open (ElectionsOfficesLaw.cs).
 //
 // WHY AN ELECTION IS ABOUT AN OFFICE (the project owner's correction): a country
 // votes for several things, and each has its own term, voters and voting system.
@@ -68,52 +69,40 @@ internal sealed partial class ElectionsOffices : ElectionsPage
             openLaw = 0;
         }
 
-        StackPanel page = new StackPanel { Spacing = 4 };
-        page.Children.Add(Heading("What people vote for", "One election for each office: a parliament, a president, a mayor, a doge... Each has its own laws and its own calendar. All of them share the same people and the same parties."));
-        foreach (OfficeElection election in society.Elections)
-        {
-            page.Children.Add(ElectionCard(society, election));
-        }
-
-        page.Children.Add(Push("+ Add an election", AddElection));
-        return page;
+        return society.FindElection(openElection) is OfficeElection open ? ElectionSettings(society, open) : new StackPanel();
     }
 
-    private Control ElectionCard(Society society, OfficeElection election)
+    /// <summary>One button for each election, always in view: the page shows the settings of the one pressed.</summary>
+    /// <param name="society">The country.</param>
+    /// <returns>The buttons.</returns>
+    protected override Control MakeTop(Society society)
     {
-        bool open = election.Id == openElection;
-        StackPanel content = new StackPanel { Spacing = 4 };
-        Grid line = new Grid { ColumnDefinitions = new ColumnDefinitions("18,Auto,*") };
-        TextBlock name = new TextBlock { Text = election.Name, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
-        TextBlock law = new TextBlock { Text = open ? "" : LawInWords(Fitted(election, election.Laws[^1])), FontSize = 12, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        Control[] parts = { FoldArrow(open), name, law };
-        for (int i = 0; i < parts.Length; i++)
+        WrapPanel buttons = Line();
+        foreach (OfficeElection election in society.Elections)
         {
-            Grid.SetColumn(parts[i], i);
-            line.Children.Add(parts[i]);
+            RadioButton button = new RadioButton { Name = "Election:" + election.Id, Content = election.Name, GroupName = "OpenElection", IsChecked = election.Id == openElection, Classes = { "tool" }, Margin = new Thickness(0, 2, 4, 2) };
+            ToolTip.SetTip(button, LawInWords(Fitted(election, election.Laws[^1])));
+            button.Click += (sender, e) =>
+            {
+                Open(election.Id);
+                ElectionOpened?.Invoke(this, election.Id);
+            };
+            buttons.Children.Add(button);
         }
 
-        Button button = new Button { Name = "Election:" + election.Id, Content = line, Classes = { "icon" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
-        button.Click += (sender, e) =>
-        {
-            Open(election.Id);
-            ElectionOpened?.Invoke(this, election.Id);
-        };
-        content.Children.Add(button);
-        if (open)
-        {
-            content.Children.Add(ElectionSettings(society, election));
-        }
-
-        return new Border { Classes = { "card" }, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(6), Margin = new Thickness(0, 2), Child = content };
+        Button add = Push("+ Add an election", AddElection);
+        add.Margin = new Thickness(0, 2, 6, 2);
+        buttons.Children.Add(add);
+        buttons.Children.Add(new InfoButton("One election for each office: a parliament, a president, a mayor, a doge... Each has its own laws and its own calendar. All of them share the same people and the same parties."));
+        return buttons;
     }
 
     private Control ElectionSettings(Society society, OfficeElection election)
     {
-        StackPanel settings = new StackPanel { Spacing = 4, Margin = new Thickness(18, 0, 0, 4) };
-        settings.Children.Add(Line(Word("Name"), new TextField("ElectionName", election.Name, text => Desk.ChangeElection(election.Id, "Rename election", now => now with { Name = text })) { Width = 180 },
-            Cross("Remove this election", () => Desk.Change("Remove election", now => SocietyEditing.WithoutElection(now, election.Id)))));
-        settings.Children.Add(OfficeLine(society, election));
+        StackPanel settings = new StackPanel { Spacing = 4 };
+        WrapPanel first = Line(Word("Name"), new TextField("ElectionName", election.Name, text => Desk.ChangeElection(election.Id, "Rename election", now => now with { Name = text })) { Width = 150 },
+            Cross("Remove this election", () => Desk.Change("Remove election", now => SocietyEditing.WithoutElection(now, election.Id))));
+        settings.Children.Add(Line(first, OfficeLine(society, election)));  // side by side when there is room
         CheckBox governs = new CheckBox { Name = "Governs", Content = "Its winners govern the country", IsChecked = election.Governs };
         governs.IsCheckedChanged += (sender, e) => Desk.ChangeElection(election.Id, "Change who governs", now => now with { Governs = governs.IsChecked == true });
         settings.Children.Add(InfoButton.Beside(governs, "The parties that govern lose support as time passes (Wear of power, page Chance), and the results show who governs. One election at most has this tick."));

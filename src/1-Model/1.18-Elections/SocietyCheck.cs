@@ -5,7 +5,8 @@
 //
 // WHY SUCH LIMITS: the simulation goes through every kind of person at every
 // cycle. 20,000 kinds and 2,000 cycles already mean waiting; more would freeze
-// the results for minutes.
+// the results for minutes. Many traits are no problem, though: above 20,000
+// kinds, the simulation follows 20,000 rows of people (subset 1.19, FollowedPeople.cs).
 
 using System;
 using System.Collections.Generic;
@@ -15,7 +16,7 @@ namespace Worldbuilder.Model.Elections;
 /// <summary>Says what is missing or wrong in a society (see the file header).</summary>
 public static class SocietyCheck
 {
-    /// <summary>The most kinds of people (all the values of a trait with all those of the others).</summary>
+    /// <summary>The most kinds of people counted one by one (all the values of a trait with all those of the others); above it, people are followed.</summary>
     public const int MostKinds = 20_000;
 
     /// <summary>The most cycles of one simulation.</summary>
@@ -113,11 +114,6 @@ public static class SocietyCheck
         else if (MostPeopleReached(society) / society.GroupSize > MostGroups)
         {
             problems.Add("With this growth, there would be far too many people before the last year: lower the growth, or make the history shorter.");
-        }
-
-        if (Kinds(society) > MostKinds)
-        {
-            problems.Add("The traits make more than " + MostKinds + " kinds of people: remove a trait or some values.");
         }
 
         if (new List<Trait>(society.Traits).FindAll(trait => trait.Change == TraitChange.Ages).Count > 1)

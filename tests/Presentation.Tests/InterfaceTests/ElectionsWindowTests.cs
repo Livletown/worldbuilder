@@ -12,6 +12,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Worldbuilder.Model.Elections;
@@ -65,48 +66,100 @@ public sealed class ElectionsWindowTests
         window.Close();
     }
 
-    /// <summary>A piece is dragged into the rule, chosen by a click on a value, moved, then dragged out.</summary>
+    /// <summary>"or" is dragged into the rule, a question into its first empty place, its value ticked in the list, then the question is dragged out.</summary>
     [AvaloniaFact]
     public void Blocks_are_dragged_into_the_rule_and_out_of_it()
     {
-        (MainWindow window, ElectionsWindow elections) = Open(ReadySocieties.Make(3, "Valmere", 1900, 1950, 1));
-        elections.Height = 1200;
-        elections.Pages.SelectedIndex = 2;
-        Dispatcher.UIThread.RunJobs();
+        (MainWindow window, ElectionsWindow elections) = OpenRule();
         Assert.Empty(Rule(elections).Blocks);
 
-        // "None of..." into the rule, then "Place is..." into it.
-        Drag(elections, Middle(Board(elections).Pieces.Children[^1], elections), Middle(Board(elections).Hat, elections));
-        RuleGroup none = Assert.IsType<RuleGroup>(Assert.Single(Rule(elections).Blocks));
-        Assert.Equal(RuleGroupKind.None, none.Kind);
-        RuleBlock inner = Assert.IsType<RuleBlock>(Board(elections).Hat.Inside!.Children[0]);
-        Drag(elections, Middle(Board(elections).Pieces.Children[0], elections), Middle(inner, elections));
-        none = Assert.IsType<RuleGroup>(Assert.Single(Rule(elections).Blocks));
-        Assert.IsType<RuleIs>(Assert.Single(none.Blocks));
+        Drag(elections, Middle(Board(elections).Pieces.Children[2], elections), Middle(Slots(elections)[0], elections));
+        RuleGroup or = Assert.IsType<RuleGroup>(Assert.Single(Rule(elections).Blocks));
+        Assert.Equal(RuleGroupKind.Any, or.Kind);
+        Assert.Equal(2, Slots(elections).Count);
 
-        // A click on "Towns" chooses it.
-        Button towns = Board(elections).Hat.GetVisualDescendants().OfType<Button>().First(button => button.Content as string == "Towns");
-        Click(elections, Middle(towns, elections));
-        none = (RuleGroup)Rule(elections).Blocks[0];
-        Assert.Single(((RuleIs)none.Blocks[0]).ValueIds);
+        Drag(elections, Left(Board(elections).Pieces.Children[0], elections), Middle(Slots(elections)[1], elections));
+        or = Assert.IsType<RuleGroup>(Assert.Single(Rule(elections).Blocks));
+        RuleIs question = Assert.IsType<RuleIs>(Assert.Single(or.Blocks));
+        Assert.Empty(question.ValueIds);
 
-        // The question is taken by its name and dropped far from the rule: it is removed.
-        TextBlock name = Board(elections).Hat.GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == "Place");
-        Drag(elections, Middle(name, elections), Middle(Board(elections).Pieces.Children[1], elections));
+        // The list of values opened by itself: tick "Towns" and close it.
+        CheckBox towns = Board(elections).OpenList!.GetLogicalDescendants().OfType<CheckBox>().First(box => box.GetLogicalDescendants().OfType<TextBlock>().Any(text => text.Text == "Towns"));
+        towns.IsChecked = true;
+        Board(elections).OpenList!.Close();
+        Dispatcher.UIThread.RunJobs();
+        or = (RuleGroup)Rule(elections).Blocks[0];
+        Assert.Single(((RuleIs)or.Blocks[0]).ValueIds);
+
+        // The question is taken by its point and dropped far from the rule: it is removed.
+        RuleHexagon shown = Board(elections).Stack.GetVisualDescendants().OfType<RuleHexagon>().First(one => one.Rule is RuleIs);
+        Drag(elections, Left(shown, elections), Middle(Board(elections).Pieces.Children[1], elections));
         Assert.Empty(((RuleGroup)Rule(elections).Blocks[0]).Blocks);
         window.Close();
     }
 
-    /// <summary>A click on a piece, without dragging, adds it at the end.</summary>
+    /// <summary>A click on the pieces, without dragging: a question goes in, "not" takes the rule in, "and" takes it in again, the next question fills its place.</summary>
     [AvaloniaFact]
     public void A_click_on_a_piece_adds_it()
     {
-        (MainWindow window, ElectionsWindow elections) = Open(ReadySocieties.Make(3, "Valmere", 1900, 1950, 1));
-        elections.Height = 1200;
-        elections.Pages.SelectedIndex = 2;
-        Dispatcher.UIThread.RunJobs();
-        Click(elections, Middle(Board(elections).Pieces.Children[0], elections));
+        (MainWindow window, ElectionsWindow elections) = OpenRule();
+        ClickPiece(elections, 0);
         Assert.IsType<RuleIs>(Assert.Single(Rule(elections).Blocks));
+        ClickPiece(elections, 3);
+        Assert.Equal(RuleGroupKind.None, Rule(elections).Kind);
+        ClickPiece(elections, 1);
+        Assert.Equal(RuleGroupKind.All, Rule(elections).Kind);
+        Assert.Single(Slots(elections));
+        ClickPiece(elections, 0);
+        RuleGroup and = Assert.IsType<RuleGroup>(Assert.Single(Rule(elections).Blocks));
+        Assert.Collection(and.Blocks, one => Assert.Equal(RuleGroupKind.None, ((RuleGroup)one).Kind), one => Assert.IsType<RuleIs>(one));
+        Assert.Empty(Slots(elections));
+        window.Close();
+    }
+
+    /// <summary>"and" dropped on a question takes it in; a question dropped before another one goes first.</summary>
+    [AvaloniaFact]
+    public void A_question_is_taken_in_and_blocks_keep_their_order()
+    {
+        (MainWindow window, ElectionsWindow elections) = OpenRule();
+        ClickPiece(elections, 0);
+        VoterRule first = Rule(elections).Blocks[0];
+        RuleHexagon shown = Board(elections).Stack.GetVisualDescendants().OfType<RuleHexagon>().Single();
+        Drag(elections, Left(Board(elections).Pieces.Children[0], elections), Left(shown, elections));
+        Assert.Same(first, Rule(elections).Blocks[1]);
+        Board(elections).OpenList!.Close();
+        Dispatcher.UIThread.RunJobs();
+
+        shown = Board(elections).Stack.GetVisualDescendants().OfType<RuleHexagon>().First(one => ReferenceEquals(one.Rule, first));
+        Drag(elections, Middle(Board(elections).Pieces.Children[2], elections), Middle(shown, elections));
+        RuleGroup or = Assert.IsType<RuleGroup>(Rule(elections).Blocks[1]);
+        Assert.Same(first, Assert.Single(or.Blocks));
+        window.Close();
+    }
+
+    /// <summary>With fourteen traits the table of parties is folded, a search shows the values found, and typing keeps the box.</summary>
+    [AvaloniaFact]
+    public void Many_traits_are_folded_and_found()
+    {
+        (MainWindow window, ElectionsWindow elections) = Open(ManyTraitsPictures.Country());
+        ElectionsWikiPictures.Wait(elections);
+        Assert.NotNull(elections.Desk.History);
+        elections.Pages.SelectedIndex = 1;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(9, elections.GetVisualDescendants().OfType<LeaningCell>().Count());  // only the line Everybody
+        TextBox find = elections.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "FindTrait");
+        Click(elections, Middle(find, elections));
+        elections.KeyTextInput("ma");
+        elections.KeyTextInput("rsh");
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("marsh", find.Text);
+        Assert.Equal(18, elections.GetVisualDescendants().OfType<LeaningCell>().Count());  // Marsh folk and Marsh
+
+        find.Text = "";
+        Dispatcher.UIThread.RunJobs();
+        Button fold = elections.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "Fold:tr-Sex");
+        Click(elections, Middle(fold, elections));
+        Assert.Equal(27, elections.GetVisualDescendants().OfType<LeaningCell>().Count());
         window.Close();
     }
 
@@ -181,6 +234,35 @@ public sealed class ElectionsWindowTests
         ElectionsWindow elections = window.OwnedWindows.OfType<ElectionsWindow>().Single();
         ElectionsWikiPictures.Wait(elections);
         return (window, elections);
+    }
+
+    // The almost empty country, with its first election open.
+    private static (MainWindow Window, ElectionsWindow Elections) OpenRule()
+    {
+        (MainWindow window, ElectionsWindow elections) = Open(ReadySocieties.Make(3, "Valmere", 1900, 1950, 1));
+        elections.Height = 1000;
+        elections.Pages.SelectedIndex = 2;
+        Dispatcher.UIThread.RunJobs();
+        return (window, elections);
+    }
+
+    private static List<RuleSlot> Slots(ElectionsWindow elections)
+    {
+        return Board(elections).Stack.GetVisualDescendants().OfType<RuleSlot>().ToList();
+    }
+
+    // Clicks on a piece at its left point, where there is no field; then closes the list of values that opened.
+    private static void ClickPiece(ElectionsWindow elections, int piece)
+    {
+        Click(elections, Left(Board(elections).Pieces.Children[piece], elections));
+        Board(elections).OpenList?.Close();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    // The left point of a hexagon: there is no field there, so the block itself is taken.
+    private static Point Left(Control control, Window window)
+    {
+        return Place(control, new Point(6, control.Bounds.Height / 2), window);
     }
 
     private static VoterRuleBoard Board(ElectionsWindow elections)

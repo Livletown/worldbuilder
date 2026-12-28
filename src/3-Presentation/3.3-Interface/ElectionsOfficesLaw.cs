@@ -12,6 +12,7 @@ using System;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Media;
 using Worldbuilder.Model.Elections;
 
@@ -36,11 +37,20 @@ internal sealed partial class ElectionsOffices
         "Without a majority, a second round between the first two.",
     };
 
+    private VoterRule? justAddedBlock;  // the question just put in "who can vote": the new page opens its values
+
     private void AddLaws(StackPanel settings, Society society, OfficeElection election)
     {
         openLaw = Math.Clamp(openLaw, 0, election.Laws.Count - 1);
-        settings.Children.Add(Heading("Laws", "A law holds until the next reform. Add a reform to change the voting system, the term or the right to vote in the middle of the history."));
-        settings.Children.Add(LawTabs(election));
+        WrapPanel tabs = LawTabs(election);
+        tabs.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
+        Control laws = Heading("Laws", "A law holds until the next reform. Add a reform to change the voting system, the term or the right to vote in the middle of the history.");
+        laws.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
+        laws.Margin = new Thickness(0, 0, 10, 0);
+        DockPanel title = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
+        title.Children.Add(laws);
+        title.Children.Add(tabs);
+        settings.Children.Add(title);
         ElectionLaw law = Fitted(election, election.Laws[openLaw]);
         if (openLaw > 0)
         {
@@ -56,13 +66,19 @@ internal sealed partial class ElectionsOffices
             Word(law.Seats == 1 ? "seat" : "seats"), new InfoButton(linked ? "The number of seats is the one of the office on the map: change it in World > States..., or unlink the office above."
                 : "With one seat (a president), one party wins everything. With several, the seats are shared as chosen below. A term is rounded to whole cycles (page People).")));
 
-        settings.Children.Add(Heading("How votes become seats"));
-        settings.Children.Add(SystemChoice(election.Id, law));
-        AddSystemSettings(settings, society, election.Id, law);
+        WrapPanel system = Line(SystemChoice(election.Id, law));
+        settings.Children.Add(system);
+        AddSystemSettings(settings, system, society, election.Id, law);
 
-        settings.Children.Add(Heading("Who can vote", "Drag blocks into the rule, or click on them. A block asks one question about a trait: click on its values to choose them, and on the word is to turn it into is not. "
-            + "The orange blocks hold other blocks: all of them must be true, or at least one, or none.\n\nDrag a block out of the rule to remove it."));
-        Board = new VoterRuleBoard(Desk, society, law.WhoVotes, rule => ChangeLaw(election.Id, "Change who can vote", now => now with { WhoVotes = rule }));
+        settings.Children.Add(Heading("Who can vote", "Drag blocks into the rule, or click on them. A blue block asks one question about a trait: choose the trait and the values in its round fields, and click on is to turn it into is not.\n\n"
+            + "The green blocks join questions: and (all must be true), or (at least one), not (none). Drop them on a question to take it in, and drop questions in their empty places. Click on the word itself to change it.\n\nDrag a block out of the rule to remove it."));
+        VoterRule? justAdded = justAddedBlock;
+        justAddedBlock = null;
+        Board = new VoterRuleBoard(Desk, society, law.WhoVotes, justAdded, (rule, added) =>
+        {
+            justAddedBlock = added;
+            ChangeLaw(election.Id, "Change who can vote", now => now with { WhoVotes = rule });
+        });
         settings.Children.Add(Board);
         CheckBox compulsory = new CheckBox { Name = "Compulsory", Content = "They must vote", IsChecked = law.Compulsory };
         compulsory.IsCheckedChanged += (sender, e) => ChangeLaw(election.Id, "Change compulsory voting", now => now with { Compulsory = compulsory.IsChecked == true });
@@ -90,29 +106,37 @@ internal sealed partial class ElectionsOffices
         return tabs;
     }
 
-    private Control SystemChoice(string electionId, ElectionLaw law)
+    // How votes become seats: a list, each system with its explanation under it.
+    private WrapPanel SystemChoice(string electionId, ElectionLaw law)
     {
-        StackPanel choices = new StackPanel { Spacing = 0 };
-        foreach (VotingSystem system in Enum.GetValues<VotingSystem>())
+        List<VotingSystem> systems = new List<VotingSystem>(Enum.GetValues<VotingSystem>()).FindAll(system => ElectionLaw.IsForOneWinner(system) == (law.Seats == 1));
+        ComboBox box = new ComboBox
         {
-            if (ElectionLaw.IsForOneWinner(system) != (law.Seats == 1))
+            Name = "System", ItemsSource = systems, SelectedIndex = systems.IndexOf(law.System), MinHeight = 28,
+            ItemTemplate = new FuncDataTemplate<VotingSystem>((system, _) => SystemWords(system)),
+            SelectionBoxItemTemplate = new FuncDataTemplate<VotingSystem>((system, _) => new TextBlock { Text = SystemNames[(int)system] }),
+        };
+        ToolTip.SetTip(box, SystemExplanations[(int)law.System]);
+        box.SelectionChanged += (sender, e) =>
+        {
+            if (box.SelectedIndex >= 0)
             {
-                continue;  // this system cannot fill that many seats
+                ChangeLaw(electionId, "Change voting system", now => now with { System = systems[box.SelectedIndex], Seats = law.Seats });
             }
-
-            TextBlock words = new TextBlock { TextWrapping = TextWrapping.Wrap };
-            words.Inlines!.Add(new Avalonia.Controls.Documents.Run(SystemNames[(int)system] + "  ") { FontWeight = FontWeight.SemiBold });
-            words.Inlines.Add(new Avalonia.Controls.Documents.Run(SystemExplanations[(int)system]) { FontSize = 12 });
-            RadioButton button = new RadioButton { Name = "System:" + system, Content = words, GroupName = "System", IsChecked = law.System == system, MinHeight = 26 };
-            button.Click += (sender, e) => ChangeLaw(electionId, "Change voting system", now => now with { System = system, Seats = law.Seats });
-            choices.Children.Add(button);
-        }
-
-        return choices;
+        };
+        return Line(Word("Voting system"), box);
     }
 
-    // The settings of the chosen system only.
-    private void AddSystemSettings(StackPanel settings, Society society, string electionId, ElectionLaw law)
+    private static StackPanel SystemWords(VotingSystem system)
+    {
+        StackPanel words = new StackPanel();
+        words.Children.Add(new TextBlock { Text = SystemNames[(int)system], FontWeight = FontWeight.SemiBold });
+        words.Children.Add(new TextBlock { Text = SystemExplanations[(int)system], FontSize = 12 });
+        return words;
+    }
+
+    // The settings of the chosen system only: its sliders beside it, the rest under it.
+    private void AddSystemSettings(StackPanel settings, WrapPanel beside, Society society, string electionId, ElectionLaw law)
     {
         if (law.HasOneWinner)
         {
@@ -122,12 +146,12 @@ internal sealed partial class ElectionsOffices
         bool proportional = law.System is VotingSystem.Proportional or VotingSystem.ProportionalWithBonus;
         if (law.System == VotingSystem.ProportionalWithBonus)
         {
-            settings.Children.Add(LawSlider("Bonus", "Change bonus", electionId, 5, 60, 5, law.Bonus, (now, value) => now with { Bonus = value }, "This part of the seats goes to the first party; the others are shared by everybody, the first party included."));
+            beside.Children.Add(LawSlider("Bonus", "Change bonus", electionId, 5, 60, 5, law.Bonus, (now, value) => now with { Bonus = value }, "This part of the seats goes to the first party; the others are shared by everybody, the first party included."));
         }
 
         if (proportional)
         {
-            settings.Children.Add(LawSlider("Threshold", "Change threshold", electionId, 0, 20, 0.5, law.Threshold, (now, value) => now with { Threshold = value }, "A party with a smaller share of the votes gets no seat."));
+            beside.Children.Add(LawSlider("Threshold", "Change threshold", electionId, 0, 20, 0.5, law.Threshold, (now, value) => now with { Threshold = value }, "A party with a smaller share of the votes gets no seat."));
         }
 
         if (society.Traits.Count == 0)
@@ -166,7 +190,7 @@ internal sealed partial class ElectionsOffices
 
             return SocietyEditing.WithElection(society, SocietyEditing.WithLaw(election, election.Laws[index], with(election.Laws[index], number)));
         });
-        return InfoButton.Beside(new Border { Width = 330, Child = slider }, info);
+        return InfoButton.Beside(new Border { Width = 240, Child = slider }, info);
     }
 
     private void ChangeLaw(string electionId, string name, Func<ElectionLaw, ElectionLaw> change)

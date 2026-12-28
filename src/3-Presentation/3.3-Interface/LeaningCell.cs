@@ -5,7 +5,8 @@
 // clicks or drags in the box, or uses the arrow keys; from -3 to 3 by halves.
 //
 // WHY A BAR, not a number to type: a whole table of bars is read at a glance,
-// and one click sets any strength.
+// and one click sets any strength. The boxes get narrower when there are many
+// parties; the number is then written over a thin bar.
 
 using System;
 using System.Globalization;
@@ -24,8 +25,13 @@ internal sealed class LeaningCell : Control
     /// <summary>The strongest leaning.</summary>
     public const double Most = 3;
 
-    /// <summary>The width of the box, and so of a column of the table.</summary>
+    /// <summary>The width of a box alone, and the most a column of the table needs.</summary>
     public const double UsualWidth = 76;
+
+    /// <summary>The narrowest box that can still be read and aimed at.</summary>
+    public const double LeastWidth = 34;
+
+    private const double RoomForNumber = 64;  // from this width on, the number has its place beside the bar
 
     private const double Step = 0.5;
     private const double Edge = 5;  // the room at both ends, so that 3 and -3 are easy to reach
@@ -53,8 +59,9 @@ internal sealed class LeaningCell : Control
         this.set = set;
         this.value = value;
         before = value;
-        Width = UsualWidth;
-        Height = 24;
+        MinWidth = LeastWidth;
+        MaxWidth = UsualWidth;
+        Height = 22;
         Focusable = true;
         Cursor = new Cursor(StandardCursorType.Hand);
         ActualThemeVariantChanged += (sender, e) => InvalidateVisual();  // its colours are read while painting
@@ -80,16 +87,24 @@ internal sealed class LeaningCell : Control
     public override void Render(DrawingContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        IPen line = new Pen(UiColours.BrushOf(this, IsFocused ? UiColours.FocusLineBrush : UiColours.LineBrush), IsFocused ? 2 : 1);
-        context.DrawRectangle(UiColours.BrushOf(this, UiColours.CardBrush), line, new Rect(Bounds.Size).Deflate(1), 4, 4);
+        IPen? line = IsFocused ? new Pen(UiColours.BrushOf(this, UiColours.FocusLineBrush), 2) : null;
+        context.DrawRectangle(UiColours.BrushOf(this, UiColours.CardBrush), line, new Rect(Bounds.Size).Deflate(IsFocused ? 1 : 0), 3, 3);
+        using (context.PushOpacity(0.5))
+        {
+            context.DrawRectangle(null, new Pen(UiColours.BrushOf(this, UiColours.LineBrush), 1), new Rect(Bounds.Size).Deflate(0.5), 3, 3);  // where the card is as white as the page
+        }
+
         double middle = Bounds.Width / 2;
-        context.DrawLine(new Pen(UiColours.BrushOf(this, UiColours.LineBrush), 1), new Point(middle, 4), new Point(middle, Bounds.Height - 4));
+        bool isNarrow = Bounds.Width < RoomForNumber;
+        double top = isNarrow && value != 0 ? Bounds.Height - 6 : 5;
+        double bottom = isNarrow && value != 0 ? Bounds.Height - 2 : Bounds.Height - 5;
+        context.DrawLine(new Pen(UiColours.BrushOf(this, UiColours.LineBrush), 1), new Point(middle, top), new Point(middle, bottom));
         if (value != 0)
         {
             double end = PlaceOf(value).X;
             IBrush bar = UiColours.BrushOf(this, value > 0 ? UiColours.LikeBrush : UiColours.DislikeBrush);
-            context.DrawRectangle(bar, null, new Rect(new Point(Math.Min(middle, end), 5), new Point(Math.Max(middle, end), Bounds.Height - 5)), 2, 2);
-            DrawNumber(context, middle);
+            context.DrawRectangle(bar, null, new Rect(new Point(Math.Min(middle, end), top), new Point(Math.Max(middle, end), bottom)), 2, 2);
+            DrawNumber(context, middle, isNarrow);
         }
     }
 
@@ -177,13 +192,13 @@ internal sealed class LeaningCell : Control
         InvalidateVisual();
     }
 
-    // The number is written in the free half: never over the bar.
-    private void DrawNumber(DrawingContext context, double middle)
+    // The number is written in the free half, or over the thin bar: never on it.
+    private void DrawNumber(DrawingContext context, double middle, bool isNarrow)
     {
         string text = (value > 0 ? "+" : "−") + Math.Abs(value).ToString("0.#", CultureInfo.InvariantCulture);
         FormattedText written = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(FontFamily.Default), 11, UiColours.BrushOf(this, UiColours.CardTextBrush));
-        double left = value > 0 ? middle - written.Width - 4 : middle + 4;
-        context.DrawText(written, new Point(left, (Bounds.Height - written.Height) / 2));
+        double left = isNarrow ? middle - (written.Width / 2) : value > 0 ? middle - written.Width - 4 : middle + 4;
+        context.DrawText(written, new Point(left, isNarrow ? 1 : (Bounds.Height - written.Height) / 2));
     }
 
     private void Move(double x)

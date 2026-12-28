@@ -53,6 +53,11 @@ internal static class PeopleAges
 
     private static long GrowOlder(Society society, Population people, int age, Luck luck)
     {
+        if (people.Kinds.AreFollowed)
+        {
+            return FollowedPeople.GrowOlder(people, age, society.CycleYears, luck);
+        }
+
         Trait trait = people.Kinds.Traits[age];
         long[] after = new long[people.Groups.Length];
         long deaths = 0;
@@ -103,6 +108,12 @@ internal static class PeopleAges
 
     private static void Birth(Population people, int age, double[] parents, long children, Luck luck)
     {
+        if (people.Kinds.AreFollowed && age >= 0)
+        {
+            FollowedPeople.Birth(people, age, parents, children, luck);
+            return;
+        }
+
         long[] born = new long[parents.Length];
         luck.Share(children, parents, born);
         for (int kind = 0; kind < born.Length; kind++)

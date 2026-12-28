@@ -78,17 +78,12 @@ public sealed class ElectionRun
     /// <summary>The share of the people who could vote at the start under a rule.</summary>
     /// <param name="society">The society.</param>
     /// <param name="rule">The rule.</param>
-    /// <returns>From 0 to 1; 0 when there are too many kinds of people to tell.</returns>
+    /// <returns>From 0 to 1.</returns>
     public static double ShareWhoCanVote(Society society, RuleGroup rule)
     {
         ArgumentNullException.ThrowIfNull(society);
         ArgumentNullException.ThrowIfNull(rule);
-        if (SocietyCheck.Kinds(society) > SocietyCheck.MostKinds)
-        {
-            return 0;
-        }
-
-        Kinds kinds = new Kinds(society.Traits);
+        Kinds kinds = Kinds.Of(society);
         double[] shares = Population.StartingShares(kinds);
         bool[] fits = kinds.WhoFits(rule);
         double sum = 0;
@@ -102,7 +97,7 @@ public sealed class ElectionRun
 
     /// <summary>The share of each value of each trait among everybody at the start.</summary>
     /// <param name="society">The society.</param>
-    /// <returns>For each trait, one share per value, from 0 to 1; all 0 when there are too many kinds of people to tell.</returns>
+    /// <returns>For each trait, one share per value, from 0 to 1.</returns>
     public static List<double[]> SharesAtStart(Society society)
     {
         ArgumentNullException.ThrowIfNull(society);
@@ -112,12 +107,7 @@ public sealed class ElectionRun
             all.Add(new double[trait.Values.Count]);
         }
 
-        if (SocietyCheck.Kinds(society) > SocietyCheck.MostKinds)
-        {
-            return all;
-        }
-
-        Kinds kinds = new Kinds(society.Traits);
+        Kinds kinds = Kinds.Of(society);
         double[] shares = Population.StartingShares(kinds);
         for (int t = 0; t < all.Count; t++)
         {
@@ -148,6 +138,7 @@ public sealed class ElectionRun
             {
                 PeopleMoves.Pass(people, Luck.For(society.Seed, "moves", cycle));
                 PeopleAges.Pass(society, people, Luck.For(society.Seed, "ages", cycle));
+                FollowChanges();
                 events.AddRange(opinion.Pass(cycle, governing, Luck.For(society.Seed, "opinion", cycle)));
             }
 
@@ -177,6 +168,24 @@ public sealed class ElectionRun
         }
 
         return new ElectionHistory(society, count, traits, tracks, events);
+    }
+
+    // Followed people have other traits than before: what they like and whether they can vote is worked out again.
+    private void FollowChanges()
+    {
+        foreach (int row in people.Kinds.Changed)
+        {
+            opinion.WorkOut(row);
+            foreach (Notes noted in notes)
+            {
+                foreach ((ElectionLaw law, bool[] mayVote) in noted.WhoFits)
+                {
+                    mayVote[row] = people.Kinds.Fits(law.WhoVotes, row);
+                }
+            }
+        }
+
+        people.Kinds.ForgetChanges();
     }
 
     // One cycle of one election: the true opinion, the polls, and the vote when the term is over.

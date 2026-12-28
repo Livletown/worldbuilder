@@ -108,7 +108,7 @@ public sealed class ElectionsWikiPictures
         }
     }
 
-    private static ElectionsWindow Open(MainWindow window)
+    internal static ElectionsWindow Open(MainWindow window)
     {
         window.FindControl<MenuItem>("ElectionsMenuItem")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         ElectionsWindow elections = window.OwnedWindows.OfType<ElectionsWindow>().Single();

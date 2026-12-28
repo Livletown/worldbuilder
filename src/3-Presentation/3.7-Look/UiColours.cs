@@ -106,8 +106,11 @@ public static class UiColours
     /// <summary>The blocks of "who can vote" that ask a question (white writing on it is readable).</summary>
     public const string BlockBrush = "BlockBrush";
 
-    /// <summary>The blocks of "who can vote" that hold other blocks.</summary>
-    public const string GroupBlockBrush = "GroupBlockBrush";
+    /// <summary>The blocks of "who can vote" that join others: and, or, not.</summary>
+    public const string OperatorBlockBrush = "OperatorBlockBrush";
+
+    /// <summary>The block of "who can vote" that holds the whole rule.</summary>
+    public const string RuleBlockBrush = "RuleBlockBrush";
 
     /// <summary>How much people like a party: the bar to the right.</summary>
     public const string LikeBrush = "LikeBrush";

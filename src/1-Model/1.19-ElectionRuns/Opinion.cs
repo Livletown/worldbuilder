@@ -49,6 +49,8 @@ internal sealed class Opinion
     private readonly Society society;
     private readonly Kinds kinds;
     private readonly double[] fixedWeights;  // from the leanings: [kind * parties + party]
+    private readonly double[][] leanings;    // of everybody, then of each value of each trait: [party or "go and vote"][place]
+    private readonly double startingOdds;
     private readonly double[] turnout;       // chance of voting of each kind, before the law
     private readonly double[] mood;
     private readonly double[] wear;
@@ -67,17 +69,31 @@ internal sealed class Opinion
         wear = new double[parties];
         fixedWeights = new double[kinds.Count * parties];
         turnout = new double[kinds.Count];
-        double startingOdds = Odds(society.Turnout / 100);
+        startingOdds = Odds(society.Turnout / 100);
+        leanings = new double[parties + 1][];
+        for (int p = 0; p <= parties; p++)
+        {
+            leanings[p] = LeaningsOf(p < parties ? society.Parties[p].Id : Society.TurnoutKey);
+        }
+
         for (int kind = 0; kind < kinds.Count; kind++)
         {
-            for (int p = 0; p < parties; p++)
-            {
-                fixedWeights[(kind * parties) + p] = PlainNumbers.Exp(PointOfLeaning * LeaningOf(society.Parties[p].Id, kind));
-            }
-
-            double odds = startingOdds * PlainNumbers.Exp(PointOfLeaning * LeaningOf(Society.TurnoutKey, kind));
-            turnout[kind] = odds / (1 + odds);
+            WorkOut(kind);
         }
+    }
+
+    /// <summary>Works out what one kind of people likes, from its values: at the start, and when followed people have changed.</summary>
+    /// <param name="kind">The kind.</param>
+    public void WorkOut(int kind)
+    {
+        int parties = society.Parties.Count;
+        for (int p = 0; p < parties; p++)
+        {
+            fixedWeights[(kind * parties) + p] = PlainNumbers.Exp(PointOfLeaning * LeaningOf(p, kind));
+        }
+
+        double odds = startingOdds * PlainNumbers.Exp(PointOfLeaning * LeaningOf(parties, kind));
+        turnout[kind] = odds / (1 + odds);
     }
 
     /// <summary>The chance that each kind goes to vote.</summary>
@@ -172,18 +188,35 @@ internal sealed class Opinion
     }
 
     // The leaning of everybody plus those of the kind's values.
-    private double LeaningOf(string party, int kind)
+    private double LeaningOf(int party, int kind)
     {
-        double sum = society.Leanings.Of(NumberTable.Key(party, ""));
+        double sum = leanings[party][0];
+        int first = 1;  // the place of the trait's first value
         for (int t = 0; t < kinds.Traits.Count; t++)
         {
             if (kinds.Traits[t].Values.Count > 0)
             {
-                sum += society.Leanings.Of(NumberTable.Key(party, kinds.Traits[t].Values[kinds.ValueOf(kind, t)].Id));
+                sum += leanings[party][first + kinds.ValueOf(kind, t)];
+                first += kinds.Traits[t].Values.Count;
             }
         }
 
         return sum;
+    }
+
+    // The leanings towards one party in a plain list: looking them up by name for 20,000 rows would take too long.
+    private double[] LeaningsOf(string party)
+    {
+        List<double> found = new List<double> { society.Leanings.Of(NumberTable.Key(party, "")) };
+        foreach (Trait trait in kinds.Traits)
+        {
+            foreach (TraitValue value in trait.Values)
+            {
+                found.Add(society.Leanings.Of(NumberTable.Key(party, value.Id)));
+            }
+        }
+
+        return found.ToArray();
     }
 
     // 0.75 gives 3 (three go for one who stays); never infinite.

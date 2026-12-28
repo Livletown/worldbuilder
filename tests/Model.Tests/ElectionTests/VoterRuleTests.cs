@@ -119,6 +119,46 @@ public sealed class VoterRuleTests
         Assert.Equal("Sex is Man, and (Age is not Under 25, or Land is Owner)", VoterRuleWords.Of(All(Man, Any(NotYoung, Owner)), traits));
         Assert.Equal("Everybody", VoterRuleWords.Of(All(Any(), new RuleIs("sex", Array.Empty<string>())), traits));
         Assert.Equal("none of these: (Sex is Man; Land is Owner)", VoterRuleWords.Of(All(NoneOf(Man, Owner)), traits));
+        Assert.Equal("Sex is not Man", VoterRuleWords.Of(NoneOf(Man), traits));
+    }
+
+    /// <summary>A click on "and", "or" or "not" takes the whole rule in; the next question fills the empty place.</summary>
+    [Fact]
+    public void A_group_takes_the_rule_in_and_waits_for_a_block()
+    {
+        RuleGroup one = All(Man);
+        Assert.Null(VoterRuleEditing.FirstIncomplete(one));
+
+        RuleGroup or = VoterRuleEditing.Wrap(one, RuleGroupKind.Any);
+        Assert.Equal(RuleGroupKind.Any, or.Kind);
+        Assert.Same(Man, Assert.Single(or.Blocks));
+        Assert.Same(or, VoterRuleEditing.FirstIncomplete(or));
+        or = VoterRuleEditing.Put(or, Owner, or, 1);
+        Assert.Null(VoterRuleEditing.FirstIncomplete(or));
+
+        // "and" around "or": the outermost group stays "all of", and a second one inside waits for its block.
+        RuleGroup and = VoterRuleEditing.Wrap(or, RuleGroupKind.All);
+        RuleGroup inner = Assert.IsType<RuleGroup>(Assert.Single(and.Blocks));
+        Assert.Same(inner, VoterRuleEditing.FirstIncomplete(and));
+        Assert.Same(or, Assert.Single(inner.Blocks));
+
+        RuleGroup deep = one;
+        for (int i = 0; i < 20; i++)
+        {
+            deep = VoterRuleEditing.Wrap(deep, RuleGroupKind.None);
+        }
+
+        Assert.Same(deep, VoterRuleEditing.Wrap(deep, RuleGroupKind.None));  // no deeper than the file allows
+    }
+
+    /// <summary>A group is taken away and what is inside stays where it was.</summary>
+    [Fact]
+    public void A_group_is_taken_away_without_its_blocks()
+    {
+        RuleGroup or = Any(NotYoung, Owner);
+        RuleGroup rule = VoterRuleEditing.Unwrap(All(Man, or), or);
+        Assert.Equal(new VoterRule[] { Man, NotYoung, Owner }, rule.Blocks);
+        Assert.Equal(RuleGroupKind.All, VoterRuleEditing.Unwrap(or, or).Kind);
     }
 
     /// <summary>A pile of groups in groups stops before the file could no longer be read.</summary>

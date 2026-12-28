@@ -11,6 +11,9 @@
 // (given the value of the trait it varies with). Shares are then rounded to
 // whole groups by the method of the largest remainders, so that the start is
 // exactly what the user typed, without luck.
+//
+// WITH TOO MANY KINDS the people are followed instead (Kinds.cs, FollowedPeople.cs):
+// each row then holds the same number of groups.
 
 using System;
 using System.Collections.Generic;
@@ -53,20 +56,28 @@ internal sealed class Population
     /// <returns>The population.</returns>
     public static Population AtStart(Society society)
     {
-        Kinds kinds = new Kinds(society.Traits);
         long total = (long)Math.Round(society.People / society.GroupSize);
-        double[] shares = StartingShares(kinds);
-        long[] groups = new long[kinds.Count];
+        Kinds kinds = Kinds.Of(society, total);
+        return new Population(kinds, Quotas(StartingShares(kinds), total));
+    }
+
+    /// <summary>Shares a whole number between several without luck, by the method of the largest remainders.</summary>
+    /// <param name="shares">The share of each; they add up to 1.</param>
+    /// <param name="total">The number to share.</param>
+    /// <returns>Whole numbers that add up to it.</returns>
+    public static long[] Quotas(double[] shares, long total)
+    {
+        long[] groups = new long[shares.Length];
         List<int> byRemainder = new List<int>();
         long given = 0;
-        for (int kind = 0; kind < kinds.Count; kind++)
+        for (int kind = 0; kind < groups.Length; kind++)
         {
             groups[kind] = (long)Math.Floor(shares[kind] * total);
             given += groups[kind];
             byRemainder.Add(kind);
         }
 
-        // The groups left over go to the kinds that lost most by rounding down.
+        // What is left over goes to those that lost most by rounding down.
         byRemainder.Sort((a, b) =>
         {
             int byLoss = ((shares[b] * total) - groups[b]).CompareTo((shares[a] * total) - groups[a]);
@@ -78,7 +89,7 @@ internal sealed class Population
             given++;
         }
 
-        return new Population(kinds, groups);
+        return groups;
     }
 
     /// <summary>The share of each kind at the start; they add up to 1.</summary>
@@ -87,7 +98,12 @@ internal sealed class Population
     public static double[] StartingShares(Kinds kinds)
     {
         double[] shares = new double[kinds.Count];
-        Array.Fill(shares, 1.0);
+        Array.Fill(shares, kinds.AreFollowed ? 1.0 / kinds.Count : 1.0);
+        if (kinds.AreFollowed)
+        {
+            return shares;  // the rows were drawn with the right shares: each counts as much as the others
+        }
+
         for (int t = 0; t < kinds.Traits.Count; t++)
         {
             Trait trait = kinds.Traits[t];
@@ -96,11 +112,10 @@ internal sealed class Population
                 continue;
             }
 
-            int varies = kinds.TraitIndex(trait.StartsVaryWith);
-            bool usable = varies >= 0 && kinds.Traits[varies].Values.Count > 0 && !SocietyEditing.StartsGoRound(kinds.Traits, trait, trait.StartsVaryWith);
+            int varies = StartsVaryWith(kinds, t);
             for (int kind = 0; kind < kinds.Count; kind++)
             {
-                string given = usable ? kinds.Traits[varies].Values[kinds.ValueOf(kind, varies)].Id : "";
+                string given = varies >= 0 ? kinds.Traits[varies].Values[kinds.ValueOf(kind, varies)].Id : "";
                 shares[kind] *= ShareOf(trait, given, kinds.ValueOf(kind, t));
             }
         }
@@ -122,8 +137,24 @@ internal sealed class Population
         return counts;
     }
 
-    // The share of one value among people with the given value; equal shares when nothing was typed.
-    private static double ShareOf(Trait trait, string given, int value)
+    /// <summary>The trait that the starting shares of a trait depend on.</summary>
+    /// <param name="kinds">The kinds.</param>
+    /// <param name="t">The place of the trait.</param>
+    /// <returns>Its place; -1 when they are the same for everybody, or when it cannot be used.</returns>
+    public static int StartsVaryWith(Kinds kinds, int t)
+    {
+        Trait trait = kinds.Traits[t];
+        int varies = kinds.TraitIndex(trait.StartsVaryWith);
+        bool usable = varies >= 0 && kinds.Traits[varies].Values.Count > 0 && !SocietyEditing.StartsGoRound(kinds.Traits, trait, trait.StartsVaryWith);
+        return usable ? varies : -1;
+    }
+
+    /// <summary>The share of one value among people with the given value; equal shares when nothing was typed.</summary>
+    /// <param name="trait">The trait.</param>
+    /// <param name="given">The ID of the other trait's value, or "".</param>
+    /// <param name="value">The place of the value.</param>
+    /// <returns>From 0 to 1.</returns>
+    public static double ShareOf(Trait trait, string given, int value)
     {
         double sum = 0;
         foreach (TraitValue one in trait.Values)

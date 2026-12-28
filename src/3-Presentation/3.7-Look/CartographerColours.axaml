@@ -47,8 +47,9 @@
       <SolidColorBrush x:Key="SecondLineBrush" Color="#4F6B3A" />
       <SolidColorBrush x:Key="FocusLineBrush" Color="#A87412" />
       <SolidColorBrush x:Key="SwatchLineBrush" Color="#905A3A1C" />
-      <SolidColorBrush x:Key="BlockBrush" Color="#2F5F78" />
-      <SolidColorBrush x:Key="GroupBlockBrush" Color="#8A4B14" />
+      <SolidColorBrush x:Key="BlockBrush" Color="#2A7A96" />
+      <SolidColorBrush x:Key="OperatorBlockBrush" Color="#4A7F2E" />
+      <SolidColorBrush x:Key="RuleBlockBrush" Color="#A85F14" />
       <SolidColorBrush x:Key="LikeBrush" Color="#4E7A3A" />
       <SolidColorBrush x:Key="DislikeBrush" Color="#A8442F" />
       <!-- On the map: provinces without a value, what is selected (lapis lazuli, the blue of old manuscripts), rivers, remarks (Tyrian purple), handles to drag, empty seats of a parliament. -->

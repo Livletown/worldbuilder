@@ -3,7 +3,7 @@
 // WHAT: one election: who won in a sentence, the seats as a half circle, and the
 // table of the parties (votes, what the polls said, seats, change since the last
 // election), then turnout, what had happened since the election before, and who
-// voted what: the votes of each kind of people.
+// voted what (VotesByTrait.cs).
 
 using System;
 using System.Collections.Generic;
@@ -31,7 +31,9 @@ internal sealed class OutcomeView : UserControl
     /// <param name="history">The history.</param>
     /// <param name="track">The election's own history.</param>
     /// <param name="index">Which of its outcomes.</param>
-    public OutcomeView(ElectionHistory history, ElectionTrack track, int index)
+    /// <param name="traitShown">The trait of "who voted what" (<see cref="VotesByTrait"/>); null for the usual choice.</param>
+    /// <param name="traitChosen">Called when the user chooses another one.</param>
+    public OutcomeView(ElectionHistory history, ElectionTrack track, int index, string? traitShown, Action<string> traitChosen)
     {
         this.history = history;
         outcome = track.Outcomes[index];
@@ -52,7 +54,7 @@ internal sealed class OutcomeView : UserControl
         content.Children.Add(middle);
         content.Children.Add(new TextBlock { Text = TurnoutInWords(), FontSize = 12, TextWrapping = TextWrapping.Wrap });
         AddEvents(content);
-        AddWhoVotedWhat(content);
+        content.Children.Add(new VotesByTrait(history.Society, outcome, traitShown, traitChosen));
         Content = content;
     }
 
@@ -130,40 +132,6 @@ internal sealed class OutcomeView : UserControl
         double can = outcome.People <= 0 ? 0 : outcome.CouldVote / outcome.People;
         double did = outcome.CouldVote <= 0 ? 0 : outcome.Voted / outcome.CouldVote;
         return NumberField.Write(Math.Round(outcome.Voted)) + " people voted: " + OutcomeWords.Percent(did) + " of those who could, who were " + OutcomeWords.Percent(can) + " of the country.";
-    }
-
-    // For each trait, one bar for each of its values: how these people shared their votes.
-    private void AddWhoVotedWhat(StackPanel content)
-    {
-        if (outcome.Voted <= 0 || outcome.ByTrait.Count == 0)
-        {
-            return;
-        }
-
-        List<TraitValue> parties = new List<Party>(history.Society.Parties).ConvertAll(party => new TraitValue(party.Id, party.Name) { Colour = party.Colour });
-        content.Children.Add(new TextBlock { Text = "Who voted what", Classes = { "heading" }, Margin = new Thickness(0, 6, 0, 0) });
-        Grid table = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
-        foreach (TraitVotes trait in outcome.ByTrait)
-        {
-            Trait? about = history.Society.FindTrait(trait.TraitId);
-            if (about == null || about.Values.Count == 0)
-            {
-                continue;
-            }
-
-            AddRow(table, new Control?[] { new TextBlock { Text = about.Name, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 4, 0, 0) } });
-            for (int value = 0; value < about.Values.Count; value++)
-            {
-                double[] votes = new List<double>(trait.Votes[value]).ToArray();
-                double all = votes.Sum();
-                TextBlock name = new TextBlock { Text = about.Values[value].Name, Margin = new Thickness(10, 0, 12, 0), MaxWidth = 150, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-                Control bar = all > 0 ? new ShareBar(parties, votes) : new TextBlock { Text = "nobody voted", FontSize = 12, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center };
-                AddRow(table, new Control?[] { name, bar, Number(OutcomeWords.Percent(all / outcome.Voted)) });
-            }
-        }
-
-        content.Children.Add(table);
-        content.Children.Add(new TextBlock { Text = "At the right: their part of all the votes. Point at a colour to read its party and share.", FontSize = 12, Opacity = 0.8, TextWrapping = TextWrapping.Wrap });
     }
 
     // What moved the opinion since the election before.

@@ -28,6 +28,11 @@ public static class VoterRuleWords
 
     private static string OfGroup(RuleGroup group, IReadOnlyList<Trait> traits)
     {
+        if (group.Kind == RuleGroupKind.None && group.Blocks.Count == 1 && group.Blocks[0] is RuleIs only)
+        {
+            return OfQuestion(new RuleIs(only.TraitId, only.ValueIds, !only.IsNot), traits);  // "not (Sex is Man)" is said "Sex is not Man"
+        }
+
         List<string> parts = new List<string>();
         foreach (VoterRule block in group.Blocks)
         {

@@ -6,10 +6,12 @@
 //
 // WHY MADE AGAIN WHOLE: one change touches many places (a new party adds a
 // column, a value removed shortens rules), and undo can change anything. Making
-// all of it again is one simple way that is never wrong. Three things keep it
+// all of it again is one simple way that is never wrong. Four things keep it
 // unnoticed:
 //   - the page stays scrolled where it was;
 //   - the box that had the keyboard is found again by its name;
+//   - what is over the scrolled part stays there (MakeTop), such as the names of the
+//     parties over their long table;
 //   - nothing is replaced while a mouse button is down: leaving a box by a click
 //     on a button would otherwise take that button away before it is released.
 
@@ -32,6 +34,11 @@ namespace Worldbuilder.Presentation.Interface;
 internal abstract class ElectionsPage : UserControl
 {
     private readonly ScrollViewer scroll = new ScrollViewer();  // up and down only: a wide table has its own (Wide)
+    private readonly ScrollViewer sideways = new ScrollViewer { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+    private readonly DockPanel whole = new DockPanel();
+    private readonly ContentControl top = new ContentControl();
+    private readonly ContentControl bottom = new ContentControl();
+    private double leastWidth;
     private object? shown;  // what the page was last made from
     private bool mouseDown;
     private bool waiting;
@@ -41,7 +48,17 @@ internal abstract class ElectionsPage : UserControl
     protected ElectionsPage(ElectionDesk desk)
     {
         Desk = desk;
-        Content = scroll;
+        foreach ((ContentControl part, Dock side) in new[] { (Tools, Dock.Top), (top, Dock.Top), (bottom, Dock.Bottom) })
+        {
+            DockPanel.SetDock(part, side);
+            part.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+            whole.Children.Add(part);
+        }
+
+        whole.Children.Add(scroll);
+        sideways.Content = whole;
+        SizeChanged += (sender, e) => FitWidth();
+        Content = sideways;
         desk.Refused += (sender, e) => MakeAgain();
         AddHandler(PointerPressedEvent, (sender, e) => mouseDown = true, RoutingStrategies.Tunnel, true);
         AddHandler(PointerReleasedEvent, (sender, e) => OnMouseUp(), RoutingStrategies.Tunnel | RoutingStrategies.Bubble, true);
@@ -50,6 +67,24 @@ internal abstract class ElectionsPage : UserControl
 
     /// <summary>What the parts of the window share.</summary>
     protected ElectionDesk Desk { get; }
+
+    /// <summary>What stays at the very top and is never made again, such as a search box; empty unless a page fills it.</summary>
+    protected ContentControl Tools { get; } = new ContentControl();
+
+    /// <summary>The width under which the page scrolls sideways as a whole (a table that cannot be narrower).</summary>
+    protected double LeastWidth
+    {
+        get
+        {
+            return leastWidth;
+        }
+
+        set
+        {
+            leastWidth = value;
+            FitWidth();
+        }
+    }
 
     /// <summary>Makes the page again if the country has changed.</summary>
     public void Refresh()
@@ -73,7 +108,10 @@ internal abstract class ElectionsPage : UserControl
         shown = MadeFrom();
         string? place = (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control)?.Name;
         Vector offset = scroll.Offset;
-        scroll.Content = Desk.Society is Society society ? new Border { Padding = new Thickness(2, 6, 14, 12), Child = Make(society) } : null;
+        Society? society = Desk.Society;
+        scroll.Content = society == null ? null : Padded(Make(society), 4, 12);
+        top.Content = society == null ? null : Padded(MakeTop(society), 4, 0);
+        bottom.Content = society == null ? null : Padded(MakeBottom(society), 6, 6);
         Dispatcher.UIThread.Post(() =>
         {
             scroll.Offset = offset;
@@ -92,6 +130,22 @@ internal abstract class ElectionsPage : UserControl
     /// <param name="society">The country.</param>
     /// <returns>The content.</returns>
     protected abstract Control Make(Society society);
+
+    /// <summary>Makes what stays in view over the scrolled part.</summary>
+    /// <param name="society">The country.</param>
+    /// <returns>The control; null for nothing.</returns>
+    protected virtual Control? MakeTop(Society society)
+    {
+        return null;
+    }
+
+    /// <summary>Makes what stays in view under the scrolled part.</summary>
+    /// <param name="society">The country.</param>
+    /// <returns>The control; null for nothing.</returns>
+    protected virtual Control? MakeBottom(Society society)
+    {
+        return null;
+    }
 
     /// <summary>A title over a group of settings, with an explanation behind an "i".</summary>
     /// <param name="words">One to four words.</param>
@@ -187,6 +241,17 @@ internal abstract class ElectionsPage : UserControl
     {
         slider.Changed += (sender, e) => Desk.Try(society => change(society, slider.Value));
         slider.Settled += (sender, e) => Desk.Change(name, society => change(society, slider.Value));
+    }
+
+    // The same margins at the sides for the three parts, so that their columns are one under the other.
+    private static Border? Padded(Control? part, double above, double below)
+    {
+        return part == null ? null : new Border { Padding = new Thickness(2, above, 14, below), Child = part };
+    }
+
+    private void FitWidth()
+    {
+        whole.Width = Bounds.Width <= 0 ? double.NaN : Math.Max(Bounds.Width, leastWidth);
     }
 
     private void OnMouseUp()

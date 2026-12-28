@@ -137,6 +137,88 @@ public static class VoterRuleEditing
         return false;
     }
 
+    /// <summary>How many blocks a group needs to mean something: "A and B", "A or B", but "not A".</summary>
+    /// <param name="kind">The kind of group.</param>
+    /// <returns>1 or 2.</returns>
+    public static int Places(RuleGroupKind kind)
+    {
+        return kind == RuleGroupKind.None ? 1 : 2;
+    }
+
+    /// <summary>The first group that waits for a block: "A or ...". The next block added goes there.</summary>
+    /// <param name="root">The rule. When it is "all of" with one block or none, it waits for nothing: it is that block.</param>
+    /// <returns>The group, or null.</returns>
+    public static RuleGroup? FirstIncomplete(RuleGroup root)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        return root.Kind == RuleGroupKind.All ? FirstInside(root) : FirstFrom(root);
+    }
+
+    /// <summary>Puts the whole rule in a new group: "A" becomes "not A", or "A or ...".</summary>
+    /// <param name="root">The rule.</param>
+    /// <param name="kind">The kind of the new group.</param>
+    /// <returns>The new rule; the same one when it would be too deep.</returns>
+    public static RuleGroup Wrap(RuleGroup root, RuleGroupKind kind)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        bool isOneBlock = root.Kind == RuleGroupKind.All && root.Blocks.Count <= 1;
+        RuleGroup changed = new RuleGroup(kind, isOneBlock ? root.Blocks : new VoterRule[] { root });
+        if (kind == RuleGroupKind.All)
+        {
+            // "A and ...": the outermost "all of" does not show its "and" before it has two blocks, so another one is needed.
+            changed = new RuleGroup(RuleGroupKind.All, new VoterRule[] { changed });
+        }
+
+        return Levels(changed) > MostLevels ? root : changed;
+    }
+
+    /// <summary>Takes a group away but keeps its blocks, in the same place.</summary>
+    /// <param name="root">The rule.</param>
+    /// <param name="group">The group; the root becomes "all of".</param>
+    /// <returns>The new rule.</returns>
+    public static RuleGroup Unwrap(RuleGroup root, RuleGroup group)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(group);
+        if (ReferenceEquals(root, group))
+        {
+            return new RuleGroup(RuleGroupKind.All, root.Blocks);
+        }
+
+        List<VoterRule> blocks = new List<VoterRule>();
+        foreach (VoterRule block in root.Blocks)
+        {
+            if (ReferenceEquals(block, group))
+            {
+                blocks.AddRange(group.Blocks);
+            }
+            else
+            {
+                blocks.Add(block is RuleGroup inside ? Unwrap(inside, group) : block);
+            }
+        }
+
+        return new RuleGroup(root.Kind, blocks);
+    }
+
+    private static RuleGroup? FirstFrom(RuleGroup group)
+    {
+        return FirstInside(group) ?? (group.Blocks.Count < Places(group.Kind) ? group : null);
+    }
+
+    private static RuleGroup? FirstInside(RuleGroup group)
+    {
+        foreach (VoterRule block in group.Blocks)
+        {
+            if (block is RuleGroup inside && FirstFrom(inside) is RuleGroup found)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
     // How many groups are inside one another; 0 for a question.
     private static int Levels(VoterRule block)
     {
