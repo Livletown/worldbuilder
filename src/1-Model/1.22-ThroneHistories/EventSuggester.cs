@@ -19,12 +19,13 @@ namespace Worldbuilder.Model.ThroneHistories;
 /// <summary>Draws events (see the file header).</summary>
 public static class EventSuggester
 {
-    // Each kind as many times as it should come out of eleven draws.
+    // Each kind as many times as it should come out of fourteen draws.
     private static readonly ThroneEventKind[] Bag =
     {
         ThroneEventKind.SuddenDeath, ThroneEventKind.ChildRuler, ThroneEventKind.ChildRuler, ThroneEventKind.DaughterInherits,
         ThroneEventKind.DaughterInherits, ThroneEventKind.DisputedSuccession, ThroneEventKind.DisputedSuccession, ThroneEventKind.Coup,
         ThroneEventKind.Coup, ThroneEventKind.DynastyEnds, ThroneEventKind.Abdication, ThroneEventKind.Interregnum, ThroneEventKind.Election,
+        ThroneEventKind.NoThrone,
     };
 
     /// <summary>How many events suit the length of a history.</summary>
@@ -100,7 +101,13 @@ public static class EventSuggester
         ThroneEvent dressed = one with
         {
             HeirAge = random.Between(Math.Min(youngest + 1, oldest), oldest),
-            EmptyUntil = one.Kind == ThroneEventKind.Interregnum ? one.Year + random.Between(1, Math.Max(2, request.Settings.FewYears * 3)) : null,
+            EmptyUntil = one.Kind switch
+            {
+                ThroneEventKind.Interregnum => one.Year + random.Between(1, Math.Max(2, request.Settings.FewYears * 3)),
+                ThroneEventKind.NoThrone => one.Year + random.Between(Math.Max(1, life / 4), life * 3 / 2),
+                _ => null,
+            },
+            Reason = one.Kind == ThroneEventKind.NoThrone && random.Chance(50) ? NoThroneReason.Republic : NoThroneReason.Occupation,
             RulerLives = random.Chance(40),
         };
         if (one.Kind is not (ThroneEventKind.Coup or ThroneEventKind.DisputedSuccession))

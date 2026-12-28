@@ -4,6 +4,7 @@
 // and for the messages. In the model, so that the tests and the checks
 // (ThroneCheck.cs) name an event as the user reads it.
 
+using System;
 using Worldbuilder.Model.Characters;
 
 namespace Worldbuilder.Model.ThroneHistories;
@@ -28,6 +29,7 @@ public static class EventWords
             ThroneEventKind.Abdication => "Abdication",
             ThroneEventKind.SuddenDeath => "Sudden death",
             ThroneEventKind.Interregnum => "Interregnum",
+            ThroneEventKind.NoThrone => "Occupation, republic",
             _ => "Election",
         };
     }
@@ -47,6 +49,7 @@ public static class EventWords
             ThroneEventKind.Abdication => "The ruler gives the throne to the lawful heir and lives on.",
             ThroneEventKind.SuddenDeath => "The ruler dies in this very year; the lawful heir inherits.",
             ThroneEventKind.Interregnum => "The ruler dies, and nobody rules for some years.",
+            ThroneEventKind.NoThrone => "There is no ruler any more, for some years or for good: the state is occupied, or becomes a republic. The lawful line claims the throne, and takes it back in the year you choose.",
             _ => "The ruler dies, and the next one is elected.",
         };
     }
@@ -67,6 +70,34 @@ public static class EventWords
         };
     }
 
+    /// <summary>Why there is no throne, in words.</summary>
+    /// <param name="reason">The answer.</param>
+    /// <returns>A few words.</returns>
+    public static string Of(NoThroneReason reason)
+    {
+        return reason switch
+        {
+            NoThroneReason.Occupation => "An occupation",
+            NoThroneReason.Republic => "A republic",
+            _ => "Something else",
+        };
+    }
+
+    /// <summary>What stands in the place of the reigns after an event NoThrone.</summary>
+    /// <param name="one">The event.</param>
+    /// <returns>For example "Republic", or the name the user typed.</returns>
+    public static string InsteadOfThrone(ThroneEvent one)
+    {
+        ArgumentNullException.ThrowIfNull(one);
+        string name = one.ReasonName.Trim();
+        return one.Reason switch
+        {
+            NoThroneReason.Occupation => "Occupation",
+            NoThroneReason.Republic => "Republic",
+            _ => name.Length == 0 ? "No ruler" : name,
+        };
+    }
+
     /// <summary>What the lawful line does, in words.</summary>
     /// <param name="fate">The answer.</param>
     /// <returns>A few words.</returns>
@@ -77,6 +108,7 @@ public static class EventWords
             LawfulFate.Accepts => "Accepts it",
             LawfulFate.DiesOut => "Claims it, dies out",
             LawfulFate.GivesUp => "Claims it, gives up",
+            LawfulFate.GoesOn => "Claims it, goes on",
             _ => "Claims it, returns",
         };
     }

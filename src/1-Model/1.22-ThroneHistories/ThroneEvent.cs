@@ -11,7 +11,12 @@
 // after the first thing that goes wrong):
 //   - the HEIR is unusual: a child, a daughter, contested, or missing;
 //   - the RULE ends unusually: overthrown, given up, a sudden death;
-//   - the THRONE itself: empty for some years, or given by an election.
+//   - the THRONE itself: empty for some years, given by an election, or gone
+//     because the state is occupied or has become a republic.
+//
+// NO THRONE is the one event after which nobody takes the throne: there is no ruler
+// for some years, or for good (NoThroneReason says why). The lawful line claims the throne
+// all that time, and takes it back in the year EmptyUntil.
 
 using System.Collections.Generic;
 
@@ -44,8 +49,24 @@ public enum ThroneEventKind
     /// <summary>The ruler dies, and nobody rules for some years.</summary>
     Interregnum,
 
+    /// <summary>The state is occupied, or becomes a republic: the ruler loses the throne, and nobody rules until the lawful line comes back, or ever.</summary>
+    NoThrone,
+
     /// <summary>The ruler dies, and the next one is elected.</summary>
     Election,
+}
+
+/// <summary>Why there is no ruler any more, for the event NoThrone. It changes the words, not what happens.</summary>
+public enum NoThroneReason
+{
+    /// <summary>The state is occupied, and does not exist for a time.</summary>
+    Occupation,
+
+    /// <summary>The state becomes a republic.</summary>
+    Republic,
+
+    /// <summary>Another reason, that the user names: a regency council, an empire's province...</summary>
+    Other,
 }
 
 /// <summary>Who takes the throne.</summary>
@@ -84,6 +105,9 @@ public enum LawfulFate
 
     /// <summary>It claims the throne and takes it back in a given year.</summary>
     Returns,
+
+    /// <summary>For NoThrone: it still claims the throne in the last year.</summary>
+    GoesOn,
 }
 
 /// <summary>
@@ -112,10 +136,16 @@ public sealed record ThroneEvent(ThroneEventKind Kind, double Year)
     /// <summary>For ChildRuler: the child's age.</summary>
     public int HeirAge { get; init; } = 6;
 
-    /// <summary>For Interregnum: the year in which somebody rules again.</summary>
+    /// <summary>For Interregnum and NoThrone: the year in which somebody rules again. For NoThrone, null when nobody ever does.</summary>
     public double? EmptyUntil { get; init; }
 
-    /// <summary>For Coup: true when the ruler survives it.</summary>
+    /// <summary>For NoThrone: why.</summary>
+    public NoThroneReason Reason { get; init; }
+
+    /// <summary>For the reason Other: its name, or "".</summary>
+    public string ReasonName { get; init; } = "";
+
+    /// <summary>For Coup and NoThrone: true when the ruler survives it.</summary>
     public bool RulerLives { get; init; }
 
     /// <summary>What the lawful line does.</summary>
@@ -135,6 +165,7 @@ public sealed record ThroneEvent(ThroneEventKind Kind, double Year)
         {
             ThroneEventKind.Coup or ThroneEventKind.DisputedSuccession => made with { Fate = LawfulFate.DiesOut },
             ThroneEventKind.Interregnum => made with { EmptyUntil = year + 5 },
+            ThroneEventKind.NoThrone => made with { EmptyUntil = year + 20, RulerLives = true, Fate = LawfulFate.GoesOn },
             _ => made,
         };
     }
@@ -155,15 +186,41 @@ public sealed record ThroneEvent(ThroneEventKind Kind, double Year)
         };
     }
 
-    /// <summary>True when another line may claim the throne after this event, so that its fate must be asked.</summary>
-    public bool MayLeaveClaims
+    /// <summary>What the lawful line may do after an event of this kind.</summary>
+    /// <param name="kind">The kind.</param>
+    /// <returns>The answers, in the order to show them.</returns>
+    public static IReadOnlyList<LawfulFate> FatesOf(ThroneEventKind kind)
     {
-        get { return Kind == ThroneEventKind.DaughterInherits || (Taker != ThroneTaker.LawfulHeir && Kind != ThroneEventKind.DynastyEnds); }
+        // For NoThrone the return is asked by EmptyUntil, not here.
+        return kind == ThroneEventKind.NoThrone
+            ? new[] { LawfulFate.GoesOn, LawfulFate.DiesOut, LawfulFate.GivesUp, LawfulFate.Accepts }
+            : new[] { LawfulFate.Accepts, LawfulFate.DiesOut, LawfulFate.GivesUp, LawfulFate.Returns };
     }
 
-    /// <summary>The year from which somebody rules again.</summary>
+    /// <summary>
+    /// True when another line may claim the throne after this event, so that its fate must be asked.
+    /// Not when there is no throne for some years only: the lawful line then always comes back.
+    /// </summary>
+    public bool MayLeaveClaims
+    {
+        get
+        {
+            return Kind == ThroneEventKind.NoThrone ? EmptyUntil == null
+                : Kind == ThroneEventKind.DaughterInherits || (Taker != ThroneTaker.LawfulHeir && Kind != ThroneEventKind.DynastyEnds);
+        }
+    }
+
+    /// <summary>The year from which somebody rules again; infinity when nobody ever does.</summary>
     public double TakenFrom
     {
-        get { return Kind == ThroneEventKind.Interregnum ? EmptyUntil ?? Year : Year; }
+        get
+        {
+            return Kind switch
+            {
+                ThroneEventKind.Interregnum => EmptyUntil ?? Year,
+                ThroneEventKind.NoThrone => EmptyUntil ?? double.PositiveInfinity,
+                _ => Year,
+            };
+        }
     }
 }

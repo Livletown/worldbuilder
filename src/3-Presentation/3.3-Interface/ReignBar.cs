@@ -4,6 +4,7 @@
 //      ◆ 1066          ◆ 1120                    the events (red: it did not work)
 //   [Edwin  ][Osric    ][Godric ]     [Edmund ]  who RULED, in the dynasty's colour
 //   House Alding      House Carrow               the dynasties that ruled
+//   (a pale band "Occupation" or "Republic" stands where there is no throne)
 //                       [Harold][Wulf  ]         who CLAIMED the throne under them
 //   ──┬───────┬──────────┬──────────┬────  years
 // A click on a reign selects the person in the tree under it; a click on an
@@ -99,6 +100,7 @@ internal sealed class ReignBar : UserControl
             YearBands.Put(canvas, band, x, y);
         }
 
+        DrawNoThrone(view);
         DrawDynasties(view);
         foreach (EventOutcome outcome in history.Outcomes)
         {
@@ -106,6 +108,20 @@ internal sealed class ReignBar : UserControl
         }
 
         Height = axisTop + YearBands.AxisHeight;
+    }
+
+    // Where there is no throne, a pale band says why in the place of the reigns.
+    private void DrawNoThrone(TimelineView view)
+    {
+        foreach (ThroneEvent one in history!.Outcomes.Select(outcome => outcome.Event).Where(one => one.Kind == ThroneEventKind.NoThrone))
+        {
+            double end = Math.Min(one.TakenFrom, until);
+            string years = one.EmptyUntil == null ? "from " + YearBands.Words(one.Year) + " on" : "from " + YearBands.Words(one.Year) + " to " + YearBands.Words(end);
+            double x = view.X(one.Year);
+            Border band = YearBands.Make(view.X(end) - x, ReignHeight, EventWords.InsteadOfThrone(one), null, EventWords.InsteadOfThrone(one) + " " + years + ": there is no ruler.", () => eventPressed(one));
+            band.Opacity = 0.7;
+            YearBands.Put(canvas, band, x, EventsHeight);
+        }
     }
 
     // Under the reigns, the name of each dynasty where it begins, as far as it goes on.

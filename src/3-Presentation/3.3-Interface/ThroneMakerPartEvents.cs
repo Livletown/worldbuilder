@@ -33,7 +33,7 @@ internal sealed partial class ThroneMakerPart
     {
         ("The heir", new[] { ThroneEventKind.ChildRuler, ThroneEventKind.DaughterInherits, ThroneEventKind.DisputedSuccession, ThroneEventKind.DynastyEnds }),
         ("The ruler", new[] { ThroneEventKind.Coup, ThroneEventKind.Abdication, ThroneEventKind.SuddenDeath }),
-        ("The throne", new[] { ThroneEventKind.Interregnum, ThroneEventKind.Election }),
+        ("The throne", new[] { ThroneEventKind.Interregnum, ThroneEventKind.NoThrone, ThroneEventKind.Election }),
     };
 
     private readonly StackPanel eventRows = new StackPanel { Spacing = 8 };
@@ -175,7 +175,7 @@ internal sealed partial class ThroneMakerPart
             return 0;  // the row then says between which years it must be
         }
 
-        List<double> years = EventsNow().ConvertAll(one => one.TakenFrom);
+        List<double> years = EventsNow().ConvertAll(one => Math.Min(one.TakenFrom, until));  // a republic may have no end
         years.Add(from);
         years.Add(until);
         years.Sort();
