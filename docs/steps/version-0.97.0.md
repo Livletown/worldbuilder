@@ -1,4 +1,4 @@
-# 0.95.0: parties and offices as real objects of the elections
+# 0.97.0: parties and offices as real objects of the elections
 
 **Asked by the project owner**: short and long names for parties; hundreds of parties over the years, that end and
 replace each other, as proper objects like states and characters; elections tied to the offices of the map; the

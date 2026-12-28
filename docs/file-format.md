@@ -873,7 +873,7 @@ takes the usual value, shown above for the plain numbers of a country.
   `{ "none": [...] }`, of blocks: other groups, or
   `{ "trait": ..., "is": [values] }` and `{ "trait": ..., "isNot": [values] }`.
 - `rules`: which rules of simulation the history follows: 1, or 2 for the
-  countries made since 0.95.0. A
+  countries made since 0.97.0. A
   later app that simulates differently will write another number, so that an
   old history never changes silently.
 - Unknown fields are kept everywhere except inside the blocks of `whoVotes`.
@@ -1051,7 +1051,7 @@ layer was never used.
   fields, unchanged, and shows no numbers.
   1.39 (0.92.0) adds the optional list `claims`; an older app keeps it as an
   unknown field, unchanged, and shows no claimants.
-  1.40 (0.95.0) adds the optional `shortName`, `replaces`, `tags`, `notes` and
+  1.40 (0.97.0) adds the optional `shortName`, `replaces`, `tags`, `notes` and
   `luckOf` of a party of `societies`; an older app keeps them as unknown fields,
   unchanged, and shows the long name. It also brings `rules` 2 for new countries
   (each party has its own luck): an older app keeps such a country whole and

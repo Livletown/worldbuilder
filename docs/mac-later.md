@@ -42,12 +42,14 @@ Added since the pause:
       election in the chart (0.90.0).
 - [ ] World > Elections, 0.94.0: the lists of a block (trait, values) open under their
       field and close by a click elsewhere; a block is still dragged after that.
-- [ ] World > Elections, 0.95.0: the wheel (and the trackpad with two fingers) over the chart
+- [ ] World > Elections, 0.97.0: the wheel (and the trackpad with two fingers) over the chart
       shows fewer years, dragging moves it, and a click still chooses an election.
 - [ ] The same country gives the same elections on Windows and Mac: `SameHistoryTests`
       passes (0.90.0).
 - [ ] World > Generate people... > Houses: draw a house, its ends, a branch and a wedding
       with the mouse; the right-click menu (also with Ctrl + click); Cmd+Z takes back (0.93.0).
+- [ ] "Check for updates..." and the button of a new version: a Mac copy opens the
+      download page, it does not replace itself (0.96.0). No Mac hears of a version without a Mac file.
 
 ## 3. How to switch the Mac back on
 1. `.github/workflows/ci.yml`: write `os: [windows-2025, macos-15]`, and replace

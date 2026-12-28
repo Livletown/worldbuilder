@@ -121,6 +121,7 @@ All the menus, from left to right. To look for one in the app, by any word of it
 | **Find a command...** | <kbd>Ctrl+F</kbd> | Finds any command by a word |
 | **Keyboard and mouse...** | <kbd>Shift+F1</kbd> | [Every key](shortcuts.md) |
 | **Music credits...** | | [Composers and licences](music.md) |
+| **Check for updates...** | | [Whether there is a newer version, and installing it](updates.md) |
 | **About Worldbuilder...** | | Version and licence |
 
 [All pages](../README.md)

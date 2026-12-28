@@ -38,6 +38,13 @@ public static class AppFolders
         return Path.Combine(AppData(), "Recovery");
     }
 
+    /// <summary>Where new versions of the app are downloaded before they are installed.</summary>
+    /// <returns>The "Updates" folder inside AppData().</returns>
+    public static string Updates()
+    {
+        return Path.Combine(AppData(), "Updates");
+    }
+
     /// <summary>Where the music that comes with the app is.</summary>
     /// <returns>
     /// The "music" folder beside the program (put there by the build:

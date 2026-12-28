@@ -53,6 +53,12 @@ public sealed record AppPreferences
     /// <summary>Minutes between two automatic recovery copies.</summary>
     public int AutosaveMinutes { get; init; } = 2;
 
+    /// <summary>True to ask GitHub at each start whether there is a newer version of the app.</summary>
+    public bool LookForUpdates { get; init; } = true;
+
+    /// <summary>The version the user chose to skip, for example "0.97.0" ("" for none): it is not announced again.</summary>
+    public string SkippedVersion { get; init; } = "";
+
     /// <summary>The files opened or saved lately, the newest first (full paths).</summary>
     public IReadOnlyList<string> RecentMaps { get; init; } = Array.Empty<string>();
 

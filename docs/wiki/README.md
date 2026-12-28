@@ -77,6 +77,7 @@ Worldbuilder draws province maps of imaginary worlds and gives them a history. T
 - [Keyboard and mouse](8-app/shortcuts.md)
 - [Lists](8-app/lists.md): search, folders, several at once
 - [Music](8-app/music.md)
+- [New versions](8-app/updates.md): update the app from inside it
 - [Every command](8-app/commands.md)
 - [Problems and limits](8-app/limits.md)
 

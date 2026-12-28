@@ -3,7 +3,7 @@
 // WHAT: one draw of luck for each party, for one purpose: its mood this year, how
 // a district differs, how an institute is wrong about it.
 //
-// WHY EACH PARTY HAS A STREAM OF ITS OWN (rules 2, 0.95.0): with one stream for
+// WHY EACH PARTY HAS A STREAM OF ITS OWN (rules 2, 0.97.0): with one stream for
 // all, a party added at the end of the list moves every draw that follows, so a
 // party founded in 1950 changed the elections of 1900. Countries made with rules 1
 // keep the old way, because their history must not change (SameHistoryTests).

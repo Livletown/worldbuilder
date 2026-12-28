@@ -4,7 +4,7 @@
 // one page per subject: the pages on the left, the page open on the right,
 // as in Inkscape's preferences. Each change counts at once and is kept.
 //   - Appearance: theme, tool names, welcome picture;
-//   - Start and saving: what is open at start, automatic recovery copies;
+//   - Start and saving: what is open at start, automatic recovery copies, new versions;
 //   - Shortcuts: the keys of every command (SettingsWindowShortcuts.cs).
 //
 // WHAT IS NOT HERE: what belongs to one map (its look, its order of map
@@ -140,6 +140,11 @@ public sealed partial class SettingsWindow : Window
         every.Children.Add(new TextBlock { Text = "minutes", VerticalAlignment = VerticalAlignment.Center });
         every.Children.Add(new InfoButton("A copy of a map with unsaved changes is kept apart, never in place of your file. If the app stops by accident, it offers the copy at the next start."));
         page.Children.Add(Field("Recovery copy every", every));
+
+        StackPanel updates = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        updates.Children.Add(Tick("Look for new versions at start", keeper.Current.LookForUpdates, on => keeper.Change(now => now with { LookForUpdates = on })));
+        updates.Children.Add(new InfoButton("At each start, the app asks GitHub, where it is published, for the list of its versions. GitHub sees your internet address, as with any web page; nothing about you or your maps is sent. Nothing is downloaded before you ask."));
+        page.Children.Add(updates);
         return page;
     }
 
