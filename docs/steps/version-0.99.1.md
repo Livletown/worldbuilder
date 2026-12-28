@@ -39,3 +39,5 @@
 **File format.** Unchanged: it is saved as claims and as years without a ruler. The reason itself is not saved: it is seen in the generator only.
 
 **Not done.** The map does not show the state as occupied or as a republic.
+
+**Independent review.** 5 points, all fixed: an impossible event no longer makes the others impossible; "Suggest events" leaves the events of the list possible; a line that could not die out is said; where the law keeps the throne in no family, nothing is asked and it is written; a new event ends before the next one.

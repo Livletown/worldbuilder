@@ -68,7 +68,7 @@ public static class EventSuggester
             }
 
             ThroneRequest with = request with { Plan = plan with { Events = new List<ThroneEvent>(plan.Events) { one } } };
-            if (ThroneCheck.Problem(with, one) == null)
+            if (ThroneCheck.Problem(with, one) == null && OthersStillHappen(request with { Plan = plan }, with))
             {
                 added.Add(one);
                 plan = with.Plan;
@@ -78,6 +78,20 @@ public static class EventSuggester
 
         added.Sort((a, b) => a.Year.CompareTo(b.Year));
         return added;
+    }
+
+    // A long time without a ruler must not swallow an event that could happen before.
+    private static bool OthersStillHappen(ThroneRequest before, ThroneRequest with)
+    {
+        foreach (ThroneEvent other in before.Plan.Events)
+        {
+            if (ThroneCheck.Problem(before, other) == null && ThroneCheck.Problem(with, other) != null)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     // The kinds not in the list yet, so that a history is not three coups; all of them once each was used.

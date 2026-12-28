@@ -26,9 +26,9 @@ internal sealed partial class EventMaker
         LawfulFate fate = happens.EmptyUntil == null ? happens.Fate : LawfulFate.Returns;
         double? fateYear = happens.EmptyUntil ?? (fate == LawfulFate.GoesOn ? plan.Until : happens.FateYear);
         string words = EventStory.TellNoThrone(world, happens, last);
-        if (!law.FollowsBlood && !law.FollowsDynasty)
+        if (!law.StaysInFamily)
         {
-            words += happens.EmptyUntil == null ? "" : NamedAtTheEnd(last.PersonId, happens.EmptyUntil.Value);
+            words += happens.EmptyUntil == null ? " This law keeps the throne in no family: nobody claims it." : NamedAtTheEnd(last.PersonId, happens.EmptyUntil.Value);
         }
         else if (fate != LawfulFate.Accepts)
         {

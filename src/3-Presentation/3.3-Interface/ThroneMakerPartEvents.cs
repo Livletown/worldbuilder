@@ -87,7 +87,7 @@ internal sealed partial class ThroneMakerPart
     /// <param name="kind">The kind.</param>
     internal void AddEvent(ThroneEventKind kind)
     {
-        AddRow(VotesNow().UsualEvent(kind, FreeYear(), office?.Office.Id ?? ""));
+        AddRow(EndingInTime(VotesNow().UsualEvent(kind, FreeYear(), office?.Office.Id ?? "")));
         SortRows();
         Tell();
     }
@@ -166,6 +166,19 @@ internal sealed partial class ThroneMakerPart
         rows.Sort((a, b) => a.Event.Year.CompareTo(b.Event.Year));
         eventRows.Children.Clear();
         eventRows.Children.AddRange(rows);
+    }
+
+    // A time without a ruler that ends before the next event, or before the last year.
+    private ThroneEvent EndingInTime(ThroneEvent one)
+    {
+        double next = TypedYear.TryRead(untilBox, out double until) ? until : double.PositiveInfinity;
+        foreach (ThroneEvent other in EventsNow().Where(other => other.Year > one.Year))
+        {
+            next = Math.Min(next, other.Year);
+        }
+
+        double half = Math.Max(1, Math.Floor((next - one.Year) / 2));
+        return one.EmptyUntil >= next ? one with { EmptyUntil = one.Year + half } : one;
     }
 
     private double FreeYear()

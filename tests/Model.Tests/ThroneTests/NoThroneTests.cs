@@ -143,6 +143,25 @@ public sealed class NoThroneTests
         Assert.StartsWith("The interregnum must end", Said(ThroneEvent.Of(ThroneEventKind.Interregnum, 1100) with { EmptyUntil = double.NaN }));
     }
 
+    [Fact]
+    public void A_line_of_the_map_that_lives_on_does_not_die_out()
+    {
+        // A king of the map, with a son who lives to 1190 and a grandson who lives to 1210.
+        CharacterBook book = CharacterBook.Empty.WithFunction(new StateFunction("fn-king", "st-a", "King"));
+        string? father = null;
+        foreach ((string id, int birth, int death) in new[] { ("ch-1", 1070, 1130), ("ch-2", 1120, 1190), ("ch-3", 1145, 1210) })
+        {
+            book = book.WithAdded(new Character(id, id) { Sex = Sex.Male, Birth = new CharacterDate(birth, ""), Death = new CharacterDate(death, ""), FatherId = father });
+            father = id;
+        }
+
+        ThroneRequest request = ThroneMakerTests.Ask(1, null, Occupation(1125, null) with { Fate = LawfulFate.DiesOut, FateYear = 1160 });
+        request = request with { Book = book, Plan = request.Plan with { From = 1100, First = FirstRuler.PersonOfMap, FirstPersonId = "ch-1" } };
+        EventOutcome outcome = Assert.Single(ThroneMakerTests.Make(request).Outcomes);
+        Assert.False(outcome.Worked);
+        Assert.Contains("People of the map", outcome.Words);
+    }
+
     [Theory]
     [InlineData(NoThroneReason.Occupation, "", "Occupation", "The state is occupied: ")]
     [InlineData(NoThroneReason.Republic, "", "Republic", "The state becomes a republic: ")]
@@ -155,6 +174,50 @@ public sealed class NoThroneTests
         ThroneHistory history = ThroneMakerTests.Make(ThroneMakerTests.Ask(3, null, one));
         Assert.StartsWith(story, Assert.Single(history.Outcomes).Words);
         Assert.Equal(Claimed(ThroneMakerTests.Make(ThroneMakerTests.Ask(3, null, Occupation(1100, 1180)))).Select(claim => claim.Until), Claimed(history).Select(claim => claim.Until));
+    }
+
+    // An event that is refused leaves no empty years: the others still happen.
+    [Theory]
+    [InlineData(0, null)]
+    [InlineData(0, 1240d)]
+    [InlineData(900, null)]
+    [InlineData(1100, 1400d)]
+    [InlineData(double.NaN, null)]
+    public void An_impossible_occupation_stops_no_other_event(double year, double? end)
+    {
+        ThroneEvent death = ThroneEvent.Of(ThroneEventKind.SuddenDeath, 1230);
+        ThroneRequest request = ThroneMakerTests.Ask(1, null, Occupation(year, end), death);
+        Assert.NotNull(ThroneCheck.Problem(request, request.Plan.Events[0]));
+        Assert.Null(ThroneCheck.Problem(request, death));
+        Assert.Single(ThroneMakerTests.Make(request).Outcomes);
+
+        // Refused inside another one: only the first one counts.
+        ThroneEvent inside = Occupation(1150, null);
+        request = ThroneMakerTests.Ask(1, null, Occupation(1100, 1180), inside, death);
+        Assert.Equal("Nobody rules from 1100 to 1180.", ThroneCheck.Problem(request, inside));
+        Assert.Null(ThroneCheck.Problem(request, death));
+    }
+
+    [Fact]
+    public void Without_a_family_nobody_claims_and_it_is_said()
+    {
+        ThroneEvent one = Occupation(1100, null) with { Fate = LawfulFate.GivesUp };  // no year: it is not asked
+        ThroneHistory history = ThroneMakerTests.Make(ThroneMakerTests.Ask(1, new SuccessionLaw { Rule = SuccessionRule.Stranger }, one));
+        Assert.Empty(Claimed(history));
+        Assert.EndsWith("nobody claims it.", Assert.Single(history.Outcomes).Words);
+    }
+
+    [Fact]
+    public void Suggested_events_leave_the_others_possible()
+    {
+        for (int seed = 1; seed <= 400; seed++)
+        {
+            ThroneRequest request = ThroneMakerTests.Ask(seed, null, ThroneEvent.Of(ThroneEventKind.SuddenDeath, 1150));
+            List<ThroneEvent> all = new List<ThroneEvent>(request.Plan.Events);
+            all.AddRange(EventSuggester.Suggest(request, 4, new SeededRandom(seed)));
+            ThroneRequest with = request with { Plan = request.Plan with { Events = all } };
+            Assert.All(all, one => Assert.Null(ThroneCheck.Problem(with, one)));
+        }
     }
 
     [Fact]

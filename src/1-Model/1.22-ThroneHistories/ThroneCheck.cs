@@ -19,7 +19,7 @@ using Worldbuilder.Model.MainLines;
 namespace Worldbuilder.Model.ThroneHistories;
 
 /// <summary>Finds what is impossible (see the file header).</summary>
-public static class ThroneCheck
+public static partial class ThroneCheck
 {
     /// <summary>The longest history made at once, in years (inferred: some hundred rulers).</summary>
     public const int MostYears = 3000;
@@ -63,43 +63,7 @@ public static class ThroneCheck
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(one);
-        return YearProblem(request.Plan, one) ?? KindProblem(request.Settings, one) ?? VoteProblem(request, one) ?? FateProblem(request.Plan, one);
-    }
-
-    private static string? YearProblem(ThronePlan plan, ThroneEvent one)
-    {
-        if (one.Year <= plan.From || one.Year >= plan.Until)
-        {
-            return "The year must be between " + Year(plan.From) + " and " + Year(plan.Until) + ".";
-        }
-
-        if (one.Kind == ThroneEventKind.Interregnum && !(one.EmptyUntil > one.Year && one.EmptyUntil < plan.Until))  // also true for a year that is missing or not a number
-        {
-            return "The interregnum must end after " + Year(one.Year) + " and before " + Year(plan.Until) + ".";
-        }
-
-        if (one.Kind == ThroneEventKind.NoThrone && one.EmptyUntil != null && !(one.EmptyUntil > one.Year && one.EmptyUntil < plan.Until))
-        {
-            return "The heir must return after " + Year(one.Year) + " and before " + Year(plan.Until) + ". Leave this year empty if it never happens.";
-        }
-
-        foreach (ThroneEvent other in plan.Events)
-        {
-            bool isOther = !ReferenceEquals(other, one);
-            if (isOther && other.Year == one.Year)
-            {
-                return "Two events happen in " + Year(one.Year) + ": give them different years.";
-            }
-
-            if (isOther && one.Year > other.Year && one.Year <= other.TakenFrom)
-            {
-                return double.IsInfinity(other.TakenFrom)
-                    ? "There is no ruler after " + Year(other.Year) + ": " + EventWords.InsteadOfThrone(other) + " has no end."
-                    : "Nobody rules from " + Year(other.Year) + " to " + Year(other.TakenFrom) + ".";
-            }
-        }
-
-        return null;
+        return OwnProblem(request, one) ?? VoteProblem(request, one) ?? ProblemWithOthers(request, one);  // the first and the last: ThroneCheckYears.cs
     }
 
     private static string? KindProblem(LineSettings settings, ThroneEvent one)
@@ -111,7 +75,7 @@ public static class ThroneCheck
             return "The law names no heir beforehand: this needs a law that does, such as the eldest child.";
         }
 
-        if (one.Kind == ThroneEventKind.DynastyEnds && !law.FollowsBlood && !law.FollowsDynasty)
+        if (one.Kind == ThroneEventKind.DynastyEnds && !law.StaysInFamily)
         {
             return "With this law the throne does not stay in a dynasty, so its end changes nothing.";
         }
@@ -154,43 +118,6 @@ public static class ThroneCheck
             if ((camp.Taker == ThroneTaker.PersonOfMap && camp.PersonId == null) || (camp.Taker == ThroneTaker.DynastyOfMap && camp.DynastyId == null))
             {
                 return "Choose who stands for " + party.Name + ".";
-            }
-        }
-
-        return null;
-    }
-
-    private static string? FateProblem(ThronePlan plan, ThroneEvent one)
-    {
-        if (!one.MayLeaveClaims || one.Fate is LawfulFate.Accepts or LawfulFate.GoesOn || (one.Fate == LawfulFate.DiesOut && one.FateYear == null))
-        {
-            return null;
-        }
-
-        double claimedFrom = one.Kind == ThroneEventKind.NoThrone ? one.Year : one.TakenFrom;
-        if (!(one.FateYear > claimedFrom && one.FateYear < plan.Until))  // also true for a year that is missing or not a number
-        {
-            string what = one.Fate switch
-            {
-                LawfulFate.Returns => "The lawful line returns",
-                LawfulFate.GivesUp => "The lawful line gives up",
-                _ => "The lawful line dies out",
-            };
-            return what + " in a year after " + Year(claimedFrom) + " and before " + Year(plan.Until) + ".";
-        }
-
-        foreach (ThroneEvent other in plan.Events)
-        {
-            bool isOther = !ReferenceEquals(other, one);
-            if (one.Fate == LawfulFate.Returns && isOther && one.FateYear >= other.Year && one.FateYear <= other.TakenFrom)
-            {
-                string why = one.FateYear == other.Year ? "Another event happens in " : "The throne is empty in ";
-                return why + Year(one.FateYear!.Value) + ": the return needs another year.";
-            }
-
-            if (one.Fate == LawfulFate.Returns && isOther && other.Fate == LawfulFate.Returns && other.MayLeaveClaims && other.FateYear == one.FateYear)
-            {
-                return "Two lines return in " + Year(one.FateYear!.Value) + ": give them different years.";
             }
         }
 

@@ -3,6 +3,7 @@
 // WHAT: the event "Occupation, republic" in "Generate people > A throne": the boxes it asks,
 // with and without an end, and the band that says why in the picture.
 
+using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -80,6 +81,18 @@ public sealed class NoThroneWindowTests
             kinds.SelectedIndex = (int)ThroneEventKind.Coup;
             Assert.Equal(LawfulFate.DiesOut, row.Event.Fate);
             Assert.Null(row.Event.EmptyUntil);
+
+            // In a short time, the heir returns before the next event.
+            for (int i = 0; i < 3; i++)
+            {
+                throne.AddEvent(ThroneEventKind.SuddenDeath);
+            }
+
+            throne.AddEvent(ThroneEventKind.NoThrone);
+            List<ThroneEvent> events = throne.EventRows.ConvertAll(one => one.Event);
+            int place = events.FindIndex(one => one.Kind == ThroneEventKind.NoThrone);
+            Assert.True(events[place].EmptyUntil > events[place].Year);
+            Assert.True(place == events.Count - 1 || events[place].EmptyUntil < events[place + 1].Year);
             generator.Close();
         }
         finally

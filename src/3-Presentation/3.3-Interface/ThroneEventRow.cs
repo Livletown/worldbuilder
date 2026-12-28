@@ -52,6 +52,7 @@ internal sealed class ThroneEventRow : Border
     private readonly Control rulerLine;
     private readonly Control fateLine;
     private IReadOnlyList<LawfulFate> fates = ThroneEvent.FatesOf(ThroneEventKind.Coup);  // those offered now
+    private bool lawKeepsFamily = true;
     private bool filling;
 
     /// <summary>Creates the row.</summary>
@@ -154,6 +155,8 @@ internal sealed class ThroneEventRow : Border
     /// <param name="law">The law.</param>
     public void ShowLaw(SuccessionLaw law)
     {
+        lawKeepsFamily = law.StaysInFamily;
+        ShowWhatApplies();
         List<string> names = new List<string>();
         foreach (ThroneEventKind kind in Kinds)
         {
@@ -267,7 +270,7 @@ internal sealed class ThroneEventRow : Border
         emptyLabel.Text = noThrone ? "The heir returns in" : "Somebody rules again in";
         emptyBox.PlaceholderText = noThrone ? "never" : "Year";
         rulerLine.IsVisible = noThrone || one.Kind == ThroneEventKind.Coup;
-        fateLine.IsVisible = one.MayLeaveClaims;
+        fateLine.IsVisible = one.MayLeaveClaims && (lawKeepsFamily || !noThrone);  // without a family, nobody claims it
         fateYearPart.IsVisible = one.Fate is not (LawfulFate.Accepts or LawfulFate.GoesOn);
         fateYearBox.PlaceholderText = one.Fate == LawfulFate.DiesOut ? "any year" : "Year";
         ToolTip.SetTip(kindBox, EventWords.Meaning(one.Kind));

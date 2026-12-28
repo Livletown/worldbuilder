@@ -20,6 +20,8 @@ namespace Worldbuilder.Model.ThroneHistories;
 /// <summary>Makes one event happen (see the file header).</summary>
 internal sealed partial class EventMaker
 {
+    private const string NotAllowed = "People of the map, or the years left, did not allow all of this.";
+
     private readonly ThroneState state;
     private readonly LineWorld world;
     private readonly ThronePlan plan;
@@ -54,7 +56,7 @@ internal sealed partial class EventMaker
         LineSpan last = AddReigns(state, LineWalker.Walk(world, order));
         if (world.Faults - faultsBefore >= HeirMaking.Missed)
         {
-            problem = "People of the map, or the years left, did not allow all of this.";
+            problem = NotAllowed;
         }
 
         if (happens.Kind == ThroneEventKind.NoThrone)
@@ -239,7 +241,13 @@ internal sealed partial class EventMaker
             OfficeId = plan.OfficeId,
             LeftOut = leftOut,
         };
+        int faultsBefore = world.Faults;
         List<LineSpan> spans = LineWalker.Walk(world, claimed);
+        if (world.Faults - faultsBefore >= HeirMaking.Missed)
+        {
+            problem ??= NotAllowed;  // for example a line that should die out, with people of the map who live on
+        }
+
         foreach (LineSpan span in spans)
         {
             // Nobody types the end of a claim that ends with a death, or that has not ended.
