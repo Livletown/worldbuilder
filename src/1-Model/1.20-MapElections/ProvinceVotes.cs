@@ -65,6 +65,7 @@ internal static class ProvinceVotes
 
     private static TimedAttributes WithElection(TimedAttributes timed, Society society, ElectionOutcome outcome, string attributeId)
     {
+        society = SettingsInTime.At(society, outcome.Year);  // how much places differ may change with time
         HistoryDate? date = timed.Timeline.FindByOrder(outcome.Year);
         if (date == null)
         {

@@ -91,9 +91,9 @@ How people pass from one group to another: a Protestant becomes a Catholic, a fa
 
 In the table, drag in a box. To the right, these people like the party; to the left, they do not.
 
-What a person feels is the sum of the lines they belong to: **Everybody**, then their age, their work, their religion... Each point doubles the chance of a vote. If Workers have +1 for one party and 0 for the only other one, two Workers out of three vote for the first. The column **Go and vote** says who takes part more often than others.
+What a person feels is the sum of the lines they belong to: **Everybody**, then their age, their work, their religion... Each point doubles the chance of a vote. To make people like other parties later, see "Settings that change through the history" below. If Workers have +1 for one party and 0 for the only other one, two Workers out of three vote for the first. The column **Go and vote** says who takes part more often than others.
 
-**+ Add a party** makes one more. A click on its name opens its **Long name**, its **Short name**, its colour, its place, and the years when it was founded and dissolved. The table shows the parties that exist in the year of the election at the right: go to another election, and it follows.
+**+ Add a party** makes one more. A click on its name opens its **Long name**, its **Short name**, its colour, its place, and the years when it was founded and dissolved. The table shows the parties that exist in the year of the election at the right: go to another election, and it follows. When you have chosen a year for the settings, it shows the parties of that year.
 
 Splits, mergers, tags and the list of all the parties are in a window of their own, **All parties...**: see [Parties](parties.md).
 
@@ -186,9 +186,36 @@ The people and what they like decide most of a vote. This page adds the rest: wh
 | **Local touch** | Districts differ from one another |
 | **Turnout** | How many of those who can vote do it |
 
+Each of them can become stronger or weaker with time: see "Settings that change through the history" below.
+
 **+ Add an event** writes your own: a war won, a famine. It moves the opinion about one party from that year on, among everybody or some people only, and is slowly forgotten.
 
 **Roll again**, at the top, keeps the country and changes the luck. The same luck always gives the same history.
+
+## Settings that change through the history
+
+![Another wear of power from 1980 on](../pictures/elections-years.jpg)
+
+A country is not the same after a hundred years: workers may leave a party for another, a ruling party may lose its voters faster, people may stop voting.
+
+1. On the page **Changes**, **Parties** or **Opinion**, click on **+ Year**, at the right of the names of the pages. A line of years appears. Type the year you want in its box.
+2. Set what is different in that year, as you would for the start.
+3. Look at the results at the right: they show the election nearest to that year.
+
+The app goes from one year to the next little by little. When **Wear of power** is 2 at the start, in 1900, and 6 in 1980, it is 4 in 1940. After the last year, it stays.
+
+- Set only what changes. What is pale is not set in that year: it follows the years before and after. The tick box beside each setting says the same.
+- To keep something as it was until 1950, tick its box in 1950. It then changes only after that year.
+- For a sudden change, take two years that follow each other: tick the box in 1949, and set the new number in 1950.
+- To take something back, untick its box.
+- **From the start** and the years lead from one to another. The cross beside a year removes it with its settings.
+- A year must come after the first year of the history. If you make the history begin later, the years before it are kept, but not used.
+
+![Who likes which party in 1980](../pictures/elections-years-parties.jpg)
+
+In the table of the parties, the tick box is for the whole line of a trait, even when it is folded; it shows a small square when only some of its likings are set. For one liking alone, click on it with the right button. In the page **Changes**, a year has one more setting: how much the country grows.
+
+Four things stay the same for the whole history: the people of the first year, the length of a cycle, how long an age lasts, and how a trait changes (never, by chance or by growing older). The laws have their own way: see "Reforms" above. For a sudden shock that is forgotten later, add an event in the page **Opinion** instead.
 
 ## Two kinds of polls
 

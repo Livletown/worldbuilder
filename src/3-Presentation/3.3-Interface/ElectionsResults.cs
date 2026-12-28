@@ -105,6 +105,14 @@ internal sealed partial class ElectionsResults : UserControl
         get { return result.Content as OutcomeView; }
     }
 
+    /// <summary>Looks at the vote nearest to a year.</summary>
+    /// <param name="wanted">The year.</param>
+    public void LookAround(double wanted)
+    {
+        year = wanted;
+        ShowAll();
+    }
+
     /// <summary>Looks at an election.</summary>
     /// <param name="id">Its ID.</param>
     public void Look(string id)

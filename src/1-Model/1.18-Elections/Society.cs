@@ -16,6 +16,11 @@
 // an empty value means "everybody", so it is how strong the party is overall.
 // The party TurnoutKey stands for "goes to vote".
 //
+// SETTINGS THAT CHANGE (since 0.103.0): the leanings, the levels, the polls, the
+// growth and the chances of changing written here are those of the first year.
+// Dated holds other ones for later years; between two years, a setting moves
+// gradually (SettingsInTime.cs).
+//
 // THE FOUR LEVELS from 0 to 10 are explained where they are used (subset 1.19,
 // Opinion.cs and Districts.cs): 0 switches them off.
 
@@ -101,6 +106,9 @@ public sealed record Society(string Id, string Name)
 
     /// <summary>The elections, one per office.</summary>
     public IReadOnlyList<OfficeElection> Elections { get; init; } = new List<OfficeElection>();
+
+    /// <summary>The settings written for later years, in the order of the years (see the file header).</summary>
+    public IReadOnlyList<DatedSettings> Dated { get; init; } = new List<DatedSettings>();
 
     /// <summary>The number all the luck comes from: the same number gives the same history.</summary>
     public int Seed { get; init; } = 1;

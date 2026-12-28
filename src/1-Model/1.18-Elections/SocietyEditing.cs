@@ -55,7 +55,7 @@ public static partial class SocietyEditing
             }
         }
 
-        return ChangeLaws(society with { Traits = traits }, law => law with
+        return ChangeLaws(society with { Traits = traits, Dated = DatedEditing.Without(society.Dated, traitId) }, law => law with
         {
             SeatsByTrait = law.SeatsByTrait == traitId ? null : law.SeatsByTrait,
             WhoVotes = VoterRuleEditing.Forget(law.WhoVotes, traitId),
@@ -85,7 +85,7 @@ public static partial class SocietyEditing
 
         List<OpinionEvent> events = new List<OpinionEvent>(society.Events);
         events.RemoveAll(one => one.OnlyValue == valueId);
-        society = society with { Traits = traits, Events = events, Leanings = society.Leanings.Without(valueId) };
+        society = society with { Traits = traits, Events = events, Leanings = society.Leanings.Without(valueId), Dated = DatedEditing.Without(society.Dated, valueId) };
         return ChangeLaws(society, law => law with
         {
             WhoVotes = VoterRuleEditing.Forget(law.WhoVotes, valueId), WhoCanSit = VoterRuleEditing.Forget(law.WhoCanSit, valueId), SeatsOf = law.SeatsOf.Without(valueId),
@@ -161,6 +161,19 @@ public static partial class SocietyEditing
         }
 
         return trait with { MovesVaryWith = with?.Id, Moves = moves };
+    }
+
+    /// <summary>A society where the chances of a trait vary with another trait, or no longer do, in every year.</summary>
+    /// <param name="society">The society.</param>
+    /// <param name="traitId">The trait.</param>
+    /// <param name="with">The other trait, or null.</param>
+    /// <returns>The new society.</returns>
+    public static Society WithMovesVarying(Society society, string traitId, Trait? with)
+    {
+        ArgumentNullException.ThrowIfNull(society);
+        return society.FindTrait(traitId) is Trait trait
+            ? WithTrait(society, MovesVaryingWith(trait, with)) with { Dated = DatedEditing.WithMovesVarying(society.Dated, traitId, with) }
+            : society;
     }
 
     /// <summary>
