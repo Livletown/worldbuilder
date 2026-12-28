@@ -25,8 +25,8 @@ Makes all the rulers of an office between two years, with their families. You sa
 
 | Event | What happens |
 |---|---|
-| Child ruler | The ruler dies and a child inherits, at the age you type |
-| A daughter inherits | The ruler has no son. If the law leaves women out, the lawful heir may claim the throne |
+| Child ruler | The ruler dies and a child inherits, at the age you type. When the ruler is a child too, a little brother or sister inherits, sometimes at another age |
+| A daughter inherits | The ruler has no son. A brother or a cousin may claim the throne against her. When the ruler is too young to have a daughter, a sister inherits |
 | Disputed succession | The ruler dies, and someone else takes the throne before the heir |
 | Dynasty dies out | Nobody is left: another family takes the throne |
 | Coup | The ruler is overthrown |

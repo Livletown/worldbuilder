@@ -54,7 +54,7 @@ public sealed partial class GeneratePeopleWindow
         DockPanel.SetDock(wayLine, Dock.Top);
         left.Children.Add(seedLine);
         left.Children.Add(wayLine);
-        left.Children.Add(new ScrollViewer { Content = partsHolder });
+        left.Children.Add(partsHolder);  // its parts scroll, under the row of their names (SectionTabs.cs)
 
         // Whatever is typed or picked on the left makes the people again.
         ToolWindows.WatchEdits(partsHolder, Restart);
@@ -121,7 +121,7 @@ public sealed partial class GeneratePeopleWindow
             : "The family around them: brothers, cousins, children... of each person, a few at a time. Their descendants: several generations; with two people or more, their descendants marry each other.";
 
         ReleaseShared();
-        SectionTabs parts = new SectionTabs(shownPart) { Margin = new Thickness(0, 0, 12, 0) };
+        SectionTabs parts = new SectionTabs(shownPart, scrolls: true);
         foreach ((string name, Control[] content) in maker.Parts)
         {
             parts.Add(name, Released(content));

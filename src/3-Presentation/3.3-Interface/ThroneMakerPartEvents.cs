@@ -200,13 +200,11 @@ internal sealed partial class ThroneMakerPart
         }
     }
 
-    // A click on the mark of an event in the picture: shows its row.
-    private void GoToEvent(ThroneEvent one)
+    /// <summary>A click on the mark of an event in the picture: shows its row.</summary>
+    /// <param name="one">The event.</param>
+    internal void GoToEvent(ThroneEvent one)
     {
-        if (eventRows.Parent?.Parent is SectionTabs parts)
-        {
-            parts.Select("Events");
-        }
+        SectionTabs.SelectAround(eventRows, "Events");
 
         foreach (ThroneEventRow row in EventRows)
         {

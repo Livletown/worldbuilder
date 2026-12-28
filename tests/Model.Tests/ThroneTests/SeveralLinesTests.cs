@@ -186,11 +186,10 @@ public sealed class SeveralLinesTests
         }
     }
 
-    // An occupation whose line does not exist brings the last family back; a later event cannot bring that family back again.
+    // A line that an event brings back is always made, whatever people were drawn before.
     [Fact]
-    public void A_line_that_is_missing_never_leaves_two_rulers()
+    public void A_line_that_comes_back_is_always_there()
     {
-        int missing = 0;
         for (int seed = 1; seed <= 60; seed++)
         {
             ThroneHistory history = ThroneMakerTests.Make(ThroneMakerTests.Ask(seed, null,
@@ -200,10 +199,9 @@ public sealed class SeveralLinesTests
             CheckNobodyTwice(history);
             CheckLine(history.Spans.Where(span => span.Rules && span.From < 1130).ToList(), 1000, 1130);
             CheckLine(history.Spans.Where(span => span.Rules && span.From >= 1130).ToList(), 1150, 1300);
-            missing += history.Spans.Any(span => span.LineId == "ev-1") ? 0 : 1;
+            Assert.Contains(history.Spans, span => span.LineId == "ev-1");
+            Assert.All(history.Outcomes, outcome => Assert.True(outcome.Worked, outcome.Words));
         }
-
-        Assert.True(missing > 0);
     }
 
     // A son overthrows his father: the throne stays with the son's own family, and never goes to the father's other children.

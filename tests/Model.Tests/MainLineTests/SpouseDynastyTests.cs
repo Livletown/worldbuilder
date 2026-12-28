@@ -63,6 +63,27 @@ public sealed class SpouseDynastyTests
         Assert.DoesNotContain(map.Lineages.Single(lineage => lineage.Name == "Mill").Id, married);
     }
 
+    // Two dynasties of the map have one name: a wedding between them would look like a mistake.
+    [Fact]
+    public void Nobody_marries_into_another_dynasty_of_the_same_name()
+    {
+        CharacterBook map = HistoryRules.OldHouses(1);
+        string oak = map.Lineages.Single(lineage => lineage.Name == "Oak").Id;
+        CharacterBook twins = map;
+        foreach (Lineage other in map.Lineages.Where(lineage => lineage.Id != oak))
+        {
+            twins = twins.WithLineageChanged(other with { Name = "Twin", Label = "" });
+        }
+
+        string[] same = twins.Lineages.Where(lineage => lineage.Name == "Twin").Select(lineage => lineage.Id).ToArray();
+        for (int seed = 1; seed <= 8; seed++)
+        {
+            ThroneHistory history = Throne(twins, Always(SpouseSource.MapDynasties), seed);
+            Assert.DoesNotContain(history.Additions.Marriages, marriage =>
+                same.Contains(history.Preview.Find(marriage.FirstId)!.LineageId) && same.Contains(history.Preview.Find(marriage.SecondId)!.LineageId));
+        }
+    }
+
     [Fact]
     public void Without_dynasty_nobody_who_marries_in_has_one()
     {

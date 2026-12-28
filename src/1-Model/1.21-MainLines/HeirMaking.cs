@@ -58,9 +58,7 @@ internal static class HeirMaking
                 ReachGrownUp(world, headId, end, order);
                 break;
             case LineAim.ChildHeir:
-                BirthYears years = new BirthYears(end - order.HeirAge, end - order.HeirAge);
-                Character? child = new HeadFamily(world, headId).AddChild(world.Settings.PreferredSex, years, end);
-                ReachFirst(world, headId, end, child, order);
+                ReachFirst(world, headId, end, ChildHeir(world, headId, end, order), order);
                 break;
             case LineAim.HeirOfOtherSex:
                 ReachOtherSex(world, headId, end, order);
@@ -130,10 +128,35 @@ internal static class HeirMaking
         bool hasOne = world.Book.ChildrenOf(headId, adoptive: false)
             .Exists(child => child.Sex == other && !child.OutOfWedlock && LifeSpan.IsAliveAt(child, end) && LifeSpan.AgeAt(child, end) >= world.Settings.GrownUpAge);
         BirthYears years = new BirthYears(double.NegativeInfinity, LastBirthOfHeir(world, end, order));
-        if (!hasOne && new HeadFamily(world, headId).AddChild(other, years, end) == null)
+        if (hasOne || new HeadFamily(world, headId).AddChild(other, years, end) != null)
+        {
+            return;
+        }
+
+        // The head is young: a daughter who is still a child inherits, else a sister.
+        BirthYears anyYear = new BirthYears(double.NegativeInfinity, end - 1);
+        if (new HeadFamily(world, headId).AddChild(other, anyYear, end) == null && Siblings.Add(world, headId, other, anyYear, end) == null)
         {
             world.AddFault(Missed);
         }
+    }
+
+    // A child who inherits, of the age that was asked for when that is possible. Else the head was too young,
+    // for example a child too: then a younger child of theirs, or a younger brother, who inherits as a child.
+    private static Character? ChildHeir(LineWorld world, string headId, double end, WalkOrder order)
+    {
+        Sex? sex = world.Settings.PreferredSex;
+        BirthYears asked = new BirthYears(end - order.HeirAge, end - order.HeirAge);
+        BirthYears asAChild = new BirthYears(end - world.Settings.GrownUpAge + 1, end - 1);
+        HeadFamily family = new HeadFamily(world, headId);
+        Character? child = family.AddChild(sex, asked, end) ?? Siblings.Add(world, headId, sex, asked, end);
+        if (child != null)
+        {
+            return child;
+        }
+
+        world.AddFault(20);
+        return family.AddChild(sex, asAChild, end) ?? Siblings.Add(world, headId, sex, asAChild, end);
     }
 
     // Whoever stands before the child dies young.

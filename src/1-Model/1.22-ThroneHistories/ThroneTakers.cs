@@ -13,6 +13,7 @@
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Generators;
 using Worldbuilder.Model.MainLines;
 
 namespace Worldbuilder.Model.ThroneHistories;
@@ -34,6 +35,34 @@ internal static class ThroneTakers
         Sex? preferred = world.Settings.PreferredSex;
         Character? found = members.Find(person => preferred == null || person.Sex == preferred) ?? (members.Count > 0 ? members[0] : null);
         return found?.Id;
+    }
+
+    /// <summary>
+    /// The founder of a new dynasty. When the map has a dynasty with the name typed, they join it: a second
+    /// dynasty of the same name would look like a mistake in every list and every tree.
+    /// </summary>
+    /// <param name="world">The people.</param>
+    /// <param name="at">When they take the throne.</param>
+    /// <param name="typedName">The name typed, or "".</param>
+    /// <param name="rulerId">The ruler who leaves, or null for the first ruler of all.</param>
+    /// <returns>Their ID.</returns>
+    public static string Founder(LineWorld world, double at, string typedName, string? rulerId)
+    {
+        Lineage? known = NewDynasty.WithName(world.Book, typedName, at);
+        if (known == null)
+        {
+            return Newcomers.Founder(world, at, typedName, rulerId);
+        }
+
+        if (rulerId != null && known.Id == world.Person(rulerId).LineageId)
+        {
+            world.AddNote(known.FullName + " ruled until then: the new dynasty got another name.");
+            return Newcomers.Founder(world, at, "", rulerId);
+        }
+
+        world.AddNote(known.FullName + " exists already: the new ruler joins it.");
+        double married = Math.Floor(at) - (world.Settings.GrownUpAge - world.Settings.Numbers.MarriageAgeMin);
+        return Newcomers.Stranger(world, married, at, known.Id, rulerId);
     }
 
     /// <summary>A relative of the ruler who is not the lawful heir.</summary>
@@ -62,13 +91,7 @@ internal static class ThroneTakers
             rival = SecondInLine(world, rulerId, at, order);
         }
 
-        if (rival != null)
-        {
-            return rival.Id;
-        }
-
-        world.AddFault(5);
-        return Newcomers.Stranger(world, Math.Floor(at) - (world.Settings.GrownUpAge - world.Settings.Numbers.MarriageAgeMin), at, world.Person(rulerId).LineageId, rulerId);
+        return rival?.Id ?? RivalMaker.Cousin(world, rulerId, at);
     }
 
     /// <summary>The first grown-up in line of the sex the law prefers, besides whoever took the throne.</summary>

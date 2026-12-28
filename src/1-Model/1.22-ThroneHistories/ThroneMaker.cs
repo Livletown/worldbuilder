@@ -106,7 +106,7 @@ public static class ThroneMaker
                 WalkOrder order = new WalkOrder(before, plan.From, plan.From, LineAim.Anything) { OfficeId = plan.OfficeId };
                 return LineHeirs.Heir(world, before, plan.From, order)?.Id ?? LineWalker.Invented(world, before, plan.From, order);
             default:
-                return Newcomers.Founder(world, plan.From, plan.FirstDynastyName, null);
+                return ThroneTakers.Founder(world, plan.From, plan.FirstDynastyName, null);
         }
     }
 
@@ -191,12 +191,28 @@ public static class ThroneMaker
             }
         }
 
+        // A name typed may be that of a dynasty of the map, whose members are then in line too (ThroneTakers.Founder).
+        AddMembers(request.Book, people, plan.FirstDynastyName, plan.From);
+        foreach (ThroneEvent one in plan.Events)
+        {
+            AddMembers(request.Book, people, one.NewDynastyName, one.TakenFrom);
+        }
+
         if (request.Settings.Law.Rule == SuccessionRule.ElectedFromEveryone)
         {
             people.AddRange(request.Book.Characters.Select(person => person.Id));
         }
 
         return SmallBook.Of(request.Book, people, office);
+    }
+
+    private static void AddMembers(CharacterBook book, List<string> people, string dynastyName, double year)
+    {
+        Lineage? known = NewDynasty.WithName(book, dynastyName, year);
+        if (known != null)
+        {
+            book.MembersOf(known.Id).ForEach(member => people.Add(member.Id));
+        }
     }
 
     // Those who take the throne in an event: a ruler must not marry them before.

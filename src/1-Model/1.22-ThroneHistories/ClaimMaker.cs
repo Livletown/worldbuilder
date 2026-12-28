@@ -93,21 +93,18 @@ internal static class ClaimMaker
             return;
         }
 
-        string? claimant = last.DiesThen ? LineHeirs.Heir(state.World, last.PersonId, back.Year, order)?.Id : last.PersonId;
-        string words = " Nobody of the family that ruled until then was left to claim it.";
-        bool missed = true;
-        if (claimant != null)
+        string? found = last.DiesThen ? LineHeirs.Heir(state.World, last.PersonId, back.Year, order)?.Id : last.PersonId;
+        string claimant = found ?? RivalMaker.Rival(state.World, last.PersonId, back.Year, order, back.PersonId);
+        bool ofTheLaw = found != null || RivalMaker.IsFirstInLine(state.World, last.PersonId, back.Year, order, claimant);
+        ClaimOrder claimed = new ClaimOrder(claimant, back.Year, back.After.RulersFate, null)
         {
-            ClaimOrder claimed = new ClaimOrder(claimant, back.Year, back.After.RulersFate, null)
-            {
-                LineId = back.After.Id.Length == 0 ? "" : new ClaimantLine(back.After, true).Id,
-                LeftOut = new List<string>(order.LeftOut) { back.PersonId },
-                IsLawful = !state.IsClaimedByLaw(back.Year),
-                After = back.After,
-            };
-            (string story, missed) = Make(state, plan, claimed);
-            words = " From " + CharacterDate.NumberText(back.Year) + " on," + story + (missed ? " " + EventMaker.NotAllowed : "");
-        }
+            LineId = back.After.Id.Length == 0 ? "" : new ClaimantLine(back.After, true).Id,
+            LeftOut = new List<string>(order.LeftOut) { back.PersonId },
+            IsLawful = ofTheLaw && !state.IsClaimedByLaw(back.Year),
+            After = back.After,
+        };
+        (string story, bool missed) = Make(state, plan, claimed);
+        string words = " From " + CharacterDate.NumberText(back.Year) + " on," + story + (missed ? " " + EventMaker.NotAllowed : "");
 
         // The return belongs to the story of the event in which the line had lost the throne.
         int place = state.Outcomes.FindIndex(outcome => ReferenceEquals(outcome.Event, back.After));
