@@ -79,6 +79,15 @@ internal sealed class LineWorld
     /// <summary>Dynasties already made that die out in a given year: they get no new member, and no husband comes from them, whose children would live on in them.</summary>
     public HashSet<string> DyingOut { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Someone of the map without children there, who gets some when they are a head: a child then inherits,
+    /// although a grown-up brother would do. Null for nobody.
+    /// </summary>
+    public string? NeedsChildren { get; set; }
+
+    /// <summary>Someone of the map who must stay without children: a relative inherits. Null for nobody. An event about their child wins over this.</summary>
+    public string? StaysChildless { get; set; }
+
     /// <summary>Stops the work, also in the middle of a long line.</summary>
     public CancellationToken Stop { get; init; }
 
@@ -110,6 +119,8 @@ internal sealed class LineWorld
             Stop = Stop,
             Reserved = Reserved,
             DyingOut = DyingOut,
+            NeedsChildren = NeedsChildren,
+            StaysChildless = StaysChildless,
         };
     }
 

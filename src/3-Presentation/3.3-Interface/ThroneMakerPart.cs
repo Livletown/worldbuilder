@@ -4,6 +4,7 @@
 //   Throne  which office, between which years, who rules first, the law, and
 //           how many relatives stand around the rulers (this file);
 //   Events  what happens (ThroneMakerPartEvents.cs).
+// The children of a first ruler who has none on the map: ThroneMakerPartChildren.cs.
 // The plan of the office shown, put in the boxes and remembered: ThroneMakerPartPlan.cs.
 // Its picture: the reigns along the years (ReignBar.cs) above the family tree of
 // the rulers. The work is done by ThroneMaker (subset 1.22).
@@ -24,6 +25,7 @@ using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Generators;
 using Worldbuilder.Model.MainLines;
 using Worldbuilder.Model.ThroneHistories;
+using Worldbuilder.Model.Time;
 using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
@@ -56,6 +58,7 @@ internal sealed partial class ThroneMakerPart : IPeopleMaker
     private readonly Control titleLine;
     private readonly Control dynastyLine;
     private readonly Control personLine;
+    private readonly Control childrenLine;
     private ThroneOffice? office;  // the one shown, whose plan is in the boxes
     private ThroneRequest? asked;  // the last request read, for the events' suggestions
     private bool filling;
@@ -69,7 +72,8 @@ internal sealed partial class ThroneMakerPart : IPeopleMaker
         this.window = window;
         memory = session.Generator;
         personButton = new PickButton("Choose a person...", ChoosePersonAsync);
-        personButton.Changed += (sender, e) => Tell();
+        personButton.Changed += (sender, e) => OnFirstRulerChanged();
+        childrenBox.IsCheckedChanged += (sender, e) => OnChildrenTicked();
         lawBoxes = new SuccessionLawBoxes(() => LineageSettings.Medieval.MarriageAgeMin);
         lawBoxes.Changed += (sender, e) => Tell();
         bar = new ReignBar(id => picture!.GoTo(id), GoToEvent);
@@ -77,8 +81,13 @@ internal sealed partial class ThroneMakerPart : IPeopleMaker
         titleLine = LineageNumbersPanel.Line("Title of the ruler", titleBox, "This state has no head of state yet: this office is added with its rulers.");
         dynastyLine = LineageNumbersPanel.Line("Name of the dynasty", dynastyBox);
         personLine = LineageNumbersPanel.Line("Who", personButton);
+        childrenLine = InfoButton.Beside(childrenBox, "The first ruler has no children on the map. Ticked: the app makes some, and one of them inherits. Not ticked: a relative inherits. When a new child contradicts a succession of the map, the app asks you.");
         officeBox.SelectionChanged += (sender, e) => OnOfficeChosen();
-        firstBox.SelectionChanged += (sender, e) => ShowWhatApplies();
+        firstBox.SelectionChanged += (sender, e) =>
+        {
+            ShowWhatApplies();
+            OnFirstRulerChanged();
+        };
         Parts = new (string Name, Control[] Content)[] { ("Throne", MakeThronePart()), ("Events", MakeEventsPart()) };
         Follow();
     }
@@ -139,6 +148,7 @@ internal sealed partial class ThroneMakerPart : IPeopleMaker
             LineageNumbersPanel.Line("The first ruler", firstBox),
             dynastyLine,
             personLine,
+            childrenLine,
             LineageNumbersPanel.Line("People around rulers", aroundBox, "Who is made besides the rulers. The events add the relatives they need. For more relatives of one ruler, start from People."),
             InfoButton.Beside(stillRulesBox, "Ticked: the last ruler goes on after the last year. Not ticked: they die in it."),
             new TextBlock { Text = "Succession law", FontWeight = FontWeight.SemiBold, Margin = new Avalonia.Thickness(0, 6, 0, 0) },
@@ -178,6 +188,7 @@ internal sealed partial class ThroneMakerPart : IPeopleMaker
             First = (FirstRuler)Math.Max(0, firstBox.SelectedIndex),
             FirstDynastyName = (dynastyBox.Text ?? "").Trim(),
             FirstPersonId = personButton.PickedId,
+            FirstStaysChildless = childrenBox.IsChecked == false,
             LastStillRules = stillRulesBox.IsChecked == true,
             SaveLaw = saveLawBox.IsChecked == true,
             Events = EventsNow(),
@@ -209,11 +220,16 @@ internal sealed partial class ThroneMakerPart : IPeopleMaker
         }
 
         ThroneRequest request = asked!;
-        return stop => new MadeThrone(ThroneMaker.Make(request, stop), request.Plan);
+        TimedAttributes timed = session.Editor.Timed;
+        return stop =>
+        {
+            ThroneHistory history = ThroneMaker.Make(request, stop);
+            return new MadeThrone(history, request.Plan, Contradicted(request, history, timed, stop));
+        };
     }
 
-    // What the work gives: the history, with the plan it was made for.
-    private sealed record MadeThrone(ThroneHistory History, ThronePlan Plan) : PeopleMade(History.Additions, History.Preview);
+    // What the work gives: the history, with the plan it was made for, and the successions of the map that it contradicts.
+    private sealed record MadeThrone(ThroneHistory History, ThronePlan Plan, IReadOnlyList<string> Contradicted) : PeopleMade(History.Additions, History.Preview);
 
     /// <inheritdoc />
     public string Show(PeopleMade made)
@@ -234,7 +250,7 @@ internal sealed partial class ThroneMakerPart : IPeopleMaker
             + ", " + PeoplePicture.PeopleWords(history.Additions.People.Count) + " to add";
         int failed = history.Outcomes.Count(outcome => !outcome.Worked);
         string events = failed == 0 ? "" : CountWords.Of(failed, "event") + " could not happen: see Events. ";
-        return events + string.Join(" ", history.Notes);
+        return events + ShowChildren(throne) + string.Join(" ", history.Notes);
     }
 
     private void Tell()

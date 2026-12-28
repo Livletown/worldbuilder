@@ -86,12 +86,26 @@ public static class ThroneMaker
             if (state.HeadId.Length == 0)
             {
                 string first = FirstRulerOf(state.World, request);
+                DecideChildren(state.World, first, request.Plan.FirstStaysChildless);
                 state.Crown(first, request.Plan.From, new List<string>(), first);
             }
 
             make(state);
             return state;
         }, state => state.World.Faults, stop);
+    }
+
+    // A first ruler of the map without children gets some, unless the user wants none.
+    private static void DecideChildren(LineWorld world, string first, bool staysChildless)
+    {
+        bool hasChildren = world.Book.ChildrenOf(first, adoptive: false).Count > 0 || world.Book.ChildrenOf(first, adoptive: true).Count > 0;
+        if (world.MayChange(first) || hasChildren)
+        {
+            return;
+        }
+
+        world.NeedsChildren = staysChildless ? null : first;
+        world.StaysChildless = staysChildless ? first : null;
     }
 
     private static string FirstRulerOf(LineWorld world, ThroneRequest request)
@@ -243,6 +257,9 @@ public static class ThroneMaker
         spans.Sort((a, b) => a.From != b.From ? a.From.CompareTo(b.From) : b.Rules.CompareTo(a.Rules));
         CharacterBook preview = additions.AddTo(request.Book);
         List<EventOutcome> outcomes = state.Outcomes.ConvertAll(outcome => outcome with { Words = EventStory.WithNames(outcome.Words, preview, plan.OfficeId) });
-        return new ThroneHistory(request.Seed, additions, preview, spans, outcomes, state.World.Notes);
+        return new ThroneHistory(request.Seed, additions, preview, spans, outcomes, state.World.Notes)
+        {
+            FirstWithoutChildren = state.World.NeedsChildren ?? state.World.StaysChildless,
+        };
     }
 }

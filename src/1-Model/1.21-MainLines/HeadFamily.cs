@@ -84,7 +84,9 @@ internal sealed partial class HeadFamily
 
         ParentPair? pair = PairOnTheMap(null) ?? NewPair(heirYears);
         bool everyChild = world.Settings.Around == PeopleAround.SpousesAndChildren;
-        if (pair != null && everyChild && mayHaveChildren && world.MayChange(OtherOf(pair).Id))
+        // A couple of the map has the children the map says; a head who needs children gets them all the same.
+        bool mayAdd = pair != null && (headId == world.NeedsChildren || world.MayChange(OtherOf(pair).Id));
+        if (pair != null && everyChild && mayHaveChildren && mayAdd)
         {
             MakeChildren(pair);
         }

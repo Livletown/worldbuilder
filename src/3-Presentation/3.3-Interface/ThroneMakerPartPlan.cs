@@ -76,6 +76,7 @@ internal sealed partial class ThroneMakerPart
         dynastyBox.Text = plan.FirstDynastyName;
         personButton.PickedId = plan.FirstPersonId;
         personButton.Follow(NameOfPerson);
+        childrenBox.IsChecked = !plan.FirstStaysChildless;
         aroundBox.SelectedIndex = (int)memory.Around;
         stillRulesBox.IsChecked = plan.LastStillRules;
         lawBoxes.Show(memory.Laws.GetValueOrDefault(shown.Office.Id) ?? shown.Office.Law);

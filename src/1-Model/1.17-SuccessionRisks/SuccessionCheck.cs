@@ -43,7 +43,11 @@ public sealed class SuccessionCheck
     private readonly Realms realms;
     private readonly CheckChoices choices;
 
-    private SuccessionCheck(CharacterBook book, TimedAttributes timed, CheckChoices choices)
+    /// <summary>Prepares it for one book.</summary>
+    /// <param name="book">The characters, offices and holdings.</param>
+    /// <param name="timed">The states and the dates.</param>
+    /// <param name="choices">How to judge.</param>
+    internal SuccessionCheck(CharacterBook book, TimedAttributes timed, CheckChoices choices)
     {
         this.book = book;
         this.choices = choices;
@@ -79,7 +83,9 @@ public sealed class SuccessionCheck
         return BloodLine.StableSort(found, (a, b) => a.TakenAt.CompareTo(b.TakenAt));
     }
 
-    private List<StateFunction> OfficesToLookAt()
+    /// <summary>The offices whose successions are judged.</summary>
+    /// <returns>A new list.</returns>
+    internal List<StateFunction> OfficesToLookAt()
     {
         List<StateFunction> offices = new List<StateFunction>();
         foreach (StateFunction office in book.Functions)
@@ -94,14 +100,15 @@ public sealed class SuccessionCheck
         return offices;
     }
 
-    // Works out the line of one succession and all its warnings.
-    private Succession Judge(StateFunction office, Handover handover)
+    /// <summary>The line of one succession, without its warnings.</summary>
+    /// <param name="office">The office, whose state is on the map.</param>
+    /// <param name="handover">Who left it and who took it.</param>
+    /// <returns>The succession.</returns>
+    internal Succession WithoutWarnings(StateFunction office, Handover handover)
     {
         Vacancy seat = handover.Seat;
         SuccessionLaw law = office.Law ?? choices.UsualLaw;
-        HashSet<string> former = FormerHolders(office, seat);
-        HashSet<string> leftOut = CoRulers(office, seat);
-        leftOut.UnionWith(former);
+        HashSet<string> leftOut = LeftOut(office, seat);
         List<Character> line = NextHolder.LineOf(book, seat, law, new SeededRandom(1), leftOut);
         Succession succession = new Succession(realms.Find(office.StateId)!, office, seat, handover.Taker, handover.At, law, line, seat.At);
         if (!IsLawful(succession) && handover.At > seat.At)
@@ -111,13 +118,29 @@ public sealed class SuccessionCheck
             succession = IsLawful(whenTaken) ? whenTaken : succession;
         }
 
+        return succession;
+    }
+
+    // Co-rulers and former holders: they are not in line.
+    private HashSet<string> LeftOut(StateFunction office, Vacancy seat)
+    {
+        HashSet<string> leftOut = CoRulers(office, seat);
+        leftOut.UnionWith(FormerHolders(office, seat));
+        return leftOut;
+    }
+
+    // Works out the line of one succession and all its warnings.
+    private Succession Judge(StateFunction office, Handover handover)
+    {
+        Vacancy seat = handover.Seat;
+        Succession succession = WithoutWarnings(office, handover);
         List<SuccessionWarning> warnings = new List<SuccessionWarning>();
         List<SuccessionWarning> secondOffices = new List<SuccessionWarning>();
-        bool cameBack = handover.Taker.Id == seat.Before.Id || former.Contains(handover.Taker.Id);
+        bool cameBack = handover.Taker.Id == seat.Before.Id || FormerHolders(office, seat).Contains(handover.Taker.Id);
         if (!cameBack)
         {
             secondOffices = SecondOffices.Of(book, realms, succession);
-            CrisisSigns signs = new CrisisSigns(book, succession, choices.AgeOfMajority, leftOut);
+            CrisisSigns signs = new CrisisSigns(book, succession, choices.AgeOfMajority, LeftOut(office, seat));
             List<(Character Person, string Claim)> rivals = signs.Rivals();
             warnings.AddRange(ForeignTies.Of(book, realms, succession));
             warnings.AddRange(ForeignTies.OfRivals(book, realms, succession, rivals.ConvertAll(rival => rival.Person)));
@@ -133,8 +156,10 @@ public sealed class SuccessionCheck
         return succession with { Warnings = warnings, SecondOffices = secondOffices };
     }
 
-    // Whether the one who took it is the heir, or one of those who could be elected.
-    private static bool IsLawful(Succession one)
+    /// <summary>Whether the one who took it is the heir, or one of those who could be elected.</summary>
+    /// <param name="one">The succession.</param>
+    /// <returns>True or false.</returns>
+    internal static bool IsLawful(Succession one)
     {
         return one.Law.NamesAnHeir ? one.Heir?.Id == one.Taker.Id : new List<Character>(one.Line).Exists(person => person.Id == one.Taker.Id);
     }

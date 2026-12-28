@@ -2,6 +2,11 @@
 
 The newest version first. The number of yours is in **Help** > **About Worldbuilder...**. How to get a newer one: [New versions](updates.md).
 
+## 0.105.0
+
+- Generate people: a first ruler who is on the map without children now gets some, married or not, and one of them inherits instead of a brother.
+- Generate people: when these children contradict a succession that is on the map, the app lists it and asks whether to keep the children.
+
 ## 0.104.0
 
 - Generate people: every event of a throne now gets the people it needs. When a daughter inherits and nobody is left to claim the throne against her, the app makes a brother or a cousin of the ruler.

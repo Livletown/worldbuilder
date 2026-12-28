@@ -38,4 +38,8 @@ public sealed record EventOutcome(ThroneEvent Event, bool Worked, string Words)
 /// <param name="Outcomes">One for each event, by year.</param>
 /// <param name="Notes">Remarks for the user.</param>
 public sealed record ThroneHistory(long Seed, BookAdditions Additions, CharacterBook Preview, IReadOnlyList<ThroneSpan> Spans,
-    IReadOnlyList<EventOutcome> Outcomes, IReadOnlyList<string> Notes);
+    IReadOnlyList<EventOutcome> Outcomes, IReadOnlyList<string> Notes)
+{
+    /// <summary>The first ruler, when they were on the map without children: ThronePlan.FirstStaysChildless is about them. Else null.</summary>
+    public string? FirstWithoutChildren { get; init; }
+}

@@ -59,6 +59,9 @@ internal sealed class GeneratorMemory
     /// <summary>The laws chosen for thrones without being saved with the office, by office.</summary>
     public Dictionary<string, SuccessionLaw> Laws { get; } = new Dictionary<string, SuccessionLaw>(StringComparer.Ordinal);
 
+    /// <summary>First rulers whose new children the user accepted, although they contradict a succession of the map (their IDs): the question is not asked again.</summary>
+    public HashSet<string> ChildrenAccepted { get; } = new HashSet<string>(StringComparer.Ordinal);
+
     /// <summary>Where husbands and wives come from.</summary>
     public SpouseChoices Spouses { get; set; } = SpouseChoices.Usual;
 

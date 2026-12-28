@@ -45,6 +45,13 @@ public sealed record ThronePlan(string OfficeId, double From, double Until)
     /// <summary>For PersonOfMap: their ID.</summary>
     public string? FirstPersonId { get; init; }
 
+    /// <summary>
+    /// For a first ruler who is on the map without children: false to make children for them, one of whom inherits;
+    /// true to make none, so that a relative inherits. The user is asked when a new child contradicts
+    /// a succession that is on the map (ContradictedSuccessions, subset 1.17).
+    /// </summary>
+    public bool FirstStaysChildless { get; init; }
+
     /// <summary>True when the last ruler still rules after the last year; false when they die in it.</summary>
     public bool LastStillRules { get; init; }
 
