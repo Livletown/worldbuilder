@@ -1,9 +1,13 @@
 // VoterRuleBoardDrag.cs (subset 3.3 Interface)
 //
 // WHAT: another part of the VoterRuleBoard class ("partial class"): dragging a
-// block. A picture of it follows the mouse, and a line shows where it will go.
-// Let go over the rule, it goes there; let go elsewhere, a block of the rule is
-// removed, and a piece goes back.
+// block. A picture of it follows the mouse, and what is lit up shows what will
+// happen when it is let go:
+//   - an empty place turns white: it goes there;
+//   - a white line between two blocks: it goes between them;
+//   - a whole question has a white edge: the dragged "and", "or" or "not" takes it in.
+// Let go elsewhere, a block of the rule is removed, and a piece goes back. Escape
+// gives the drag up. The place is found in VoterRuleBoardPlaces.cs.
 //
 // WHY NOT the drag and drop of the system: it is meant for files between
 // windows, shows its own small arrow instead of the block, and differs between
@@ -13,9 +17,8 @@
 using System;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Shapes;
 using Avalonia.Input;
-using Avalonia.Media;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Worldbuilder.Model.Elections;
 using Worldbuilder.Presentation.Look;
@@ -28,13 +31,17 @@ internal sealed partial class VoterRuleBoard
     // How far the mouse moves before a press becomes a drag: a hand is never quite still.
     private const double DragStart = 4;
 
-    private RuleBlock? held;       // the block under the pressed button
+    private RuleHexagon? held;     // the block under the pressed button
+    private IPointer? mouse;       // the mouse that holds it
+    private TopLevel? keysOf;      // the window whose Escape key is listened to during a drag
     private Point pressedAt;
     private Point heldAt;          // where in the block it was pressed
-    private RuleBlock? picture;    // what follows the mouse, once the drag has begun
+    private RuleHexagon? picture;  // what follows the mouse, once the drag has begun
     private Border? landing;       // the line where it will go
     private RuleGroup? target;     // the group it is over; null: outside the rule
     private int targetIndex;
+    private RuleHexagon? takenIn;  // the question the dragged group would take in
+    private RuleSlot? place;       // the empty place it would fill
 
     /// <inheritdoc/>
     protected override void OnPointerMoved(PointerEventArgs e)
@@ -42,7 +49,6 @@ internal sealed partial class VoterRuleBoard
         base.OnPointerMoved(e);
         if (held == null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
-            held = null;  // a click on a piece ends in its button: the board is not told
             return;
         }
 
@@ -54,7 +60,7 @@ internal sealed partial class VoterRuleBoard
                 return;
             }
 
-            BeginDrag(e);
+            BeginDrag();
         }
 
         e.Handled = true;
@@ -67,29 +73,46 @@ internal sealed partial class VoterRuleBoard
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        RuleBlock? dropped = picture == null ? null : held;
+        VoterRule? dropped = held?.Rule;
+        bool isDragged = picture != null;
         RuleGroup? into = target;
         int index = targetIndex;
+        VoterRule? wrapped = takenIn?.Rule;
         EndDrag();
         if (dropped == null)
         {
-            return;  // a simple click: a piece adds itself, a block does nothing
+            return;
         }
 
         e.Pointer.Capture(null);
         e.Handled = true;
-        if (into != null)
+        bool isInRule = VoterRuleEditing.Holds(rule, dropped);
+        if (!isDragged)
         {
-            // Dropped where it already is: nothing to save.
-            int before = IndexIn(into, dropped.Rule);
-            if (before < 0 || (index != before && index != before + 1))
+            if (!isInRule)
             {
-                PutIn(dropped.Rule, into, index);
+                Add(dropped);  // a simple click on a piece; on a block of the rule it does nothing
             }
         }
-        else if (VoterRuleEditing.Holds(rule, dropped.Rule))
+        else if (into == null)
         {
-            set(VoterRuleEditing.Without(rule, dropped.Rule));
+            if (isInRule)
+            {
+                Remove(dropped);
+            }
+        }
+        else if (wrapped != null)
+        {
+            Save(VoterRuleEditing.TakeIn(rule, wrapped, ((RuleGroup)dropped).Kind), null);
+        }
+        else
+        {
+            // Dropped where it already is: nothing to save.
+            int before = IndexIn(into, dropped);
+            if (!ReferenceEquals(dropped, rule) && (before < 0 || (index != before && index != before + 1)))
+            {
+                PutIn(dropped, into, index);
+            }
         }
     }
 
@@ -104,12 +127,11 @@ internal sealed partial class VoterRuleBoard
     }
 
     // A button is pressed on a block or on a piece: it may be the beginning of a drag.
-    private void Press(RuleBlock block, PointerPressedEventArgs e)
+    private void Press(RuleHexagon block, PointerPressedEventArgs e)
     {
-        // A press on a value or on "✕" belongs to that button, not to the block under it.
-        bool isOnButton = (e.Source as Visual)?.FindAncestorOfType<Button>(true) is Button button && block.IsVisualAncestorOf(button);
-        bool isOnChoice = (e.Source as Visual)?.FindAncestorOfType<ComboBox>(true) != null;
-        if (picture != null || isOnButton || isOnChoice || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        // A press on a field belongs to that field, not to the block under it.
+        bool isOnField = (e.Source as Visual)?.FindAncestorOfType<Button>(true) is Button button && block.IsVisualAncestorOf(button);
+        if (picture != null || isOnField || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             return;
         }
@@ -117,35 +139,51 @@ internal sealed partial class VoterRuleBoard
         held = block;
         pressedAt = e.GetPosition(this);
         heldAt = e.GetPosition(block);
-        if (VoterRuleEditing.Holds(rule, block.Rule))
-        {
-            e.Pointer.Capture(this);
-            e.Handled = true;  // the group around it must not be dragged too
-        }
+        mouse = e.Pointer;
+        mouse.Capture(this);
+        e.Handled = true;  // the group around it must not be dragged too
     }
 
-    private void BeginDrag(PointerEventArgs e)
+    private void BeginDrag()
     {
-        e.Pointer.Capture(this);
-        picture = MakeBlock(held!.Rule);
+        bool isInRule = VoterRuleEditing.Holds(rule, held!.Rule);
+        picture = MakeBlock(held.Rule);
+        picture.MaxWidth = Math.Max(120, Bounds.Width - 60);
         picture.Opacity = 0.85;
-        landing = new Border { Height = 4, Width = 160, CornerRadius = new CornerRadius(2), IsVisible = false };
-        UiColours.Paint(landing, Border.BackgroundProperty, UiColours.FocusLineBrush);
+        landing = new Border { Width = 4, CornerRadius = new CornerRadius(2), Background = UiColours.LightFill, IsVisible = false };
         over.Children.Add(landing);
         over.Children.Add(picture);
-        if (VoterRuleEditing.Holds(rule, held.Rule))
+        keysOf = TopLevel.GetTopLevel(this);
+        keysOf?.AddHandler(KeyDownEvent, OnKeyDuringDrag, RoutingStrategies.Tunnel);
+        if (isInRule)
         {
             held.Opacity = 0.35;  // where it was
         }
     }
 
+    // Escape: the block goes back where it was.
+    private void OnKeyDuringDrag(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            IPointer? holding = mouse;
+            EndDrag();
+            holding?.Capture(null);
+        }
+    }
+
     private void EndDrag()
     {
+        keysOf?.RemoveHandler(KeyDownEvent, OnKeyDuringDrag);
+        keysOf = null;
+        mouse = null;
         if (held != null)
         {
             held.Opacity = 1;
         }
 
+        Unmark();
         held = null;
         picture = null;
         landing = null;
@@ -153,67 +191,19 @@ internal sealed partial class VoterRuleBoard
         over.Children.Clear();
     }
 
-    // The innermost group under the mouse, and the place among its blocks.
-    private void FindTarget(Point at)
+    private void Unmark()
     {
-        RuleBlock? group = GroupAt(hat, at);
-        target = group == null ? null : (RuleGroup)group.Rule;
-        landing!.IsVisible = target != null;
-        picture!.Opacity = target == null ? 0.5 : 0.85;  // paler outside: let go there, it is removed
-        if (group == null)
+        if (place != null)
         {
-            return;
+            place.IsMarked = false;
         }
 
-        Point corner = group.Inside!.TranslatePoint(default, this) ?? default;
-        double y = corner.Y;
-        targetIndex = 0;
-        foreach (Control child in group.Inside!.Children)
+        if (takenIn != null)
         {
-            if (child is RuleBlock && at.Y > corner.Y + child.Bounds.Center.Y)
-            {
-                targetIndex++;
-                y = corner.Y + child.Bounds.Bottom;
-            }
+            takenIn.IsMarked = false;
         }
 
-        Canvas.SetLeft(landing, corner.X);
-        Canvas.SetTop(landing, y - 1);
-    }
-
-    // The deepest group whose surface holds the point; never the dragged block itself.
-    private RuleBlock? GroupAt(RuleBlock group, Point at)
-    {
-        if (group.Inside == null || ReferenceEquals(group, held))
-        {
-            return null;
-        }
-
-        foreach (Control child in group.Inside.Children)
-        {
-            if (child is RuleBlock inner && GroupAt(inner, at) is RuleBlock found)
-            {
-                return found;
-            }
-        }
-
-        // The rule takes the whole width of the board: aiming must be easy.
-        Point corner = group.TranslatePoint(default, this) ?? default;
-        double right = group.IsHat ? Bounds.Width : corner.X + group.Bounds.Width;
-        double bottom = corner.Y + group.Bounds.Height + (group.IsHat ? 10 : 0);
-        return at.X >= corner.X - 4 && at.X <= right && at.Y >= corner.Y && at.Y <= bottom ? group : null;
-    }
-
-    private static int IndexIn(RuleGroup group, VoterRule block)
-    {
-        for (int i = 0; i < group.Blocks.Count; i++)
-        {
-            if (ReferenceEquals(group.Blocks[i], block))
-            {
-                return i;
-            }
-        }
-
-        return -1;
+        place = null;
+        takenIn = null;
     }
 }

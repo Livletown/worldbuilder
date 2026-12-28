@@ -84,7 +84,7 @@ internal sealed class ElectionsChance : ElectionsPage
             new TextField("EventName:" + item.Id, item.Name, text => ChangeEvent(item.Id, "Rename event", now => now with { Name = text })) { Width = 230 },
             Cross("Remove this event", () => Desk.Change("Remove event", now => now with { Events = new List<OpinionEvent>(now.Events).FindAll(one => one.Id != item.Id) }))));
         LeaningCell strength = new LeaningCell("EventStrength:" + item.Id, item.Strength, "People", society.FindParty(item.PartyId)?.Name ?? "the party",
-            value => Desk.Try(now => WithEvent(now, item.Id, one => one with { Strength = value })), value => ChangeEvent(item.Id, "Change event", now => now with { Strength = value }));
+            value => Desk.Try(now => WithEvent(now, item.Id, one => one with { Strength = value })), value => ChangeEvent(item.Id, "Change event", now => now with { Strength = value })) { Width = LeaningCell.UsualWidth };
         content.Children.Add(Line(Word("people like"), party, strength, Word("among"), among));
         return new Border { Classes = { "card" }, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 4), Margin = new Thickness(0, 2), Child = content };
     }

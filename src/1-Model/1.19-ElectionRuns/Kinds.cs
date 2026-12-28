@@ -7,6 +7,11 @@
 //
 // WHY: the people are then a plain list of 12 counts, quick to go through.
 // A trait without values is as if it had one, so it never gets in the way.
+//
+// WITH MANY TRAITS there would be millions of kinds, nearly all empty. The people
+// are then followed instead (FollowedPeople.cs): the list holds rows of people, and
+// a table gives the values of each row, which change with time. Everything that
+// only asks "which value has number 12?" (the votes) does not see the difference.
 
 using System;
 using System.Collections.Generic;
@@ -19,10 +24,11 @@ internal sealed class Kinds
 {
     private readonly int[] sizes;  // how many values each trait has (at least 1)
     private readonly int[] steps;  // how far apart two neighbouring values of the trait are
+    private readonly int[]? followed;  // the values of the rows, [row * traits + trait]; null when every kind has its number
+    private readonly List<int> changed = new List<int>();
+    private readonly bool[] isChanged;
 
-    /// <summary>Numbers the kinds of a society.</summary>
-    /// <param name="traits">Its traits.</param>
-    public Kinds(IReadOnlyList<Trait> traits)
+    private Kinds(IReadOnlyList<Trait> traits, int rows)
     {
         Traits = traits;
         sizes = new int[traits.Count];
@@ -32,17 +38,82 @@ internal sealed class Kinds
         {
             sizes[t] = Math.Max(1, traits[t].Values.Count);
             steps[t] = count;
-            count = checked(count * sizes[t]);
+            count = rows > 0 ? 1 : count * sizes[t];  // the steps are not used for followed people
         }
 
-        Count = count;
+        Count = rows > 0 ? rows : count;
+        followed = rows > 0 ? new int[rows * traits.Count] : null;
+        isChanged = new bool[Count];
+    }
+
+    /// <summary>Numbers the kinds of a society, or draws the people to follow when there are too many kinds.</summary>
+    /// <param name="society">The society.</param>
+    /// <param name="groups">For followed people: how many groups there are at the start; each has its own row if there are rows enough.</param>
+    /// <returns>The kinds; for followed people, with their values at the start.</returns>
+    public static Kinds Of(Society society, long groups = SocietyCheck.MostKinds)
+    {
+        if (SocietyCheck.Kinds(society) <= SocietyCheck.MostKinds)
+        {
+            return new Kinds(society.Traits, 0);
+        }
+
+        // A small country may grow: the rows that are empty at the start are for the children to come.
+        int filled = (int)Math.Clamp(groups, 1, SocietyCheck.MostKinds);
+        Kinds kinds = new Kinds(society.Traits, society.Growth > 0 ? SocietyCheck.MostKinds : filled) { FilledRows = filled };
+        FollowedPeople.Start(kinds, Luck.For(society.Seed, "followed"));
+        kinds.ForgetChanges();
+        return kinds;
     }
 
     /// <summary>The traits.</summary>
     public IReadOnlyList<Trait> Traits { get; }
 
-    /// <summary>How many kinds there are.</summary>
+    /// <summary>How many kinds, or rows of followed people, there are.</summary>
     public int Count { get; }
+
+    /// <summary>For followed people: how many rows, from the first one on, have people at the start.</summary>
+    public int FilledRows { get; private init; }
+
+    /// <summary>True when people are followed row by row, because there are too many kinds.</summary>
+    public bool AreFollowed
+    {
+        get { return followed != null; }
+    }
+
+    /// <summary>The rows whose values have changed since <see cref="ForgetChanges"/>; always empty when every kind has its number.</summary>
+    public IReadOnlyList<int> Changed
+    {
+        get { return changed; }
+    }
+
+    /// <summary>Gives another value to a row of followed people.</summary>
+    /// <param name="row">The row.</param>
+    /// <param name="trait">The place of the trait.</param>
+    /// <param name="value">The place of the value.</param>
+    public void SetValue(int row, int trait, int value)
+    {
+        int place = (row * Traits.Count) + trait;
+        if (followed![place] != value)
+        {
+            followed[place] = value;
+            if (!isChanged[row])
+            {
+                isChanged[row] = true;
+                changed.Add(row);
+            }
+        }
+    }
+
+    /// <summary>Empties <see cref="Changed"/>: what depended on the values has been worked out again.</summary>
+    public void ForgetChanges()
+    {
+        foreach (int row in changed)
+        {
+            isChanged[row] = false;
+        }
+
+        changed.Clear();
+    }
 
     /// <summary>The place of a trait in the list.</summary>
     /// <param name="traitId">The trait's ID.</param>
@@ -66,7 +137,7 @@ internal sealed class Kinds
     /// <returns>The value's place.</returns>
     public int ValueOf(int kind, int trait)
     {
-        return kind / steps[trait] % sizes[trait];
+        return followed != null ? followed[(kind * Traits.Count) + trait] : kind / steps[trait] % sizes[trait];
     }
 
     /// <summary>The same people with another value for one trait.</summary>
@@ -97,10 +168,18 @@ internal sealed class Kinds
         bool[] fits = new bool[Count];
         for (int kind = 0; kind < Count; kind++)
         {
-            int asked = kind;  // a copy for the function below
-            fits[kind] = rule.Fits(traitId => ValueIdOf(asked, traitId)) ?? true;
+            fits[kind] = Fits(rule, kind);
         }
 
         return fits;
+    }
+
+    /// <summary>Whether a rule is true for one kind.</summary>
+    /// <param name="rule">The rule.</param>
+    /// <param name="kind">The kind.</param>
+    /// <returns>True when it is, or when the rule asks nothing.</returns>
+    public bool Fits(RuleGroup rule, int kind)
+    {
+        return rule.Fits(traitId => ValueIdOf(kind, traitId)) ?? true;
     }
 }

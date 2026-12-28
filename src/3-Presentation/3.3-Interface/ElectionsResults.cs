@@ -14,6 +14,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Worldbuilder.Model.ElectionRuns;
 using Worldbuilder.Model.Elections;
 using Worldbuilder.Presentation.Look;
@@ -29,6 +30,12 @@ internal sealed class ElectionsResults : UserControl
     private readonly CheckBox pollsBox = new CheckBox { Name = "PollsBox", Content = "Published polls", IsChecked = true };
     private readonly ElectionChart chart = new ElectionChart();
     private readonly ContentControl result = new ContentControl();
+    private readonly Border working = new Border
+    {
+        Name = "Working", IsVisible = false, IsHitTestVisible = false, Padding = new Thickness(10, 4), CornerRadius = new CornerRadius(4), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+        Child = new TextBlock { Text = "Working out the elections..." },
+    };
+
     private readonly TextBlock problem = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12), IsVisible = false };
     private readonly Button before = new Button { Content = UiIcon.Small("Previous") };
     private readonly Button after = new Button { Content = UiIcon.Small("Next") };
@@ -37,6 +44,7 @@ internal sealed class ElectionsResults : UserControl
     private string? electionId;
     private double year = double.NaN;  // the year of the election shown: it is found again after a change
     private List<string> views = new List<string>();
+    private string? votesBy;  // the trait chosen in "who voted what"
     private bool filling;
 
     /// <summary>Creates the results, empty until the first history.</summary>
@@ -45,8 +53,18 @@ internal sealed class ElectionsResults : UserControl
     {
         this.desk = desk;
         Content = MakeContent();
-        desk.HistoryChanged += (sender, e) => ShowAll();
-        desk.Opened += (sender, e) => year = double.NaN;
+        desk.HistoryChanged += (sender, e) =>
+        {
+            working.IsVisible = false;
+            ShowAll();
+        };
+        desk.RunBegan += (sender, e) => DispatcherTimer.RunOnce(() => working.IsVisible = !desk.Run.IsCompleted, TimeSpan.FromSeconds(0.6));  // a short run says nothing: it would only blink
+        UiColours.Paint(working, Border.BackgroundProperty, UiColours.CardBrush);
+        desk.Opened += (sender, e) =>
+        {
+            year = double.NaN;
+            votesBy = null;
+        };
         viewBox.SelectionChanged += (sender, e) => ShowUnlessFilling();
         pollsBox.IsCheckedChanged += (sender, e) => ShowUnlessFilling();
         chart.ElectionClicked += (sender, cycle) => ShowElectionAt(cycle);
@@ -119,13 +137,16 @@ internal sealed class ElectionsResults : UserControl
         line.Children.Add(onMap);
         line.Children.Add(steps);
 
-        Grid content = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,1.05*,Auto,*") };
+        Grid content = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,0.85*,Auto,*") };
         Control[] rows = { top, problem, chart, line, new ScrollViewer { Content = result } };
         for (int i = 0; i < rows.Length; i++)
         {
             Grid.SetRow(rows[i], i);
             content.Children.Add(rows[i]);
         }
+
+        Grid.SetRow(working, 2);  // over the chart
+        content.Children.Add(working);
 
         return content;
     }
@@ -194,7 +215,7 @@ internal sealed class ElectionsResults : UserControl
         before.IsEnabled = index > 0;
         after.IsEnabled = index < track.Outcomes.Count - 1;
         title.Text = history.Society.FindElection(track.ElectionId)!.Name + ", " + NumberField.Write(track.Outcomes[index].Year);
-        result.Content = new OutcomeView(history, track, index);
+        result.Content = new OutcomeView(history, track, index, votesBy, trait => votesBy = trait);
     }
 
     /// <summary>Opens the panel "Put on the map" for the election shown.</summary>

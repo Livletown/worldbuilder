@@ -9,7 +9,7 @@
 // undo what the box has just saved.
 //
 // WHY THE HISTORY IS WORKED OUT BESIDE THE APP (Task.Run): most take some
-// hundredths of a second, but the largest a few seconds. A society never changes
+// hundredths of a second, but the largest (twenty traits, 400 cycles) about 20 seconds. A society never changes
 // in place, so reading it there is safe. A run no longer wanted is stopped.
 
 using System;
@@ -42,6 +42,9 @@ internal sealed class ElectionDesk
 
     /// <summary>Raised when another country is opened.</summary>
     public event EventHandler? Opened;
+
+    /// <summary>Raised when a run begins.</summary>
+    public event EventHandler? RunBegan;
 
     /// <summary>Raised when a new history, or the reason why there is none, is there to be shown.</summary>
     public event EventHandler? HistoryChanged;
@@ -206,6 +209,7 @@ internal sealed class ElectionDesk
         running?.Cancel();
         running = new CancellationTokenSource();
         Run = RunAsync(toRun, running.Token);
+        RunBegan?.Invoke(this, EventArgs.Empty);
     }
 
     private async Task RunAsync(Society? society, CancellationToken stop)

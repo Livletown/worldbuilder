@@ -3,7 +3,13 @@
 // WHAT: the page "Parties" of the Elections window: one table. A column for each
 // party and one for the wish to vote; a line for everybody and one for each
 // value of each trait. Each box says how much those people like that party
-// (LeaningCell.cs). A click on a party's name shows its settings under the table.
+// (LeaningCell.cs). A click on a party's name shows its settings under the table
+// (ElectionsPartiesOne.cs).
+//
+// WITH MANY TRAITS (fifteen, with sixty values) the table would be endless: each
+// trait then folds into one line that still shows where its values stand
+// (LeaningMarks.cs), a search box finds a value by a few letters, and the names of
+// the parties stay in view. With many parties the columns get narrower.
 //
 // WHY ONE TABLE: it answers "who votes for whom" in one look, by lines (what do
 // workers think?) and by columns (who supports the Greens?).
@@ -20,9 +26,15 @@ using Worldbuilder.Presentation.Look;
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The parties of a country (see the file header).</summary>
-internal sealed class ElectionsParties : ElectionsPage
+internal sealed partial class ElectionsParties : ElectionsPage
 {
-    private const double RowHeight = 28;
+    private const double NameWidth = 134;     // the first column
+    private const int ShortTable = 18;        // up to that many values, the table begins unfolded and needs no search box
+    private const int WideColumns = 5;        // up to that many parties, their names are written from left to right
+    private readonly Dictionary<string, bool> folds = new Dictionary<string, bool>(StringComparer.Ordinal);  // what the user folded (true) or unfolded
+    private readonly TextBox find = new TextBox { Name = "FindTrait", PlaceholderText = "Find", Width = 110, MinHeight = 26, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Button foldAll = new Button { Name = "FoldAll", VerticalAlignment = VerticalAlignment.Center };
+    private readonly List<Action<NumberTable>> followers = new List<Action<NumberTable>>();  // each shows again one box, or the marks of one folded trait
     private string? openParty;  // the party whose settings are shown under the table
 
     /// <summary>Creates the page.</summary>
@@ -30,44 +42,69 @@ internal sealed class ElectionsParties : ElectionsPage
     public ElectionsParties(ElectionDesk desk)
         : base(desk)
     {
+        find.TextChanged += (sender, e) => MakeAgain();
+        foldAll.Click += (sender, e) => FoldOrUnfoldAll();
+        Control heading = Heading("Who likes which party", "Click or drag in a box: to the right, these people like the party; to the left, they do not. The arrow keys work too.\n\n"
+            + "What a person feels is the sum of the lines they belong to: a young worker has the line Everybody, the line Young and the line Workers. "
+            + "The first line is how popular a party is with everybody.\n\nA folded trait shows a small mark for each of its values: green at the right for those who like the party, red at the left for those who do not. Click on it to unfold it.\n\n"
+            + "The column Go and vote says who takes part more often than others.\n\nClick on a party's name to change its name, its colour, its years or its place. The parties sit in parliament in this order, from left to right.");
+        StackPanel right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        right.Children.Add(find);
+        right.Children.Add(foldAll);
+        DockPanel.SetDock(right, Dock.Right);
+        DockPanel line = new DockPanel { Margin = new Thickness(2, 6, 14, 0) };
+        line.Children.Add(right);
+        line.Children.Add(heading);
+        Tools.Content = line;
+    }
+
+    /// <summary>Shows the country as it is now. A leaning only changes its box: a table of 1,000 boxes is long to make again.</summary>
+    public override void Refresh()
+    {
+        base.Refresh();
+        if (Desk.Society is Society society)
+        {
+            followers.ForEach(show => show(society.Leanings));
+        }
+    }
+
+    /// <summary>The page is made again when anything but the leanings has changed.</summary>
+    /// <returns>The country without its leanings.</returns>
+    protected override object? MadeFrom()
+    {
+        return Desk.Society is Society society ? society with { Leanings = NumberTable.Empty } : null;
     }
 
     /// <inheritdoc/>
     protected override Control Make(Society society)
     {
-        StackPanel page = new StackPanel { Spacing = 6 };
-        page.Children.Add(Heading("Who likes which party", "Click or drag in a box: to the right, these people like the party; to the left, they do not. The arrow keys work too.\n\n"
-            + "What a person feels is the sum of the lines they belong to: a young worker has the line Everybody, the line Young and the line Workers. "
-            + "The first line is how popular a party is with everybody.\n\nThe column Go and vote says who takes part more often than others."));
-        page.Children.Add(Wide(Table(society)));
-        int open = new List<Party>(society.Parties).FindIndex(one => one.Id == openParty);
-        if (open >= 0)
+        followers.Clear();
+        bool isLong = Values(society) > ShortTable;
+        find.IsVisible = isLong;
+        foldAll.Content = IsAnyOpen(society) ? "Fold all" : "Unfold all";
+        LeastWidth = NameWidth + ((society.Parties.Count + 1) * (LeaningCell.LeastWidth + 2)) + 40;
+
+        Grid table = Columns(society);
+        string letters = isLong ? (find.Text ?? "").Trim() : "";
+        foldAll.IsVisible = isLong && letters.Length == 0;  // while searching, all that is found is unfolded
+        if (letters.Length == 0)
         {
-            page.Children.Add(PartySettings(society, open));
+            AddLine(table, society, "Everybody", "Everybody", "", false);
         }
 
-        page.Children.Add(Push("+ Add a party", AddParty));
-        page.Children.Add(Remark("Click on a party's name to change its name, its colour or its years. The parties sit in parliament in this order, from left to right."));
-        return page;
-    }
-
-    private Control Table(Society society)
-    {
-        Grid table = new Grid { HorizontalAlignment = HorizontalAlignment.Left };
-        table.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-        AddRow(table);
-        for (int p = 0; p <= society.Parties.Count; p++)
-        {
-            table.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-            Put(table, p < society.Parties.Count ? PartyName(society, p) : VoteName(), 0, p + 1);
-        }
-
-        AddLine(table, society, "Everybody", "Everybody", "", false);
         foreach (Trait trait in society.Traits)
         {
-            AddRow(table);
-            Put(table, new TextBlock { Text = trait.Name, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 6, 0, 2) }, table.RowDefinitions.Count - 1, 0);
-            foreach (TraitValue value in trait.Values)
+            // Searching shows the values with these letters, or all those of a trait with these letters.
+            bool isNamed = letters.Length == 0 || Has(trait.Name, letters);
+            List<TraitValue> values = new List<TraitValue>(trait.Values).FindAll(value => isNamed || Has(value.Name, letters));
+            if (values.Count == 0 && !isNamed)
+            {
+                continue;
+            }
+
+            bool open = letters.Length > 0 || IsOpen(society, trait);
+            AddTraitLine(table, society, trait, open);
+            foreach (TraitValue value in open ? values : new List<TraitValue>())
             {
                 AddLine(table, society, value.Name, trait.Name + " " + value.Name, value.Id, true);
             }
@@ -76,9 +113,131 @@ internal sealed class ElectionsParties : ElectionsPage
         return table;
     }
 
+    /// <summary>The names of the parties stay over the table, however far one scrolls.</summary>
+    /// <param name="society">The country.</param>
+    /// <returns>The heads of the columns.</returns>
+    protected override Control MakeTop(Society society)
+    {
+        Grid heads = Columns(society);
+        AddRow(heads);
+        Button add = Push("+ Add a party", AddParty);
+        add.VerticalAlignment = VerticalAlignment.Bottom;
+        add.Margin = new Thickness(0, 0, 0, 4);
+        Put(heads, add, 0, 0);
+        bool isUpright = society.Parties.Count > WideColumns;
+        for (int p = 0; p < society.Parties.Count; p++)
+        {
+            Put(heads, PartyName(society.Parties[p], isUpright), 0, p + 1);
+        }
+
+        Control vote = ColumnWords("Go and vote", isUpright);
+        vote.VerticalAlignment = VerticalAlignment.Bottom;
+        vote.Margin = new Thickness(isUpright ? 10 : 0, 0, 0, 12);
+        Put(heads, vote, 0, society.Parties.Count + 1);
+        return heads;
+    }
+
+    /// <summary>The settings of the party clicked, always in view under the table.</summary>
+    /// <param name="society">The country.</param>
+    /// <returns>The settings; null when no party is open.</returns>
+    protected override Control? MakeBottom(Society society)
+    {
+        int open = new List<Party>(society.Parties).FindIndex(one => one.Id == openParty);
+        return open < 0 ? null : PartySettings(society, open);
+    }
+
+    private static bool Has(string name, string letters)
+    {
+        return name.Contains(letters, StringComparison.CurrentCultureIgnoreCase);
+    }
+
+    private static int Values(Society society)
+    {
+        int count = 0;
+        foreach (Trait trait in society.Traits)
+        {
+            count += trait.Values.Count;
+        }
+
+        return count;
+    }
+
+    private bool IsOpen(Society society, Trait trait)
+    {
+        return folds.TryGetValue(trait.Id, out bool isFolded) ? !isFolded : Values(society) <= ShortTable;
+    }
+
+    private bool IsAnyOpen(Society society)
+    {
+        return new List<Trait>(society.Traits).Exists(trait => IsOpen(society, trait));
+    }
+
+    private void FoldOrUnfoldAll()
+    {
+        if (Desk.Society is Society society)
+        {
+            bool fold = IsAnyOpen(society);
+            foreach (Trait trait in society.Traits)
+            {
+                folds[trait.Id] = fold;
+            }
+
+            MakeAgain();
+        }
+    }
+
+    // The columns: the names, one for each party, and "go and vote". The heads and the table have the same, so they stay one under the other.
+    private static Grid Columns(Society society)
+    {
+        Grid table = new Grid();
+        table.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(NameWidth)));
+        for (int p = 0; p <= society.Parties.Count; p++)
+        {
+            table.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star) { MinWidth = LeaningCell.LeastWidth + 2, MaxWidth = LeaningCell.UsualWidth + 4 });
+        }
+
+        return table;
+    }
+
     private static void AddRow(Grid table)
     {
-        table.RowDefinitions.Add(new RowDefinition(GridLength.Auto) { MinHeight = RowHeight });
+        table.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+    }
+
+    // A trait: a click folds or unfolds it; folded, it shows where its values stand for each party.
+    private void AddTraitLine(Grid table, Society society, Trait trait, bool open)
+    {
+        AddRow(table);
+        int row = table.RowDefinitions.Count - 1;
+        StackPanel words = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
+        words.Children.Add(FoldArrow(open));
+        words.Children.Add(new TextBlock { Text = trait.Name, FontWeight = FontWeight.SemiBold, MaxWidth = NameWidth - 24, TextTrimming = TextTrimming.CharacterEllipsis });
+        Button name = new Button { Name = "Fold:" + trait.Id, Content = words, Classes = { "icon" }, Padding = new Thickness(0, 2), Margin = new Thickness(0, open ? 3 : 0, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
+        name.Click += (sender, e) => Toggle(trait.Id, open);
+        Put(table, name, row, 0);
+        for (int p = 0; p <= society.Parties.Count && !open; p++)
+        {
+            string party = p < society.Parties.Count ? society.Parties[p].Id : Society.TurnoutKey;
+            LeaningMarks marks = new LeaningMarks(trait.Values) { Margin = CellMargin(p == society.Parties.Count) };
+            followers.Add(leanings => marks.Show(value => leanings.Of(NumberTable.Key(party, value.Id))));
+            followers[^1](society.Leanings);
+            marks.PointerPressed += (sender, e) => Toggle(trait.Id, open);
+            Put(table, marks, row, p + 1);
+        }
+    }
+
+    private void Toggle(string traitId, bool isOpen)
+    {
+        if ((find.Text ?? "").Length > 0)
+        {
+            // A click on a trait found: the search is over, and this trait is shown whole.
+            folds[traitId] = false;
+            find.Text = "";  // this makes the page again
+            return;
+        }
+
+        folds[traitId] = isOpen;
+        MakeAgain();
     }
 
     private void AddLine(Grid table, Society society, string shown, string who, string valueId, bool indented)
@@ -87,9 +246,10 @@ internal sealed class ElectionsParties : ElectionsPage
         int row = table.RowDefinitions.Count - 1;
         TextBlock name = new TextBlock
         {
-            Text = shown, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(indented ? 10 : 0, 0, 10, 0), MaxWidth = 130,
+            Text = shown, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(indented ? 16 : 0, 0, 6, 0),
             TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = indented ? FontWeight.Normal : FontWeight.SemiBold,
         };
+        ToolTip.SetTip(name, shown);
         Put(table, name, row, 0);
         for (int p = 0; p <= society.Parties.Count; p++)
         {
@@ -99,10 +259,17 @@ internal sealed class ElectionsParties : ElectionsPage
                 value => Desk.Try(now => now with { Leanings = now.Leanings.With(key, value) }),
                 value => Desk.Change(party == null ? "Change who goes and votes" : "Change who likes " + party.Name, now => now with { Leanings = now.Leanings.With(key, value) }))
             {
-                Margin = new Thickness(party == null ? 12 : 2, 1, 2, 1),
+                Margin = CellMargin(party == null),
             };
+            followers.Add(leanings => cell.Follow(leanings.Of(key)));
             Put(table, cell, row, p + 1);
         }
+    }
+
+    // "Go and vote" is no party: it stands a little apart.
+    private static Thickness CellMargin(bool isVote)
+    {
+        return new Thickness(isVote ? 5 : 1, 1, 1, 1);
     }
 
     private static void Put(Grid table, Control control, int row, int column)
@@ -112,19 +279,33 @@ internal sealed class ElectionsParties : ElectionsPage
         table.Children.Add(control);
     }
 
-    private static Control VoteName()
+    // The words over a column: upright when the columns are narrow.
+    private static Control ColumnWords(string words, bool isUpright)
     {
-        return new TextBlock { Text = "Go and vote", FontWeight = FontWeight.SemiBold, Width = LeaningCell.UsualWidth, TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(12, 0, 0, 2), VerticalAlignment = VerticalAlignment.Bottom, TextAlignment = TextAlignment.Center };
+        TextBlock text = new TextBlock { Text = words, FontSize = isUpright ? 12.5 : 12, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+        if (!isUpright)
+        {
+            text.TextWrapping = TextWrapping.Wrap;
+            text.MaxLines = 2;
+            text.TextAlignment = TextAlignment.Center;
+            return text;
+        }
+
+        text.MaxWidth = 104;
+        return new LayoutTransformControl { Child = text, LayoutTransform = new RotateTransform(-90), HorizontalAlignment = HorizontalAlignment.Center };
     }
 
-    // The head of a column: the party's colour and name; a click opens its settings.
-    private Control PartyName(Society society, int index)
+    // The head of a column: the party's name and colour; a click opens its settings.
+    private Button PartyName(Party party, bool isUpright)
     {
-        Party party = society.Parties[index];
-        StackPanel content = new StackPanel { Spacing = 3, Width = LeaningCell.UsualWidth };
-        content.Children.Add(new Border { Height = 5, CornerRadius = new CornerRadius(2), Background = ColourButton.BrushOf(party.Colour) });
-        content.Children.Add(new TextBlock { Text = party.Name, FontSize = 11.5, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, TextAlignment = TextAlignment.Center });
-        Button button = new Button { Name = "Party:" + party.Id, Content = content, Classes = { "icon" }, Padding = new Thickness(2), VerticalAlignment = VerticalAlignment.Bottom };
+        StackPanel content = new StackPanel { Spacing = 3 };
+        content.Children.Add(ColumnWords(party.Name, isUpright));
+        content.Children.Add(new Border { Height = 6, CornerRadius = new CornerRadius(2), Background = ColourButton.BrushOf(party.Colour) });
+        Button button = new Button
+        {
+            Name = "Party:" + party.Id, Content = content, Classes = { "icon" }, Padding = new Thickness(1, 2), VerticalAlignment = VerticalAlignment.Bottom,
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        };
         ToolTip.SetTip(button, party.Name + ": click to change it");
         button.Click += (sender, e) =>
         {
@@ -132,76 +313,5 @@ internal sealed class ElectionsParties : ElectionsPage
             MakeAgain();
         };
         return button;
-    }
-
-    private Control PartySettings(Society society, int index)
-    {
-        Party party = society.Parties[index];
-        StackPanel settings = new StackPanel { Spacing = 4 };
-        settings.Children.Add(Line(
-            new ColourButton(party.Colour, party.Name, colour => Desk.ChangeParty(party.Id, "Change party colour", now => now with { Colour = colour })),
-            new TextField("PartyName", party.Name, text => Desk.ChangeParty(party.Id, "Rename party", now => now with { Name = text })) { Width = 180 }));
-        settings.Children.Add(YearLine(party, "Founded in", "PartyFrom", party.From, society.Start, (now, year) => now with { From = year }));
-        settings.Children.Add(YearLine(party, "Dissolved in", "PartyUntil", party.Until, society.End, (now, year) => now with { Until = year }));
-
-        Button left = UiIcon.ButtonWith("Previous", "Move to the left");
-        left.Click += (sender, e) => Move(party.Id, -1);
-        left.IsEnabled = index > 0;
-        Button right = UiIcon.ButtonWith("Next", "Move to the right");
-        right.Click += (sender, e) => Move(party.Id, 1);
-        right.IsEnabled = index < society.Parties.Count - 1;
-        settings.Children.Add(Line(left, right, Push("Remove", () => Desk.Change("Remove party", now => SocietyEditing.WithoutParty(now, party.Id)))));
-        return new Border { Classes = { "card" }, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(8), Child = settings };
-    }
-
-    // "[x] Founded in [1950]": without the tick, the party is there from the start (or to the end).
-    private WrapPanel YearLine(Party party, string words, string name, double? year, double usual, Func<Party, double?, Party> with)
-    {
-        CheckBox tick = new CheckBox { Content = words, IsChecked = year != null, Width = 120 };
-        NumberField box = new NumberField(name, year ?? usual, -1e6, 1e6, value => Desk.ChangeParty(party.Id, "Change party years", now => with(now, value))) { IsEnabled = year != null };
-        tick.IsCheckedChanged += (sender, e) => Desk.ChangeParty(party.Id, "Change party years", now => with(now, tick.IsChecked == true ? usual : null));
-        return Line(tick, box);
-    }
-
-    private void Move(string partyId, int by)
-    {
-        Desk.Change("Move party", now =>
-        {
-            List<Party> parties = new List<Party>(now.Parties);
-            int from = parties.FindIndex(one => one.Id == partyId);
-            if (from < 0 || from + by < 0 || from + by >= parties.Count)
-            {
-                return now;
-            }
-
-            (parties[from], parties[from + by]) = (parties[from + by], parties[from]);
-            return now with { Parties = parties };
-        });
-    }
-
-    private void AddParty()
-    {
-        Desk.Change("Add party", now =>
-        {
-            string name = ElectionsPeople.FreeName("New party", new List<Party>(now.Parties).ConvertAll(one => one.Name));
-            Party party = new Party(SocietyBook.NewId("pa"), name) { Colour = FreeColour(now) };
-            openParty = party.Id;
-            return SocietyEditing.WithParty(now, party);
-        });
-    }
-
-    // The first usual colour no party has yet.
-    private static Model.Attributes.MapColour FreeColour(Society society)
-    {
-        List<Party> parties = new List<Party>(society.Parties);
-        for (int i = 0; i < ElectionColours.Count; i++)
-        {
-            if (!parties.Exists(one => one.Colour == ElectionColours.At(i)))
-            {
-                return ElectionColours.At(i);
-            }
-        }
-
-        return ElectionColours.At(society.Parties.Count);
     }
 }

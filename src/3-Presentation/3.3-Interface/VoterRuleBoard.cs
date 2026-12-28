@@ -1,12 +1,18 @@
 // VoterRuleBoard.cs (subset 3.3 Interface)
 //
-// WHAT: who can vote, built from blocks like a Scratch program (the project
-// owner's wish): at the top the pieces to take, under them the rule, then the
-// rule in words and the share of the people it lets vote.
-//   - a piece is dragged into the rule, or clicked: it then goes at its end;
+// WHAT: who can vote, built from blocks as in Scratch (the project owner's wish):
+// one line of pieces to take, the rule under it, then the rule in words and the
+// share of the people it lets vote.
+//   - a piece is dragged into the rule, or clicked: it then fills the first empty
+//     place, or goes at the end;
 //   - a block of the rule is dragged elsewhere, or out of it to remove it;
-//   - a click on a value chooses it; "is" becomes "is not" by a click.
-// The dragging itself is in VoterRuleBoardDrag.cs, the look in RuleBlock.cs.
+//   - the round fields of a question choose its trait and its values from a list
+//     (PickList.cs); "and", "or", "not" are changed by a click on the word.
+// The dragging itself is in VoterRuleBoardDrag.cs, the look in RuleHexagon.cs and
+// RuleStack.cs.
+//
+// WHY THE VALUES ARE IN A LIST and not on the block: a trait may have twenty of
+// them, and there may be fifteen traits. A question always takes one short line.
 //
 // The rule never changes in place: each act makes a new one (subset 1.18) and
 // gives it to the page, which saves it as one undo step and shows it again.
@@ -16,11 +22,11 @@ using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Worldbuilder.Model.ElectionRuns;
 using Worldbuilder.Model.Elections;
 using Worldbuilder.Presentation.Look;
@@ -30,59 +36,59 @@ namespace Worldbuilder.Presentation.Interface;
 /// <summary>The blocks of who can vote (see the file header).</summary>
 internal sealed partial class VoterRuleBoard : Panel
 {
-    // In the order of RuleGroupKind.
-    private static readonly string[] GroupWords = { "all of these are true", "at least one of these is true", "none of these is true" };
-    private static readonly string[] PieceWords = { "All of...", "At least one of...", "None of..." };
-
     private readonly ElectionDesk desk;
     private readonly Society society;
     private readonly RuleGroup rule;
-    private readonly Action<RuleGroup> set;
-    private readonly WrapPanel pieces = new WrapPanel { Orientation = Orientation.Horizontal };
-    private readonly RuleBlock hat;
+    private readonly Action<RuleGroup, VoterRule?> set;
+    private readonly WrapPanel pieces = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 6, LineSpacing = 4 };
+    private readonly RuleStack stack;
     private readonly Canvas over = new Canvas { IsHitTestVisible = false };  // the block being dragged is drawn here
 
     /// <summary>Creates the board.</summary>
     /// <param name="desk">What the parts of the window share.</param>
     /// <param name="society">The country whose traits the blocks ask about.</param>
     /// <param name="rule">The rule.</param>
-    /// <param name="set">Called with the new rule after each act.</param>
-    public VoterRuleBoard(ElectionDesk desk, Society society, RuleGroup rule, Action<RuleGroup> set)
+    /// <param name="justAdded">The question just put in, whose list of values opens at once; null for none.</param>
+    /// <param name="set">Called with the new rule after each act, and with the question just put in, if any.</param>
+    public VoterRuleBoard(ElectionDesk desk, Society society, RuleGroup rule, VoterRule? justAdded, Action<RuleGroup, VoterRule?> set)
     {
         this.desk = desk;
         this.society = society;
         this.rule = rule;
         this.set = set;
         Background = Brushes.Transparent;  // so that the whole board feels the mouse
-        foreach (Trait trait in society.Traits)
-        {
-            pieces.Children.Add(Piece(new RuleIs(trait.Id, Array.Empty<string>()), trait.Name + " is..."));
-        }
-
-        for (int kind = 0; kind < PieceWords.Length; kind++)
-        {
-            pieces.Children.Add(Piece(new RuleGroup((RuleGroupKind)kind, new List<VoterRule>()), PieceWords[kind]));
-        }
-
-        hat = MakeGroup(rule, true);
+        FillPieces(FirstTraitNotAsked());
+        stack = new RuleStack("People can vote if", Whole());
         StackPanel content = new StackPanel { Spacing = 6 };
         content.Children.Add(pieces);
-        content.Children.Add(hat);
+        content.Children.Add(stack);
         content.Children.Add(InWords());
         Children.Add(content);
         Children.Add(over);
+        if (justAdded is RuleIs question)
+        {
+            bool wasOpened = false;  // the board comes back each time its page is shown again; the list only opens once
+            AttachedToVisualTree += (sender, e) =>
+            {
+                if (!wasOpened)
+                {
+                    wasOpened = true;
+                    Dispatcher.UIThread.Post(() => OpenValues(question), DispatcherPriority.Background);
+                }
+            };
+        }
     }
 
-    /// <summary>The pieces to take, in their order (for tests).</summary>
+    /// <summary>The pieces to take, in their order: the question, and, or, not (for tests).</summary>
     internal WrapPanel Pieces
     {
         get { return pieces; }
     }
 
-    /// <summary>The outermost block (for tests).</summary>
-    internal RuleBlock Hat
+    /// <summary>The block that holds the rule (for tests).</summary>
+    internal RuleStack Stack
     {
-        get { return hat; }
+        get { return stack; }
     }
 
     // The rule as a sentence, and a bar of who can vote.
@@ -106,119 +112,117 @@ internal sealed partial class VoterRuleBoard : Panel
         return words;
     }
 
-    // One piece to take. It is a button, so the keyboard can use it too.
-    private Button Piece(VoterRule block, string words)
+    // The pieces: a question about the trait chosen, then and, or, not with their empty places.
+    private void FillPieces(Trait? asked)
     {
-        TextBlock text = new TextBlock { Text = words, FontSize = 12 };
-        RuleBlock look = new RuleBlock(block, text, null) { IsPiece = block is RuleGroup };
-        Button button = new Button { Content = look, Classes = { "icon" }, Padding = new Thickness(1), Margin = new Thickness(0, 0, 4, 4), Cursor = new Cursor(StandardCursorType.Hand) };
-        AutomationProperties.SetName(button, "Add the block " + words);
-        ToolTip.SetTip(button, "Drag it into the rule, or click to add it at the end");
-        button.Click += (sender, e) => PutIn(block, rule, rule.Blocks.Count);
-        button.AddHandler(PointerPressedEvent, (sender, e) => Press(look, e), RoutingStrategies.Tunnel);
-        return button;
-    }
-
-    private RuleBlock MakeBlock(VoterRule block)
-    {
-        RuleBlock made = block is RuleGroup group ? MakeGroup(group, false) : MakeQuestion((RuleIs)block);
-        made.Cursor = new Cursor(StandardCursorType.SizeAll);
-        made.PointerPressed += (sender, e) => Press(made, e);
-        return made;
-    }
-
-    private RuleBlock MakeGroup(RuleGroup group, bool isHat)
-    {
-        ComboBox kinds = new ComboBox { ItemsSource = GroupWords, SelectedIndex = (int)group.Kind, MinHeight = 24, Padding = new Thickness(8, 2), Background = UiColours.LightFill, Foreground = UiColours.DarkInk, Cursor = Cursor.Default };
-        kinds.SelectionChanged += (sender, e) => set(VoterRuleEditing.Replace(rule, group, new RuleGroup((RuleGroupKind)Math.Max(0, kinds.SelectedIndex), group.Blocks)));
-        StackPanel head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        head.Children.Add(new TextBlock { Text = isHat ? "People can vote when" : "when", VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeight.SemiBold });
-        head.Children.Add(kinds);
-        if (!isHat)
+        pieces.Children.Clear();
+        if (asked != null)
         {
-            head.Children.Add(RemoveButton(group));
+            RuleIs question = new RuleIs(asked.Id, Array.Empty<string>());
+            RuleHexagon look = new RuleHexagon(question);
+            look.Children.Add(Field(asked.Name, "Ask about another trait", field => PickTrait(field, id => FillPieces(society.FindTrait(id)))));
+            look.Children.Add(Text("is..."));
+            pieces.Children.Add(Piece(question, look, "a question about " + asked.Name));
         }
 
-        StackPanel inside = new StackPanel();
+        foreach (RuleGroupKind kind in new[] { RuleGroupKind.All, RuleGroupKind.Any, RuleGroupKind.None })
+        {
+            RuleGroup group = new RuleGroup(kind, new List<VoterRule>());
+            RuleHexagon look = new RuleHexagon(group);
+            if (kind != RuleGroupKind.None)
+            {
+                look.Children.Add(new RuleSlot(group, 24));
+            }
+
+            look.Children.Add(Text(WordOf(kind, 0, 1)));
+            look.Children.Add(new RuleSlot(group, 24));
+            pieces.Children.Add(Piece(group, look, WordOf(kind, 0, 1)));
+        }
+    }
+
+    // A question about something new is the likeliest next one.
+    private Trait? FirstTraitNotAsked()
+    {
+        foreach (Trait trait in society.Traits)
+        {
+            if (!Asks(rule, trait.Id))
+            {
+                return trait;
+            }
+        }
+
+        return society.Traits.Count > 0 ? society.Traits[0] : null;
+    }
+
+    private static bool Asks(RuleGroup group, string traitId)
+    {
         foreach (VoterRule block in group.Blocks)
         {
-            inside.Children.Add(MakeBlock(block));
+            if ((block is RuleIs question && question.TraitId == traitId) || (block is RuleGroup inside && Asks(inside, traitId)))
+            {
+                return true;
+            }
         }
 
-        if (group.Blocks.Count == 0)
-        {
-            inside.Children.Add(new TextBlock { Text = isHat ? "Everybody can vote. Drop a block here to choose who." : "Drop blocks here", FontSize = 12, FontStyle = FontStyle.Italic, Margin = new Thickness(12, 8, 12, 4), IsHitTestVisible = false });
-        }
-
-        return new RuleBlock(group, head, inside) { IsHat = isHat };
+        return false;
     }
 
-    private RuleBlock MakeQuestion(RuleIs question)
+    // One piece to take. It can have the keyboard, and Enter or a click adds it.
+    private Control Piece(VoterRule block, RuleHexagon look, string words)
     {
-        Trait? trait = society.FindTrait(question.TraitId);
-        WrapPanel head = new WrapPanel { Orientation = Orientation.Horizontal, MaxWidth = 340 };
-        head.Children.Add(new TextBlock { Text = trait?.Name ?? "A trait that is gone", FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
-        head.Children.Add(Chip(question.IsNot ? "is not" : "is", true, "Click to turn it into " + (question.IsNot ? "is" : "is not"), () => new RuleIs(question.TraitId, question.ValueIds, !question.IsNot), question));
-        foreach (TraitValue value in trait?.Values ?? new List<TraitValue>())
+        Border piece = new Border { Child = look, Focusable = true, CornerRadius = new CornerRadius(4), Padding = new Thickness(1), Cursor = new Cursor(StandardCursorType.Hand) };
+        AutomationProperties.SetName(piece, "Add " + words);
+        ToolTip.SetTip(piece, "Drag it into the rule, or click to add it");
+        piece.PointerPressed += (sender, e) => Press(look, e);
+        piece.KeyDown += (sender, e) =>
         {
-            bool chosen = new List<string>(question.ValueIds).Contains(value.Id);
-            head.Children.Add(Chip(value.Name, chosen, chosen ? "Click to leave it out" : "Click to choose it", () => WithValue(question, value.Id, !chosen), question));
-        }
-
-        DockPanel whole = new DockPanel();
-        Button cross = RemoveButton(question);
-        cross.VerticalAlignment = VerticalAlignment.Top;
-        DockPanel.SetDock(cross, Dock.Right);
-        whole.Children.Add(cross);
-        whole.Children.Add(head);
-        return new RuleBlock(question, whole, null);
-    }
-
-    private static RuleIs WithValue(RuleIs question, string valueId, bool chosen)
-    {
-        List<string> values = new List<string>(question.ValueIds);
-        values.Remove(valueId);
-        if (chosen)
-        {
-            values.Add(valueId);
-        }
-
-        return new RuleIs(question.TraitId, values, question.IsNot);
-    }
-
-    // A small round button on a block: white when it is chosen, only an outline when it is not.
-    private Button Chip(string words, bool chosen, string tip, Func<VoterRule> change, VoterRule block)
-    {
-        Button chip = new Button
-        {
-            Content = words, Padding = new Thickness(8, 1), MinHeight = 22, FontSize = 12, CornerRadius = new CornerRadius(11), Margin = new Thickness(0, 1, 4, 1),
-            Background = chosen ? UiColours.LightFill : Brushes.Transparent, Foreground = chosen ? UiColours.DarkInk : UiColours.LightInk,
-            BorderBrush = UiColours.LightFill, BorderThickness = new Thickness(1), Cursor = new Cursor(StandardCursorType.Hand),
+            if (e.Key is Key.Enter or Key.Space && ReferenceEquals(e.Source, piece))
+            {
+                e.Handled = true;
+                Add(block);
+            }
         };
-        ToolTip.SetTip(chip, tip);
-        chip.Click += (sender, e) => set(VoterRuleEditing.Replace(rule, block, change()));
-        return chip;
+        return piece;
     }
 
-    private Button RemoveButton(VoterRule block)
+    // A click on a piece: a question fills the first empty place or goes at the end; and, or, not take the whole rule in.
+    private void Add(VoterRule block)
     {
-        Button cross = new Button { Content = UiIcon.Small("Close", 11), Classes = { "icon" }, VerticalAlignment = VerticalAlignment.Center, Foreground = UiColours.LightInk, Padding = new Thickness(4, 0), Cursor = Cursor.Default };
-        AutomationProperties.SetName(cross, "Remove this block");
-        ToolTip.SetTip(cross, "Remove this block");
-        cross.Click += (sender, e) => set(VoterRuleEditing.Without(rule, block));
-        return cross;
+        RuleGroup? incomplete = VoterRuleEditing.FirstIncomplete(rule);
+        if (block is RuleGroup group && incomplete == null)
+        {
+            // The outermost "and" does not show when it holds one block: what one sees is that block.
+            RuleGroup seen = rule.Kind == RuleGroupKind.All && rule.Blocks.Count == 1 && rule.Blocks[0] is RuleGroup only ? only : rule;
+            if (seen.Kind == group.Kind && seen.Blocks.Count > 1)
+            {
+                desk.Say("The whole rule is already joined by \"" + WordOf(group.Kind, 0, 2) + "\": add a question, or drag this block onto one.");
+                return;
+            }
+
+            Save(VoterRuleEditing.Wrap(rule, group.Kind), null);
+            return;
+        }
+
+        RuleGroup into = incomplete ?? rule;
+        PutIn(block, into, into.Blocks.Count);
     }
 
-    // Puts a block in a group; says why when the rule does not change.
+    // Puts a block in a group.
     private void PutIn(VoterRule block, RuleGroup into, int index)
     {
-        RuleGroup changed = VoterRuleEditing.Put(rule, block, into, index);
+        bool isNew = !VoterRuleEditing.Holds(rule, block);
+        Save(VoterRuleEditing.Put(rule, block, into, index), isNew && block is RuleIs ? block : null);
+    }
+
+    // Gives the new rule; says why when it has not changed.
+    private void Save(RuleGroup changed, VoterRule? justAdded)
+    {
         if (ReferenceEquals(changed, rule))
         {
             desk.Say("That block cannot go there: at most " + VoterRuleEditing.MostLevels + " blocks inside one another.");
             return;
         }
 
-        set(changed);
+        set(changed, justAdded);
     }
 }

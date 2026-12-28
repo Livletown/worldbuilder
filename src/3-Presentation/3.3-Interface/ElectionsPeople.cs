@@ -6,7 +6,8 @@
 // (ElectionsPeopleTrait.cs), one trait at a time.
 //
 // WHY ONE AT A TIME: a trait has up to four tables. The page stays short enough
-// to see every trait, whichever one is being changed.
+// to see every trait, whichever one is being changed. For the same reason a folded
+// trait is a thin line, not a card: fifteen of them are seen at once.
 
 using System;
 using System.Collections.Generic;
@@ -48,7 +49,7 @@ internal sealed partial class ElectionsPeople : ElectionsPage
     {
         StackPanel page = new StackPanel { Spacing = 4 };
         page.Children.Add(Heading("The country", "The people are not followed one by one: they are counted in groups, and people of one group do everything together. "
-            + "Smaller groups give a finer history; groups that are too large make everything jump.\n\nA cycle is the time between two looks at the people: "
+            + "Smaller groups give a finer history; groups that are too large make everything jump. With very many traits, at most " + NumberField.Write(SocietyCheck.MostKinds) + " groups are followed, like the people asked in a very large poll: what fewer than one person in a thousand has may then disappear by chance.\n\nA cycle is the time between two looks at the people: "
             + "at each cycle, some of them change, the opinion moves, and polls are published."));
         page.Children.Add(Line(
             new NumberField("People", society.People, 1, MostPeople, value => Desk.Change("Change number of people", now => now with { People = value }), true, 120), Word("people, in groups of"),
@@ -56,25 +57,32 @@ internal sealed partial class ElectionsPeople : ElectionsPage
         page.Children.Add(Line(
             Word("From"), new NumberField("Start", society.Start, -1e6, 1e6, value => Desk.Change("Change first year", now => now with { Start = value })),
             Word("to"), new NumberField("End", society.End, -1e6, 1e6, value => Desk.Change("Change last year", now => now with { End = value })),
-            Word("in cycles of"), new NumberField("CycleYears", society.CycleYears, 0.01, 1000, value => Desk.Change("Change length of cycles", now => now with { CycleYears = value }), false, 50), Word(society.CycleYears == 1 ? "year" : "years")));
-        page.Children.Add(Line(Word("The country grows by"), new NumberField("Growth", society.Growth, -50, 50, value => Desk.Change("Change growth", now => now with { Growth = value }), false, 50), Word("% a year")));
+            Word("in cycles of"), new NumberField("CycleYears", society.CycleYears, 0.01, 1000, value => Desk.Change("Change length of cycles", now => now with { CycleYears = value }), false, 50), Word(society.CycleYears == 1 ? "year," : "years,"),
+            Word("growth"), new NumberField("Growth", society.Growth, -50, 50, value => Desk.Change("Change growth", now => now with { Growth = value }), false, 50), Word("% a year")));
 
-        page.Children.Add(Heading("What makes people different", "Religion, age, work, region, culture, wealth, language, caste, species: anything you want. "
-            + "People who share these traits vote in similar ways (page Parties), and may or may not have the right to vote (page Elections)."));
+        DockPanel title = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
+        Button add = Push("+ Add a trait", AddTrait);
+        DockPanel.SetDock(add, Dock.Right);
+        title.Children.Add(add);
+        title.Children.Add(Heading("What makes people different", "Religion, age, work, region, culture, wealth, language, caste, species: anything you want. "
+            + "People who share these traits vote in similar ways (page Parties), and may or may not have the right to vote (page Elections).\n\nThere can be as many as you want. Click on one to unfold it."));
+        page.Children.Add(title);
+        StackPanel traits = new StackPanel();
         List<double[]> shares = ElectionRun.SharesAtStart(society);
         for (int i = 0; i < society.Traits.Count; i++)
         {
-            page.Children.Add(TraitCard(society, society.Traits[i], shares[i]));
+            traits.Children.Add(TraitCard(society, society.Traits[i], shares[i]));
         }
 
-        page.Children.Add(Push("+ Add a trait", AddTrait));
+        page.Children.Add(traits);
         return page;
     }
 
     private static string GroupsInWords(Society society)
     {
         double groups = society.GroupSize <= 0 ? 0 : Math.Floor(society.People / society.GroupSize);
-        return "= " + NumberField.Write(groups) + " groups";
+        bool areFollowed = SocietyCheck.Kinds(society) > SocietyCheck.MostKinds && groups > SocietyCheck.MostKinds;
+        return "= " + NumberField.Write(groups) + " groups" + (areFollowed ? " (" + NumberField.Write(SocietyCheck.MostKinds) + " followed)" : "");
     }
 
     private void AddTrait()
@@ -115,12 +123,23 @@ internal sealed partial class ElectionsPeople : ElectionsPage
             content.Children.Add(TraitSettings(society, trait));
         }
 
-        return new Border { Classes = { "card" }, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(6), Margin = new Thickness(0, 2), Child = content };
+        // Unfolded, a card; folded, a line over the next trait.
+        Border frame = new Border { BorderThickness = open ? new Thickness(1) : new Thickness(0, 0, 0, 1), CornerRadius = new CornerRadius(open ? 6 : 0), Padding = open ? new Thickness(4) : new Thickness(5, 0, 5, 0), Margin = new Thickness(0, open ? 4 : 0), Child = content };
+        if (open)
+        {
+            frame.Classes.Add("card");
+        }
+        else
+        {
+            UiColours.Paint(frame, Border.BorderBrushProperty, UiColours.LineBrush);
+        }
+
+        return frame;
     }
 
     private Control TraitLine(Trait trait, double[] shares, bool open)
     {
-        Grid line = new Grid { ColumnDefinitions = new ColumnDefinitions("18,120,*,Auto") };
+        Grid line = new Grid { ColumnDefinitions = new ColumnDefinitions("18,120,*,82") };
         TextBlock name = new TextBlock { Text = trait.Name, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
         TextBlock change = new TextBlock { Text = ChangeInWords(trait.Change), FontSize = 12, Opacity = 0.8, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
         ShareBar bar = new ShareBar(trait.Values, shares);
@@ -133,7 +152,7 @@ internal sealed partial class ElectionsPeople : ElectionsPage
 
         Button button = new Button
         {
-            Name = "Trait:" + trait.Id, Content = line, Classes = { "icon" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Name = "Trait:" + trait.Id, Content = line, Classes = { "icon" }, Padding = new Thickness(4, 3), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };
         button.Click += (sender, e) => Toggle(trait.Id);
         return button;

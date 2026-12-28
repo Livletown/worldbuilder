@@ -40,6 +40,12 @@ internal static class PeopleMoves
         Trait trait = kinds.Traits[t];
         int varies = kinds.TraitIndex(trait.MovesVaryWith);
         double[] crowd = Crowd(people, t);
+        if (kinds.AreFollowed)
+        {
+            FollowedPeople.Move(people, t, crowd, luck);
+            return;
+        }
+
         double[] chances = new double[trait.Values.Count];
         long[] shares = new long[trait.Values.Count];
         long[] after = new long[people.Groups.Length];
@@ -78,8 +84,13 @@ internal static class PeopleMoves
         return crowd;
     }
 
-    // The chances of having each value after the cycle; they add up to 1.
-    private static void FillChances(Trait trait, string given, int from, double[] crowd, double[] chances)
+    /// <summary>The chances of having each value after the cycle; they add up to 1.</summary>
+    /// <param name="trait">The trait.</param>
+    /// <param name="given">The ID of the value of the trait the chances vary with, or "".</param>
+    /// <param name="from">The value before the cycle.</param>
+    /// <param name="crowd">How much each value attracts.</param>
+    /// <param name="chances">Receives the chances.</param>
+    public static void FillChances(Trait trait, string given, int from, double[] crowd, double[] chances)
     {
         double leaving = 0;
         for (int to = 0; to < chances.Length; to++)

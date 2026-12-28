@@ -47,7 +47,49 @@ public sealed record SecondRoundScore(string FirstPartyId, string SecondPartyId,
 /// <summary>How the people of each value of one trait voted in an election.</summary>
 /// <param name="TraitId">The trait. Example: Religion.</param>
 /// <param name="Votes">People, for each value of the trait, then for each party (all of the society's, in its order).</param>
-public sealed record TraitVotes(string TraitId, IReadOnlyList<IReadOnlyList<double>> Votes);
+public sealed record TraitVotes(string TraitId, IReadOnlyList<IReadOnlyList<double>> Votes)
+{
+    /// <summary>
+    /// How much this trait divides the voters: the part of them who would have to vote for another party for all its
+    /// values to vote alike. The "index of dissimilarity" (Otis and Beverly Duncan, 1955), for several groups and parties.
+    /// </summary>
+    /// <returns>0 when all its values vote alike, near 1 when each value has its own party.</returns>
+    public double Division()
+    {
+        double all = 0;
+        List<double> ofParty = new List<double>();
+        foreach (IReadOnlyList<double> votes in Votes)
+        {
+            for (int p = 0; p < votes.Count; p++)
+            {
+                if (p == ofParty.Count)
+                {
+                    ofParty.Add(0);
+                }
+
+                ofParty[p] += votes[p];
+                all += votes[p];
+            }
+        }
+
+        double misplaced = 0;
+        foreach (IReadOnlyList<double> votes in Votes)
+        {
+            double ofValue = 0;
+            foreach (double count in votes)
+            {
+                ofValue += count;
+            }
+
+            for (int p = 0; p < votes.Count && all > 0; p++)
+            {
+                misplaced += System.Math.Abs(votes[p] - (ofValue * ofParty[p] / all));
+            }
+        }
+
+        return all <= 0 ? 0 : misplaced / 2 / all;  // divided by 2: each misplaced voter is missing once and too many once
+    }
+}
 
 /// <summary>One election that was held.</summary>
 public sealed record ElectionOutcome
