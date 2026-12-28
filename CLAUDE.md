@@ -68,6 +68,8 @@ A step (see the design document's "Coding steps") is done only when:
    bugs and readability, and its findings are fixed or written down;
 3. a short report is added in `docs/steps/` (what was built, where, why, what
    is not done, what to try in the app).
+4. what a user can notice is written at the top of `docs/wiki/8-app/whats-new.md`,
+   under the new version number: the app shows it before an update.
 
 ## Communicating with the owner
 He is not a developer. Offer 4 options with plain advantages and disadvantages

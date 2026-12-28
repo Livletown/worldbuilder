@@ -13,6 +13,10 @@ The wiki is in `docs/wiki`. GitHub shows it, and the build puts it inside the ap
    - a link or a picture leads nowhere, or a page is not in the list;
    - a page uses a mark that the app does not read.
 
+## What is new in each version
+
+`docs/wiki/8-app/whats-new.md` is also shown by the app before an update. For each new version, a title `## 0.98.0` at the top, then one line `- ...` for each change that a user can notice, in one sentence. No bold, link or key in these lines: the app shows them as they are, and a name may change later. A test fails when the current version has no lines.
+
 ## How to write
 
 - For someone who does not program. Short sentences, one idea each.

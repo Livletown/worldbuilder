@@ -2,7 +2,7 @@
 //
 // WHAT: opens, by a real click, the menus that are written when they open
 // (LateMenu.cs), and looks at what is on the screen.
-// WHY: until 0.96.1 these menus opened empty: a thin stroke under the
+// WHY: until 0.99.1 these menus opened empty: a thin stroke under the
 // button. The tests of the time read the lines of the menu, which were
 // there, and not the picture, where they were missing.
 
