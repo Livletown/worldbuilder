@@ -98,17 +98,14 @@ public sealed partial class FunctionsWindow
     // The menu of one line, filled each time it opens (see the file header).
     private MenuFlyout MakeNumberMenu(StateFunction function, string characterId, int? now)
     {
-        MenuFlyout menu = new MenuFlyout();
-        menu.Opening += (sender, e) =>
+        return LateMenu.Make(menu =>
         {
-            menu.Items.Clear();
             menu.Items.Add(MakeNumberItem(function, characterId, null, now));
             for (int number = 0; number <= Math.Max(LargestOffered, now ?? 0); number++)
             {
                 menu.Items.Add(MakeNumberItem(function, characterId, number, now));
             }
-        };
-        return menu;
+        });
     }
 
     // One choice of the menu; the one in use is in bold.

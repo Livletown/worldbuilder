@@ -4,6 +4,8 @@
 
 **An election by votes (0.93.0).** `ThroneVote` says which election of the simulator gives the throne and who stands for each party; `ThroneVotes` holds the vote, one more election in the year of the event; `DecidedEvents` writes the winner in the event before the history is made, so that the rest knows nothing of parties.
 
+**No throne (0.99.1).** An occupation or a republic, the one event after which nobody rules: `ThroneState.ThroneIsGone` stays true until the lawful line, which claims the throne meanwhile, comes back (`EventMakerNoThrone`), or to the last year.
+
 **What it may use / must not do.** May use 1.1, 1.3, 1.9 Characters, 1.10 Generators, 1.18 Elections, 1.19 Election runs and 1.21 Main lines. Changes nothing on the map: the window shows the result, and "Keep" adds it with a command of 1.5.
 
 **Why it is built this way.** The dates of the user are exact, so the people are made to fit the events, not the other way round. The stretch between two events is one attempt: when the people drawn cannot do what the event asks, that stretch is drawn again, up to 40 times, and the best attempt is kept. The history before it stays.

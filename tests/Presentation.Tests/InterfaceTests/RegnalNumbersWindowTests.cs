@@ -26,7 +26,7 @@ namespace Worldbuilder.Presentation.Tests.InterfaceTests;
 public sealed class RegnalNumbersWindowTests
 {
     // Ten kings of Arles named Harold, father to son, ten years each from the year 1000.
-    private static void TenHarolds(MapEditor editor)
+    internal static void TenHarolds(MapEditor editor)
     {
         Assert.True(editor.Execute(new CreateAttributeCommand(AttributeDefinition.MakeStates("at-s", "States", new LinkKind[0],
             new[] { new PoliticalState("st-a", "Arles", new MapColour(1, 2, 3), null, null) }))).WasDone);
