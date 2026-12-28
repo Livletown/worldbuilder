@@ -7,8 +7,9 @@
 // the same traits and do everything together. Kinds.cs keeps the values of each
 // row, Population.cs how many groups it holds; the votes are counted as usual.
 //
-// WHY 20,000 ROWS ARE ENOUGH: this is a sample, like a poll of 20,000 people. A
-// share of 30 % is right to about 0.3 points, less than one swing of opinion.
+// WHAT IT COSTS: this is a sample, like a poll of 20,000 people. FollowedBalance.cs
+// keeps the shares from drifting away over the centuries, but what fewer than one
+// person in 20,000 has may be missing altogether.
 //
 // THE START has no luck in the shares: each trait gives its values to exactly the
 // right number of rows (largest remainders), and only WHICH rows is drawn.
@@ -56,21 +57,27 @@ internal static class FollowedPeople
         int varies = kinds.TraitIndex(trait.MovesVaryWith);
 
         // The chances are the same for all rows with the same value: worked out once.
-        Dictionary<(int Given, int From), double[]> known = new Dictionary<(int, int), double[]>();
+        // Its place is that of the value "from", after those of the other values given before.
+        int values = Math.Max(1, trait.Values.Count);
+        double[]?[] known = new double[]?[values * (varies < 0 ? 1 : Math.Max(1, kinds.Traits[varies].Values.Count))];
         for (int row = 0; row < kinds.Count; row++)
         {
             int from = kinds.ValueOf(row, t);
             int given = varies < 0 || kinds.Traits[varies].Values.Count == 0 ? -1 : kinds.ValueOf(row, varies);
-            if (!known.TryGetValue((given, from), out double[]? chances))
+            int place = (Math.Max(0, given) * values) + from;
+            double[]? chances = known[place];
+            if (chances == null)
             {
                 chances = new double[trait.Values.Count];
                 PeopleMoves.FillChances(trait, given < 0 ? "" : kinds.Traits[varies].Values[given].Id, from, crowd, chances);
-                known[(given, from)] = chances;
+                known[place] = chances;
             }
 
             if (people.Groups[row] > 0)
             {
-                kinds.SetValue(row, t, Draw(chances, luck));
+                int drawn = Draw(chances, luck);
+                people.Balance!.NoteMove(t, chances, drawn, people.Groups[row]);
+                kinds.SetValue(row, t, drawn);
             }
         }
     }
@@ -88,19 +95,27 @@ internal static class FollowedPeople
         for (int row = 0; row < people.Groups.Length; row++)
         {
             int value = people.Kinds.ValueOf(row, age);
-            if (people.Groups[row] == 0 || luck.Fraction() >= cycleYears / Math.Max(0.001, trait.Values[value].Years))
+            if (people.Groups[row] == 0)
             {
                 continue;
             }
 
-            if (value + 1 < trait.Values.Count)
+            double chance = Math.Min(1, cycleYears / Math.Max(0.001, trait.Values[value].Years));
+            bool leaves = luck.Fraction() < chance;
+            bool isLast = value + 1 >= trait.Values.Count;
+            if (isLast)
             {
-                people.Kinds.SetValue(row, age, value + 1);
+                people.Balance!.NoteDeath(row, chance, leaves);
             }
-            else
+
+            if (leaves && isLast)
             {
                 deaths += people.Groups[row];
                 people.Groups[row] = 0;
+            }
+            else if (leaves)
+            {
+                people.Kinds.SetValue(row, age, value + 1);
             }
         }
 
@@ -108,61 +123,80 @@ internal static class FollowedPeople
     }
 
     /// <summary>
-    /// Children take the rows of the dead: each such row copies the traits of a parent, except the age. When nobody
-    /// died, they join the families that already have children.
+    /// Children take the empty rows, those of the dead first of all: each copies the traits of a parent, except the
+    /// age. When there is no empty row, they join families that already have children.
     /// </summary>
     /// <param name="people">The people.</param>
-    /// <param name="age">The place of the trait of age.</param>
+    /// <param name="age">The place of the trait of age; -1 when there is none.</param>
     /// <param name="parents">How likely each row is to have children.</param>
     /// <param name="children">How many groups of children.</param>
     /// <param name="luck">The draws.</param>
     public static void Birth(Population people, int age, double[] parents, long children, Luck luck)
     {
+        people.Balance!.ExpectChildren(parents, children);
         List<int> free = new List<int>();
         List<int> young = new List<int>();
+        double[] sums = new double[parents.Length];  // the sum of the parents up to each row, to draw a row quickly
         double sum = 0;
-        for (int row = 0; row < people.Groups.Length; row++)
+        for (int row = 0; row < parents.Length; row++)
         {
             if (people.Groups[row] == 0)
             {
                 free.Add(row);
-                parents[row] = 0;  // the dead have no more children
             }
-            else if (people.Kinds.ValueOf(row, age) == 0)
+            else
             {
-                young.Add(row);
-            }
-
-            sum += parents[row];
-            parents[row] = sum;  // from here on: the sum so far, to draw a row quickly
-        }
-
-        foreach (int row in free)
-        {
-            if (sum > 0)
-            {
-                // The first row whose sum passes a random part of the whole.
-                int found = Array.BinarySearch(parents, luck.Fraction() * sum);
-                int parent = Math.Min(found >= 0 ? found + 1 : ~found, parents.Length - 1);
-                for (int t = 0; t < people.Kinds.Traits.Count; t++)
+                sum += parents[row];
+                if (age < 0 || people.Kinds.ValueOf(row, age) == 0)
                 {
-                    people.Kinds.SetValue(row, t, people.Kinds.ValueOf(parent, t));
+                    young.Add(row);
                 }
             }
 
-            people.Kinds.SetValue(row, age, 0);
+            sums[row] = sum;
         }
 
-        ShareOut(people, free.Count > 0 ? free : young, children);
+        // The same number of children to each row, and one more to the first ones.
+        List<int> rows = free.Count > 0 ? free : young;
+        for (int i = 0; i < Math.Min(rows.Count, children); i++)
+        {
+            int row = rows[i];
+            long here = (children / rows.Count) + (i < children % rows.Count ? 1 : 0);
+            int parent = free.Count > 0 && sum > 0 ? BestParent(people, age, sums, luck) : row;
+            for (int t = 0; t < people.Kinds.Traits.Count && parent != row; t++)
+            {
+                people.Kinds.SetValue(row, t, people.Kinds.ValueOf(parent, t));
+            }
+
+            people.Balance.NoteChildren(parent, here);
+            people.Groups[row] += here;
+            if (age >= 0)
+            {
+                people.Kinds.SetValue(row, age, 0);
+            }
+        }
     }
 
-    // The same number of groups to each row, and one more to the first ones. Without any row, there is nobody to be born from.
-    private static void ShareOut(Population people, List<int> rows, long children)
+    // Draws a parent. When a row stands for several groups, it is the best of several drawn (FollowedBalance.cs).
+    private static int BestParent(Population people, int age, double[] sums, Luck luck)
     {
-        for (int i = 0; i < rows.Count; i++)
+        int draws = people.Total > people.Kinds.Count ? FollowedBalance.Candidates : 1;
+        int best = -1;
+        double bestGap = 0;
+        for (int i = 0; i < draws; i++)
         {
-            people.Groups[rows[i]] += (children / rows.Count) + (i < children % rows.Count ? 1 : 0);
+            // The first row whose sum passes a random part of the whole.
+            int found = Array.BinarySearch(sums, luck.Fraction() * sums[^1]);
+            int parent = Math.Min(found >= 0 ? found + 1 : ~found, sums.Length - 1);
+            double gap = people.Balance!.GapOf(parent, age);
+            if (best < 0 || gap < bestGap)
+            {
+                best = parent;
+                bestGap = gap;
+            }
         }
+
+        return best;
     }
 
     // Gives one trait its values, separately for each value of the trait it varies with.
@@ -178,7 +212,7 @@ internal static class FollowedPeople
         for (int given = 0; given < groups; given++)
         {
             List<int> rows = new List<int>();
-            for (int row = 0; row < kinds.Count; row++)
+            for (int row = 0; row < kinds.FilledRows; row++)
             {
                 if (varies < 0 || kinds.ValueOf(row, varies) == given)
                 {

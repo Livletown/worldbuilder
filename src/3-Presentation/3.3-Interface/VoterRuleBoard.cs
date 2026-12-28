@@ -67,7 +67,15 @@ internal sealed partial class VoterRuleBoard : Panel
         Children.Add(over);
         if (justAdded is RuleIs question)
         {
-            AttachedToVisualTree += (sender, e) => Dispatcher.UIThread.Post(() => OpenValues(question), DispatcherPriority.Background);
+            bool wasOpened = false;  // the board comes back each time its page is shown again; the list only opens once
+            AttachedToVisualTree += (sender, e) =>
+            {
+                if (!wasOpened)
+                {
+                    wasOpened = true;
+                    Dispatcher.UIThread.Post(() => OpenValues(question), DispatcherPriority.Background);
+                }
+            };
         }
     }
 
@@ -183,7 +191,9 @@ internal sealed partial class VoterRuleBoard : Panel
         RuleGroup? incomplete = VoterRuleEditing.FirstIncomplete(rule);
         if (block is RuleGroup group && incomplete == null)
         {
-            if (rule.Kind == group.Kind && rule.Blocks.Count > 1)
+            // The outermost "and" does not show when it holds one block: what one sees is that block.
+            RuleGroup seen = rule.Kind == RuleGroupKind.All && rule.Blocks.Count == 1 && rule.Blocks[0] is RuleGroup only ? only : rule;
+            if (seen.Kind == group.Kind && seen.Blocks.Count > 1)
             {
                 desk.Say("The whole rule is already joined by \"" + WordOf(group.Kind, 0, 2) + "\": add a question, or drag this block onto one.");
                 return;

@@ -108,7 +108,7 @@ internal static class PeopleAges
 
     private static void Birth(Population people, int age, double[] parents, long children, Luck luck)
     {
-        if (people.Kinds.AreFollowed && age >= 0)
+        if (people.Kinds.AreFollowed)
         {
             FollowedPeople.Birth(people, age, parents, children, luck);
             return;

@@ -18,17 +18,30 @@ many attributes, the conditions took too much room, and Scratch does not look li
 - No change in the map file format.
 
 ## Where
-- 1.19: `FollowedPeople.cs`, `Kinds.cs`, `TraitVotes.Division`. 1.18: `VoterRuleEditing` (`Wrap`, `Unwrap`, `FirstIncomplete`).
+- 1.19: `FollowedPeople.cs`, `FollowedBalance.cs`, `Kinds.cs`, `TraitVotes.Division`. 1.18: `VoterRuleEditing` (`Wrap`, `Unwrap`, `FirstIncomplete`).
 - 3.3: `RuleHexagon.cs`, `RuleRows.cs`, `RuleStack.cs`, `PickList.cs`, `LeaningMarks.cs`, `VotesByTrait.cs`, and the pages.
 
 ## Choices, and why
 - The shapes were compared with blocks drawn by Scratch's own open source code, then written again. The
   colours are a little darker than Scratch's, so that white writing stays readable [measured: 4.5 to 1 or more].
 - One difference on purpose: a long condition goes on in a second row instead of leaving the window at the right.
-- Following 20,000 rows is a sample: a share of 30 % is right to about 0.3 points [established]. A test
+- Following 20,000 rows is a sample: a share of 30 % is right to about 0.3 points at the start [established].
+  `FollowedBalance.cs` keeps the shares from drifting: with 14 traits and five histories each, 30 % ended
+  between 29 and 32 % after 200 years, and between 28 and 35 % after 1,500 years [measured]. A test
   compares it with the exact count over 50 years.
 
+## Review
+A separate review found no crash. Fixed after it: small groups (nobles) vanished in countries with many traits;
+a small country that grew kept its few first rows; Undo was lost when a list of values was open; "and", "or", "not"
+could be piled up deeper than a file allows; the list of values opened again at each return to the page; one change
+in a long table of parties made it all again; Escape did not give up a drag; empty lists said nothing; nothing showed
+that a long run was under way.
+
 ## What is not done
+- What fewer than one person in a thousand has may still disappear by chance in a country with many traits
+  (the wiki says so).
+- The largest countries stay slow: 20 traits, 400 cycles and 10 parties take about 20 seconds. The old results stay
+  in view meanwhile, with a message.
 - Not tried on a Mac (`docs/mac-later.md`).
 
 ## What to try in the app

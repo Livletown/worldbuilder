@@ -61,8 +61,11 @@ public sealed class ElectionsWindowTests
         ElectionsWikiPictures.Wait(elections);
 
         Assert.Equal(2, Assert.Single(elections.Desk.Society!.Leanings.All).Value);
+        Assert.Same(cell, elections.GetVisualDescendants().OfType<LeaningCell>().First());  // the table is not made again
         window.Session!.Editor.Undo();
+        ElectionsWikiPictures.Wait(elections);
         Assert.Empty(elections.Desk.Society!.Leanings.All);
+        Assert.Equal(0, cell.Value);
         window.Close();
     }
 
@@ -134,6 +137,52 @@ public sealed class ElectionsWindowTests
         Drag(elections, Middle(Board(elections).Pieces.Children[2], elections), Middle(shown, elections));
         RuleGroup or = Assert.IsType<RuleGroup>(Rule(elections).Blocks[1]);
         Assert.Same(first, Assert.Single(or.Blocks));
+        window.Close();
+    }
+
+    /// <summary>Escape gives a drag up: the block stays where it was, and letting the button go then does nothing.</summary>
+    [AvaloniaFact]
+    public void Escape_gives_a_drag_up()
+    {
+        (MainWindow window, ElectionsWindow elections) = OpenRule();
+        ClickPiece(elections, 0);
+        RuleGroup before = Rule(elections);
+        Point from = Left(Board(elections).Stack.GetVisualDescendants().OfType<RuleHexagon>().Single(), elections);
+        Point outside = Middle(Board(elections).Pieces.Children[1], elections);
+        elections.MouseMove(from);
+        elections.MouseDown(from, MouseButton.Left);
+        elections.MouseMove(outside, RawInputModifiers.LeftMouseButton);
+        elections.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.LeftMouseButton);
+        elections.MouseUp(outside, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(elections.IsVisible);
+        Assert.Same(before, Rule(elections));
+        window.Close();
+    }
+
+    /// <summary>Undo while the list of values is open: the ticks of the list do not bring the old rule back.</summary>
+    [AvaloniaFact]
+    public void An_old_list_of_values_does_not_undo_an_undo()
+    {
+        (MainWindow window, ElectionsWindow elections) = OpenRule();
+        Click(elections, Left(Board(elections).Pieces.Children[0], elections));
+        PickList list = Board(elections).OpenList!;
+        list.GetLogicalDescendants().OfType<CheckBox>().First().IsChecked = true;
+        window.Session!.Editor.Undo();
+        Dispatcher.UIThread.RunJobs();
+        list.Close();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(Rule(elections).Blocks);
+
+        // The list of values opens once, not each time one comes back to the page.
+        Click(elections, Left(Board(elections).Pieces.Children[0], elections));
+        list = Board(elections).OpenList!;
+        list.Close();
+        elections.Pages.SelectedIndex = 1;
+        Dispatcher.UIThread.RunJobs();
+        elections.Pages.SelectedIndex = 2;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Same(list, Board(elections).OpenList);
         window.Close();
     }
 

@@ -87,6 +87,31 @@ public sealed class ManyTraitsTests
         Assert.InRange(history.People[^1], 60, 160);  // 300 less 2 % a year: 109
     }
 
+    /// <summary>One person in 200 is noble, by birth: three centuries later there still are nobles, from a third to twice as many.</summary>
+    [Fact]
+    public void A_small_nobility_does_not_vanish()
+    {
+        TraitValue[] ranks = { new TraitValue("tv-n", "Noble"), new TraitValue("tv-c", "Commoner") };
+        Trait rank = new Trait("tr-r", "Rank") { Values = ranks, Starts = NumberTable.Empty.With("|tv-n", 0.5).With("|tv-c", 99.5) };
+        Society few = Small() with { End = 1300, Growth = 0, Traits = new[] { Small().Traits[0], rank } };
+        for (int seed = 1; seed <= 3; seed++)
+        {
+            ElectionHistory history = ElectionRun.Of(WithMore(few with { Seed = seed }, 12), TestContext.Current.CancellationToken);
+            Assert.InRange(history.Traits[1].Shares[^1][0], 0.0017, 0.01);
+        }
+    }
+
+    /// <summary>A village of 200 that grows into a town takes new rows: its shares do not hang on its first 200 people only.</summary>
+    [Fact]
+    public void A_village_that_grows_keeps_its_shares()
+    {
+        Society village = WithMore(Small() with { People = 400, GroupSize = 1, Growth = 3, End = 1150 }, 12);
+        ElectionHistory history = ElectionRun.Of(village, TestContext.Current.CancellationToken);
+        Assert.InRange(history.People[^1], 25_000, 45_000);  // 400 * 1.03^150 = 33,700
+        ElectionHistory large = ElectionRun.Of(village with { People = 4_000_000, GroupSize = 100 }, TestContext.Current.CancellationToken);
+        Assert.Equal(large.Traits[0].Shares[^1][0], history.Traits[0].Shares[^1][0], 0.05);
+    }
+
     // Two traits that change, one party liked by the old gods.
     private static Society Small()
     {

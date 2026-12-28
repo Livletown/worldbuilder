@@ -39,7 +39,7 @@ internal sealed class LeaningCell : Control
     private readonly string what;
     private readonly Action<double> tried;
     private readonly Action<double> set;
-    private readonly double before;
+    private double before;
     private double value;
     private bool pressed;
 
@@ -72,6 +72,19 @@ internal sealed class LeaningCell : Control
     public double Value
     {
         get { return value; }
+    }
+
+    /// <summary>Shows another leaning: the country has changed (Undo, for example).</summary>
+    /// <param name="now">The leaning.</param>
+    public void Follow(double now)
+    {
+        if (!pressed && (now != value || now != before))
+        {
+            value = now;
+            before = now;
+            ShowWords();
+            InvalidateVisual();
+        }
     }
 
     /// <summary>Where to click for a leaning (for tests).</summary>

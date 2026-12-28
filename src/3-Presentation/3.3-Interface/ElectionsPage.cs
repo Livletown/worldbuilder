@@ -87,7 +87,7 @@ internal abstract class ElectionsPage : UserControl
     }
 
     /// <summary>Makes the page again if the country has changed.</summary>
-    public void Refresh()
+    public virtual void Refresh()
     {
         if (!Equals(shown, MadeFrom()))
         {

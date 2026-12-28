@@ -172,6 +172,19 @@ public static class VoterRuleEditing
         return Levels(changed) > MostLevels ? root : changed;
     }
 
+    /// <summary>Puts one block in a new group, where it is: "A or B" becomes "A or (not B)".</summary>
+    /// <param name="root">The rule.</param>
+    /// <param name="block">A block inside it.</param>
+    /// <param name="kind">The kind of the new group.</param>
+    /// <returns>The new rule; the same one when it would be too deep.</returns>
+    public static RuleGroup TakeIn(RuleGroup root, VoterRule block, RuleGroupKind kind)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(block);
+        RuleGroup changed = Replace(root, block, new RuleGroup(kind, new[] { block }));
+        return Levels(changed) > MostLevels ? root : changed;
+    }
+
     /// <summary>Takes a group away but keeps its blocks, in the same place.</summary>
     /// <param name="root">The rule.</param>
     /// <param name="group">The group; the root becomes "all of".</param>

@@ -21,11 +21,24 @@ internal sealed class LeaningMarks : Control
 {
     private readonly List<double> leanings = new List<double>();
 
-    /// <summary>Creates the marks.</summary>
+    private readonly IReadOnlyList<TraitValue> values;
+
+    /// <summary>Creates the marks, none until <see cref="Show"/>.</summary>
     /// <param name="values">The values of the trait.</param>
-    /// <param name="leaningOf">Gives the leaning of one value.</param>
-    public LeaningMarks(IReadOnlyList<TraitValue> values, Func<TraitValue, double> leaningOf)
+    public LeaningMarks(IReadOnlyList<TraitValue> values)
     {
+        this.values = values;
+        MaxWidth = LeaningCell.UsualWidth;
+        MinHeight = 22;
+        Cursor = new Cursor(StandardCursorType.Hand);
+        ActualThemeVariantChanged += (sender, e) => InvalidateVisual();  // its colours are read while painting
+    }
+
+    /// <summary>Shows the leanings.</summary>
+    /// <param name="leaningOf">Gives the leaning of one value.</param>
+    public void Show(Func<TraitValue, double> leaningOf)
+    {
+        leanings.Clear();
         List<string> words = new List<string>();
         foreach (TraitValue value in values)
         {
@@ -37,11 +50,8 @@ internal sealed class LeaningMarks : Control
             }
         }
 
-        MaxWidth = LeaningCell.UsualWidth;
-        MinHeight = 22;
-        Cursor = new Cursor(StandardCursorType.Hand);
         ToolTip.SetTip(this, words.Count == 0 ? "No difference between them. Click to unfold." : string.Join(", ", words));
-        ActualThemeVariantChanged += (sender, e) => InvalidateVisual();  // its colours are read while painting
+        InvalidateVisual();
     }
 
     /// <inheritdoc/>

@@ -151,6 +151,29 @@ public sealed class VoterRuleTests
         Assert.Same(deep, VoterRuleEditing.Wrap(deep, RuleGroupKind.None));  // no deeper than the file allows
     }
 
+    /// <summary>One block is taken in where it is, but never deeper than the file allows.</summary>
+    [Fact]
+    public void A_block_is_taken_in_where_it_is()
+    {
+        RuleGroup rule = VoterRuleEditing.TakeIn(All(Man, Owner), Owner, RuleGroupKind.None);
+        Assert.Same(Man, rule.Blocks[0]);
+        Assert.Same(Owner, Assert.Single(Assert.IsType<RuleGroup>(rule.Blocks[1]).Blocks));
+
+        int changes = 0;
+        for (RuleGroup before = All(Man); changes < 20; changes++)
+        {
+            RuleGroup after = VoterRuleEditing.TakeIn(before, Man, RuleGroupKind.None);
+            if (ReferenceEquals(after, before))
+            {
+                break;
+            }
+
+            before = after;
+        }
+
+        Assert.Equal(VoterRuleEditing.MostLevels - 1, changes);
+    }
+
     /// <summary>A group is taken away and what is inside stays where it was.</summary>
     [Fact]
     public void A_group_is_taken_away_without_its_blocks()

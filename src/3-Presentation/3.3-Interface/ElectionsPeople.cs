@@ -49,7 +49,7 @@ internal sealed partial class ElectionsPeople : ElectionsPage
     {
         StackPanel page = new StackPanel { Spacing = 4 };
         page.Children.Add(Heading("The country", "The people are not followed one by one: they are counted in groups, and people of one group do everything together. "
-            + "Smaller groups give a finer history; groups that are too large make everything jump. With very many traits, at most " + NumberField.Write(SocietyCheck.MostKinds) + " groups are followed, like the people asked in a very large poll.\n\nA cycle is the time between two looks at the people: "
+            + "Smaller groups give a finer history; groups that are too large make everything jump. With very many traits, at most " + NumberField.Write(SocietyCheck.MostKinds) + " groups are followed, like the people asked in a very large poll: what fewer than one person in a thousand has may then disappear by chance.\n\nA cycle is the time between two looks at the people: "
             + "at each cycle, some of them change, the opinion moves, and polls are published."));
         page.Children.Add(Line(
             new NumberField("People", society.People, 1, MostPeople, value => Desk.Change("Change number of people", now => now with { People = value }), true, 120), Word("people, in groups of"),

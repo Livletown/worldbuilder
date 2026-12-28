@@ -50,6 +50,7 @@ internal sealed class Opinion
     private readonly Kinds kinds;
     private readonly double[] fixedWeights;  // from the leanings: [kind * parties + party]
     private readonly double[][] leanings;    // of everybody, then of each value of each trait: [party or "go and vote"][place]
+    private readonly double[][] factors;     // the same places, for followed people: e to the power of each leaning
     private readonly double startingOdds;
     private readonly double[] turnout;       // chance of voting of each kind, before the law
     private readonly double[] mood;
@@ -71,9 +72,11 @@ internal sealed class Opinion
         turnout = new double[kinds.Count];
         startingOdds = Odds(society.Turnout / 100);
         leanings = new double[parties + 1][];
+        factors = new double[parties + 1][];
         for (int p = 0; p <= parties; p++)
         {
             leanings[p] = LeaningsOf(p < parties ? society.Parties[p].Id : Society.TurnoutKey);
+            factors[p] = Array.ConvertAll(leanings[p], leaning => PlainNumbers.Exp(PointOfLeaning * leaning));
         }
 
         for (int kind = 0; kind < kinds.Count; kind++)
@@ -89,10 +92,10 @@ internal sealed class Opinion
         int parties = society.Parties.Count;
         for (int p = 0; p < parties; p++)
         {
-            fixedWeights[(kind * parties) + p] = PlainNumbers.Exp(PointOfLeaning * LeaningOf(p, kind));
+            fixedWeights[(kind * parties) + p] = LikingOf(p, kind);
         }
 
-        double odds = startingOdds * PlainNumbers.Exp(PointOfLeaning * LeaningOf(parties, kind));
+        double odds = startingOdds * LikingOf(parties, kind);
         turnout[kind] = odds / (1 + odds);
     }
 
@@ -187,21 +190,29 @@ internal sealed class Opinion
         return weights;
     }
 
-    // The leaning of everybody plus those of the kind's values.
-    private double LeaningOf(int party, int kind)
+    // The leaning of everybody plus those of the kind's values, then e to the power of the sum.
+    //
+    // WHY TWO WAYS: followed people are worked out again at every cycle, and multiplying
+    // the ready-made powers (e^(a+b) = e^a * e^b) is about ten times faster. The other way
+    // stays for the countries whose kinds are counted: the last digit may differ, and the
+    // histories of maps already saved must not change.
+    private double LikingOf(int party, int kind)
     {
-        double sum = leanings[party][0];
+        bool isReady = kinds.AreFollowed;
+        double[] numbers = isReady ? factors[party] : leanings[party];
+        double result = numbers[0];
         int first = 1;  // the place of the trait's first value
         for (int t = 0; t < kinds.Traits.Count; t++)
         {
             if (kinds.Traits[t].Values.Count > 0)
             {
-                sum += leanings[party][first + kinds.ValueOf(kind, t)];
+                double number = numbers[first + kinds.ValueOf(kind, t)];
+                result = isReady ? result * number : result + number;
                 first += kinds.Traits[t].Values.Count;
             }
         }
 
-        return sum;
+        return isReady ? result : PlainNumbers.Exp(PointOfLeaning * result);
     }
 
     // The leanings towards one party in a plain list: looking them up by name for 20,000 rows would take too long.

@@ -14,6 +14,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Worldbuilder.Model.ElectionRuns;
 using Worldbuilder.Model.Elections;
 using Worldbuilder.Presentation.Look;
@@ -29,6 +30,12 @@ internal sealed class ElectionsResults : UserControl
     private readonly CheckBox pollsBox = new CheckBox { Name = "PollsBox", Content = "Published polls", IsChecked = true };
     private readonly ElectionChart chart = new ElectionChart();
     private readonly ContentControl result = new ContentControl();
+    private readonly Border working = new Border
+    {
+        Name = "Working", IsVisible = false, IsHitTestVisible = false, Padding = new Thickness(10, 4), CornerRadius = new CornerRadius(4), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+        Child = new TextBlock { Text = "Working out the elections..." },
+    };
+
     private readonly TextBlock problem = new TextBlock { Classes = { "problem" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12), IsVisible = false };
     private readonly Button before = new Button { Content = UiIcon.Small("Previous") };
     private readonly Button after = new Button { Content = UiIcon.Small("Next") };
@@ -46,7 +53,13 @@ internal sealed class ElectionsResults : UserControl
     {
         this.desk = desk;
         Content = MakeContent();
-        desk.HistoryChanged += (sender, e) => ShowAll();
+        desk.HistoryChanged += (sender, e) =>
+        {
+            working.IsVisible = false;
+            ShowAll();
+        };
+        desk.RunBegan += (sender, e) => DispatcherTimer.RunOnce(() => working.IsVisible = !desk.Run.IsCompleted, TimeSpan.FromSeconds(0.6));  // a short run says nothing: it would only blink
+        UiColours.Paint(working, Border.BackgroundProperty, UiColours.CardBrush);
         desk.Opened += (sender, e) =>
         {
             year = double.NaN;
@@ -131,6 +144,9 @@ internal sealed class ElectionsResults : UserControl
             Grid.SetRow(rows[i], i);
             content.Children.Add(rows[i]);
         }
+
+        Grid.SetRow(working, 2);  // over the chart
+        content.Children.Add(working);
 
         return content;
     }

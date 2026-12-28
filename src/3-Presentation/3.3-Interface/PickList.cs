@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Worldbuilder.Model.Attributes;
@@ -32,13 +33,18 @@ internal sealed class PickList : UserControl
 
     private readonly Flyout bubble = new Flyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
 
-    private PickList(IReadOnlyList<PickEntry> entries, Func<PickEntry, Action, Control> makeRow)
+    private PickList(IReadOnlyList<PickEntry> entries, string whyEmpty, Func<PickEntry, Action, Control> makeRow)
     {
         foreach (PickEntry entry in entries)
         {
             Control row = makeRow(entry, Close);
             rows.Children.Add(row);
             all.Add((entry, row));
+        }
+
+        if (entries.Count == 0)
+        {
+            rows.Children.Add(new TextBlock { Text = whyEmpty });
         }
 
         DockPanel content = new DockPanel { MinWidth = 150 };
@@ -65,11 +71,12 @@ internal sealed class PickList : UserControl
     /// <summary>Opens a list to pick one entry.</summary>
     /// <param name="over">The control under which it opens.</param>
     /// <param name="entries">The entries.</param>
+    /// <param name="whyEmpty">What is written when there is no entry.</param>
     /// <param name="picked">Called with the ID of the entry clicked.</param>
     /// <returns>The list, open.</returns>
-    public static PickList ShowOne(Control over, IReadOnlyList<PickEntry> entries, Action<string> picked)
+    public static PickList ShowOne(Control over, IReadOnlyList<PickEntry> entries, string whyEmpty, Action<string> picked)
     {
-        PickList list = new PickList(entries, (entry, close) =>
+        PickList list = new PickList(entries, whyEmpty, (entry, close) =>
         {
             Button row = new Button { Name = "Pick:" + entry.Id, Content = Words(entry), Classes = { "icon" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(6, 3) };
             row.Click += (sender, e) =>
@@ -87,17 +94,30 @@ internal sealed class PickList : UserControl
     /// <param name="over">The control under which it opens.</param>
     /// <param name="entries">The entries.</param>
     /// <param name="ticked">The IDs ticked at first.</param>
+    /// <param name="whyEmpty">What is written when there is no entry.</param>
     /// <param name="chosen">Called with the IDs ticked, in the order of the entries, when they are not the same as before.</param>
     /// <returns>The list, open.</returns>
-    public static PickList ShowSeveral(Control over, IReadOnlyList<PickEntry> entries, IReadOnlyList<string> ticked, Action<List<string>> chosen)
+    public static PickList ShowSeveral(Control over, IReadOnlyList<PickEntry> entries, IReadOnlyList<string> ticked, string whyEmpty, Action<List<string>> chosen)
     {
         HashSet<string> now = new HashSet<string>(ticked, StringComparer.Ordinal);
-        PickList list = new PickList(entries, (entry, close) =>
+        PickList list = new PickList(entries, whyEmpty, (entry, close) =>
         {
             CheckBox row = new CheckBox { Name = "Pick:" + entry.Id, Content = Words(entry), IsChecked = now.Contains(entry.Id), MinHeight = 26, Padding = new Thickness(6, 0) };
             row.IsCheckedChanged += (sender, e) => _ = row.IsChecked == true ? now.Add(entry.Id) : now.Remove(entry.Id);
             return row;
         });
+        list.KeyDown += (sender, e) =>
+        {
+            // Ctrl+Z here undoes the ticks not given yet; the undo of the window does not hear the keys of a bubble.
+            if (e.Key == Key.Z && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0)
+            {
+                e.Handled = true;
+                foreach ((PickEntry entry, Control row) in list.all)
+                {
+                    ((CheckBox)row).IsChecked = new List<string>(ticked).Contains(entry.Id);
+                }
+            }
+        };
         list.bubble.Closed += (sender, e) =>
         {
             if (!now.SetEquals(ticked))

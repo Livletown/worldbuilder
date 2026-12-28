@@ -48,16 +48,18 @@ internal sealed class Kinds
 
     /// <summary>Numbers the kinds of a society, or draws the people to follow when there are too many kinds.</summary>
     /// <param name="society">The society.</param>
-    /// <param name="mostRows">For followed people: how many rows at most, for example the number of groups.</param>
+    /// <param name="groups">For followed people: how many groups there are at the start; each has its own row if there are rows enough.</param>
     /// <returns>The kinds; for followed people, with their values at the start.</returns>
-    public static Kinds Of(Society society, long mostRows = SocietyCheck.MostKinds)
+    public static Kinds Of(Society society, long groups = SocietyCheck.MostKinds)
     {
         if (SocietyCheck.Kinds(society) <= SocietyCheck.MostKinds)
         {
             return new Kinds(society.Traits, 0);
         }
 
-        Kinds kinds = new Kinds(society.Traits, (int)Math.Clamp(mostRows, 1, SocietyCheck.MostKinds));
+        // A small country may grow: the rows that are empty at the start are for the children to come.
+        int filled = (int)Math.Clamp(groups, 1, SocietyCheck.MostKinds);
+        Kinds kinds = new Kinds(society.Traits, society.Growth > 0 ? SocietyCheck.MostKinds : filled) { FilledRows = filled };
         FollowedPeople.Start(kinds, Luck.For(society.Seed, "followed"));
         kinds.ForgetChanges();
         return kinds;
@@ -68,6 +70,9 @@ internal sealed class Kinds
 
     /// <summary>How many kinds, or rows of followed people, there are.</summary>
     public int Count { get; }
+
+    /// <summary>For followed people: how many rows, from the first one on, have people at the start.</summary>
+    public int FilledRows { get; private init; }
 
     /// <summary>True when people are followed row by row, because there are too many kinds.</summary>
     public bool AreFollowed

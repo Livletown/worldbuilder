@@ -28,10 +28,14 @@ internal sealed class Population
     {
         Kinds = kinds;
         Groups = groups;
+        Balance = kinds.AreFollowed ? new FollowedBalance(this) : null;
     }
 
     /// <summary>The kinds of people.</summary>
     public Kinds Kinds { get; }
+
+    /// <summary>For followed people: what keeps them true to the country; null when every kind is counted.</summary>
+    public FollowedBalance? Balance { get; }
 
     /// <summary>How many groups there are of each kind. The simulation changes these numbers.</summary>
     public long[] Groups { get; }
@@ -98,11 +102,13 @@ internal sealed class Population
     public static double[] StartingShares(Kinds kinds)
     {
         double[] shares = new double[kinds.Count];
-        Array.Fill(shares, kinds.AreFollowed ? 1.0 / kinds.Count : 1.0);
         if (kinds.AreFollowed)
         {
+            Array.Fill(shares, 1.0 / kinds.FilledRows, 0, kinds.FilledRows);
             return shares;  // the rows were drawn with the right shares: each counts as much as the others
         }
+
+        Array.Fill(shares, 1.0);
 
         for (int t = 0; t < kinds.Traits.Count; t++)
         {

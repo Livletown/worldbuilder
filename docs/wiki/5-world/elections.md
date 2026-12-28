@@ -33,7 +33,7 @@ A cycle is the time between two looks at the people. At each cycle some of them 
 
 **+ Add a trait** adds something that makes people different: religion, work, region, species... Click on a trait to open it. Its values each have a share of the people at the start. That share can be **the same for everybody**, or different for each value of another trait: more believers in the North, for example.
 
-There can be as many traits as you want. With very many (fourteen, for example), the window follows at most 20,000 groups of people, like the people asked in a very large poll.
+There can be as many traits as you want. When they make more than 20,000 combinations (eight traits of four values, for example), the window follows at most 20,000 groups of people, like the people asked in a very large poll. The large groups stay right, but what fewer than one person in a thousand has may disappear by chance. With twenty traits and hundreds of years, the results take up to half a minute.
 
 A trait changes in one of three ways:
 
@@ -85,8 +85,8 @@ Without any block, everybody votes. Drag a block into the rule, or click on it.
 
 - A blue block asks one question about a trait. Its round fields open lists: one for the trait, one where you tick the values. A click on **is** turns it into **is not**.
 - The green blocks **and**, **or** and **not** join questions, and can be put inside one another. Drop one on a question to take it in, then drop another question in its empty place.
-- A click on the word of a green block changes it, or takes it away and keeps what is inside.
-- Drag a block out of the rule to remove it.
+- A click on the word of a green block changes it. **Take this word away, keep the rest** keeps what is inside.
+- Drag a block out of the rule to remove it. The Escape key gives a drag up.
 
 The line under the blocks says how many of the people can vote. With **They must vote**, almost all of them do.
 
@@ -127,7 +127,7 @@ The list above the chart shows other things too: the seats won, who takes part, 
 
 Click on an upright line of the chart, or use the arrows, to see an election: its seats, its votes, what changed since the one before, what the last polls said, who governs, and which events counted.
 
-**Who voted what** shows the votes of each age, religion or region. With many traits it shows one at a time: the list begins with the one that divides the voters most.
+**Who voted what, by** shows the votes of each age, religion or region. With many traits it shows one at a time: the list begins with the one that divides the voters most.
 
 ## Good to know
 

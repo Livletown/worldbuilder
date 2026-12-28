@@ -34,6 +34,7 @@ internal sealed partial class ElectionsParties : ElectionsPage
     private readonly Dictionary<string, bool> folds = new Dictionary<string, bool>(StringComparer.Ordinal);  // what the user folded (true) or unfolded
     private readonly TextBox find = new TextBox { Name = "FindTrait", PlaceholderText = "Find", Width = 110, MinHeight = 26, VerticalAlignment = VerticalAlignment.Center };
     private readonly Button foldAll = new Button { Name = "FoldAll", VerticalAlignment = VerticalAlignment.Center };
+    private readonly List<Action<NumberTable>> followers = new List<Action<NumberTable>>();  // each shows again one box, or the marks of one folded trait
     private string? openParty;  // the party whose settings are shown under the table
 
     /// <summary>Creates the page.</summary>
@@ -57,17 +58,35 @@ internal sealed partial class ElectionsParties : ElectionsPage
         Tools.Content = line;
     }
 
+    /// <summary>Shows the country as it is now. A leaning only changes its box: a table of 1,000 boxes is long to make again.</summary>
+    public override void Refresh()
+    {
+        base.Refresh();
+        if (Desk.Society is Society society)
+        {
+            followers.ForEach(show => show(society.Leanings));
+        }
+    }
+
+    /// <summary>The page is made again when anything but the leanings has changed.</summary>
+    /// <returns>The country without its leanings.</returns>
+    protected override object? MadeFrom()
+    {
+        return Desk.Society is Society society ? society with { Leanings = NumberTable.Empty } : null;
+    }
+
     /// <inheritdoc/>
     protected override Control Make(Society society)
     {
+        followers.Clear();
         bool isLong = Values(society) > ShortTable;
         find.IsVisible = isLong;
-        foldAll.IsVisible = isLong;
         foldAll.Content = IsAnyOpen(society) ? "Fold all" : "Unfold all";
         LeastWidth = NameWidth + ((society.Parties.Count + 1) * (LeaningCell.LeastWidth + 2)) + 40;
 
         Grid table = Columns(society);
         string letters = isLong ? (find.Text ?? "").Trim() : "";
+        foldAll.IsVisible = isLong && letters.Length == 0;  // while searching, all that is found is unfolded
         if (letters.Length == 0)
         {
             AddLine(table, society, "Everybody", "Everybody", "", false);
@@ -199,7 +218,9 @@ internal sealed partial class ElectionsParties : ElectionsPage
         for (int p = 0; p <= society.Parties.Count && !open; p++)
         {
             string party = p < society.Parties.Count ? society.Parties[p].Id : Society.TurnoutKey;
-            LeaningMarks marks = new LeaningMarks(trait.Values, value => society.Leanings.Of(NumberTable.Key(party, value.Id))) { Margin = CellMargin(p == society.Parties.Count) };
+            LeaningMarks marks = new LeaningMarks(trait.Values) { Margin = CellMargin(p == society.Parties.Count) };
+            followers.Add(leanings => marks.Show(value => leanings.Of(NumberTable.Key(party, value.Id))));
+            followers[^1](society.Leanings);
             marks.PointerPressed += (sender, e) => Toggle(trait.Id, open);
             Put(table, marks, row, p + 1);
         }
@@ -207,6 +228,14 @@ internal sealed partial class ElectionsParties : ElectionsPage
 
     private void Toggle(string traitId, bool isOpen)
     {
+        if ((find.Text ?? "").Length > 0)
+        {
+            // A click on a trait found: the search is over, and this trait is shown whole.
+            folds[traitId] = false;
+            find.Text = "";  // this makes the page again
+            return;
+        }
+
         folds[traitId] = isOpen;
         MakeAgain();
     }
@@ -232,6 +261,7 @@ internal sealed partial class ElectionsParties : ElectionsPage
             {
                 Margin = CellMargin(party == null),
             };
+            followers.Add(leanings => cell.Follow(leanings.Of(key)));
             Put(table, cell, row, p + 1);
         }
     }

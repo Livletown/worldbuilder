@@ -159,7 +159,7 @@ internal sealed partial class VoterRuleBoard
         }
 
         bool isWholeAnd = ReferenceEquals(group, rule) && group.Kind == RuleGroupKind.All;
-        MenuItem keep = new MenuItem { Header = "Take \"" + words + "\" away, keep the rest", IsEnabled = !isWholeAnd };
+        MenuItem keep = new MenuItem { Header = "Take this word away, keep the rest", IsEnabled = !isWholeAnd };
         keep.Click += (sender, e) => set(VoterRuleEditing.Unwrap(rule, group), null);
         MenuItem remove = new MenuItem { Header = "Remove with what is inside" };
         remove.Click += (sender, e) => Remove(group);
@@ -201,16 +201,21 @@ internal sealed partial class VoterRuleBoard
 
     private void PickTrait(Control under, Action<string> picked)
     {
-        OpenList = PickList.ShowOne(under, new List<Trait>(society.Traits).ConvertAll(trait => new PickEntry(trait.Id, trait.Name)), picked);
+        OpenList = PickList.ShowOne(under, new List<Trait>(society.Traits).ConvertAll(trait => new PickEntry(trait.Id, trait.Name)), "No trait yet: add one on the page People.", picked);
     }
 
     private void PickValues(Control under, Trait? trait, RuleIs question)
     {
-        if (trait != null)
+        List<PickEntry> entries = trait == null ? new List<PickEntry>() : new List<TraitValue>(trait.Values).ConvertAll(value => new PickEntry(value.Id, value.Name, value.Colour));
+        string whyEmpty = trait == null ? "This trait is gone: choose another one." : "No value yet: add one on the page People.";
+        OpenList = PickList.ShowSeveral(under, entries, question.ValueIds, whyEmpty, chosen =>
         {
-            List<PickEntry> entries = new List<TraitValue>(trait.Values).ConvertAll(value => new PickEntry(value.Id, value.Name, value.Colour));
-            OpenList = PickList.ShowSeveral(under, entries, question.ValueIds, chosen => set(VoterRuleEditing.Replace(rule, question, new RuleIs(question.TraitId, chosen, question.IsNot)), null));
-        }
+            // If the country changed while the list was open (Undo), this board is an old one: its rule must not come back.
+            if (Equals(desk.Society, society))
+            {
+                set(VoterRuleEditing.Replace(rule, question, new RuleIs(question.TraitId, chosen, question.IsNot)), null);
+            }
+        });
     }
 
     // Opens the values of a question just put in: they are what one chooses next.
