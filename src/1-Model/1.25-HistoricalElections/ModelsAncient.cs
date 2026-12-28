@@ -40,7 +40,7 @@ internal static class ModelsAncient
             Offices = new[]
             {
                 new ModelOffice("Council of 500", VotingSystem.ByLot, 500, 1) { SeatsBy = TraitRole.Region, Sharing = SeatSharing.Same, VotingAge = 30, Voters = citizens, Franchise = Franchise.ByBirth },
-                new ModelOffice("Generals", VotingSystem.RegionsFirst, 0, 1) { SeatsEach = 1, SeatsBy = TraitRole.Region, Sharing = SeatSharing.Same, VotingAge = 20, Voters = citizens, Franchise = Franchise.ByBirth, Governs = true },
+                new ModelOffice("Generals", VotingSystem.RegionsFirst, 0, 1) { SeatsEach = 1, SeatsBy = TraitRole.Region, Sharing = SeatSharing.Same, VotingAge = 20, SittingAge = 30, Voters = citizens, Franchise = Franchise.ByBirth, Governs = true },
             },
         };
     }
@@ -51,7 +51,7 @@ internal static class ModelsAncient
         return new HistoricalModel("rome", "Roman Republic", HistoricalEra.Ancient, HistoricalPlace.Europe, -300, "509 to 27 BC")
         {
             Summary = "The people voted by centuries, sorted by wealth. The knights and the first class held 98 of the 193 centuries: when they agreed, the consul was elected before the poor had voted.",
-            Simplified = "Two consuls were elected each year; here, one. The tribunes are elected by the common people together, not by 35 tribes. The centuries are those told by Livy and Dionysius, until about 241 BC: later the first class had ten fewer.",
+            Simplified = "No law kept the poor from being consul, but ten years in the cavalry did: here, the consul is a knight. Two consuls were elected each year; here, one. The tribunes are elected by the common people together, not by 35 tribes. The centuries are those told by Livy and Dionysius, until about 241 BC: later the first class had ten fewer.",
             ReadMore = Page("Centuriate_assembly"),
             People = 1_000_000, Turnout = 20, Swings = 4,
             Traits = new[]
@@ -70,7 +70,7 @@ internal static class ModelsAncient
             {
                 new ModelOffice("Consul", VotingSystem.Electors, 1, 1)
                 {
-                    SeatsBy = TraitRole.Wealth, Sharing = SeatSharing.Chosen, VotingAge = 17, Voters = citizens, Franchise = Franchise.ByBirth, Governs = true, Electors = 193,
+                    SeatsBy = TraitRole.Wealth, Sharing = SeatSharing.Chosen, VotingAge = 17, Voters = citizens, Sitters = new[] { Only(TraitRole.Wealth, "Knights"), Only(TraitRole.Status, Citizens), Only(TraitRole.Sex, Men) }, Franchise = Franchise.ByBirth, Governs = true, Electors = 193,
                     SeatsOf = new[] { ("Knights", 18), ("First class", 80), ("Second class", 20), ("Third class", 20), ("Fourth class", 20), ("Fifth class", 30), ("Engineers and musicians", 4), ("Without property", 1) },
                 },
                 new ModelOffice("Tribunes of the plebs", VotingSystem.Proportional, 10, 1)

@@ -39,7 +39,7 @@ public sealed class HistoricalModelsTests
         {
             Assert.True(office.Seats > 0 || office.SeatsEach > 0);
             Assert.True(office.SeatsBy == null || model.FindTrait(office.SeatsBy.Value) != null);
-            Assert.All(office.Voters, condition => Assert.All(condition.Values, value => Assert.Contains(value, model.FindTrait(condition.Role)!.Values.Select(one => one.Name))));
+            Assert.All(office.Voters.Concat(office.Sitters ?? Array.Empty<ModelCondition>()), condition => Assert.All(condition.Values, value => Assert.Contains(value, model.FindTrait(condition.Role)!.Values.Select(one => one.Name))));
             Assert.All(office.SeatsOf, one => Assert.Contains(one.Value, model.FindTrait(office.SeatsBy!.Value)!.Values.Select(value => value.Name)));
         }
 
@@ -66,6 +66,17 @@ public sealed class HistoricalModelsTests
             int seats = office.Seats > 0 ? office.Seats : office.SeatsEach * model.FindTrait(office.SeatsBy!.Value)!.Values.Count;
             Assert.NotEmpty(history.Elections[i].Outcomes);
             Assert.All(history.Elections[i].Outcomes, outcome => Assert.Equal(seats, outcome.Seats));
+
+            // Nobody too young is elected, and there is always somebody to elect.
+            Trait? ages = SittingRule.AgesOf(society);
+            Assert.All(history.Elections[i].Outcomes, outcome => Assert.False(outcome.NobodyCouldSit));
+            if (ages != null)
+            {
+                int place = society.Traits.ToList().IndexOf(ages);
+                int youngest = Math.Max(office.VotingAge, office.SittingAge);
+                Assert.All(history.Elections[i].Outcomes.SelectMany(outcome => outcome.Elected), group =>
+                    Assert.True(SittingRule.YearsOf(ages, ages.Values[group.Values[place]].Id).From >= youngest - 1, office.Name));
+            }
         }
     }
 }

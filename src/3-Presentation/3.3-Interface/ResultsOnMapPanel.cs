@@ -28,6 +28,7 @@ internal sealed class ResultsOnMapPanel
     private readonly double year;
     private readonly Flyout bubble = new Flyout { Placement = PlacementMode.TopEdgeAlignedRight };
     private readonly CheckBox people = new CheckBox { Name = "MapPeople", Content = "Elected people, in their offices" };
+    private readonly CheckBox traits = new CheckBox { Name = "MapTraits", Content = "With their traits", IsChecked = true, Margin = new Thickness(26, 0, 0, 0) };
     private readonly CheckBox events = new CheckBox { Name = "MapEvents", Content = "Events on the timeline", IsChecked = true };
     private readonly CheckBox ruling = new CheckBox { Name = "MapRuling", Content = "Ruling party of the state" };
     private readonly CheckBox provinces = new CheckBox { Name = "MapProvinces", Content = "Provinces, coloured by their votes" };
@@ -82,8 +83,12 @@ internal sealed class ResultsOnMapPanel
         content.Children.Add(InfoButton.Beside(new TextBlock { Text = "Put on the map", Classes = { "heading" } },
             "What an earlier use put on the map for this country is replaced, never doubled. They all leave the office first; those you changed or gave something to (a name, a family, notes, a portrait...) stay among the characters.\n\nOne Ctrl+Z takes everything back."));
         Part(content, people, hasOffice ? "" : "Choose an office on the page Elections first (Office on the map).");
+        content.Children.Add(InfoButton.Beside(traits, "Religion, estate, region...: each trait of the country becomes an attribute of characters, and the elected people have the values that the simulation drew for them."));
+        bool hasTraits = new MemberTraits(society).ForAttributes().Count > 0;
+        traits.IsEnabled = hasTraits && people.IsEnabled && people.IsChecked == true;
+        people.IsCheckedChanged += (sender, e) => traits.IsEnabled = hasTraits && people.IsChecked == true;
         content.Children.Add(women);
-        women.IsVisible = hasOffice;
+        women.IsVisible = hasOffice && !new MemberTraits(society).SayTheSex;  // else the country says it
         if (hasOffice && NamesToUse() == null)
         {
             content.Children.Add(Small("There is no name list yet: these people will have no name. Make one in World > Name lists..."));
@@ -136,7 +141,7 @@ internal sealed class ResultsOnMapPanel
     {
         return new ResultsChoice
         {
-            People = people.IsChecked == true, Events = events.IsChecked == true, RulingParty = ruling.IsChecked == true, Provinces = provinces.IsChecked == true,
+            People = people.IsChecked == true, Traits = traits.IsChecked == true, Events = events.IsChecked == true, RulingParty = ruling.IsChecked == true, Provinces = provinces.IsChecked == true,
             OnlyYear = one.IsChecked == true ? year : null, WomenPercent = (int)Math.Round(women.Value), ProvincesOf = track.ElectionId,
         };
     }

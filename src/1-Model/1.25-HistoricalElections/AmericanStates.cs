@@ -54,7 +54,7 @@ internal static class AmericanStates
             Simplified = "A few northern states let free Black men vote; here, none. The senators were chosen by the parliament of each state, and so were the electors of South Carolina; here, by the voters. The enslaved are spread over all the states, while they lived in the South.",
             ReadMore = Page("1852_United_States_presidential_election"),
             People = 23_200_000, Turnout = 70, Swings = 2,
-            Traits = new[] { States(In1852), Trait(TraitRole.Status, "Status", ("White", 84.3), ("Free Black", 1.9), ("Enslaved", 13.8)), Sexes(), Ages(21, 60) },
+            Traits = new[] { States(In1852), Trait(TraitRole.Status, "Status", ("White", 84.3), ("Free Black", 1.9), ("Enslaved", 13.8)), Sexes(), Ages(21, 25, 30, 35, 60) },
             Parties = new[]
             {
                 Party("Free Soil", 2, (Everybody, -1.5), ("Massachusetts", 1), ("Vermont", 1), ("Wisconsin", 1), ("South Carolina", -3), ("Georgia", -3), ("Alabama", -3)), Party("Whigs", 3, ("Massachusetts", 0.5), ("Vermont", 0.5), ("Kentucky", 0.5), ("Tennessee", 0.5)),
@@ -62,9 +62,9 @@ internal static class AmericanStates
             },
             Offices = new[]
             {
-                new ModelOffice("President", VotingSystem.Electors, 1, 4) { SeatsBy = TraitRole.Region, Electors = 296, ForEach = Senators, VotingAge = 21, Governs = true, Voters = whiteMen, Franchise = Franchise.ByBirth },
-                Senate() with { VotingAge = 21, Voters = whiteMen, Franchise = Franchise.ByBirth },
-                new ModelOffice("House of Representatives", VotingSystem.DistrictsOneRound, 234, 2) { VotingAge = 21, Voters = whiteMen, Franchise = Franchise.ByBirth },
+                new ModelOffice("President", VotingSystem.Electors, 1, 4) { SeatsBy = TraitRole.Region, Electors = 296, ForEach = Senators, VotingAge = 21, SittingAge = 35, Governs = true, Voters = whiteMen, Franchise = Franchise.ByBirth },
+                Senate() with { VotingAge = 21, SittingAge = 30, Voters = whiteMen, Franchise = Franchise.ByBirth },
+                new ModelOffice("House of Representatives", VotingSystem.DistrictsOneRound, 234, 2) { VotingAge = 21, SittingAge = 25, Voters = whiteMen, Franchise = Franchise.ByBirth },
             },
         };
     }
@@ -81,17 +81,17 @@ internal static class AmericanStates
             People = 335_000_000, Turnout = 62, Swings = 1, Institutes = 5,
             Traits = new[]
             {
-                States(In2024), Trait(TraitRole.Origin, "Origin", ("White", 59), ("Hispanic", 19), ("Black", 13), ("Asian and others", 9)), AgesToday(18, 35, 65),
+                States(In2024), Trait(TraitRole.Origin, "Origin", ("White", 59), ("Hispanic", 19), ("Black", 13), ("Asian and others", 9)), AgesToday(18, 25, 30, 35, 65),
             },
             Parties = new[]
             {
-                Party("Democrats", 0, Likings(Democratic, ("Black", 1.5), ("Hispanic", 0.5), ("18 to 34", 0.5))), Party("Republicans", 1, Likings(Republican, ("White", 0.5), ("65 and over", 0.5))),
+                Party("Democrats", 0, Likings(Democratic, ("Black", 1.5), ("Hispanic", 0.5), ("18 to 24", 0.5), ("25 to 29", 0.5), ("30 to 34", 0.5))), Party("Republicans", 1, Likings(Republican, ("White", 0.5), ("65 and over", 0.5))),
             },
             Offices = new[]
             {
-                new ModelOffice("President", VotingSystem.Electors, 1, 4) { SeatsBy = TraitRole.Region, Electors = 535, ForEach = Senators, VotingAge = 18, Governs = true },
-                Senate() with { VotingAge = 18 },
-                new ModelOffice("House of Representatives", VotingSystem.DistrictsOneRound, 435, 2) { VotingAge = 18 },
+                new ModelOffice("President", VotingSystem.Electors, 1, 4) { SeatsBy = TraitRole.Region, Electors = 535, ForEach = Senators, VotingAge = 18, SittingAge = 35, Governs = true },
+                Senate() with { VotingAge = 18, SittingAge = 30 },
+                new ModelOffice("House of Representatives", VotingSystem.DistrictsOneRound, 435, 2) { VotingAge = 18, SittingAge = 25 },
             },
         };
     }

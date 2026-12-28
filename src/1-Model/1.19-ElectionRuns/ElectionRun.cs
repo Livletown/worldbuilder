@@ -41,6 +41,9 @@ public sealed partial class ElectionRun
 
         // Who can vote under a law, worked out once per law.
         public Dictionary<ElectionLaw, bool[]> WhoFits { get; } = new Dictionary<ElectionLaw, bool[]>(ReferenceEqualityComparer.Instance);
+
+        // Who can be elected under a law, in the same way.
+        public Dictionary<ElectionLaw, bool[]> WhoSits { get; } = new Dictionary<ElectionLaw, bool[]>(ReferenceEqualityComparer.Instance);
     }
 
     private readonly Society society;
@@ -88,8 +91,24 @@ public sealed partial class ElectionRun
         ArgumentNullException.ThrowIfNull(society);
         ArgumentNullException.ThrowIfNull(rule);
         Kinds kinds = Kinds.Of(society);
+        return ShareOf(kinds, kinds.WhoFits(rule));
+    }
+
+    /// <summary>The share of the people who could be elected at the start under a law.</summary>
+    /// <param name="society">The society.</param>
+    /// <param name="law">The law.</param>
+    /// <returns>From 0 to 1.</returns>
+    public static double ShareWhoCanSit(Society society, ElectionLaw law)
+    {
+        ArgumentNullException.ThrowIfNull(society);
+        ArgumentNullException.ThrowIfNull(law);
+        Kinds kinds = Kinds.Of(society);
+        return ShareOf(kinds, WhoCanSit(society, kinds, law));
+    }
+
+    private static double ShareOf(Kinds kinds, bool[] fits)
+    {
         double[] shares = Population.StartingShares(kinds);
-        bool[] fits = kinds.WhoFits(rule);
         double sum = 0;
         for (int kind = 0; kind < shares.Length; kind++)
         {
@@ -186,6 +205,11 @@ public sealed partial class ElectionRun
                 {
                     mayVote[row] = people.Kinds.Fits(law.WhoVotes, row);
                 }
+
+                foreach ((ElectionLaw law, bool[] canSit) in noted.WhoSits)
+                {
+                    canSit[row] = CanSit(society, people.Kinds, law, row);
+                }
             }
         }
 
@@ -198,6 +222,7 @@ public sealed partial class ElectionRun
         OfficeElection election = society.Elections[e];
         Notes noted = notes[e];
         ElectionLaw law = election.LawAt(ElectionHistory.YearOf(society, cycle));
+        weights = StandingFor(law, noted, weights).WeightsWithLikeness(LikenessOf(law));
         Ballot today = Vote(election, law, noted, weights, Luck.For(society.Seed, "today" + election.Id, cycle));
         noted.Opinion.Add(today.Shares());
         noted.CanVote.Add((double)today.CanVote / Math.Max(1, people.Total));
@@ -209,9 +234,9 @@ public sealed partial class ElectionRun
         if (cycle - noted.LastElection >= term)
         {
             noted.LastElection = cycle;
-            double[] lastDay = opinion.WeightsAt(cycle, true);
+            double[] lastDay = StandingFor(law, noted, opinion.WeightsAt(cycle, true)).WeightsWithLikeness(LikenessOf(law));
             Ballot real = Vote(election, law, noted, lastDay, Luck.For(society.Seed, "vote" + election.Id, cycle));
-            noted.Outcomes.Add(Count(election, law, cycle, real, polls, noted.Chamber));
+            noted.Outcomes.Add(Count(election, law, cycle, real, polls, noted.Chamber, StandingFor(law, noted, lastDay)));
         }
     }
 
@@ -223,7 +248,50 @@ public sealed partial class ElectionRun
             noted.WhoFits[law] = mayVote;
         }
 
-        int regions = law.HasOneWinner && law.System != VotingSystem.Electors ? -1 : people.Kinds.TraitIndex(law.SeatsByTrait);
-        return Ballot.Hold(people, mayVote, opinion.TurnoutUnder(law.Compulsory), weights, new PartiesPresent(opinion.Likings.Present, society.Parties.Count), regions, luck);
+        return Ballot.Hold(people, mayVote, opinion.TurnoutUnder(law.Compulsory), weights, Present(), RegionTrait(law), luck);
+    }
+
+    private PartiesPresent Present()
+    {
+        return new PartiesPresent(opinion.Likings.Present, society.Parties.Count);
+    }
+
+    // The place of the trait whose values are regions; -1 for the whole country together.
+    private int RegionTrait(ElectionLaw law)
+    {
+        return law.HasOneWinner && law.System != VotingSystem.Electors ? -1 : people.Kinds.TraitIndex(law.SeatsByTrait);
+    }
+
+    // Nobody stands where the seats are drawn by lot.
+    private static double LikenessOf(ElectionLaw law)
+    {
+        return law.System == VotingSystem.ByLot ? 0 : law.LikeThemselves;
+    }
+
+    private Candidates StandingFor(ElectionLaw law, Notes noted, double[] weights)
+    {
+        if (!noted.WhoSits.TryGetValue(law, out bool[]? canSit))
+        {
+            canSit = WhoCanSit(society, people.Kinds, law);
+            noted.WhoSits[law] = canSit;
+        }
+
+        return new Candidates(society, people, canSit, weights, Present());
+    }
+
+    private static bool[] WhoCanSit(Society society, Kinds kinds, ElectionLaw law)
+    {
+        bool[] canSit = new bool[kinds.Count];
+        for (int kind = 0; kind < canSit.Length; kind++)
+        {
+            canSit[kind] = CanSit(society, kinds, law, kind);
+        }
+
+        return canSit;
+    }
+
+    private static bool CanSit(Society society, Kinds kinds, ElectionLaw law, int kind)
+    {
+        return SittingRule.Fits(society, law, traitId => kinds.ValueIdOf(kind, traitId));
     }
 }

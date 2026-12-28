@@ -11,6 +11,9 @@ public sealed record ResultsChoice
     /// <summary>Fill the linked offices with elected people.</summary>
     public bool People { get; init; } = true;
 
+    /// <summary>Give the elected people the traits of the country (religion, estate...), as attributes of characters.</summary>
+    public bool Traits { get; init; } = true;
+
     /// <summary>Write each election and each reform as an event of the timeline.</summary>
     public bool Events { get; init; } = true;
 

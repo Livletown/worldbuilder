@@ -59,6 +59,28 @@ public sealed class ElectionsWikiPictures
         window.Close();
     }
 
+    /// <summary>Men and women vote, only men can be elected: the two rules, then who was elected.</summary>
+    [AvaloniaFact]
+    public void Pictures_of_who_can_be_elected()
+    {
+        MainWindow window = WikiPictures.OpenWorld();
+        ElectionsWindow elections = Open(window);
+        elections.Width = 1240;
+        elections.Height = 1000;
+        Press(elections, "Start:models");
+        Select(elections, "Model:new-zealand");
+        WikiPictures.Save(elections, "models-sitting");
+        Press(elections, "UseModel");
+        Wait(elections);
+        elections.Pages.SelectedIndex = 3;
+        Wait(elections);
+        elections.Offices.SittingBoard!.BringIntoView();
+        WikiPictures.Save(elections, "elections-sitting");
+        elections.GetVisualDescendants().OfType<WhoWasElected>().Single().BringIntoView();
+        WikiPictures.Save(elections, "elections-who-was-elected");
+        window.Close();
+    }
+
     /// <summary>A federation: the form with its substates, a president by electors, a senate renewed by thirds.</summary>
     [AvaloniaFact]
     public void Pictures_of_a_federation()

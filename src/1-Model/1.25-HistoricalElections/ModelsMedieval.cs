@@ -112,7 +112,7 @@ internal static class ModelsMedieval
             },
             Offices = new[]
             {
-                new ModelOffice("Posadnik", VotingSystem.OneWinnerOneRound, 1, 1) { VotingAge = 16, Governs = true, Franchise = Franchise.ByBirth, Voters = new[] { Only(TraitRole.Status, "Boyars", "Merchants and craftsmen"), Only(TraitRole.Sex, Men) } },
+                new ModelOffice("Posadnik", VotingSystem.OneWinnerOneRound, 1, 1) { VotingAge = 16, Sitters = new[] { Only(TraitRole.Status, "Boyars"), Only(TraitRole.Sex, Men) }, Governs = true, Franchise = Franchise.ByBirth, Voters = new[] { Only(TraitRole.Status, "Boyars", "Merchants and craftsmen"), Only(TraitRole.Sex, Men) } },
             },
         };
     }
@@ -214,7 +214,7 @@ internal static class ModelsMedieval
     {
         return new HistoricalModel("haudenosaunee", "Haudenosaunee Confederacy", HistoricalEra.Medieval, HistoricalPlace.Americas, 1450, "before 1600 to today")
         {
-            Summary = "Five nations, later six, under the Great Law of Peace. The mothers of the clans choose the fifty chiefs of the Grand Council, and can take the title back from one who serves badly.",
+            Summary = "Five nations, later six, under the Great Law of Peace. The mothers of the clans choose the fifty chiefs of the Grand Council among the men, and can take the title back from one who serves badly.",
             Simplified = "A chief is named for life and the council decides by agreement: here, an election every 10 years. All grown women stand for the clan mothers, and the currents of opinion are invented. The date of the foundation is debated.",
             ReadMore = Page("Iroquois"),
             People = 20_000, Turnout = 90, Swings = 2,
@@ -229,6 +229,7 @@ internal static class ModelsMedieval
                 new ModelOffice("Grand Council", VotingSystem.Proportional, 50, 10)
                 {
                     SeatsBy = TraitRole.Region, Sharing = SeatSharing.Chosen, VotingAge = 20, Governs = true, Franchise = Franchise.AFewElectors, Voters = new[] { Only(TraitRole.Sex, Women) },
+                    Sitters = new[] { Only(TraitRole.Sex, Men) }, SittingAge = 20,
                     SeatsOf = new[] { ("Mohawk", 9), ("Oneida", 9), ("Onondaga", 14), ("Cayuga", 10), ("Seneca", 8) },
                 },
             },
