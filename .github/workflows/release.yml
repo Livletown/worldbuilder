@@ -1,7 +1,7 @@
 # release.yml: builds the files friends download.
 #
-# WHAT: makes the Windows installer + portable zip. The two macOS apps (Apple
-# Silicon, Intel) are paused: see docs/mac-later.md.
+# WHAT: makes the Windows installer + portable zip, and for some versions the two
+# macOS apps (Apple Silicon, Intel): see the job "macos" and docs/mac-later.md.
 #   - Run by hand ("Run workflow" button on GitHub): the files appear as
 #     downloadable "artifacts" on the run's page, for testing.
 #   - Pushing a tag such as v0.0.1: the files are also published as a GitHub
@@ -47,14 +47,12 @@ jobs:
           name: windows
           path: out/*
 
-  # Paused since 27 December 2026: "if: false" makes GitHub skip this job.
-  # How to switch it back on: docs/mac-later.md.
+  # The Mac is paused since 27 December 2026, except for the versions named
+  # here: the project owner asks for a Mac version once in a while. For any
+  # other version GitHub skips this job. What to do first: docs/mac-later.md.
   macos:
-    if: false
+    if: github.ref == 'refs/tags/v0.106.1'
     runs-on: macos-15
-    strategy:
-      matrix:
-        rid: [osx-arm64, osx-x64]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -62,20 +60,22 @@ jobs:
           global-json-file: global.json
       - name: Run tests first (never ship a broken build)
         run: dotnet test --configuration Release
-      - name: Build the .app and zip it
+      # One Mac builds both apps: a second Mac might be long to come.
+      - name: Build the two .app and zip them
         run: |
           version=$(dotnet msbuild src/4-AppHost/Worldbuilder.AppHost.csproj -getProperty:Version)
-          ./packaging/macos/make-macos.sh ${{ matrix.rid }} "$version" out
+          ./packaging/macos/make-macos.sh osx-arm64 "$version" out
+          ./packaging/macos/make-macos.sh osx-x64 "$version" out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: macos-${{ matrix.rid }}
+          name: macos
           path: out/*
 
   publish:
     # Only for tags: create the public Release page with all files attached.
     if: startsWith(github.ref, 'refs/tags/v')
-    # "macos" is left out while it is paused: waiting for a skipped job would
-    # skip this one too.
+    # It does not wait for "macos": Macs are scarce on GitHub, and waiting for a
+    # skipped job would skip this one too. "publish-mac" adds the Mac files.
     needs: [windows]
     runs-on: ubuntu-24.04
     permissions:
@@ -90,8 +90,8 @@ jobs:
           fi
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          name: windows
           path: dist
-          merge-multiple: true
       # What is new in the ten newest versions (the app shows it before an
       # update: NewsText.cs, subset 4.4), then the install guide.
       - name: Write the text of the release page
@@ -102,3 +102,19 @@ jobs:
         with:
           files: dist/*
           body_path: release-page.md
+
+  publish-mac:
+    # Adds the Mac apps to the page that "publish" has made. Skipped with "macos".
+    needs: [publish, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macos
+          path: dist
+      - name: Add the Mac files to the release page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"

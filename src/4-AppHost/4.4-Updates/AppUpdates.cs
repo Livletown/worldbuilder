@@ -23,7 +23,10 @@ namespace Worldbuilder.AppHost.Updates;
 public sealed class AppUpdates : IAppUpdates, IDisposable
 {
     // The newest versions come first; ten leave room for some that do not count.
-    private const string ListAddress = "https://api.github.com/repos/Livletown/worldbuilder/releases?per_page=10";
+    // A Mac asks for a hundred (the most GitHub gives at once): few versions have
+    // a file for it, so the newest one may be far down the list.
+    private static readonly string ListAddress = "https://api.github.com/repos/Livletown/worldbuilder/releases?per_page="
+        + (OperatingSystem.IsMacOS() ? "100" : "10");
     private static readonly TimeSpan LongestQuestion = TimeSpan.FromSeconds(20);
 
     private readonly HttpClient web;

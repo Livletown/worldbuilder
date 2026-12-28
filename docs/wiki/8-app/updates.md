@@ -19,7 +19,7 @@ The app tells you when there is a newer version, and can install it itself.
 ## Good to know
 
 - Your maps and settings are not touched. A new version opens the maps of all older ones, but an older version may refuse a map saved by a newer one: friends who share a map had better update together.
-- The app replaces itself only if it was installed with the installer. A copy unzipped by hand shows **Open the download page** instead.
+- The app replaces itself only if it was installed with the installer. A copy unzipped by hand, or on a Mac, shows **Open the download page** instead.
 - When you have several windows of the app open, close the others first.
 - What is downloaded is compared with the fingerprint that GitHub publishes for the file, and thrown away if it differs.
 - The question goes to GitHub, where the app is published. GitHub sees your internet address, as with any web page. Nothing about you or your maps is sent. Without the Internet, everything else works as usual.

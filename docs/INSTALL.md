@@ -1,7 +1,7 @@
 # Installing Worldbuilder
 
 The app is free and not "signed" (signing costs money every year), so Windows
-shows one warning the first time. This is expected.
+and macOS show one warning the first time. This is expected.
 
 ## Windows
 1. Download `Worldbuilder-<version>-Windows-Setup.exe` from the Releases page.
@@ -22,9 +22,22 @@ No installer allowed? Download `Worldbuilder-<version>-Windows-Portable.zip`,
 unzip it anywhere, and open `Worldbuilder.exe`.
 
 ## macOS
-There is no Mac version for now: the app is no longer tested on Mac. The last
-one is [0.82.0](https://github.com/Livletown/worldbuilder/releases/tag/v0.82.0);
-its page explains how to install it.
+The newest version for Mac is
+[0.106.1](https://github.com/Livletown/worldbuilder/releases/tag/v0.106.1). A Mac
+version comes only once in a while: the versions after it are for Windows, until
+the app says that there is a new one for Mac.
+
+1. Find your Mac's chip: Apple menu > **About This Mac**. "Chip: Apple M..."
+   means Apple Silicon; "Processor: Intel" means Intel.
+2. Download the matching file: `...-macOS-AppleSilicon.zip` or `...-macOS-Intel.zip`.
+   They arrive on the page later than the Windows files: if they are missing, come back later.
+3. Open the zip and drag **Worldbuilder** into your Applications folder.
+4. Open it once. macOS says it cannot check the app; click **Done**.
+5. Open **System Settings > Privacy & Security**, scroll down, and click
+   **Open Anyway** next to "Worldbuilder". Confirm with your password.
+   From then on it opens normally.
+6. Had the very first version, called "Fantasy Map"? Drag that old app from
+   Applications to the Bin; a zip cannot remove it for you.
 
 ## Saving, opening and sharing maps (since 0.1.0)
 - **Save** (Ctrl+S, Cmd+S on Mac) keeps your map in **one file** ending in

@@ -136,6 +136,7 @@ public sealed class GeneratePeopleWindowTests
             _ = GeneratePeopleWindow.ShowAsync(window, window.Session!, GeneratorStart.Houses, new List<string>(), Quiet);
             GeneratePeopleWindow generator = GeneratorSteps.Opened(window);
             HousesMakerPart houses = Assert.IsType<HousesMakerPart>(generator.Maker);
+            UseSeed(generator, "5");
             Assert.Equal(3, houses.Tree!.Houses.Count);  // two houses, and the one of their wedding
             Assert.All(houses.Tree.Houses, house => Assert.Equal("", house.Problem));
 
@@ -150,6 +151,7 @@ public sealed class GeneratePeopleWindowTests
             _ = GeneratePeopleWindow.ShowAsync(window, window.Session!, GeneratorStart.Houses, new List<string>(), Quiet);
             generator = GeneratorSteps.Opened(window);
             houses = (HousesMakerPart)generator.Maker;
+            UseSeed(generator, "5");
             Assert.Equal(before.Houses, houses.PlanNow().Houses);
             Assert.Equal(before.Weddings, houses.PlanNow().Weddings);
 
@@ -165,6 +167,16 @@ public sealed class GeneratePeopleWindowTests
         {
             window.Close();
         }
+    }
+
+    // The window opens with a seed drawn by chance, and with a few seeds a house cannot be
+    // made (the app says so). A test needs the same people every time.
+    private static void UseSeed(GeneratePeopleWindow generator, string seed)
+    {
+        CharactersWindowTests.FindBox(generator, "Seed").Text = seed;
+        Assert.Equal("", GeneratorSteps.Generate(generator));
+        GeneratorSteps.Wait(generator);  // showing the houses can ask for the same people once more
+        Assert.NotNull(generator.Made);
     }
 
     [AvaloniaFact]
