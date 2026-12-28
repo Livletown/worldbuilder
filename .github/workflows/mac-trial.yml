@@ -25,6 +25,7 @@ jobs:
           version=$(dotnet msbuild src/4-AppHost/Worldbuilder.AppHost.csproj -getProperty:Version)
           ./packaging/macos/make-macos.sh ${{ matrix.rid }} "$version" app
       - run: |
+          export CI= # lets the package lists differ in version number
           sed -i '' 's:<Version>.*</Version>:<Version>0.81.0</Version>:' Directory.Build.props
           ./packaging/macos/make-macos.sh ${{ matrix.rid }} 0.81.0 old
       - run: bash packaging/macos/trial/try-app.sh app old
