@@ -43,7 +43,7 @@ public static class Program
         using FirstCopyMark firstCopy = new FirstCopyMark(AppFolders.AppData());
         music.StartsByItself = firstCopy.IsFirst;  // two open copies must not play two pieces at once
         WindowTitleBars.Start();  // the theme's colours on the title bars (4.2)
-        using AppUpdates updates = new AppUpdates(AppFolders.Updates(), AppFolders.Music(), firstCopy.IsFirst);  // new versions of the app (4.4)
+        using AppUpdates updates = new AppUpdates(AppFolders.Updates(), AppFolders.Music());  // new versions of the app (4.4)
         BuildAvaloniaApp(() => new App(files, startupFile, exporter, nameLists, presets, preferences, music, updates)).StartWithClassicDesktopLifetime(args);
         music.Save();  // a volume changed just before closing
 

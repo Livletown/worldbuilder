@@ -5,13 +5,13 @@ The app tells you when there is a newer version, and can install it itself.
 ![A new version](../pictures/updates.jpg)
 
 1. At the end of the menu bar, a button says that a new version is available. Click it.
-2. Click **Update now**. The new version is downloaded; you can go on working meanwhile.
+2. Click **Update now**. The new version is downloaded; you can go on working meanwhile. If you do, the update waits for you: click **Install** when you are ready.
 3. If the map has unsaved changes, the app asks whether to save them. **Cancel** stops here: click **Install** later.
 4. The app closes, installs the new version and opens your map again.
 
 | You want | Do this |
 |---|---|
-| To know now whether there is a new version | **Help** > **Check for updates...** |
+| To know now whether there is a new version | **Help** > **Check for updates...**. **Look again** asks once more |
 | Not to hear of this version any more | **Skip this version**. The next one is announced again |
 | Never to be told | **File** > **Settings...**, page Start and saving: untick **Look for new versions at start** |
 | To stop the download | **Cancel**, or close the window |

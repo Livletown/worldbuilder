@@ -108,7 +108,9 @@ public sealed class AppUpdateDesk
         Progress<double> progress = new Progress<double>(ShowProgress);
         try
         {
-            Installer = await updates.DownloadAsync(Update.File, progress, stop.Token);
+            string file = await updates.DownloadAsync(Update.File, progress, stop.Token);
+            stop.Token.ThrowIfCancellationRequested();  // stopped just after the last byte: the user's choice still counts
+            Installer = file;
             Show(UpdateStep.Ready, null);
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)

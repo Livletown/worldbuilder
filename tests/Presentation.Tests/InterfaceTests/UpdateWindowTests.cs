@@ -118,6 +118,65 @@ public sealed class UpdateWindowTests
     }
 
     [AvaloniaFact]
+    public void A_download_stopped_at_its_very_end_installs_nothing()
+    {
+        updates.SlowDownload = new TaskCompletionSource();
+        updates.IgnoresCancel = true;
+        MainWindow window = OpenWindow();
+        Look(window);
+        Click(ButtonOf(window, "Update now"));
+        Click(ButtonOf(window, "Cancel"));
+        updates.SlowDownload.SetResult();
+        Settle();
+        Assert.Equal(UpdateStep.Found, window.Updates!.Step);
+        Assert.Empty(updates.Started);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_update_waits_when_the_user_went_back_to_the_map()
+    {
+        updates.SlowDownload = new TaskCompletionSource();
+        MainWindow window = OpenWindow();
+        Look(window);
+        Click(ButtonOf(window, "Update now"));
+        ToolWindows.FindOpen<UpdateWindow>(window, w => true)!.IsInFront = () => false;
+        updates.SlowDownload.SetResult();
+        Settle();
+        Assert.Empty(updates.Started);
+        Assert.Equal("Version 0.999.0 ready to install", window.FindControl<Button>("UpdateBadge")!.Content);
+        Click(ButtonOf(window, "Install"));
+        Assert.True(closed);
+    }
+
+    [AvaloniaFact]
+    public void What_is_drawn_while_the_map_is_saved_is_asked_about_too()
+    {
+        MainWindow window = OpenWindow();
+        Draw(window);
+        int questions = 0;
+        window.AskToSaveChanges = name =>
+        {
+            questions++;
+            return Task.FromResult(questions == 1 ? UnsavedChoice.Save : UnsavedChoice.Cancel);
+        };
+
+        // A map with a file already: "Save" then asks for no name.
+        Assert.True(Wait(window.SaveToFileAsync("/maps/Europe.worldmap")));
+        window.Session!.Editor.Undo();
+        TaskCompletionSource disk = new TaskCompletionSource();
+        files.SlowDisk = disk.Task;
+        Look(window);
+        Click(ButtonOf(window, "Update now"));
+        window.Session.Editor.Redo();  // drawn while the disk works
+        disk.SetResult();
+        Settle();
+        Assert.Equal(2, questions);
+        Assert.Empty(updates.Started);
+        Assert.False(closed);
+    }
+
+    [AvaloniaFact]
     public void Another_open_copy_or_a_blocked_installer_keeps_the_app_open()
     {
         updates.OtherCopiesOpen = true;

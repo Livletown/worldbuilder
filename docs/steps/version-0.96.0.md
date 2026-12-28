@@ -30,6 +30,13 @@ the app directly from it.
   someone who takes over the GitHub account; a paid signature would.
 - A version is announced only once its installer is on the page, some minutes after its publication.
 
+## Review
+A separate review found no blocker. Fixed after it: what was drawn while a large map was being saved was lost when
+closing (an old fault of the normal close too: the app now asks again); a download stopped at its last instant still
+installed; the app could close in the middle of other work at the end of a download (it now waits for a click unless the
+Updates window is in front); a map given by a relative path was not reopened; a copy of the app could delete the
+installer downloaded by another; the installer test did not run when its wiring changed.
+
 ## What is not done
 - People with a version older than 0.96.0 must install this one by hand: they do not have the notice yet.
 - What changed in a version is not shown: the release pages only hold the install guide.

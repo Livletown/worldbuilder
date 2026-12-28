@@ -33,19 +33,24 @@ public sealed partial class MainWindow
         SaveAllTypedText();  // typing in the history panel, the Characters or Lineages window counts as a change
 
         // Without file services (tests), nothing could be saved anyway.
-        if (!HasUnsavedChanges || files == null)
+        // A loop, because drawing can go on while a large map is written: what
+        // was drawn meanwhile is not in the file, so the question comes again.
+        while (HasUnsavedChanges && files != null)
         {
-            return true;
+            string name = currentPath == null ? "this new map" : System.IO.Path.GetFileName(currentPath);
+            UnsavedChoice choice = await AskToSaveChanges(name);
+            if (choice != UnsavedChoice.Save)
+            {
+                return choice == UnsavedChoice.DontSave;
+            }
+
+            if (!await SaveAsync())
+            {
+                return false;
+            }
         }
 
-        string name = currentPath == null ? "this new map" : System.IO.Path.GetFileName(currentPath);
-        UnsavedChoice choice = await AskToSaveChanges(name);
-        if (choice == UnsavedChoice.Save)
-        {
-            return await SaveAsync();
-        }
-
-        return choice == UnsavedChoice.DontSave;
+        return true;
     }
 
     /// <summary>Saves to the current file, or asks for one ("Save as") when there is none.</summary>

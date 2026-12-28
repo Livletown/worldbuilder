@@ -62,7 +62,7 @@ public sealed partial class MainWindow
     {
         string? version = updateDesk?.Update?.Version;
         UpdateBadge.IsVisible = version != null && version != preferences.Current.SkippedVersion;
-        UpdateBadge.Content = "Version " + version + " available";
+        UpdateBadge.Content = updateDesk?.Step == UpdateStep.Ready ? "Version " + version + " ready to install" : "Version " + version + " available";
     }
 
     private void OnUpdateBadgeClick(object? sender, RoutedEventArgs e)

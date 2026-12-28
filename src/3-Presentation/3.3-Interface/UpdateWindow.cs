@@ -5,8 +5,9 @@
 // app in one click. What it shows follows AppUpdateDesk.cs.
 //
 // WHY A WINDOW BESIDE THE MAP: the download takes a while; one can go on
-// drawing. Closing the window stops the download, so the app never closes
-// itself for an update that is out of sight.
+// drawing. The app must never close itself in the middle of other work: at
+// the end of the download it goes on by itself only if this window is still in
+// front, else it waits for a click on "Install". Closing the window stops the download.
 
 using System;
 using System.Globalization;
@@ -37,6 +38,7 @@ public sealed class UpdateWindow : Window
     {
         this.desk = desk;
         this.preferences = preferences;
+        IsInFront = () => IsActive;
         Title = "Updates";
         Width = 460;
         SizeToContent = SizeToContent.Height;
@@ -46,9 +48,9 @@ public sealed class UpdateWindow : Window
         updateButton.Click += async (sender, e) =>
         {
             await desk.DownloadAsync();
-            if (desk.Step == UpdateStep.Ready)
+            if (desk.Step == UpdateStep.Ready && IsInFront())
             {
-                install();  // the one click goes to the end: MainWindowUpdates.cs
+                install();  // one click goes to the end: MainWindowUpdates.cs
             }
         };
         installButton.Click += (sender, e) => install();
@@ -80,6 +82,9 @@ public sealed class UpdateWindow : Window
         };
         ShowStep();
     }
+
+    /// <summary>Says whether this window is the one in use (tests replace it: their windows are never sent back).</summary>
+    public Func<bool> IsInFront { get; set; }
 
     /// <summary>Opens the window beside the map, or brings the open one to the front.</summary>
     /// <param name="main">The main window.</param>
@@ -137,7 +142,7 @@ public sealed class UpdateWindow : Window
             UpdateStep.Found when installable => "You have version " + running + ". The update is a download of " + DescribeSize(update!.File!.Size)
                 + ". The app then closes, installs it and opens your map again. You are asked first if the map has unsaved changes.",
             UpdateStep.Found => "You have version " + running + ". This copy of the app cannot replace itself: download the new one from its page.",
-            UpdateStep.Downloading => "You can go on working. Closing this window stops the download.",
+            UpdateStep.Downloading => "You can go on working: the update then waits for you. If this window stays in front, the app closes and updates at the end. Closing this window stops the download.",
             UpdateStep.Ready => "It is downloaded. The app closes, installs it and opens your map again.",
             _ => "You have version " + running + ".",
         };

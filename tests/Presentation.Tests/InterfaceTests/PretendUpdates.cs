@@ -28,6 +28,9 @@ public sealed class PretendUpdates : IAppUpdates
     /// <summary>When set, a download waits for this.</summary>
     public TaskCompletionSource? SlowDownload { get; set; }
 
+    /// <summary>When true, a slow download ends well even after being stopped (stopped just too late).</summary>
+    public bool IgnoresCancel { get; set; }
+
     /// <summary>When true, the installer cannot start.</summary>
     public bool Blocked { get; set; }
 
@@ -57,7 +60,7 @@ public sealed class PretendUpdates : IAppUpdates
 
         if (SlowDownload != null)
         {
-            await SlowDownload.Task.WaitAsync(cancel);
+            await SlowDownload.Task.WaitAsync(IgnoresCancel ? CancellationToken.None : cancel);
         }
 
         return "/downloads/" + file.Name;

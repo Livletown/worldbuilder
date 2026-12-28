@@ -33,14 +33,13 @@ public sealed class AppUpdates : IAppUpdates, IDisposable
     /// <summary>Prepares the connection; nothing is sent yet.</summary>
     /// <param name="folder">Where installers are downloaded.</param>
     /// <param name="musicFolder">The music folder of this copy of the app.</param>
-    /// <param name="mayTidy">True to delete the installers left by earlier updates (only the first running copy may).</param>
-    public AppUpdates(string folder, string musicFolder, bool mayTidy)
+    public AppUpdates(string folder, string musicFolder)
     {
         this.folder = folder;
         this.musicFolder = musicFolder;
         web = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };  // each task below has its own limit
         web.DefaultRequestHeaders.UserAgent.ParseAdd("Worldbuilder");
-        if (mayTidy)
+        if (!OtherCopiesOpen)  // another copy may be about to use what it downloaded
         {
             Tidy();
         }
@@ -97,7 +96,9 @@ public sealed class AppUpdates : IAppUpdates, IDisposable
     /// <inheritdoc/>
     public void StartInstaller(string installer, string? mapToReopen)
     {
-        using Process? started = Process.Start(InstallerStart(installer, mapToReopen));
+        // The full path: the reopened app does not start in the same folder as this one.
+        string? map = mapToReopen == null ? null : Path.GetFullPath(mapToReopen);
+        using Process? started = Process.Start(InstallerStart(installer, map));
         if (started == null)
         {
             throw new InvalidOperationException("Windows did not start it.");

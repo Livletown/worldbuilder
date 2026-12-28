@@ -13,6 +13,9 @@ on:
     paths:
       - 'packaging/windows/**'
       - 'src/4-AppHost/4.4-Updates/**'
+      - 'src/4-AppHost/4.1-StartupAndWiring/Program.cs'
+      - 'src/4-AppHost/Worldbuilder.AppHost.csproj'
+      - 'music/library-number.txt'
       - '.github/workflows/installer.yml'
   workflow_dispatch:
 

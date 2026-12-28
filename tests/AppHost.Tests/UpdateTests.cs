@@ -139,9 +139,7 @@ public sealed class UpdateTests : IDisposable
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, "Worldbuilder-0.95.0-Windows-Setup.exe"), "old");
         File.WriteAllText(Path.Combine(folder, "mine.txt"), "mine");
-        new AppUpdates(folder, folder, mayTidy: false).Dispose();
-        Assert.Equal(2, Directory.GetFiles(folder).Length);
-        new AppUpdates(folder, folder, mayTidy: true).Dispose();
+        new AppUpdates(folder, folder).Dispose();
         Assert.Equal("mine.txt", Path.GetFileName(Assert.Single(Directory.GetFiles(folder))));
     }
 
