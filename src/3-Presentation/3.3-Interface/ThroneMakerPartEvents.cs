@@ -50,9 +50,7 @@ internal sealed partial class ThroneMakerPart
     private Control[] MakeEventsPart()
     {
         Button add = new Button { Content = UiIcon.WordsWithArrow("Add event") };
-        MenuFlyout kinds = new MenuFlyout();
-        kinds.Opening += (sender, e) => FillKinds(kinds);
-        add.Flyout = kinds;
+        add.Flyout = LateMenu.Make(FillKinds);
         Button suggest = new Button { Content = UiIcon.WithWords("Dice", "Suggest events") };
         ToolTip.SetTip(suggest, "Draws events that this law and these years allow, about one for each lifetime. Those in the list stay.");
         suggest.Click += (sender, e) => SuggestEvents();
@@ -67,7 +65,6 @@ internal sealed partial class ThroneMakerPart
     // The kinds in their three groups, named by the law chosen now.
     private void FillKinds(MenuFlyout menu)
     {
-        menu.Items.Clear();
         foreach ((string name, ThroneEventKind[] kinds) in Groups)
         {
             if (menu.Items.Count > 0)
