@@ -23,7 +23,12 @@
 
 **Not done.**
 
-- A ruler who dies too young to leave a grown-up child (before about 33) still leaves the throne to a grown-up relative, when there is one.
+- A ruler who dies too young to leave a grown-up child (before about 33) leaves the throne to a relative.
 - The same for people of the map who take a throne later, in an event or as heirs: they get children as before, only when they marry somebody new or when nobody else is left.
+
+- A ruler who dies that young gets no children at all: they would all have to die young.
+- When an event asks for a child of a ruler without children (a child ruler, a daughter who inherits), the child is made even after "No children". The bottom line then says how many successions of the map it contradicts.
+
+**Independent review.** It found 9 points, all fixed. Successions of the mother's family are looked at too. After an empty time, the heir of the day the office was taken is named. "No children" is about one ruler, not about whoever comes first after a change of years. A widow who is elected has no children by the childless ruler. The question waits while another one is open. A note says why the other parent of a child is not known. The texts no longer promise that a child always inherits. The wording of the question was also made clearer after the owner's remark.
 
 **What to try.** World > Generate people... > A throne > The first ruler > A person of the map: pick somebody without children whose office went to a brother.

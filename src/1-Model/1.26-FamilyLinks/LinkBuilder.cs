@@ -125,7 +125,7 @@ internal sealed partial class LinkBuilder
     {
         Character one = world.Person(oneId);
         Character other = world.Person(otherId);
-        double? birth = YearIn(WeddingWindow.YearsForChild(one, other, numbers), numbers.MarriageAgeMax - numbers.MarriageAgeMin);
+        double? birth = BirthYearIn(WeddingWindow.YearsForChild(one, other, numbers), one.Sex == Sex.Female ? oneId : otherId);
         if (birth == null || one.Sex == other.Sex || one.Sex == Sex.Unknown || other.Sex == Sex.Unknown)
         {
             return false;
@@ -144,6 +144,27 @@ internal sealed partial class LinkBuilder
     {
         world.Adopt(new AdoptionLink(childId, parentId));
         return true;
+    }
+
+    // Like YearIn, but at least a year from the mother's other children, unless the user chose the year.
+    private double? BirthYearIn(PossibleYears? years, string motherId)
+    {
+        double? drawn = YearIn(years, numbers.MarriageAgeMax - numbers.MarriageAgeMin);
+        if (drawn == null || year != null)
+        {
+            return drawn;
+        }
+
+        List<Character> children = world.Book.ChildrenOf(motherId, adoptive: false);
+        for (double birth = drawn.Value; birth <= years!.Last; birth++)
+        {
+            if (!children.Exists(child => child.Birth.Number is double other && Math.Abs(other - birth) <= 1))
+            {
+                return birth;
+            }
+        }
+
+        return null;  // this attempt drew too late a year: the next one draws another
     }
 
     // The year chosen when it is possible; else one drawn among the first possible years.

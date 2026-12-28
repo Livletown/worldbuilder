@@ -2,6 +2,8 @@
 //
 // WHAT: the years in which two people can marry: both grown up, alive, and free.
 //
+// THE SAME TWO may marry again after a divorce.
+//
 // FREE MEANS: after the end of every earlier marriage (divorce or death), and without
 // a later wedding on the map while the new husband or wife is still alive. A couple with a child whose
 // wedding was not written down counts as married, as in MapSpouses.cs (1.10), unless
@@ -42,16 +44,16 @@ internal sealed record WeddingWindow(PossibleYears? Years, string Problem)
             return new WeddingWindow(null, problem);
         }
 
+        if (book.MarriagesOf(one.Id).Exists(marriage => marriage.Joins(other.Id) && marriage.Divorced.Number == null) || HaveChildAsCouple(book, one, other))
+        {
+            return new WeddingWindow(null, Name(book, one) + " and " + Name(book, other) + " are married already.");
+        }
+
         double start = grownUp;
         foreach (Character person in new[] { one, other })
         {
             foreach ((double from, double until, string spouseId) in UnionsOf(book, person, numbers))
             {
-                if (spouseId == one.Id || spouseId == other.Id)
-                {
-                    return new WeddingWindow(null, Name(book, one) + " and " + Name(book, other) + " are married already.");
-                }
-
                 if (from < firstDeath && until + 1 > start)
                 {
                     start = until + 1;
@@ -88,6 +90,13 @@ internal sealed record WeddingWindow(PossibleYears? Years, string Problem)
     public static double DeathOf(Character person, LineageSettings numbers)
     {
         return person.Death.Number ?? (person.Birth.Number!.Value + numbers.LifespanMax);
+    }
+
+    // A child who was not born out of wedlock, and no wedding on the map: it was not written down.
+    private static bool HaveChildAsCouple(CharacterBook book, Character one, Character other)
+    {
+        return !book.MarriagesOf(one.Id).Exists(marriage => marriage.Joins(other.Id))
+            && book.ChildrenOf(one.Id, adoptive: false).Exists(child => !child.OutOfWedlock && (child.FatherId == other.Id || child.MotherId == other.Id));
     }
 
     // Every marriage, written or not: from when, until when, with whom.

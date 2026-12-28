@@ -55,7 +55,7 @@ public sealed class FirstRulerChildrenTests
     private static ThroneHistory Make(CharacterBook map, long seed, bool childless = false, SuccessionLaw? law = null, params ThroneEvent[] events)
     {
         ThroneRequest request = ThroneMakerTests.Ask(seed, law, events);
-        ThronePlan plan = request.Plan with { First = FirstRuler.PersonOfMap, FirstPersonId = "ch-king", Until = 1150, FirstStaysChildless = childless };
+        ThronePlan plan = request.Plan with { First = FirstRuler.PersonOfMap, FirstPersonId = "ch-king", Until = 1150, ChildlessFirstId = childless ? "ch-king" : null };
         return ThroneMakerTests.Make(request with { Book = map, Plan = plan });
     }
 
@@ -144,8 +144,8 @@ public sealed class FirstRulerChildrenTests
         CharacterBook map = WithHolders(Map(true, true), "fn-duke", "ch-king", 1000, "ch-brother", 1030);
         ThroneHistory history = Make(map, 1);
         string one = Assert.Single(Contradicted(map, history));
-        Assert.StartsWith("Duke, 1030: Bruno followed Alaric. ", one);
-        Assert.EndsWith(" would have been the lawful heir.", one);
+        Assert.StartsWith("Duke, 1030: Bruno inherited it from Alaric. ", one);
+        Assert.Contains("With the new children, it should have gone to ", one);
 
         // Without children nothing is contradicted.
         Assert.Empty(Contradicted(map, Make(map, 1, childless: true)));
@@ -168,5 +168,69 @@ public sealed class FirstRulerChildrenTests
         map = Map(true, true).WithAdded(Person("ch-other", "Emil", Sex.Male, 990, 1060) with { LineageId = null });
         map = WithHolders(map, "fn-duke", "ch-king", 1000, "ch-other", 1030);
         Assert.Empty(Contradicted(map, Make(map, 1)));
+    }
+
+    // The mother's family counts too: her uncle took her father's duchy, because she had no child.
+    [Fact]
+    public void The_duchy_of_the_mothers_family_is_named()
+    {
+        CharacterBook map = Map(true, true);
+        map = map.WithAdded(Person("ch-grand", "Hugo", Sex.Male, 910, 970) with { LineageId = null });
+        map = map.WithAdded(Person("ch-duke", "Konrad", Sex.Male, 945, 1025, "ch-grand") with { LineageId = null });
+        map = map.WithAdded(Person("ch-uncle", "Ludwig", Sex.Male, 950, 1033, "ch-grand") with { LineageId = null });
+        map = map.WithChanged(map.Find("ch-wife")! with { FatherId = "ch-duke", Death = new CharacterDate(1020, "") });
+        map = WithHolders(map, "fn-duke", "ch-duke", 980, "ch-uncle", 1025);
+        Assert.StartsWith("Duke, 1025: Ludwig inherited it from Konrad. ", Assert.Single(Contradicted(map, Make(map, 1))));
+    }
+
+    // The duchy was empty from 1000 to 1032, when King Alaric was dead: his child is the heir, not himself.
+    [Fact]
+    public void After_an_empty_time_the_heir_of_the_day_it_was_taken_is_named()
+    {
+        CharacterBook map = Map(true, true).WithHolding(new Holding("hd-1", "ch-father", "fn-duke") { Start = 980, End = 1000 })
+            .WithHolding(new Holding("hd-2", "ch-brother", "fn-duke") { Start = 1032 });
+        string one = Assert.Single(Contradicted(map, Make(map, 1)));
+        Assert.StartsWith("Duke, 1032: Bruno inherited it from Otto. ", one);
+        Assert.DoesNotContain("Alaric", one);
+    }
+
+    // The queen who was his wife rules after him: she has no child of his either.
+    [Fact]
+    public void A_widow_who_rules_has_no_child_of_the_childless_king()
+    {
+        for (int seed = 1; seed <= 30; seed++)
+        {
+            ThroneHistory history = Make(Map(true, false), seed, true, new SuccessionLaw { Rule = SuccessionRule.ElectedFromEveryone, Sexes = SuccessionSexes.WomenOnly });
+            Assert.Empty(history.Preview.ChildrenOf("ch-king", adoptive: false));
+        }
+    }
+
+    // Dead at 32: a child king is an event of its own, so the brother inherits, and no child is made only to die.
+    [Fact]
+    public void A_ruler_who_dies_young_gets_no_children()
+    {
+        ThroneHistory history = Make(Map(true, true, death: 1002), 1);
+        Assert.Empty(history.Preview.ChildrenOf("ch-king", adoptive: false));
+        Assert.Equal("ch-brother", Second(history).Id);
+    }
+
+    [Fact]
+    public void A_note_says_why_a_mother_is_not_known()
+    {
+        CharacterBook map = Map(true, true);
+        map = map.WithChanged(map.Find("ch-wife")! with { Birth = CharacterDate.Unknown });
+        ThroneHistory history = Make(map, 1);
+        Assert.Equal("ch-king", Second(history).FatherId);
+        Assert.Contains(history.Notes, note => note.StartsWith("The other parent of the child of Alaric is not known", System.StringComparison.Ordinal));
+    }
+
+    // An event about a child wins over "no children", and the contradiction is found all the same.
+    [Fact]
+    public void An_event_about_a_child_makes_one_for_a_childless_ruler()
+    {
+        CharacterBook map = WithHolders(Map(true, true), "fn-duke", "ch-king", 1000, "ch-brother", 1030);
+        ThroneHistory history = Make(map, 1, true, null, ThroneEvent.Of(ThroneEventKind.ChildRuler, 1030) with { HeirAge = 6 });
+        Assert.Equal("ch-king", Second(history).FatherId);
+        Assert.Single(Contradicted(map, history));
     }
 }

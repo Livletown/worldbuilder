@@ -159,13 +159,6 @@ internal sealed class LinkMakerPart : IPeopleMaker
             return null;
         }
 
-        double? year = ways.ReadYear(out problem);
-        if (problem != null)
-        {
-            ShowNothing();
-            return null;
-        }
-
         LineSettings settings = new LineSettings(shared.Numbers, session.Names.Library, session.Names.PickedList, new SuccessionLaw(), PeopleAround.Nobody)
         {
             HouseLabel = shared.HouseLabel,
@@ -173,18 +166,29 @@ internal sealed class LinkMakerPart : IPeopleMaker
         };
         LinkRequest request = new LinkRequest(book, firstButton.PickedId!, secondButton.PickedId!, settings, seed);
         SearchDone? known = search != null && search.IsFor(request) ? search : null;
-        LinkIdea? chosen = known == null ? ways.Chosen : ways.Chosen ?? known.Found.Proposals.FirstOrDefault()?.Idea;
+        double? year = ways.ReadYear(known != null, out problem);
+        if (problem != null)
+        {
+            ShowNothing();
+            return null;
+        }
+
+        WhatIsChosen chosen = new WhatIsChosen(ways.Chosen, year, ways.Filter);
         TimedAttributes timed = session.Editor.Timed;
-        return stop => Work(request, known, chosen, year, timed, stop);
+        return stop => Work(request, known, chosen, timed, stop);
     }
 
+    // What the user chose in the list: read before the work, which runs beside the window.
+    private sealed record WhatIsChosen(LinkIdea? Idea, double? Year, LinkFilter Filter);
+
     // Runs beside the app: the list when it is not known yet, the link chosen, and what it contradicts.
-    private static MadeLink Work(LinkRequest request, SearchDone? known, LinkIdea? chosen, double? year, TimedAttributes timed, CancellationToken stop)
+    private static MadeLink Work(LinkRequest request, SearchDone? known, WhatIsChosen chosen, TimedAttributes timed, CancellationToken stop)
     {
         SearchDone done = known ?? new SearchDone(request, LinkFinder.Find(request, stop));
-        bool stillThere = done.Found.Proposals.Any(proposal => proposal.Idea == chosen);
-        LinkIdea? idea = stillThere ? chosen : done.Found.Proposals.FirstOrDefault()?.Idea;
-        LinkMade? link = idea == null ? null : LinkMaker.Make(request, idea, stillThere ? year : null, stop);
+        List<LinkProposal> shown = done.Found.Proposals.Where(chosen.Filter.Shows).ToList();
+        bool stillThere = shown.Exists(proposal => proposal.Idea == chosen.Idea);
+        LinkIdea? idea = stillThere ? chosen.Idea : shown.FirstOrDefault()?.Idea;
+        LinkMade? link = idea == null ? null : LinkMaker.Make(request, idea, stillThere ? chosen.Year : null, stop);
         List<string> contradicted = link == null
             ? new List<string>()
             : ContradictedSuccessions.OfNewLink(request.Book, link.Preview, timed, new[] { request.FirstId, request.SecondId }, stop);
@@ -214,8 +218,10 @@ internal sealed class LinkMakerPart : IPeopleMaker
 
         int more = contradicted.Count - MostListed;
         return new KeepQuestion("This link contradicts the map",
-            "With this link, somebody else should have inherited:\n\n" + string.Join("\n", contradicted.Take(MostListed).Select(one => "• " + one))
-            + (more > 0 ? "\n• and " + more + " more" : "") + "\n\nKeep it all the same? Those who hold these offices do not change.",
+            "With this link, somebody else should have inherited " + (contradicted.Count == 1 ? "this office:" : "these offices:") + "\n\n" + string.Join("\n", contradicted.Take(MostListed).Select(one => "• " + one))
+            + (more > 0 ? "\n• and " + more + " more" : "") + "\n\nWhatever you choose, the holders on the map stay the same."
+            + "\n\nKeep this link: it is added to the map. World > Succession risks can then show that somebody was passed over."
+            + "\n\nCancel: nothing is added, and you can choose another way.",
             "Keep this link");
     }
 
@@ -227,24 +233,33 @@ internal sealed class LinkMakerPart : IPeopleMaker
         LinksFound found = link.Search.Found;
         CharacterBook map = link.Search.Request.Book;
         todayText.Text = found.Today == null ? "Today: no link is known between them." : "Today: " + found.Today.Words + ".";
-        ways.Fill(found.Proposals, link.Idea, found.WhyNoWedding.Length == 0 ? "" : "They cannot marry each other: " + found.WhyNoWedding);
+        ways.Fill(found.Proposals, link.Idea, found.WhyNoWedding.Length == 0 || found.Today?.Steps == 1 ? "" : "They cannot marry each other: " + found.WhyNoWedding);
         if (link.Link == null)
         {
             ShowNothing();
-            return found.Proposals.Count == 0 ? "No way to link them was found: their years or their dynasties allow none." : "These people could not be made: try again, or choose another year.";
+            return found.Proposals.Count == 0 ? NothingFound(found)
+                : link.Idea == null ? "No way of this kind: change the filters."
+                : "These people could not be made: try again, or choose another year.";
         }
 
         LinkMade done = link.Link;
+        ways.ShowNewPeople(done.Idea, done.Additions.People.Count);
         Dictionary<string, string> marks = done.Additions.People.ToDictionary(person => person.Id, person => "new");
         marks[done.Link.PathIds[0]] = "chosen";
         marks[done.Link.PathIds[^1]] = "chosen";
         IEnumerable<Character> onTheWay = done.Link.PathIds.Select(id => done.Preview.Find(id)!);
         FamilyTreeGrowth growth = PeoplePicture.With(new FamilyTreeGrowth(done.Link.PathIds[0]), onTheWay.Concat(done.Additions.People));
         picture.ShowTree(new TreeToShow(done.Preview, growth, 1, 1, marks, done.Link.PathIds[0]));
-        picture.Summary = KnownLink.Between(done.Preview, done.Link.PathIds[0], done.Link.PathIds[^1])!.Words + ".";
+        picture.Summary = done.Sentence;
         changes.ItemsSource = LinkChanges.InWords(map, done.Preview, done.Additions);
         string warning = link.Contradicted.Count == 0 ? "" : "This link contradicts " + CountWords.Of(link.Contradicted.Count, "succession") + " of the map. ";
         return warning + string.Join(" ", done.Notes);
+    }
+
+    private static string NothingFound(LinksFound found)
+    {
+        return found.Today != null ? "No closer link was found: they are close relatives already, or their years or dynasties allow none."
+            : "No way to link them was found: their years or their dynasties allow none.";
     }
 
     private void ShowNothing()

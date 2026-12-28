@@ -129,7 +129,9 @@ public sealed class FamilyLinkTests
     [Fact]
     public void Everything_made_is_possible()
     {
-        CharacterBook book = Map();
+        // In-laws (Hugh, by Ada), a divorce (Robert and Bertha), a wedding after the birth of a possible son (Sven).
+        CharacterBook book = Map().WithMarriage(Wedding("mg-2", "Ada", "Hugh", 1055)).WithMarriage(Wedding("mg-3", "Robert", "Bertha", 1053) with { Divorced = new CharacterDate(1056, "") });
+        book = Book(book.Characters.Append(Person("Joan", Sex.Female, 1036, 1100)), book.Marriages.Append(Wedding("mg-4", "Robert", "Joan", 1070)).ToArray());
         string[] ids = book.Characters.Select(person => person.Id).ToArray();
         int seed = 0;
         HashSet<LinkRecipe> seen = new HashSet<LinkRecipe>();
@@ -143,12 +145,68 @@ public sealed class FamilyLinkTests
                     Assert.True(made != null, proposal.Title);
                     seen.Add(proposal.Idea.Recipe);
                     CheckPeople(book, made, proposal.Title);
-                    Assert.NotNull(KnownLink.Between(made.Preview, ids[i], ids[j]));
+                    Assert.NotEqual(KnownLink.Between(book, ids[i], ids[j])?.Words, proposal.After);  // something changed between them
                 }
             }
         }
 
         Assert.Equal(System.Enum.GetValues<LinkRecipe>().Length, seen.Count);
+    }
+
+    [Fact]
+    public void Nobody_is_offered_a_wedding_with_a_close_relative()
+    {
+        Assert.Empty(Find(Map(), "Robert", "Ada").Proposals);  // brother and sister: nothing is closer
+
+        // Brothers-in-law: neither the same parents nor an adoption, which would make a brother of Ada's husband.
+        CharacterBook inLaws = Map().WithMarriage(Wedding("mg-2", "Ada", "Hugh", 1055));
+        LinksFound found = Find(inLaws, "Robert", "Hugh");
+        Assert.DoesNotContain(found.Proposals, one => one.Kind == FamilyLinkKind.Adoption);
+        Assert.DoesNotContain(found.Proposals, one => one.Steps == 2 && one.Kind == FamilyLinkKind.CommonAncestor);
+    }
+
+    [Fact]
+    public void Divorced_people_can_marry_again()
+    {
+        CharacterBook book = Map().WithMarriage(Wedding("mg-2", "Robert", "Bertha", 1053) with { Divorced = new CharacterDate(1060, "") });
+        LinksFound found = Find(book, "Robert", "Bertha");
+        Assert.Equal("Bertha is the former wife of Robert", found.Today!.Words);
+        LinkProposal again = found.Proposals[0];
+        Assert.Equal(("Robert marries Bertha", "Bertha is the wife of Robert", 1061), (again.Title, again.After, again.Years!.First));
+    }
+
+    [Fact]
+    public void A_son_born_long_before_a_wedding_gets_another_mother()
+    {
+        CharacterBook book = Book(Map().Characters.Append(Person("Joan", Sex.Female, 1036, 1100)), Wedding("mg-1", "Edwin", "Maud", 1025), Wedding("mg-2", "Robert", "Joan", 1070));
+        LinkMade made = LinkMaker.Make(Request(book, "Robert", "Sven"), new LinkIdea(LinkRecipe.Parent, "Robert", "Sven"), null, TestContext.Current.CancellationToken)!;
+        Assert.NotEqual("Joan", made.Preview.Find("Sven")!.MotherId);
+        Assert.Single(made.Additions.People);
+    }
+
+    [Fact]
+    public void The_list_is_the_same_for_every_seed_and_each_way_can_be_made()
+    {
+        LinksFound first = Find(Map(), "Robert", "Bertha", 1);
+        Assert.Equal(first.Proposals, Find(Map(), "Robert", "Bertha", 77).Proposals);
+        foreach (LinkProposal way in first.Proposals)
+        {
+            for (int seed = 2; seed < 8; seed++)
+            {
+                Assert.NotNull(LinkMaker.Make(Request(Map(), "Robert", "Bertha", seed), way.Idea, null, TestContext.Current.CancellationToken));
+            }
+        }
+    }
+
+    [Fact]
+    public void A_child_together_is_not_born_beside_another_one()
+    {
+        CharacterBook book = Book(Map().Characters.Concat(new[] { 1052, 1054, 1056 }.Select(year => Person("C" + year, Sex.Male, year, 1100, null, null, "Bertha"))), Wedding("mg-1", "Edwin", "Maud", 1025));
+        for (int seed = 1; seed <= 30; seed++)
+        {
+            LinkMade made = LinkMaker.Make(Request(book, "Robert", "Bertha", seed), new LinkIdea(LinkRecipe.ChildTogether, "Robert", "Bertha"), null, TestContext.Current.CancellationToken)!;
+            Assert.DoesNotContain(book.ChildrenOf("Bertha", false), other => System.Math.Abs(other.Birth.Number!.Value - made.Additions.People[0].Birth.Number!.Value) <= 1);
+        }
     }
 
     private static void CheckPeople(CharacterBook before, LinkMade made, string title)
@@ -172,6 +230,9 @@ public sealed class FamilyLinkTests
                 Assert.True(parent.Death.Number >= child.Birth.Number - 1, title + ": a dead parent");
             }
 
+            Marriage? wedding = after.MarriagesOf(child.FatherId ?? "").Find(one => one.Joins(child.MotherId ?? ""));
+            Assert.True(child.OutOfWedlock || !(wedding?.Married.Number > child.Birth.Number), title + ": born before the wedding of the parents");
+
             string? byLaw = LineageInheritance.LineageOfChild(after, child.FatherId, child.MotherId, child.Birth.Number);
             Assert.True(byLaw == null || child.LineageId == null || byLaw == child.LineageId, title + ": dynasty of " + child.Id);
         }
@@ -182,8 +243,10 @@ public sealed class FamilyLinkTests
             foreach (Marriage marriage in after.MarriagesOf(person.Id))
             {
                 Assert.True(marriage.Married.Number >= free, title + ": two marriages at once");
+                Dictionary<string, int> ancestors = Kinship.AncestorsOf(after, person.Id, int.MaxValue);
+                Assert.False(Kinship.AreCloseKin(ancestors, Kinship.AncestorsOf(after, marriage.OtherThan(person.Id), int.MaxValue)), title + ": married to a relative");
                 Assert.True(marriage.Married.Number >= person.Birth.Number + numbers.MarriageAgeMin && marriage.Married.Number < person.Death.Number, title + ": wedding");
-                free = System.Math.Min(person.Death.Number!.Value, after.Find(marriage.OtherThan(person.Id))!.Death.Number!.Value);
+                free = marriage.Divorced.Number ?? System.Math.Min(person.Death.Number!.Value, after.Find(marriage.OtherThan(person.Id))!.Death.Number!.Value);
             }
         }
     }
@@ -249,12 +312,12 @@ public sealed class FamilyLinkTests
     public void A_link_without_new_people_is_kept_as_one_step()
     {
         MapEditor editor = Examples.ExampleWorld.Build();
-        LinkRequest request = Request(editor.Characters, "ch-1", "ch-9");
-        LinkIdea adoption = new LinkIdea(LinkRecipe.Adoption, "ch-1", "ch-9");
+        LinkRequest request = Request(editor.Characters, "ch-9", "ch-7");
+        LinkIdea adoption = new LinkIdea(LinkRecipe.Adoption, "ch-9", "ch-7");
         LinkMade made = LinkMaker.Make(request, adoption, null, TestContext.Current.CancellationToken)!;
         CharacterBook before = editor.Characters;
         Assert.True(editor.Execute(new AddGeneratedPeopleCommand(made.Additions, "Link two people")).WasDone);
-        Assert.Contains("ch-1", editor.Characters.Find("ch-9")!.AdoptiveParentIds);
+        Assert.Contains("ch-9", editor.Characters.Find("ch-7")!.AdoptiveParentIds);
         editor.Undo();
         Assert.Same(before, editor.Characters);
     }

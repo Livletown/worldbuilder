@@ -121,6 +121,16 @@ public sealed class SuccessionCheck
         return succession;
     }
 
+    /// <summary>The first in line for a succession at a chosen date.</summary>
+    /// <param name="succession">A succession, judged perhaps with other people.</param>
+    /// <param name="office">Its office.</param>
+    /// <returns>The person, or null when nobody is, or when the law names no heir.</returns>
+    internal Character? HeirAtTheSameDate(Succession succession, StateFunction office)
+    {
+        List<Character> line = NextHolder.LineOf(book, succession.SeatOfLine, succession.Law, new SeededRandom(1), LeftOut(office, succession.Seat));
+        return succession.Law.NamesAnHeir && line.Count > 0 ? line[0] : null;
+    }
+
     // Co-rulers and former holders: they are not in line.
     private HashSet<string> LeftOut(StateFunction office, Vacancy seat)
     {

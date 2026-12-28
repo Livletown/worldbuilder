@@ -20,6 +20,7 @@ Finds every way to tie two people of the map, and makes the one you choose.
 | **Adoption** | One of them, or a parent of one, adopts the other |
 
 - Each line says what they become to each other, and how many new people are needed. The closest links come first, ten of each kind at most.
+- For two people who are already linked, only closer links are listed. A common ancestor can still be added for relatives by marriage.
 - **Nobody new**: only the ways between people who are already on the map.
 - For a wedding or a child, type a year or leave the box empty: the app then chooses one.
 - **Try again** draws other new people for the same way.
@@ -30,6 +31,7 @@ Finds every way to tie two people of the map, and makes the one you choose.
 
 - Years: nobody marries as a child, after a death, or while married to somebody else. When the two cannot marry, the reason stands under the list.
 - What you wrote: the people of the map keep their years, marriages, parents and dynasty.
+- Families: no husband and wife become brother and sister, uncle and niece, or parent and child, not even by adoption. Cousins may marry, and divorced people may marry each other again.
 - Dynasties: a child belongs to a dynasty by its rule. Two people of different dynasties are therefore linked through a daughter who married into the other one.
 - Successions: a new brother may have deserved a throne that went to somebody else. The app lists these successions and asks before adding him; nobody loses an office.
 

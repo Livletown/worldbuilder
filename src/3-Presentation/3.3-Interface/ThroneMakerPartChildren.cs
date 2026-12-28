@@ -27,7 +27,9 @@ internal sealed partial class ThroneMakerPart
     private const int MostListed = 6;
 
     private readonly CheckBox childrenBox = new CheckBox { Content = "Make children for this ruler", IsChecked = true };
-    private bool asking;  // the question is on the screen
+    private string? childlessId;    // the first ruler for whom the user wants no children, or null
+    private MadeThrone? question;    // the history to ask about, until the answer
+    private bool asking;             // the question is on the screen
 
     /// <summary>The box "Make children for this ruler" (for tests).</summary>
     internal CheckBox ChildrenBox
@@ -35,24 +37,27 @@ internal sealed partial class ThroneMakerPart
         get { return childrenBox; }
     }
 
-    // Someone else rules first: they get children, until the user says otherwise.
+    // Someone else rules first: the box comes back once the app knows who it is, and that they have no children.
     private void OnFirstRulerChanged()
     {
-        if (filling)
+        if (!filling)
         {
-            return;
+            childrenLine.IsVisible = false;
+            question = null;
+            Tell();
         }
-
-        filling = true;
-        childrenBox.IsChecked = true;
-        childrenLine.IsVisible = false;  // until the app knows who it is, and that they have none
-        filling = false;
-        Tell();
     }
 
     private void OnChildrenTicked()
     {
-        if (!filling && childrenBox.IsChecked == true && History?.FirstWithoutChildren is string ruler)
+        if (filling || History?.FirstWithoutChildren is not string ruler)
+        {
+            return;
+        }
+
+        bool wanted = childrenBox.IsChecked == true;
+        childlessId = wanted ? null : ruler;
+        if (wanted)
         {
             memory.ChildrenAccepted.Remove(ruler);  // ask again
         }
@@ -63,7 +68,7 @@ internal sealed partial class ThroneMakerPart
     // The successions of the map that the new children contradict; done with the work, because a large map takes time.
     private static List<string> Contradicted(ThroneRequest request, ThroneHistory history, TimedAttributes timed, CancellationToken stop)
     {
-        return history.FirstWithoutChildren == null || request.Plan.FirstStaysChildless ? new List<string>()
+        return history.FirstWithoutChildren == null ? new List<string>()
             : ContradictedSuccessions.Of(request.Book, history.Preview, timed, history.FirstWithoutChildren, stop);
     }
 
@@ -71,50 +76,68 @@ internal sealed partial class ThroneMakerPart
     private string ShowChildren(MadeThrone throne)
     {
         string? ruler = throne.History.FirstWithoutChildren;
+        bool wanted = ruler != childlessId;
+        filling = true;
         childrenLine.IsVisible = ruler != null;
+        childrenBox.IsChecked = wanted;
+        filling = false;
+        question = null;
         if (ruler == null || throne.Contradicted.Count == 0)
         {
             return "";
         }
 
-        if (!memory.ChildrenAccepted.Contains(ruler) && !asking)
+        if (wanted && !memory.ChildrenAccepted.Contains(ruler))
         {
-            asking = true;
-            Dispatcher.UIThread.Post(() => AskAboutChildren(ruler, throne));  // once the picture is there
+            question = throne;
+            Dispatcher.UIThread.Post(AskAboutChildren);  // once the picture is there
         }
 
-        return "The new children of the first ruler contradict " + CountWords.Of(throne.Contradicted.Count, "succession") + " of the map. ";
+        return (wanted ? "The new children of the first ruler contradict " : "An event asks for a child of the first ruler, which contradicts ")
+            + CountWords.Of(throne.Contradicted.Count, "succession") + " of the map. ";
     }
 
-    private async void AskAboutChildren(string ruler, MadeThrone throne)
+    // Also called when another question over this window is answered: one question at a time.
+    private async void AskAboutChildren()
     {
-        try
+        if (asking || question is not MadeThrone throne || !window.IsVisible || !window.IsEnabled || window.OwnedWindows.Count > 0)
         {
-            if (!window.IsVisible)
-            {
-                return;  // closed meanwhile
-            }
+            return;
+        }
 
-            string name = throne.History.Preview.Find(ruler) is Character person ? throne.History.Preview.WholeNameOf(person) : "The first ruler";
-            string successions = string.Join("\n", throne.Contradicted.Take(MostListed).Select(one => "• " + one));
-            int more = throne.Contradicted.Count - MostListed;
-            int answer = await ChoiceDialog.AskAsync(window, "New children contradict the map",
-                name + " has no children on the map. The children made here contradict what is on the map:\n\n" + successions
-                + (more > 0 ? "\n• and " + more + " more" : "")
-                + "\n\nKeep the children all the same? Those who hold these offices do not change. Without children, a relative inherits.",
-                "Keep the children", "No children");
-            if (answer == 0)
-            {
-                memory.ChildrenAccepted.Add(ruler);
-            }
-            else
-            {
-                childrenBox.IsChecked = false;  // the people are made again, without them
-            }
-        }
-        finally
+        string ruler = throne.History.FirstWithoutChildren!;
+        CharacterBook people = throne.History.Preview;
+        asking = true;
+        int answer = await ChoiceDialog.AskAsync(window, "New children contradict the map",
+            QuestionText(people.WholeNameOf(people.Find(ruler)!), throne.Contradicted), "Keep the children", "No children");
+        asking = false;
+        if (question?.History.FirstWithoutChildren == ruler)
         {
-            asking = false;
+            question = null;  // answered, also when the people were made again meanwhile
         }
+
+        if (answer == 0)
+        {
+            memory.ChildrenAccepted.Add(ruler);
+        }
+        else
+        {
+            childrenBox.IsChecked = false;  // the people are made again, without them
+        }
+
+        AskAboutChildren();  // about another ruler, if one waits
+    }
+
+    // What happened, the offices concerned, then what each button does.
+    private static string QuestionText(string ruler, IReadOnlyList<string> successions)
+    {
+        int more = successions.Count - MostListed;
+        return ruler + " has no children on the map, so the app made some. But one of them should then have inherited "
+            + (successions.Count == 1 ? "this office:" : "these offices:") + "\n\n"
+            + string.Join("\n", successions.Take(MostListed).Select(one => "• " + one))
+            + (more > 0 ? "\n• and " + more + " more" : "")
+            + "\n\nWhatever you choose, the holders on the map stay the same."
+            + "\n\nKeep the children: one of them can inherit the throne. World > Succession risks can then show that a child was passed over."
+            + "\n\nNo children: a relative inherits the throne.";
     }
 }

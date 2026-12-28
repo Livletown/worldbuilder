@@ -117,6 +117,18 @@ public sealed class LinkTwoPeopleTests
             GeneratorSteps.Wait(generator);
             Assert.All(part.Ways.Shown, one => Assert.Equal(0, one.NewPeople));
             Assert.Empty(generator.Made!.Additions.People);
+
+            // The filters stay for other people. With none shown, nothing is made, so nothing hidden can be kept.
+            part.Ways.Filters.NobodyNew.IsChecked = false;
+            part.Ways.Filters.Kind.SelectedIndex = 2;
+            part.People.Second.Pick("ch-older", "Conrad");
+            GeneratorSteps.Wait(generator);
+            Assert.Equal(FamilyLinkKind.CommonAncestor, part.Ways.Shown.Single(one => one.Idea == part.Ways.Chosen).Kind);
+            part.Ways.Filters.Kind.SelectedIndex = 4;  // a child of two men
+            GeneratorSteps.Wait(generator);
+            Assert.Empty(part.Ways.Shown);
+            Assert.Null(part.Ways.Chosen);
+            Assert.True(generator.Made!.Additions.IsEmpty);
         }
         finally
         {
@@ -159,7 +171,7 @@ public sealed class LinkTwoPeopleTests
             LinkIdea sameParents = new LinkIdea(LinkRecipe.Parent, "ch-father", "ch-older");
             Rows(part).Single(row => sameParents.Equals(row.Tag)).IsChecked = true;
             GeneratorSteps.Wait(generator);
-            Assert.Contains("Conrad would have been the lawful heir", generator.Made!.Question!.Text, StringComparison.Ordinal);
+            Assert.Contains("it should have gone to Conrad", generator.Made!.Question!.Text, StringComparison.Ordinal);
 
             // Refused, then accepted.
             foreach (string answer in new[] { "Cancel", "Keep this link" })

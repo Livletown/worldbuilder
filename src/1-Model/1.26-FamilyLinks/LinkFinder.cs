@@ -26,8 +26,6 @@ public sealed class LinkFinder
     /// <summary>How many ways of each kind are listed at most.</summary>
     public const int MostOfAKind = 10;
 
-    private const int AttemptsEach = 5;
-
     private readonly LinkRequest request;
     private readonly LinkMaker maker;
     private readonly CharacterBook book;
@@ -39,7 +37,7 @@ public sealed class LinkFinder
     {
         this.request = request;
         this.stop = stop;
-        maker = new LinkMaker(request, stop);
+        maker = new LinkMaker(request with { Seed = LinkMaker.SearchSeed }, stop);
         book = maker.Families;
         first = new FamilyCircle(book, request.FirstId);
         second = new FamilyCircle(book, request.SecondId);
@@ -70,7 +68,7 @@ public sealed class LinkFinder
     }
 
     /// <summary>Finds them.</summary>
-    /// <param name="request">The two people, who have a year of birth (see ProblemWith), and how people live.</param>
+    /// <param name="request">The two people, who have a year of birth (see ProblemWith), and how people live. Its seed changes nothing.</param>
     /// <param name="stop">Stops the work when the user changes the choices meanwhile.</param>
     /// <returns>How they are linked today, and the ways to link them.</returns>
     /// <exception cref="ArgumentException">When ProblemWith has something to say.</exception>
@@ -93,7 +91,7 @@ public sealed class LinkFinder
             foreach (LinkIdea idea in group)
             {
                 stop.ThrowIfCancellationRequested();
-                LinkMade? made = kept < MostOfAKind ? maker.Try(idea, null, AttemptsEach) : null;
+                LinkMade? made = kept < MostOfAKind ? maker.Try(idea, null, LinkMaker.SearchAttempts) : null;
                 if (made != null)
                 {
                     if (alreadyFound.Add(WhatChanges(made)))

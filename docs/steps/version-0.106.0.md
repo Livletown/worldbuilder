@@ -17,9 +17,14 @@
 
 - People of the map keep their years, marriages, parents and dynasty. They can only receive a wedding, an unknown parent or an adoptive parent.
 - The dynasty rule is always respected: two people of different dynasties get a common ancestor through a daughter who married into the other one.
+- No husband and wife become brother and sister, uncle and niece, or parent and child by a link, also by adoption; cousins may marry. People divorced from each other may marry again.
+- Two people who are already linked only see links that bring them closer. Descent is counted apart: two brothers-in-law can still get a common ancestor.
+- The list is the same for every seed.
 - At most 10 ways of each kind, the closest first; new common ancestors go up to great-grandparents.
 - Weddings of relatives are between a man and a woman; the two people themselves may always marry, as in Characters.
 - Two people without a year of birth cannot be linked.
+
+**Also corrected.** Generate relatives (1.24): the husband or wife of a known parent is no longer taken as the other parent of a child born long before the wedding, or after the divorce.
 
 **File format.** Unchanged.
 

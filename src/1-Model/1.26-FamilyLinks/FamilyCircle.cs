@@ -1,6 +1,6 @@
 // FamilyCircle.cs
 //
-// WHAT: the blood relatives of one of the two people, near ones first, and the words that
+// WHAT: the relatives of one of the two people by blood or adoption, near ones first, and the words that
 // place them: "Ada (sister of Robert)". Links are made through these relatives.
 //
 // HOW FAR: four steps of the family tree, at most three of them up: great-grandparents,
@@ -25,7 +25,7 @@ internal sealed record Relative(Character Person, int Up, int Down)
     }
 }
 
-/// <summary>One person and their blood relatives (see the file header).</summary>
+/// <summary>One person and their relatives (see the file header).</summary>
 internal sealed class FamilyCircle
 {
     private const int MostSteps = 4;
@@ -91,7 +91,7 @@ internal sealed class FamilyCircle
         string name = book.ShortNameOf(relative.Person);
         return relative.Steps == 0
             ? name
-            : name + " (" + BloodWords.Of(relative.Up, relative.Down, relative.Person.Sex) + " of " + book.ShortNameOf(book.Find(CentreId)!) + ")";
+            : name + " (" + KnownLink.RelativeWord(book, CentreId, relative.Person.Id) + " of " + book.ShortNameOf(book.Find(CentreId)!) + ")";
     }
 
     private void Keep(Relative relative)

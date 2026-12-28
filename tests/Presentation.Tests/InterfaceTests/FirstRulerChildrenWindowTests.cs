@@ -59,7 +59,7 @@ public sealed class FirstRulerChildrenWindowTests
             GeneratePeopleWindow generator = Open(window);
             ThroneMakerPart throne = (ThroneMakerPart)generator.Maker;
             ChoiceDialog question = Question(generator)!;
-            Assert.Contains("Duke of Coire, 1030: Bruno followed Alaric", question.GetLogicalDescendants().OfType<SelectableTextBlock>().Single().Text, StringComparison.Ordinal);
+            Assert.Contains("Duke of Coire, 1030: Bruno inherited it from Alaric", question.GetLogicalDescendants().OfType<SelectableTextBlock>().Single().Text, StringComparison.Ordinal);
             CharactersWindowTests.Press(question, "Keep the children");
             GeneratorSteps.Generate(generator);
             Assert.Null(Question(generator));  // asked once
@@ -98,7 +98,42 @@ public sealed class FirstRulerChildrenWindowTests
 
             // Another office shown and back: the answer is remembered with the plan.
             throne.Remember(kept: false);
-            Assert.True(window.Session!.Generator.Thrones["fn-king"].FirstStaysChildless);
+            Assert.Equal("ch-king", window.Session!.Generator.Thrones["fn-king"].ChildlessFirstId);
+
+            // The answer was about Alaric: another first ruler is not concerned, and Alaric still gets none when he comes back.
+            ComboBox first = generator.GetLogicalDescendants().OfType<ComboBox>().Single(box => box.ItemsSource is string[] words && words.Contains("The heir of the last one"));
+            Assert.True(throne.ChildrenBox.IsVisible);
+            first.SelectedIndex = (int)FirstRuler.NewDynasty;
+            GeneratorSteps.Wait(generator);
+            Assert.Null(throne.History!.FirstWithoutChildren);
+            first.SelectedIndex = (int)FirstRuler.PersonOfMap;
+            GeneratorSteps.Wait(generator);
+            Assert.False(throne.ChildrenBox.IsChecked);
+            Assert.Null(Question(generator));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // Two questions never stand over each other: the one about the children waits.
+    [AvaloniaFact]
+    public void The_question_waits_for_another_one()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            GeneratePeopleWindow generator = Open(window);
+            Question(generator)!.Close();
+            GeneratorSteps.Wait(generator);
+            ((ThroneMakerPart)generator.Maker).ChildrenBox.IsChecked = true;
+            _ = ChoiceDialog.AskAsync(generator, "Another", "Another question?", "Yes");
+            GeneratorSteps.Wait(generator);
+            ChoiceDialog other = Question(generator)!;
+            Assert.Equal("Another", other.Title);
+            other.Close();
+            Assert.Equal("New children contradict the map", Question(generator)!.Title);
         }
         finally
         {

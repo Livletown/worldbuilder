@@ -23,6 +23,20 @@ using Worldbuilder.Presentation.Look;
 
 namespace Worldbuilder.Presentation.Interface;
 
+/// <summary>What the two filters of the list let through.</summary>
+/// <param name="Kind">Only this kind; null for all of them.</param>
+/// <param name="NobodyNew">True for the ways that need no new person.</param>
+internal sealed record LinkFilter(FamilyLinkKind? Kind, bool NobodyNew)
+{
+    /// <summary>Whether a way is shown.</summary>
+    /// <param name="proposal">The way.</param>
+    /// <returns>True or false.</returns>
+    public bool Shows(LinkProposal proposal)
+    {
+        return (Kind == null || proposal.Kind == Kind) && (!NobodyNew || proposal.NewPeople == 0);
+    }
+}
+
 /// <summary>Shows the ways to link two people (see the file header).</summary>
 internal sealed class LinkList : StackPanel
 {
@@ -83,11 +97,13 @@ internal sealed class LinkList : StackPanel
     /// <summary>The ways shown, after the filters.</summary>
     internal List<LinkProposal> Shown
     {
-        get
-        {
-            FamilyLinkKind? kind = kindBox.SelectedIndex <= 0 ? null : Kinds[kindBox.SelectedIndex - 1].Kind;
-            return proposals.Where(one => (kind == null || one.Kind == kind) && (nobodyNewBox.IsChecked != true || one.NewPeople == 0)).ToList();
-        }
+        get { return proposals.Where(Filter.Shows).ToList(); }
+    }
+
+    /// <summary>What the filters let through now.</summary>
+    public LinkFilter Filter
+    {
+        get { return new LinkFilter(kindBox.SelectedIndex <= 0 ? null : Kinds[kindBox.SelectedIndex - 1].Kind, nobodyNewBox.IsChecked == true); }
     }
 
     /// <summary>Fills the list; the buttons are made again only when it changed, so that a year being typed keeps its box.</summary>
@@ -111,8 +127,8 @@ internal sealed class LinkList : StackPanel
     }
 
     /// <summary>Chooses a way, as a click does.</summary>
-    /// <param name="idea">One of those shown.</param>
-    public void Choose(LinkIdea idea)
+    /// <param name="idea">One of those shown, or null for none.</param>
+    public void Choose(LinkIdea? idea)
     {
         if (idea != chosen)
         {
@@ -128,10 +144,23 @@ internal sealed class LinkList : StackPanel
         }
     }
 
+    /// <summary>Corrects the number of new people of a way: another seed can need more or fewer than the list says.</summary>
+    /// <param name="idea">The way.</param>
+    /// <param name="newPeople">How many people were made for it.</param>
+    public void ShowNewPeople(LinkIdea idea, int newPeople)
+    {
+        LinkProposal? proposal = proposals.FirstOrDefault(one => one.Idea == idea);
+        if (proposal != null && ButtonOf(idea)?.Content is StackPanel words)
+        {
+            ((TextBlock)words.Children[1]).Text = SecondLine(proposal, newPeople);
+        }
+    }
+
     /// <summary>Reads the year.</summary>
+    /// <param name="listIsRight">False when the list must be looked for again: its first and last years do not count then.</param>
     /// <param name="problem">What is wrong with it, or null.</param>
     /// <returns>The year; null for any.</returns>
-    public double? ReadYear(out string? problem)
+    public double? ReadYear(bool listIsRight, out string? problem)
     {
         problem = null;
         PossibleYears? years = YearsOfChosen();
@@ -141,7 +170,7 @@ internal sealed class LinkList : StackPanel
             return null;
         }
 
-        if (!CharacterDate.TryReadNumber(typed, out double? year) || year < years.First || year > years.Last)
+        if (!CharacterDate.TryReadNumber(typed, out double? year) || (listIsRight && (year < years.First || year > years.Last)))
         {
             problem = "Choose a year " + InWords(years) + ", or leave the box empty.";
             return null;
@@ -160,13 +189,13 @@ internal sealed class LinkList : StackPanel
         return "from " + CharacterDate.NumberText(years.First) + " to " + CharacterDate.NumberText(years.Last);
     }
 
-    // The way chosen may be hidden now: the first one shown is chosen instead.
+    // The way chosen may be hidden now: the first one shown is chosen instead, or none when all are hidden.
     private void OnFiltered()
     {
         List<LinkProposal> shown = Shown;
-        if (shown.Count > 0 && !shown.Exists(one => one.Idea == chosen))
+        if (!shown.Exists(one => one.Idea == chosen))
         {
-            Choose(shown[0].Idea);
+            Choose(shown.FirstOrDefault()?.Idea);
         }
 
         MakeRows();
@@ -203,10 +232,9 @@ internal sealed class LinkList : StackPanel
 
     private StackPanel MakeRow(LinkProposal proposal)
     {
-        string people = proposal.NewPeople == 0 ? "nobody new" : proposal.NewPeople == 1 ? "1 new person" : PeoplePicture.PeopleWords(proposal.NewPeople).Replace(" people", " new people", System.StringComparison.Ordinal);
         StackPanel words = new StackPanel { Margin = new Thickness(6, 2) };
         words.Children.Add(new TextBlock { Text = proposal.Title, TextWrapping = TextWrapping.Wrap });
-        words.Children.Add(new TextBlock { Text = proposal.After + " · " + people, Opacity = 0.8, TextWrapping = TextWrapping.Wrap, [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.TinySize) });
+        words.Children.Add(new TextBlock { Text = SecondLine(proposal, proposal.NewPeople), Opacity = 0.8, TextWrapping = TextWrapping.Wrap, [!TextBlock.FontSizeProperty] = UiColours.Live(UiLetters.TinySize) });
         RadioButton button = new RadioButton { Content = words, GroupName = "WayToLink", IsChecked = proposal.Idea == chosen, HorizontalAlignment = HorizontalAlignment.Stretch, Tag = proposal.Idea };
         button.Classes.Add("tool");
         button.IsCheckedChanged += (sender, e) =>
@@ -219,6 +247,11 @@ internal sealed class LinkList : StackPanel
         StackPanel row = new StackPanel();  // the line of the year comes under the button chosen
         row.Children.Add(button);
         return row;
+    }
+
+    private static string SecondLine(LinkProposal proposal, int newPeople)
+    {
+        return proposal.After + " · " + (newPeople == 0 ? "nobody new" : newPeople == 1 ? "1 new person" : newPeople + " new people");
     }
 
     // The button of a way, or null when the filters hide it.

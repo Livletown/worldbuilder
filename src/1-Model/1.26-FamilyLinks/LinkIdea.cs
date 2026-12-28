@@ -104,4 +104,8 @@ public sealed record LinkRequest(CharacterBook Book, string FirstId, string Seco
 /// <param name="Preview">The map's characters with all of it added.</param>
 /// <param name="Link">How the two people are linked now.</param>
 /// <param name="Notes">Remarks for the user.</param>
-public sealed record LinkMade(LinkIdea Idea, BookAdditions Additions, CharacterBook Preview, KnownLink Link, IReadOnlyList<string> Notes);
+public sealed record LinkMade(LinkIdea Idea, BookAdditions Additions, CharacterBook Preview, KnownLink Link, IReadOnlyList<string> Notes)
+{
+    /// <summary>The link in a whole sentence, with the names of the new people.</summary>
+    public string Sentence { get; init; } = "";
+}
