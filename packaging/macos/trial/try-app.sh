@@ -30,43 +30,13 @@ codesign --verify --deep --strict "$APP"; echo "codesign: $?"
 line() { for i in $(seq 1 20); do ui dump | grep -qF "[$1" && break; sleep 0.5; done; ui dump | grep -F "[$1" | head -1 | sed -E 's/.*\] (-?[0-9]+),(-?[0-9]+) ([0-9]+)x([0-9]+)$/\1 \2 \3 \4/'; }
 elected() { ui dump | grep -E "AXStaticText \[(Parliament|President), " | head -1; }
 
-echo "== splash on a slow Mac"
-appear; for i in $(seq 1 12); do echo "$i: $(ui wins)"; sleep 1; done
-echo "== parties and chart"
-begin; menu World "Elections..." "Modern democracy"; clickon "Modern democracy"; sleep 3
-read -r FX FY FW FH < <(ui front); echo "front $FX $FY $FW $FH"; CX=$((FX + FW * 62 / 100)); CY=$((FY + FH * 33 / 100))
-echo "before: $(elected)"; ui click $CX $CY; sleep 2; echo "plain click 1: $(elected)"; shot chart-plain-click; ui click $((CX + 60)) $CY; sleep 2; echo "plain click 2: $(elected)"
-clickon Parties; read -r WX WY _ < <(line Workers); read -r GX _ < <(line Greens); echo "cell $GX $WY"
-ui drag $GX $WY $((GX + 16)) $WY; shot parties-dragged
-read -r FX FY FW FH < <(ui front); elected
-CX=$((FX + FW * 62 / 100)); CY=$((FY + FH * 33 / 100))
-ui click $CX $CY; sleep 1; elected; ui click $((CX + 60)) $CY; sleep 1; elected; shot chart-click-after-tooltip
-ui wheel $CX $CY 3; sleep 1; ui click $CX $CY; sleep 1; elected; shot chart-wheel-click
-ui drag $CX $CY $((CX + 90)) $CY; sleep 1; elected; shot chart-drag
-
-echo "== who can vote"
-begin; menu World "Elections..." "Modern democracy"; clickon "Modern democracy"; sleep 3
-read -r TX TY _ < <(line Opinion); read -r PX _ < <(line Parties); ui click $(( (TX + PX) / 2 )) $TY; sleep 1
-read -r VX VY _ < <(line "Who can vote"); read -r FX FY FW FH < <(ui front)
-ui drag $((FX + 105)) $((VY + 33)) $((FX + 210)) $((VY + 74)); sleep 1
-ui click $((FX + 420)) $((VY - 140)); shot values-closed-elsewhere
-ui drag $((FX + 32)) $((VY + 82)) $((FX + 420)) $((VY - 140)); shot rule-dragged
-ui drag $((FX + 225)) $((VY + 78)) $((FX + 420)) $((VY - 140)); shot block-dragged-out
-ui drag $((FX + 325)) $((VY + 33)) $((FX + 170)) $((VY + 74)); shot not-dragged-in
-
-echo "== historical models"
-begin; menu World "Elections..." "A historical model"; clickon "A historical model"; sleep 2
-read -r AX AY AW _ < <(line "Ancient world"); ui click $((AX - AW / 2 - 19)) $AY; shot branch-closed
-ui click $((AX - AW / 2 - 19)) $AY; shot branch-open
-
 echo "== houses"
 begin; menu World "Generate people..." Houses; clickon Houses; sleep 1; read -r FX FY FW FH < <(ui front)
 NY=$(line "3 new houses" | cut -d' ' -f2); BX=$((FX + FW * 80 / 100)); echo "band $BX $NY"
-ui click $BX $((NY + 35)) ctrl; shot house-ctrl-menu
-ui click $((FX + FW * 25 / 100)) $NY; sleep 1
+made() { ui dump | grep -E "[0-9]+ marriages to add" | head -1; }
 ui right $BX $((NY + 35)); shot house-right-menu
-ui click $((FX + FW * 25 / 100)) $NY; sleep 1
-ui drag $BX $((NY + 35)) $BX $((NY + 67)); sleep 1; shot house-wedding
-ui drag $BX $((NY + 67)) $BX $((NY + 131)); sleep 1; shot house-branch
-ui key 6 cmd; sleep 1; ui key 6 cmd; sleep 1; shot house-undone-twice
+ui key 53; sleep 1; echo "before: $(made)"
+ui drag $BX $((NY + 35)) $BX $((NY + 67)); sleep 3; echo "wedding: $(made)"; shot house-wedding
+ui right $BX $((NY + 35)); shot house-right-menu-2; ui key 53; sleep 1
+ui key 6 cmd; sleep 3; echo "undone: $(made)"; shot house-undone
 exit 0
