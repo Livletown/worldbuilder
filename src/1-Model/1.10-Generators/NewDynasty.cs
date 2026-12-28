@@ -6,6 +6,7 @@
 // WHY ITS OWN FILE: the founder of a throne, a house of a tree and the family a
 // queen comes from all need one, and they must look alike.
 
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -54,18 +55,45 @@ internal static class NewDynasty
         return (dynasty, note);
     }
 
-    // A colour that no dynasty has yet, when one of the first hundred is free.
+    /// <summary>The dynasty that has this name already, so that a typed name never makes a second one beside it.</summary>
+    /// <param name="book">The characters.</param>
+    /// <param name="typedName">The name, with or without the title: "Valois" or "House Valois".</param>
+    /// <param name="year">When it is needed: a dynasty founded later is not the one meant.</param>
+    /// <returns>The dynasty, or null.</returns>
+    public static Lineage? WithName(CharacterBook book, string typedName, double year)
+    {
+        string name = typedName.Trim();
+        return name.Length == 0 ? null : book.Lineages.FirstOrDefault(one => !(one.Founded.Number > year)
+            && (string.Equals(one.Name, name, StringComparison.OrdinalIgnoreCase) || string.Equals(one.FullName, name, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    // A colour that no dynasty has yet. There are 24 of them; with more dynasties, each comes back darker, then lighter.
     private static MapColour ColourFor(CharacterBook book, string name)
     {
-        for (int number = 0; number < 100; number++)
+        HashSet<MapColour> taken = book.Lineages.Select(lineage => lineage.Colour).ToHashSet();
+        foreach (int shade in new[] { 0, 1, 2 })
         {
-            MapColour colour = CharacterColours.Of(name + " " + number.ToString(CultureInfo.InvariantCulture));
-            if (!book.Lineages.Any(lineage => lineage.Colour == colour))
+            for (int number = 0; number < 100; number++)
             {
-                return colour;
+                MapColour colour = Shaded(CharacterColours.Of(name + " " + number.ToString(CultureInfo.InvariantCulture)), shade);
+                if (!taken.Contains(colour))
+                {
+                    return colour;
+                }
             }
         }
 
         return CharacterColours.Of(name);
+    }
+
+    // Shade 0 is the colour itself, 1 is one third darker, 2 is halfway to white.
+    private static MapColour Shaded(MapColour colour, int shade)
+    {
+        return shade switch
+        {
+            1 => new MapColour((byte)(colour.Red * 2 / 3), (byte)(colour.Green * 2 / 3), (byte)(colour.Blue * 2 / 3)),
+            2 => new MapColour((byte)((colour.Red + 255) / 2), (byte)((colour.Green + 255) / 2), (byte)((colour.Blue + 255) / 2)),
+            _ => colour,
+        };
     }
 }

@@ -25,22 +25,28 @@ public sealed class SectionChoice
 }
 
 /// <summary>Parts of a window, one shown at a time (see the file header).</summary>
-public sealed class SectionTabs : StackPanel
+public sealed class SectionTabs : DockPanel
 {
     private readonly SectionChoice choice;
     private readonly TabStrip names = new TabStrip();
     private readonly List<StackPanel> parts = new List<StackPanel>();
+    private readonly StackPanel partsPanel = new StackPanel();
+    private readonly ScrollViewer? scroller;
 
     // True from the moment a part is shown until its boxes have been drawn.
     private bool partJustShown;
 
     /// <summary>Creates the row of names, without parts yet.</summary>
     /// <param name="choice">Which part is shown; the same object each time the window makes its details again.</param>
-    public SectionTabs(SectionChoice choice)
+    /// <param name="scrolls">True when only the part scrolls, with the names always in sight above it; false when the window scrolls it all.</param>
+    public SectionTabs(SectionChoice choice, bool scrolls = false)
     {
         ArgumentNullException.ThrowIfNull(choice);
         this.choice = choice;
+        SetDock(names, Dock.Top);
         Children.Add(names);
+        scroller = scrolls ? new ScrollViewer { Content = partsPanel } : null;
+        Children.Add(scroller != null ? scroller : partsPanel);
 
         // The boxes of a part tell of their text when they are first shown: that is no edit either.
         AddHandler(TextBox.TextChangedEvent, (sender, e) => e.Handled = e.Handled || partJustShown);
@@ -59,10 +65,10 @@ public sealed class SectionTabs : StackPanel
     public void Add(string name, params Control[] content)
     {
         ArgumentNullException.ThrowIfNull(content);
-        StackPanel part = new StackPanel { Spacing = 8, Margin = new Thickness(0, 10, 0, 0), IsVisible = false };
+        StackPanel part = new StackPanel { Spacing = 8, Margin = new Thickness(0, 10, scroller == null ? 0 : 12, 0), IsVisible = false };  // 12: room for the scroll bar
         part.Children.AddRange(content);
         parts.Add(part);
-        Children.Add(part);
+        partsPanel.Children.Add(part);
         names.Items.Add(new TabStripItem { Content = name, FontSize = 14, MinHeight = 32, Padding = new Thickness(9, 0) });
         if (parts.Count == 1 || name == choice.Name)
         {
@@ -95,6 +101,8 @@ public sealed class SectionTabs : StackPanel
         {
             parts[i].IsVisible = i == chosen;
         }
+
+        scroller?.ScrollToHome();  // another part begins at its top
 
         if (IsLoaded && chosen >= 0)
         {

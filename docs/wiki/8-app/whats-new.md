@@ -2,6 +2,13 @@
 
 The newest version first. The number of yours is in **Help** > **About Worldbuilder...**. How to get a newer one: [New versions](updates.md).
 
+## 0.104.0
+
+- Generate people: every event of a throne now gets the people it needs. When a daughter inherits and nobody is left to claim the throne against her, the app makes a brother or a cousin of the ruler.
+- Generate people: a child can inherit from a ruler who is a child too, and a sister from a ruler too young to have a daughter.
+- Generate people: a name of dynasty that you type and that exists on the map no longer makes a second dynasty of the same name.
+- Generate people: the row Throne, Events, Spouses, Lives, Names stays in sight when you scroll.
+
 ## 0.102.1
 
 - Elections: the ages in the historical models were checked against sources: a consul of Rome is now 42 at least, a senator of Venice 30, and a noble of Sweden votes from 24

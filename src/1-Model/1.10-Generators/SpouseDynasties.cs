@@ -102,7 +102,8 @@ internal sealed class SpouseDynasties
     {
         Dictionary<string, List<Character>> made = new Dictionary<string, List<Character>>(StringComparer.Ordinal);
         Group(book.Characters.Where(person => map.Find(person.Id) == null), made);
-        List<Lineage> possible = book.Lineages.Where(dynasty => dynasty.Id != partner.LineageId && Allows(dynasty.Id) && leftOut?.Contains(dynasty.Id) != true
+        Lineage? own = book.FindLineage(partner.LineageId);
+        List<Lineage> possible = book.Lineages.Where(dynasty => dynasty.Id != partner.LineageId && !HasNameOf(dynasty, own) && Allows(dynasty.Id) && leftOut?.Contains(dynasty.Id) != true
             && (choices.Source == SpouseSource.Chosen || Exists(dynasty, MembersOf(dynasty.Id, made), year))).ToList();
         bool mayBeNew = choices.Source is SpouseSource.AnyDynasty or SpouseSource.NewDynasties;
         if (possible.Count == 0 && !mayBeNew)
@@ -119,6 +120,12 @@ internal sealed class SpouseDynasties
 
         (Lineage founded, string note) = NewDynasty.Make(book, naming, partner, "", year, random);
         return new SpouseOrigin(founded.Id, founded, null, note);
+    }
+
+    // Two dynasties of the map may have one name: a wedding between them looks like one within the family.
+    private bool HasNameOf(Lineage dynasty, Lineage? own)
+    {
+        return own != null && choices.Source != SpouseSource.Chosen && string.Equals(dynasty.FullName, own.FullName, StringComparison.OrdinalIgnoreCase);
     }
 
     private static void Group(IEnumerable<Character> people, Dictionary<string, List<Character>> groups)

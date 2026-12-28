@@ -33,7 +33,8 @@ internal sealed partial class EventMaker
         string words = EventStory.TellNoThrone(world, happens, last);
         bool rulersReturn = happens.EmptyUntil != null && other == null;
         LawfulFate fate = rulersReturn ? LawfulFate.Returns : happens.Fate;
-        if (!world.Settings.Law.StaysInFamily)
+        bool comesBackLater = !rulersReturn && ClaimantLines.TakenBy(plan.Events, happens.Id) != null;
+        if (!world.Settings.Law.StaysInFamily && !comesBackLater)
         {
             words += rulersReturn ? NamedAtTheEnd(last.PersonId, happens.EmptyUntil!.Value) : EventStory.TellNoFamily(world, last.PersonId);
         }

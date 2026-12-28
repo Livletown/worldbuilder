@@ -62,13 +62,7 @@ internal static class ThroneTakers
             rival = SecondInLine(world, rulerId, at, order);
         }
 
-        if (rival != null)
-        {
-            return rival.Id;
-        }
-
-        world.AddFault(5);
-        return Newcomers.Stranger(world, Math.Floor(at) - (world.Settings.GrownUpAge - world.Settings.Numbers.MarriageAgeMin), at, world.Person(rulerId).LineageId, rulerId);
+        return rival?.Id ?? RivalMaker.Cousin(world, rulerId, at);
     }
 
     /// <summary>The first grown-up in line of the sex the law prefers, besides whoever took the throne.</summary>
