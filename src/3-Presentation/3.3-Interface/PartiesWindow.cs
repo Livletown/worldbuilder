@@ -42,6 +42,7 @@ public sealed partial class PartiesWindow : Window, IHoldsTypedText
     private readonly PartyResultsView results;
     private List<(string Id, string Name, PoliticalState? State)> places = new List<(string, string, PoliticalState?)>();  // where a new party can go
     private string? shownId;  // the party whose details are shown
+    private double? settingsYear;  // the year whose likings are shown; null for the start
     private string? placeOfParty;  // the country of that party when the box of countries was filled
 
     private PartiesWindow(EditingSession session, Action<string> status)

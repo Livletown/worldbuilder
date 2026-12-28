@@ -72,9 +72,10 @@ public readonly record struct FormatVersion(int Major, int Minor)
     /// 0.99.0 (1.40) the optional "shortName", "replaces", "tags", "notes" and "luckOf" of the parties of "societies", and rules 2;
     /// 0.100.0 (1.41) in a law of "societies", the systems "regionsFirst", "electors" and "byLot", the sharing "chosen", and the optional "seatsForEach", "seatsOf", "electors" and "parts";
     /// 0.101.0 (1.42) in a law of "societies", the optional "whoCanBeElected" and "likeThemselves";
+    /// 0.103.0 (1.43) in a country of "societies", the optional "dated" (settings for later years);
     /// older files are read unchanged).
     /// </summary>
-    public static readonly FormatVersion Current = new FormatVersion(1, 42);
+    public static readonly FormatVersion Current = new FormatVersion(1, 43);
 
     /// <summary>Reads a version written as "major.minor".</summary>
     /// <param name="text">For example "1.0". Both parts must be whole numbers, 0 or more.</param>

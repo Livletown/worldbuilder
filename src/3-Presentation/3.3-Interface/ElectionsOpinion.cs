@@ -24,6 +24,7 @@ internal sealed class ElectionsOpinion : ElectionsPage
     public ElectionsOpinion(ElectionDesk desk)
         : base(desk)
     {
+        ChangesWithTime = true;
     }
 
     /// <inheritdoc/>
@@ -31,17 +32,17 @@ internal sealed class ElectionsOpinion : ElectionsPage
     {
         StackPanel page = new StackPanel { Spacing = 4 };
         page.Children.Add(Heading("What moves the opinion", "At 0 everywhere, only the people and their traits decide, and elections change slowly. Move a slider and look at the lines on the right."));
-        page.Children.Add(Setting("Swings", "Change swings", 0, 10, 0.5, society.Swings, (now, value) => now with { Swings = value }, "Parties become fashionable and go out of fashion, little by little, everywhere at once. A last small swing comes in the days before a vote, after the last poll."));
-        page.Children.Add(Setting("Surprises", "Change surprises", 0, 10, 0.5, society.Surprises, (now, value) => now with { Surprises = value }, "Scandals, crises and successes strike one party suddenly, then are forgotten. The latest ones are told under the results."));
-        page.Children.Add(Setting("Wear of power", "Change wear of power", 0, 10, 0.5, society.WearOfPower, (now, value) => now with { WearOfPower = value }, "The parties that govern lose support as long as they govern, and find it again in opposition. It makes power change hands."));
-        page.Children.Add(Setting("Local touch", "Change local differences", 0, 10, 0.5, society.LocalDifferences, (now, value) => now with { LocalDifferences = value }, "How much one district differs from the next, for reasons nobody measured. It matters for voting systems with districts, and for the provinces coloured by their votes."));
-        page.Children.Add(Setting("Turnout", "Change turnout", 5, 100, 1, society.Turnout, (now, value) => now with { Turnout = value }, "How many of 100 people who can vote do it, on average. Who votes more than others is set in the column Go and vote of the page Parties."));
+        page.Children.Add(Setting("Swings", SettingKeys.Swings, "Change swings", 0, 10, 0.5, society.Swings, (now, value) => now with { Swings = value }, "Parties become fashionable and go out of fashion, little by little, everywhere at once. A last small swing comes in the days before a vote, after the last poll."));
+        page.Children.Add(Setting("Surprises", SettingKeys.Surprises, "Change surprises", 0, 10, 0.5, society.Surprises, (now, value) => now with { Surprises = value }, "Scandals, crises and successes strike one party suddenly, then are forgotten. The latest ones are told under the results."));
+        page.Children.Add(Setting("Wear of power", SettingKeys.WearOfPower, "Change wear of power", 0, 10, 0.5, society.WearOfPower, (now, value) => now with { WearOfPower = value }, "The parties that govern lose support as long as they govern, and find it again in opposition. It makes power change hands."));
+        page.Children.Add(Setting("Local touch", SettingKeys.LocalTouch, "Change local differences", 0, 10, 0.5, society.LocalDifferences, (now, value) => now with { LocalDifferences = value }, "How much one district differs from the next, for reasons nobody measured. It matters for voting systems with districts, and for the provinces coloured by their votes."));
+        page.Children.Add(Setting("Turnout", SettingKeys.Turnout, "Change turnout", 5, 100, 1, society.Turnout, (now, value) => now with { Turnout = value }, "How many of 100 people who can vote do it, on average. Who votes more than others is set in the column Go and vote of the page Parties."));
 
         page.Children.Add(Heading("Published polls", "Each institute asks some people at each cycle and publishes the answer: the dots of the chart. They are wrong like real ones, for two reasons: they ask only a few people, "
             + "and each institute leans a little to one side. The lines of the chart are the true opinion, which nobody in the country knows."));
-        page.Children.Add(Setting("Institutes", "Change number of institutes", 0, 20, 1, society.Institutes, (now, value) => now with { Institutes = (int)value }, "How many institutes publish polls. 0: there are no polls (before the 20th century, for example)."));
-        page.Children.Add(Setting("Lean", "Change lean of polls", 0, 10, 0.5, society.PollSlant, (now, value) => now with { PollSlant = value }, "How much an institute is usually wrong about a party, in points of percentage, always on the same side."));
-        page.Children.Add(Line(Word("Each asks"), new NumberField("PollSample", society.PollSample, 10, 1_000_000, value => Desk.Change("Change size of polls", now => now with { PollSample = (int)value }), true, 80), Word("people")));
+        page.Children.Add(Setting("Institutes", SettingKeys.Institutes, "Change number of institutes", 0, 20, 1, society.Institutes, (now, value) => now with { Institutes = (int)value }, "How many institutes publish polls. 0: there are no polls (before the 20th century, for example)."));
+        page.Children.Add(Setting("Lean", SettingKeys.PollSlant, "Change lean of polls", 0, 10, 0.5, society.PollSlant, (now, value) => now with { PollSlant = value }, "How much an institute is usually wrong about a party, in points of percentage, always on the same side."));
+        page.Children.Add(InTime(Line(Word("Each asks"), new NumberField("PollSample", society.PollSample, 10, 1_000_000, value => Desk.ChangeSettings("Change size of polls", now => now with { PollSample = (int)value }), true, 80), Word("people")), "", SettingKeys.PollSample));
 
         page.Children.Add(Heading("Your own events", "Write what happened in your world: a war won, a scandal, a famine. It moves the opinion about one party from that year on, then is slowly forgotten."));
         foreach (OpinionEvent item in society.Events)
@@ -55,11 +56,11 @@ internal sealed class ElectionsOpinion : ElectionsPage
         return page;
     }
 
-    private Control Setting(string word, string name, double low, double high, double step, double value, Func<Society, double, Society> with, string info)
+    private Control Setting(string word, string key, string name, double low, double high, double step, double value, Func<Society, double, Society> with, string info)
     {
         SliderRow slider = new SliderRow(word, low, high, step, number => NumberField.Write(number)) { Value = value, Name = word };
-        Follow(slider, name, with);
-        return InfoButton.Beside(new Border { Width = 360, Child = slider }, info);
+        FollowInTime(slider, name, with);
+        return InTime(new Border { Width = 360, Child = slider }, info, key);
     }
 
     private Control EventCard(Society society, OpinionEvent item)

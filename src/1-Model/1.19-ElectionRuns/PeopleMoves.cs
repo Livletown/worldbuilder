@@ -20,29 +20,29 @@ namespace Worldbuilder.Model.ElectionRuns;
 internal static class PeopleMoves
 {
     /// <summary>Lets one cycle pass for every trait that changes by chance.</summary>
+    /// <param name="society">The society as it is that year, for its chances of changing.</param>
     /// <param name="people">The people; their counts change.</param>
     /// <param name="luck">The draws.</param>
-    public static void Pass(Population people, Luck luck)
+    public static void Pass(Society society, Population people, Luck luck)
     {
         for (int t = 0; t < people.Kinds.Traits.Count; t++)
         {
-            Trait trait = people.Kinds.Traits[t];
+            Trait trait = society.Traits[t];  // the same traits as those of the kinds, with the chances of this year
             if (trait.Change == TraitChange.ByChance && trait.Values.Count > 1)
             {
-                PassTrait(people, t, luck);
+                PassTrait(people, t, trait, luck);
             }
         }
     }
 
-    private static void PassTrait(Population people, int t, Luck luck)
+    private static void PassTrait(Population people, int t, Trait trait, Luck luck)
     {
         Kinds kinds = people.Kinds;
-        Trait trait = kinds.Traits[t];
         int varies = kinds.TraitIndex(trait.MovesVaryWith);
-        double[] crowd = Crowd(people, t);
+        double[] crowd = Crowd(people, t, trait);
         if (kinds.AreFollowed)
         {
-            FollowedPeople.Move(people, t, crowd, luck);
+            FollowedPeople.Move(people, t, trait, crowd, luck);
             return;
         }
 
@@ -69,9 +69,8 @@ internal static class PeopleMoves
     }
 
     // How much more (or less) than usual each value attracts because of the crowd.
-    private static double[] Crowd(Population people, int t)
+    private static double[] Crowd(Population people, int t, Trait trait)
     {
-        Trait trait = people.Kinds.Traits[t];
         double pull = Math.Clamp(trait.Pull / 100, 0, 1);
         long[] counts = people.ByValue(t);
         double total = Math.Max(1, people.Total);

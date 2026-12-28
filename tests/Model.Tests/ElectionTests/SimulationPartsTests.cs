@@ -100,9 +100,10 @@ public sealed class SimulationPartsTests
     [Fact]
     public void People_change_by_the_chances_of_the_matrix()
     {
-        Population people = Population.AtStart(TwoFaiths(TraitChange.ByChance));
+        Society society = TwoFaiths(TraitChange.ByChance);
+        Population people = Population.AtStart(society);
         Assert.Equal(new long[] { 80_000, 20_000 }, people.Groups);
-        PeopleMoves.Pass(people, Luck.For(1, "x"));
+        PeopleMoves.Pass(society, people, Luck.For(1, "x"));
         Assert.Equal(100_000, people.Total);
         Assert.InRange(people.Groups[0], 72_600, 73_400);  // 80,000 - 8,000 + 1,000, give or take 4 spreads of 95
     }
@@ -111,8 +112,9 @@ public sealed class SimulationPartsTests
     [Fact]
     public void People_follow_the_crowd()
     {
-        Population people = Population.AtStart(TwoFaiths(TraitChange.ByChance, pull: 100));
-        PeopleMoves.Pass(people, Luck.For(1, "x"));
+        Society society = TwoFaiths(TraitChange.ByChance, pull: 100);
+        Population people = Population.AtStart(society);
+        PeopleMoves.Pass(society, people, Luck.For(1, "x"));
         Assert.InRange(people.Groups[0], 78_000, 78_800);  // 80,000 - 3,200 + 1,600
     }
 

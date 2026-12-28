@@ -2,6 +2,13 @@
 
 The newest version first. The number of yours is in **Help** > **About Worldbuilder...**. How to get a newer one: [New versions](updates.md).
 
+## 0.103.0
+
+- Elections: people can come to like other parties through the history. The button + Year, in the page Parties, gives them other likings in a year you choose, and the app goes there little by little
+- Elections: the other settings can change in the same way: wear of power, swings, surprises, turnout, polls, chances of changing, growth
+- Elections: what you did not set in a year is pale, and follows the years before and after
+- Parties: the page Supporters shows who likes a party in each of these years
+
 ## 0.102.1
 
 - Elections: the ages in the historical models were checked against sources: a consul of Rome is now 42 at least, a senator of Venice 30, and a noble of Sweden votes from 24

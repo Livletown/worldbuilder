@@ -11,6 +11,8 @@
 // WHY THE HISTORY IS WORKED OUT BESIDE THE APP (Task.Run): most take some
 // hundredths of a second, but the largest (twenty traits, 400 cycles) about 20 seconds. A society never changes
 // in place, so reading it there is safe. A run no longer wanted is stopped.
+//
+// Settings that change with time are in ElectionDeskSettings.cs.
 
 using System;
 using System.Threading;
@@ -23,7 +25,7 @@ using Worldbuilder.Model.MapElections;
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>What the parts of the Elections window share (see the file header).</summary>
-internal sealed class ElectionDesk
+internal sealed partial class ElectionDesk
 {
     private readonly Action<string> status;
     private string? societyId;
@@ -107,6 +109,7 @@ internal sealed class ElectionDesk
         societyId = id;
         History = null;
         Year = null;
+        settingsYear = null;
         asked = null;
         Refresh();
         Opened?.Invoke(this, EventArgs.Empty);
@@ -207,6 +210,7 @@ internal sealed class ElectionDesk
             Opened?.Invoke(this, EventArgs.Empty);
         }
 
+        FollowYears();
         RunFor(Society);
     }
 

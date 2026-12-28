@@ -7,6 +7,9 @@
 // WHY A BAR, not a number to type: a whole table of bars is read at a glance,
 // and one click sets any strength. The boxes get narrower when there are many
 // parties; the number is then written over a thin bar.
+//
+// A PALE BAR is a leaning that is not set in the year shown (YearsBar.cs): it is on its
+// way between two years. A right click, or Space, sets it there as it is, or takes it back.
 
 using System;
 using System.Globalization;
@@ -42,6 +45,8 @@ internal sealed class LeaningCell : Control
     private double before;
     private double value;
     private bool pressed;
+    private bool isPale;
+    private bool isSetInYear;
 
     /// <summary>Creates the box.</summary>
     /// <param name="name">The control's own name.</param>
@@ -68,6 +73,15 @@ internal sealed class LeaningCell : Control
         ShowWords();
     }
 
+    /// <summary>Sets the leaning in the year shown as it is, or takes it back when it is set; null when settings do not change with time here.</summary>
+    public Action? SetOrTakeBack { get; init; }
+
+    /// <summary>True when the leaning is not set in the year shown (for tests).</summary>
+    internal bool IsPale
+    {
+        get { return isPale; }
+    }
+
     /// <summary>The leaning shown.</summary>
     public double Value
     {
@@ -76,10 +90,14 @@ internal sealed class LeaningCell : Control
 
     /// <summary>Shows another leaning: the country has changed (Undo, for example).</summary>
     /// <param name="now">The leaning.</param>
-    public void Follow(double now)
+    /// <param name="pale">True when it is not set in the year shown.</param>
+    /// <param name="isInYear">True when the year shown is not the start.</param>
+    public void Follow(double now, bool pale, bool isInYear)
     {
-        if (!pressed && (now != value || now != before))
+        if (!pressed && (now != value || now != before || pale != isPale || isSetInYear != (isInYear && !pale)))
         {
+            isPale = pale;
+            isSetInYear = isInYear && !pale;
             value = now;
             before = now;
             ShowWords();
@@ -116,8 +134,15 @@ internal sealed class LeaningCell : Control
         {
             double end = PlaceOf(value).X;
             IBrush bar = UiColours.BrushOf(this, value > 0 ? UiColours.LikeBrush : UiColours.DislikeBrush);
-            context.DrawRectangle(bar, null, new Rect(new Point(Math.Min(middle, end), top), new Point(Math.Max(middle, end), bottom)), 2, 2);
-            DrawNumber(context, middle, isNarrow);
+            using (context.PushOpacity(isPale && !pressed ? 0.45 : 1))
+            {
+                context.DrawRectangle(bar, null, new Rect(new Point(Math.Min(middle, end), top), new Point(Math.Max(middle, end), bottom)), 2, 2);
+                DrawNumber(context, middle, isNarrow);
+            }
+        }
+        else if (isSetInYear)
+        {
+            DrawNumber(context, middle, isNarrow);  // a 0 that is set must not look like one that is not
         }
     }
 
@@ -132,6 +157,11 @@ internal sealed class LeaningCell : Control
             e.Pointer.Capture(this);
             e.Handled = true;
             Move(e.GetPosition(this).X);
+        }
+        else if (e.GetCurrentPoint(this).Properties.IsRightButtonPressed && SetOrTakeBack != null)
+        {
+            e.Handled = true;
+            SetOrTakeBack();
         }
     }
 
@@ -173,6 +203,13 @@ internal sealed class LeaningCell : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         ArgumentNullException.ThrowIfNull(e);
+        if (e.Key == Key.Space && SetOrTakeBack != null)
+        {
+            e.Handled = true;
+            SetOrTakeBack();
+            return;
+        }
+
         double? wanted = e.Key switch
         {
             Key.Right or Key.Add or Key.OemPlus => value + Step,
@@ -208,7 +245,7 @@ internal sealed class LeaningCell : Control
     // The number is written in the free half, or over the thin bar: never on it.
     private void DrawNumber(DrawingContext context, double middle, bool isNarrow)
     {
-        string text = (value > 0 ? "+" : "−") + Math.Abs(value).ToString("0.#", CultureInfo.InvariantCulture);
+        string text = (value > 0 ? "+" : value < 0 ? "−" : "") + Math.Abs(value).ToString("0.#", CultureInfo.InvariantCulture);
         FormattedText written = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(FontFamily.Default), 11, UiColours.BrushOf(this, UiColours.CardTextBrush));
         double left = isNarrow ? middle - (written.Width / 2) : value > 0 ? middle - written.Width - 4 : middle + 4;
         context.DrawText(written, new Point(left, isNarrow ? 1 : (Bounds.Height - written.Height) / 2));
@@ -232,6 +269,10 @@ internal sealed class LeaningCell : Control
         {
             set(value);
         }
+        else if (isPale)
+        {
+            SetOrTakeBack?.Invoke();  // the user chose the number it had: it is now set there
+        }
     }
 
     private void Show(double wanted)
@@ -243,7 +284,7 @@ internal sealed class LeaningCell : Control
 
     private void ShowWords()
     {
-        string words = InWords();
+        string words = InWords() + (isPale ? " Not set in this year: it follows the years before and after." : "");
         ToolTip.SetTip(this, words);
         AutomationProperties.SetName(this, words);
     }

@@ -19,11 +19,11 @@ namespace Worldbuilder.Model.ElectionRuns;
 /// <summary>What each kind of people likes, from the leanings (see the file header).</summary>
 internal sealed class Likings
 {
-    private readonly Society society;
+    private Society society;  // with the settings of the year reached (SettingsInTime)
     private readonly Kinds kinds;
     private readonly double[][] leanings;  // of everybody, then of each value of each trait: [party or "go and vote"][place]
     private readonly double[][] factors;   // the same places, for followed people: e to the power of each leaning
-    private readonly double startingOdds;
+    private double startingOdds;
     private List<(int Party, double Part)>[] sources = Array.Empty<List<(int, double)>>();  // for each party present: itself, and those that joined it
 
     /// <summary>Works out the likings of the first year.</summary>
@@ -35,15 +35,9 @@ internal sealed class Likings
         this.kinds = kinds;
         int parties = society.Parties.Count;
         Turnout = new double[kinds.Count];
-        startingOdds = Odds(society.Turnout / 100);
         leanings = new double[parties + 1][];
         factors = new double[parties + 1][];
-        for (int p = 0; p <= parties; p++)
-        {
-            leanings[p] = LeaningsOf(p < parties ? society.Parties[p].Id : Society.TurnoutKey);
-            factors[p] = Array.ConvertAll(leanings[p], leaning => PlainNumbers.Exp(Opinion.PointOfLeaning * leaning));
-        }
-
+        ReadLeanings();
         Present = PresentAt(society.Start);
         sources = SourcesAt(society.Start);
         WorkOutAll();
@@ -58,12 +52,21 @@ internal sealed class Likings
     /// <summary>The chance that each kind goes to vote, before the law.</summary>
     public double[] Turnout { get; }
 
-    /// <summary>Moves on to a year: the parties founded and dissolved since then come and go.</summary>
+    /// <summary>Moves on to a year: the parties founded and dissolved since then come and go, and the leanings written for some years move.</summary>
     /// <param name="year">The year.</param>
-    public void MoveTo(double year)
+    /// <param name="settings">The society with its settings of that year.</param>
+    public void MoveTo(double year, Society settings)
     {
+        // Without a leaning written for a later year, or after the last one, the table is the same: nothing is then worked out again.
+        bool haveMoved = !ReferenceEquals(settings.Leanings, society.Leanings) || settings.Turnout != society.Turnout;
+        society = settings;
+        if (haveMoved)
+        {
+            ReadLeanings();
+        }
+
         int[] now = PresentAt(year);
-        if (!now.SequenceEqual(Present))
+        if (haveMoved || !now.SequenceEqual(Present))
         {
             Present = now;  // a party that joins another one ends, so this list changes too
             sources = SourcesAt(year);
@@ -88,6 +91,16 @@ internal sealed class Likings
 
         double odds = startingOdds * LikingOf(society.Parties.Count, kind);
         Turnout[kind] = odds / (1 + odds);
+    }
+
+    private void ReadLeanings()
+    {
+        startingOdds = Odds(society.Turnout / 100);
+        for (int p = 0; p < leanings.Length; p++)
+        {
+            leanings[p] = LeaningsOf(p < society.Parties.Count ? society.Parties[p].Id : Society.TurnoutKey);
+            factors[p] = Array.ConvertAll(leanings[p], leaning => PlainNumbers.Exp(Opinion.PointOfLeaning * leaning));
+        }
     }
 
     private void WorkOutAll()

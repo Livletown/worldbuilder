@@ -47,16 +47,20 @@ public sealed partial class ElectionRun
     }
 
     private readonly Society society;
+    private readonly SettingsInTime settings;
     private readonly Population people;
     private readonly Opinion opinion;
     private readonly List<Notes> notes = new List<Notes>();
     private readonly bool[] governing;
+    private Society now;  // the society with its settings of the year reached
 
     private ElectionRun(Society society)
     {
         this.society = society;
+        settings = new SettingsInTime(society);
+        now = settings.At(society.Start);
         people = Population.AtStart(society);
-        opinion = new Opinion(society, people.Kinds);
+        opinion = new Opinion(now, people.Kinds);
         governing = new bool[society.Parties.Count];
         foreach (OfficeElection _ in society.Elections)
         {
@@ -157,12 +161,13 @@ public sealed partial class ElectionRun
         for (int cycle = 0; cycle <= cycles; cycle++)
         {
             stop.ThrowIfCancellationRequested();
+            now = settings.At(ElectionHistory.YearOf(society, cycle));
             if (cycle > 0)
             {
-                PeopleMoves.Pass(people, Luck.For(society.Seed, "moves", cycle));
-                PeopleAges.Pass(society, people, Luck.For(society.Seed, "ages", cycle));
+                PeopleMoves.Pass(now, people, Luck.For(society.Seed, "moves", cycle));
+                PeopleAges.Pass(now, people, Luck.For(society.Seed, "ages", cycle));
                 FollowChanges();
-                events.AddRange(opinion.Pass(cycle, governing, Luck.For(society.Seed, "opinion", cycle)));
+                events.AddRange(opinion.Pass(cycle, now, governing, Luck.For(society.Seed, "opinion", cycle)));
             }
 
             count.Add(people.Total * society.GroupSize);
@@ -227,7 +232,7 @@ public sealed partial class ElectionRun
         noted.Opinion.Add(today.Shares());
         noted.CanVote.Add((double)today.CanVote / Math.Max(1, people.Total));
         noted.Turnout.Add((double)today.Voted / Math.Max(1, today.CanVote));
-        List<Poll> polls = Polls.Of(society, election.Id, cycle, noted.Opinion[cycle]);
+        List<Poll> polls = Polls.Of(now, election.Id, cycle, noted.Opinion[cycle]);
         noted.Polls.AddRange(polls);
 
         double term = Math.Max(1, Math.Round(law.TermYears / society.CycleYears));

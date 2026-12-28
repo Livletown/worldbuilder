@@ -38,6 +38,7 @@ public sealed partial class ElectionsWindow : Window
     private readonly ElectionsResults results;
     private readonly TabControl pages = new TabControl { Padding = new Thickness(0) };
     private readonly Grid work = new Grid { ColumnDefinitions = new ColumnDefinitions("1.02*,12,1.2*") };
+    private Button? firstYear;  // "+ Year", as long as the country has none
     private readonly ContentControl start = new ContentControl();
 
     private ElectionsWindow(EditingSession session, Action<string> status)
@@ -73,6 +74,7 @@ public sealed partial class ElectionsWindow : Window
         offices.ElectionOpened += (sender, id) => results.Look(id);
         results.ElectionChosen += (sender, id) => offices.Open(id);
         desk.YearChanged += (sender, e) => parties.Refresh();  // the table shows the parties of that year
+        desk.SettingsYearChanged += (sender, e) => ShowSettingsYear();
         parties.PartyRequested += (sender, id) => PartiesWindow.Open(ToolWindows.MainOf(this), session, id, status);
         UndoKeys.Listen(this, session, status);
         Closed += (sender, e) => desk.Stop();
@@ -202,6 +204,7 @@ public sealed partial class ElectionsWindow : Window
         parties.Refresh();
         offices.Refresh();
         opinion.Refresh();
+        ShowFirstYearButton();
     }
 
     private Control MakeContent()
@@ -218,6 +221,11 @@ public sealed partial class ElectionsWindow : Window
         Grid.SetColumn(line, 1);
         Grid.SetColumn(results, 2);
         work.Children.Add(pages);
+        firstYear = YearsBar.AddButton(desk);
+        firstYear.HorizontalAlignment = HorizontalAlignment.Right;
+        firstYear.VerticalAlignment = VerticalAlignment.Top;
+        work.Children.Add(firstYear);
+        pages.SelectionChanged += (sender, e) => ShowFirstYearButton();
         work.Children.Add(split);
         work.Children.Add(line);
         work.Children.Add(results);
@@ -231,6 +239,22 @@ public sealed partial class ElectionsWindow : Window
         content.Children.Add(top);
         content.Children.Add(body);
         return content;
+    }
+
+    // The settings of a year are chosen: the results show the vote nearest to it, where they are felt.
+    private void ShowSettingsYear()
+    {
+        if (desk.SettingsYear is double year)
+        {
+            results.LookAround(year);
+        }
+    }
+
+    // Before a first year is added, settings that change with time need no more than this button, beside the names of the pages.
+    private void ShowFirstYearButton()
+    {
+        bool isOnPage = (pages.SelectedItem as TabItem)?.Content is Control page && (page == changes || page == parties || page == opinion);
+        firstYear!.IsVisible = isOnPage && desk.Society is Society society && society.Dated.Count == 0;
     }
 
     // Opens one of the pages.

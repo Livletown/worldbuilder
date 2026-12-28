@@ -17,7 +17,7 @@ public sealed partial class ElectionRun
     {
         double year = ElectionHistory.YearOf(society, cycle);
         int partUp = chamber.PartUp(law);
-        SeatsWon won = new SeatCount(society, election, law, ballot, partUp, cycle).Count();
+        SeatsWon won = new SeatCount(now, election, law, ballot, partUp, cycle).Count();
         List<PartWon> renewed = chamber.Put(law, won, year);
         int[] seats = chamber.Seats();
         List<PartyScore> scores = new List<PartyScore>();
@@ -33,7 +33,7 @@ public sealed partial class ElectionRun
             }
         }
 
-        List<int> government = Coalition.Of(society, seats, ballot.Votes);
+        List<int> government = Coalition.Of(now, seats, ballot.Votes);
         for (int p = 0; p < governing.Length && election.Governs; p++)
         {
             governing[p] = government.Contains(p);

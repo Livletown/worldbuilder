@@ -30,7 +30,7 @@ namespace Worldbuilder.Storage.Tests;
 public sealed class OldFileTests
 {
     // Every format version ever released, oldest first. Add each new one.
-    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30", "1.31", "1.32", "1.33", "1.34", "1.35", "1.36", "1.37", "1.38", "1.39", "1.40", "1.41", "1.42" };
+    private static readonly string[] ReleasedVersions = { "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14", "1.15", "1.16", "1.17", "1.18", "1.19", "1.20", "1.21", "1.22", "1.23", "1.24", "1.25", "1.26", "1.27", "1.28", "1.29", "1.30", "1.31", "1.32", "1.33", "1.34", "1.35", "1.36", "1.37", "1.38", "1.39", "1.40", "1.41", "1.42", "1.43" };
 
     /// <summary>The released versions, as test cases (xUnit's MemberData needs a public list).</summary>
     /// <returns>One case per version, such as "1.4".</returns>
@@ -339,6 +339,11 @@ public sealed class OldFileTests
             Assert.Equal(AtLeast(version, 40) ? 2 : 1, society.Rules);
 
             CheckSenate(society.FindElection("el-senate"), AtLeast(version, 41), AtLeast(version, 42));
+
+            // 1.43: from 1160 on, nobody prefers the Crown any more (a zero is written), and power wears faster.
+            Model.Elections.Society later = Model.Elections.SettingsInTime.At(society, 1170);
+            Assert.Equal(AtLeast(version, 43) ? 1 : 0, society.Dated.Count);
+            Assert.Equal(AtLeast(version, 43) ? (0, 8, 7) : (0.5, 3, 2), (later.Leanings.Of("pa-crown|"), later.WearOfPower, later.FindTrait("tr-land")!.Moves.Of("|tv-owner|tv-tenant")));
         }
 
         // 1.38: Edwin is the second of his name (set by hand), and the council numbers its members too.

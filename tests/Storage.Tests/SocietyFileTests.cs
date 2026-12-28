@@ -53,9 +53,11 @@ public sealed class SocietyFileTests
             WhoCanSit = new RuleGroup(RuleGroupKind.All, new[] { new RuleIs(society.Traits[0].Id, new[] { society.Traits[0].Values[0].Id }) }), LikeThemselves = 35,
         };
         society = SocietyEditing.WithElection(society, new OfficeElection("el-senate", "Senate") { Laws = new[] { senate, senate with { From = 1920, System = VotingSystem.ByLot } } });
+        society = DatedEditing.Written(DatedEditing.WithYear(DatedEditing.WithYear(society, 1950), 1930), 1930, now => now with { Swings = 0, Leanings = now.Leanings.With(society.Parties[0].Id + "|", 2.5) });
         string text = MapJsonWriter.Write(Saved(society));
         Society read = Assert.Single(MapJsonReader.Read(text).Societies.Societies);
         Assert.Equal(text, MapJsonWriter.Write(MapJsonReader.Read(text)));
+        Assert.Equal(new[] { 2, 0 }, read.Dated.Select(settings => settings.Numbers.All.Count));
         Assert.Equal("st-1", read.StateId);
         Assert.Equal(new[] { "P1", "" }, read.Parties.Take(2).Select(party => party.ShortName));
         Assert.Equal("tv-x", read.Events[0].OnlyValue);
@@ -72,6 +74,15 @@ public sealed class SocietyFileTests
                 Assert.Equal(before.Elections[e].Outcomes[o].Scores, after.Elections[e].Outcomes[o].Scores);
             }
         }
+    }
+
+    /// <summary>Two settings for the same year contradict each other: the file is refused, and says why.</summary>
+    [Fact]
+    public void A_year_is_there_only_once()
+    {
+        Society society = ReadySocieties.Make(0, "Freeland", 1900, 1960, 5) with { Dated = new[] { new DatedSettings(1950), new DatedSettings(1950) } };
+        MapFileException refused = Assert.Throws<MapFileException>(() => MapJsonReader.Read(MapJsonWriter.Write(Saved(society))));
+        Assert.Contains("1950", refused.Message);
     }
 
     /// <summary>A country and its copy, both put on one map with everything ticked: the map can still be saved and opened.</summary>

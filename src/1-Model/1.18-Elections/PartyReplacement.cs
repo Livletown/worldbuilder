@@ -19,6 +19,8 @@
 // A party that exists already keeps its own leanings, since they are also those of
 // the years before: the simulation adds the supporters of those that joined it from
 // that year on (JoinedParties.cs).
+// Where the leanings towards the old parties are written for later years too
+// (Society.Dated), those of the new ones are written for the same years.
 // Moods and waves of the moment are passed on by the simulation.
 
 using System;
@@ -116,9 +118,10 @@ public sealed record PartyReplacement(IReadOnlyList<string> OldIds, IReadOnlyLis
             bool keepsColour = i == 0 && !OldGoOn;  // the first one is the heir: the eye follows it on the chart
             Party founded = new Party(SocietyBook.NewId("pa"), NewNames[i])
             {
-                Colour = keepsColour ? Strongest(society, old).Colour : ElectionColours.FreeIn(society, Year), From = Year, Replaces = new List<string>(OldIds),
+                Colour = keepsColour ? Strongest(SettingsInTime.At(society, Year), old).Colour : ElectionColours.FreeIn(society, Year), From = Year, Replaces = new List<string>(OldIds),
             };
             leanings = WithTakenOver(society, leanings, old, founded.Id);
+            society = society with { Dated = DatedTakenOver(society, old, founded.Id) };
             List<Party> more = new List<Party>(society.Parties);
             more.Insert(place + i, founded);
             society = society with { Parties = more };
@@ -176,6 +179,48 @@ public sealed record PartyReplacement(IReadOnlyList<string> OldIds, IReadOnlyLis
         }
 
         return leanings;
+    }
+
+    // The same for each year where something is written about the old parties, with the country as it is then.
+    //
+    // BETWEEN TWO YEARS a merged party goes in a straight line, as every setting does, while its old parties together
+    // would follow a slightly curved one (strengths double with each point). So its share may differ by some points there.
+    private List<DatedSettings> DatedTakenOver(Society society, List<Party> old, string newId)
+    {
+        List<string> before = new List<string>();
+        old.ForEach(party => before.AddRange(JoinedParties.With(society, party, Year).ConvertAll(one => one.Party.Id)));
+        List<DatedSettings> dated = new List<DatedSettings>();
+        foreach (DatedSettings settings in society.Dated)
+        {
+            NumberTable numbers = settings.Numbers;
+            if (IsAboutOneOf(before, numbers))
+            {
+                NumberTable then = WithTakenOver(SettingsInTime.At(society, settings.Year), NumberTable.EmptyWithZeros, old, newId);
+                foreach ((string leaning, double number) in then.All)
+                {
+                    numbers = numbers.With(SettingKeys.OfLeaning(leaning), number);
+                }
+            }
+
+            dated.Add(settings with { Numbers = numbers });
+        }
+
+        return dated;
+    }
+
+    // Whether a leaning towards one of these parties is written.
+    private static bool IsAboutOneOf(List<string> partyIds, NumberTable numbers)
+    {
+        foreach (string key in numbers.All.Keys)
+        {
+            string? leaning = SettingKeys.LeaningIn(key);  // "party|value"
+            if (leaning != null && partyIds.Contains(leaning.Split('|')[0]))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // The leaning, to a tenth of a point, whose strength is the nearest to this one.

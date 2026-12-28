@@ -59,10 +59,16 @@ internal sealed class Kinds
 
         // A small country may grow: the rows that are empty at the start are for the children to come.
         int filled = (int)Math.Clamp(groups, 1, SocietyCheck.MostKinds);
-        Kinds kinds = new Kinds(society.Traits, society.Growth > 0 ? SocietyCheck.MostKinds : filled) { FilledRows = filled };
+        Kinds kinds = new Kinds(society.Traits, MayGrow(society) ? SocietyCheck.MostKinds : filled) { FilledRows = filled };
         FollowedPeople.Start(kinds, Luck.For(society.Seed, "followed"));
         kinds.ForgetChanges();
         return kinds;
+    }
+
+    // Whether the country grows, now or in a later year.
+    private static bool MayGrow(Society society)
+    {
+        return society.Growth > 0 || new List<DatedSettings>(society.Dated).Exists(one => one.Numbers.Of(SettingKeys.Growth) > 0);
     }
 
     /// <summary>The traits.</summary>

@@ -63,6 +63,8 @@ internal static partial class SocietiesJson
     private const string Replaces = "replaces";    // format 1.40
     private const string Notes = "notes";          // format 1.40
     private const string LuckOf = "luckOf";        // format 1.40
+    private const string Dated = "dated";          // format 1.43
+    private const string Numbers = "numbers";      // format 1.43
     private const string From = "from";
     private const string Until = "until";
     private const string Year = "year";
@@ -77,13 +79,14 @@ internal static partial class SocietiesJson
     private static readonly string[] KnownInSociety =
     {
         FieldNames.Id, FieldNames.Name, State, Start, End, CycleYears, People, GroupSize, Growth, Traits, Parties, Leanings, Turnout, Swings,
-        Surprises, WearOfPower, LocalDifferences, Events, Institutes, PollSample, PollSlant, Elections, Seed, Rules,
+        Surprises, WearOfPower, LocalDifferences, Events, Institutes, PollSample, PollSlant, Elections, Dated, Seed, Rules,
     };
 
     private static readonly string[] KnownInTrait = { FieldNames.Id, FieldNames.Name, Change, FieldNames.Values, StartsVaryWith, Starts, MovesVaryWith, Moves, Pull, Attribute };
     private static readonly string[] KnownInValue = { FieldNames.Id, FieldNames.Name, FieldNames.Colour, Years };
     private static readonly string[] KnownInParty = { FieldNames.Id, FieldNames.Name, ShortName, FieldNames.Colour, From, Until, Replaces, FieldNames.Tags, Notes, LuckOf };
     private static readonly string[] KnownInEvent = { FieldNames.Id, Year, FieldNames.Name, PartyField, Strength, OnlyTrait, OnlyValue };
+    private static readonly string[] KnownInDated = { Year, Numbers };
 
     /// <summary>Writes the "societies" list (left out when there is none).</summary>
     /// <param name="writer">The JSON writer, inside the top object.</param>
@@ -134,6 +137,7 @@ internal static partial class SocietiesJson
         writer.WriteNumber(PollSample, society.PollSample);
         writer.WriteNumber(PollSlant, society.PollSlant);
         WriteList(writer, Elections, society.Elections, WriteElection);
+        WriteList(writer, Dated, society.Dated, WriteDated);
         writer.WriteNumber(Seed, society.Seed);
         writer.WriteNumber(Rules, society.Rules);
         MapJsonWriter.WriteExtras(writer, society.Extras);
@@ -204,6 +208,15 @@ internal static partial class SocietiesJson
         writer.WriteEndObject();
     }
 
+    private static void WriteDated(Utf8JsonWriter writer, DatedSettings settings)
+    {
+        writer.WriteStartObject();
+        writer.WriteNumber(Year, settings.Year);
+        WriteTable(writer, Numbers, settings.Numbers);
+        MapJsonWriter.WriteExtras(writer, settings.Extras);
+        writer.WriteEndObject();
+    }
+
     private delegate void WriteOne<T>(Utf8JsonWriter writer, T item);
 
     // A list of things, left out when it is empty.
@@ -223,7 +236,7 @@ internal static partial class SocietiesJson
         writer.WriteEndArray();
     }
 
-    // A table: { "pa-1|tv-2": 1.5, ... }, left out when it holds only zeros.
+    // A table: { "pa-1|tv-2": 1.5, ... }, left out when it holds nothing.
     private static void WriteTable(Utf8JsonWriter writer, string name, NumberTable table)
     {
         if (table.All.Count == 0)
