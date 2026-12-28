@@ -3,7 +3,7 @@
 // WHAT: the boxes that say who takes a throne in "Generate people":
 //   [A dynasty of the map v] [House Alding]
 // A list of answers; beside it, what the answer needs: a name for a new dynasty, a
-// dynasty or a person of the map. Used by an event (ThroneEventRow.cs) and for
+// dynasty or a person of the map, a line that claims the throne. Used by an event (ThroneEventRow.cs) and for
 // each party of a vote (ThroneVotePart.cs).
 
 using System;
@@ -26,25 +26,31 @@ internal sealed class TakerChoice : StackPanel
     private readonly TextBox dynastyBox = new TextBox { PlaceholderText = "A name", Width = 100 };
     private readonly PickButton dynastyButton;
     private readonly PickButton personButton;
+    private readonly ClaimantLineButton lineButton;
     private IReadOnlyList<ThroneTaker> takers = new List<ThroneTaker>();
 
     /// <summary>Creates the boxes; <see cref="Offer"/> fills them.</summary>
     /// <param name="session">The open map's editing session.</param>
     /// <param name="window">The window they are shown in.</param>
     /// <param name="year">Gives the year of the event: only people alive then are offered.</param>
-    public TakerChoice(EditingSession session, Window window, Func<double> year)
+    /// <param name="lines">Gives the lines that claim the throne then; null where no line is offered.</param>
+    public TakerChoice(EditingSession session, Window window, Func<double> year, Func<IReadOnlyList<LineChoice>>? lines = null)
     {
         this.session = session;
         this.window = window;
         this.year = year;
         dynastyButton = new PickButton("Choose...", ChooseDynastyAsync);
         personButton = new PickButton("Choose...", ChoosePersonAsync);
-        Orientation = Orientation.Horizontal;
-        Spacing = 6;
-        Children.AddRange(new Control[] { takerBox, dynastyBox, dynastyButton, personButton });
-        takerBox.SelectionChanged += (sender, e) => ShowWhatApplies();
+        lineButton = new ClaimantLineButton(lines ?? (() => new List<LineChoice>()));
+        StackPanel first = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        first.Children.AddRange(new Control[] { takerBox, dynastyBox, dynastyButton, personButton });
+        Spacing = 4;
+        Children.Add(first);
+        Children.Add(lineButton);  // under the others: its words are long
+        takerBox.SelectionChanged += (sender, e) => OnTakerChosen();
         dynastyButton.Changed += (sender, e) => Changed?.Invoke(this, EventArgs.Empty);
         personButton.Changed += (sender, e) => Changed?.Invoke(this, EventArgs.Empty);
+        lineButton.Changed += (sender, e) => Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Raised when a dynasty or a person was chosen in another window (the boxes tell of themselves).</summary>
@@ -71,6 +77,18 @@ internal sealed class TakerChoice : StackPanel
         get { return Taker == ThroneTaker.PersonOfMap ? personButton.PickedId : null; }
     }
 
+    /// <summary>The line that claims the throne, or null when the answer is another one or nothing is chosen yet.</summary>
+    public string? LineId
+    {
+        get { return Taker == ThroneTaker.ClaimantLine ? lineButton.PickedId : null; }
+    }
+
+    /// <summary>The words on the button of the line (for tests).</summary>
+    internal string LineWords
+    {
+        get { return lineButton.Words; }
+    }
+
     /// <summary>The name typed for a new dynasty, "" for none.</summary>
     public string NewDynastyName
     {
@@ -85,18 +103,16 @@ internal sealed class TakerChoice : StackPanel
 
     /// <summary>Offers answers and shows one of them.</summary>
     /// <param name="offered">The answers.</param>
-    /// <param name="chosen">The one shown; the first one when it is not offered.</param>
-    /// <param name="dynastyId">Its dynasty, or null.</param>
-    /// <param name="personId">Its person, or null.</param>
-    /// <param name="newName">The name of its new dynasty, or "".</param>
-    public void Offer(IReadOnlyList<ThroneTaker> offered, ThroneTaker chosen, string? dynastyId, string? personId, string newName)
+    /// <param name="shown">An event with the answer to show (the first one when it is not offered) and its details; its kind gives the words.</param>
+    public void Offer(IReadOnlyList<ThroneTaker> offered, ThroneEvent shown)
     {
         takers = offered;
-        takerBox.ItemsSource = new List<ThroneTaker>(offered).ConvertAll(EventWords.Of);
-        takerBox.SelectedIndex = Math.Max(0, new List<ThroneTaker>(offered).IndexOf(chosen));
-        dynastyButton.PickedId = dynastyId;
-        personButton.PickedId = personId;
-        dynastyBox.Text = newName;
+        lineButton.PickedId = shown.TakerLineId;
+        takerBox.ItemsSource = new List<ThroneTaker>(offered).ConvertAll(taker => EventWords.Of(taker, shown.Kind));
+        takerBox.SelectedIndex = Math.Max(0, new List<ThroneTaker>(offered).IndexOf(shown.Taker));
+        dynastyButton.PickedId = shown.TakerDynastyId;
+        personButton.PickedId = shown.TakerPersonId;
+        dynastyBox.Text = shown.NewDynastyName;
         Follow();
         ShowWhatApplies();
     }
@@ -121,11 +137,29 @@ internal sealed class TakerChoice : StackPanel
         personButton.Follow(id => book.Find(id) is Character person ? book.WholeNameOf(person) : null);
     }
 
+    /// <summary>Shows the name of the line chosen again: it is known once a history is made.</summary>
+    /// <param name="nameOf">Gives the words for a line, or null when its event is gone.</param>
+    public void FollowLine(Func<string, string?> nameOf)
+    {
+        lineButton.Follow(nameOf);
+    }
+
+    private void OnTakerChosen()
+    {
+        if (Taker == ThroneTaker.ClaimantLine)
+        {
+            lineButton.PickFirst();
+        }
+
+        ShowWhatApplies();
+    }
+
     private void ShowWhatApplies()
     {
         dynastyBox.IsVisible = Taker == ThroneTaker.NewDynasty;
         dynastyButton.IsVisible = Taker == ThroneTaker.DynastyOfMap;
         personButton.IsVisible = Taker == ThroneTaker.PersonOfMap;
+        lineButton.IsVisible = Taker == ThroneTaker.ClaimantLine;
         TakerChanged?.Invoke(this, EventArgs.Empty);
     }
 

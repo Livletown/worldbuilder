@@ -12,6 +12,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Worldbuilder.Model.Generators;
 
 namespace Worldbuilder.Model.ThroneHistories;
@@ -61,7 +62,11 @@ public static class EventSuggester
             }
 
             int year = random.Between(first, last);
-            ThroneEvent one = Dressed(ThroneEvent.Of(bag[random.NextBelow(bag.Count)], year), request, random);
+            ThroneEvent one = Dressed(ThroneEvent.Of(bag[random.NextBelow(bag.Count)], year), request, random) with
+            {
+                Id = "ev-" + random.NextBelow(int.MaxValue).ToString(CultureInfo.InvariantCulture),  // so that a later event can bring its line back
+            };
+            one = WithClaimants(one, request with { Plan = plan }, random);
             if (plan.Events.Count > 0 && new List<ThroneEvent>(plan.Events).Exists(other => TooNear(other, one, apart)))
             {
                 continue;
@@ -78,6 +83,23 @@ public static class EventSuggester
 
         added.Sort((a, b) => a.Year.CompareTo(b.Year));
         return added;
+    }
+
+    // Now and then a line that lost the throne before takes it back.
+    private static ThroneEvent WithClaimants(ThroneEvent one, ThroneRequest request, SeededRandom random)
+    {
+        if (!random.Chance(50))
+        {
+            return one;
+        }
+
+        if (one.Kind != ThroneEventKind.Coup)
+        {
+            return ClaimantLines.WithUsualReturn(request, one);
+        }
+
+        List<ThroneEvent> lines = ClaimantLines.For(request, one);
+        return lines.Count == 0 ? one : one with { Taker = ThroneTaker.ClaimantLine, TakerLineId = lines[random.NextBelow(lines.Count)].Id };
     }
 
     // A long time without a ruler must not swallow an event that could happen before.
@@ -130,13 +152,14 @@ public static class EventSuggester
         }
 
         dressed = dressed with { Taker = random.Chance(50) ? ThroneTaker.Relative : ThroneTaker.NewDynasty };
-        int fate = random.NextBelow(4);
+        int fate = random.NextBelow(5);
         double later = one.Year + random.Between(life / 4, life * 3 / 2);
         return fate switch
         {
             0 => dressed with { Fate = LawfulFate.Accepts },
             1 when later < request.Plan.Until => dressed with { Fate = LawfulFate.Returns, FateYear = later },
             2 when later < request.Plan.Until => dressed with { Fate = LawfulFate.GivesUp, FateYear = later },
+            3 => dressed with { Fate = LawfulFate.GoesOn },
             _ => dressed with { Fate = LawfulFate.DiesOut },
         };
     }

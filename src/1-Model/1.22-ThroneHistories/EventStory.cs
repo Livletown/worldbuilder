@@ -117,6 +117,17 @@ internal static class EventStory
         return " " + Name(world, personId) + " rules then.";
     }
 
+    /// <summary>Which other line takes the throne back after a time without one.</summary>
+    /// <param name="world">The people.</param>
+    /// <param name="personId">Who.</param>
+    /// <param name="year">When.</param>
+    /// <returns>A sentence that begins with a space.</returns>
+    public static string TellReturn(LineWorld world, string personId, double year)
+    {
+        string? house = world.Book.FindLineage(world.Person(personId).LineageId)?.FullName;
+        return " " + Name(world, personId) + (house == null ? "" : " of " + house) + " takes it back in " + CharacterDate.NumberText(year) + ".";
+    }
+
     /// <summary>What the claimants did.</summary>
     /// <param name="world">The people.</param>
     /// <param name="fate">How it ends.</param>

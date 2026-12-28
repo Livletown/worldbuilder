@@ -18,10 +18,13 @@ namespace Worldbuilder.Model.ThroneHistories;
 /// <summary>Checks the years of the events (see the file header).</summary>
 public static partial class ThroneCheck
 {
-    // Why the event is impossible whatever the other events are; votes aside.
-    private static string? OwnProblem(ThroneRequest request, ThroneEvent one)
+    /// <summary>Why an event is impossible by itself: whatever happens in the same years, votes aside.</summary>
+    /// <param name="request">The request.</param>
+    /// <param name="one">The event.</param>
+    /// <returns>A sentence, or null.</returns>
+    internal static string? OwnProblem(ThroneRequest request, ThroneEvent one)
     {
-        return OwnYearProblem(request.Plan, one) ?? KindProblem(request.Settings, one) ?? OwnFateProblem(request, one);
+        return OwnYearProblem(request.Plan, one) ?? KindProblem(request.Settings, one) ?? OwnFateProblem(request, one) ?? ClaimantLines.Problem(request, one);
     }
 
     private static string? OwnYearProblem(ThronePlan plan, ThroneEvent one)
@@ -39,7 +42,7 @@ public static partial class ThroneCheck
 
         if (one.Kind == ThroneEventKind.NoThrone && one.EmptyUntil != null && !endsInside)
         {
-            return "The heir must return after " + Year(one.Year) + " and before " + Year(plan.Until) + ". Leave this year empty if it never happens.";
+            return "The throne must come back after " + Year(one.Year) + " and before " + Year(plan.Until) + ". Leave this year empty if it never happens.";
         }
 
         return null;
@@ -63,9 +66,9 @@ public static partial class ThroneCheck
         // Also for a year that is missing or not a number.
         string what = one.Fate switch
         {
-            LawfulFate.Returns => "The lawful line returns",
-            LawfulFate.GivesUp => "The lawful line gives up",
-            _ => "The lawful line dies out",
+            LawfulFate.Returns => "The line that loses the throne returns",
+            LawfulFate.GivesUp => "The line that loses the throne gives up",
+            _ => "The line that loses the throne dies out",
         };
         return what + " in a year after " + Year(claimedFrom) + " and before " + Year(request.Plan.Until) + ".";
     }

@@ -41,6 +41,7 @@ public sealed partial class WikiPictures
         SaveParts(generator, "generate-throne", "Events", "Spouses");
         SaveVote(generator, session);
         SaveNoThrone(generator);
+        SaveSeveralLines(generator);
 
         generator.StartFrom(GeneratorStart.Houses);
         GeneratorSteps.Wait(generator);
@@ -112,6 +113,37 @@ public sealed partial class WikiPictures
         throne.EventRows[0].GetLogicalDescendants().OfType<ComboBox>().Single(box => box.ItemsSource is string[] words && words.Contains("A republic")).SelectedIndex = 1;
         GeneratorSteps.Generate(generator);
         SaveParts(generator, "generate-throne-republic", "Events");
+    }
+
+    // Two coups, then an occupation: three families claim the throne, and the first one gets it back.
+    private static void SaveSeveralLines(GeneratePeopleWindow generator)
+    {
+        ThroneMakerPart throne = (ThroneMakerPart)generator.Maker;
+        RemoveEvents(throne);
+        for (int coup = 0; coup < 2; coup++)
+        {
+            throne.AddEvent(ThroneEventKind.Coup);
+            GeneratorSteps.Generate(generator);
+        }
+
+        // The two coups early enough to leave room for what follows.
+        double first = throne.EventRows.Min(row => row.Event.Year);
+        for (int place = 0; place < 2; place++)
+        {
+            ThroneEventRow row = throne.EventRows[place];
+            row.GetLogicalDescendants().OfType<TextBox>().First().Text = (first - 20 + (place * 35)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            ComboBox fates = row.GetLogicalDescendants().OfType<ComboBox>().Last(box => box.ItemsSource is List<string> words && words.Contains("Claims it, gives up"));
+            fates.SelectedIndex = ((List<string>)fates.ItemsSource!).IndexOf("Claims it, goes on");
+        }
+
+        GeneratorSteps.Generate(generator);
+        throne.AddEvent(ThroneEventKind.NoThrone);
+        GeneratorSteps.Generate(generator);
+        Assert.Equal(ThroneTaker.ClaimantLine, throne.EventRows[2].Event.Taker);
+        generator.GetLogicalDescendants().OfType<SectionTabs>().First().Select("Events");
+        Dispatcher.UIThread.RunJobs();
+        throne.EventRows[2].BringIntoView();
+        Save(generator, "generate-throne-claimants-events");
     }
 
     private static void RemoveEvents(ThroneMakerPart throne)

@@ -109,19 +109,19 @@ public static class ThroneMaker
         }
     }
 
-    // The lawful line takes the throne back.
+    // A line that lost the throne takes it back.
     private static void ComeBack(ThroneState state, ThronePlan plan, ComingBack back)
     {
         if (state.ThroneIsGone)
         {
             // Nobody has to leave the throne: it is empty.
             state.Returns.Remove(back);
-            state.Crown(back.PersonId, back.Year, back.LeftOut);
+            state.Crown(back.PersonId, back.Year, state.RivalsOf(back.PersonId, back.LeftOut));
             return;
         }
 
         LineWorld world = state.World;
-        WalkOrder order = new WalkOrder(state.HeadId, state.HeadFrom, back.Year, LineAim.Anything)
+        WalkOrder order = new WalkOrder(state.HeadId, state.HeadFrom, back.Year, back.After.RulersFate == LawfulFate.Accepts ? LineAim.Anything : LineAim.GrownUpHeir)
         {
             LastHeadDies = world.Random.Chance(60),
             OfficeId = plan.OfficeId,
@@ -130,9 +130,9 @@ public static class ThroneMaker
         };
         LineSpan last = EventMaker.AddReigns(state, LineWalker.Walk(world, order));
         List<string> leftOut = new List<string>(back.LeftOut) { last.PersonId };
-        leftOut.Remove(back.PersonId);
         state.Returns.Remove(back);
-        state.Crown(back.PersonId, back.Year, leftOut);
+        ClaimMaker.AfterReturn(state, plan, back, last, order);
+        state.Crown(back.PersonId, back.Year, state.RivalsOf(back.PersonId, leftOut));
     }
 
     private static void LastStretch(ThroneState state, ThronePlan plan)

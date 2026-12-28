@@ -63,7 +63,8 @@ public static partial class ThroneCheck
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(one);
-        return OwnProblem(request, one) ?? VoteProblem(request, one) ?? ProblemWithOthers(request, one);  // the first and the last: ThroneCheckYears.cs
+        return OwnProblem(request, one) ?? VoteProblem(request, one) ?? ProblemWithOthers(request, one)  // the first and the last: ThroneCheckYears.cs
+            ?? ClaimantLines.ProblemOfItsEvent(request, one);
     }
 
     private static string? KindProblem(LineSettings settings, ThroneEvent one)

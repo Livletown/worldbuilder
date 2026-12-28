@@ -131,7 +131,7 @@ public sealed class NoThroneTests
         Assert.Null(Said(Occupation(1100, null)));
         foreach (double end in new[] { 1100, 1300, double.NaN })
         {
-            Assert.StartsWith("The heir must return after 1100 and before 1300.", Said(Occupation(1100, end)));
+            Assert.StartsWith("The throne must come back after 1100 and before 1300.", Said(Occupation(1100, end)));
         }
 
         ThroneEvent death = ThroneEvent.Of(ThroneEventKind.SuddenDeath, 1120);
@@ -139,7 +139,7 @@ public sealed class NoThroneTests
         Assert.Equal("There is no ruler after 1100: Occupation has no end.", Said(death, Occupation(1100, null)));
         ThroneEvent coup = ThroneEvent.Of(ThroneEventKind.Coup, 1050) with { Fate = LawfulFate.Returns, FateYear = 1120 };
         Assert.Equal("The throne is empty in 1120: the return needs another year.", Said(coup, Occupation(1100, null)));
-        Assert.StartsWith("The lawful line gives up in a year after 1100", Said(Occupation(1100, null) with { Fate = LawfulFate.GivesUp }));
+        Assert.StartsWith("The line that loses the throne gives up in a year after 1100", Said(Occupation(1100, null) with { Fate = LawfulFate.GivesUp }));
         Assert.StartsWith("The interregnum must end", Said(ThroneEvent.Of(ThroneEventKind.Interregnum, 1100) with { EmptyUntil = double.NaN }));
     }
 

@@ -39,9 +39,9 @@ public sealed class NoThroneWindowTests
 
             ThroneEventRow row = Assert.Single(throne.EventRows);
             Assert.Equal((100d, 120d), (row.Event.Year, row.Event.EmptyUntil));
-            Assert.True(Shows(row, "The heir returns in"));
+            Assert.True(Shows(row, "The throne is back in"));
             Assert.True(Shows(row, "The ruler"));
-            Assert.False(Shows(row, "The lawful line"));  // it comes back: nothing to ask
+            Assert.False(Shows(row, "The line that loses it"));  // it comes back: nothing to ask
             Assert.False(Shows(row, "Who takes the throne"));
             Assert.StartsWith("The state is occupied: ", row.OutcomeWords);
             Assert.EndsWith("back in 120.", row.OutcomeWords);
@@ -61,7 +61,7 @@ public sealed class NoThroneWindowTests
             // Without an end: what the lawful line does is asked, and nobody rules any more.
             row.GetLogicalDescendants().OfType<TextBox>().Single(box => box.PlaceholderText == "never").Text = "";
             GeneratorSteps.Wait(generator);
-            Assert.True(Shows(row, "The lawful line"));
+            Assert.True(Shows(row, "The line that loses it"));
             Assert.Equal(LawfulFate.GoesOn, row.Event.Fate);
             Assert.Equal(100, throne.History!.Spans.Last(span => span.Rules).Until);
             Assert.Equal(200, throne.History.Spans.Last(span => !span.Rules).Until);
@@ -74,7 +74,7 @@ public sealed class NoThroneWindowTests
             // A year that cannot be read is said, not taken for "never".
             row.GetLogicalDescendants().OfType<TextBox>().Single(box => box.PlaceholderText == "never").Text = "soon";
             GeneratorSteps.Wait(generator);
-            Assert.StartsWith("The heir must return after 100", row.OutcomeWords);
+            Assert.StartsWith("The throne must come back after 100", row.OutcomeWords);
 
             // Back to a coup: its own answers.
             ComboBox kinds = row.GetLogicalDescendants().OfType<ComboBox>().First();

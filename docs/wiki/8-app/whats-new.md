@@ -2,6 +2,13 @@
 
 The newest version first. The number of yours is in **Help** > **About Worldbuilder...**. How to get a newer one: [New versions](updates.md).
 
+## 0.102.0
+
+- Generate people: any number of families can claim the same throne side by side, after coups, disputed successions, elections, occupations or a return, each one with its own row in the picture
+- Generate people: an event can give the throne back to one of them, and you choose which one
+- Generate people: when a family returns to the throne, the one that ruled until then can claim it in its turn
+- Offices: when several families claim an office, each one stands under its name
+
 ## 0.99.1
 
 - Generate people: the menu "Add event" shows its events again; it opened empty

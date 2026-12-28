@@ -58,7 +58,7 @@ internal sealed partial class ThroneMakerPart
         buttons.Children.Add(add);
         buttons.Children.Add(suggest);
         buttons.Children.Add(new InfoButton("You write what happens and when; the app makes the people it needs: a child of the right age, a rival brother, a usurper. "
-            + "Someone who loses the throne unlawfully may go on claiming it: their line stands beside the rulers in the picture, and is saved with the office."));
+            + "A family that loses the throne may go on claiming it, beside others that lost it before: each one has its row in the picture, and is saved with the office. A later event can bring any of them back: choose \"A line that claims it\"."));
         return new Control[] { buttons, noEvent, eventRows };
     }
 
@@ -87,7 +87,7 @@ internal sealed partial class ThroneMakerPart
     /// <param name="kind">The kind.</param>
     internal void AddEvent(ThroneEventKind kind)
     {
-        AddRow(EndingInTime(VotesNow().UsualEvent(kind, FreeYear(), office?.Office.Id ?? "")));
+        AddRow(UsualEvent(kind, FreeYear()));
         SortRows();
         Tell();
     }
@@ -129,7 +129,8 @@ internal sealed partial class ThroneMakerPart
 
     private void AddRow(ThroneEvent one)
     {
-        ThroneEventRow row = new ThroneEventRow(session, window, () => (VotesNow(), office?.Office.Id ?? ""), one);
+        EventHelp help = new EventHelp(() => (VotesNow(), office?.Office.Id ?? ""), UsualEvent, LinesFor);
+        ThroneEventRow row = new ThroneEventRow(session, window, help, one.Id.Length > 0 ? one : one with { Id = "ev-" + Guid.NewGuid().ToString("N") });
         row.Changed += (sender, e) => Tell();
         row.RemoveAsked += (sender, e) =>
         {
@@ -168,51 +169,6 @@ internal sealed partial class ThroneMakerPart
         eventRows.Children.AddRange(rows);
     }
 
-    // A time without a ruler that ends before the next event, or before the last year.
-    private ThroneEvent EndingInTime(ThroneEvent one)
-    {
-        double next = TypedYear.TryRead(untilBox, out double until) ? until : double.PositiveInfinity;
-        foreach (ThroneEvent other in EventsNow().Where(other => other.Year > one.Year))
-        {
-            next = Math.Min(next, other.Year);
-        }
-
-        double half = Math.Max(1, Math.Floor((next - one.Year) / 2));
-        return one.EmptyUntil >= next ? one with { EmptyUntil = one.Year + half } : one;
-    }
-
-    private double FreeYear()
-    {
-        if (!TypedYear.TryRead(fromBox, out double from) || !TypedYear.TryRead(untilBox, out double until) || until <= from)
-        {
-            return 0;  // the row then says between which years it must be
-        }
-
-        // Someone rules from the end of an event to the beginning of the next one: the middle of the longest such time.
-        List<ThroneEvent> events = EventsNow();
-        events.Sort((a, b) => a.Year.CompareTo(b.Year));
-        double best = from;
-        double longest = 0;
-        double ruledFrom = from;
-        foreach (ThroneEvent one in events)
-        {
-            if (one.Year - ruledFrom > longest)
-            {
-                longest = one.Year - ruledFrom;
-                best = ruledFrom + Math.Floor(longest / 2);
-            }
-
-            ruledFrom = Math.Max(ruledFrom, one.TakenFrom);  // infinity after a republic without an end
-        }
-
-        if (until - ruledFrom > longest)
-        {
-            best = ruledFrom + Math.Floor((until - ruledFrom) / 2);
-        }
-
-        return best;
-    }
-
     // Beside each event: why it is impossible, or, until the new history is made, nothing.
     private void ShowEventProblems(ThroneRequest request)
     {
@@ -223,6 +179,7 @@ internal sealed partial class ThroneMakerPart
             string? problem = ThroneCheck.Problem(request, request.Plan.Events[i]);
             rows[i].ShowOutcome(problem ?? "", problem == null);
             rows[i].ShowVote(null);
+            rows[i].FollowLine(WordsOfLine);
         }
     }
 
@@ -231,6 +188,7 @@ internal sealed partial class ThroneMakerPart
         outcomes = shown;
         foreach (ThroneEventRow row in EventRows)
         {
+            row.FollowLine(WordsOfLine);
             foreach (EventOutcome outcome in shown)
             {
                 if (outcome.Event == row.Event)

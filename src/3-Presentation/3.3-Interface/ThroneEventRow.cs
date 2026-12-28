@@ -3,10 +3,10 @@
 // WHAT: one event of a throne in "Generate people":
 //   [1120]  [Coup v]                                        [×]
 //   Who takes the throne   [A dynasty of the map v] [House Alding]
-//   The lawful line        [Claims it, returns v]   in [1160]
+//   The line that loses it [Claims it, returns v]   in [1160]
 //   1120: Osric is overthrown by Harold Alding...
 // Only the questions that this kind of event asks are shown (ThroneEvent.TakersOf,
-// MayLeaveClaims); who takes the throne is asked by TakerChoice.cs, and a vote by
+// MayLeaveClaims; ThroneEventRowLines.cs); who takes the throne is asked by TakerChoice.cs, and a vote by
 // ThroneVotePart.cs. The last line says what happened, or in red why it could not.
 
 using System;
@@ -24,13 +24,14 @@ using Worldbuilder.Presentation.Look;
 namespace Worldbuilder.Presentation.Interface;
 
 /// <summary>The boxes of one event (see the file header).</summary>
-internal sealed class ThroneEventRow : Border
+internal sealed partial class ThroneEventRow : Border
 {
     private static readonly ThroneEventKind[] Kinds = Enum.GetValues<ThroneEventKind>();
     private static readonly NoThroneReason[] Reasons = Enum.GetValues<NoThroneReason>();
     private static readonly string[] RulerWords = { "Dies", "Lives on" };
 
-    private readonly Func<(ThroneVotes Votes, string OfficeId)> votes;
+    private readonly EventHelp help;
+    private readonly string id;  // stays when the kind changes: other events name this one
     private readonly TextBox yearBox = new TextBox { PlaceholderText = "Year", Width = 72 };
     private readonly ComboBox kindBox = new ComboBox { Width = 210 };
     private readonly TakerChoice taker;
@@ -43,14 +44,17 @@ internal sealed class ThroneEventRow : Border
     private readonly ComboBox fateBox = new ComboBox { Width = 180 };
     private readonly TextBox fateYearBox = new TextBox { PlaceholderText = "Year", Width = 72 };
     private readonly StackPanel fateYearPart = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+    private readonly ComboBox rulersFateBox = new ComboBox { Width = 180, ItemsSource = ThroneEvent.FatesOfRulers.Select(EventWords.Of).ToList() };
     private readonly TextBlock outcomeText = new TextBlock { TextWrapping = TextWrapping.Wrap, IsVisible = false };
     private readonly Control takerLine;
+    private readonly TextBlock takerLabel;
     private readonly Control ageLine;
     private readonly Control reasonLine;
     private readonly Control emptyLine;
     private readonly TextBlock emptyLabel;
     private readonly Control rulerLine;
     private readonly Control fateLine;
+    private readonly Control rulersFateLine;
     private IReadOnlyList<LawfulFate> fates = ThroneEvent.FatesOf(ThroneEventKind.Coup);  // those offered now
     private bool lawKeepsFamily = true;
     private bool filling;
@@ -58,23 +62,29 @@ internal sealed class ThroneEventRow : Border
     /// <summary>Creates the row.</summary>
     /// <param name="session">The open map's editing session.</param>
     /// <param name="window">The window it is shown in.</param>
-    /// <param name="votes">Gives the countries of the election simulator, and the throne.</param>
+    /// <param name="help">What depends on the throne, on the other events and on the election simulator.</param>
     /// <param name="one">The event to begin with.</param>
-    public ThroneEventRow(EditingSession session, Window window, Func<(ThroneVotes Votes, string OfficeId)> votes, ThroneEvent one)
+    public ThroneEventRow(EditingSession session, Window window, EventHelp help, ThroneEvent one)
     {
-        this.votes = votes;
-        taker = new TakerChoice(session, window, () => Event.TakenFrom);
+        this.help = help;
+        id = one.Id;
+        taker = new TakerChoice(session, window, () => Event.TakenFrom, () => help.Lines(Event));
         vote = new ThroneVotePart(session, window, () => TypedYear.TryRead(yearBox, out double year) ? year : 0);
         fateYearPart.Children.Add(new TextBlock { Text = "in", VerticalAlignment = VerticalAlignment.Center });
         fateYearPart.Children.Add(fateYearBox);
-        takerLine = Line("Who takes the throne", taker);
+        StackPanel takes = Line("Who takes the throne", taker);
+        takerLine = takes;
+        takerLabel = (TextBlock)takes.Children[0];
+        takerLabel.VerticalAlignment = VerticalAlignment.Top;  // beside the first of two lines of boxes
+        takerLabel.Margin = new Thickness(0, 6, 0, 0);
         ageLine = Line("Age of the child", ageBox);
         reasonLine = Line("What comes instead", reasonBox, reasonNameBox);
         StackPanel empty = Line("Somebody rules again in", emptyBox);
         emptyLine = empty;
         emptyLabel = (TextBlock)empty.Children[0];
         rulerLine = Line("The ruler", rulerBox);
-        fateLine = Line("The lawful line", fateBox, fateYearPart);
+        fateLine = Line("The line that loses it", fateBox, fateYearPart);
+        rulersFateLine = Line("The family ruling then", rulersFateBox);
 
         Button remove = UiIcon.ButtonWith("Close", "Remove this event");
         remove.Click += (sender, e) => RemoveAsked?.Invoke(this, EventArgs.Empty);
@@ -86,7 +96,7 @@ internal sealed class ThroneEventRow : Border
         what.Children.Add(kindBox);
         first.Children.Add(what);
         StackPanel lines = new StackPanel { Spacing = 4 };
-        lines.Children.AddRange(new[] { first, takerLine, vote, ageLine, reasonLine, emptyLine, rulerLine, fateLine, outcomeText });
+        lines.Children.AddRange(new[] { first, reasonLine, emptyLine, takerLine, vote, ageLine, rulerLine, fateLine, rulersFateLine, outcomeText });
 
         Classes.Add("eventRow");
         BorderThickness = new Thickness(1);
@@ -112,7 +122,9 @@ internal sealed class ThroneEventRow : Border
         {
             return new ThroneEvent(KindNow, TypedYear.TryRead(yearBox, out double year) ? year : 0)
             {
+                Id = id,
                 Taker = taker.Taker,
+                TakerLineId = taker.LineId,
                 TakerDynastyId = taker.DynastyId,
                 TakerPersonId = taker.PersonId,
                 NewDynastyName = taker.NewDynastyName,
@@ -124,6 +136,7 @@ internal sealed class ThroneEventRow : Border
                 RulerLives = KindNow is ThroneEventKind.Coup or ThroneEventKind.NoThrone && rulerBox.SelectedIndex == 1,
                 Fate = fates[Math.Max(0, fateBox.SelectedIndex)],
                 FateYear = TypedYear.ReadOptional(fateYearBox),
+                RulersFate = ThroneEvent.FatesOfRulers[Math.Max(0, rulersFateBox.SelectedIndex)],
             };
         }
     }
@@ -204,8 +217,15 @@ internal sealed class ThroneEventRow : Border
     public void Follow()
     {
         taker.Follow();
-        (ThroneVotes now, string officeId) = votes();
+        (ThroneVotes now, string officeId) = help.Votes();
         vote.Fill(now, vote.Vote ?? now.Usual(officeId));
+    }
+
+    /// <summary>Shows the names of the lines again: they are known once a history is made.</summary>
+    /// <param name="nameOf">Gives the words for a line, or null when its event is gone.</param>
+    public void FollowLine(Func<string, string?> nameOf)
+    {
+        taker.FollowLine(nameOf);
     }
 
     private void Fill(ThroneEvent one)
@@ -213,7 +233,7 @@ internal sealed class ThroneEventRow : Border
         filling = true;
         TypedYear.Write(yearBox, one.Year);
         kindBox.SelectedIndex = Array.IndexOf(Kinds, one.Kind);
-        taker.Offer(ThroneEvent.TakersOf(one.Kind), one.Taker, one.TakerDynastyId, one.TakerPersonId, one.NewDynastyName);
+        taker.Offer(ThroneEvent.TakersOf(one.Kind), one);
         ageBox.Text = one.HeirAge.ToString(CultureInfo.InvariantCulture);
         reasonBox.SelectedIndex = Array.IndexOf(Reasons, one.Reason);
         reasonNameBox.Text = one.ReasonName;
@@ -223,7 +243,8 @@ internal sealed class ThroneEventRow : Border
         fateBox.ItemsSource = fates.Select(EventWords.Of).ToList();
         fateBox.SelectedIndex = Math.Max(0, fates.ToList().IndexOf(one.Fate));
         TypedYear.Write(fateYearBox, one.FateYear);
-        (ThroneVotes now, string officeId) = votes();
+        rulersFateBox.SelectedIndex = Math.Max(0, ThroneEvent.FatesOfRulers.ToList().IndexOf(one.RulersFate));
+        (ThroneVotes now, string officeId) = help.Votes();
         vote.Fill(now, one.Vote ?? now.Usual(officeId));
         filling = false;
         ShowWhatApplies();
@@ -247,46 +268,7 @@ internal sealed class ThroneEventRow : Border
     {
         if (!filling && kindBox.SelectedIndex >= 0)
         {
-            (ThroneVotes now, string officeId) = votes();
-            Fill(now.UsualEvent(KindNow, TypedYear.TryRead(yearBox, out double year) ? year : 0, officeId));
+            Fill(help.Usual(KindNow, TypedYear.TryRead(yearBox, out double year) ? year : 0) with { Id = id });
         }
-    }
-
-    private void ShowWhatApplies()
-    {
-        if (filling)
-        {
-            return;
-        }
-
-        ThroneEvent one = Event;
-        takerLine.IsVisible = taker.HasChoice;
-        vote.IsVisible = one.Taker == ThroneTaker.ElectionWinner;
-        ageLine.IsVisible = one.Kind == ThroneEventKind.ChildRuler;
-        bool noThrone = one.Kind == ThroneEventKind.NoThrone;
-        reasonLine.IsVisible = noThrone;
-        reasonNameBox.IsVisible = one.Reason == NoThroneReason.Other;
-        emptyLine.IsVisible = MayBeEmpty(one.Kind);
-        emptyLabel.Text = noThrone ? "The heir returns in" : "Somebody rules again in";
-        emptyBox.PlaceholderText = noThrone ? "never" : "Year";
-        rulerLine.IsVisible = noThrone || one.Kind == ThroneEventKind.Coup;
-        fateLine.IsVisible = one.MayLeaveClaims && (lawKeepsFamily || !noThrone);  // without a family, nobody claims it
-        fateYearPart.IsVisible = one.Fate is not (LawfulFate.Accepts or LawfulFate.GoesOn);
-        fateYearBox.PlaceholderText = one.Fate == LawfulFate.DiesOut ? "any year" : "Year";
-        ToolTip.SetTip(kindBox, EventWords.Meaning(one.Kind));
-    }
-
-    // The kinds that leave the throne empty for some years.
-    private static bool MayBeEmpty(ThroneEventKind kind)
-    {
-        return kind is ThroneEventKind.Interregnum or ThroneEventKind.NoThrone;
-    }
-
-    private static StackPanel Line(string label, params Control[] controls)
-    {
-        StackPanel line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        line.Children.Add(new TextBlock { Text = label, Width = ThroneVotePart.LabelWidth, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
-        line.Children.AddRange(controls);
-        return line;
     }
 }

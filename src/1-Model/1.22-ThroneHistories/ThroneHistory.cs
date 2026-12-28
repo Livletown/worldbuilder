@@ -14,7 +14,11 @@ namespace Worldbuilder.Model.ThroneHistories;
 /// <param name="Until">When it ended (the last year asked for, when they still rule then).</param>
 /// <param name="Rules">True for a reign, false for a claim.</param>
 /// <param name="IsLawful">For a claim: true when the law was on their side.</param>
-public sealed record ThroneSpan(string PersonId, double From, double Until, bool Rules, bool IsLawful);
+public sealed record ThroneSpan(string PersonId, double From, double Until, bool Rules, bool IsLawful)
+{
+    /// <summary>For a claim: which line it belongs to (the Id of the event in which that line lost the throne, when it has one); "" for a reign.</summary>
+    public string LineId { get; init; } = "";
+}
 
 /// <summary>What became of an event.</summary>
 /// <param name="Event">The event.</param>

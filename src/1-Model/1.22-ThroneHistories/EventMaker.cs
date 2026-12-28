@@ -4,15 +4,13 @@
 // answers the three questions of ThroneEvent.cs: what becomes of the ruler, who
 // takes the throne, what the lawful line does.
 //
-// THE LAWFUL LINE IS MADE AT ONCE, to its end, before the history of the throne goes on:
-// its heads are the heirs under the same law, from the ruler who was driven
-// away, or from the heir who was passed over. They hold claims (Claim.cs, subset
-// 1.9) instead of reigns. Someone who returns waits in ThroneState.Returns.
+// THE LINE THAT LOSES THE THRONE is made at once, to its end (ClaimMaker.cs), from the
+// ruler who was driven away, or from the heir who was passed over. The lines that claimed the
+// throne before go on beside it: they were made in their own events.
 
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Characters;
-using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MainLines;
 
 namespace Worldbuilder.Model.ThroneHistories;
@@ -21,6 +19,8 @@ namespace Worldbuilder.Model.ThroneHistories;
 internal sealed partial class EventMaker
 {
     private const string NotAllowed = "People of the map, or the years left, did not allow all of this.";
+
+    private const string NobodyOfTheLine = "Nobody of this line was left to claim the throne";
 
     private readonly ThroneState state;
     private readonly LineWorld world;
@@ -68,7 +68,6 @@ internal sealed partial class EventMaker
         string ruler = last.PersonId;
         double year = happens.Year;
         double taken = happens.TakenFrom;
-        bool abdicates = happens.Kind == ThroneEventKind.Abdication;
         Character? lawful = LineHeirs.Heir(world, ruler, happens.Taker == ThroneTaker.LawfulHeir ? taken : year, order);
         if (lawful != null)
         {
@@ -78,20 +77,30 @@ internal sealed partial class EventMaker
         string taker = FindTaker(ruler, taken, lawful);
         string? claimant = ClaimantAfter(ruler, taker, last, lawful, out bool isLawful);
         string claims = "";
-        List<string> rivals = lawful != null && lawful.Id != taker ? new List<string> { lawful.Id } : new List<string>();
+        List<string> rivals = new List<string>();
         if (claimant != null)
         {
-            rivals = new List<string> { claimant };
+            rivals.Add(claimant);
             world.BecomesHead(taker);
-            claims = MakeClaims(claimant, new List<string> { taker }, isLawful, happens.Fate, happens.FateYear);
+            claims = MakeClaims(new ClaimOrder(claimant, year, happens.Fate, happens.FateYear)
+            {
+                LineId = happens.Id,
+                LeftOut = new List<string> { taker },
+                IsLawful = isLawful && !state.IsClaimedByLaw(year),
+                After = happens,
+            });
         }
-
-        if (abdicates)
+        else if (lawful != null && lawful.Id != taker && happens.Kind != ThroneEventKind.Abdication)
         {
-            rivals = new List<string>();
+            rivals.Add(lawful.Id);
         }
 
-        state.Crown(taker, taken, rivals);
+        if (happens.GoesToClaimants && state.Lines.TryGetValue(happens.TakerLineId ?? "", out ComingBack? line))
+        {
+            rivals.AddRange(line.LeftOut);
+        }
+
+        state.Crown(taker, taken, state.RivalsOf(taker, rivals));
         string words = EventStory.Tell(world, happens, last, taker, lawful, plan) + claims + (problem == null ? "" : " " + problem);
         state.Outcomes.Add(new EventOutcome(happens, problem == null, words));
     }
@@ -108,6 +117,18 @@ internal sealed partial class EventMaker
         }
 
         return spans[spans.Count - 1];
+    }
+
+    // The line that claims the throne from now on, and a sentence about it.
+    private string MakeClaims(ClaimOrder claimed)
+    {
+        (string words, bool missed) = ClaimMaker.Make(state, plan, claimed);
+        if (missed)
+        {
+            problem ??= NotAllowed;  // for example a line that should die out, with people of the map who live on
+        }
+
+        return words;
     }
 
     private static LineAim AimOf(ThroneEventKind kind)
@@ -143,6 +164,8 @@ internal sealed partial class EventMaker
             case ThroneTaker.PersonOfMap:
                 string? whyNot = WhyNot(world.Book.Find(happens.TakerPersonId), ruler, at);
                 return OfTheMap(whyNot == null ? happens.TakerPersonId : null, whyNot ?? "", at, ruler);
+            case ThroneTaker.ClaimantLine:
+                return OfTheMap(state.Lines.GetValueOrDefault(happens.TakerLineId ?? "")?.PersonId, NobodyOfTheLine, at, ruler);
             default:
                 return Newcomers.Founder(world, at, happens.NewDynastyName, ruler);
         }
@@ -227,56 +250,5 @@ internal sealed partial class EventMaker
         }
 
         return relative;
-    }
-
-    // The claimants, one after the other, and a sentence about them.
-    private string MakeClaims(string claimant, IReadOnlyList<string> leftOut, bool isLawful, LawfulFate fate, double? fateYear)
-    {
-        LineSettings settings = world.Settings;
-        double from = happens.Year;
-        double until = fateYear ?? Math.Min(plan.Until, from + world.Random.Between(settings.Numbers.LifespanMin / 3, settings.Numbers.LifespanMax));
-        WalkOrder claimed = new WalkOrder(claimant, from, until, AimOf(fate))
-        {
-            LastHeadDies = fate == LawfulFate.DiesOut,
-            OfficeId = plan.OfficeId,
-            LeftOut = leftOut,
-        };
-        int faultsBefore = world.Faults;
-        List<LineSpan> spans = LineWalker.Walk(world, claimed);
-        if (world.Faults - faultsBefore >= HeirMaking.Missed)
-        {
-            problem ??= NotAllowed;  // for example a line that should die out, with people of the map who live on
-        }
-
-        foreach (LineSpan span in spans)
-        {
-            // Nobody types the end of a claim that ends with a death, or that has not ended.
-            bool open = span.DiesThen || (fate == LawfulFate.GoesOn && ReferenceEquals(span, spans[spans.Count - 1]));
-            state.Spans.Add(new ThroneSpan(span.PersonId, span.From, span.Until, false, isLawful));
-            state.Claims.Add(new Claim(StableIds.NewClaimId(), span.PersonId, plan.OfficeId)
-            {
-                Start = span.From,
-                End = open ? null : span.Until,
-                IsLawful = isLawful,
-            });
-        }
-
-        LineSpan last = spans[spans.Count - 1];
-        if (fate == LawfulFate.Returns)
-        {
-            state.Returns.Add(new ComingBack(until, last.PersonId, leftOut));
-        }
-
-        return EventStory.TellClaims(world, fate, spans, until);
-    }
-
-    private static LineAim AimOf(LawfulFate fate)
-    {
-        return fate switch
-        {
-            LawfulFate.DiesOut => LineAim.NobodyLeft,
-            LawfulFate.Returns => LineAim.HeadGoesOn,
-            _ => LineAim.Anything,
-        };
     }
 }

@@ -49,23 +49,26 @@ public static class EventWords
             ThroneEventKind.Abdication => "The ruler gives the throne to the lawful heir and lives on.",
             ThroneEventKind.SuddenDeath => "The ruler dies in this very year; the lawful heir inherits.",
             ThroneEventKind.Interregnum => "The ruler dies, and nobody rules for some years.",
-            ThroneEventKind.NoThrone => "There is no ruler any more, for some years or for good: the state is occupied, or becomes a republic. The lawful line claims the throne, and takes it back in the year you choose.",
+            ThroneEventKind.NoThrone => "There is no ruler any more, for some years or for good: the state is occupied, or becomes a republic. The family that ruled claims the throne, and it or another line takes it back in the year you choose.",
             _ => "The ruler dies, and the next one is elected.",
         };
     }
 
     /// <summary>Who takes the throne, in words.</summary>
     /// <param name="taker">The answer.</param>
+    /// <param name="kind">The kind of the event: after a republic, it is a whole family that comes back.</param>
     /// <returns>A few words.</returns>
-    public static string Of(ThroneTaker taker)
+    public static string Of(ThroneTaker taker, ThroneEventKind kind)
     {
         return taker switch
         {
+            ThroneTaker.LawfulHeir when kind == ThroneEventKind.NoThrone => "The last ruling family",
             ThroneTaker.LawfulHeir => "The lawful heir",
             ThroneTaker.Relative => "A relative",
             ThroneTaker.NewDynasty => "A new dynasty",
             ThroneTaker.DynastyOfMap => "A dynasty of the map",
             ThroneTaker.PersonOfMap => "A person of the map",
+            ThroneTaker.ClaimantLine => "A line that claims it",
             _ => "The winner of a vote",
         };
     }
@@ -98,7 +101,18 @@ public static class EventWords
         };
     }
 
-    /// <summary>What the lawful line does, in words.</summary>
+    /// <summary>The event in which a line lost the throne, in words.</summary>
+    /// <param name="lost">The event.</param>
+    /// <param name="law">The law (see <see cref="Of(ThroneEventKind, SuccessionLaw)"/>).</param>
+    /// <returns>For example "Coup of 1120" or "Republic of 1200".</returns>
+    public static string LostIn(ThroneEvent lost, SuccessionLaw law)
+    {
+        ArgumentNullException.ThrowIfNull(lost);
+        string what = lost.Kind == ThroneEventKind.NoThrone ? InsteadOfThrone(lost) : Of(lost.Kind, law);
+        return what + " of " + CharacterDate.NumberText(lost.Year);
+    }
+
+    /// <summary>What the line that loses the throne does, in words.</summary>
     /// <param name="fate">The answer.</param>
     /// <returns>A few words.</returns>
     public static string Of(LawfulFate fate)

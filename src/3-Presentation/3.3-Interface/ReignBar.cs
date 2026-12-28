@@ -5,13 +5,14 @@
 //   [Edwin  ][Osric    ][Godric ]     [Edmund ]  who RULED, in the dynasty's colour
 //   House Alding      House Carrow               the dynasties that ruled
 //   (a pale band "Occupation" or "Republic" stands where there is no throne)
-//                       [Harold][Wulf  ]         who CLAIMED the throne under them
+//                       [Harold][Wulf  ]         who CLAIMED the throne under them:
+//                               [Odo   ][Hugh ]  one lane for each line that claims it
 //   ──┬───────┬──────────┬──────────┬────  years
 // A click on a reign selects the person in the tree under it; a click on an
 // event goes to its row.
 //
-// WHY TWO LANES FOR THE PEOPLE: the project owner wants to see both lines at an event, the
-// lawful one and the one that rules.
+// WHY LANES: the project owner wants to see all the lines at an event, those that claim the
+// throne beside the one that rules. A line keeps its lane from its first claimant to its last.
 
 using System;
 using System.Collections.Generic;
@@ -83,17 +84,17 @@ internal sealed class ReignBar : UserControl
         }
 
         TimelineView view = YearBands.Fitting(from, until, width);
-        List<double> laneEnds = new List<double>();  // for each lane of claims, where its last band ends
+        Dictionary<string, int> lanes = LanesOf(history.Spans);
         double claimsTop = EventsHeight + ReignHeight + DynastyHeight + Gap;
         List<(Control Band, double X, double Y)> bands = new List<(Control Band, double X, double Y)>();
         foreach (ThroneSpan span in history.Spans)
         {
             double x = view.X(span.From);
             Border band = MakeBand(span, view.X(span.Until) - x);
-            bands.Add((band, x, span.Rules ? EventsHeight : claimsTop + (LaneFor(span, laneEnds) * (ClaimHeight + Gap))));
+            bands.Add((band, x, span.Rules ? EventsHeight : claimsTop + (lanes[span.LineId] * (ClaimHeight + Gap))));
         }
 
-        double axisTop = claimsTop + (laneEnds.Count * (ClaimHeight + Gap));
+        double axisTop = claimsTop + ((lanes.Count == 0 ? 0 : lanes.Values.Max() + 1) * (ClaimHeight + Gap));
         YearBands.DrawAxis(canvas, view, axisTop, width, EventsHeight);
         foreach ((Control band, double x, double y) in bands)
         {
@@ -154,25 +155,26 @@ internal sealed class ReignBar : UserControl
         return history!.Preview.Find(span.PersonId)?.LineageId;
     }
 
-    // The first lane whose last claim is over by then; a new one when all are taken.
-    private static int LaneFor(ThroneSpan claim, List<double> laneEnds)
+    // The lane of each line that claims the throne, from the top: the first one whose last line is over when this one begins.
+    private static Dictionary<string, int> LanesOf(IReadOnlyList<ThroneSpan> spans)
     {
-        if (claim.Rules)
+        Dictionary<string, int> lanes = new Dictionary<string, int>();
+        List<double> laneEnds = new List<double>();  // for each lane, where its last line ends
+        foreach (IGrouping<string, ThroneSpan> line in spans.Where(span => !span.Rules).GroupBy(span => span.LineId))
         {
-            return 0;
-        }
-
-        for (int i = 0; i < laneEnds.Count; i++)
-        {
-            if (laneEnds[i] <= claim.From)
+            double begins = line.Min(span => span.From);
+            int lane = laneEnds.FindIndex(end => end <= begins);
+            if (lane < 0)
             {
-                laneEnds[i] = claim.Until;
-                return i;
+                lane = laneEnds.Count;
+                laneEnds.Add(0);
             }
+
+            laneEnds[lane] = line.Max(span => span.Until);
+            lanes[line.Key] = lane;
         }
 
-        laneEnds.Add(claim.Until);
-        return laneEnds.Count - 1;
+        return lanes;
     }
 
     private Border MakeBand(ThroneSpan span, double width)
