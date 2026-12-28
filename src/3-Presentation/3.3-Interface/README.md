@@ -16,9 +16,10 @@
 | Side panel, with the Cartography tool | What do I draw, and how does the drawn layer look? | `CartographyPanel*.cs`, `SymbolTile.cs`, `SliderRow.cs`, `MainWindowCartography.cs`, `EditingSessionCartography.cs` |
 | On the map | Legend, card of the selected state | `LegendBox.cs`, `StatePanel*.cs` |
 | Under the map | History text and timeline, hidden at first | `HistoryPanel*.cs`, `HistoryEditorBox*.cs`, `HistoryChronicleView.cs`, `Timeline*.cs` |
+| End of the menu bar | Is the map read-only, is there a newer version, which music? | `MainWindowViewMode.cs`, `MainWindowUpdates.cs`, `MusicControl.cs` |
 | Status bar | What just happened, what is under the mouse, zoom | `MainWindow.axaml.cs`, `MainWindowNames.cs` |
 
-Windows beside the map (`ToolWindows.cs`: they never block it, one of each kind, they follow every change): States, Characters, Dynasties, Offices, Dates, Name lists, Family tree, Parliament, Elections, Settings, Wiki (`WikiWindow.cs`, `WikiPageView.cs`; the pages are read by 3.8). Their long details are cut into tabs by `SectionTabs.cs`; their lists are the `ObjectBrowser` of 3.5, described in `StateList.cs`, `CharacterList.cs`, `LineageList.cs`...; `*Open.cs` opens each one.
+Windows beside the map (`ToolWindows.cs`: they never block it, one of each kind, they follow every change): States, Characters, Dynasties, Offices, Dates, Name lists, Family tree, Parliament, Elections, Settings, Updates (`UpdateWindow.cs`; its steps are in `AppUpdateDesk.cs`, and the app host finds, downloads and installs through `IAppUpdates`), Wiki (`WikiWindow.cs`, `WikiPageView.cs`; the pages are read by 3.8). Their long details are cut into tabs by `SectionTabs.cs`; their lists are the `ObjectBrowser` of 3.5, described in `StateList.cs`, `CharacterList.cs`, `LineageList.cs`...; `*Open.cs` opens each one.
 
 **Rules for something new.**
 - A command has one entry in a menu ("Find a command" searches the menus, `FindCommandWindow.cs`) and, when it has keys, one line in `Shortcuts.cs`; `MainWindowCommands.cs` joins the two. The user can change the keys (`SettingsWindowShortcuts.cs`).

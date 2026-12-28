@@ -31,6 +31,7 @@ public sealed class App : Application
     private readonly ILineagePresetStore? lineagePresets;
     private readonly PreferenceKeeper preferences = new PreferenceKeeper();
     private readonly MusicPlayer? music;
+    private readonly IAppUpdates? updates;
 
     /// <summary>An app without file services (used by tests and design tools): open and save are off.</summary>
     public App()
@@ -45,11 +46,14 @@ public sealed class App : Application
     /// <param name="lineagePresets">Where the lineage generator's presets are kept, or null to keep them in memory only.</param>
     /// <param name="preferences">Where the app's settings are kept (theme, shortcuts...), or null to keep them in memory only.</param>
     /// <param name="music">The ambient music player, or null for an app without music.</param>
+    /// <param name="updates">Finds and installs new versions of the app, or null for an app that never looks.</param>
     public App(IMapFiles files, string? startupFile, IMapExport? exporter = null, INameListStore? nameLists = null,
-        ILineagePresetStore? lineagePresets = null, IPreferenceStore? preferences = null, MusicPlayer? music = null)
+        ILineagePresetStore? lineagePresets = null, IPreferenceStore? preferences = null, MusicPlayer? music = null,
+        IAppUpdates? updates = null)
     {
         this.preferences = new PreferenceKeeper(preferences);
         this.music = music;
+        this.updates = updates;
         this.nameLists = nameLists;
         this.lineagePresets = lineagePresets;
         this.files = files;
@@ -101,7 +105,7 @@ public sealed class App : Application
     // One place for both ways to start, so neither can forget a part (the music, for example).
     private MainWindow MakeMainWindow()
     {
-        mainWindow = new MainWindow(files, startupFile, exporter, nameLists, lineagePresets, preferences, music);
+        mainWindow = new MainWindow(files, startupFile, exporter, nameLists, lineagePresets, preferences, music, updates);
         return mainWindow;
     }
 

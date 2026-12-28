@@ -4,9 +4,10 @@
 // back. Example:
 //   {
 //     "format": "worldbuilder-settings",
-//     "formatVersion": "1.0",
+//     "formatVersion": "1.1",
 //     "theme": "dark", "toolNames": true, "splash": true,
 //     "startWith": "LastMap", "autosaveMinutes": 2,
+//     "lookForUpdates": true, "skippedVersion": "",
 //     "keys": { "Tool.Draw": "Ctrl+D" },
 //     "recentMaps": [ "C:\\Maps\\Europe.map.json" ]
 //   }
@@ -33,7 +34,7 @@ public static class AppPreferencesText
     public const string FormatMarker = "worldbuilder-settings";
 
     /// <summary>The layout version this app writes ("major.minor").</summary>
-    public const string CurrentVersion = "1.0";
+    public const string CurrentVersion = "1.1";
 
     /// <summary>Writes the settings.</summary>
     /// <param name="preferences">The settings.</param>
@@ -62,6 +63,8 @@ public static class AppPreferencesText
             ["splash"] = preferences.Splash,
             ["startWith"] = preferences.StartWith.ToString(),
             ["autosaveMinutes"] = preferences.AutosaveMinutes,
+            ["lookForUpdates"] = preferences.LookForUpdates,
+            ["skippedVersion"] = preferences.SkippedVersion,
             ["keys"] = keys,
             ["recentMaps"] = recent,
         };
@@ -111,6 +114,8 @@ public static class AppPreferencesText
             Splash = YesNoOf(file, "splash", usual.Splash),
             StartWith = Enum.TryParse(TextOf(file, "startWith"), out StartMap start) && Enum.IsDefined(start) ? start : usual.StartWith,
             AutosaveMinutes = Math.Clamp(NumberOf(file, "autosaveMinutes", usual.AutosaveMinutes), 1, 60),
+            LookForUpdates = YesNoOf(file, "lookForUpdates", usual.LookForUpdates),
+            SkippedVersion = TextOf(file, "skippedVersion") ?? usual.SkippedVersion,
             Keys = keys,
             RecentMaps = recent,
         };

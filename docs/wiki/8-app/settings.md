@@ -11,6 +11,7 @@
 | | **Welcome picture at start** | The picture shown while the app opens |
 | Start and saving | **Open at start** | The last map, the demo map, or an empty map |
 | | **Recovery copy every** | How often an unsaved map is copied apart, in minutes |
+| | **Look for new versions at start** | See [New versions](updates.md) |
 | Music | | See [Music](music.md) |
 | Shortcuts | | The keys of every command, see [Keyboard and mouse](shortcuts.md) |
 

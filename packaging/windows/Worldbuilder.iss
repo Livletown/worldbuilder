@@ -4,6 +4,13 @@
 ; The version and folders are passed in by make-windows.ps1:
 ;   /DAppVersion=0.0.1 /DPublishDir=<published app> /DOutputDir=<output>
 ;
+; TWO INSTALLERS are made from this file. With /DWithoutMusic=1 as well, it
+; makes the light one, used by the app to update itself: the same without the
+; music, for people who have the music library of that number already.
+;
+; THE APP STARTS IT with /SILENT /NORESTART /update=yes and /map=<file>
+; (AppUpdates.cs, subset 4.4): no questions, and the app is opened again.
+;
 ; WHY "PrivilegesRequired=lowest": installs for the current user only, so
 ; friends need no administrator password.
 
@@ -36,7 +43,15 @@ DefaultGroupName=Worldbuilder
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir={#OutputDir}
+; The app looks for these exact names (ReleaseList.cs, subset 4.4).
+#ifdef WithoutMusic
+OutputBaseFilename=Worldbuilder-{#AppVersion}-Windows-Update-Music{#WithoutMusic}
+#else
 OutputBaseFilename=Worldbuilder-{#AppVersion}-Windows-Setup
+#endif
+; The name the app holds while it runs (RunningMark.cs, subset 4.4): the
+; installer and the uninstaller ask to close the app first.
+AppMutex=WorldbuilderIsRunning
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -51,7 +66,11 @@ ChangesAssociations=yes
 UninstallDisplayIcon={app}\Worldbuilder.exe
 
 [Files]
+#ifdef WithoutMusic
+Source: "{#PublishDir}\*"; Excludes: "\music\*.mp3"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+#else
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+#endif
 
 ; Double-clicking a .worldmap file opens it in the app (0.67.0).
 ; HKA = this user's part of the registry, since the app is installed for one
@@ -83,6 +102,8 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 
 [Run]
 Filename: "{app}\Worldbuilder.exe"; Description: "Start Worldbuilder"; Flags: nowait postinstall skipifsilent
+; After an update asked for in the app: opens it again, with the same map.
+Filename: "{app}\Worldbuilder.exe"; Parameters: "{code:GetMapToReopen}"; Flags: nowait; Check: IsUpdateFromApp
 
 [Code]
 { WHAT: Pascal code run by the installer, to leave the old "Fantasy Map"
@@ -118,11 +139,63 @@ begin
     (CompareText(ExtractFileName(RemoveBackslashUnlessRoot(Folder)), OldFolderName) = 0);
 end;
 
+{ True when the app itself started this installer. }
+function IsUpdateFromApp(): Boolean;
+begin
+  Result := ExpandConstant('{param:update|no}') = 'yes';
+end;
+
+{ The map to open after the update, between quotes because of spaces in
+  names, or '' when no saved map was open. }
+function GetMapToReopen(Param: String): String;
+begin
+  Result := ExpandConstant('{param:map|}');
+  if Result <> '' then
+    Result := '"' + Result + '"';
+end;
+
+{ The app starts this installer just before closing: gives it 30 seconds to
+  end. If it is still open then, Inno Setup asks to close it (AppMutex). }
+procedure WaitForAppToClose();
+var
+  Waited: Integer;
+begin
+  Waited := 0;
+  while CheckForMutexes('WorldbuilderIsRunning') and (Waited < 30000) do
+  begin
+    Sleep(200);
+    Waited := Waited + 200;
+  end;
+end;
+
+#ifdef WithoutMusic
+{ True when the installed app has the music library this installer relies on. }
+function HasSameMusic(): Boolean;
+var
+  Number: AnsiString;
+begin
+  Result := (PreviousFolder <> '') and
+    LoadStringFromFile(AddBackslash(PreviousFolder) + 'music\library-number.txt', Number) and
+    (Trim(String(Number)) = '{#WithoutMusic}');
+end;
+#endif
+
 { Runs first, before any page is shown. }
 function InitializeSetup(): Boolean;
 begin
   PreviousFolder := FindPreviousFolder();
   Result := True;
+#ifdef WithoutMusic
+  if not HasSameMusic() then
+  begin
+    SuppressibleMsgBox('This file only updates a copy of Worldbuilder that has the same music. ' +
+      'Please download the file whose name ends in "Setup.exe" instead.', mbError, MB_OK, IDOK);
+    Result := False;
+    exit;
+  end;
+#endif
+  if IsUpdateFromApp() then
+    WaitForAppToClose();
 end;
 
 { Used by DefaultDirName: the install folder. A first install and an update
