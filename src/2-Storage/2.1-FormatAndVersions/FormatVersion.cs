@@ -70,9 +70,10 @@ public readonly record struct FormatVersion(int Major, int Minor)
     /// "regnalNumber" (Harold I, Harold II);
     /// 0.92.0 (1.39) the optional "claims" (who says an office is theirs);
     /// 0.99.0 (1.40) the optional "shortName", "replaces", "tags", "notes" and "luckOf" of the parties of "societies", and rules 2;
+    /// 0.100.0 (1.41) in a law of "societies", the systems "regionsFirst", "electors" and "byLot", the sharing "chosen", and the optional "seatsForEach", "seatsOf", "electors" and "parts";
     /// older files are read unchanged).
     /// </summary>
-    public static readonly FormatVersion Current = new FormatVersion(1, 40);
+    public static readonly FormatVersion Current = new FormatVersion(1, 41);
 
     /// <summary>Reads a version written as "major.minor".</summary>
     /// <param name="text">For example "1.0". Both parts must be whole numbers, 0 or more.</param>

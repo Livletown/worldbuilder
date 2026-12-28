@@ -57,6 +57,7 @@ public static class ArchitectureTree
     public const string ThroneHistories = "Worldbuilder.Model.ThroneHistories";
     public const string HouseTrees = "Worldbuilder.Model.HouseTrees";
     public const string Relatives = "Worldbuilder.Model.Relatives";
+    public const string HistoricalElections = "Worldbuilder.Model.HistoricalElections";
     public const string FormatAndVersions = "Worldbuilder.Storage.FormatAndVersions";
     public const string FilesAndSaving = "Worldbuilder.Storage.FilesAndSaving";
     public const string OldFileUpgrades = "Worldbuilder.Storage.OldFileUpgrades";
@@ -74,7 +75,7 @@ public static class ArchitectureTree
     public const string Updates = "Worldbuilder.AppHost.Updates";
 #pragma warning restore CS1591
 
-    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings, Examples, SuccessionRisks, Elections, ElectionRuns, MapElections, MainLines, ThroneHistories, HouseTrees, Relatives };
+    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings, Examples, SuccessionRisks, Elections, ElectionRuns, MapElections, MainLines, ThroneHistories, HouseTrees, Relatives, HistoricalElections };
     private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving, OldFileUpgrades };
     private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export, ObjectLists, Music, Look, Wiki };
 
@@ -170,6 +171,9 @@ public static class ArchitectureTree
         new("1-Model/1.23-HouseTrees", HouseTrees, new[] { Geometry, Attributes, Characters, Generators, MainLines }),
         // 1.24 (the family around a person) makes couples and children as 1.21 does.
         new("1-Model/1.24-Relatives", Relatives, new[] { Geometry, Attributes, Characters, Generators, MainLines }),
+        // 1.25 (elections taken from history) makes countries of 1.18 and fits them to a
+        // state with 1.20. It changes nothing: a command of 1.20 adds what it made.
+        new("1-Model/1.25-HistoricalElections", HistoricalElections, new[] { Geometry, Attributes, Characters, Elections, MapElections }),
 
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),

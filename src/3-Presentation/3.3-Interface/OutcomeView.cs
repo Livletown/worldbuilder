@@ -2,7 +2,7 @@
 //
 // WHAT: one election: who won in a sentence, the seats as a half circle, and the
 // table of the parties (votes, what the polls said, seats, change since the last
-// election), then turnout, what had happened since the election before, and who
+// election), what each region gave (RegionResults.cs), then turnout, what had happened since the election before, and who
 // voted what (VotesByTrait.cs).
 
 using System;
@@ -52,6 +52,11 @@ internal sealed class OutcomeView : UserControl
         Grid.SetColumn(table, 1);
         middle.Children.Add(table);
         content.Children.Add(middle);
+        if (outcome.Regions.Count > 0)
+        {
+            content.Children.Add(new RegionResults(history.Society, outcome));
+        }
+
         content.Children.Add(new TextBlock { Text = TurnoutInWords(), FontSize = 12, TextWrapping = TextWrapping.Wrap });
         AddEvents(content);
         content.Children.Add(new VotesByTrait(history.Society, outcome, traitShown, traitChosen));
@@ -63,9 +68,12 @@ internal sealed class OutcomeView : UserControl
 
     private Control PartyTable()
     {
-        Grid table = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,Auto,Auto,Auto,Auto,Auto"), HorizontalAlignment = HorizontalAlignment.Left };
+        Grid table = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"), HorizontalAlignment = HorizontalAlignment.Left };
         bool manySeats = outcome.Seats > 1;
-        AddRow(table, new Control?[] { null, null, null, Head("Votes"), Head("Polls said"), manySeats ? Head("Seats") : null, before != null ? Head("Change") : null });
+        bool polled = new List<PartyScore>(outcome.Scores).Exists(score => score.Polled != null);
+        bool byElectors = outcome.Law.System == VotingSystem.Electors;
+        string? more = byElectors ? "Electors" : outcome.RenewsOnlyAPart ? "Won now" : null;  // one more column for what the seats do not say
+        AddRow(table, new Control?[] { null, null, null, Head("Votes"), polled ? Head("Polls said") : null, more == null ? null : Head(more), manySeats ? Head("Seats") : null, before != null ? Head("Change") : null });
         List<PartyScore> scores = new List<PartyScore>(outcome.Scores);
         scores.Sort((a, b) => b.Votes.CompareTo(a.Votes));
         foreach (PartyScore score in scores)
@@ -81,7 +89,8 @@ internal sealed class OutcomeView : UserControl
             Border bar = new Border { Width = Math.Max(1, MostBar * score.Share), Height = 8, CornerRadius = new CornerRadius(2), Background = ColourButton.BrushOf(party.Colour), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
             AddRow(table, new Control?[]
             {
-                ColourButton.Square(party.Colour, 12), name, bar, Number(OutcomeWords.Percent(score.Share)), Number(score.Polled == null ? "–" : OutcomeWords.Percent(score.Polled.Value)),
+                ColourButton.Square(party.Colour, 12), name, bar, Number(OutcomeWords.Percent(score.Share)), polled ? Number(score.Polled == null ? "–" : OutcomeWords.Percent(score.Polled.Value)) : null,
+                more == null ? null : Number(NumberField.Write(byElectors ? score.Electors : score.Won)),
                 manySeats ? Number(score.Seats.ToString(System.Globalization.CultureInfo.InvariantCulture)) : null, before != null ? Number(ChangeInWords(score, manySeats)) : null,
             });
         }

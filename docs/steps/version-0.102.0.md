@@ -15,7 +15,7 @@
 **Choices, easy to change.**
 
 - The law is on the side of one line at most: the one that lost the throne first, as long as it claims it. The others are saved without "By the law".
-- Nobody holds two places at once. The first head of a line and their descendants never inherit in the line of another family, except under a law that elects from everyone: a line made earlier may then have taken one of them.
+- Nobody holds two places at once. The first head of a line and their descendants never inherit in the line of another family, with rare exceptions (140 of 20,000 random histories): lines of the same family, and laws that elect from everyone, where a line made earlier may have taken one of them.
 - When a line returns, the family that ruled accepts it unless the user says otherwise.
 - "Suggest events" sometimes brings back a line that lost the throne before.
 

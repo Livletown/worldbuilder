@@ -50,7 +50,7 @@ Click on one of the ready-made countries. All of it can be changed afterwards.
 | Estates of a kingdom | Nobles, clergy and commoners send the same number of deputies |
 | Almost empty | Building your own, piece by piece |
 
-**From a state of the map** reads the people and the offices of one of your [states](states.md) instead.
+**From a state of the map** reads the people and the offices of one of your [states](states.md) instead. **A historical model** gives elections as they were held once, from the Council of Athens to today: see [Historical models](historical-models.md).
 
 A map can hold several countries. The list at the top of the window goes from one to another, and **Country** copies, renames or removes one, or makes a **New country**.
 
@@ -58,7 +58,7 @@ A map can hold several countries. The list at the top of the window goes from on
 
 The people are not followed one by one. They are counted in groups, and everybody in a group does the same. You choose how many people make a group: small groups give a finer history.
 
-**+ Add a trait** adds something that makes people different: religion, work, region, species... Click on a trait to open it. Its values each have a share of the people at the start. That share can be **the same for everybody**, or different for each value of another trait: more believers in the North, for example.
+**+ Add a trait** adds something that makes people different: religion, work, region, species... When the country is a state of the map, the list also offers what its provinces know: its substates, their religion, their culture. Click on a trait to open it. Its values each have a share of the people at the start. That share can be **the same for everybody**, or different for each value of another trait: more believers in the North, for example.
 
 This page says how the people are in the first year. **Changes...**, under a trait, leads to what they become later.
 
@@ -121,8 +121,25 @@ An election is about an office, not about a country: a parliament, a president a
 | **Proportional with a bonus** | The first party gets extra seats, the others share the rest |
 | **Districts, one round** | One seat for each district: the first there wins it |
 | **Districts, two rounds** | The same, with a second round |
+| **Regions, first takes all** | In each region, the first party takes all the seats at stake there, as for the Senate of the United States |
+| **Electors** | For one seat. Each region has electors, all for the first party there, and the most electors win, as for the President of the United States |
+| **By lot** | Nobody votes: the seats are drawn among those who could, as in Athens |
 
 **Threshold**: a party with a smaller share of the votes in the whole country gets no seat, unless all the parties of a region are that small. Seats can be counted **for the whole country**, or apart for each region, each estate or any other trait.
+
+### Seats for each region
+
+A region is any trait of the people: the substates of the map, provinces, estates, religions. In the list **for the whole country**, choose **for each of:** and a trait. Then say how its seats are counted: **by its people**, **by its voters**, **the same number each**, or **numbers I choose**, with a box for each region.
+
+**for each before the others are shared** gives some seats, or electors, to every region first: small regions then weigh more than their people.
+
+![A president elected substate by substate](../pictures/elections-president.jpg)
+
+### Seats renewed in parts
+
+**Each time, renew** a part of the seats only: **a third** every two years, for example, so that each seat lasts six years. The results show what was won this time and the whole assembly.
+
+![A senate renewed by thirds](../pictures/elections-senate.jpg)
 
 ### Who can vote
 

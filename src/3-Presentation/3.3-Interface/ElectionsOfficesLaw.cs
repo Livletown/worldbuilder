@@ -3,7 +3,8 @@
 // WHAT: another part of the ElectionsOffices class ("partial class"): the laws of
 // the open election. The first law holds from the start; each reform replaces it
 // from its year on. A law says how often, how many seats, how votes become seats,
-// and who can vote (VoterRuleBoard.cs).
+// and who can vote (VoterRuleBoard.cs). What the regions elect
+// is in ElectionsOfficesRegions.cs.
 //
 // WHY ONLY THE SETTINGS THAT MATTER ARE SHOWN: a threshold means nothing in
 // districts, and a bonus nothing without a proportional vote.
@@ -26,6 +27,7 @@ internal sealed partial class ElectionsOffices
     private static readonly string[] SystemNames =
     {
         "Proportional", "Proportional with a bonus", "Districts, one round", "Districts, two rounds", "One round", "Two rounds",
+        "Regions, first takes all", "Electors", "By lot",
     };
 
     private static readonly string[] SystemExplanations =
@@ -36,6 +38,9 @@ internal sealed partial class ElectionsOffices
         "The same, with a second round between the first two.",
         "The first one wins, even without a majority.",
         "Without a majority, a second round between the first two.",
+        "In each region, the first party wins all the seats at stake (Senate of the United States).",
+        "Each region gives all its electors to its first party (President of the United States).",
+        "Drawn among those who can vote, without any vote (Council of Athens).",
     };
 
     private VoterRule? justAddedBlock;  // the question just put in "who can vote": the new page opens its values
@@ -72,6 +77,10 @@ internal sealed partial class ElectionsOffices
             new NumberField("Seats", law.Seats, 1, ElectionLaw.MostSeats, changeSeats, true, 60),
             Word(law.Seats == 1 ? "seat" : "seats"), new InfoButton((office != null ? "The seats are those of the office on the map, the same in every reform: changed here, they change there too.\n\n" : "")
                 + "With one seat (a president), one party wins everything. With several, the seats are shared as chosen below. A term is rounded to whole cycles (page People).")));
+        if (law.Seats > 1)
+        {
+            settings.Children.Add(PartsLine(election.Id, law));
+        }
 
         WrapPanel system = Line(SystemChoice(election.Id, law));
         settings.Children.Add(system);
@@ -116,7 +125,7 @@ internal sealed partial class ElectionsOffices
     // How votes become seats: a list, each system with its explanation under it.
     private WrapPanel SystemChoice(string electionId, ElectionLaw law)
     {
-        List<VotingSystem> systems = new List<VotingSystem>(Enum.GetValues<VotingSystem>()).FindAll(system => ElectionLaw.IsForOneWinner(system) == (law.Seats == 1));
+        List<VotingSystem> systems = new List<VotingSystem>(Enum.GetValues<VotingSystem>()).FindAll(system => ElectionLaw.Fits(system, law.Seats));
         ComboBox box = new ComboBox
         {
             Name = "System", ItemsSource = systems, SelectedIndex = systems.IndexOf(law.System), MinHeight = 28,
@@ -128,7 +137,7 @@ internal sealed partial class ElectionsOffices
         {
             if (box.SelectedIndex >= 0)
             {
-                ChangeLaw(electionId, "Change voting system", now => now with { System = systems[box.SelectedIndex], Seats = law.Seats });
+                ChangeSystem(electionId, systems[box.SelectedIndex], law.Seats);
             }
         };
         return Line(Word("Voting system"), box);
@@ -145,7 +154,7 @@ internal sealed partial class ElectionsOffices
     // The settings of the chosen system only: its sliders beside it, the rest under it.
     private void AddSystemSettings(StackPanel settings, WrapPanel beside, Society society, string electionId, ElectionLaw law)
     {
-        if (law.HasOneWinner)
+        if (law.System is VotingSystem.OneWinnerOneRound or VotingSystem.OneWinnerTwoRounds || (law.Seats == 1 && law.System == VotingSystem.ByLot))
         {
             return;
         }
@@ -161,27 +170,8 @@ internal sealed partial class ElectionsOffices
             beside.Children.Add(LawSlider("Threshold", "Change threshold", electionId, 0, 20, 0.5, law.Threshold, (now, value) => now with { Threshold = value }, "A party with a smaller share of the votes gets no seat."));
         }
 
-        if (society.Traits.Count == 0)
-        {
-            return;
-        }
-
-        List<Trait> traits = new List<Trait>(society.Traits);
-        List<string> names = new List<string> { "for the whole country" };
-        names.AddRange(traits.ConvertAll(trait => "for each " + trait.Name));
-        ComboBox box = new ComboBox { Name = "SeatsBy", ItemsSource = names, SelectedIndex = 1 + traits.FindIndex(trait => trait.Id == law.SeatsByTrait), MinHeight = 28 };
-        box.SelectionChanged += (sender, e) => ChangeLaw(electionId, "Change how seats are counted", now => now with { SeatsByTrait = box.SelectedIndex <= 0 ? null : traits[box.SelectedIndex - 1].Id });
-        WrapPanel line = Line(Word("Seats are counted"), box);
-        if (society.FindTrait(law.SeatsByTrait) != null)
-        {
-            ComboBox sharing = new ComboBox { Name = "Sharing", ItemsSource = new[] { "by its people", "by its voters", "the same number each" }, SelectedIndex = (int)law.Sharing, MinHeight = 28 };
-            sharing.SelectionChanged += (sender, e) => ChangeLaw(electionId, "Change sharing of seats", now => now with { Sharing = (SeatSharing)Math.Max(0, sharing.SelectedIndex) });
-            line.Children.Add(sharing);
-        }
-
-        line.Children.Add(new InfoButton("Choose a trait such as Region to give each region its own seats, or Estate to give nobles, clergy and commoners theirs. "
-            + "Seats go to each by its number of people, by its number of voters, or the same number each (a senate)."));
-        settings.Children.Add(line);
+        settings.Children.Add(RegionsLine(society, electionId, law));
+        AddRegionNumbers(settings, society, electionId, law);
     }
 
     private Control LawSlider(string word, string name, string electionId, double low, double high, double step, double value, Func<ElectionLaw, double, ElectionLaw> with, string info)

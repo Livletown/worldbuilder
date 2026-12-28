@@ -45,14 +45,14 @@ internal sealed class Districts
 
     /// <summary>The seats of each party in one region.</summary>
     /// <param name="region">The region.</param>
-    /// <param name="seats">How many districts it has.</param>
+    /// <param name="districts">The numbers of its districts that vote: all of them, or a part when the seats are renewed in parts.</param>
     /// <param name="twoRounds">True for a second round where nobody has half of the votes.</param>
     /// <returns>The seats of each party.</returns>
-    public int[] SeatsIn(int region, int seats, bool twoRounds)
+    public int[] SeatsIn(int region, IReadOnlyList<int> districts, bool twoRounds)
     {
         int parties = society.Parties.Count;
         int[] won = new int[parties];
-        for (int district = 0; district < seats; district++)
+        foreach (int district in districts)
         {
             double[] differences = luck.Bells(Luck.For(society.Seed, "district" + election.Id, region, district), region, district);
             double[] strength = new double[parties];

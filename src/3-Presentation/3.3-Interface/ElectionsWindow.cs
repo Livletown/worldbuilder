@@ -59,6 +59,7 @@ public sealed partial class ElectionsWindow : Window
         desk.Opened += (sender, e) =>
         {
             asking = false;
+            models = null;
             ShowCountry();
         };
         desk.Refused += (sender, e) => ShowCountries();  // the state box shows again what the map says
@@ -68,6 +69,7 @@ public sealed partial class ElectionsWindow : Window
             ShowPage(changes);
         };
         changes.ChartRequested += (sender, id) => results.ShowTrait(id);
+        offices.ModelsRequested += (sender, e) => ShowModels();
         offices.ElectionOpened += (sender, id) => results.Look(id);
         results.ElectionChosen += (sender, id) => offices.Open(id);
         desk.YearChanged += (sender, e) => parties.Refresh();  // the table shows the parties of that year
@@ -129,6 +131,12 @@ public sealed partial class ElectionsWindow : Window
         get { return offices; }
     }
 
+    /// <summary>The historical models (for tests); null when they are not shown.</summary>
+    internal HistoricalModelsForm? Models
+    {
+        get { return models; }
+    }
+
     /// <summary>The right half (for tests).</summary>
     internal ElectionsResults Results
     {
@@ -179,6 +187,11 @@ public sealed partial class ElectionsWindow : Window
         bool any = desk.Society != null;
         work.IsVisible = any && !asking;
         start.IsVisible = !work.IsVisible;
+        if (asking)
+        {
+            models?.FollowMap();
+        }
+
         if (!any && !asking)
         {
             start.Content = StartChoices();

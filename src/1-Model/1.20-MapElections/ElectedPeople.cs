@@ -9,13 +9,14 @@
 // MADE-UP LIVES: a new member is 28 to 60 years old, stops at 80, and never dies
 // in office: a death would need an election of its own between two others.
 //
+// WHO SITS UNTIL WHEN is worked out before (SeatTerms.cs).
+//
 // SEATS ALREADY TAKEN: people the user put in the office by hand stay there; the
 // elected people share the seats left, taken from the parties with the most.
 
 using System;
 using System.Collections.Generic;
 using Worldbuilder.Model.Characters;
-using Worldbuilder.Model.ElectionRuns;
 using Worldbuilder.Model.Generators;
 
 namespace Worldbuilder.Model.MapElections;
@@ -67,42 +68,36 @@ internal sealed class ElectedPeople
         get { return members; }
     }
 
-    /// <summary>Fills the seats of one election.</summary>
-    /// <param name="outcome">The election.</param>
-    /// <param name="until">The year of the next one.</param>
+    /// <summary>Fills the seats of one term.</summary>
+    /// <param name="term">The years, and the seats of each party.</param>
     /// <param name="taken">Seats already held by people the user chose.</param>
-    public void Elect(ElectionOutcome outcome, double until, int taken)
+    public void Elect(SeatTerm term, int taken)
     {
-        List<Member> sitting = members.FindAll(member => member.End == outcome.Year);
-        foreach (KeyValuePair<string, int> seats in SeatsLeft(outcome, taken))
+        List<Member> sitting = members.FindAll(member => member.End == term.Start);
+        foreach (KeyValuePair<string, int> seats in SeatsLeft(term, taken))
         {
             int left = seats.Value;
             foreach (Member member in sitting)
             {
-                bool canStay = member.Person.Death.Number > until && outcome.Year - member.Person.Birth.Number < OldestMember;
+                bool canStay = member.End == term.Start && member.Person.Death.Number > term.End && term.Start - member.Person.Birth.Number < OldestMember;
                 if (left > 0 && member.PartyId == seats.Key && canStay && random.Chance(StandAgainPercent))
                 {
-                    member.End = until;
+                    member.End = term.End;
                     left--;
                 }
             }
 
             for (; left > 0; left--)
             {
-                members.Add(NewMember(seats.Key, outcome.Year, until));
+                members.Add(NewMember(seats.Key, term.Start, term.End));
             }
         }
     }
 
     // The seats of each party once those already taken are left out.
-    private static List<KeyValuePair<string, int>> SeatsLeft(ElectionOutcome outcome, int taken)
+    private static List<KeyValuePair<string, int>> SeatsLeft(SeatTerm term, int taken)
     {
-        List<KeyValuePair<string, int>> seats = new List<KeyValuePair<string, int>>();
-        foreach (PartyScore score in outcome.Scores)
-        {
-            seats.Add(new KeyValuePair<string, int>(score.PartyId, score.Seats));
-        }
-
+        List<KeyValuePair<string, int>> seats = new List<KeyValuePair<string, int>>(term.Seats);
         for (int i = 0; i < taken; i++)
         {
             int most = 0;

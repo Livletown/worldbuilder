@@ -46,6 +46,12 @@ public sealed class SocietyFileTests
         society = society with { Events = new[] { new OpinionEvent("ev-1", 1930, "Scandal", society.Parties[0].Id) { OnlyTrait = "tr-x", OnlyValue = "tv-x" } } };
         society = society with { Parties = new[] { society.Parties[0] with { ShortName = "P1" } }.Concat(society.Parties.Skip(1)).ToArray() };
         society = society with { Traits = new[] { society.Traits[0] with { AttributeId = "at-7" } }.Concat(society.Traits.Skip(1)).ToArray() };
+        ElectionLaw senate = new ElectionLaw
+        {
+            System = VotingSystem.RegionsFirst, Seats = 9, TermYears = 2, Parts = 3, Sharing = SeatSharing.Chosen, SeatsByTrait = society.Traits[0].Id,
+            SeatsForEach = 1, ElectorCount = 50, SeatsOf = NumberTable.Empty.With(society.Traits[0].Values[0].Id, 3),
+        };
+        society = SocietyEditing.WithElection(society, new OfficeElection("el-senate", "Senate") { Laws = new[] { senate, senate with { From = 1920, System = VotingSystem.ByLot } } });
         string text = MapJsonWriter.Write(Saved(society));
         Society read = Assert.Single(MapJsonReader.Read(text).Societies.Societies);
         Assert.Equal(text, MapJsonWriter.Write(MapJsonReader.Read(text)));

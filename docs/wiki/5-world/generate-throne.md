@@ -49,7 +49,7 @@ Any number of families can claim the same throne at once, whatever took it from 
 
 - Each one is made to its end, and passes its claim on by the succession law. In the picture, each one has its own row.
 - To let a family claim the throne to the last year, choose **Claims it, goes on**.
-- To give the throne back to one of them, add an event, for example a coup or an occupation that ends, and choose **A line that claims it**. The button beside it lists the families that claim the throne then. The others go on claiming it.
+- To give the throne back to one of them, add an event, for example a coup or an occupation that ends, and choose **A line that claims it**. The button under it lists the families that claim the throne then, or says **No line claims the throne in that year**. The others go on claiming it.
 - The law is on the side of one family at most: the one that lost the throne first, as long as it claims it.
 - When everybody can be elected, a descendant of one of these families may inherit the claim of another one.
 - Families that claim the throne on the map from an earlier **Keep** stay as they are: a new period does not make their next heirs.

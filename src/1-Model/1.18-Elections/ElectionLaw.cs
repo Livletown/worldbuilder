@@ -32,6 +32,15 @@ public enum VotingSystem
 
     /// <summary>One seat for the whole country, with a second round between the first two when nobody has half of the votes.</summary>
     OneWinnerTwoRounds,
+
+    /// <summary>Several seats: in each region, the first party takes all the seats at stake there (the Senate of the United States).</summary>
+    RegionsFirst,
+
+    /// <summary>One seat: each region has electors, all for the first party there; the most electors win (the President of the United States).</summary>
+    Electors,
+
+    /// <summary>One or several seats, drawn by lot among those who can vote (the Council of Athens).</summary>
+    ByLot,
 }
 
 /// <summary>How the seats are shared between the values of a trait (regions, estates...) before anybody votes.</summary>
@@ -45,6 +54,9 @@ public enum SeatSharing
 
     /// <summary>The same number for each, as for the three estates of a kingdom.</summary>
     Same,
+
+    /// <summary>The numbers written by the user, one for each (<see cref="ElectionLaw.SeatsOf"/>).</summary>
+    Chosen,
 }
 
 /// <summary>The law of an election from a year on (see the file header).</summary>
@@ -77,6 +89,21 @@ public sealed record ElectionLaw
     /// <summary>With <see cref="SeatsByTrait"/>: how many seats each value gets.</summary>
     public SeatSharing Sharing { get; init; } = SeatSharing.ByPeople;
 
+    /// <summary>With <see cref="SeatsByTrait"/>: seats that each value gets at first, before the others are shared. Example: 2 electors for each state.</summary>
+    public int SeatsForEach { get; init; }
+
+    /// <summary>For <see cref="SeatSharing.Chosen"/>: the seats of each value, under its ID. When their sum is not the number of seats, they are followed in proportion.</summary>
+    public NumberTable SeatsOf { get; init; } = NumberTable.Empty;
+
+    /// <summary>For <see cref="VotingSystem.Electors"/>: how many electors there are. With <see cref="SeatSharing.Chosen"/>, the sum of the numbers written counts instead.</summary>
+    public int ElectorCount { get; init; } = 100;
+
+    /// <summary>
+    /// In how many parts the seats are renewed, one part at each election. 1: all at once. 3: a third of them each
+    /// time, so that a seat lasts three times <see cref="TermYears"/>.
+    /// </summary>
+    public int Parts { get; init; } = 1;
+
     /// <summary>True when voting is a duty: nearly everybody then goes to vote.</summary>
     public bool Compulsory { get; init; }
 
@@ -94,28 +121,40 @@ public sealed record ElectionLaw
 
     /// <summary>Whether a system elects one person.</summary>
     /// <param name="system">The system.</param>
-    /// <returns>True for the two "one winner" systems.</returns>
+    /// <returns>True for the two "one winner" systems and the electors.</returns>
     public static bool IsForOneWinner(VotingSystem system)
     {
-        return system == VotingSystem.OneWinnerOneRound || system == VotingSystem.OneWinnerTwoRounds;
+        return system == VotingSystem.OneWinnerOneRound || system == VotingSystem.OneWinnerTwoRounds || system == VotingSystem.Electors;
+    }
+
+    /// <summary>Whether a system can fill a number of seats.</summary>
+    /// <param name="system">The system.</param>
+    /// <param name="seats">The number of seats.</param>
+    /// <returns>True when it can; drawing by lot works for any number.</returns>
+    public static bool Fits(VotingSystem system, int seats)
+    {
+        return system == VotingSystem.ByLot || IsForOneWinner(system) == (seats == 1);
     }
 
     /// <summary>
     /// The same law for another number of seats: one seat needs a system with one
-    /// winner, several seats one without. The number of rounds is kept.
+    /// winner, several seats one without. The rounds, or the regions, are kept.
     /// </summary>
     /// <param name="seats">The number of seats, 1 or more.</param>
     /// <returns>The law.</returns>
     public ElectionLaw ForSeats(int seats)
     {
         VotingSystem system = System;
-        if (seats == 1 && !HasOneWinner)
+        if (!Fits(System, seats))
         {
-            system = System == VotingSystem.DistrictsTwoRounds ? VotingSystem.OneWinnerTwoRounds : VotingSystem.OneWinnerOneRound;
-        }
-        else if (seats > 1 && HasOneWinner)
-        {
-            system = System == VotingSystem.OneWinnerTwoRounds ? VotingSystem.DistrictsTwoRounds : VotingSystem.Proportional;
+            system = System switch
+            {
+                VotingSystem.DistrictsTwoRounds => VotingSystem.OneWinnerTwoRounds,
+                VotingSystem.OneWinnerTwoRounds => VotingSystem.DistrictsTwoRounds,
+                VotingSystem.RegionsFirst => VotingSystem.Electors,
+                VotingSystem.Electors => VotingSystem.RegionsFirst,
+                _ => seats == 1 ? VotingSystem.OneWinnerOneRound : VotingSystem.Proportional,
+            };
         }
 
         return seats == Seats && system == System ? this : this with { Seats = seats, System = system };

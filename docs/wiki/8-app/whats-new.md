@@ -9,6 +9,15 @@ The newest version first. The number of yours is in **Help** > **About Worldbuil
 - Generate people: when a family returns to the throne, the one that ruled until then can claim it in its turn
 - Offices: when several families claim an office, each one stands under its name
 
+## 0.100.0
+
+- Elections: 42 historical models, from Athens to today, in a tree sorted by time, place, who votes or how votes count
+- Elections: a historical model fits a state you already have, with its substates, its offices and its people, and replaces nothing
+- Elections: the substates of a state can each vote apart, in a new country or in one you already have
+- Elections: a president elected by the electors of each region, and a senate with the same number of seats for each
+- Elections: an assembly can be renewed by halves or by thirds
+- Elections: seats can be drawn by lot, or be given to each region in numbers you write
+
 ## 0.99.1
 
 - Generate people: the menu "Add event" shows its events again; it opened empty
