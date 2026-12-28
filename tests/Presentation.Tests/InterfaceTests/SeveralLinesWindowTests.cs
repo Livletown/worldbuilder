@@ -6,9 +6,12 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Worldbuilder.Model.ThroneHistories;
 using Worldbuilder.Presentation.Interface;
@@ -28,6 +31,51 @@ public sealed class SeveralLinesWindowTests
         string words = EventWords.Of(fate);
         ComboBox box = row.GetLogicalDescendants().OfType<ComboBox>().Last(one => one.ItemsSource is List<string> all && all.Contains("Claims it, gives up"));
         box.SelectedIndex = ((List<string>)box.ItemsSource!).IndexOf(words);
+    }
+
+    // The events of a real history that failed for every seed until 0.104.0. The names of the parts stay in sight when the events scroll.
+    [AvaloniaFact]
+    public void Someone_claims_the_throne_after_a_daughter_and_the_names_of_the_parts_stay_in_sight()
+    {
+        MainWindow window = GroupPanelTests.OpenWithTwoProvinces();
+        try
+        {
+            GeneratePeopleWindowTests.Prepare(window);
+            GeneratePeopleWindow generator = GeneratePeopleWindowTests.OpenThrone(window);
+            ThroneMakerPart throne = (ThroneMakerPart)generator.Maker;
+            foreach (ThroneEventKind kind in new[] { ThroneEventKind.SuddenDeath, ThroneEventKind.Coup, ThroneEventKind.Interregnum, ThroneEventKind.DaughterInherits })
+            {
+                throne.AddEvent(kind);
+            }
+
+            ThroneEventRow daughter = throne.EventRows.Single(row => row.Event.Kind == ThroneEventKind.DaughterInherits);
+            SetFate(daughter, LawfulFate.GoesOn);
+            GeneratorSteps.Generate(generator);
+            EventOutcome outcome = throne.History!.Outcomes.Single(one => one.Event.Kind == ThroneEventKind.DaughterInherits);
+            Assert.True(outcome.Worked, outcome.Words);
+
+            SectionTabs tabs = generator.GetVisualDescendants().OfType<SectionTabs>().Single();
+            tabs.Select("Events");
+            generator.Height = 560;
+            Dispatcher.UIThread.RunJobs();
+            generator.UpdateLayout();
+            TabStrip names = tabs.GetVisualDescendants().OfType<TabStrip>().Single();
+            Point? before = names.TranslatePoint(default, generator);
+            ScrollViewer scroller = daughter.GetVisualAncestors().OfType<ScrollViewer>().First();
+            Assert.True(scroller.Extent.Height > scroller.Viewport.Height);
+            scroller.ScrollToEnd();
+            generator.UpdateLayout();
+            Assert.True(scroller.Offset.Y > 0);
+            Assert.Equal(before, names.TranslatePoint(default, generator));
+
+            tabs.Select("Names");
+            generator.UpdateLayout();
+            Assert.Equal(0, scroller.Offset.Y);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]
