@@ -65,6 +65,9 @@ public enum ThroneTaker
 
     /// <summary>A given person of the map.</summary>
     PersonOfMap,
+
+    /// <summary>For Election: whoever stands for the party that wins a vote of the election simulator (ThroneVote.cs).</summary>
+    ElectionWinner,
 }
 
 /// <summary>What the lawful line does when somebody else rules.</summary>
@@ -103,6 +106,9 @@ public sealed record ThroneEvent(ThroneEventKind Kind, double Year)
     /// <summary>For NewDynasty: its name, or "" to take one from the name lists.</summary>
     public string NewDynastyName { get; init; } = "";
 
+    /// <summary>For ElectionWinner: which vote, and who stands for each party.</summary>
+    public ThroneVote? Vote { get; init; }
+
     /// <summary>For ChildRuler: the child's age.</summary>
     public int HeirAge { get; init; } = 6;
 
@@ -140,7 +146,8 @@ public sealed record ThroneEvent(ThroneEventKind Kind, double Year)
     {
         return kind switch
         {
-            ThroneEventKind.DisputedSuccession or ThroneEventKind.Election => new[] { ThroneTaker.Relative, ThroneTaker.NewDynasty, ThroneTaker.DynastyOfMap, ThroneTaker.PersonOfMap },
+            ThroneEventKind.DisputedSuccession => new[] { ThroneTaker.Relative, ThroneTaker.NewDynasty, ThroneTaker.DynastyOfMap, ThroneTaker.PersonOfMap },
+            ThroneEventKind.Election => new[] { ThroneTaker.Relative, ThroneTaker.NewDynasty, ThroneTaker.DynastyOfMap, ThroneTaker.PersonOfMap, ThroneTaker.ElectionWinner },
             ThroneEventKind.DynastyEnds => new[] { ThroneTaker.NewDynasty, ThroneTaker.DynastyOfMap, ThroneTaker.PersonOfMap },
             ThroneEventKind.Coup => new[] { ThroneTaker.NewDynasty, ThroneTaker.Relative, ThroneTaker.DynastyOfMap, ThroneTaker.PersonOfMap },
             ThroneEventKind.Interregnum => new[] { ThroneTaker.LawfulHeir, ThroneTaker.Relative, ThroneTaker.NewDynasty, ThroneTaker.DynastyOfMap, ThroneTaker.PersonOfMap },

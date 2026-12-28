@@ -5,10 +5,12 @@
 //
 // The husband or wife: HeadFamilySpouse.cs.
 //
-// THE CHILDREN OF A HEAD STAY IN THE HEAD'S DYNASTY, also those of a queen whose
-// husband has a dynasty of his own (as Habsburg went on through Maria Theresa): between
-// two events, a throne or a house never changes dynasty. This holds for the
-// couples made here; those of the map follow the rule of their dynasties.
+// THE DYNASTY OF THE CHILDREN follows the rule of their parents' dynasties
+// (LineageInheritance.cs), like everybody else's (the project owner's decision, 28 December 2026):
+// by the usual rule, "the father's", the children of a ruling queen belong to her
+// husband's dynasty, which then takes the throne after her. Only when the user asks for it
+// (SpouseChoices.ChildrenStayWithHeads) do they stay in hers, as Habsburg
+// went on through Maria Theresa.
 
 using System;
 using System.Collections.Generic;
@@ -169,7 +171,7 @@ internal sealed partial class HeadFamily
         for (int i = 0; i < count && free.Count > 0; i++)
         {
             int drawn = world.Random.NextBelow(free.Count);
-            children.Add(InDynasty(world.Maker.MakeChild(world.Book, pair, HeadIsMother, free[drawn]), pair));
+            children.Add(InDynasty(world.Maker.MakeChild(world.Book, pair, HeadIsMother, free[drawn])));
             free.RemoveAt(drawn);
         }
 
@@ -190,14 +192,14 @@ internal sealed partial class HeadFamily
         double life = world.Random.Between((int)Math.Ceiling(shortest), Math.Max((int)Math.Ceiling(shortest), numbers.LifespanMax));
         string? fatherId = pair?.Father.Id ?? (HeadIsMother ? null : headId);
         string? motherId = pair?.Mother.Id ?? (HeadIsMother ? headId : null);
-        return InDynasty(world.Maker.MakeDecidedChild(world.Book, fatherId, motherId, chosen, birth, birth + life), pair);
+        return InDynasty(world.Maker.MakeDecidedChild(world.Book, fatherId, motherId, chosen, birth, birth + life));
     }
 
-    // The child of a head joins the head's dynasty (see the file header).
-    private Character InDynasty(Character child, ParentPair? pair)
+    // When the user asks for it, the child of a head joins the head's dynasty (see the file header).
+    private Character InDynasty(Character child)
     {
-        bool madeHere = pair != null && world.Book.MarriagesOf(headId).Exists(one => one.Joins(OtherOf(pair).Id) && world.Map.FindMarriage(one.Id) == null);
-        return madeHere && world.IsHead(headId) && Head.LineageId != null ? child with { LineageId = Head.LineageId } : child;
+        bool stays = world.Settings.Spouses.ChildrenStayWithHeads && world.IsHead(headId) && Head.LineageId != null;
+        return stays ? child with { LineageId = Head.LineageId } : child;
     }
 
     // The year of birth: early in the years wanted, and not the year of a brother or sister when possible.
@@ -235,7 +237,7 @@ internal sealed partial class HeadFamily
                 break;
             }
 
-            children.Add(InDynasty(world.Maker.MakeChild(world.Book, pair, HeadIsMother, birth), pair));
+            children.Add(InDynasty(world.Maker.MakeChild(world.Book, pair, HeadIsMother, birth)));
         }
 
         world.Add(children);

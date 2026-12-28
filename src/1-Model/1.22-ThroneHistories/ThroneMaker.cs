@@ -36,10 +36,16 @@ public static class ThroneMaker
             throw new ArgumentException(problem);
         }
 
+        DecidedEvents decided = new DecidedEvents(request, stop);
+        ThroneHistory history = Make(request with { Plan = request.Plan with { Events = decided.Events } }, decided.Events, stop);
+        return history with { Outcomes = decided.AsAsked(new List<EventOutcome>(history.Outcomes)) };
+    }
+
+    // The history with these events, by year: all of them can happen.
+    private static ThroneHistory Make(ThroneRequest request, IReadOnlyList<ThroneEvent> events, CancellationToken stop)
+    {
         ThronePlan plan = request.Plan;
-        List<ThroneEvent> waiting = new List<ThroneEvent>(plan.Events);
-        waiting.RemoveAll(one => ThroneCheck.Problem(request, one) != null);
-        waiting.Sort((a, b) => a.Year.CompareTo(b.Year));
+        List<ThroneEvent> waiting = new List<ThroneEvent>(events);
         LineSettings settings = request.Settings with { Numbers = request.Settings.Numbers.Checked() };
         CharacterBook book = StartBook(request);
         ThroneState state = new ThroneState(new LineWorld(request.Book, book, settings, new SeededRandom(request.Seed))

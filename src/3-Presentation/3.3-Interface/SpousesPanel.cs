@@ -5,7 +5,9 @@
 // who belongs to a dynasty):
 //   - how many husbands and wives come from a dynasty (%);
 //   - which dynasties: any, only the map's, only new ones, or those picked;
-//   - whether unmarried people of the map are married first.
+//   - whether unmarried people of the map are married first;
+//   - whether the children of a queen stay in her dynasty (otherwise they follow the rule of
+//     the dynasties, like everybody's: the project owner's decision).
 // The rules: SpouseChoices.cs (subset 1.10).
 //
 // THE LAST BOX IS HIDDEN for descendants and for families married at random: their
@@ -33,6 +35,8 @@ internal sealed class SpousesPanel : StackPanel
     private readonly TextBox percentBox = new TextBox { PlaceholderText = "Spouses from a dynasty (%)", Width = 70 };
     private readonly ComboBox sourceBox = new ComboBox { Width = 250, ItemsSource = SourceWords };
     private readonly CheckBox marryBox = new CheckBox { Content = "Marry unmarried people of the map first" };
+    private readonly CheckBox stayBox = new CheckBox { Content = "Children of a queen stay in her dynasty" };
+    private readonly Control stayLine;
     private readonly Control marryLine;
     private readonly StackPanel chosenPart = new StackPanel { Spacing = 6 };
     private readonly TextBlock chosenText = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -54,16 +58,21 @@ internal sealed class SpousesPanel : StackPanel
         marryLine = InfoButton.Beside(marryBox,
             "Someone never married, of another dynasty, of a fitting age and not a close relative. They stay as they are: only the marriage is added. When nobody fits, a new person is made.");
         Children.Add(LineageNumbersPanel.Line("Spouses from a dynasty (%)", percentBox,
-            "Of the husbands and wives made, how many belong to a dynasty. 0: none of them. 100: all. The children of a ruler, or of the head of a house, always stay in their dynasty."));
+            "Of the husbands and wives made, how many belong to a dynasty. 0: none of them. 100: all."));
         Children.Add(LineageNumbersPanel.Line("Which dynasties", sourceBox,
             "Any: those that have somebody alive that year, on the map or made here, and now and then a new one; the same few houses come back. A dynasty of the map gets a new member whose parents are not known."));
         Children.Add(chosenPart);
         Children.Add(marryLine);
+        stayLine = InfoButton.Beside(stayBox,
+            "Not ticked: children follow the rule of their parents' dynasties, like everybody's. By the usual rule, the father's, the children of a ruling queen belong to her husband's dynasty, "
+            + "and it takes the throne after her. Ticked: the children of whoever rules, or heads a house, stay in that dynasty.");
+        Children.Add(stayLine);
 
         percentBox.Text = choices.Percent.ToString(CultureInfo.InvariantCulture);
         sourceBox.SelectedIndex = (int)choices.Source;
         chosen = new List<string>(choices.DynastyIds);
         marryBox.IsChecked = choices.MarryPeopleOfTheMap;
+        stayBox.IsChecked = choices.ChildrenStayWithHeads;
         sourceBox.SelectionChanged += (sender, e) => Follow();
         Follow();
     }
@@ -76,6 +85,19 @@ internal sealed class SpousesPanel : StackPanel
     public void OfferPeopleOfTheMap(bool shown)
     {
         marryLine.IsVisible = shown;
+    }
+
+    /// <summary>Shows or hides the box about the children of a queen: it only matters where somebody rules, or heads a house.</summary>
+    /// <param name="shown">True to show it.</param>
+    public void OfferChildrenOfQueens(bool shown)
+    {
+        stayLine.IsVisible = shown;
+    }
+
+    /// <summary>The box about the children of a queen (for tests).</summary>
+    internal CheckBox StayBox
+    {
+        get { return stayBox; }
     }
 
     /// <summary>Reads the choices.</summary>
@@ -96,6 +118,7 @@ internal sealed class SpousesPanel : StackPanel
             Source = (SpouseSource)Math.Max(0, sourceBox.SelectedIndex),
             DynastyIds = new List<string>(chosen),
             MarryPeopleOfTheMap = marryBox.IsChecked == true,
+            ChildrenStayWithHeads = stayBox.IsChecked == true,
         };
     }
 

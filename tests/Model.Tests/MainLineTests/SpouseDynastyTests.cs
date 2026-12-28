@@ -3,8 +3,10 @@
 // WHAT: husbands and wives who belong to a dynasty (the project owner's wish): around the rulers
 // of a throne, in houses, around chosen people, among descendants and in new families.
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
 using Worldbuilder.Model.Generators;
 using Worldbuilder.Model.HouseTrees;
@@ -90,19 +92,45 @@ public sealed class SpouseDynastyTests
     }
 
     [Fact]
-    public void The_children_of_a_ruling_queen_stay_in_her_dynasty()
+    public void The_children_of_a_ruling_queen_follow_the_rule_unless_asked_otherwise()
+    {
+        Assert.True(ChildrenOfQueens(false, (book, child) => child.FatherId == null || child.LineageId == book.Find(child.FatherId)!.LineageId) > 0);
+        Assert.True(ChildrenOfQueens(true, (book, child) => child.LineageId == book.Find(child.MotherId)!.LineageId) > 0);
+    }
+
+    // Checks the children of the queen of 1090 for many seeds; gives how many there were.
+    private static int ChildrenOfQueens(bool stay, Func<CharacterBook, Character, bool> isRight)
     {
         int children = 0;
         for (int seed = 1; seed <= 15; seed++)
         {
-            ThroneHistory history = Throne(CharacterBook.Empty, Always(SpouseSource.NewDynasties), seed);
+            ThroneHistory history = Throne(CharacterBook.Empty, Always(SpouseSource.NewDynasties) with { ChildrenStayWithHeads = stay }, seed);
             Character queen = history.Preview.Find(history.Spans.Single(span => span.Rules && span.From == 1090).PersonId)!;
             if (history.Outcomes[0].Worked)
             {
                 List<Character> hers = history.Preview.ChildrenOf(queen.Id, false).ToList();
                 children += hers.Count;
-                Assert.All(hers, child => Assert.Equal(queen.LineageId, child.LineageId));
+                Assert.All(hers, child => Assert.True(isRight(history.Preview, child)));
             }
+        }
+
+        return children;
+    }
+
+    [Fact]
+    public void A_queen_whose_dynasty_follows_the_higher_rank_gives_it_to_the_children_of_her_reign()
+    {
+        Lineage own = new Lineage("ln-q", "Isle", new MapColour(170, 70, 60)) { Rule = LineageRule.HigherRanked };
+        Character queen = new Character("ch-q", "Maud") { Sex = Sex.Female, Birth = new CharacterDate(1000, ""), Death = new CharacterDate(1060, ""), LineageId = own.Id };
+        CharacterBook map = CharacterBook.Empty.WithLineage(own).WithAdded(queen);
+        int children = 0;
+        for (int seed = 1; seed <= 10; seed++)
+        {
+            ThronePlan plan = new ThronePlan("fn-k", 1017, 1100) { NewOffice = new StateFunction("fn-k", "st-a", "King"), First = FirstRuler.PersonOfMap, FirstPersonId = queen.Id };
+            ThroneHistory history = ThroneMaker.Make(new ThroneRequest(map, plan, HistoryRules.Settings(Always(SpouseSource.NewDynasties)), seed), TestContext.Current.CancellationToken);
+            List<Character> hers = history.Preview.ChildrenOf(queen.Id, false);
+            children += hers.Count;
+            Assert.All(hers, child => Assert.Equal(own.Id, child.LineageId));
         }
 
         Assert.True(children > 0);
