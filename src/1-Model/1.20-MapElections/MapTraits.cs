@@ -62,9 +62,19 @@ public static class MapTraits
             return false;
         }
 
-        // A group family can give one trait for each of its levels.
+        // A group family can give one trait for each of its levels, and so can the states under a state.
         AttributeDefinition attribute = book.Find(source.AttributeId)!;
-        return source.LevelId == null ? source.Depth == 1 || trait.Name == source.Name
-            : new List<TraitValue>(trait.Values).Exists(value => attribute.FindGroup(value.Id)?.LevelId == source.LevelId);
+        if (source.UnderStateId != null)
+        {
+            int deepest = 0;
+            foreach (TraitValue value in trait.Values)
+            {
+                deepest = Math.Max(deepest, Substates.DepthOf(attribute, source.UnderStateId, value.Id));
+            }
+
+            return Math.Max(1, deepest) == source.Depth;
+        }
+
+        return source.LevelId == null || new List<TraitValue>(trait.Values).Exists(value => attribute.FindGroup(value.Id)?.LevelId == source.LevelId);
     }
 }

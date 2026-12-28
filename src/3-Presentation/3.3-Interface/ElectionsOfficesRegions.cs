@@ -73,7 +73,7 @@ internal sealed partial class ElectionsOffices
             }
             else
             {
-                ChangeLaw(electionId, "Change how seats are counted", now => now with { SeatsByTrait = trait < 0 ? null : traits[trait].Id });
+                ChangeLaw(electionId, "Change how seats are counted", now => WithNumbers(society, now with { SeatsByTrait = trait < 0 ? null : traits[trait].Id }));
             }
         };
         bool electors = law.System == VotingSystem.Electors;
@@ -81,7 +81,7 @@ internal sealed partial class ElectionsOffices
         if (society.FindTrait(law.SeatsByTrait) != null)
         {
             ComboBox sharing = new ComboBox { Name = "Sharing", ItemsSource = SharingNames, SelectedIndex = (int)law.Sharing, MinHeight = 28 };
-            sharing.SelectionChanged += (sender, e) => ChangeLaw(electionId, "Change sharing of seats", now => WithSharing(society, now, (SeatSharing)Math.Max(0, sharing.SelectedIndex)));
+            sharing.SelectionChanged += (sender, e) => ChangeLaw(electionId, "Change sharing of seats", now => WithNumbers(society, now with { Sharing = (SeatSharing)Math.Max(0, sharing.SelectedIndex) }));
             controls.Add(sharing);
         }
 
@@ -160,23 +160,23 @@ internal sealed partial class ElectionsOffices
         }
     }
 
-    // The numbers begin as they are now, more or less: by the starting shares of the people.
-    private static ElectionLaw WithSharing(Society society, ElectionLaw law, SeatSharing sharing)
+    // Numbers to write by hand begin with likely ones (the starting shares of the people), also for another trait.
+    private static ElectionLaw WithNumbers(Society society, ElectionLaw law)
     {
         Trait? trait = society.FindTrait(law.SeatsByTrait);
-        if (sharing != SeatSharing.Chosen || trait == null || new List<TraitValue>(trait.Values).Exists(value => law.SeatsOf.Of(value.Id) > 0))
+        if (law.Sharing != SeatSharing.Chosen || trait == null || new List<TraitValue>(trait.Values).Exists(value => law.SeatsOf.Of(value.Id) > 0))
         {
-            return law with { Sharing = sharing };
+            return law;
         }
 
         NumberTable seats = law.SeatsOf;
-        int[] numbers = UsualNumbers.For(society, trait, law);
+        int[] numbers = UsualNumbers.For(society, trait, law with { Sharing = SeatSharing.ByPeople });
         for (int i = 0; i < numbers.Length; i++)
         {
             seats = seats.With(trait.Values[i].Id, numbers[i]);
         }
 
-        return law with { Sharing = sharing, SeatsOf = seats };
+        return law with { SeatsOf = seats };
     }
 
     // Systems with regions need some: the substates when there are any, else the trait used before.
@@ -203,7 +203,7 @@ internal sealed partial class ElectionsOffices
             }
 
             there ??= new List<Trait>(society.Traits).Find(trait => trait.Change == TraitChange.Never && trait.Values.Count > 1);
-            ChangeLaw(electionId, "Change voting system", now => WithRegions(now, system, seats) with { SeatsByTrait = there?.Id });
+            ChangeLaw(electionId, "Change voting system", now => WithNumbers(society, WithRegions(now, system, seats) with { SeatsByTrait = there?.Id }));
             return;
         }
 
@@ -228,7 +228,7 @@ internal sealed partial class ElectionsOffices
             OfficeElection election = with.FindElection(electionId)!;
             ElectionLaw law = election.Laws[Math.Min(index, election.Laws.Count - 1)];
             ElectionLaw changed = (also == null ? law : also(law)) with { SeatsByTrait = with.Traits[^1].Id };
-            return SocietyEditing.WithElection(with, SocietyEditing.WithLaw(election, law, changed));
+            return SocietyEditing.WithElection(with, SocietyEditing.WithLaw(election, law, WithNumbers(with, changed)));
         });
     }
 }

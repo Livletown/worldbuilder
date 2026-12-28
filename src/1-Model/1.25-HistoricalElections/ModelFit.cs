@@ -96,13 +96,19 @@ public static class ModelFit
         foreach (Trait trait in society.Traits)
         {
             TraitFit fit = new TraitFit(FitKind.Own, trait.Id, null, trait.Name);
-            if (need.Trait.Role == TraitRole.Age)
+            bool isAge = trait.Change == TraitChange.Ages;
+            if (isAge != (need.Trait.Role == TraitRole.Age) || trait.Values.Count == 0)
             {
-                (trait.Change == TraitChange.Ages ? good : new List<TraitFit>()).Add(fit);
+                continue;
             }
-            else if (trait.Change != TraitChange.Ages && trait.Values.Count > 0)
+
+            if (isAge || IsGood(need, trait, book))
             {
-                (IsGood(need, trait, book) ? good : others).Add(fit);
+                good.Add(fit);
+            }
+            else if (!need.ForVoters || HasSome(trait, need.Trait))
+            {
+                others.Add(fit);  // without one name in common, the condition would mean nothing: everybody would vote
             }
         }
 
@@ -114,13 +120,27 @@ public static class ModelFit
         bool isOnlyForLikings = !need.ForSeats && !need.ForVoters;
         bool isLeftOutFirst = isOnlyForLikings && (!isNew || (need.Trait.Role == TraitRole.Region && society.StateId != null));
         List<TraitFit> answers = new List<TraitFit>(good);
-        answers.AddRange(isLeftOutFirst ? new[] { leftOut, added } : new[] { added });
+        if (isLeftOutFirst)
+        {
+            answers.Add(leftOut);
+        }
+
+        bool hasAges = need.Trait.Role == TraitRole.Age && good.Count > 0;
+        if (!hasAges)
+        {
+            answers.Add(added);  // a country has one trait of ages at most
+        }
+
         if (!isOnlyForLikings)
         {
             answers.AddRange(others);  // the user may know that "Blood" are the estates of their country
         }
 
-        answers.AddRange(isLeftOutFirst ? Array.Empty<TraitFit>() : new[] { leftOut });
+        if (!isLeftOutFirst)
+        {
+            answers.Add(leftOut);
+        }
+
         return answers;
     }
 
@@ -133,13 +153,28 @@ public static class ModelFit
         return new List<string>(names).TrueForAll(name => ValueNamed(trait, name) != null);
     }
 
-    /// <summary>A value of a trait by its name, whatever its capitals.</summary>
+    /// <summary>A value of a trait by its name, whatever its capitals; "Male" and "Men" are the same.</summary>
     /// <param name="trait">The trait.</param>
     /// <param name="name">The name.</param>
     /// <returns>The value, or null.</returns>
     internal static TraitValue? ValueNamed(Trait trait, string name)
     {
-        return new List<TraitValue>(trait.Values).Find(value => string.Equals(value.Name, name, StringComparison.OrdinalIgnoreCase));
+        return new List<TraitValue>(trait.Values).Find(value => string.Equals(UsualWord(value.Name), UsualWord(name), StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string UsualWord(string name)
+    {
+        return name.ToUpperInvariant() switch
+        {
+            "MALE" or "MALES" or "MAN" => ModelParts.Men,
+            "FEMALE" or "FEMALES" or "WOMAN" => ModelParts.Women,
+            _ => name,
+        };
+    }
+
+    private static bool HasSome(Trait trait, ModelTrait model)
+    {
+        return new List<ModelValue>(model.Values).Exists(value => ValueNamed(trait, value.Name) != null);
     }
 
     private static bool IsLikedFor(HistoricalModel model, ModelTrait trait)

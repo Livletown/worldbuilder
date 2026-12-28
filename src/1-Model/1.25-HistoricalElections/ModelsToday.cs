@@ -101,10 +101,10 @@ internal static class ModelsToday
 
     private static HistoricalModel India()
     {
-        return new HistoricalModel("india", "India", HistoricalEra.Today, HistoricalPlace.Asia, 2000, "since 1952")
+        return new HistoricalModel("india", "India", HistoricalEra.Today, HistoricalPlace.Asia, 2000, "since 1989")
         {
             Summary = "The largest elections in the world: 543 districts, one round, weeks of voting. Regional parties are strong. A third of the upper house, the Rajya Sabha, is renewed every two years by the parliaments of the states.",
-            Simplified = "Six regions stand for the states and territories, and all adults elect the Rajya Sabha here, in proportion in each region.",
+            Simplified = "Since 1989 people vote from 18 on, before from 21. Six regions stand for the states and territories, and all adults elect the Rajya Sabha here, in proportion in each region.",
             ReadMore = Page("Lok_Sabha"),
             People = 1_400_000_000, Turnout = 66, Swings = 4, Institutes = 2,
             Traits = new[]

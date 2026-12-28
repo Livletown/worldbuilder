@@ -38,21 +38,29 @@ public sealed partial class ElectionsWindow
     // Puts the country with the offices of a model, and those that its state did not have, in one undo step; then shows them.
     private void UseModel(Society made, List<string> electionIds)
     {
-        bool isNew = desk.Editor.Societies.Find(made.Id) == null;
+        Society? before = desk.Editor.Societies.Find(made.Id);
+        bool isNew = before == null;
         string name = isNew ? "Add country" : "Add historical elections";
         if (isNew)
         {
             made = made with { Name = ElectionsPeople.FreeName(made.Name, new List<Society>(desk.Editor.Societies.Societies).ConvertAll(one => one.Name)) };
         }
 
+        // An election the user already had without an office stays without one: its years before the new law must not change.
+        List<string> newIds = electionIds.FindAll(id => before?.FindElection(id) == null);
+        CommandResult result = desk.Editor.Execute(new CreateOfficesCommand(name, made, newIds));
+        desk.Say(result.WasDone ? name + ": " + made.Name + ". Ctrl+Z takes it back." : result.RefusalReason ?? "");
+        if (!result.WasDone)
+        {
+            return;  // the choices stay on the screen
+        }
+
         asking = false;
         models = null;
-        CommandResult result = desk.Editor.Execute(new CreateOfficesCommand(name, made, electionIds));
-        desk.Say(result.WasDone ? name + ": " + made.Name + ". Ctrl+Z takes it back." : result.RefusalReason ?? "");
         desk.Open(made.Id);
         ShowCountry();
         ShowPage(offices);
-        if (result.WasDone && electionIds.Count > 0)
+        if (electionIds.Count > 0)
         {
             offices.Open(electionIds[0]);
             results.Look(electionIds[0]);

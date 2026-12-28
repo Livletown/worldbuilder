@@ -31,13 +31,13 @@ internal sealed class RegionSeats
     /// <summary>True when the law names a trait whose values are regions.</summary>
     public bool HasRegions
     {
-        get { return society.FindTrait(law.SeatsByTrait) != null; }
+        get { return society.FindTrait(law.SeatsByTrait) is Trait trait && trait.Values.Count > 0; }
     }
 
     /// <summary>How many electors the regions have together.</summary>
     public int Electors
     {
-        get { return law.Sharing == SeatSharing.Chosen && HasRegions ? ChosenSum() : Math.Max(1, law.ElectorCount); }
+        get { return law.Sharing == SeatSharing.Chosen && HasRegions ? ChosenSum() : Math.Clamp(law.ElectorCount, 1, ElectionLaw.MostSeats); }
     }
 
     private int ChosenSum()
@@ -57,6 +57,7 @@ internal sealed class RegionSeats
     public int[] Of(int seats)
     {
         double[] weights = new double[ballot.PeopleOfRegion.Length];
+        double[] people = new double[weights.Length];
         int voting = 0;
         for (int region = 0; region < weights.Length; region++)
         {
@@ -66,18 +67,31 @@ internal sealed class RegionSeats
                 voted += votes;
             }
 
-            voting += voted > 0 ? 1 : 0;
-            weights[region] = law.Sharing switch
+            if (voted > 0)  // no seat for a region where nobody voted: it would stay empty
             {
-                _ when voted == 0 => 0,  // no seat for a region where nobody voted: it would stay empty
-                SeatSharing.ByPeople => ballot.PeopleOfRegion[region],
-                SeatSharing.ByVoters => ballot.CanVoteInRegion[region],
-                SeatSharing.Chosen when HasRegions => Math.Max(0, law.SeatsOf.Of(society.FindTrait(law.SeatsByTrait)!.Values[region].Id)),
-                _ => 1,
-            };
+                voting++;
+                weights[region] = WeightOf(region);
+                people[region] = ballot.PeopleOfRegion[region];
+            }
+        }
+
+        if (Array.TrueForAll(weights, weight => weight <= 0))
+        {
+            weights = people;  // every number chosen is 0: an assembly without members would help nobody
         }
 
         return WithSomeForEach(weights, seats, voting);
+    }
+
+    private double WeightOf(int region)
+    {
+        return law.Sharing switch
+        {
+            SeatSharing.ByPeople => ballot.PeopleOfRegion[region],
+            SeatSharing.ByVoters => ballot.CanVoteInRegion[region],
+            SeatSharing.Chosen when HasRegions => Math.Max(0, law.SeatsOf.Of(society.FindTrait(law.SeatsByTrait)!.Values[region].Id)),
+            _ => 1,
+        };
     }
 
     // Some seats for each region at first (never more than there are), then the others in proportion.

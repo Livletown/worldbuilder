@@ -82,7 +82,8 @@ public sealed class HistoricalModelsWindowTests
         Assert.Equal(before.Parties.Select(party => party.Id), after.Parties.Select(party => party.Id));
         Assert.Equal(new double?[] { null, 1949 }, after.Elections[0].Laws.Select(law => law.From));
         Assert.Equal(before.Elections[1], after.Elections[1]);
-        Assert.Null(after.Elections[1].OfficeId);  // an election that is not of the model does not get an office by the way
+        Assert.Null(after.Elections[0].OfficeId);  // no office is made for it: the office would give its seats to the years before too
+        Assert.Equal(before.Elections[0].Laws[0].Seats, after.Elections[0].Laws[0].Seats);
         editor.Undo();
         Assert.Single(editor.Societies.Societies[0].Elections[0].Laws);
         window.Close();
@@ -114,6 +115,34 @@ public sealed class HistoricalModelsWindowTests
         window.Session!.Editor.Undo();
         Dispatcher.UIThread.RunJobs();
         Assert.DoesNotContain("Senate, 16 seats (your office)", Find<ComboBox>(elections, "Becomes:Generals").Items);
+        window.Close();
+    }
+
+    /// <summary>One office first, then the others: the substates come with the office that needs them, and a change of the map takes nothing back.</summary>
+    [AvaloniaFact]
+    public void Offices_ticked_later_get_what_they_need()
+    {
+        (MainWindow window, ElectionsWindow elections) = Open();
+        Press(elections, "Start:models");
+        ElectionsWikiPictures.Choose(elections, "ModelPlace", NewInValmere);
+        TreeView tree = elections.Models!.Tree;
+        TreeViewItem country = tree.Items.OfType<TreeViewItem>().SelectMany(group => group.Items.OfType<TreeViewItem>()).First(item => item.Name == "Model:usa-today");
+        tree.SelectedItem = country.Items.OfType<TreeViewItem>().Single(item => item.Header as string == "House of Representatives");
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("your office", (string)Find<ComboBox>(elections, "Becomes:House of Representatives").SelectedItem!, StringComparison.Ordinal);
+        Tick(elections, "ModelOffice:President", true);
+        Assert.StartsWith("1 seat, electors", LawOf(elections, "President"), StringComparison.Ordinal);
+        Assert.Contains("Substates: ", LawOf(elections, "President"), StringComparison.Ordinal);
+
+        Choose(elections, "Fit:Origin", "do without");
+        MapEditor editor = window.Session!.Editor;
+        editor.Execute(new PutSocietyCommand("Add country", ReadySocieties.Make(0, "Elsewhere", 1900, 1950, 7)));
+        editor.Undo();
+        elections.Models!.FollowMap();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("do without", Find<ComboBox>(elections, "Fit:Origin").SelectedItem);
+        Assert.True(Find<CheckBox>(elections, "ModelOffice:President").IsChecked);
+        Assert.False(Find<CheckBox>(elections, "ModelOffice:Senate").IsChecked);
         window.Close();
     }
 

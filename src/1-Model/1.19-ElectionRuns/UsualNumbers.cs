@@ -28,9 +28,15 @@ public static class UsualNumbers
             return Array.Empty<int>();
         }
 
-        int all = law.System == VotingSystem.Electors ? Math.Max(1, law.ElectorCount) : law.Seats;
+        int all = law.System == VotingSystem.Electors ? Math.Clamp(law.ElectorCount, 1, ElectionLaw.MostSeats) : law.Seats;
         int place = new List<Trait>(society.Traits).FindIndex(one => one.Id == trait.Id);
-        double[] people = law.Sharing == SeatSharing.Same ? Array.ConvertAll(new double[trait.Values.Count], _ => 1.0) : ElectionRun.SharesAtStart(society)[place];
+        double[] people = ElectionRun.SharesAtStart(society)[place];
+        if (law.Sharing == SeatSharing.Same)
+        {
+            people = new double[trait.Values.Count];
+            Array.Fill(people, 1.0);
+        }
+
         int each = Math.Clamp(law.SeatsForEach, 0, all / trait.Values.Count);
         return Array.ConvertAll(SeatShares.ForRegions(people, all - (each * trait.Values.Count)), seats => seats + each);
     }

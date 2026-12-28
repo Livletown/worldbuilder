@@ -94,7 +94,7 @@ internal sealed class HistoricalModelsForm : UserControl
         placeBox.ItemsSource = places.ConvertAll(place => place.Words);
         placeBox.SelectedIndex = Math.Max(0, same);
         filling = false;
-        ShowSelected();
+        ShowSelected(same >= 0);
     }
 
     // The country open comes first, then the others, then the states that have none (the largest first), then a new one.
@@ -207,13 +207,13 @@ internal sealed class HistoricalModelsForm : UserControl
         return text;
     }
 
-    private void ShowSelected()
+    private void ShowSelected(bool keep = false)
     {
         if (filling || placeBox.SelectedIndex < 0 || tree.SelectedItem is not TreeViewItem { Tag: ModelEntry entry })
         {
             return;
         }
 
-        card.Show(entry, places[placeBox.SelectedIndex]);
+        card.Show(entry, places[placeBox.SelectedIndex], keep);
     }
 }

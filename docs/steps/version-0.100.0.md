@@ -29,7 +29,15 @@ states and the substates of the map.
 - Electors: a tie between parties is broken by the votes, not by the House of Representatives.
 - Adding a trait changes the luck of a country, so its history may change from the start.
 
+## Review
+A separate review found 27 points. Fixed: an office ticked later did not get the substates it needs; a new law for an
+election without an office changed the seats of the years before; seats chosen by hand gave an empty assembly when the
+trait changed; a second trait of ages stopped the simulation; a level of substates that told nobody apart hid the next
+ones; a condition to vote vanished when the trait had other names; choices were lost when the map changed; ten details
+of history (Rome, Prussia, the German Empire, Austria, Japan, the Third Republic...).
+
 ## What is not done
+- With more than 100 substates and land held directly by the state, the smallest substates count with that land.
 - Votes in several stages, veto, weighted votes and reigns until death are simplified, and each model says it.
 - Not tried on a Mac (`docs/mac-later.md`).
 

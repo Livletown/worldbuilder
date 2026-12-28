@@ -48,10 +48,10 @@ internal static class ModelsAncient
     private static HistoricalModel Rome()
     {
         ModelCondition[] citizens = { Only(TraitRole.Status, Citizens), Only(TraitRole.Sex, Men) };
-        return new HistoricalModel("rome", "Roman Republic", HistoricalEra.Ancient, HistoricalPlace.Europe, -200, "509 to 27 BC")
+        return new HistoricalModel("rome", "Roman Republic", HistoricalEra.Ancient, HistoricalPlace.Europe, -300, "509 to 27 BC")
         {
             Summary = "The people voted by centuries, sorted by wealth. The knights and the first class held 98 of the 193 centuries: when they agreed, the consul was elected before the poor had voted.",
-            Simplified = "Two consuls were elected each year; here, one. The tribunes are elected by the common people together, not by 35 tribes. The centuries are those told by Livy.",
+            Simplified = "Two consuls were elected each year; here, one. The tribunes are elected by the common people together, not by 35 tribes. The centuries are those told by Livy and Dionysius, until about 241 BC: later the first class had ten fewer.",
             ReadMore = Page("Centuriate_assembly"),
             People = 1_000_000, Turnout = 20, Swings = 4,
             Traits = new[]

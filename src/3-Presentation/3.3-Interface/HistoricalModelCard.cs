@@ -68,17 +68,24 @@ internal sealed partial class HistoricalModelCard : UserControl
     /// <summary>Shows a model.</summary>
     /// <param name="entry">The model, and its offices to tick at first.</param>
     /// <param name="forPlace">For whom it is.</param>
-    public void Show(ModelEntry entry, ModelPlace forPlace)
+    /// <param name="keep">True when only the map has changed: what the user chose for the same model stays, where it still exists.</param>
+    public void Show(ModelEntry entry, ModelPlace forPlace, bool keep = false)
     {
+        KeptChoices? kept = keep && Model == entry.Model && country != null ? Choices() : null;
         Model = null;  // nothing is worked out while the card is filled
         place = forPlace;
-        partiesTick.IsChecked = IsNewCountry;
+        partiesTick.IsChecked = kept == null ? IsNewCountry : kept.WithParties;
         Model = entry.Model;
         from = UsualCountry.Start(desk.Editor);
         MakeCountry();
         MakeRows(entry);
+        if (kept != null)
+        {
+            TakeBack(kept);  // before Fill, which writes the year
+        }
+
         Fill(entry.Model);
-        scroll.Offset = default;
+        scroll.Offset = kept == null ? default : scroll.Offset;
         RefreshChoices();
     }
 
@@ -219,6 +226,7 @@ internal sealed partial class HistoricalModelCard : UserControl
         Society? result = Result();
         use.IsEnabled = result != null;
         bool changesOld = false;
+        // ModelUse.Apply puts the new elections after those of the country, in the order of the offices taken.
         int next = result == null ? 0 : result.Elections.Count - Taken().FindAll(one => one.Target.ElectionId == null).Count;
         foreach (OfficeRow row in rows)
         {

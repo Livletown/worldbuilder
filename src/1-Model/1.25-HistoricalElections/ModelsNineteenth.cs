@@ -62,7 +62,7 @@ internal static class ModelsNineteenth
     {
         return new HistoricalModel("switzerland", "Switzerland, 1848", HistoricalEra.Nineteenth, HistoricalPlace.Europe, 1848, "1848 to 1919")
         {
-            Summary = "After a short civil war, the cantons became one country with two chambers: one that follows the number of people, one where each canton has two seats, however small it is.",
+            Summary = "After a short civil war, the cantons became one country with two chambers: one that follows the number of people, one where each canton has two seats, however small it is (one for a half-canton).",
             Simplified = "Twelve cantons stand for the twenty-five. Each canton chose its two councillors as it liked, often in its parliament; here, by all men.",
             ReadMore = Page("Council_of_States_(Switzerland)"),
             People = 2_400_000, Turnout = 55, Swings = 2,
@@ -90,7 +90,7 @@ internal static class ModelsNineteenth
         return new HistoricalModel("prussia", "Prussia, three classes", HistoricalEra.Nineteenth, HistoricalPlace.Europe, 1898, "1849 to 1918")
         {
             Summary = "All men voted, but not equally. The taxpayers were ranked until each third of the taxes was reached: 3 men in 100 filled the first class, 85 the third, and each class chose as many electors.",
-            Simplified = "The electors then chose the deputies, by district and in public: here, each class elects a third of the seats itself.",
+            Simplified = "The Landtag sat three years at first, five from 1888 on. The electors then chose the deputies, by district and in public: here, each class elects a third of the seats itself.",
             ReadMore = Page("Prussian_three-class_franchise"),
             People = 34_000_000, Turnout = 30, Swings = 2,
             Traits = new[] { Trait(TraitRole.Wealth, "Tax class", ("First class", 3.3), ("Second class", 11.4), ("Third class", 85.3)), Trait(TraitRole.Religion, "Religion", ("Protestants", 63), ("Catholics", 37)), Sexes(), Ages(24, 60) },
@@ -108,10 +108,10 @@ internal static class ModelsNineteenth
 
     private static HistoricalModel GermanEmpire()
     {
-        return new HistoricalModel("germany-1871", "German Empire", HistoricalEra.Nineteenth, HistoricalPlace.Europe, 1890, "1871 to 1918")
+        return new HistoricalModel("germany-1871", "German Empire", HistoricalEra.Nineteenth, HistoricalPlace.Europe, 1893, "1871 to 1918")
         {
             Summary = "All men over 25 voted, in secret, in 397 districts with a second round. The Reichstag voted the laws and the money, but the chancellor answered to the emperor alone.",
-            Simplified = "The districts were never redrawn, so the growing cities had too few seats: here, all are the same size.",
+            Simplified = "It sat three years until about 1890, five afterwards. The districts were never redrawn, so the growing cities had too few seats: here, all are the same size.",
             ReadMore = Page("Reichstag_(German_Empire)"),
             People = 49_000_000, Turnout = 72, Swings = 3,
             Traits = new[] { Trait(TraitRole.Wealth, "Work", ("Workers", 45), ("Farmers", 35), ("Middle class", 20)), Trait(TraitRole.Religion, "Religion", ("Protestants", 63), ("Catholics", 37)), Sexes(), Ages(25, 60) },
@@ -126,10 +126,10 @@ internal static class ModelsNineteenth
 
     private static HistoricalModel Austria()
     {
-        return new HistoricalModel("austria", "Austria, curiae", HistoricalEra.Nineteenth, HistoricalPlace.Europe, 1873, "1873 to 1907")
+        return new HistoricalModel("austria", "Austria, curiae", HistoricalEra.Nineteenth, HistoricalPlace.Europe, 1873, "1873 to 1896")
         {
             Summary = "Voters were sorted into four curiae: great landowners, chambers of commerce, towns, country. A few thousand landowners had 85 of the 353 seats, and the villages, with most of the people, 129.",
-            Simplified = "In the first curia, some women with land could vote; here, men only. The country voted in two stages.",
+            Simplified = "A fifth curia, for all men over 24, was added in 1896. In the first curia, some women with land could vote; here, men only. The country voted in two stages.",
             ReadMore = Page("Imperial_Council_(Austria)"),
             People = 20_000_000, Turnout = 55, Swings = 3,
             Traits = new[] { Trait(TraitRole.Estate, "Curia", ("Great landowners", 1), ("Chambers of commerce", 1), ("Towns", 7), ("Country", 30), ("No curia", 61)), Sexes(), Ages(24, 60) },
@@ -150,10 +150,10 @@ internal static class ModelsNineteenth
 
     private static HistoricalModel ThirdRepublic()
     {
-        return new HistoricalModel("france-1884", "France, Third Republic", HistoricalEra.Nineteenth, HistoricalPlace.Europe, 1885, "1875 to 1940")
+        return new HistoricalModel("france-1884", "France, Third Republic", HistoricalEra.Nineteenth, HistoricalPlace.Europe, 1889, "1875 to 1940")
         {
             Summary = "The deputies were elected by all men for four years. The 300 senators sat nine years, a third of them renewed every three, and were chosen by elected councillors, most of them from villages.",
-            Simplified = "The councillors who chose the Senate stand here for 1 man in 50. Governments fell about once a year without a new election, which the simulator does not show.",
+            Simplified = "In 1885, and from 1919 to 1927, the deputies were elected by lists. At first, 75 senators sat for life. The councillors who chose the Senate stand here for 1 man in 50. Governments fell about once a year without a new election, which the simulator does not show.",
             ReadMore = Page("Senate_(French_Third_Republic)"),
             People = 38_000_000, Turnout = 75, Swings = 3,
             Traits = new[] { Trait(TraitRole.Status, "Function", ("Councillors", 2), ("Others", 98)), Trait(TraitRole.Religion, "Religion", ("Goes to church", 50), ("Seldom goes", 50)), Trait(TraitRole.Region, "Place", ("Villages", 65), ("Towns", 35)), Sexes(), Ages(21, 60) },
@@ -174,7 +174,7 @@ internal static class ModelsNineteenth
     {
         return new HistoricalModel("japan", "Empire of Japan", HistoricalEra.Nineteenth, HistoricalPlace.Asia, 1890, "1890 to 1900")
         {
-            Summary = "The first parliament of Asia elected under a constitution. Men over 25 who paid 15 yen of taxes chose 300 members: 1 person in 100 could vote, most of them landowners.",
+            Summary = "The first parliament of Asia that its voters elected directly. Men over 25 who paid 15 yen of taxes chose 300 members: 1 person in 100 could vote, most of them landowners.",
             Simplified = "43 districts had two seats; here, all have one. The House of Peers was not elected by the people and is left out.",
             ReadMore = Page("1890_Japanese_general_election"),
             People = 40_000_000, Turnout = 90, Swings = 4,

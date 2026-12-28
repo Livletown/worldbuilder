@@ -51,7 +51,7 @@ internal static class AmericanStates
         return new HistoricalModel("usa-1852", "United States, 1852", HistoricalEra.Nineteenth, HistoricalPlace.Americas, 1852, "around 1850")
         {
             Summary = "White men elected the president state by state. The enslaved, 14 people in 100, had no vote, yet three fifths of them were counted when each state received its electors, which strengthened the South.",
-            Simplified = "A few northern states let free Black men vote; here, none. The senators were chosen by the parliament of each state; here, by its voters. The enslaved are spread over all the states, while they lived in the South.",
+            Simplified = "A few northern states let free Black men vote; here, none. The senators were chosen by the parliament of each state, and so were the electors of South Carolina; here, by the voters. The enslaved are spread over all the states, while they lived in the South.",
             ReadMore = Page("1852_United_States_presidential_election"),
             People = 23_200_000, Turnout = 70, Swings = 2,
             Traits = new[] { States(In1852), Trait(TraitRole.Status, "Status", ("White", 84.3), ("Free Black", 1.9), ("Enslaved", 13.8)), Sexes(), Ages(21, 60) },

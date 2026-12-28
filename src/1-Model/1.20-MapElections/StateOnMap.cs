@@ -164,7 +164,29 @@ public static class StateOnMap
             starts = starts.With(key, starts.Of(key) + people[i]);
         }
 
-        return trait with { Starts = InPercent(starts, trait) };
+        return trait with { Starts = InPercent(first == null ? starts : WithEveryRow(starts, trait, first), trait) };
+    }
+
+    // People of the first trait who have no province now (a religion that lost its last one) are spread as everybody is.
+    private static NumberTable WithEveryRow(NumberTable starts, Trait trait, Trait first)
+    {
+        NumberTable all = starts;
+        foreach (TraitValue given in first.Values)
+        {
+            bool isEmpty = new List<TraitValue>(trait.Values).TrueForAll(value => starts.Of(NumberTable.Key(given.Id, value.Id)) <= 0);
+            foreach (TraitValue value in trait.Values)
+            {
+                double people = 0;
+                foreach (TraitValue one in first.Values)
+                {
+                    people += starts.Of(NumberTable.Key(one.Id, value.Id));
+                }
+
+                all = isEmpty ? all.With(NumberTable.Key(given.Id, value.Id), people) : all;
+            }
+        }
+
+        return all;
     }
 
     /// <summary>Which value of a trait taken from the map the people of a province have.</summary>

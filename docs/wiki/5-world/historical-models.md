@@ -27,7 +27,7 @@ The box above the tree finds a word: a country, a party, an office.
 
 1. At the top, choose for whom: a country you have, a state of the map, or a new country.
 2. **What is elected**: tick the offices you want, and say what each becomes. An office that your state has and that nobody elects comes first.
-3. **How it fits**: what the model needs, and what answers it. Your own traits and the substates of the map come first. What your country does not have is added, with rough shares.
+3. **How it fits**: what the model needs, and what answers it. Your own traits and the substates of the map come first. A trait that says who votes must have the same names, such as Nobles. What your country does not have is added, with rough shares.
 4. **Parties**: tick to take the parties of the time too.
 5. **Make the country**, or **Add to** your country.
 

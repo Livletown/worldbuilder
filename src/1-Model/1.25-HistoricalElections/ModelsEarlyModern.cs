@@ -24,7 +24,7 @@ internal static class ModelsEarlyModern
         ModelCondition[] nobles = { Only(TraitRole.Estate, "Nobles"), Only(TraitRole.Sex, Men) };
         return new HistoricalModel("poland", "Poland-Lithuania", HistoricalEra.EarlyModern, HistoricalPlace.Europe, 1573, "1573 to 1791")
         {
-            Summary = "Every noble could come to a field near Warsaw and vote for the king, grouped by province: 40,000 to 50,000 did in 1573. The nobles of each province also sent envoys to the Sejm, every two years.",
+            Summary = "Every noble could come to a field near Warsaw and vote for the king, grouped by province: tens of thousands did in 1573, by some estimates. The nobles of each province also sent envoys to the Sejm, every two years.",
             Simplified = "A king reigned until his death: here, an election every 17 years, the usual time between two. In the Sejm, one envoy could later stop everything (the liberum veto): the simulator only counts seats.",
             ReadMore = Page("Royal_elections_in_Poland"),
             People = 8_000_000, Turnout = 25, Swings = 5,
@@ -95,7 +95,7 @@ internal static class ModelsEarlyModern
         return new HistoricalModel("france-1789", "France, Estates General", HistoricalEra.EarlyModern, HistoricalPlace.Europe, 1789, "1789")
         {
             Summary = "The king called the three orders, for the first time since 1614. The clergy and the nobles chose about 300 deputies each, and the Third Estate, 97 people in 100, about 600. The quarrel over voting by order or by head began the Revolution.",
-            Simplified = "They were called once: here, every 5 years. The Third Estate voted in two to four stages; here, in one. Some women of the Church and widows with land could be represented.",
+            Simplified = "They were called once: here, every 5 years. The numbers are those of the opening, in May: others came later. The Third Estate voted in two to four stages; here, in one. Some women of the Church and widows with land could be represented.",
             ReadMore = Page("Estates_General_of_1789"),
             People = 28_000_000, Turnout = 40, Swings = 6,
             Traits = new[]

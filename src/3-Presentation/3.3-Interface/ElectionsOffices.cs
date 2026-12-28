@@ -142,6 +142,6 @@ internal sealed partial class ElectionsOffices : ElectionsPage
     internal static string LawInWords(ElectionLaw law)
     {
         return (law.Seats == 1 ? "1 seat, " : law.Seats + " seats, ") + SystemNames[(int)law.System].ToLowerInvariant() + ", every " + (law.TermYears == 1 ? "year" : NumberField.Write(law.TermYears) + " years")
-            + (law.Parts > 1 && law.Seats > 1 ? ", " + PartNames[Math.Min(law.Parts, PartNames.Length) - 1] + " of them each time" : "");
+            + (law.Parts > 1 && law.Seats > 1 ? ", " + (law.Parts <= PartNames.Length ? PartNames[law.Parts - 1] : "1 of " + law.Parts) + " of them each time" : "");
     }
 }

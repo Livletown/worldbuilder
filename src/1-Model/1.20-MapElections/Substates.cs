@@ -40,8 +40,14 @@ public static class Substates
         }
 
         List<string> provinces = StateOnMap.ProvincesOf(book, stateId);
+        int deepest = 0;
+        foreach (string province in provinces)
+        {
+            deepest = Math.Max(deepest, DepthOf(attribute, stateId, book.ValueOf(attribute.Id, province)?.ChoiceId));
+        }
+
         int found = 1;
-        for (int depth = 1; depth <= attribute.States.Count; depth++)
+        for (int depth = 1; depth <= deepest; depth++)
         {
             HashSet<string> states = new HashSet<string>(StringComparer.Ordinal);
             foreach (string province in provinces)
@@ -51,7 +57,7 @@ public static class Substates
 
             if (states.Count <= found)
             {
-                break;  // nothing more is told apart at this depth, so nor will it be deeper
+                continue;  // nothing more is told apart at this depth: an empire of one kingdom, but of four duchies
             }
 
             found = states.Count;
@@ -90,6 +96,16 @@ public static class Substates
     internal static AttributeDefinition? AttributeOf(AttributeBook book, string stateId)
     {
         return new List<AttributeDefinition>(book.Attributes).Find(one => one.Kind == AttributeKind.States && one.FindState(stateId) != null);
+    }
+
+    /// <summary>How many levels under a state another one is.</summary>
+    /// <param name="attribute">The attribute that holds the states.</param>
+    /// <param name="stateId">The state at the top.</param>
+    /// <param name="ownState">The other state.</param>
+    /// <returns>0 for the state itself, 1 for a substate...; -1 when it is not under it.</returns>
+    internal static int DepthOf(AttributeDefinition attribute, string stateId, string? ownState)
+    {
+        return ownState == null ? -1 : attribute.UpperChain(ownState).FindIndex(state => state.Id == stateId);
     }
 
     /// <summary>The state a province counts for, some levels under a state.</summary>

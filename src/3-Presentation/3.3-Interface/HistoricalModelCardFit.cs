@@ -21,10 +21,11 @@ internal sealed partial class HistoricalModelCard
     private const int MostValuesNamed = 4;
 
     private readonly Control fitTitle = InfoButton.Beside(new TextBlock { Text = "How it fits", Classes = { "heading" } },
-        "What the model needs from the people, and what answers it. Your own traits and the substates of your map come first; what your country does not have is added to it, with rough shares.\n\n"
+        "What the model needs from the people, and what answers it. Your own traits and the substates of your map come first; what your country does not have is added to it, with rough shares. When a trait says who can vote, yours is taken only if its values have the same names.\n\n"
         + "\"Do without\" drops the condition: without an estate, for example, everybody of age votes.");
 
     private readonly StackPanel fitRows = new StackPanel { Spacing = 4 };
+    private readonly Dictionary<TraitRole, TraitFit> picked = new Dictionary<TraitRole, TraitFit>();  // by the user, in the lists
     private readonly Dictionary<TraitRole, TraitFit> chosen = new Dictionary<TraitRole, TraitFit>();
     private List<ModelNeed> needs = new List<ModelNeed>();
 
@@ -58,13 +59,14 @@ internal sealed partial class HistoricalModelCard
     {
         rows.Clear();
         chosen.Clear();
-        List<string> taken = new List<string>();
+        picked.Clear();
+        List<ModelOffice> ticked = new List<ModelOffice>(entry.Offices);
+        Dictionary<ModelOffice, int> firsts = FirstChoices(entry.Model, ticked);
         foreach (ModelOffice office in entry.Model.Offices)
         {
             List<OfficeTarget> targets = ModelOffices.Targets(office, country!, desk.Editor.Characters);
-            int first = ModelOffices.FirstChoice(office, targets, desk.Editor.Characters, taken);
-            taken.Add(targets[first].OfficeId ?? "");
-            CheckBox tick = new CheckBox { Name = "ModelOffice:" + office.Name, Content = office.Name, IsChecked = new List<ModelOffice>(entry.Offices).Contains(office), MinWidth = 180 };
+            int first = firsts[office];
+            CheckBox tick = new CheckBox { Name = "ModelOffice:" + office.Name, Content = office.Name, IsChecked = ticked.Contains(office), MinWidth = 180 };
             ComboBox becomes = new ComboBox { Name = "Becomes:" + office.Name, ItemsSource = targets.ConvertAll(TargetWords), SelectedIndex = first, MinHeight = 28, MaxWidth = 380 };
             TextBlock law = Small("");
             law.Margin = new Thickness(28, 0, 0, 4);
@@ -83,6 +85,23 @@ internal sealed partial class HistoricalModelCard
             becomes.SelectionChanged += (sender, e) => TakeTarget(row);
             rows.Add(row);
         }
+    }
+
+    // What each office becomes at first. Those that are ticked choose before the others among the offices of the state.
+    private Dictionary<ModelOffice, int> FirstChoices(HistoricalModel model, List<ModelOffice> ticked)
+    {
+        List<ModelOffice> order = new List<ModelOffice>(ticked);
+        order.AddRange(new List<ModelOffice>(model.Offices).FindAll(office => !ticked.Contains(office)));
+        Dictionary<ModelOffice, int> firsts = new Dictionary<ModelOffice, int>();
+        List<string> taken = new List<string>();
+        foreach (ModelOffice office in order)
+        {
+            List<OfficeTarget> targets = ModelOffices.Targets(office, country!, desk.Editor.Characters);
+            firsts[office] = ModelOffices.FirstChoice(office, targets, desk.Editor.Characters, taken);
+            taken.Add(targets[firsts[office]].OfficeId ?? "");
+        }
+
+        return firsts;
     }
 
     // Two offices of the model cannot become the same one: the other gives it up.
@@ -111,7 +130,7 @@ internal sealed partial class HistoricalModelCard
         return target.Name + seats + (target.ElectionId != null ? " (its law changes)" : " (your office)");
     }
 
-    // One line for each need, with the answers in a list; an answer already chosen stays while it is possible.
+    // One line for each need, with the answers in a list; what the user picked stays while it is possible.
     private void RefreshFits()
     {
         needs = Model == null || country == null ? new List<ModelNeed>() : ModelFit.Needs(Model, Taken().ConvertAll(one => one.Office), WithParties);
@@ -120,7 +139,8 @@ internal sealed partial class HistoricalModelCard
         {
             List<TraitFit> answers = ModelFit.Answers(need, country!, desk.Editor.Attributes, IsNewCountry);
             TraitRole role = need.Trait.Role;
-            int index = chosen.TryGetValue(role, out TraitFit? before) ? answers.IndexOf(before) : -1;
+            // Found by its name: a country that is not on the map yet gets new IDs each time it is worked out.
+            int index = picked.TryGetValue(role, out TraitFit? before) ? answers.FindIndex(one => one.Kind == before.Kind && one.Name == before.Name) : -1;
             index = Math.Max(0, index);
             chosen[role] = answers[index];
             ComboBox box = new ComboBox { Name = "Fit:" + role, ItemsSource = answers.ConvertAll(answer => AnswerWords(need, answer)), SelectedIndex = index, MinHeight = 28, MaxWidth = 560 };
@@ -129,6 +149,7 @@ internal sealed partial class HistoricalModelCard
                 if (box.SelectedIndex >= 0)
                 {
                     chosen[role] = answers[box.SelectedIndex];
+                    picked[role] = answers[box.SelectedIndex];
                     RefreshWords();
                 }
             };
