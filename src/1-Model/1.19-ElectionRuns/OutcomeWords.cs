@@ -42,12 +42,17 @@ public static class OutcomeWords
         }
 
         bool governs = society.FindElection(track.ElectionId)?.Governs ?? false;
-        List<string> sentences = new List<string> { outcome.Law.HasOneWinner ? OneWinner(society, outcome) : ManySeats(society, outcome, governs) };
+        List<string> sentences = new List<string> { outcome.Seats == 1 ? OneWinner(society, outcome) : ManySeats(society, outcome, governs) };
         ElectionOutcome? before = index > 0 ? track.Outcomes[index - 1] : null;
         if (before != null && before.Government.Count > 0 && outcome.Government.Count > 0 && before.Government[0] != outcome.Government[0])
         {
             string what = governs ? "Power" : outcome.Law.HasOneWinner ? "The office" : "The majority";
             sentences.Add(what + " changes hands.");
+        }
+
+        if (outcome.RenewsOnlyAPart)
+        {
+            sentences.Add(outcome.SeatsRenewed + " of the seats were renewed.");
         }
 
         AddSurprises(society, outcome, sentences);
@@ -66,6 +71,22 @@ public static class OutcomeWords
     {
         PartyScore winner = Best(outcome, score => score.Seats);
         string name = NameOf(society, winner.PartyId);
+        if (outcome.Law.System == VotingSystem.Electors)
+        {
+            int all = 0;
+            foreach (PartyScore score in outcome.Scores)
+            {
+                all += score.Electors;
+            }
+
+            return "Victory for " + name + " with " + winner.Electors + " of " + all + " electors, and " + Percent(winner.Share) + " of the votes.";
+        }
+
+        if (outcome.Law.System == VotingSystem.ByLot)
+        {
+            return "The lot falls on " + name + ".";
+        }
+
         SecondRoundScore? second = outcome.SecondRound;
         if (second == null)
         {
@@ -106,7 +127,8 @@ public static class OutcomeWords
     {
         PartyScore mostVotes = Best(outcome, score => score.Votes);
         PartyScore mostSeats = Best(outcome, score => score.Seats);
-        if (!outcome.Law.HasOneWinner && mostVotes.Seats < mostSeats.Seats)
+        bool isWhole = !outcome.RenewsOnlyAPart;  // the seats of earlier elections say nothing about these votes
+        if (isWhole && outcome.SecondRound == null && outcome.Law.System != VotingSystem.ByLot && mostVotes.Seats < mostSeats.Seats)
         {
             sentences.Add("Yet " + NameOf(society, mostVotes.PartyId) + " got the most votes.");
         }

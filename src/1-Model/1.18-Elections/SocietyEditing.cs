@@ -85,7 +85,7 @@ public static partial class SocietyEditing
         List<OpinionEvent> events = new List<OpinionEvent>(society.Events);
         events.RemoveAll(one => one.OnlyValue == valueId);
         society = society with { Traits = traits, Events = events, Leanings = society.Leanings.Without(valueId) };
-        return ChangeLaws(society, law => law with { WhoVotes = VoterRuleEditing.Forget(law.WhoVotes, valueId) });
+        return ChangeLaws(society, law => law with { WhoVotes = VoterRuleEditing.Forget(law.WhoVotes, valueId), SeatsOf = law.SeatsOf.Without(valueId) });
     }
 
     /// <summary>

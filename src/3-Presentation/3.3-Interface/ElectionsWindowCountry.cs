@@ -35,7 +35,7 @@ public sealed partial class ElectionsWindow
     private readonly StackPanel countryTools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
     private List<PoliticalState> states = new List<PoliticalState>();
     private bool fillingCountries;
-    private bool asking;  // the form "From a state of the map" is shown
+    private bool asking;  // the form "From a state of the map", or the historical models, are shown
 
     private Control MakeCountryBar()
     {
@@ -95,6 +95,7 @@ public sealed partial class ElectionsWindow
             fromMap.IsEnabled = states.Count > 0;
             add.Items.Add(fromMap);
             menu.Items.Add(add);
+            menu.Items.Add(Entry("Historical models...", ShowModels));
             if (desk.Society != null)
             {
                 menu.Items.Add(Entry("Copy this country", CopyCountry));
@@ -211,6 +212,7 @@ public sealed partial class ElectionsWindow
             asking = false;
             ShowCountry();
         }, officeId);
+        models = null;
         asking = true;
         start.Content = form;
         start.IsVisible = true;
@@ -244,6 +246,7 @@ public sealed partial class ElectionsWindow
             cards.Children.Add(Card("Start:map", "From a state of the map", "Its cultures, religions and regions become its people, as the provinces have them, and its offices are what they elect.", () => AskState(null)));
         }
 
+        cards.Children.Add(Card("Start:models", "A historical model", ModelsExplanation, ShowModels));
         return cards;
     }
 }

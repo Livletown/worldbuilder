@@ -72,6 +72,7 @@ internal sealed partial class ElectionsOffices
 
         menu.Items.Add(Entry("New assembly", () => Add(null, UsualAssembly)));
         menu.Items.Add(Entry("New president", () => Add(null, 1)));
+        menu.Items.Add(Entry("From a historical model...", () => ModelsRequested?.Invoke(this, EventArgs.Empty)));
         menu.Items.Add(new Separator());
         menu.Items.Add(Entry("Without an office", () => Add(null, 0)));
         return new Button { Name = "AddElection", Content = UiIcon.WordsWithArrow("+ Add an election"), Flyout = menu };

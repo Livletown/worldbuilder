@@ -3,7 +3,8 @@
 // WHAT: the page "Elections" of the Elections window: the elections of the
 // country, each one for one office (a parliament, a president, a doge...): one
 // button for each, and under them the settings and the laws of the one that is
-// open (the office it fills: ElectionsOfficesLink.cs; its laws: ElectionsOfficesLaw.cs).
+// open (the office it fills: ElectionsOfficesLink.cs; its laws: ElectionsOfficesLaw.cs and
+// ElectionsOfficesRegions.cs).
 //
 // WHY AN ELECTION IS ABOUT AN OFFICE (the project owner's correction): a country
 // votes for several things, and each has its own term, voters and voting system.
@@ -35,6 +36,9 @@ internal sealed partial class ElectionsOffices : ElectionsPage
 
     /// <summary>Raised when the user opens an election: the results then show it.</summary>
     public event EventHandler<string>? ElectionOpened;
+
+    /// <summary>Raised when the user asks for the historical models.</summary>
+    public event EventHandler? ModelsRequested;
 
     /// <summary>The blocks of the law shown (for tests); null when no election is open.</summary>
     internal VoterRuleBoard? Board { get; private set; }
@@ -132,9 +136,12 @@ internal sealed partial class ElectionsOffices : ElectionsPage
         return office == null ? law : law.ForSeats(office.Seats);
     }
 
-    // "300 seats, proportional, every 4 years".
-    private static string LawInWords(ElectionLaw law)
+    /// <summary>A law in a few words: "300 seats, proportional, every 4 years".</summary>
+    /// <param name="law">The law.</param>
+    /// <returns>The words.</returns>
+    internal static string LawInWords(ElectionLaw law)
     {
-        return (law.Seats == 1 ? "1 seat, " : law.Seats + " seats, ") + SystemNames[(int)law.System].ToLowerInvariant() + ", every " + (law.TermYears == 1 ? "year" : NumberField.Write(law.TermYears) + " years");
+        return (law.Seats == 1 ? "1 seat, " : law.Seats + " seats, ") + SystemNames[(int)law.System].ToLowerInvariant() + ", every " + (law.TermYears == 1 ? "year" : NumberField.Write(law.TermYears) + " years")
+            + (law.Parts > 1 && law.Seats > 1 ? ", " + PartNames[Math.Min(law.Parts, PartNames.Length) - 1] + " of them each time" : "");
     }
 }

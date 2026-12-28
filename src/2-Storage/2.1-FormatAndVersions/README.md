@@ -14,4 +14,4 @@
 
 **Format 1.39.** `ClaimsJson.cs`: the claims on offices, one `claims` list left out while there is none.
 
-**Format 1.40.** `SocietiesJson.cs`: the optional "shortName", "replaces", "tags", "notes" and "luckOf" of a party of the election simulator, and its rules 2.
+**Format 1.41.** `SocietiesJsonLaws.cs`: electors, all the seats of a region to its first party, drawing by lot, and seats renewed in parts.

@@ -24,15 +24,19 @@ internal static class UsualCountry
 
     /// <summary>What can tell the people of a state apart, the likeliest first.</summary>
     /// <param name="book">The provinces' values.</param>
-    /// <param name="provinces">The provinces of the state.</param>
-    /// <returns>The sources, and how many of the first ones to take.</returns>
-    public static (List<TraitSource> Sources, int Ticked) Sources(AttributeBook book, List<string> provinces)
+    /// <param name="stateId">The state.</param>
+    /// <returns>The sources, its substates first, and how many of the first ones to take.</returns>
+    public static (List<TraitSource> Sources, int Ticked) Sources(AttributeBook book, string stateId)
     {
+        List<string> provinces = StateOnMap.ProvincesOf(book, stateId);
         List<TraitSource> sources = StateOnMap.Sources(book, provinces);
         List<TraitSource> aboutPeople = sources.FindAll(IsAboutPeople);
         sources.RemoveAll(aboutPeople.Contains);
         sources.InsertRange(0, aboutPeople);
-        return (sources, aboutPeople.Count == 0 ? Math.Min(UsualTicks, sources.Count) : Math.Min(UsualTicks, aboutPeople.Count));
+        int ticked = aboutPeople.Count == 0 ? Math.Min(UsualTicks, sources.Count) : Math.Min(UsualTicks, aboutPeople.Count);
+        List<TraitSource> substates = Substates.Sources(book, stateId);
+        sources.InsertRange(0, substates.GetRange(0, Math.Min(1, substates.Count)));  // those under the substates can be added in the page People
+        return (sources, substates.Count > 0 ? ticked + 1 : ticked);
     }
 
     /// <summary>The number attributes of the map, and the one that seems to count people.</summary>
@@ -42,6 +46,15 @@ internal static class UsualCountry
     {
         List<AttributeDefinition> numbers = new List<AttributeDefinition>(book.Attributes).FindAll(one => one.Kind == AttributeKind.Number);
         return (numbers, numbers.FindIndex(one => one.Name.Contains("opulation", StringComparison.Ordinal)));
+    }
+
+    /// <summary>The number attribute that seems to count people.</summary>
+    /// <param name="book">The attributes.</param>
+    /// <returns>Its ID, or null.</returns>
+    public static string? PeopleId(AttributeBook book)
+    {
+        (List<AttributeDefinition> numbers, int people) = Numbers(book);
+        return people < 0 ? null : numbers[people].Id;
     }
 
     /// <summary>The first year: the date shown on the map.</summary>
@@ -58,10 +71,9 @@ internal static class UsualCountry
     /// <returns>The country, not on the map yet.</returns>
     public static Society WithoutParties(MapEditor editor, PoliticalState state)
     {
-        (List<TraitSource> sources, int ticked) = Sources(editor.Attributes, StateOnMap.ProvincesOf(editor.Attributes, state.Id));
-        (List<AttributeDefinition> numbers, int people) = Numbers(editor.Attributes);
+        (List<TraitSource> sources, int ticked) = Sources(editor.Attributes, state.Id);
         double start = Start(editor);
-        CountryChoice choice = new CountryChoice(state.Id, state.Name, sources.GetRange(0, ticked), people < 0 ? null : numbers[people].Id, start, start + Years, Random.Shared.Next(1, int.MaxValue));
+        CountryChoice choice = new CountryChoice(state.Id, state.Name, sources.GetRange(0, ticked), PeopleId(editor.Attributes), start, start + Years, Random.Shared.Next(1, int.MaxValue));
         return CountryFromMap.Make(editor.Attributes, editor.Characters, choice) with { Parties = new List<Party>(), Leanings = NumberTable.Empty };
     }
 

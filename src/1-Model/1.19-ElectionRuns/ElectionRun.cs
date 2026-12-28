@@ -7,6 +7,8 @@
 // term after the start (the project owner's idea: a set of cycles, then an
 // election). The term is that of the law in force; it is rounded to whole cycles.
 //
+// What comes out of a vote is put together in ElectionRunCount.cs.
+//
 // It may take some seconds for a large society, so the window runs it beside the
 // app and can stop it.
 
@@ -18,7 +20,7 @@ using Worldbuilder.Model.Elections;
 namespace Worldbuilder.Model.ElectionRuns;
 
 /// <summary>Runs the simulation (see the file header).</summary>
-public sealed class ElectionRun
+public sealed partial class ElectionRun
 {
     // What is noted about one election while the years pass.
     private sealed class Notes
@@ -34,6 +36,8 @@ public sealed class ElectionRun
         public List<ElectionOutcome> Outcomes { get; } = new List<ElectionOutcome>();
 
         public int LastElection { get; set; }
+
+        public required Chamber Chamber { get; init; }
 
         // Who can vote under a law, worked out once per law.
         public Dictionary<ElectionLaw, bool[]> WhoFits { get; } = new Dictionary<ElectionLaw, bool[]>(ReferenceEqualityComparer.Instance);
@@ -53,7 +57,7 @@ public sealed class ElectionRun
         governing = new bool[society.Parties.Count];
         foreach (OfficeElection _ in society.Elections)
         {
-            notes.Add(new Notes());
+            notes.Add(new Notes { Chamber = new Chamber(society) });
         }
     }
 
@@ -207,7 +211,7 @@ public sealed class ElectionRun
             noted.LastElection = cycle;
             double[] lastDay = opinion.WeightsAt(cycle, true);
             Ballot real = Vote(election, law, noted, lastDay, Luck.For(society.Seed, "vote" + election.Id, cycle));
-            noted.Outcomes.Add(Count(election, law, cycle, real, polls));
+            noted.Outcomes.Add(Count(election, law, cycle, real, polls, noted.Chamber));
         }
     }
 
@@ -219,64 +223,7 @@ public sealed class ElectionRun
             noted.WhoFits[law] = mayVote;
         }
 
-        int regions = law.HasOneWinner ? -1 : people.Kinds.TraitIndex(law.SeatsByTrait);
+        int regions = law.HasOneWinner && law.System != VotingSystem.Electors ? -1 : people.Kinds.TraitIndex(law.SeatsByTrait);
         return Ballot.Hold(people, mayVote, opinion.TurnoutUnder(law.Compulsory), weights, new PartiesPresent(opinion.Likings.Present, society.Parties.Count), regions, luck);
-    }
-
-    private ElectionOutcome Count(OfficeElection election, ElectionLaw law, int cycle, Ballot ballot, List<Poll> polls)
-    {
-        double year = ElectionHistory.YearOf(society, cycle);
-        (int[] seats, SecondRoundScore? secondRound) = SeatCount.Of(society, election, law, ballot);
-        List<PartyScore> scores = new List<PartyScore>();
-        for (int p = 0; p < seats.Length; p++)
-        {
-            if (society.Parties[p].ExistsAt(year))
-            {
-                double share = ballot.Voted == 0 ? 0 : (double)ballot.Votes[p] / ballot.Voted;
-                scores.Add(new PartyScore(society.Parties[p].Id, ballot.Votes[p] * society.GroupSize, share, seats[p], Polls.Average(polls, p)));
-            }
-        }
-
-        List<int> government = Coalition.Of(society, seats, ballot.Votes);
-        for (int p = 0; p < governing.Length && election.Governs; p++)
-        {
-            governing[p] = government.Contains(p);
-        }
-
-        return new ElectionOutcome
-        {
-            ElectionId = election.Id, Cycle = cycle, Year = year, Law = law, Scores = scores, SecondRound = secondRound,
-            CouldVote = ballot.CanVote * society.GroupSize, Voted = ballot.Voted * society.GroupSize, People = people.Total * society.GroupSize,
-            Government = government.ConvertAll(p => society.Parties[p].Id), ByTrait = WhoVotedWhat(ballot),
-        };
-    }
-
-    // The votes by value of each trait, in people.
-    private List<TraitVotes> WhoVotedWhat(Ballot ballot)
-    {
-        List<TraitVotes> all = new List<TraitVotes>();
-        for (int t = 0; t < society.Traits.Count; t++)
-        {
-            List<IReadOnlyList<double>> votes = new List<IReadOnlyList<double>>();
-            foreach (long[] ofValue in ballot.VotesByValue(t))
-            {
-                votes.Add(Array.ConvertAll(ofValue, groups => groups * society.GroupSize));
-            }
-
-            all.Add(new TraitVotes(society.Traits[t].Id, votes));
-        }
-
-        return all;
-    }
-
-    private static List<double> SharesOf(long[] counts)
-    {
-        long total = 0;
-        foreach (long count in counts)
-        {
-            total += count;
-        }
-
-        return new List<long>(counts).ConvertAll(count => total == 0 ? 0 : (double)count / total);
     }
 }

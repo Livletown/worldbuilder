@@ -2,7 +2,7 @@
 //
 // WHAT: reads a state of the map as people: which provinces it has, and what can
 // be a trait of its people: a category (Religion), a yes/no attribute (Coastal),
-// a level of a group family (Region). A province counts for as many people as a
+// a level of a group family (Region), the substates of a state (Substates.cs). A province counts for as many people as a
 // number attribute says (Population), or each for the same.
 //
 // THE VALUES KEEP THE IDS of the choices or groups they come from. That is how
@@ -19,7 +19,14 @@ namespace Worldbuilder.Model.MapElections;
 /// <param name="AttributeId">The attribute.</param>
 /// <param name="LevelId">The level, for a group family; else null.</param>
 /// <param name="Name">What to call it. Example: "Religion".</param>
-public sealed record TraitSource(string AttributeId, string? LevelId, string Name);
+public sealed record TraitSource(string AttributeId, string? LevelId, string Name)
+{
+    /// <summary>For the substates of a state (Substates.cs): that state; else null.</summary>
+    public string? UnderStateId { get; init; }
+
+    /// <summary>For substates: how many levels under that state.</summary>
+    public int Depth { get; init; } = 1;
+}
 
 /// <summary>A state of the map, read as people (see the file header).</summary>
 public static class StateOnMap
@@ -131,7 +138,7 @@ public static class StateOnMap
         Dictionary<string, double> sums = new Dictionary<string, double>(StringComparer.Ordinal);
         for (int i = 0; i < provinces.Count; i++)
         {
-            string id = ValueId(attribute, source.LevelId, book.ValueOf(attribute.Id, provinces[i]));
+            string id = ValueId(attribute, source, book.ValueOf(attribute.Id, provinces[i]));
             sums[id] = sums.GetValueOrDefault(id) + people[i];
         }
 
@@ -139,8 +146,9 @@ public static class StateOnMap
         ids.Sort((a, b) => sums[a] != sums[b] ? sums[b].CompareTo(sums[a]) : string.CompareOrdinal(a, b));
         string others = OthersId(attribute, source.LevelId);
         ids.Remove(others);
-        bool hasOthers = sums.ContainsKey(others) || ids.Count > MostValues;
-        ids = ids.GetRange(0, Math.Min(MostValues, ids.Count));
+        int most = source.UnderStateId == null ? MostValues : Substates.Most;
+        bool hasOthers = sums.ContainsKey(others) || ids.Count > most;
+        ids = ids.GetRange(0, Math.Min(most, ids.Count));
         List<TraitValue> values = ids.ConvertAll(id => ValueOf(attribute, id));
         if (hasOthers)
         {
@@ -174,6 +182,11 @@ public static class StateOnMap
             return null;
         }
 
+        if (attribute.Kind == AttributeKind.States)
+        {
+            return Substates.ValueIn(attribute, trait, book.ValueOf(attribute.Id, province)?.ChoiceId) ?? trait.FindValue(OthersId(attribute, null))?.Id;
+        }
+
         // The level of a group family is that of the groups the trait holds.
         string? level = null;
         foreach (TraitValue value in trait.Values)
@@ -189,6 +202,12 @@ public static class StateOnMap
     private static string OthersId(AttributeDefinition attribute, string? levelId)
     {
         return Others + attribute.Id + (levelId == null ? "" : ":" + levelId);
+    }
+
+    private static string ValueId(AttributeDefinition attribute, TraitSource source, AttributeValue? value)
+    {
+        return source.UnderStateId == null ? ValueId(attribute, source.LevelId, value)
+            : Substates.StateAt(attribute, source.UnderStateId, source.Depth, value?.ChoiceId) ?? OthersId(attribute, null);
     }
 
     private static string ValueId(AttributeDefinition attribute, string? levelId, AttributeValue? value)
@@ -212,6 +231,11 @@ public static class StateOnMap
         {
             bool yes = id.StartsWith(Yes, StringComparison.Ordinal);
             return new TraitValue(id, yes ? "Yes" : "No") { Colour = yes ? attribute.YesColour : attribute.NoColour };
+        }
+
+        if (attribute.FindState(id) is PoliticalState state)
+        {
+            return new TraitValue(id, state.Name) { Colour = state.Colour };
         }
 
         ProvinceGroup? group = attribute.FindGroup(id);

@@ -65,7 +65,7 @@ internal sealed class CountryFromMapForm : UserControl
         content.Children.Add(Row("State", stateBox));
         content.Children.Add(provincesText);
         content.Children.Add(InfoButton.Beside(new TextBlock { Text = "What makes its people different", Classes = { "heading" } },
-            "Each tick becomes a trait of the people, with its shares worked out from the provinces. The first one ticked matters most: each of its largest peoples gets a party of its own, and the shares of the other traits are counted inside each of them.\n\nAn age is always added, so that children do not vote."));
+            "Each tick becomes a trait of the people, with its shares worked out from the provinces. The largest peoples of the first one ticked get a party of their own, and the shares of the other traits are counted inside each of them.\n\nSubstates tell who lives in which state under this one: a president or a senate can then be elected substate by substate.\n\nAn age is always added, so that children do not vote."));
         content.Children.Add(ticks);
         content.Children.Add(InfoButton.Beside(Row("People counted by", peopleBox), "A number of the provinces that says how many people live there. Without one, every province counts for the same."));
         content.Children.Add(InfoButton.Beside(new TextBlock { Text = "What they elect", Classes = { "heading" } },
@@ -117,7 +117,7 @@ internal sealed class CountryFromMapForm : UserControl
         AttributeBook book = desk.Editor.Attributes;
         offices.Show(desk.Editor.Characters, states[stateBox.SelectedIndex].Id, alsoElected);
         List<string> provinces = StateOnMap.ProvincesOf(book, states[stateBox.SelectedIndex].Id);
-        (sources, int ticked) = UsualCountry.Sources(book, provinces);
+        (sources, int ticked) = UsualCountry.Sources(book, states[stateBox.SelectedIndex].Id);
         foreach (TraitSource source in sources)
         {
             ticks.Children.Add(new CheckBox { Content = source.Name, IsChecked = ticks.Children.Count < ticked });

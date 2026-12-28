@@ -2,6 +2,15 @@
 
 The newest version first. The number of yours is in **Help** > **About Worldbuilder...**. How to get a newer one: [New versions](updates.md).
 
+## 0.100.0
+
+- Elections: 42 historical models, from Athens to today, in a tree sorted by time, place, who votes or how votes count
+- Elections: a historical model fits a state you already have, with its substates, its offices and its people, and replaces nothing
+- Elections: the substates of a state can each vote apart, in a new country or in one you already have
+- Elections: a president elected by the electors of each region, and a senate with the same number of seats for each
+- Elections: an assembly can be renewed by halves or by thirds
+- Elections: seats can be drawn by lot, or be given to each region in numbers you write
+
 ## 0.99.0
 
 - Elections: parties are objects of their own, with a long and a short name, tags, folders and notes, in the new window World, Parties

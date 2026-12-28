@@ -36,7 +36,14 @@ public sealed record Poll(int Cycle, int Institute, IReadOnlyList<double> Shares
 /// <param name="Share">Its share of the votes, from 0 to 1.</param>
 /// <param name="Seats">Its seats.</param>
 /// <param name="Polled">What the last polls said on average, from 0 to 1; null when there was none.</param>
-public sealed record PartyScore(string PartyId, double Votes, double Share, int Seats, double? Polled);
+public sealed record PartyScore(string PartyId, double Votes, double Share, int Seats, double? Polled)
+{
+    /// <summary>The seats won in this very election: fewer than <see cref="Seats"/> when only a part of them was renewed.</summary>
+    public int Won { get; init; } = Seats;
+
+    /// <summary>The electors won, when electors choose the winner (VotingSystem.Electors); else 0.</summary>
+    public int Electors { get; init; }
+}
 
 /// <summary>The second round of an election with one winner.</summary>
 /// <param name="FirstPartyId">Who came first in the first round.</param>
@@ -106,7 +113,7 @@ public sealed record ElectionOutcome
     /// <summary>The law that was in force.</summary>
     public required ElectionLaw Law { get; init; }
 
-    /// <summary>The parties, in the society's order; those that did not exist are not there.</summary>
+    /// <summary>The parties, in the society's order; those that did not exist are not there, unless they still have seats.</summary>
     public required IReadOnlyList<PartyScore> Scores { get; init; }
 
     /// <summary>How many people could vote.</summary>
@@ -120,6 +127,42 @@ public sealed record ElectionOutcome
 
     /// <summary>The second round, for a single winner; null when there was none.</summary>
     public SecondRoundScore? SecondRound { get; init; }
+
+    /// <summary>What each region gave, in the order of its trait; empty when the seats are counted for the whole country.</summary>
+    public IReadOnlyList<RegionScore> Regions { get; init; } = new List<RegionScore>();
+
+    /// <summary>The parts of the seats renewed: one, or all of them at the first election and when there are no parts.</summary>
+    public IReadOnlyList<PartWon> Renewed { get; init; } = new List<PartWon>();
+
+    /// <summary>In how many parts the seats are renewed; 1 when all of them are, at every election.</summary>
+    public int Parts
+    {
+        get { return Chamber.PartsOf(Law); }
+    }
+
+    /// <summary>True when only some of the seats were renewed.</summary>
+    public bool RenewsOnlyAPart
+    {
+        get { return Renewed.Count > 0 && Renewed.Count < Parts; }
+    }
+
+    /// <summary>How many seats were renewed.</summary>
+    public int SeatsRenewed
+    {
+        get
+        {
+            int seats = 0;
+            foreach (PartWon part in Renewed)
+            {
+                foreach (int ofParty in part.Seats)
+                {
+                    seats += ofParty;
+                }
+            }
+
+            return seats;
+        }
+    }
 
     /// <summary>Who voted what: the votes of each value of each trait, in the order of the traits.</summary>
     public IReadOnlyList<TraitVotes> ByTrait { get; init; } = new List<TraitVotes>();
