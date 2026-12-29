@@ -54,6 +54,7 @@ All the menus, from left to right. To look for one in the app, by any word of it
 | **Cartography** | <kbd>Shift+C</kbd> | [The layer of old-map drawings](../6-look/cartography.md) |
 | **Background image** | <kbd>Shift+B</kbd> | [The picture to trace over](../2-provinces/background-image.md) |
 | **Province borders** | | **All**, **Faint inside a region** or **Only between regions** |
+| **Conquests...** | | [Land gained and lost between two dates, fronts of wars](../4-time/conquests.md) |
 | **Style of names and borders...** | | [Fonts, sizes, colours, widths](../6-look/display.md) |
 | **Order of map modes...** | | [Their order and their digits](../3-values/map-modes.md) |
 | **List hidden items** | | Lists the attributes and groups marked as hidden |

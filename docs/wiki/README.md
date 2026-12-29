@@ -39,6 +39,7 @@ Worldbuilder draws province maps of imaginary worlds and gives them a history. T
 - [Dates](4-time/dates.md): a map that changes
 - [History text](4-time/history-text.md)
 - [Timeline](4-time/timeline.md)
+- [Conquests](4-time/conquests.md): who took what between two dates, fronts of wars
 
 ### 5. World
 

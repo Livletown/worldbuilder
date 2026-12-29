@@ -2,6 +2,13 @@
 
 The newest version first. The number of yours is in **Help** > **About Worldbuilder...**. How to get a newer one: [New versions](updates.md).
 
+## 0.107.0
+
+- Conquests, in the View menu: choose two dates, and the map shows what each state gained and lost between them, in the colour of who took it, of how, or of when
+- Conquests: the app tells apart land conquered in a war, annexed, gained without a war, new vassals, states that became independent, and more
+- Conquests: two states at war get a front line, before and after, with arrows that show how it moved; a picture exported meanwhile shows them too
+- Demo map: Estval now takes the Goldcoast in 1066, so that there is a war to look at
+
 ## 0.106.1
 
 - On a Mac: there is a new version again, after 0.82.0. The menu bar at the top of the screen now says Worldbuilder

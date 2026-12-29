@@ -111,6 +111,20 @@ public sealed partial class WikiPictures
         window.Close();
     }
 
+    /// <summary>The Conquests view: the war of 1066 on the map, and its window.</summary>
+    [AvaloniaFact]
+    public void Pictures_of_the_conquests()
+    {
+        MainWindow window = OpenWorld();
+        window.RunCommand("StateCard");  // off: it would hide a part of the map
+        window.ShowMapMode("at-states");
+        window.FindControl<MenuItem>("ConquestsMenuItem")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        Save(window, "conquests-map");
+        SaveAndClose<ConquestsWindow>(window, "conquests");
+        window.Close();
+    }
+
     /// <summary>The Cartography tool, after "Decorate all".</summary>
     [AvaloniaFact]
     public void Picture_of_the_cartography_layer()

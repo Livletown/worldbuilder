@@ -18,7 +18,8 @@ windows, fonts, files, sound, drawing), add a line to section 1 with the version
       map and in an exported picture.
 
 Added since 0.106.1:
-- (nothing yet)
+- [ ] The Conquests window (0.107.0) opens at the right of the main window, wholly on the screen;
+      its fronts and arrows look right on a fine screen.
 
 ## 2. What only a person with a Mac can check
 GitHub's Macs have no loudspeakers, no fine screen and no trackpad. Not checked yet:

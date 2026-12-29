@@ -19,6 +19,7 @@ using Avalonia.Media;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Cartography;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Conquests;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.InkDrawings;
 using Worldbuilder.Model.Labels;
@@ -71,6 +72,9 @@ public sealed class ExportScene
 
     /// <summary>The characters and the functions they hold (format 1.15), for the "Rulers" and "holders" map modes.</summary>
     public CharacterBook Characters { get; init; } = CharacterBook.Empty;
+
+    /// <summary>The Conquests view, when it is what the window shows: it takes the place of the map mode (0.107.0).</summary>
+    public ConquestView? Conquests { get; init; }
 
     /// <summary>The Cartography layer (format 1.31): pictures show it when its look says "shown".</summary>
     public CartographyBook Cartography { get; init; } = CartographyBook.Empty;
@@ -139,6 +143,11 @@ public sealed class ExportScene
     /// <returns>The colouring (it also colours cities when it is an attribute's map mode).</returns>
     public IProvinceColouring ColouringAt(string? dateId)
     {
+        if (Conquests != null)
+        {
+            return new ConquestColouring(Conquests);
+        }
+
         if (AttributeId == null)
         {
             return new DistinctColouring();
@@ -162,7 +171,7 @@ public sealed class ExportScene
     public IRegionNaming? SubstatesAt(string? dateId)
     {
         AttributeBook book = BookAt(dateId);
-        if (!Look.Substates.Shown || AttributeId == null || LevelId == null || book.Find(AttributeId)?.Kind != AttributeKind.States)
+        if (Conquests != null || !Look.Substates.Shown || AttributeId == null || LevelId == null || book.Find(AttributeId)?.Kind != AttributeKind.States)
         {
             return null;
         }
@@ -177,6 +186,11 @@ public sealed class ExportScene
     /// <returns>The legend.</returns>
     public MapLegend LegendAt(string? dateId)
     {
+        if (Conquests != null)
+        {
+            return ConquestPalette.LegendOf(Conquests);
+        }
+
         if (AttributeId == null)
         {
             return MapLegend.ForPlainProvinces(Map.ProvinceCount);
@@ -237,9 +251,15 @@ public sealed class ExportScene
     }
 
     /// <summary>The dates a picture set covers: the starting values (null), then every date in order.</summary>
-    /// <returns>The date IDs; a map without dates gives only null.</returns>
+    /// <returns>The date IDs; a map without dates gives only null. The Conquests view compares two dates:
+    /// it gives the second one alone.</returns>
     public IReadOnlyList<string?> AllDateIds()
     {
+        if (Conquests != null)
+        {
+            return new[] { Conquests.ToDateId };
+        }
+
         List<string?> ids = new List<string?> { null };
         foreach (HistoryDate date in Timed.Timeline.Dates)
         {

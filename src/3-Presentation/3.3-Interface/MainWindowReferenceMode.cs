@@ -142,11 +142,11 @@ public sealed partial class MainWindow
     // the map changed), then how it is shown, and redraws.
     private void ApplyReferenceMode()
     {
-        (EditingSession? Session, bool Has, string? AttributeId, string? LevelId) wanted = (session, HasReferenceMode, ReferenceAttributeId, ReferenceLevelId);
+        (EditingSession? Session, bool Has, string? AttributeId, string? LevelId) wanted = (session, HasReferenceMode && Conquests == null, ReferenceAttributeId, ReferenceLevelId);
         if (wanted != referenceMadeFor)
         {
             referenceMadeFor = wanted;
-            MapArea.Painter.Reference = HasReferenceMode && session != null ? ReferenceColouringOf(session) : null;
+            MapArea.Painter.Reference = wanted.Has && session != null ? ReferenceColouringOf(session) : null;
         }
 
         ApplyReferenceLook();

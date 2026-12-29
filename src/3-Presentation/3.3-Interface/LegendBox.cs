@@ -86,7 +86,7 @@ public sealed class LegendBox : UserControl
         content.Children.Add(new TextBlock { Text = legend.Title, FontWeight = FontWeight.Bold });
         if (legend.Note.Length > 0)
         {
-            content.Children.Add(new TextBlock { Text = legend.Note, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, MaxWidth = 220 });
+            content.Children.Add(new TextBlock { Text = legend.Note, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, MaxWidth = 220, HorizontalAlignment = HorizontalAlignment.Left });
         }
 
         if (legend.Scale != null)
@@ -176,8 +176,10 @@ public sealed class LegendBox : UserControl
         return both;
     }
 
-    // A 14-pixel square of a colour; null means "no value" (the same colour as on the map).
-    private static Border ColourSquare(MapColour? colour)
+    /// <summary>A 14-pixel square of a colour, as in the legend.</summary>
+    /// <param name="colour">The colour, or null for "no value" (the same colour as on the map).</param>
+    /// <returns>The square.</returns>
+    internal static Border ColourSquare(MapColour? colour)
     {
         Border square = new Border
         {

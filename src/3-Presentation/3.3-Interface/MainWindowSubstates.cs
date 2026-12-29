@@ -65,7 +65,7 @@ public sealed partial class MainWindow
     {
         SubstateLook choices = session?.Editor.Look.Substates ?? SubstateLook.Default;
         AttributeDefinition? shown = session == null || ShownAttributeId == null ? null : session.Editor.Attributes.Find(ShownAttributeId);
-        bool wanted = choices.Shown && shown != null && shown.Kind == AttributeKind.States && ShownModeKey != null;
+        bool wanted = Conquests == null && choices.Shown && shown != null && shown.Kind == AttributeKind.States && ShownModeKey != null;
         (EditingSession? Session, string? AttributeId, string? ModeKey, SubstateLook? Choices) made =
             wanted ? (session, ShownAttributeId, ShownModeKey, choices) : (null, null, null, null);
         if (made != substatesMadeFor)

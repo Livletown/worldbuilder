@@ -15,3 +15,5 @@ Cartography (format 1.31): a picture shows the layer when the screen does. PNG: 
 Old maps on parchment (0.80.0): `CartographerPicture` copies the scene with the Cartography layer on, a suitable look, a title and a decorated sea, so both formats draw it with the code of that layer; the map is not changed. Its size is planned in advance (`SheetPlan`, 1.15), so that a part of the map can have its own frame. `AgedEdges` browns the corners, `PictureTitle` is drawn last, over everything, and `LandGrid` says quickly where the sea is.
 
 The legend: `LegendLayout` (where each of the `LegendPieces` goes), `LegendStyle` (0.67.0: a white card, or old paper and lettering inside the frame when the picture shows the Cartography layer), drawn by `LegendPainter` (PNG) and `SvgLegendWriter` (SVG). The user's own symbol pictures (`ExportScene.OwnPictures`) are written once in an SVG file and copied.
+
+Conquests (0.107.0): with `ExportScene.Conquests`, a picture shows that comparison instead of the map mode, for one date alone; `SvgFrontWriter` writes its fronts and arrows as a group of their own.

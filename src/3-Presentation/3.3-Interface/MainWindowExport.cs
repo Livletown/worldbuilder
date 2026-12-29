@@ -63,6 +63,7 @@ public sealed partial class MainWindow
             Characters = session.Editor.Characters,
             Cartography = MapArea.Cartography,
             OwnPictures = session.OwnPictures,
+            Conquests = Conquests,  // MainWindowConquests.cs
         };
         try
         {
@@ -168,6 +169,11 @@ public sealed partial class MainWindow
     // on the relations mode, with the chosen state ("States: relations of Runios").
     private string ShownModeName()
     {
+        if (Conquests != null)
+        {
+            return "Conquests since " + Conquests.LabelOf(Conquests.Choices.FromDateId);
+        }
+
         AttributeDefinition? states = ShownAttributeId == null || session == null ? null : session.Editor.Attributes.Find(ShownAttributeId);
         if (states != null && states.Kind == AttributeKind.States && FunctionMapModes.IsRelationsKey(ShownLevelId))
         {

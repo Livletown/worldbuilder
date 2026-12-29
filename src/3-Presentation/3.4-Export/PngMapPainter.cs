@@ -67,10 +67,11 @@ public static class PngMapPainter
         using (DrawingContext context = picture.CreateDrawingContext())
         using (context.PushTransform(Matrix.CreateScale(layout.Zoom, layout.Zoom)))
         {
-            MapPainter painter = new MapPainter { Colouring = colouring, PixelRatio = layout.Zoom, Look = scene.Look, Substates = scene.SubstatesAt(dateId), NoValueColour = scene.NoValueColour };
+            MapPainter painter = new MapPainter { Colouring = colouring, PixelRatio = layout.Zoom, Look = scene.Look, Substates = scene.SubstatesAt(dateId), NoValueColour = scene.NoValueColour, Conquests = scene.Conquests };
             if (sheet == null)
             {
                 PaintMapAndFeatures(context, painter, scene, settings, layout);
+                painter.PaintFronts(context, layout.Viewport, screen);
                 painter.PaintNames(context, scene.Shapes, layout.Viewport, screen);
             }
             else
@@ -111,6 +112,7 @@ public static class PngMapPainter
             // Without the map's colours, its names go too, as on screen.
             if (sheet.Look.MapStrength > 0)
             {
+                painter.PaintFronts(context, layout.Viewport, screen);
                 painter.PaintNames(context, scene.Shapes, layout.Viewport, screen);
             }
         }

@@ -103,6 +103,7 @@ internal static class CartographerPicture
         {
             Characters = scene.Characters,
             OwnPictures = scene.OwnPictures,
+            Conquests = scene.Conquests,
             Cartography = new CartographyBook(look, drawings),
             Plan = plan,
             Title = title,
