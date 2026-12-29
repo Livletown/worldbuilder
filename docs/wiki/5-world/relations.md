@@ -26,6 +26,8 @@ The last year is not counted: a war from 1200 to 1250 no longer holds in 1250.
 
 **Show its relations on the map** colours each partner by the kind of relation, at the date shown. The button is there once the map has a relation or a league. In this map mode, click another state to see its own partners.
 
+The front of a war, and how it moved: [Conquests](../4-time/conquests.md).
+
 ![The relations of one state on the map](../pictures/relations-map.jpg)
 
 [All pages](../README.md)

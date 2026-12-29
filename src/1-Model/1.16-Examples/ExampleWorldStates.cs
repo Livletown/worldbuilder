@@ -30,10 +30,21 @@ public static partial class ExampleWorld
             new PoliticalState("st-saltholm", "Saltholm", new MapColour(215, 175, 85), "st-estval", "lk-vassal", title: "County of"),
         };
         Do(editor.Execute(new CreateAttributeCommand(AttributeDefinition.MakeStates("at-states", "States", kinds, states))));
-        Set(editor, "at-states", p => p.X < 700, AttributeValue.FromState("st-valmere"));
+        Set(editor, "at-states", p => p.X < 900, AttributeValue.FromState("st-valmere"));
         Set(editor, "at-states", p => p.X < 480, AttributeValue.FromState("st-oldwood"));
-        Set(editor, "at-states", p => p.X >= 700, AttributeValue.FromState("st-estval"));
+        Set(editor, "at-states", p => p.X >= 900, AttributeValue.FromState("st-estval"));
         Set(editor, "at-states", p => p.X >= 1100, AttributeValue.FromState("st-saltholm"));
+        AddConquests(editor);
+    }
+
+    // In 1066, in the long war, Estval takes the Goldcoast; by 1204 it holds a little more. (The next date after the war is 1204.)
+    private static void AddConquests(MapEditor editor)
+    {
+        editor.ShowDate("dt-1066");
+        Set(editor, "at-states", p => p.X >= 700 && p.X < 900, AttributeValue.FromState("st-estval"));
+        editor.ShowDate("dt-1204");
+        Set(editor, "at-states", p => p.X >= 560 && p.X < 700 && p.Y > 500, AttributeValue.FromState("st-estval"));
+        editor.ShowDate(null);
     }
 
     // What Valmere and Estval are, one of them until 1204 only, and a flag.

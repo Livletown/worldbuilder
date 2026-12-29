@@ -27,6 +27,7 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Worldbuilder.Model.Attributes;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Conquests;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.MapDocument;
 using Worldbuilder.Model.Time;
@@ -98,6 +99,7 @@ public sealed partial class MainWindow
     /// <param name="levelId">For a group family: the level (null: its largest level).</param>
     public void ShowMapMode(string? attributeId, string? levelId = null)
     {
+        CloseConquests();  // MainWindowConquests.cs
         ShownAttributeId = attributeId;
         ShownLevelId = levelId;
         FillMapModes();
@@ -112,6 +114,7 @@ public sealed partial class MainWindow
             return;
         }
 
+        CloseConquests();  // MainWindowConquests.cs
         ShownAttributeId = modes[position].AttributeId;
         ShownLevelId = modes[position].LevelId;
         fillingModes = true;
@@ -272,6 +275,11 @@ public sealed partial class MainWindow
             session.Selection.GroupOf = WholeSelector(shown);  // MainWindowLevelClicks.cs
         }
 
+        if (Conquests != null)
+        {
+            MapArea.Painter.Colouring = new ConquestColouring(Conquests);  // instead of the map mode's (MainWindowConquests.cs)
+        }
+
         ApplySubstates();  // the names of lower states, and the redraw (MainWindowSubstates.cs)
         UpdateLegend();
         UpdateStatePanel();  // the panel shows the state of the shown level (MainWindowStatePanel.cs)
@@ -300,6 +308,12 @@ public sealed partial class MainWindow
         LegendMenuCheck.IsChecked = legendWanted;
         if (!Legend.IsVisible)
         {
+            return;
+        }
+
+        if (Conquests != null)
+        {
+            Legend.Show(ConquestPalette.LegendOf(Conquests));  // MainWindowConquests.cs
             return;
         }
 
@@ -349,6 +363,11 @@ public sealed partial class MainWindow
     // The value of the hovered province in the shown map mode, for the status line ("" for none).
     private string DescribeShownValue(string provinceId)
     {
+        if (Conquests != null)
+        {
+            return DescribeConquest(Conquests, provinceId);  // MainWindowConquests.cs
+        }
+
         if (session == null || ShownAttributeId == null)
         {
             return "";

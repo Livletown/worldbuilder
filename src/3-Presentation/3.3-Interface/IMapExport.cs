@@ -14,6 +14,7 @@
 using System.Threading.Tasks;
 using Worldbuilder.Model.Cartography;
 using Worldbuilder.Model.Characters;
+using Worldbuilder.Model.Conquests;
 using Worldbuilder.Model.Geometry;
 using Worldbuilder.Model.Labels;
 using Worldbuilder.Model.MapDocument;
@@ -98,6 +99,9 @@ public sealed record MapExportRequest(
 
     /// <summary>The Cartography layer as shown on screen (format 1.31); drawn only when its look says "shown".</summary>
     public CartographyBook Cartography { get; init; } = CartographyBook.Empty;
+
+    /// <summary>The Conquests view, when it is what the window shows instead of a map mode; otherwise null (0.107.0).</summary>
+    public ConquestView? Conquests { get; init; }
 
     /// <summary>The user's own pictures the layer's symbols may show, or null for none.</summary>
     public PortraitPictures? OwnPictures { get; init; }

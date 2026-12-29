@@ -88,6 +88,26 @@ public sealed partial class TimedAttributes
     /// <returns>An ordinary attribute book (the starting book itself for null or an unknown date).</returns>
     public AttributeBook StateAt(string? dateId)
     {
+        return BookAt(dateId, null);
+    }
+
+    /// <summary>
+    /// Like StateAt, with the dated values of ONE attribute only (the others keep
+    /// their starting values): faster, for whoever reads one attribute at
+    /// many dates. Example: which state each province belonged to, date by date.
+    /// </summary>
+    /// <param name="dateId">The date's ID, or null for the starting values.</param>
+    /// <param name="attributeId">The attribute wanted.</param>
+    /// <returns>An ordinary attribute book.</returns>
+    public AttributeBook OneAttributeAt(string? dateId, string attributeId)
+    {
+        ArgumentNullException.ThrowIfNull(attributeId);
+        return BookAt(dateId, attributeId);
+    }
+
+    // The book at a date, with the dated values of every attribute (null) or of one.
+    private AttributeBook BookAt(string? dateId, string? onlyAttributeId)
+    {
         HistoryDate? date = Timeline.Find(dateId);
         bool groupsMove = HasDatedMoves();
         if (date == null || (Log.IsEmpty && !groupsMove))
@@ -99,6 +119,11 @@ public sealed partial class TimedAttributes
         AttributeBook result = groupsMove ? FamiliesAt(Starting, orders, date.Order) : Starting;
         foreach (string attributeId in Log.AttributeIds)
         {
+            if (onlyAttributeId != null && attributeId != onlyAttributeId)
+            {
+                continue;
+            }
+
             List<KeyValuePair<string, AttributeValue?>> found = new List<KeyValuePair<string, AttributeValue?>>();
             foreach (KeyValuePair<string, ImmutableList<ValueChange>> entry in Log.ChangesOf(attributeId))
             {

@@ -7,3 +7,5 @@
 **Why it is built this way.** Decisions 9a and 9b: shapes are fixed over time; only attribute values change, at dates the author names freely. Giving the state at a date as an ordinary book means everything built before (map modes, legend, panel, colours) works at any date without knowing about time. Values that change by date are written only where they change, Paradox style, so 100 dates do not mean 100 copies of the map.
 
 **Speed.** Working out a date touches only provinces that have a change (about 35 ms for 5,000 provinces with 10 changes each and 100 dates, measured once in a Release build on the cloud test machine); the screen then draws with no further work, so there is no lag within a date (design document: switching dates may take a moment).
+
+`TimedAttributes.OneAttributeAt` (0.107.0) gives one attribute alone at a date: much faster than the whole book when many dates are compared (1.27).

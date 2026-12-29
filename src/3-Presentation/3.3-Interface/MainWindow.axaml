@@ -179,6 +179,8 @@
             <MenuItem.Icon><CheckBox x:Name="ValueBordersMenuCheck" IsChecked="False" IsHitTestVisible="False" /></MenuItem.Icon>
           </MenuItem>
           </MenuItem>
+          <Separator />
+          <MenuItem x:Name="ConquestsMenuItem" Header="Con_quests..." Click="OnConquestsClick" ToolTip.Tip="Land gained and lost between two dates, with the fronts of the wars" />
           <Separator x:Name="ViewLookSeparator" />
           <MenuItem x:Name="LookMenuItem" Header="S_tyle of names and borders..." Click="OnLookMenuClick" />
           <MenuItem x:Name="ModeOrderMenuItem" Header="Order of _map modes..." Click="OnModeOrderMenuClick" />

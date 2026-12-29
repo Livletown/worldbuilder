@@ -58,6 +58,7 @@ public static class ArchitectureTree
     public const string HouseTrees = "Worldbuilder.Model.HouseTrees";
     public const string Relatives = "Worldbuilder.Model.Relatives";
     public const string FamilyLinks = "Worldbuilder.Model.FamilyLinks";
+    public const string Conquests = "Worldbuilder.Model.Conquests";
     public const string HistoricalElections = "Worldbuilder.Model.HistoricalElections";
     public const string FormatAndVersions = "Worldbuilder.Storage.FormatAndVersions";
     public const string FilesAndSaving = "Worldbuilder.Storage.FilesAndSaving";
@@ -76,7 +77,7 @@ public static class ArchitectureTree
     public const string Updates = "Worldbuilder.AppHost.Updates";
 #pragma warning restore CS1591
 
-    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings, Examples, SuccessionRisks, Elections, ElectionRuns, MapElections, MainLines, ThroneHistories, HouseTrees, Relatives, HistoricalElections, FamilyLinks };
+    private static readonly string[] AllOfModel = { Geometry, TerrainStyles, Attributes, Time, MapDocument, Splitting, Islands, Labels, Characters, Generators, Parliaments, Chronicle, ListFolders, Cartography, InkDrawings, Examples, SuccessionRisks, Elections, ElectionRuns, MapElections, MainLines, ThroneHistories, HouseTrees, Relatives, HistoricalElections, FamilyLinks, Conquests };
     private static readonly string[] AllOfStorage = { FormatAndVersions, FilesAndSaving, OldFileUpgrades };
     private static readonly string[] AllOfPresentation = { Rendering, EditingTools, Interface, Export, ObjectLists, Music, Look, Wiki };
 
@@ -177,6 +178,9 @@ public static class ArchitectureTree
         new("1-Model/1.25-HistoricalElections", HistoricalElections, new[] { Geometry, Attributes, Characters, Elections, MapElections }),
         // 1.26 (ways to link two people) makes the people missing as 1.21 and 1.24 do.
         new("1-Model/1.26-FamilyLinks", FamilyLinks, new[] { Geometry, Attributes, Characters, Generators, MainLines, Relatives }),
+        // 1.27 (what changed hands between two dates) reads the provinces, their
+        // states at each date and the wars. It changes nothing, so it needs no 1.5.
+        new("1-Model/1.27-Conquests", Conquests, new[] { Geometry, Attributes, Time, Characters }),
 
         // 2 Storage: uses set 1.
         new("2-Storage/2.1-FormatAndVersions", FormatAndVersions, AllOfModel),

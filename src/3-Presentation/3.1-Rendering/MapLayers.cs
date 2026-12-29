@@ -56,6 +56,7 @@ internal sealed class MapLayer : Control
         if (!owner.ShowsCartography)
         {
             // Otherwise the names are written above the symbols (CartographyOverLayer).
+            owner.Painter.PaintFronts(context, owner.Viewport, Bounds.Size);
             owner.Painter.PaintNames(context, owner.Shapes, owner.Viewport, Bounds.Size);
         }
     }

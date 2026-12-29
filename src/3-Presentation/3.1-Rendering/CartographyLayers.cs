@@ -130,6 +130,7 @@ internal sealed class CartographyOverLayer : Control
         owner.CartographyPainter.PaintOver(context, owner.Viewport, Bounds.Size, owner.Painter.Colouring as ICityColouring);
         if (owner.Cartography.Look.MapStrength > 0)
         {
+            owner.Painter.PaintFronts(context, owner.Viewport, Bounds.Size);
             owner.Painter.PaintNames(context, owner.Shapes, owner.Viewport, Bounds.Size);
         }
     }

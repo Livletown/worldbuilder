@@ -145,6 +145,14 @@ public static class SvgLayerWriter
             svg.Append("<g transform=\"").Append(SvgMapWriter.MapTransform(layout)).Append('"').Append(cartography.ClipField).Append(">\n");
         }
 
+        if (scene.Conquests != null && (cartography == null || cartography.Look.MapStrength > 0))
+        {
+            // In pixels, under the names of the states, as on screen.
+            svg.Append("</g>\n");
+            SvgFrontWriter.Write(svg, scene.Conquests, layout, cartography?.ScreenClipField);
+            svg.Append("<g transform=\"").Append(SvgMapWriter.MapTransform(layout)).Append('"').Append(cartography?.ClipField).Append(">\n");
+        }
+
         // Without the map's colours, its names go too, as on screen.
         if (naming != null && (cartography == null || cartography.Look.MapStrength > 0))
         {
